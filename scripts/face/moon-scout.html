@@ -8,7 +8,7 @@
   body{display:grid;place-items:center;overflow:hidden}
   #game{width:min(100vw,177.777778vh);height:auto;touch-action:none;cursor:pointer;outline:none}
 </style>
-<canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Moon Scout. Press Enter to start. Select an object with arrow keys or WASD, and press Space to scan. Or tap any object. Press R to replay the voice and M to mute."></canvas>
+<canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Moon Scout. Press Enter to start. Press B after a win to catch stars. Select an object with arrow keys or WASD, and press Space to scan. Or tap any object. Press R to replay the voice and M to mute."></canvas>
 <script>
 "use strict";
 const canvas = document.getElementById("game");
@@ -136,7 +136,7 @@ function title(t){
     words(word,0,y+8,102,"#653b7a",950);words(word,0,y,102,color,950);
   }
   c.restore();shine(485,100,21,sea);shine(451,122,9,gold);shine(868,306,15);
-  words("Pip lost the map. Can you help?",658,350,23,white,620);
+  words("Find the moon. Grab the loot!",658,350,23,white,620);
   button("Start mission    ↵",658,418,288,sea);
   words("Tap to start  ·  Enter on keyboard",658,477,16,ice,540);
 }
@@ -159,7 +159,7 @@ function play(t){
   portrait(205,248+3*sin(t*1.7),362,t,talking ? sec:undefined,facial,3.8+sin(t*.87)*4);
   radio(sec);
   round(28,433,362,82,24,"#10264f","#76dcf279",2);
-  const message=flash>0?"Try the blue moon!":captions.filter(([start])=>start<=sec).at(-1)[1];
+  const message=flash>0?["Too hot! Try blue.","That’s a ringed planet!","That one’s purple!","Wrong orbit!"][wrong]:captions.filter(([start])=>start<=sec).at(-1)[1];
   words(message,209,458,22,white,730,"center",332);
   words("Replay voice    R",209,491,16,sea,640);
   round(416,20,519,406,30,"#08183886","#96c6ff48",1.5);
@@ -198,8 +198,84 @@ function ending(t,win) {
     if(y<221||y>345&&y<382||y>451)shine(460+((i*97+20*t)%458),y,i%3?3:7,[gold,"#fffede",sea][i%3]);
   }
   words(win?"Moon found!":"Signal lost",666,265,56,win?gold:white,900);
-  words(win?"Pip can fly home.":"Give Pip another try.",666,324,25,white,600);
-  button("Fly again    ↵",666,416,271,sea);
+  if(win) {
+    words("You unlocked Star Dash!",666,324,25,white,650);
+    button("Grab the loot    B",666,397,304);
+    words("Fly again    ↵",666,467,19,sea,740);
+  } else {
+    words("Give Pip another try.",666,324,25,white,600);
+    button("Fly again    ↵",666,416,271,sea);
+  }
+}
+// Bonus round. The glowing star moves after a catch or after its ring
+// empties. A miss ends the combo. The same four targets work by touch.
+const order=[0,3,1,2,1,3,2,0];
+let catches=0, combo=0, best=0, turn=0, beat=0, pulse=0, sparks=[];
+function starAt(x,y,r,color){
+  c.beginPath();
+  for(let i=0;i<10;i++){
+    const a=i*PI/5-PI*.5, k=i%2?.49*r:r;
+    c.lineTo(x+sin(a+PI/2)*k,y+sin(a)*k);
+  }
+  c.closePath();c.fillStyle=color;c.fill();
+}
+function bonus(){
+  scene="dash";elapsed=0;since=0;cursor=0;target=order[0];
+  turn=0;catches=0;combo=0;beat=0;pulse=0;sparks=[];
+}
+function secondsPerStar(){return max(1.5,3.3-turn*.22)}
+function catchStar(){
+  if(scene!=="dash"||pulse>.47)return;
+  const hit=cursor===target;
+  combo=hit?combo+1:0;
+  if(hit){
+    const [x,y]=slots[cursor];
+    for(let i=0;i<18;i++){
+      const a=i*PI/9,r=75+(i%3)*46;
+      sparks.push({x,y,dx:cos(a)*r,dy:sin(a)*r-50,age:0,color:[gold,white,sea][i%3]});
+    }
+    catches++;
+    signal(catches===order.length?"loot":"star");
+  }
+  pulse=.64;beat=0;turn++;
+  if(turn===order.length){scene="loot";since=0;best=max(best,catches);}
+  else target=order[turn];
+}
+function dash(t){
+  const finished=scene==="loot", joy=finished?(catches>3?1:0):pulse && combo>0;
+  const blink=max(0,1-Math.abs((t+.6)%3.3-1)*11);
+  const focus=finished||!pulse ? {focused:.42,blink} : {surprised:.93};
+  const face=joy?{happy:1,wink:finished?.65:0,jawOpen:.23+.16*sin(6*t)}:focus;
+  halo(189,274,227,"#285990");
+  portrait(200,268+sin(t*2)*7,383,t,undefined,face,finished?8:-(target%2?17:7));
+  words("STAR DASH",163,48,32,gold,900);
+  round(285,29,102,38,18,"#102848","#7ccbf74d");
+  words(muted?"Muted":"Sound on",336,48,16,ice,670);
+  words(finished?"Your best: "+best+" / 8":(combo>1?"Combo × "+combo:"Follow the star!"),198,497,23,white,800);
+  if(finished){
+    const rank=catches===8?"All aboard!":catches>=5?"Star captain!":"Space cadet";
+    words(rank,670,124,45,white,920);
+    for(let i=0;i<8;i++)starAt(525+(i%4)*96,209+Math.floor(i/4)*78,32,i<catches?gold:"#294777");
+    words(catches+" of 8 stars",667,357,26,sea,810);
+    button("Play again    B",667,430,272,gold);
+    words("New mission    ↵",667,497,19,white,710);
+  } else {
+    round(410,20,520,409,33,"#0b1d408c","#89d7ff55",2);
+    words("Star "+(turn+1)+" of 8",446,55,20,ice,750,"left");
+    words(catches+" caught",887,55,20,gold,800,"right");
+    for(let i=0;i<4;i++){
+      const [x,y]=slots[i], hot=i===target;
+      disk(x,y,68,"#122957");
+      orbit(x,y,68,68,0,i===cursor?sea:"#718ccc55",i===cursor?5:2);
+      if(hot){
+        halo(x,y,82,"#df6921");starAt(x,y,48+sin(t*7)*3,gold);shine(x-7,y-9,13,white);
+        orbit(x,y,59,59,-PI/2,gold,6,0,2*PI*max(.001,1-beat/secondsPerStar()));
+      }else starAt(x,y,21,"#41609f");
+    }
+    words("Tap the star or aim with arrows",673,460,20,white,730);
+    words("Space to catch   ·   Enter for a new mission",673,501,17,ice,570);
+  }
+  for(const s of sparks)shine(s.x,s.y,9*(1-s.age),s.color);
 }
 function cast(){
   sky(0);words("Pip’s expressions",38,43,25,sea,850,"left");
@@ -220,7 +296,40 @@ function paint(){
   sky(clock);
   if(scene==="title")title(clock);
   else if(scene==="play")play(clock);
+  else if(scene==="dash"||scene==="loot")dash(clock);
   else ending(clock,scene==="won");
+}
+// Short arcade signals are synthesized locally. They use the same mute
+// control as the radio and never enter the model request or the voice WAV.
+let effects;
+function signalSamples(kind,rate){
+  const [duration,from,to,gain]={
+    miss:[.30,284,105,.095], found:[.62,520,1440,.115],
+    star:[.19,710,1550,.115], loot:[.56,700,1850,.12]
+  }[kind];
+  const data=new Float32Array(Math.round(duration*rate));
+  let phase=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate,u=t/duration;
+    const sweep=1-Math.exp(-5*u);
+    phase+=2*PI*(from+(to-from)*sweep)/rate;
+    const tone=kind==="miss" ? sin(phase)+.28*sin(phase*3)
+      : sin(phase)+.26*sin(phase*2.03)+.15*sin(phase*3.07);
+    data[i]=gain*tone*min(1,t*170)*(1-u)**2;
+  }
+  return data;
+}
+function signal(kind){
+  if(muted||document.hidden||!navigator.userActivation?.hasBeenActive||!window.AudioContext)return;
+  try{
+    effects ||= new AudioContext();
+    if(effects.state==="suspended")effects.resume().catch(()=>{});
+    const samples=signalSamples(kind,effects.sampleRate);
+    const sound=effects.createBufferSource();
+    sound.buffer=effects.createBuffer(1,samples.length,effects.sampleRate);
+    sound.buffer.copyToChannel(samples,0);
+    sound.connect(effects.destination);sound.start();
+  }catch{ /* The game also works without audio. */ }
 }
 function restartVoice(){
   voice.pause(); voice.currentTime=0; voice.muted=muted;
@@ -234,8 +343,10 @@ function finish(win){
   scene=win?"won":"lost";voice.pause();since=0;flash=0;
 }
 function scan(){
-  if(scene!=="play" || flash>0) return;
-  if(cursor===target)return finish(true);
+  // A correct second tap still counts while Pip reacts to the first scan.
+  if(scene!=="play" || (flash>0 && cursor!==target)) return;
+  if(cursor===target){signal("found");return finish(true);}
+  signal("miss");
   if(++tries>=2)return finish(false);
   flash=.92;wrong=cursor;
 }
@@ -243,8 +354,10 @@ function mute(){ muted=!muted;voice.muted=muted; }
 function key(code){
   if(code==="Enter")return start();
   if(code==="KeyM")return mute();
-  if(scene!=="play") {if(code==="Space")start();return;}
-  if(code==="KeyR")return restartVoice();
+  if((scene==="won"||scene==="loot")&&code==="KeyB")return bonus();
+  if(scene==="dash"&&code==="Space")return catchStar();
+  if(scene!=="play"&&scene!=="dash") {if(code==="Space")start();return;}
+  if(code==="KeyR"&&scene==="play")return restartVoice();
   if(code==="Space")return scan();
   if(code==="ArrowLeft"||code==="KeyA")cursor&=2;
   if(code==="ArrowRight"||code==="KeyD")cursor|=1;
@@ -253,10 +366,17 @@ function key(code){
 }
 addEventListener("keydown",e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(/^(Enter|Arrow\w+|Key[WASDRM]|Space)$/.test(e.code)){e.preventDefault();key(e.code);}
+  if(/^(Enter|Arrow\w+|Key[WASDRMB]|Space)$/.test(e.code)){e.preventDefault();key(e.code);}
 });
 canvas.addEventListener("pointerdown",e=>{
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height;
+  if((scene==="dash"||scene==="loot") && x>277 && x<397 && y<81)return mute();
+  if(scene==="dash"){
+    const i=slots.findIndex(p=>Math.hypot(x-p[0],y-p[1])<85);
+    if(i>=0){cursor=i;catchStar();}
+    return;
+  }
+  if((scene==="won"||scene==="loot")&&Math.abs(x-666)<162&&Math.abs(y-(scene==="won"?397:430))<36)return bonus();
   if(scene!=="play"){start();return;}
   if(x<404 && y>421)return restartVoice();
   if(x>=265 && x<406 && y<75)return mute();
@@ -265,14 +385,25 @@ canvas.addEventListener("pointerdown",e=>{
   if(i>=0){cursor=i;scan();}
 });
 document.addEventListener("visibilitychange",()=>{
+  last=0;
   if(scene!=="play" || voice.ended)return;
   if(document.hidden)voice.pause();else voice.play().catch(()=>{failed=true;});
 });
 function tick(now){
-  const dt=min(.05,max(0,(now-last)/1000));last=now;clock+=dt;since+=dt;
+  const delta=last&&!document.hidden?max(0,(now-last)/1000):0;
+  const dt=min(.25,delta);last=now;clock+=dt;since+=dt;
   if(scene==="play"){
-    elapsed+=dt;flash=max(0,flash-dt);
+    elapsed+=dt;flash=max(0,flash-delta);
     if(elapsed>=fuelTime)finish(false);
+  }
+  if(scene==="dash"||scene==="loot"){
+    pulse=max(0,pulse-delta);
+    if(!document.hidden&&scene==="dash"){
+      beat+=dt;elapsed+=dt;
+      if(beat>=secondsPerStar()){cursor=(target+1)%4;catchStar();}
+    }
+    for(const s of sparks){s.age+=dt;s.x+=s.dx*dt;s.y+=s.dy*dt;s.dy+=220*dt;}
+    sparks=sparks.filter(s=>s.age<1);
   }
   if(running) {
     if(!window.__nanoodleQuiet?.() && (now-drawAt>=1000/30-.01 || drawAt<0)) {paint();drawAt=now;}
@@ -280,13 +411,14 @@ function tick(now){
   }
 }
 function state(){
-  const [x,y]=slots[cursor];return {scene,player:{x,y},cursor,target,tries,elapsed:+elapsed.toFixed(2)};
+  const [x,y]=slots[cursor];return {scene,player:{x,y},cursor,target,tries,catches,turn,best,elapsed:+elapsed.toFixed(2)};
 }
 window.game={state,show(name){running=false;cancelAnimationFrame(raf);voice.pause();if(name==="map")map();else cast();},plays:[
   {name:"Move the reticle",steps:[["tap","Enter"],["tap","ArrowRight"]],check:(_,s)=>s.cursor===1},
   {name:"Stop at the edge",steps:[["tap","Enter"],["ArrowLeft",400],["KeyW",350]],check:(_,s)=>s.cursor===0},
   {name:"Lose two scans",steps:[["tap","Enter"],["tap","Space"],["wait",1200],["tap","Space"]],check:(_,s)=>s.scene==="lost"},
   {name:"Tap the moon",steps:[["click",657,416],["click",791,330]],check:(_,s)=>s.scene==="won"},
+  {name:"Catch a bonus star",steps:[["tap","Enter"],["click",791,330],["tap","KeyB"],["tap","Space"]],check:(_,s)=>s.scene==="dash"&&s.catches===1},
   {name:"win",seconds:12,steps:s=>{
     if(s.scene==="title")return ["Enter"];
     if(s.scene!=="play")return null;

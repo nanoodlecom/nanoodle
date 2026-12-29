@@ -1,11 +1,10 @@
 // A fixed, offline run of pip-complete.json with three alternatives for the timing.
 // All network-style calls from Workflow go to this local function. It has no network fallback.
 const $ = (id) => document.getElementById(id);
-const data = JSON.parse($("input").textContent);
+const kit = JSON.parse($("input").textContent);
 $("input").remove();
 const engine = window.NanoodleEngine;
-const line = data.graph.nodes.find((n) => n.id === "voice").fields.prompt;
-const wav = Uint8Array.from(atob(data.voice), (c) => c.charCodeAt(0));
+let data, line, wav;
 const rows = [...document.querySelectorAll(".node")];
 const names = Object.fromEntries(
   rows.map((el) => [el.id, el.querySelector("strong").textContent]),
@@ -30,7 +29,7 @@ const targets = {
   ],
   voice: [
     "Speech",
-    "The example uses the same synthesized WAV in every run. Compare the lip movement while keeping the sound fixed.",
+    "Each radio call is a saved performance. Open the editor to type a new line for both Speech and Lip Sync 3D.",
   ],
   sync: [
     "Lip Sync 3D",
@@ -38,7 +37,7 @@ const targets = {
   ],
   game: [
     "Moon Scout",
-    "Tap the game to start. Tap a moon to scan it. Try a wrong scan, then the blue moon. You can also use the arrows and Space. Press R to repeat the line.",
+    "Tap the game to start. Tap a moon to scan it. Find the blue moon to unlock Star Dash. Press B or tap Grab the loot, then catch eight stars. Use the arrows and Space or tap each target.",
   ],
 };
 const emit = (message, failed = false) => {
@@ -86,8 +85,7 @@ function jsonLink(host, label, name, value) {
   );
 }
 const posted = $("sourceLinks");
-jsonLink(posted, "Original graph", "pip-complete.json", data.graph);
-link(posted, "Fit edit", "pip-fit.diff", data.replies[2], "text/plain");
+
 let output,
   active,
   stageHandle,
@@ -132,10 +130,107 @@ function clearSteps() {
     el.querySelector("small").textContent = short[i];
   });
 }
-clearSteps();
+function chooseOutfit(key) {
+  if (active) return;
+  output = null;
+  clearStage();
+  clearSteps();
+  posted.replaceChildren();
+  if (kit.crew) {
+    const pilot = kit.crew.profiles[key];
+    const pirate = pilot.sound === "captain";
+    $("editPilot").href = pilot.editor;
+    const game = pirate
+      ? kit.crew.game.replace(
+          /const captions=.*?;\n/,
+          () => "const captions=" + JSON.stringify(kit.crew.caption) + ";\n",
+        )
+      : kit.crew.game;
+    data = {
+      ...pilot,
+      file: key,
+      voice: kit.voices[pilot.sound],
+      cues: kit.crew.cues,
+      replies: [pilot.drawing, "DONE", kit.crew.fit, game],
+    };
+    for (const item of $("pick").children)
+      item.setAttribute("aria-pressed", String(item.dataset.look === key));
+    const review = $("timing").querySelector('[value="review"]');
+    review.disabled = pirate;
+    if (pirate && $("timing").value === "review") $("timing").value = "guided";
+    $("stage").textContent = "Build 3D · " + pilot.title;
+    const art = "../" + key + ".webp";
+    snapshot(art, "Reference · " + pilot.title);
+    $("picture").alt = "Pip as a " + pilot.title.toLowerCase();
+    $("title").textContent = pirate
+      ? "Captain Pip needs a navigator"
+      : "Can you guide Pip home?";
+    $("intro").textContent =
+      "Run all five steps to draw this pilot and fit the face. Tap the blue moon in Game to unlock Star Dash. Open any step to inspect or save its result.";
+    $("interface").hidden = true;
+    $("request").textContent = $("interface").textContent = "";
+    $("gameDetail").open = false;
+    $("gameDetail").hidden = true;
+    $("bytes").textContent = "Awaiting the face";
+    $("explain").textContent =
+      "After the run, inspect what Game received about the face.";
+    $("api").replaceChildren();
+    $("meter").value = 0;
+    $("clock").textContent = "0 of 5";
+    $("go").textContent = "Run all five steps";
+    $("next").textContent = pirate
+      ? "This call uses Captain Pip’s voice. Choose a different outfit for the original line."
+      : "Changes apply on the next run.";
+    emit("Ready to run locally");
+    jsonLink(posted, "Editable graph", key + "-workflow.json", pilot.live);
+    link(
+      posted,
+      "Build 3D code",
+      key + ".js",
+      pilot.drawing.slice(6, -3).trim() + "\n",
+      "text/plain",
+    );
+  } else {
+    data = kit;
+    snapshot(poses, "Reference poses");
+    jsonLink(posted, "Original graph", "pip-complete.json", data.graph);
+  }
+  link(posted, "Fit edit", "pip-fit.diff", data.replies[2], "text/plain");
+  line = data.graph.nodes.find((n) => n.id === "voice").fields.prompt;
+  wav = Uint8Array.from(atob(data.voice), (c) => c.charCodeAt(0));
+}
+if (kit.crew) {
+  $("outfits").hidden = false;
+  for (const [key, pilot] of Object.entries(kit.crew.profiles)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.look = key;
+    const image = document.createElement("img");
+    image.alt = "";
+    image.src = "../" + key + ".webp";
+    const name = document.createElement("span");
+    name.textContent = pilot.title;
+    const detail = document.createElement("small");
+    detail.textContent =
+      key === "pirate"
+        ? "Feathered hat"
+        : key === "bunny"
+          ? "Long ears"
+          : "Radio antenna";
+    name.append(detail);
+    button.append(image, name);
+    button.addEventListener("click", () => chooseOutfit(key));
+    $("pick").append(button);
+  }
+}
+const initial = location.hash.slice(1);
+chooseOutfit(
+  kit.crew && Object.hasOwn(kit.crew.profiles, initial) ? initial : "pirate",
+);
 function render(id) {
   if (!output) return;
   const out = output[id].out;
+  const file = data.file || "pip";
   clearStage();
   for (const el of rows) el.setAttribute("aria-pressed", String(el.id === id));
   const host = $("display"),
@@ -176,9 +271,9 @@ function render(id) {
           .catch(() => emit("Open the saved game for a larger view."));
       links.append(full);
     }
-    link(links, "Animated GLB", "pip-speech.glb", output.sync.out.model);
-    link(links, "WAV", "pip.wav", output.sync.out.audio);
-    jsonLink(links, "Cues", "pip-speech.cues.json", output.sync.out.cues);
+    link(links, "Animated GLB", file + "-speech.glb", output.sync.out.model);
+    link(links, "WAV", (data.sound || "pip") + ".wav", output.sync.out.audio);
+    jsonLink(links, "Cues", file + "-speech.cues.json", output.sync.out.cues);
   } else if (id === "voice") {
     const block = document.createElement("div");
     block.className = "voice";
@@ -190,7 +285,7 @@ function render(id) {
     audio.src = out.audio;
     block.append(text, audio);
     host.append(block);
-    link(links, "Save voice", "pip.wav", out.audio);
+    link(links, "Save voice", (data.sound || "pip") + ".wav", out.audio);
   } else {
     const view = document.createElement("div");
     view.className = "model";
@@ -208,7 +303,7 @@ function render(id) {
       );
     }
     const prefix =
-      id === "draw" ? "pip" : id === "rig" ? "pip-rig" : "pip-speech";
+      id === "draw" ? file : file + (id === "rig" ? "-rig" : "-speech");
     link(
       links,
       id === "sync"
@@ -220,8 +315,9 @@ function render(id) {
       out.model,
     ).classList.add("primary");
     if (out.sheet) link(links, "Pose sheet", prefix + ".jpg", out.sheet);
-    if (out.audio) link(links, "WAV", "pip.wav", out.audio);
-    if (out.cues) jsonLink(links, "Cues", "pip-speech.cues.json", out.cues);
+    if (out.audio)
+      link(links, "WAV", (data.sound || "pip") + ".wav", out.audio);
+    if (out.cues) jsonLink(links, "Cues", file + "-speech.cues.json", out.cues);
     if (out.controls)
       jsonLink(links, "Game API", prefix + ".controls.json", out.controls);
     if (id === "rig")
@@ -301,7 +397,12 @@ function inspectGame(body) {
   $("interface").textContent = contract;
   $("request").textContent = JSON.stringify(body, null, 2);
   $("gameDetail").hidden = false;
-  jsonLink($("api"), "Save interface", "pip-speech.controls.json", contract);
+  jsonLink(
+    $("api"),
+    "Save interface",
+    (data.file || "pip") + "-speech.controls.json",
+    contract,
+  );
   jsonLink($("api"), "Save request", "game-request.json", body);
 }
 function recorded() {
@@ -384,7 +485,13 @@ async function run() {
   output = null;
   clearStage();
   clearSteps();
-  snapshot(poses, "Reference poses");
+  if (!kit.crew) snapshot(poses, "Reference poses");
+  else
+    snapshot(
+      $("pick").querySelector('[aria-pressed="true"] img').src,
+      "Drawing " + data.title,
+    );
+  for (const item of $("pick").children) item.disabled = true;
   $("options").disabled = true;
   $("next").textContent = "Running with these settings.";
   $("stage").textContent = "Starting";
@@ -436,6 +543,7 @@ async function run() {
     button.dataset.busy = "false";
     button.textContent = "Run again";
     $("options").disabled = false;
+    for (const item of $("pick").children) item.disabled = false;
     $("next").textContent = "Changes apply on the next run.";
   }
 }

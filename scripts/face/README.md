@@ -17,7 +17,7 @@ Pip is an original Build 3D character. The example uses authored sculpture and g
 
 **Second character.** [Toast Flip](../../examples/motion/toast-flip/) has a curved smile on a shared mesh. The placement isolates just that connected component and the eyes. In the supplied asset, 204 of 10,476 inspected vertices move and the 23 channels of Kickflip survive. Toast has 10 controls and 16 gestures. Its six-second line uses dialogue guidance and 35 speech cues with no manual retiming. This tests transfer to a character with different geometry and body motion.
 
-**What the Game model sees.** Along with the game instructions and any code under revision, the model gets a small, allowlisted face description. Pip's is 348 bytes of compact UTF-8 JSON. The separate text file adds a newline. The description contains no mesh, latent particles, learned parameters, recording, transcript, motion curves, source sculpture, preview or user-supplied mesh names.
+**What the Game model sees.** Along with the game instructions and any code under revision, the model gets a small, allowlisted face description. The original pilot uses 348 bytes of compact UTF-8 JSON. The captain uses 347 because the duration is 8.3 instead of 7.95. The separate text file adds a newline. The description contains no mesh, latent particles, learned parameters, recording, transcript, motion curves, source sculpture, preview or user-supplied mesh names.
 
 ```json
 {"version":1,"front":"+Z","controls":["jawOpen","mouthStretch","mouthPucker","mouthPress","lipBite","tongueUp","upperLipRaise","smile","frown","blinkLeft","blinkRight","browUp","browDown"],"gestures":["aa","ee","ih","oh","ou","mbp","fv","ss","sh","l","dd","rr","happy","worried","surprised","focused","blink","wink"],"clip":"Speech","seconds":7.95}
@@ -25,7 +25,7 @@ Pip is an original Build 3D character. The example uses authored sculpture and g
 
 The [version 1 schema](../../examples/face/game-interface.schema.json) excludes unknown fields. [Pip’s example](../../examples/face/pip-speech.controls.json) can be used as a standalone test. Omit both `clip` and `seconds` on a fitted face without speech.
 
-Face Rig itself needs a different input. Its chat model sees a bounded part inventory, the proposed fit, the user's request and, for vision models, a contact sheet with four views. A hosted fit can therefore reveal the face's appearance and part names. Game's repair loop uses named check results, with screenshots and arbitrary runtime output suppressed for face models. The **finished playable HTML** embeds assets locally and can be opened offline. Treat the HTML as a copy of the original art and audio when sharing it. The 348 bytes refer only to the face description in Game chat.
+Face Rig itself needs a different input. Its chat model sees a bounded part inventory, the proposed fit, the user's request and, for vision models, a contact sheet with four views. A hosted fit can therefore reveal the face's appearance and part names. Game's repair loop uses named check results, with screenshots and arbitrary runtime output suppressed for face models. The **finished playable HTML** embeds assets locally and can be opened offline. Treat the HTML as a copy of the original art and audio when sharing it. These byte counts refer only to the face description in Game chat.
 
 ## Why this rig works
 
@@ -141,8 +141,10 @@ The test reopens the file with scripts disabled and compares every channel on ev
 ## The live example
 
 [Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/), [run the replay](https://nanoodle.com/examples/motion/moon-scout/workflow/) or [edit the line](https://nanoodle.com/examples/motion/moon-scout/studio/).
-The [free lesson](../../examples/teaching/moon-scout.json) switches expressions using the same fitted GLB and recording.
-The replay uses the editor engine, Patchling, the drawing, the saved replies and Pip’s WAV to build the performance locally. The game page uses the matching dialogue-guided GLB. The studio starts with reviewed cues.
+The [editor example](../../examples/teaching/moon-scout.json) starts with Build 3D. Its Radio line feeds both Speech and Lip Sync 3D. Running it uses paid models. The [voice-only shortcut](../../examples/face/pip-radio.json) still uses the original scout rig and recording for free.
+The free replay runs the editor engine on saved drawing code for a space pirate, moon bunny or star scout. Patchling fits the newly built GLB. The game page uses the matching dialogue-guided Captain Pip performance for instant play. The studio starts with the original scout’s reviewed cues.
+
+Run `node scripts/face/check-crew.mjs face-runs` to verify all three editable graphs against local model responses. Each run checks the Game chat request, packaged audio and model, performs the in-game play tests and writes its results into a separate outfit folder. `pirate/speech.glb` and `pirate/speech.controls.json` supply the instant-play assets in `examples/face/`. The supplied pirate line is an original synthetic performance. The free replay uses that same WAV.
 
 After updating the studio or replay, run `node scripts/face/sync-site.mjs` with the matching SDK and esbuild. This rebuilds the hosted HTML, controls, game template and replay files. Use `--check` to verify the sources and checked-in files without esbuild. If you change the sculpture or speech inputs, rerun the example and replay commands below before replacing the matching GLBs in `examples/face`. Keep the original WAV when comparing the results.
 

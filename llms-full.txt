@@ -248,10 +248,10 @@ Watch the [loop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/moti
 [held bow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/hold-a-bow.mp4) without running a model.
 A run of this example uses one paid chat request.
 
-[Give Pip a voice](https://nanoodle.com/examples/motion/moon-scout/). Play the game,
-[change Pip’s expression](https://nanoodle.com/#example=moon-scout) or
-[run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/)
-with saved model replies for free. For your own character, use **Face Rig**
+[Play Captain Pip’s treasure hunt](https://nanoodle.com/examples/motion/moon-scout/).
+[Build the crew for free](https://nanoodle.com/examples/motion/moon-scout/workflow/)
+with saved replies, or [edit the graph](https://nanoodle.com/#example=moon-scout)
+to make a new character and radio call with paid models. For your own character, use **Face Rig**
 on a GLB, connect it and a voice to **Lip Sync 3D**, then send the model and
 audio outputs to **Game**. [See the examples and interface](https://github.com/nanoodlecom/nanoodle/blob/main/examples/face/).
 

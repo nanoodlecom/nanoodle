@@ -150,21 +150,23 @@ for (const ex of [...examples, ...archivedExamples]) {
       checkToastFlip(structuredClone(ex));
     } else if (ex.slug === 'moon-scout') {
       assert.equal(result, 'examples/motion/moon-scout/');
-      assert.equal(ex.thumb, result + 'preview.webp');
+      assert.equal(ex.thumb, result + 'pirate.webp');
       file(ex.thumb);
       const page = file(result + 'index.html').toString();
       assert(page.includes('href="/#example=moon-scout"'));
       const full = page.match(/href="\/#g=([\w-]+)"/);
-      assert(full, 'missing editable five-step workflow');
+      assert(full, 'missing free voice-only workflow');
       assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(full[1], 'base64url'))),
-        { v: 1, ...JSON.parse(file('examples/face/pip-complete.json')) });
+        JSON.parse(file('examples/face/pip-radio.json')));
       for (const part of ['workflow/', 'studio/']) {
         assert(page.includes('href="' + part + '"'));
         file(result + part + 'index.html');
       }
     } else assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
-    assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
+    if (ex.slug === 'moon-scout') {
+      assert.deepEqual(Array.from(models, n => n.type), ['build3d', 'facerig', 'tts', 'game']);
+    } else assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
     const choice = ex.graph.nodes.find(n => n.type === 'choice');
     assert.ok(choice, `${ex.slug}: teaching card needs a Choice node`);
     // Choice can retarget a URL, select a model or set the duration of a clip.
@@ -198,19 +200,19 @@ for (const ex of [...examples, ...archivedExamples]) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.from.port === 'text' &&
         l.to.node === modelTarget.id && l.to.port === 'duration'), 'Choice must set the time for one flip');
     } else if (ex.slug === 'moon-scout') {
-      assert.equal(models.length, 0, 'Pip must work without chat or speech requests');
       const { nodes, links } = structuredClone(ex.graph);
       const node = id => nodes.find(n => n.id === id);
-      assert.deepEqual(nodes.map(n => n.type), ['comment', 'choice', 'mupload', 'aupload', 'lipsync3d']);
-      assert.equal(choice.id, ex.first);
+      assert.deepEqual(structuredClone(ex.graph), JSON.parse(file('examples/teaching/moon-scout.json')));
+      assert.deepEqual(nodes.map(n => n.type), ['comment', 'build3d', 'facerig', 'text', 'tts', 'choice', 'lipsync3d', 'game']);
+      assert.equal(ex.first, 'line');
       assert.equal(choice.fields.selected, 'neutral');
       assert(choice.fields.options.split('\n').includes('worried'));
-      assert.equal(node('rig').fields.url, 'https://nanoodle.com/examples/face/pip-rig.glb');
-      assert.equal(node('voice').fields.url, 'https://nanoodle.com/examples/face/pip.wav');
-      assert.equal(node('sync').fields.dialogue,
-        JSON.parse(file('examples/face/pip-complete.json')).nodes.find(n => n.type === 'tts').fields.prompt);
+      assert.match(node('line').fields.text, /Arrr!.*Captain Pip/);
+      assert.equal(node('sync').fields.dialogue, undefined);
+      assert.equal(node('voice').fields.prompt, undefined);
       assert.deepEqual(links.map(({from,to}) => from.node+'.'+from.port+'>'+to.node+'.'+to.port).sort(),
-        ['mood.text>sync.expression','rig.model>sync.mesh','voice.audio>sync.audio']);
+        ['draw.model>rig.mesh', 'line.text>sync.dialogue', 'line.text>voice.prompt', 'mood.text>sync.expression',
+          'rig.model>sync.mesh', 'sync.audio>game.audio', 'sync.model>game.mesh', 'voice.audio>sync.audio']);
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),
         `${ex.slug}: Choice must wire into the model field so the pick drives the paid call`);

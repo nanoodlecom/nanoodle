@@ -16,7 +16,10 @@ try {
     await import('./studio/controls.js');
     byId('files').inert = false;
   } else {
-    data.voice = await base64('/examples/face/pip.wav');
+    const [captain,pip] = await Promise.all([
+      base64('/examples/face/captain.wav'),base64('/examples/face/pip.wav')
+    ]);
+    data.voices = {captain,pip};
     input.textContent = JSON.stringify(data);
     if (!window.NanoodleEngine || !window.NoodlePatchling) throw Error('Reload to try again.');
     await import('./workflow/replay.js');

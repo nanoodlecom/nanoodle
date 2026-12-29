@@ -35,7 +35,7 @@ async function mount() {
     throw Error('Playing Moon Scout requires WebGL 2.');
   }
   const [game, audio, model] = await Promise.all([
-    template(), base64('/examples/face/pip.wav'), base64('/examples/face/pip-guided.glb')
+    template(true), base64('/examples/face/captain.wav'), base64('/examples/face/captain-speech.glb')
   ]);
   // The game gets only the two finished files. Its sandbox has no site access.
   // The five-step replay puts the source inside a trimmed HTML fence.

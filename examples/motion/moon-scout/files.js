@@ -15,7 +15,9 @@ export async function base64(url) {
   return btoa(bits);
 }
 
-export async function template() {
+export async function template(pirate = false) {
   const data = await (await load(new URL('game.json', import.meta.url))).json();
-  return data.game;
+  return pirate
+    ? data.game.replace(/const captions=.*?;\n/, () => 'const captions=' + JSON.stringify(data.captain) + ';\n')
+    : data.game;
 }

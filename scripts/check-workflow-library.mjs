@@ -130,7 +130,7 @@ for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
     if (kind === 'library') assert.equal(exampleBrief(graph)?.task, copy.task, id + ' app tagline');
   }
   const blocked = graph.nodes.some(n => n.type === 'model3d');
-  const local = !!copy?.practice || slug === 'slice-3d' || slug === 'moon-scout' || (kind === 'field' && slug === 'grimpack-v2');
+  const local = !!copy?.practice || slug === 'slice-3d' || (kind === 'field' && slug === 'grimpack-v2');
   const endpoint = slug === 'custom-endpoint';
   for (const n of player.nodes) assert.equal(!!n.unknown, n.type === 'model3d', id + ' ' + n.type);
   assert.deepEqual({ ...engine.runRequirements(player) },

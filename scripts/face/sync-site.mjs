@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { replies } from "./recording.mjs";
+import { cast, crewGraph } from "./crew.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sdk = resolve(process.env.NANOODLE_JS || resolve(here, "../../../nanoodle-js"), "src");
@@ -29,7 +29,7 @@ function page(template, section, links, replacements) {
     "</style>",
   ].join("\n"));
   const nav = '<nav class="jump" aria-label="Moon Scout"><a href="../">← Moon Scout</a>' +
-    '<a href="/#example=moon-scout">Free editor workflow ↗</a>' + links + "</nav>";
+    '<a id="editPilot" href="/#example=moon-scout">Edit in Nanoodle · paid runs ↗</a>' + links + "</nav>";
   html = html.replace(/<header\b/, nav + "\n<header");
   for (const [token, replacement] of Object.entries(replacements)) {
     assert.equal(html.split(token).length, 2, token);
@@ -52,30 +52,38 @@ export async function syncSite({ check = false } = {}) {
   const game = gamePage(read("moon-scout.html"), {
     art: { audio: "[MoonScoutVoice]", model: "[MoonScoutModel]" },
   });
-  save("game.json", JSON.stringify({ game }) + "\n");
+  save("game.json", JSON.stringify({ game, captain: cast().caption }) + "\n");
   const notice = read("../../vendor/face/NOTICE.md");
   const credits = [read(resolve(sdk, "../LICENSE")), read(resolve(sdk, "patchling/LICENSE")), notice].join("\n\n");
   const cues = example("pip-cues.json");
-  const graph = { v: 1, ...JSON.parse(example("pip-complete.json")) };
+  const graph = crewGraph();
+  const crew = cast();
+  for (const [key, pilot] of Object.entries(crew.profiles)) {
+    pilot.editor = key === "pirate" ? "/#example=moon-scout" :
+      "/#g=" + gzipSync(JSON.stringify(pilot.live)).toString("base64url");
+  }
+  save("../../teaching/moon-scout.json", JSON.stringify(graph, null, 2) + "\n");
+  const quick = JSON.parse(example("pip-radio.json"));
   const landing = read(resolve(base, "index.html"));
   const href = landing.match(/href="\/#g=([\w-]+)"/);
-  assert(href, "Give Moon Scout an edit link");
+  assert(href, "Give Moon Scout a voice-only shortcut");
   if (check) {
-    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(href[1], "base64url"))), graph);
+    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(href[1], "base64url"))), quick);
   } else {
-    const packed = gzipSync(JSON.stringify(graph)).toString("base64url");
+    const packed = gzipSync(JSON.stringify(quick)).toString("base64url");
     save("index.html", landing.replace(href[1], packed));
   }
   const script = '<script type="module" src="../open.js"></script>';
   save("workflow/replay.js", read("steps.mjs"));
-  save("workflow/index.html", page("steps.html", "workflow", '<a href="../#edit">Edit full graph ↗</a><a href="../studio/">Voice studio →</a>', {
+  save("workflow/index.html", page("steps.html", "workflow", '<a href="/#updates=moon-scout">Watch 30 s ↗</a><a href="../studio/">Voice studio →</a>', {
     "data:font/woff2;base64,/*MANROPE*/": "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
     "data:font/woff2;base64,/*PLEX*/": "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
-    "data:image/jpeg;base64,/*POSES*/": "/examples/face/pip-rig.jpg",
+    "data:image/jpeg;base64,/*POSES*/": "../pirate.webp",
     '<script>/*BROWSER_ENGINE*/</script>': '<script src="/vendor/njs-engine.js"></script>',
     '<script>/*PATCHLING*/</script>': '<script src="/vendor/patchling-app.js"></script>',
-    "/*FACE_KIT*/": text({ graph,
-      cues, contract: example("pip-speech.controls.json").trim(), replies }),
+    "/*FACE_KIT*/": text({ crew }),
+    "<title>Five steps to Game · Pip</title>": "<title>Build your moon crew · Nanoodle</title>",
+    "<h1>Five steps to Game</h1>": "<h1>Build your moon crew</h1>",
     "/*NOTICES*/": credits.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
     '<script type="module">/*REPLAY*/</script>': script,
     'id="go"': 'id="go" disabled',

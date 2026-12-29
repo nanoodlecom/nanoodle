@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { crewGraph, rehearsal } from "./crew.mjs";
 import { checkMessages, replies } from "./recording.mjs";
 
 const dir = resolve(process.argv[2] || "face-runs");
@@ -92,18 +93,26 @@ const setup = async (editor, recorded) => {
         });
       const data = /video|image|audio|3d/.test(url.pathname)
         ? []
-        : [{ id: model, name: "Recorded fit", capabilities: { vision: true }, pricing: { prompt: 1, completion: 1 } }];
+        : [
+            {
+              id: recorded?.model || model,
+              name: "Recorded fit",
+              capabilities: { vision: true },
+              pricing: { prompt: 1, completion: 1 },
+            },
+          ];
       return r.fulfill({ json: { data } });
     }
     if (editor && url.pathname === "/api/check-balance" && request.method() === "POST")
       return r.fulfill({ json: { usd_balance: 100 } });
     if (recorded && url.pathname === "/api/v1/audio/speech" && request.method() === "POST") {
       recorded.tts.push(request.postDataJSON());
-      return r.fulfill({ contentType: "audio/wav", body: readFileSync(input("pip.wav")) });
+      const wav = recorded.pilot ? resolve(root, "examples/face/captain.wav") : input("pip.wav");
+      return r.fulfill({ contentType: "audio/wav", body: readFileSync(wav) });
     }
     if (editor && url.pathname === "/api/v1/chat/completions" && request.method() === "POST") {
       const body = request.postDataJSON();
-      const content = recorded ? replies[recorded.chats.length] : diff;
+      const content = recorded ? (recorded.replies || replies)[recorded.chats.length] : diff;
       if (recorded) recorded.chats.push(body);
       else requests.push(body);
       if (!content) return r.fulfill({ status: 400, json: { error: "Unexpected chat" } });
@@ -181,7 +190,9 @@ async function lesson() {
     if (url.pathname.startsWith("/examples/face/")) files.add(url.href);
   });
   try {
-    await p.goto(origin + "/#example=moon-scout", { waitUntil: "domcontentloaded" });
+    const quick = read("examples/motion/moon-scout/index.html").match(/href="(\/#g=[\w-]+)" id="edit-voice"/);
+    assert(quick);
+    await p.goto(origin + quick[1], { waitUntil: "domcontentloaded" });
     const card = p.locator('.node[data-id="sync"]');
     await card.waitFor();
     if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
@@ -189,11 +200,9 @@ async function lesson() {
     assert.equal(await voice.getAttribute("src"), "/examples/face/pip.wav");
     await card.locator('textarea[data-f="dialogue"]').fill("ARRRRR");
     await p.locator("#run").click();
-    await p.waitForFunction(
-      () => ["done", "error"].includes(byId("sync").el.dataset.status),
-      null,
-      { timeout: 120000 },
-    );
+    await p.waitForFunction(() => ["done", "error"].includes(byId("sync").el.dataset.status), null, {
+      timeout: 120000,
+    });
     const info = await p.evaluate(() => {
       const n = byId("sync");
       return [n.fields.dialogue, n.el.dataset.status, n.out?.report || n.el.querySelector(".err")?.innerText];
@@ -275,6 +284,103 @@ async function editor() {
     );
     await p.screenshot({ path: input("face-editor-error.png") });
     throw err;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// Exercise the published graph itself, including field-port inputs. The only
+// paid endpoints are intercepted in this isolated browser context.
+async function crew() {
+  const pilot = rehearsal("pirate");
+  const { nodes: expected } = crewGraph();
+  const recorded = {
+    pilot,
+    model: expected.find((n) => n.id === "draw").fields.model,
+    chats: [],
+    tts: [],
+    replies: [pilot.drawing, "DONE", replies[2], pilot.game],
+  };
+  const ctx = await setup(true, recorded),
+    p = await ctx.newPage();
+  try {
+    await p.setViewportSize({ width: 1640, height: 1130 });
+    await p.goto(origin + "/#example=moon-scout", { waitUntil: "domcontentloaded" });
+    const line = p.locator('.node[data-id="line"] textarea[data-f="text"]');
+    await line.waitFor();
+    const text = await line.inputValue();
+    assert.equal(text, expected.find((n) => n.id === "line").fields.text);
+    if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    await line.fill("Arrr!");
+    await line.fill(text);
+    await p.evaluate(() => runGroup(graph.nodes.filter((n) => n.type !== "comment").map((n) => n.id)));
+    const info = await p.evaluate(() =>
+      graph.nodes
+        .filter((n) => n.type !== "comment")
+        .map((n) => [
+          n.id,
+          n.el.dataset.status,
+          n.out?.report?.split("\n")[0] || n.el.querySelector(".err")?.innerText?.slice(0, 160),
+        ]),
+    );
+    console.log(info);
+    assert.equal(info.length, 7);
+    assert(info.every((n) => n[1] === "done"));
+    assert.match(info.find((n) => n[0] === "game")[2], /^finished/);
+    checkMessages(pilot.graph, recorded.chats, recorded.tts, pilot.contract);
+    const [audio, model, controls] = await p.evaluate(() => {
+      const { out } = byId("sync");
+      return [out.audio, out.model, out.controls];
+    });
+    for (const [value, name] of [
+      [audio, "captain.wav"],
+      [model, "captain-speech.glb"],
+    ])
+      assert(
+        Buffer.from(value.split(",")[1], "base64").equals(readFileSync(resolve(root, "examples/face", name))),
+        name,
+      );
+    assert.equal(controls.trim(), pilot.contract);
+    await p.evaluate(() => fitView());
+    await p.screenshot({ path: input("captain-editor.png") });
+    const game = p.locator('.node[data-id="game"] .gamestage');
+    await game.locator("[data-play]").click();
+    const canvas = game.frameLocator("iframe").locator("#game");
+    await canvas.click();
+    // Fire both guesses in the same frame, before the miss reaction ends.
+    const result = await canvas.evaluate(async (el) => {
+      const box = el.getBoundingClientRect();
+      const tap = (x, y) =>
+        el.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            clientX: box.left + (box.width * x) / 960,
+            clientY: box.top + (box.height * y) / 540,
+          }),
+        );
+      for (let i = 0; i < 150 && voice.currentTime < 0.15; i++) await new Promise((r) => setTimeout(r, 100));
+      if (voice.currentTime < 0.15 || failed || scene !== "play") throw Error("Pip did not speak");
+      tap(554, 159);
+      tap(795, 334);
+      const win = window.game.state();
+      tap(666, 397);
+      tap(336, 48);
+      if (!muted || !voice.muted) throw Error("Mute should stop speech and effects");
+      tap(336, 48);
+      if (muted || voice.muted) throw Error("Sound did not resume");
+      for (let i = 0; i < 8; i++) {
+        for (let frame = 0; frame < 120 && pulse > 0.47; frame++) await new Promise(requestAnimationFrame);
+        if (pulse > 0.47) throw Error("The game clock stalled");
+        tap(...slots[window.game.state().target]);
+      }
+      return [win, window.game.state()];
+    });
+    const [win, score] = result;
+    assert.deepEqual([win.scene, win.tries], ["won", 1]);
+    assert.deepEqual([score.scene, score.catches, score.best], ["loot", 8, 8]);
+    console.log("Editor drew and rigged the pirate, played the shared line and caught all eight stars.");
+  } catch (error) {
+    await p.screenshot({ path: input("captain-error.png") });
+    throw error;
   } finally {
     await ctx.close();
   }
@@ -417,7 +523,7 @@ async function player() {
   }
 }
 try {
-  const checks = { lesson, editor, complete, player };
+  const checks = { lesson, editor, complete, crew, player };
   const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
   for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);

@@ -941,6 +941,13 @@ node scripts/gen-changelog.mjs
 `burned: "en"`. In the 📣 panel clips start paused and muted, with native controls and the
 caption track for the UI language available unless it is already burned in.
 
+For a character demo with a recorded performance, set `voice.model` to
+`recorded` and pass `--voice-dir /path/to/takes`. Supply one trimmed WAV
+per cue in order, starting with `01.wav`. Include any sound effect cues.
+The renderer uses these takes without calling TTS. The optional `--qa`
+transcription still requires a key. Keep the input recordings outside the
+site. See [Moon Scout](scripts/update-clips/moon-scout.json) for an example.
+
 How to write the voiceover:
 
 - Use one or two short, warm lines that say what the viewer sees, as it
