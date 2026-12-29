@@ -83,11 +83,22 @@ includes the installed command and its reported version. Combine this with
 
 - Opens every editor card in a fresh local browser, reads its actual controls,
   options, defaults, sockets and types, then saves and inspects a wired graph.
+  Records the Run button and workflow settings in the control bar separately.
+  For example, a new checkbox outside the cards appears under
+  `contract.runControls`, with its initial value. Canvas navigation is excluded.
   Reads the player runtime, including dynamic outputs and the primary output.
   Checks each generated wire against the app form and each CLI. A lock must
   leave the output available without offering an editable input or setting.
   The player combines the inpaint picture and mask in one widget. Pasting
   a Game as HTML is a CLI input.
+- Presses Run on a local Text → Split → Join workflow. The graph has two
+  named outputs wired in reverse order. When the editor offers **Reuse
+  inputs**, the test counts Split executions on a fresh run, a rerun, a run
+  with reuse enabled and a run after editing the input. Reuse must stay out
+  of the saved and shared files. Only viewport movement is ignored in their
+  comparison. The player and all three CLIs run the actual saved and shared
+  graphs. Each CLI also repeats the example with a different input and
+  separator. The results must be exact and all requests must stay at zero.
 - Checks the generated node table, copied conformance files, report schema,
   browser assets, embedded engine, request parity, CLI versions, commands,
   flags and the arguments shown in the help for each executor.

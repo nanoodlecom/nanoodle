@@ -15,6 +15,7 @@ import { candidates, inputCases, overrides, probes, replayCases, settingRefusals
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
+import { workflowCases } from "./executors/workflow.mjs";
 
 const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
 const path = fromHere("./executors/baseline.json");
@@ -45,6 +46,32 @@ const validate = change => {
   change(copy.editor.registry, copy.player, copy.editor.graph);
   return issues(check => verifySite(spec, copy, ports, check));
 };
+const firstRun = "blue / amber", changedRun = "blue / gold";
+const trip = {
+  before: { saved: { view: { panX: 1 } }, shared: {} },
+  after: { saved: { view: { panX: 2 } }, shared: {} }, edited: { v: 1 },
+  player: [firstRun, changedRun],
+  steps: [
+    { calls: 1, result: firstRun, reuse: false }, { calls: 2, result: firstRun, reuse: false },
+    { calls: 2, result: firstRun, reuse: true }, { calls: 3, result: changedRun, reuse: true },
+  ],
+};
+const files = workflowCases(trip, true, (k, a, b) => assert.deepEqual(b, a, k));
+assert.equal(files.length, 3);
+assert.equal(files[0].graph, trip.before.saved);
+assert.equal(files[1].graph, trip.edited);
+assert.equal(files[2].settings["finish.sep"], " + ");
+assert.ok(files.every(c => c.apiKey === null && c.expect.requests.length === 0 && c.expect.costUsd === 0));
+for (const mutate of [
+  x => { x.after.saved.reuseInputs = "always"; },
+  x => { x.after.shared.reuseInputs = "retry"; },
+  x => { x.steps[1].calls = 1; }, x => { x.steps[2].calls++; },
+  x => { x.steps[3].result = firstRun; }, x => { x.player[1] = firstRun; },
+]) {
+  const changed = structuredClone(trip);
+  mutate(changed);
+  assert.ok(issues(check => workflowCases(changed, true, check)).length, "missed a workflow change");
+}
 assert.deepEqual(validate(() => {}), []);
 const addedPort = validate(cards => {
   cards.join.accepts.push("suffix");
@@ -91,6 +118,7 @@ revised.nodes.render3d.outputs.reverse();
 revised.nodes.resize.settings.find(s => s.field === "mode").options.push("stretch");
 revised.nodes.newCard = { inputs: [], outputs: [] };
 delete revised.nodes.join;
+revised.runControls.tryAgain = [{ type: "checkbox", value: false }];
 revised.report.$defs.run.properties.contract.const++;
 revised.protocols["smoke/llm-call"].requests[0].path += "/v2";
 const changes = differences("contract", saved, revised);
@@ -98,8 +126,13 @@ for (const [field, change] of [
   ["nodes.resize.settings.focusY.default", "changed"], ["nodes.split.outputNames.max", "changed"],
   ["nodes.render3d.outputs.order", "changed"], ["nodes.resize.settings.mode.options", "added"],
   ["nodes.newCard", "added"], ["nodes.join", "removed"], ["report.$defs.run.properties.contract.const", "changed"],
+  ["runControls.tryAgain", "added"],
   ["protocols.smoke/llm-call.requests[0].path", "changed"],
 ]) assert.ok(changes.some(d => d.path === "contract." + field && d.change === change), field);
+const checked = structuredClone(revised.runControls);
+checked.tryAgain[0].value = true;
+assert.deepEqual(differences("runControls", revised.runControls, checked),
+  [{ path: "runControls.tryAgain[0].value", change: "changed", before: false, after: true }]);
 assert.equal(differences("setting", false, 0).length, 1);
 const locks = Array.from({ length: 260 }, (_, i) => ({ path: "player.locked.settings." + i }));
 const all = [...locks, ...changes];

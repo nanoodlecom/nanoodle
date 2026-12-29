@@ -171,6 +171,7 @@
   "commonFields": ["name","optional","locked","timeoutMs","onError"],
   "neverWired": ["onError","branch","target"],
   "maxFrames": 48,
+  "runControls": {"run":[{"type":"button"}],"runest":[{"type":"button"}]},
   "videoOptions": {
     "tvideo": {
       "resolution": {"wire":"resolution","choices":["720p","1080p"],"start":"720p"},

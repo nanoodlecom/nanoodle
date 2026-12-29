@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "../play-engine.mjs";
 import { video } from "./catalog.mjs";
 import { wireEffects } from "./inspect.mjs";
+import { editorWorkflow, playWorkflow } from "./workflow.mjs";
 
 export async function checkPlayer(root, spec, cases, check) {
   const { loadEngine } = await import(pathToFileURL(join(root, "scripts/play-engine.mjs")).href);
@@ -128,15 +129,31 @@ function inspectEditor(declarations, candidates, video) {
   applyGraphData({ v: 1, nodes, links });
   const registry = declarations({ NODE_TYPES, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS,
     declaresWireInput, declaresWireOutput }, candidates);
+  const control = c => {
+    const option = { type: c.type, value: c.type === "checkbox" ? c.checked : c.value };
+    for (const attr of ["min", "max", "step"]) if (c.hasAttribute(attr)) option[attr] = c[attr];
+    if (c.options) option.options = Array.from(c.options, o => o.value);
+    return option;
+  };
+  // Whole-workflow options can change a run without belonging to any card.
+  // Keep the run buttons and settings, ignoring canvas navigation and copy.
+  const runControls = Object.create(null);
+  for (const c of document.querySelectorAll("#run, #controlbar :is(button,input,select,textarea,[role=switch],[role=checkbox])")) {
+    if (["undo", "redo", "fit"].includes(c.id)) continue;
+    const name = c.id || c.name || "unnamed";
+    const item = c.matches("button") ? { type: "button" } :
+      ["file", "hidden", "password"].includes(c.type) ? { type: c.type } : control(c);
+    if (c.type === "radio") item.checked = c.checked;
+    if (c.hasAttribute("role")) item.role = c.getAttribute("role");
+    for (const attr of ["aria-pressed", "aria-checked"]) if (c.hasAttribute(attr)) item[attr] = c.getAttribute(attr);
+    (runControls[name] ??= []).push(item);
+  }
   for (const type of Object.keys(registry)) {
     const el = byId(type).el;
     const controls = {};
     for (const c of el.querySelectorAll("[data-f],[data-pf]")) {
       const name = c.dataset.f || c.dataset.pf;
-      const option = { type: c.type, value: c.type === "checkbox" ? c.checked : c.value };
-      for (const attr of ["min", "max", "step"]) if (c.hasAttribute(attr)) option[attr] = c[attr];
-      if (c.options) option.options = Array.from(c.options, o => o.value);
-      (controls[name] ||= []).push(option);
+      (controls[name] ||= []).push(control(c));
     }
     const sockets = { in: {}, out: {} };
     for (const { dataset: p } of el.querySelectorAll(".port[data-port]")) sockets[p.dir][p.port] = p.ptype;
@@ -148,7 +165,7 @@ function inspectEditor(declarations, candidates, video) {
     videoOptions[type] = Object.fromEntries(dimDefs(type, video.row.id, video.fields).map(d =>
       [d.f, { wire: d.wire, choices: d.options.map(o => o[0]), start: d.def }]));
   }
-  return { registry, graph: saved, videoOptions, maxFrames: MAX_FRAMES, modelOutputs: MODEL3D_OUTS,
+  return { registry, graph: saved, runControls, videoOptions, maxFrames: MAX_FRAMES, modelOutputs: MODEL3D_OUTS,
     videoInputs: Object.fromEntries(Object.entries(VIDEO_EXTRA_PORTS).map(([k, v]) => [k, v.source])) };
 }
 
@@ -164,11 +181,18 @@ export async function readSite(candidates, root = ROOT) {
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
   const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
   if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
-  const editor = await withPage(offline, async ({ open, run }) => {
+  const { editor, workflow } = await withPage(offline, async ({ open, run }) => {
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
     const engine = await run("loadNjsEngine().then(" + browserContract + ")");
     const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
-    return { ...cards, engine };
+    const editor = { ...cards, engine };
+    try {
+      const workflow = await run("(" + editorWorkflow +
+        ")({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph })");
+      return { editor, workflow };
+    } catch (error) {
+      return { editor, workflow: { error: "editor: " + error.message } };
+    }
   });
   const app = loadEngine(undefined, {
     prepareRuntime: code => code.replace("return { mount, runGraph,",
@@ -187,6 +211,13 @@ export async function readSite(candidates, root = ROOT) {
   }
   const hidden = terminalNodeCheck(readFileSync(join(root, "play.html"), "utf8"));
   const unavailable = Object.keys(candidates.inputs).filter(type => hidden({ type }));
+  if (!workflow.error) {
+    try {
+      workflow.player = await playWorkflow(app, workflow);
+    } catch (error) {
+      workflow.error = "player: " + error.message;
+    }
+  }
   // Bring VM objects into this realm and drop undefined properties as the wire format does.
-  return JSON.parse(JSON.stringify({ editor, player, unavailable }));
+  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow }));
 }
