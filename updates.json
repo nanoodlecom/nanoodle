@@ -100,6 +100,18 @@
     "workflow": "https://nanoodle.com/#example=moon-scout"
   },
   {
+    "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.",
+    "i18n": {
+      "es": "Ejecutar vuelve a iniciar todo el flujo desde el principio. Pulsa ▶ en un nodo para repetir ese paso y los que lo alimentan. Las nuevas llamadas a modelos consumen crédito. Marca Reutilizar entradas junto al coste estimado para conservar los resultados sin cambios. Si se interrumpe la ejecución, se marca para un solo reintento.",
+      "fr": "Exécuter reprend tout le flux depuis le début. Cliquez sur ▶ sur un nœud pour relancer cette étape et celles qui l’alimentent. Chaque nouvel appel de modèle consomme du crédit. Cochez Réutiliser les entrées près du coût estimé pour garder les résultats inchangés. Après une interruption, la case est cochée pour un seul nouvel essai.",
+      "de": "Ausführen startet den gesamten Workflow von vorn. Drücke ▶ an einem Knoten, um diesen Schritt und seine Vorgänger zu wiederholen. Neue Modellaufrufe kosten Guthaben. Aktiviere Eingaben wiederverwenden neben der Kostenschätzung, um unveränderte Ergebnisse zu behalten. Nach einem Abbruch gilt das für einen neuen Versuch automatisch.",
+      "pt": "Executar reinicia todo o fluxo de trabalho. Clique em ▶ num nó para repetir esse passo e os que fornecem as suas entradas. Novas chamadas a modelos consomem crédito. Marque Reutilizar entradas junto à estimativa para manter os resultados inalterados. Após uma interrupção, a opção fica marcada para uma única tentativa.",
+      "ja": "「実行」でワークフロー全体を最初からやり直せます。ノードの ▶ を押すと、そのステップと入力元のステップだけを再実行します。モデルを再度呼び出すとクレジットを消費します。変更のない結果を使うには、見積もりの横の「入力を再利用」にチェックを入れます。実行が中断されると、次の再試行に限り自動でチェックが入ります。"
+    }
+  },
+  {
     "date": "2026-12-28",
     "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
     "media": {

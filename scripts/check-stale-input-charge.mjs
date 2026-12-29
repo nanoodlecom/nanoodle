@@ -140,7 +140,7 @@ function bindWorld(world, opts = {}) {
         else runLockCount.set(id, n);
       }
     },
-    runAbort: null, AbortController,
+    runAbort: null, AbortController, LATE_FILES: new WeakMap(),
     t: (s) => s,
     $: (id) => {
       world.dom = world.dom || {};
@@ -459,6 +459,30 @@ for (const [endpoint, edit, expected] of [
   ok(w.runs.n1 === 1, `explicitly targeted node re-rolls despite unchanged sig + present output (run count=${w.runs.n1})`);
   ok(!w.runs.n0, `the targeted node's own upstream is still reused, not re-charged (n0=${w.runs.n0 || 0})`);
   ok(w.nodes.n1.out.image === "EDITED_n1", `the re-roll produced fresh output (got ${w.nodes.n1.out.image})`);
+}
+
+// Even identical intermediate outputs must not cause a fresh run to skip a
+// request. A failure must be retried, not replaced with an older success.
+{
+  const w = makeWorld(3, false);
+  const ctx = bindWorld(w);
+  const edit = ctx.NODE_TYPES.edit.run;
+  await ctx.runGroup(["n2"], undefined, true);
+  ctx.NODE_TYPES.edit.run = (n, inp) => {
+    if (n.id === "n1") throw new Error("interrupted");
+    return edit(n, inp);
+  };
+  await ctx.runGroup(["n2"], undefined, true);
+  ok(w.runs.n0 === 2 && w.nodes.n1._st === "error" && w.nodes.n2._st === "skip" && w.runs.n2 === 1,
+    "fresh rerun reached the failing intermediate despite an identical input, and skipped its consumer");
+  ctx.NODE_TYPES.edit.run = edit;
+  await ctx.runGroup(["n2"]);
+  ok(w.runs.n0 === 2 && w.runs.n1 === 2 && w.runs.n2 === 2, "retry reuses the successful input, never the failed node's previous output");
+  await ctx.runGroup(["n2"], undefined, true);
+  ok(w.runs.n0 === 3 && w.runs.n1 === 3 && w.runs.n2 === 3, "a fresh run repeats the whole unseeded chain once");
+  ctx.isSeeded = n => n.id === "n0";
+  await ctx.runGroup(["n2"], undefined, true);
+  ok(w.runs.n0 === 3 && w.runs.n1 === 4 && w.runs.n2 === 4, "only a fixed seed with matching inputs avoids another call");
 }
 
 // 8) Parallel sibling Plays: A→B, A→C. Play on B must NOT claim C. Both branches

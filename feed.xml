@@ -39,6 +39,13 @@
     <content type="html">Write Pip’s radio call once. Edit Radio line in Moon Scout to send the same words to Speech and Lip Sync 3D. Change the outfit in Build 3D or pick a Mood. Running the editable workflow uses credit. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#example=moon-scout&quot;&gt;Open workflow&lt;/a&gt;</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-56fbd6b1399b</id>
+    <title type="text">Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-56fbd6b1399b"/>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <content type="text">Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-0fe12358db67</id>
     <title type="text">Extend a fight clip into Act 2</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-28-0fe12358db67"/>
