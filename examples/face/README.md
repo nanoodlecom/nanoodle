@@ -6,7 +6,7 @@ In the free replay, pick a space pirate, moon bunny or star scout. Inspect the s
 
 In the [editable version](../teaching/moon-scout.json), change the **Portrait** prompt to give Pip a new look. Muse Image 2 paints it. **Build 3D** sends that image and the separate **Build instructions** text to Gemini 4 Helium. Face Rig and Game also use Helium. One **Radio line** feeds Speech and Lip Sync 3D. Running the graph uses paid models. For a local voice change, use [the studio](https://nanoodle.com/examples/motion/moon-scout/studio/) or the [voice-only shortcut](pip-radio.json) with the original scout.
 
-Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [existing animated toaster](../motion/toast-flip/) with a very different face. The original body animations stay in the models.
+Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [original animated toaster](../motion/toast-flip/kickflip.glb) with a very different face. The original body animations stay in the models.
 
 ```text
 Build 3D or uploaded GLB ──model──▶ Face Rig ──model──▶ Lip Sync 3D ──model──▶ Game.mesh
