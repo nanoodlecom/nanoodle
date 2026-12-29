@@ -100,9 +100,8 @@ Python interpreter, codecs and browser on your machine.
   catches a changed value or dropped assertion even when the same field is
   still used elsewhere. A change under `contract.fixtures.cases.group/file#name`
   points to case `name` in `conformance/cases/group/file.json` in nanoodle-js.
-  The basic run
-  executes a selected set of local and simulated HTTP cases. It requires an
-  executed example of **every** provider and endpoint node, validates raw
+  The basic run executes selected local and simulated HTTP cases. It requires
+  an executed example of **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values.
@@ -111,9 +110,16 @@ Python interpreter, codecs and browser on your machine.
 - The full run tries a separate `--set` on every locked setting and every
   setting that can be wired. Each must be refused for the correct reason
   before execution. It runs every kit case, including browser and media work, and
-  requires every runnable node to be covered by each executor. The only allowed
-  skips are Rust's undeclared x402 and estimate capabilities and the alternate
-  H.264 test if only libx264 works. Basic cases cannot skip.
+  requires every runnable node to be covered by each executor. It compares
+  recorded HTTP methods, routes, query names, headers, field names and data types
+  across the three commands even when a fixture asserts only some of the fields.
+  It compares successful reports for node status, input and output names, settings,
+  extra output ports and total cost. The structural comparison treats independent
+  calls and repeated polls as a set. The case assertions still check values,
+  counts and ordering, and the basic traces keep their exact comparisons.
+  The full check allows skips only for Rust's unsupported x402 and estimate
+  capabilities and the alternate H.264 test if only libx264 works. Basic cases
+  cannot skip.
 
 The [site comparison](contract.mjs) lists specific
 differences between surfaces. For example, Depth Shift has no editor card and
@@ -130,11 +136,11 @@ node scripts/executor-contracts.mjs --full --jobs 3 --json > full.json
 ```
 
 Progress goes to stderr. JSON includes `revisions`, `counts`, per-command
-summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage` and
-`skips`. A field change includes a path, the kind of change and the available
-before and after values. For long diffs the terminal shows examples across
-the affected areas, up to 50 rows per list. Use JSON to see all
-entries. Use `--report FILE` to also save the JSON while reading the text
+summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage`,
+`observed` and `skips`. A field change includes a path, the kind of change and
+the available before and after values. For long diffs the terminal shows
+examples across the affected areas, up to 50 rows per list. Use JSON to see
+all entries. Use `--report FILE` to also save the JSON while reading the text
 summary. Choose a new filename for each run. The checks workflow saves
 this report as the **executor-contracts** artifact even on a mismatch.
 Exit 0 means verified, 1 means a failed check or unreviewed change,

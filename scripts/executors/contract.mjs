@@ -114,7 +114,7 @@ export function verifySite(spec, site, ports, check) {
       // A Game file is provided as an HTML string to the command line.
       if (input) check(path + ".inputs." + socket.name + ".kind", input.kind, socket.type === "game" ? "textarea" : socket.type);
     }
-    for (const port of [...card.accepts, ...Object.keys(card.sockets.in)]) {
+    for (const port of new Set([...card.accepts, ...Object.keys(card.sockets.in)])) {
       if (!legacy.has(type + "." + port)) check(path + ".inputs." + port, true, valid.has(port));
     }
     for (const [field, controls] of Object.entries(card.controls)) {

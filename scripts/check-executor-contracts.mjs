@@ -10,6 +10,7 @@ import { differences, format, preview, verifySite } from "./executors/contract.m
 import { manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
+import { checkObserved, observed } from "./executors/observed.mjs";
 import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
@@ -37,6 +38,11 @@ const validate = change => {
   return issues(check => verifySite(spec, copy, ports, check));
 };
 assert.deepEqual(validate(() => {}), []);
+const addedPort = validate(cards => {
+  cards.join.accepts.push("suffix");
+  cards.join.sockets.in.suffix = "text";
+});
+assert.equal(addedPort.filter(d => d.path === "editor.join.inputs.suffix").length, 1);
 const active = structuredClone(site);
 active.editor.engine.runners = active.editor.engine.runners.filter(t => t !== "resize");
 assert.ok(issues(check => verifySite(spec, active, ports, check)).some(d => d.path === "engine.runners"));
@@ -246,6 +252,50 @@ partial.cases[0].results.rs.reason = "this command lacks x402";
 assert.deepEqual(issues(check => checkRuns(partial, true, check)), []);
 partial.coverage = { rs: { resize: null } };
 assert.ok(issues(check => checkRuns(partial, true, check)).length);
+
+// A kit fixture may only assert part of a request. A field or type that only
+// one of the three CLIs sends still has to be visible to the full check.
+const trace = {
+  exit: 0,
+  requests: [
+    { method: "POST", path: "/make", auth: true, headers: { authorization: "Bearer" },
+      body: { reference: [{ url: "example media" }], count: 1 } },
+    { method: "GET", path: "/poll?job=7" },
+  ],
+  report: { outputs: { Poster: "file.png" }, nodes: { n: { status: "done", ms: 3 } },
+    extraOutputs: { n: { picture2: "next.png" } }, costUsd: 0.2, costExact: true },
+};
+const capture = detail => ({ status: "pass", observed: observed("job", detail) });
+const pass = capture(trace);
+assert.ok(!JSON.stringify(pass).includes("example media"));
+const repeated = structuredClone(trace);
+repeated.requests.push({ method: "GET", path: "/poll?job=8" }, { method: "GET", path: "/download", record: false });
+repeated.report.nodes.n.ms++;
+assert.deepEqual(capture(repeated), pass);
+const complete = [{ id: "job", results: { js: pass, py: pass, rs: pass } }];
+assert.deepEqual(checkObserved(complete, (key, a, b) => assert.deepEqual(b, a, key)), { http: 1, reports: 1 });
+const inspection = { exit: 0, requests: [], report: { nodes: [{ id: "n", type: "resize" }],
+  inputs: [], settings: [{ nodeId: "n", field: "width", kind: "number" }],
+  outputs: [{ nodeId: "n", ports: [{ name: "image", type: "image" }] }] } };
+const changedPort = structuredClone(inspection);
+changedPort.report.outputs[0].ports[0].type = "video";
+assert.notDeepEqual(capture(inspection), capture(changedPort));
+assert.ok(issues(check => checkObserved([{ id: "missing", results: { js: { status: "pass" } } }], check)).length);
+for (const mutate of [
+  d => { d.requests[0].method = "PUT"; },
+  d => { d.requests[1].path = "/poll?task=7"; },
+  d => { d.requests[0].headers.authorization = "present"; },
+  d => { d.requests[0].body.reference[0].caption = "new"; },
+  d => { d.requests[0].body.count = "1"; },
+  d => { d.report.nodes.n.status = "skipped"; },
+  d => { d.report.costExact = false; },
+  d => { delete d.report.extraOutputs.n.picture2; },
+]) {
+  const changed = structuredClone(trace);
+  mutate(changed);
+  const bad = { id: "job", results: { js: pass, py: capture(changed), rs: pass } };
+  assert.ok(issues(check => checkObserved([bad], check)).some(d => d.path.startsWith("py.job.")));
+}
 
 for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--full"], ["--companions", path], ["--report", path],
   ["--site", path], ["--site", path, "--site-ref", "main"], ["--site-ref", "bad..ref"]]) {

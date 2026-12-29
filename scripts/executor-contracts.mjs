@@ -11,6 +11,7 @@ import { commandLine, invoke, json, prepare, revision, siteCheckout, synchronize
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
+import { checkObserved, observed } from "./executors/observed.mjs";
 import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
 import { checkRuns, protocols, samples } from "./executors/protocols.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
@@ -49,6 +50,17 @@ function describe(items, label) {
   }
   if (items.length > rows.length) console.log("  " + (items.length - rows.length) + " more. Use --json for every difference.");
 }
+function progress(label, total) {
+  let count = 0, last = Date.now();
+  return (id, cmd, result) => {
+    count++;
+    const now = Date.now();
+    if (result.status === "pass" && count % 250 && now - last < 60_000) return;
+    const detail = result.reason || result.failures?.[0]?.at;
+    log([label, count + "/" + total, cmd.name, id, result.status, detail].filter(Boolean).join(" "));
+    last = now;
+  };
+}
 function print() {
   for (const [name, r] of Object.entries(state.revisions)) {
     console.log([name, r.version, r.commit?.slice(0, 12) || "local", r.dirty ? "(modified)" : ""].filter(Boolean).join("  "));
@@ -58,6 +70,10 @@ function print() {
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values, " + c.invalidValues + " invalid ones");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.playerSettings + " player settings, " +
+    c.sharedFiles + " shared files, " + c.kitCases + " cases in the inventory");
+  if (state.observed) console.log("Compared request structures in " + state.observed.http +
+    " cases and successful report structures in " + state.observed.reports + " cases");
   for (const k of ["overrides", "inputs", "catalog", "mock", "refusals", "full"]) if (state[k]) {
     for (const [name, { pass, skip, fail }] of Object.entries(state[k])) {
       console.log([k, name, pass + " passed,", fail + " failed,", skip + " skipped"].join(" "));
@@ -142,7 +158,7 @@ async function verify(options, temp) {
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
-    const result = await runAll({ cmds, cases: directory, jobs: options.jobs });
+    const result = await runAll({ cmds, cases: directory, jobs: options.jobs }, progress(name, fixtures.length * cmds.length));
     state[name] = result.summary;
     compare(name)("count", fixtures.length, result.cases.length);
     checkRuns(result, false, compare(name));
@@ -165,8 +181,8 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
-  const result = await runAll({ ...args, show: "contract", filters: samples });
   const expected = entries.filter(c => samples.some(s => c.id.includes(s))).map(c => c.id);
+  const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", expected.length * cmds.length));
   compare("mock")("cases", expected, result.cases.map(c => c.id));
   state.mock = result.summary;
   state.mockCoverage = Object.fromEntries(Object.entries(result.coverage).map(([name, table]) =>
@@ -184,18 +200,20 @@ async function verify(options, temp) {
     log("Checking " + refusals.length + " locked and wired setting refusals per CLI");
     await checkCases("refusals", refusals);
     log("Running the full conformance kit including slow and serial tests");
-    let count = 0, last = Date.now();
-    const full = await runAll({ ...args, slow: true }, (id, cmd, r) => {
-      if (++count % 250 === 0 || r.status !== "pass" || Date.now() - last >= 60_000) {
-        log([count + "/" + entries.length * cmds.length, cmd.name, id, r.status, r.reason || r.failures?.[0]?.at].join(" "));
-        last = Date.now();
-      }
+    const tick = progress("full", entries.length * cmds.length);
+    const full = await runAll({ ...args, slow: true, show: "contract" }, (id, cmd, r) => {
+      tick(id, cmd, r);
+      // The callback receives the actual case result. Keep only the structure,
+      // so the run never accumulates a whole suite of media and transcripts.
+      if (r.status === "pass" && r.detail) r.observed = observed(id, r.detail);
+      delete r.detail;
     });
     state.full = full.summary;
     state.coverage = full.coverage;
     state.skips = full.cases.flatMap(c => Object.entries(c.results).filter(([, r]) => r.status === "skip")
       .map(([command, r]) => ({ id: c.id, command, reason: r.reason })));
     checkRuns(full, true, compare("full"));
+    state.observed = checkObserved(full.cases, compare("full.observed"));
     compare("full")("cases", entries.map(c => c.id), full.cases.map(c => c.id));
     const runnable = Object.keys(spec.nodes).filter(type => spec.nodes[type].runs !== "never").sort();
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
