@@ -924,6 +924,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #runest .rn-run{ color:var(--accent); opacity:.9; font-size:.7rem }   /* ▶ ties the cost to the Run action */
   #runest b{ color:var(--ink); font-weight:800; font-size:.9rem; letter-spacing:-.01em }
   #runest[hidden]{ display:none }
+  #reuseinputs:not([hidden]){ display:flex; order:1; align-items:center; gap:.45rem; min-height:2.3rem; padding:0 .65rem;
+    border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); color:var(--ink);
+    font-size:.8rem; cursor:pointer; pointer-events:auto; user-select:none; }
+  #reuseinputs input{ margin:0; width:1rem; height:1rem; accent-color:var(--accent); cursor:pointer }
   /* Live "what's running" strip — fixed left, above the corner pills. Large graphs zoom the
      cards down to a few screen-pixels of border; this strip is the only place you can always
      see which nodes are mid-call, their progress text, and elapsed time. Click a row to frame
@@ -2973,6 +2977,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <button id="undo" title="Undo (Ctrl + Z)" aria-label="Undo the last edit">↺</button>
   <button id="redo" title="Redo (Ctrl + Y)" aria-label="Redo the last undone edit">↻</button>
   <button id="fit" disabled title="Fit the whole workflow in view (F)" aria-label="Fit the whole workflow in view">⊡</button>
+  <label id="reuseinputs" hidden title="Use unchanged results from earlier steps when running a branch or the whole workflow. Uncheck to run those steps again.">
+    <input id="reuse" type="checkbox" autocomplete="off"><span>Reuse inputs</span>
+  </label>
   <button id="runest" type="button" hidden></button>
 </div>
 <!-- Live run HUD: which nodes are mid-call right now (large graphs lose the on-card spinner). -->
@@ -10050,7 +10057,8 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);   // a finished step that still stands isn't bought again
+  if(typeof refreshInputReuse==="function") refreshInputReuse(demo);
+  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);
   if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
   const { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
   el.hidden = false;
@@ -14159,7 +14167,7 @@ function buildNodeEl(n){
     // Same empty-prompt check as ▶ Run, over the nodes this ▶ computes (the node + its upstream).
     if(typeof blockEmptyPrompt==="function" && blockEmptyPrompt([...ancestors([n.id])].map(byId).filter(Boolean))) return;
     warnGifUnknownCost();
-    runGroup([n.id]);
+    runGroup([n.id], undefined, !graph.reuseInputs);
   });   // input/source kinds and notes have no ▶ (they never run)
   // selection + drag
   const header = el.querySelector("header");
@@ -21239,12 +21247,12 @@ async function withLiveLinks(inp){
   };
   return Object.fromEntries(await Promise.all(Object.entries(inp).map(async ([k, v])=> [k, await live(v)])));
 }
-// Is a step's result still what its card and wires would make? Then a run uses it for the steps after it.
+// Is a step's result still what its card and wires would make?
 function resultStands(n, seen = new Map()){
   if(seen.has(n.id)) return seen.get(n.id);
   seen.set(n.id, false);   // a loop never stands
   const made = n.out && Object.keys(n.out).length ? MADE.get(n.out) : null;
-  const stands = !!made && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
+  const stands = !!made && !n._retry && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
   seen.set(n.id, stands);
   return stands;
 }
@@ -21272,9 +21280,37 @@ function sameMaking(made, n, seen){
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
-// The paid steps ▶ Run would pay for now: every last step of a flow, and each step before it whose result doesn't stand.
+// Reuse is an editor choice, never part of a saved or shared workflow. Offer it as soon as
+// there is an intermediate result. A fixed seed already reuses an identical request.
+function refreshInputReuse(demo){
+  const label = $("reuseinputs");
+  if(!label) return;
+  const available = !demo && graph.links.some(l=>{
+    const src = byId(l.from.node);
+    return src && !isInputKind(src.type) && !isSeeded(src) && trackedResult(src);
+  });
+  label.hidden = !available;
+  if(!available && !runningNodes.size) graph.reuseInputs = null;
+  $("reuse").checked = !!graph.reuseInputs;
+}
+// A fixed seed only saves a call if its inputs stay the same. Allow for a new
+// result from an earlier model or custom endpoint in a fresh run.
+function receivesFreshResult(n){
+  for(const id of ancestors([n.id])){
+    if(id===n.id) continue;
+    const src = byId(id);
+    if(src && (src.type==="endpoint" || isPaidNanoType(src.type) && !isSeeded(src))) return true;
+  }
+  return false;
+}
 function stepsToBuy(seen = new Map()){
-  return graph.nodes.filter(n=> isPaidNanoType(n.type) && !(resultStands(n, seen) && (isSeeded(n) || graph.links.some(l=> l.from.node===n.id))));
+  const reuse = graph.reuseInputs;
+  return graph.nodes.filter(n=>{
+    if(!isPaidNanoType(n.type)) return false;
+    if(reuse && graph.links.some(l=> l.from.node===n.id)) return !resultStands(n, seen);
+    if(!isSeeded(n) || !resultStands(n, seen)) return true;
+    return !reuse && receivesFreshResult(n);
+  });
 }
 /* =====================================================================
    nanoodle-js DELEGATION (default ON) — replace-prep Phase F.
@@ -21595,8 +21631,8 @@ function njsRunFor(type, rn, inp, n){
 
 // Run one group: execute the ancestors of `seedIds` in topo order. Lock the seed(s)
 // plus that subgraph — NOT the undirected connected component — so Play on B (A→B)
-// leaves Play on sibling C (A→C) enabled. Shared upstream A is reused if it already
-// succeeded, or awaited if another Play already started it (never a second paid run).
+// leaves Play on sibling C (A→C) enabled. A sibling can join the same in-flight
+// request for A, even when both clicks ask for fresh inputs.
 // Each Play owns its own AbortController: Stop on B does not abort C.
 // Multiple groups run concurrently because callers don't await each other.
 // Signed out → the group still "runs", against DEMO_CTX: canned results (badged as samples, no
@@ -21755,7 +21791,7 @@ function malformedNodeRecordError(nodes){
   }
   return null;
 }
-async function runGroup(seedIds, ctx){
+async function runGroup(seedIds, ctx, fresh = false){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
@@ -21796,7 +21832,10 @@ async function runGroup(seedIds, ctx){
   const runCtx = ctx===CTX ? Object.assign(Object.create(ctx), {
     getRunCredential(){ assertRunCredential(credential); return credential; },
   }) : ctx;
-  const seedSet = new Set(seedIds.filter(id=> byId(id)));   // the node(s) the user explicitly targeted → always re-roll (never reuse) unless already in-flight
+  // Keep branch ownership separate from recomputation. Making every ancestor a
+  // Play target would break independent Stop and pay for inputs of blocked steps.
+  const seedSet = new Set(seedIds.filter(id=> byId(id)));
+  const reuseInput = id=> !fresh && !seedSet.has(id);
   if(!seedSet.size) return;
   // A second Play on the same seed is Stop (handled by the click handler). Don't start a twin.
   if([...seedSet].some(id=> seedRuns.has(id))) return;
@@ -21849,6 +21888,9 @@ async function runGroup(seedIds, ctx){
   }
   // Lock the subgraph being computed — not the undirected component — so sibling C stays playable.
   const lock = ids;
+  // A stopped or failed run preselects reuse for one retry. An explicit check stays
+  // on for this canvas. runAll already captured the same choice for every component.
+  if(graph.reuseInputs==="retry") graph.reuseInputs = null;
   seedSet.forEach(id=> seedRuns.add(id));
   lockRunIds(lock);
   // Each Play gets its own controller. Sharing one across in-flight groups made Stop-on-B
@@ -21910,7 +21952,7 @@ async function runGroup(seedIds, ctx){
     // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
     // sent: a paid step before it has no result that still stands, so its text or picture will be another one.
     const problems = new Map(), sent = (n)=> [...ancestors([n.id])].some(id=> id!==n.id && ids.has(id) && isPaidNanoType(byId(id).type) && !resultStands(byId(id)));
-    const kept = (n)=> !!n.out && Object.keys(n.out).length>0 && (!seedSet.has(n.id) || isSeeded(n)) && (resultStands(n) || !sent(n));
+    const kept = (n)=> !n._retry && !!n.out && Object.keys(n.out).length>0 && (reuseInput(n.id) || isSeeded(n) && (!fresh || !receivesFreshResult(n))) && (resultStands(n) || !sent(n));
     for(const id of typeof leftOut==="function" ? sure : []){
       const n = byId(id), card = plannedModel(n), it = card && n.type==="lipsync" && catItem("video", card.fields.model);
       const gone = !ctx.demo && card && modelDrifted(card), loading = gone && keptWait(n);
@@ -22107,7 +22149,7 @@ async function runGroup(seedIds, ctx){
         const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n, new Map(), branches) : null;
         // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
         if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
-        const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
+        const reusable = !n._retry && n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
         // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
         const late = n.type==="model3d" && !ctx.demo && reusable && LATE_FILES.get(n.out);
@@ -22118,15 +22160,9 @@ async function runGroup(seedIds, ctx){
           showResult(n); setStatus(n, "done"); return;
         }
         const useAgain = ()=>{ if(made) keepMaking(n, sig, made, credential); showResult(n); setStatus(n, "done"); };
-        if(isSeeded(rn) && reusable){ useAgain(); return; }
-        // Retry reuse: an ANCESTOR the user did NOT explicitly target this run (not in seedSet) that
-        // already SUCCEEDED (has output) with an unchanged signature is surfaced as-is — re-executing
-        // it would just re-charge for a byte-identical result. This is what stops a Run-again after a
-        // downstream failure (or a per-node Run on a leaf) from re-billing every succeeded node above
-        // it, even when that node has no visible seed (LLM, video). The explicitly targeted node(s)
-        // still re-roll (excluded here); poison-propagation already ran above, so a failed upstream
-        // never reaches this path; a demo run is excluded (it never mints n._sig, so this can't fire).
-        if(!ctx.demo && !seedSet.has(id) && reusable){ useAgain(); return; }
+        // An unchanged request can still give a new answer. Only reuse a finished
+        // input when reuse is selected or a fixed seed makes it deterministic.
+        if(!ctx.demo && reusable && (isSeeded(rn) || reuseInput(id))){ useAgain(); return; }
         // A sibling Play can join the same request. If its inputs changed while
         // this node was running, wait for the old owner before taking the node.
         let priorWork;
@@ -22234,6 +22270,9 @@ async function runGroup(seedIds, ctx){
             }
           }
         } finally {
+          // Keep the old preview on a failed reroll, but never use it in place of
+          // retrying the failed request (including a paid job still being polled).
+          if(!ctx.demo && work) n._retry = !work.ok && !gated.has(id);
           if(settleWork) settleWork();
           if(typeof nodeWork!=="undefined" && work && nodeWork.get(id)===work) nodeWork.delete(id);
           delete n._runCtl;
@@ -22241,6 +22280,12 @@ async function runGroup(seedIds, ctx){
       })();
     }
     await Promise.all(order.map(id=> done[id]));
+    if(!ctx.demo && !graph.reuseInputs && (ctl.signal.aborted || order.some(id=>{
+      const n = byId(id);
+      return n?._retry || n?.type==="model3d" && LATE_FILES.has(n.out);
+    }))){
+      graph.reuseInputs = "retry";
+    }
     if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
     if(ctx.demo && typeof demoRunCover !== "undefined" && [...liveAborts].every(c=> c===ctl)) demoRunCover = null;   // the last live group drops the snapshot
@@ -22319,19 +22364,18 @@ function runAll(){
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();
+  const fresh = !graph.reuseInputs;
   for(const c of components()){
     if(groupBusy(c)) continue;
     const arr = [...c];
-    // Run the whole flow, but only its OUTPUT (sink) nodes count as explicitly targeted, so a Run-again
-    // re-rolls the outputs while REUSING unchanged, already-succeeded upstream nodes (runGroup's reuse
-    // rule) instead of paying to recompute them — the single biggest surprise-spend on a retry.
+    // Outputs own the branch Stop buttons even when the whole flow runs from scratch.
     const sinks = arr.filter(id=> !graph.links.some(l=> l.from.node===id && c.has(l.to.node)));
     // Only target the sinks when they actually reach every node in the component (always true for a healthy
     // DAG). If they don't — no sinks at all, or a cyclic branch off to the side that feeds no sink — run the
     // component WHOLE so those otherwise-dropped nodes still get their status ("cycle detected" included)
     // rather than sitting silently idle.
     const cover = sinks.length ? ancestors(sinks) : null;
-    runGroup(cover && cover.size === c.size ? sinks : arr);   // fire-and-forget → groups run in parallel
+    runGroup(cover && cover.size === c.size ? sinks : arr, undefined, fresh);   // groups run in parallel
   }
 }
 
@@ -25782,6 +25826,10 @@ $("run").onclick = ()=>{
   else runAll();               // ▶ Run
 };
 $("runest").onclick = ()=> $("run").click();   // the cost pill advertises ▶ Run, so clicking it runs (or stops)
+$("reuse").onchange = ()=>{
+  graph.reuseInputs = $("reuse").checked ? "always" : null;
+  refreshRunEstimate();
+};
 
 /* ---------- language selector ---------- */
 function buildLangMenu(){
@@ -26136,6 +26184,7 @@ function applyGraphData(d, opts){
   // graph swaps reuse the same n1/n2 ids across unrelated workflows — carrying would glue the
   // previous session's images onto the new graph as if they belonged there. Default off.
   const carryResults = !!(opts && opts.carryResults);
+  const reuseInputs = carryResults && graph.reuseInputs;
   // opts.resultStash: a Map of "id type" → {out,_sig} captured EARLIER (an undo boundary
   // entry's parked results — see pushUndo) — same carry rules keyed by node identity, but
   // sourced from the stash instead of the graph being replaced.
@@ -26171,7 +26220,11 @@ function applyGraphData(d, opts){
       }
       if(!unsupported && prevById){
         const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + seed signature
-        if(prev && prev.out && Object.keys(prev.out).length){ n.out = prev.out; if(prev._sig!=null) n._sig = prev._sig; }
+        if(prev && prev.out && Object.keys(prev.out).length){
+          n.out = prev.out;
+          if(prev._sig!=null) n._sig = prev._sig;
+          if(prev._retry) n._retry = true;
+        }
       }
       graph.nodes.push(n); buildNodeEl(n);
     }
@@ -26214,6 +26267,7 @@ function applyGraphData(d, opts){
     }
   });
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();   // after the rebuild, so a drawing still wanted goes on
+  if(reuseInputs) graph.reuseInputs = reuseInputs;
   // A newly restored link may create a socket. Draw wires after the sockets.
   refreshAllPrices();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });

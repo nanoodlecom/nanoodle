@@ -2187,6 +2187,8 @@ I18N.ja = {
   "{model} can’t use a voice sample. Pick another model.":"{model} は声のサンプルを使えません。別のモデルを選んでください。",
   "{n} paid steps":"有料ステップ {n}件",
   "1 paid step":"有料ステップ 1件",
+  "Reuse inputs":"入力を再利用",
+  "Use unchanged results from earlier steps when running a branch or the whole workflow. Uncheck to run those steps again.":"分岐またはワークフロー全体の実行時に、変更のない前のステップの結果を使います。前のステップも再実行するにはチェックを外してください。",
   "no paid steps":"有料ステップなし",
   "▶ Run uses the finished results again. No model is paid.":"▶ 実行では完成した結果をもう一度使います。モデルの料金はかかりません。",
   "Finished paid steps that are used again: {n}.":"再利用する完了済みの有料ステップ: {n}件。",
