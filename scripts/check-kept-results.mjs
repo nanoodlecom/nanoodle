@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Finished results survive a reload in the real editor, and a run uses them instead of paying again.
+ * Finished results survive a reload in the real editor. Run starts fresh unless Reuse inputs is checked.
  * One browser profile goes through several visits: each visit loads the page anew. What a visit sends is what it would
  * pay for, so the check counts requests. Results must stay away when a setting changed, for another account, when their
  * file is no longer there, and after their workspace was closed. They stay apart in two browser tabs, make room for the
@@ -15,7 +15,7 @@ import { chrome, withPage } from "./lib/chrome-page.mjs";
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ kept-results: " + m); } };
 
-// Text > Chat > Speech (gives a link) > Transcribe > Chat. "last" is the only step that ▶ Run always repeats.
+// Text > Chat > Speech (gives a link) > Transcribe > Chat. "last" is the only step repeated with Reuse inputs.
 const node = (id, type, fields) => ({ id, type, x: 0, y: 0, fields }), wire = (a, p, b, q) => ({ id: a + b, from: { node: a, port: p }, to: { node: b, port: q } });
 const GRAPH = { v: 1, nodes: [node("say", "text", { text: "a fox" }), node("story", "llm", { model: "t/chat", prompt: "" }), node("voice", "tts", { model: "t/voice", prompt: "" }), node("heard", "transcribe", { model: "t/ears" }), node("last", "llm", { model: "t/chat", prompt: "" })],
   links: [wire("say", "text", "story", "prompt"), wire("story", "text", "voice", "prompt"), wire("voice", "audio", "heard", "audio"), wire("heard", "text", "last", "prompt")] };
@@ -52,6 +52,8 @@ function stub() {
       return late;
     };
   }
+  // Keep catalogs pending until the test actually clicks Run, even on a slow reload.
+  const listsReady = localStorage.getItem("slowlists") ? new Promise((resolve) => { window.releaseLists = resolve; }) : null;
   window.sends = []; window.reads = [];
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href);
@@ -64,10 +66,11 @@ function stub() {
     if (u.hostname === "public.example.test") return json({ data: [{ url: "http://127.0.0.1:8787/camera.png" }] });
     if (u.pathname.endsWith("/decisions")) return json({ answers: { answer: { type: "noul", noul: 0.9 } }, usage: { cost: 0 } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if ((opt.method || "GET") === "GET") { if (lists[u.pathname]) await new Promise((r) => setTimeout(r, +localStorage.getItem("slowlists"))); return json({ data: lists[u.pathname] || [] }); }
+    if ((opt.method || "GET") === "GET") { if (lists[u.pathname]) await listsReady; return json({ data: lists[u.pathname] || [] }); }
     if (!/transcri|chat\/completions|audio\/speech|images\/gen/.test(u.pathname)) return json({});
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), n = +localStorage.getItem("made") + 1;   // each reply is new, also across visits
     localStorage.setItem("made", n);
+    if (window.failSpeech && /speech/.test(u.pathname)) { window.failSpeech = false; sends.push({ kind: "failure" }); return json({ error: { message: "failed speech" } }); }
     if (window.slow) await new Promise((r) => setTimeout(r, window.slow));
     if (/images/.test(u.pathname)) { sends.push({ kind: "picture" }); return json({ data: [{ url: `https://media.example.test/${n}.png` }], cost: 0 }); }
     sends.push(/chat/.test(u.pathname) ? { kind: "chat", text: JSON.stringify(body.messages) } : /speech/.test(u.pathname) ? { kind: "voice" } : { kind: "heard", form, link: body.file_url });
@@ -76,7 +79,19 @@ function stub() {
   window.stored = async () => inResults("readonly", (s) => s.getAll()).then((all) => all.map((r) => r.k).sort().join());
   // Every record is written: the run is over and nothing changes any more.
   window.settled = async () => { for (let was = null, at = Date.now(); Date.now() - at < 4000;) { const now = runningNodes.size + await stored().catch(() => "none"); if (now === was && !runningNodes.size) return; was = now; await new Promise((r) => setTimeout(r, 120)); } };
-  window.runNow = async () => { sends.length = 0; runAll(); await new Promise((r) => setTimeout(r, 30)); while (runningNodes.size) await new Promise((r) => setTimeout(r, 20)); await settled(); return sends.splice(0); };
+  window.reuseKept = () => {
+    const box = document.getElementById("reuse");
+    if (!box.checked && !document.getElementById("reuseinputs").hidden) box.click();
+    return cards();
+  };
+  window.runNow = async (target = "run") => {
+    sends.length = 0;
+    const button = byId(target)?.el.querySelector("[data-act=run]") || document.getElementById(target);
+    button.click();
+    while (runningNodes.size) await new Promise((r) => setTimeout(r, 20));
+    await settled();
+    return sends.splice(0);
+  };
   window.cards = () => ({ done: graph.nodes.filter((n) => Object.keys(n.out || {}).length && n.el.dataset.status === "done").map((n) => n.id).join(), text: graph.nodes.map((n) => n.out?.text || "").join("|"), chip: document.getElementById("runest").textContent.replace(/\u00a0/g, " "), sent: sends.length });
 }
 
@@ -94,7 +109,7 @@ process.exit(failed ? 1 : 0);
 
 async function visits({ run, until, open, send, origin, web }) {
   const visit = async (before = "0") => { await run(before).catch(() => {}); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0 && (typeof keptLoading === 'undefined' || keptLoading === null)"); if (!slow) await until("!keptChecks?.size"); await run("settled()"); return run("cards()"); };
-  const again = () => run("runNow()"), kinds = (sent) => sent.map((s) => s.kind).join(), load = (graph) => run(`applyGraphData(${JSON.stringify(graph)}), save(), new Promise((r) => setTimeout(r, 400))`);
+  const again = () => run("reuseKept(), runNow()"), kinds = (sent) => sent.map((s) => s.kind).join(), load = (graph) => run(`applyGraphData(${JSON.stringify(graph)}), save(), new Promise((r) => setTimeout(r, 400))`);
   const change = (id, field, value) => run(`byId(${JSON.stringify(id)}).fields[${JSON.stringify(field)}] = ${JSON.stringify(value)}, save(), new Promise((r) => setTimeout(r, 400))`);
   const previous = () => run("graph.nodes.filter(n=>n.el.querySelector('.result .previous-result')).map(n=>n.id).join()");
   const count = (seen, n, what) => ok(seen.chip.endsWith(n === 1 ? " 1 paid step" : ` ${n} paid steps`), `${what}: ${n} to pay for, shown before the run (${seen.chip})`);
@@ -103,19 +118,31 @@ async function visits({ run, until, open, send, origin, web }) {
   await visit("localStorage.clear()");
   await load(GRAPH);
   count(await run("cards()"), 4, "a new workflow");
-  const first = await again();
-  ok(kinds(first) === "chat,voice,heard,chat" && /^https:/.test(first[2].link), `the first run buys every step (${JSON.stringify(first)})`);
-  ok(kinds(await again()) === "chat", "a second run buys the last step only");
+  const firstRun = await run("runNow()");
+  ok(kinds(firstRun) === "chat,voice,heard,chat" && /^https:/.test(firstRun[2].link), `the first run buys every step (${JSON.stringify(firstRun)})`);
+  count(await run("cards()"), 4, "a fresh rerun");
+  ok(kinds(await run("runNow('heard')")) === "chat,voice,heard", "branch Play reruns its inputs and stops at the requested step");
+  ok(kinds(await run("runNow('last')")) === kinds(firstRun), "Play on the last step reruns the full chain");
+  ok(kinds(await run("failSpeech = true, runNow()")) === "chat,failure", "a failed reroll never runs the next step on old audio");
+  count(await run("cards()"), 3, "an interrupted run offers one retry with the completed input");
+  ok(await run("document.getElementById('reuse').checked") && kinds(await run("runNow()")) === "voice,heard,chat", "retry skips the completed chat and retries the failed speech");
+  count(await run("cards()"), 4, "the next successful run leaves Run ready to start fresh");
+  const first = await run("runNow('runest')");
+  ok(kinds(first) === kinds(firstRun) && first[2].link !== firstRun[2].link, "the cost button runs every step again and forwards the new audio");
+  count(await run("reuseKept()"), 1, "Reuse inputs");
+  ok(kinds(await run("runNow('last')")) === "chat", "with Reuse inputs, branch Play buys only the requested step");
+  ok(kinds(await run("runNow()")) === "chat", "Run keeps the explicit choice and buys the last step only");
   const before = await run("cards()"); count(before, 1, "a finished workflow");
 
   // The next visit, on the bundled library: the same results, nothing sent for them, and the same rule for the next run.
   let seen = await visit(`localStorage.removeItem("njs_engine")`);
   ok(seen.done === PAID.join() && seen.text === before.text.replace("a fox", "") && !seen.sent, `every result is back (${JSON.stringify(seen)}, was ${before.text})`);
-  count(seen, 1, "after a reload");
+  count(seen, 4, "after a reload Run starts fresh");
+  count(await run("reuseKept()"), 1, "opt back into Reuse inputs after a reload");
   ok(await run("/^blob:/.test(byId('voice').out.audio) && fetch(byId('voice').out.audio).then((r) => r.blob()).then((b) => b.size === 1644 && b.type === 'audio/wav')"), "a file that was only a link was kept itself");
   ok(!/words \d|heard \d|blob:|media\.example/.test(await run("JSON.stringify([shareableGraph(), serializeGraph(), localStorage.noodle_graph])")), "the workflow doesn't contain the results");
   await run("loadNjsEngine().then(() => 0)");
-  ok(kinds(await again()) === "chat", "after a reload a run buys the last step only");
+  ok(kinds(await again()) === "chat", "after a reload Reuse inputs buys the last step only");
   ok(kinds(await again()) === "chat", "and so does the one after it");
   await run("useOut = byId('heard').out, runGroup(['last'])"); await run("settled()");
   ok(await run("byId('heard').out === useOut && sends.splice(0).length === 1"), "running one step alone uses the kept results too");
@@ -124,9 +151,9 @@ async function visits({ run, until, open, send, origin, web }) {
   await change("heard", "language", "fr");
   ok(await previous() === "heard,last" && !await run("sends.length"), "editing a paid step marks it and its dependents without sending a request");
   seen = await visit();
-  ok(seen.done === "story,voice", `a changed step doesn't show its old result, nor do the steps after it (${seen.done})`); count(seen, 2, "a changed step");
+  ok(seen.done === "story,voice", `a changed step doesn't show its old result, nor do the steps after it (${seen.done})`); count(await run("reuseKept()"), 2, "a changed step");
   let sent = await again();
-  ok(kinds(sent) === "heard,chat" && sent[0].link === first[1 + 1].link, `only those are bought, and the file goes out by its link (${JSON.stringify(sent)})`);
+  ok(kinds(sent) === "heard,chat" && sent[0].link === first[2].link, `only those are bought, and the file goes out by its link (${JSON.stringify(sent)})`);
   // The link has expired: the file itself goes out.
   await change("heard", "language", "de");
   await visit(`localStorage.setItem("link", "gone")`);
@@ -146,7 +173,7 @@ async function visits({ run, until, open, send, origin, web }) {
   ok((await visit()).done === "", "a text that was edited during the run doesn't get the old text's result");
   await change("say", "text", "a fox");
   seen = await visit();
-  ok(seen.done === PAID.join(), "the text it was made from does"); count(seen, 3, "a step that was run again alone, so the ones after it are out of date");
+  ok(seen.done === PAID.join(), "the text it was made from does"); count(await run("reuseKept()"), 3, "a step that was run again alone, so the ones after it are out of date");
   ok(await previous() === "voice,heard,last", "restored outputs distinguish a changed upstream result from the same settings");
   ok(kinds(await again()) === "voice,heard,chat", "and that is what the run buys");
   ok(await previous() === "", "a successful rerun clears the warnings");
@@ -156,13 +183,13 @@ async function visits({ run, until, open, send, origin, web }) {
   await visit(`localStorage.setItem("link", "closed")`); online = true;
   sent = await buy();
   ok(kinds(sent) === "chat,voice,heard,chat" && await run("stored()") === all, `a result this page may not read is kept as its link (${await run("stored()")})`);
-  seen = await visit(); count(seen, 1, "a result that is a link");
+  seen = await visit(); count(await run("reuseKept()"), 1, "a result that is a link");
   ok(seen.done === PAID.join() && await run("byId('voice').out.audio") === sent[2].link, `it is back (${seen.done})`);
   ok(kinds(await again()) === "chat", "and a run doesn't buy it again");
   await change("heard", "language", "es"); await visit(); const next = await again();
   ok(kinds(next) === "heard,chat" && next[0].link === sent[2].link, `the next step gets the link (${JSON.stringify(next)})`);
   online = false; seen = await visit();
-  ok(seen.done === "story,heard,last" && !/voice/.test(await run("stored()")), `once the browser can't load it, it is gone (${seen.done})`); count(seen, 3, "a link that is gone");
+  ok(seen.done === "story,heard,last" && !/voice/.test(await run("stored()")), `once the browser can't load it, it is gone (${seen.done})`); count(await run("reuseKept()"), 3, "a link that is gone");
   // A link says itself when it ends. Then nobody asks for it.
   online = true;
   const stamp = (at) => new Date(at * 1000).toISOString().replace(/[-:]|\.\d+/g, "");
@@ -184,10 +211,10 @@ async function visits({ run, until, open, send, origin, web }) {
   await run("0"); await open("/", "typeof catalogs !== 'undefined' && ['chat','audio','image'].every((k) => catalogs[k]?.length) && graph.nodes.length > 0");
   const from = Date.now(); await run("runGroup(['last']), 0"); await until("!runningNodes.size"); sent = await run("sends.splice(0)");
   ok(kinds(sent) === "chat" && Date.now() - from < 4000, `right after a reload a step that doesn't need the picture runs at once and alone (${JSON.stringify(sent)}, ${Date.now() - from} ms)`);
-  seen = await run("cards()"); ok(/story,sees,last$/.test(seen.done), `the results that need no server are there (${seen.done})`); count(seen, 3, "a link that isn't checked yet");
+  seen = await run("cards()"); ok(/story,sees,last$/.test(seen.done), `the results that need no server are there (${seen.done})`); count(await run("reuseKept()"), 3, "a link that isn't checked yet");
   await run("runGroup(['sees']), 0"); await new Promise((r) => setTimeout(r, 300)); ok(await run("sends.length") === 0, "one that needs it waits for the check");
   release(); await until("!runningNodes.size"); await run("settled()"); sent = await run("sends.splice(0)"); seen = await run("cards()");
-  ok(kinds(sent) === "chat" && sent[0].text.includes(pic) && /story,pic,sees,last$/.test(seen.done), `then the picture is back and only that step is bought (${JSON.stringify(sent)}, ${seen.done})`); count(seen, 2, "a picture that is a link");
+  ok(kinds(sent) === "chat" && sent[0].text.includes(pic) && /story,pic,sees,last$/.test(seen.done), `then the picture is back and only that step is bought (${JSON.stringify(sent)}, ${seen.done})`); count(await run("reuseKept()"), 2, "a picture that is a link");
   slow = null; seen = await visit(); ok(seen.done === "story,pic,sees,last", `and after another reload (${seen.done})`);
   await load(GRAPH); await run(`["w1|pic", "w1|sees"].forEach(forgetResult)`);
   online = false; await run(`localStorage.removeItem("link")`); await change("heard", "language", "de"); await buy();
@@ -291,11 +318,42 @@ async function visits({ run, until, open, send, origin, web }) {
   // ▶ Run before the model lists are there: this text is cut to what the model takes (it makes up a voice, so parts are no way out), and only its list says so.
   await load({ v: 1, nodes: [node("say", "text", { text: "a text of more than twenty characters" }), node("voice", "tts", { model: "t/voice-design", prompt: "" }), node("heard", "transcribe", { model: "t/ears" })], links: [wire("say", "text", "voice", "prompt"), wire("voice", "audio", "heard", "audio")] });
   ok(kinds(await again()) === "voice,heard", "a long text is read"); await run("settled()");
-  const early = async (then) => { await run(`Object.keys(localStorage).filter((k) => /^nn_catalog/.test(k)).forEach((k) => localStorage.removeItem(k)), localStorage.setItem("slowlists", 1500), 0`); await open("/", "graph.nodes.length === 3 && !!readWorkspaces() && keptLoading === null && !!byId('voice').out?.audio"); return run(`catalogs.audio?.length ? "too late" : (${then})`); };
-  sent = await early("runNow()"); ok(kinds(sent) === "heard", `Run waits for the model list and uses the kept result (${JSON.stringify(sent)})`);
-  sent = await early("CARRIED.set(byId('voice').out, 'another request'), runAll(), new Promise((r) => setTimeout(r, 300)).then(abortAllRuns).then(() => new Promise((r) => setTimeout(r, 2000))).then(() => ({ sent: sends.length, running: runningNodes.size }))");
+  const early = async (then) => {
+    await run(`Object.keys(localStorage).filter((k) => /^nn_catalog/.test(k)).forEach((k) => localStorage.removeItem(k)), localStorage.setItem("slowlists", "yes"), 0`);
+    await open("/", "graph.nodes.length === 3 && !!readWorkspaces() && keptLoading === null && !!byId('voice').out?.audio");
+    ok(await run("!catalogs.audio?.length"), "Run starts before the audio list arrives");
+    return run(`setTimeout(releaseLists, 600), (${then})`);
+  };
+  sent = await early("reuseKept(), runNow()"); ok(kinds(sent) === "heard", `Run waits for the model list and uses the kept result (${JSON.stringify(sent)})`);
+  sent = await early("CARRIED.set(byId('voice').out, 'another request'), reuseKept(), runAll(), new Promise((r) => setTimeout(r, 300)).then(abortAllRuns).then(() => new Promise((r) => setTimeout(r, 2000))).then(() => ({ sent: sends.length, running: runningNodes.size }))");
   ok(sent.sent === 0 && sent.running === 0, `Stop during that wait sends nothing (${JSON.stringify(sent)})`);
-  await run(`localStorage.setItem("slowlists", 0), 0`); await visit();
+  await run(`localStorage.removeItem("slowlists"), 0`); await visit();
+
+  // Two branches end in a free local step. Merely rerunning Join would send nothing.
+  const fork = { v: 1, nodes: [node("left", "llm", { model: "t/chat", prompt: "one" }), node("right", "llm", { model: "t/chat", prompt: "two" }), node("end", "join", { sep: " " })],
+    links: [wire("left", "text", "end", "a"), wire("right", "text", "end", "b")] };
+  await load(fork);
+  ok(kinds(await run("runNow()")) === "chat,chat", "both inputs run before Join");
+  const joined = await run("byId('end').out.text");
+  count(await run("cards()"), 2, "a second Run with a free last step");
+  ok(kinds(await run("runNow()")) === "chat,chat" && await run("byId('end').out.text") !== joined, "Run refreshes both inputs of the free last step");
+  ok(kinds(await run("runNow('end')")) === "chat,chat", "Play on Join runs both incoming branches");
+  ok(kinds(await again()) === "", "Reuse inputs keeps both branches");
+  await run(`applyGraphData(${JSON.stringify(fork)}, {carryResults:true}), settled()`);
+  ok(await run("document.getElementById('reuse').checked") && kinds(await run("runNow()")) === "", "a same-workflow rebuild keeps the reuse choice");
+  ok(kinds(await run("document.getElementById('reuse').click(), runNow()")) === "chat,chat", "unchecking Reuse inputs starts both branches again");
+
+  // A fixed seed saves a request only while all the image inputs stay the same.
+  const fixed = [node("seed", "text", { text: "42" }), node("pic", "image", { model: "t/pic", prompt: "a cat" }), node("sees", "vision", { model: "t/chat", q: "what?" })];
+  const wires = [wire("seed", "text", "pic", "seed"), wire("pic", "image", "sees", "image")];
+  await load({ v: 1, nodes: fixed, links: wires });
+  ok(kinds(await run("runNow()")) === "picture,chat", "an image with a wired seed runs the first time");
+  count(await run("cards()"), 1, "a fixed seed from a text wire");
+  ok(kinds(await run("runNow()")) === "chat", "the fixed image is free to reuse");
+  await load({ v: 1, nodes: [...fixed, node("words", "llm", { model: "t/chat", prompt: "a pet" })], links: [...wires, wire("words", "text", "pic", "prompt")] });
+  await run("runNow()");
+  count(await run("cards()"), 3, "the same fixed seed with a fresh prompt");
+  ok(kinds(await run("runNow()")) === "chat,picture,chat", "a new prompt reruns the seeded image");
 
   // A browser that stores nothing: everything runs, nothing is kept.
   await run("IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }, 0"); await load({ ...GRAPH, nodes: GRAPH.nodes.map((n) => n.id === "say" ? node("say", "text", { text: "an owl" }) : n) });

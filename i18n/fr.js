@@ -2331,6 +2331,8 @@ I18N.fr = {
   "{model} can’t use a voice sample. Pick another model.":"{model} ne peut pas utiliser d’extrait de voix. Choisissez un autre modèle.",
   "{n} paid steps":"{n} étapes payantes",
   "1 paid step":"1 étape payante",
+  "Reuse inputs":"Réutiliser les entrées",
+  "Use unchanged results from earlier steps when running a branch or the whole workflow. Uncheck to run those steps again.":"Utiliser les résultats inchangés des étapes précédentes pour une branche ou tout le flux. Décochez pour relancer ces étapes.",
   "no paid steps":"aucune étape payante",
   "▶ Run uses the finished results again. No model is paid.":"▶ Exécuter réutilise les résultats terminés. Aucun modèle n’est payé.",
   "Finished paid steps that are used again: {n}.":"Étapes payantes terminées réutilisées : {n}.",
