@@ -78,7 +78,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["splitBetween", "mayShare", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["splitBetween", "mayShare", "strip", "fieldView", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
@@ -172,6 +172,25 @@ function runInvariants(mod) {
     seen.nodes[0].fields.prompt = "jump higher";
     const kept = fromSimple(seen, prev).nodes[0].fields;
     if (kept.game !== game || kept.prompt !== "jump higher") F.push("MEDIA CARRY: lost the saved game or its prompt edit");
+  }
+
+  // "model" can be a model name or the 3D input's entire GLB.
+  {
+    const file = " DATA:model/gltf-binary;base64," + "QUJD".repeat(10000);
+    const extra = '<audio src="data:audio/wav;base64,BBB">';
+    const prev = { nodes: [
+      { id:"n1", type:"mupload", fields:{ model:file } },
+      { id:"n2", type:"llm", fields:{ model:"chat", options:{ target:1, refs:[extra,{clip:file, label:"quiet"}] } } }
+    ], links:[] };
+    const seen = mod.toSimple(prev);
+    if(/QUJD|BBB|base64/i.test(JSON.stringify(seen)) || seen.nodes[1].fields.model!=="chat" || "model" in seen.nodes[0].fields)
+      F.push("MEDIA CARRY: leaked a GLB, embedded audio, or lost the model id");
+    seen.nodes[1].fields.options.refs[1].label = "louder";
+    delete seen.nodes[1].fields.options.target;
+    const [mesh, step] = fromSimple(seen, prev).nodes;
+    const { options } = step.fields;
+    if(mesh.fields.model!==file || options.refs[0]!==extra || options.refs[1].clip!==file || options.refs[1].label!=="louder" || "target" in options)
+      F.push("MEDIA CARRY: nested file or sibling setting lost");
   }
 
   // 1b. ENDPOINT KEY — the Authorization value of a Custom endpoint is for its own host. It never

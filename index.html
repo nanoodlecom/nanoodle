@@ -33882,22 +33882,41 @@ $("signout").onclick = ()=> setKey(null);
   }
 
   // ---- simplified <-> internal graph (strip layout noise + uploaded media) ----
-  function strip(fields){
+  function strip(fields, type){
     const o = {};
     for(const [k,v] of Object.entries(fields||{})){
       if(v==="" || v==null) continue;
-      if(MEDIA_KEYS.has(k)) continue;                                  // don't ship the user's photo/song to the planner
+      if(MEDIA_KEYS.has(k) || type==="mupload" && k==="model") continue;                                  // don't ship the user's photo/song to the planner
       if(k==="auth") continue;                                         // a Custom endpoint's own key is for that host alone
       if(k==="languagePicked") continue;                               // bookkeeping, set again below when the language changes
-      if(typeof v==="string" && v.startsWith("data:")) continue;       // any inline media
-      o[k] = v;
+      if(typeof v==="string" && /^\s*data:/i.test(v)) continue;
+      o[k] = fieldView(v).shown;
     }
     return o;
+  }
+  // Options can contain lists or records. Keep the position of each file
+  // private and stable while allowing edits to the other settings.
+  function fieldView(value, edit){
+    if(typeof value==="string" && /(?:^\s*data:|data:(?:image|video|audio|model|font|application)\/[\w.+-]+[;,])/i.test(value))
+      return { shown:"[local file]", keep:true, restored:value };
+    if(!value || typeof value!=="object") return { shown:value };
+    const list = Array.isArray(value), shown = list ? [] : {};
+    const fits = edit && typeof edit==="object" && Array.isArray(edit)===list;
+    let restored;
+    for(const [key,item] of Object.entries(value)){
+      const part = fieldView(item, fits ? edit[key] : undefined);
+      shown[key] = part.shown;
+      if(part.keep){
+        restored ||= !fits ? value : list ? [...edit] : { ...edit };
+        if(fits) restored[key] = part.restored;
+      }
+    }
+    return { shown, restored, keep:!!restored };
   }
   function toSimple(g){
     return {
       // A saved graph calls a branching Decide card "decide-branch". The planner knows it as decide with fields.branch.
-      nodes:(g.nodes||[]).map(n=>({ id:n.id, type:n.type==="decide-branch" ? "decide" : n.type, fields:strip(n.fields) })),
+      nodes:(g.nodes||[]).map(n=>({ id:n.id, type:n.type==="decide-branch" ? "decide" : n.type, fields:strip(n.fields, n.type) })),
       links:(g.links||[]).map(l=>({ from:`${l.from.node}.${l.from.port}`, to:`${l.to.node}.${l.to.port}` })),
     };
   }
@@ -33950,8 +33969,13 @@ $("signout").onclick = ()=> setKey(null);
       // data:), so a key it leaves OUT is an intentional deletion only when that key was visible to
       // it. Carry back just the stripped-away keys (media/binary) — those absences aren't edits.
       const carried = {};
-      if(old){ const seen = strip(old.fields); for(const k of Object.keys(old.fields||{})) if(!(k in seen)) carried[k] = old.fields[k]; }
+      if(old){ const seen = strip(old.fields, old.type); for(const k of Object.keys(old.fields||{})) if(!(k in seen)) carried[k] = old.fields[k]; }
       const fields = { ...carried, ...(sn.fields||{}) };  // survivors' media kept, the planner's edits (incl. deletions) win
+      if(old) for(const [key,original] of Object.entries(old.fields||{})){
+        if(Object.hasOwn(carried, key)) continue;
+        const part = fieldView(original, fields[key]);
+        if(part.keep) fields[key] = part.restored;
+      }
       if(NODE_TYPES[sn.type]?.modelKind && !fields.model) fields.model = defModelFor(sn.type);
       // A survivor keeps EVERY node-level property outside fields — its custom title (name), layout
       // (x/y/w/sizes) and anything added later. The planner only ever sees {id,type,fields}, so a
@@ -34163,7 +34187,7 @@ $("signout").onclick = ()=> setKey(null);
     for(const n of next.nodes) for(const [k,v] of Object.entries(n.fields||{})){
       const old = was.get(n.id), end = `${n.id}.${k}`, wire = next.links.find(l=> l.to===end);
       if(old && JSON.stringify(old.fields[k])===JSON.stringify(v)) continue;
-      if(MEDIA_KEYS.has(k)) errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
+      if(MEDIA_KEYS.has(k) || n.type==="mupload" && k==="model") errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
       else if(typeof v==="string" && source(v)) errs.push(`${end} is set to the text "${v}", which is the name of a port. To connect that port, write a wire`);
       // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
       else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
