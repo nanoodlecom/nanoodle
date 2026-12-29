@@ -12,7 +12,10 @@ import { BALL, WALKER } from "./fixtures/small-craft.mjs";
 import { knightBow } from "./fixtures/knight-bow.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
+const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
+const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
+assert.ok(["chromium", "firefox", "webkit"].includes(engine));
+// NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
 const only = process.argv[2]; // editor | app | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
@@ -29,7 +32,7 @@ const server = createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;
-const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
+const browser = await playwright[engine].launch(engine === "chromium" ? { executablePath:process.env.NANOODLE_CHROMIUM || undefined } : {});
 
 const GOOD = readFileSync(join(ROOT, "scripts/fixtures/small-game.html"), "utf8"), WIN = "if (p.x >= GOAL)", NEVER = "if (p.x >= 2 * GOAL && p.x < 0)";
 assert.ok(GOOD.includes(WIN));
@@ -258,10 +261,15 @@ const tests = {
     const last = () => stage.locator("canvas").evaluate(c => c.toDataURL());
     const still = await last(); await e.page.waitForTimeout(400);
     assert.ok(still === await last(), "holds the last pose");
-    await play.click();
-    await stage.getByRole("button", { name:"pause" }).waitFor();
-    await e.page.waitForTimeout(120);
-    assert.ok(still !== await last(), "replays from the start");
+    // Observe the replay on animation frames. A single check after a fixed delay
+    // can see the same held pose on either side of a short clip under load.
+    await Promise.all([
+      e.page.waitForFunction(({ view, still }) => view.querySelector('button[aria-label="pause"]') &&
+        view.querySelector("canvas").toDataURL() !== still, { view:await stage.elementHandle(), still }, { timeout:15000 }),
+      play.click(),
+    ]);
+    await play.waitFor({ timeout:15000 });
+    assert.ok(still === await last(), "replay returns to the held pose");
     await stage.locator("select").selectOption("walk");
     await moves(stage, "Bow", "walk");
     const [saved] = await Promise.all([e.page.waitForEvent("download"), card.locator(".acts").getByRole("button", { name:"⬇ save", exact:true }).click()]);
@@ -468,7 +476,7 @@ const tests = {
 };
 let failed = 0;
 // Bound concurrent WebGL contexts when the complete browser suite runs in CI.
-const selected = Object.entries(tests).filter(([name]) => !only || name === only);
+const selected = Object.entries(tests).filter(([name]) => !only || name === only || (only === "animated" && name.startsWith("animated")));
 for (let i = 0; i < selected.length; i += 3) {
   await Promise.all(selected.slice(i, i + 3).map(async ([name, run]) => {
     try { console.log("✓ Game: " + await run()); }
