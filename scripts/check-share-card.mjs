@@ -58,6 +58,14 @@ assert.equal(parsed.nodes.length,3);
 assert.equal(parsed.nodes[2].title,'A name');
 assert.deepEqual([...parsed.nodes[1].outputs],['audio']);
 assert.deepEqual([...cardLayout({nodes:[step('endpoint')]}).nodes[0].outputs],[]);
+for (const [type,kind] of Object.entries({artdirector:'text',creaturebreeder:'model3d',spellforge:'image',livingworlds:'model3d'})) {
+  assert.deepEqual([...cardLayout({nodes:[step(type)]}).nodes[0].outputs],[kind]);
+}
+const island=cardLayout({
+  nodes:[step('livingworlds'),step('llm')],
+  links:[connect('livingworlds','llm','map')],
+});
+assert.equal(island.wires[0].kind,'text');
 const source=['sheet','layout','frame7','model','yes','no'];
 const paired=cardLayout({
   nodes:[step('slice-3d','a'),step('llm','b')],

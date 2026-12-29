@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Exercise both local echo servers straight from the guide. No external calls.
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
@@ -79,7 +80,21 @@ const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d'];
 const hostedTypes = 59;
-assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
+// Pin only commands the named release can load. Hosted MCP 0.18.0 and
+// npm 0.32.0 shipped before the four game asset steps.
+const installed = ['creaturebreeder','spellforge','livingworlds','artdirector'];
+assert.equal(registered.size, hostedTypes + installed.length, 'Review the command checks for any new node types');
+const preview = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
+const selectCommand = vm.runInNewContext('(' + player.match(/function agentRunner\(\{nodes\}\)[\s\S]+?\n\}/)[0] + ')');
+assert(player.includes('const runner = agentRunner(cli);'));
+assert(player.includes('Use the installed Nanoodle CLI for game assets (JavaScript 0.33.0+).'));
+for (const type of installed) {
+  assert(registered.has(type) && preview?.includes('<code>' + type + '</code>'), 'Missing preview guidance for ' + type);
+  assert.equal(selectCommand({nodes:[{type:'text'},{type}]}), 'nanoodle');
+}
+for (const term of ['JavaScript 0.33.0+', 'Python 0.20.0+', 'Rust 0.14.0+', 'three paid steps', 'trio-local.json']) {
+  assert(preview.includes(term), 'Missing game asset runner guidance for ' + term);
+}
 const faceGuide = cli.split('id="face-rig"')[1]?.split('<h3')[0];
 for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
@@ -91,6 +106,7 @@ assert(read('../llms.txt').includes(runner));
 assert(registered.has('animated'));
 for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'decide-branch']) {
   assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
+  assert.equal(selectCommand({nodes:[{type}]}), installed.includes(type) ? 'nanoodle' : runner, type);
 }
 for (const type of ['never-seen', 'constructor']) assert(hidesNode({ type }), 'Unknown step ' + type);
 const action = cli.split('id="github-actions"')[1].split('</section>')[0];

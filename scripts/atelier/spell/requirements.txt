@@ -1,0 +1,3 @@
+particlegan==0.20.1
+torch==2.13.0
+numpy==2.6.0

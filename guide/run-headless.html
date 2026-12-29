@@ -463,6 +463,20 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>If a sandbox error or a long temporary path keeps Game from starting Chrome on Linux,
       upgrade to JavaScript 0.29.0+, Python 0.16.1+ or Rust 0.10.1+. These versions prefer
       the system Chrome installation and use a shorter temporary path when needed.</p>
+      <h3 id="asset-makers">Make a creature, spell or island</h3>
+      <p>Try <a href="/examples/atelier/">Foxglove Workshop</a> to change a design and play it.
+      For these preview steps use JavaScript 0.33.0+, Python 0.20.0+ or Rust 0.14.0+.
+      The app uses the installed <code>nanoodle</code> command for these workflows.
+      Check <code>nanoodle --version</code> first. The pinned 0.32.0 runner predates these steps.</p>
+      <p><code>creaturebreeder</code> mixes one or two parents. Keep the two DNA wires to reproduce a cross.
+      <code>spellforge</code> exports a transparent sprite sheet and a layout. Wire both into Animate 2D.
+      <code>livingworlds</code> builds a 3D island with a map. All three run locally in Chrome or Chromium
+      with its sandbox enabled. Download the <a href="/examples/atelier/trio-local.json">three designs</a>
+      and run <code>nanoodle run trio-local.json --out game-art</code>.</p>
+      <p><code>artdirector</code> uses one paid chat edit per run. Patchling applies the edit to a design plan.
+      Wire the plan to the matching maker. In the workshop you can replay the recorded edits for free.
+      The <a href="/examples/atelier/trio.json">three original briefs</a> run three paid steps in a connected runner.
+      Check the server with <code>noodle_guide</code> before sending a workflow to hosted MCP.</p>
       <h3 id="game-assets">Use an animation or sound in a game</h3>
       <p>Connect the <strong>sheet</strong> output of Draw 2D to a Game picture input.
       Name the clip in your prompt. For example, ask the game to play “jump” when the player leaves

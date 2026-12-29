@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "portal",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 30,
+      "y": 40,
+      "w": 410,
+      "fields": {
+        "spell": "portal",
+        "blendWith": "lightning",
+        "blend": 20,
+        "intensity": 82,
+        "seed": 17,
+        "duration": 2,
+        "frames": 24,
+        "color": "#2ee6d6"
+      }
+    }
+  ],
+  "links": []
+}

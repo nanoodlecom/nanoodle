@@ -1,0 +1,74 @@
+{
+  "apricot": {
+    "fields": {
+      "model": "google/gemini-4-helium",
+      "prompt": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
+      "target": "creaturebreeder"
+    },
+    "digest": "0cca1cde424390fc0f8bcd950a927123f175ab4101ccd22df074be71fcfbf9a4",
+    "sent": "2026-12-29T20:01:32.982Z",
+    "options": {
+      "temperature": 0,
+      "reasoning_effort": "low"
+    },
+    "usd": 0.0038925,
+    "reply": "```diff\ndiff --git a/design.json b/design.json\n--- a/design.json\n+++ b/design.json\n@@ -1,8 +1,8 @@\n {\n-  \"family\": \"grove\",\n-  \"seed\": 1,\n+  \"family\": \"storm\",\n+  \"seed\": 23,\n   \"blend\": 50,\n   \"mutation\": 20,\n-  \"ears\": 50,\n-  \"color\": \"\"\n+  \"ears\": 85,\n+  \"color\": \"#f4a261\"\n }\n```",
+    "plan": {
+      "family": "storm",
+      "seed": 23,
+      "blend": 50,
+      "mutation": 20,
+      "ears": 85,
+      "color": "#f4a261"
+    }
+  },
+  "thunder-gate": {
+    "fields": {
+      "model": "google/gemini-4-helium",
+      "prompt": "Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.",
+      "target": "spellforge"
+    },
+    "digest": "86d1c130fd821b9b6bcfa53f0dc59e20d34bf4dacd3a211b65400b4bc0b0ddf8",
+    "sent": "2026-12-29T20:01:33.403Z",
+    "options": {
+      "temperature": 0,
+      "reasoning_effort": "low"
+    },
+    "usd": 0.0062640000000000005,
+    "reply": "```diff\ndiff --git a/design.json b/design.json\n--- a/design.json\n+++ b/design.json\n@@ -1,10 +1,10 @@\n {\n   \"spell\": \"portal\",\n-  \"blendWith\": \"void\",\n-  \"blend\": 0,\n-  \"intensity\": 65,\n-  \"seed\": 1,\n+  \"blendWith\": \"lightning\",\n+  \"blend\": 20,\n+  \"intensity\": 82,\n+  \"seed\": 17,\n   \"duration\": 2,\n-  \"frames\": 16,\n-  \"color\": \"\"\n+  \"frames\": 24,\n+  \"color\": \"#2ee6d6\"\n }\n```",
+    "plan": {
+      "spell": "portal",
+      "blendWith": "lightning",
+      "blend": 20,
+      "intensity": 82,
+      "seed": 17,
+      "duration": 2,
+      "frames": 24,
+      "color": "#2ee6d6"
+    }
+  },
+  "sakura": {
+    "fields": {
+      "model": "google/gemini-4-helium",
+      "prompt": "Design a lush Japanese cherry blossom island for the fox to explore. A prominent river should run from the hills past a small village. Make the forest denser than the village. Give the roofs a warm terracotta accent. Use seed 31.",
+      "target": "livingworlds"
+    },
+    "digest": "5a862abccb9fbd680b83c336acef96ff894d423c4b5e5f0f5a1f080ed6b2c8e6",
+    "sent": "2026-12-29T20:01:33.404Z",
+    "options": {
+      "temperature": 0,
+      "reasoning_effort": "low"
+    },
+    "usd": 0.0062805000000000005,
+    "reply": "```diff\ndiff --git a/design.json b/design.json\n--- a/design.json\n+++ b/design.json\n@@ -1,9 +1,9 @@\n {\n-  \"biome\": \"meadow\",\n-  \"seed\": 1,\n+  \"biome\": \"sakura\",\n+  \"seed\": 31,\n   \"relief\": 55,\n-  \"forest\": 55,\n-  \"village\": 55,\n-  \"river\": 55,\n-  \"color\": \"\"\n+  \"forest\": 80,\n+  \"village\": 30,\n+  \"river\": 80,\n+  \"color\": \"#c85a32\"\n }\n```",
+    "plan": {
+      "biome": "sakura",
+      "seed": 31,
+      "relief": 55,
+      "forest": 80,
+      "village": 30,
+      "river": 80,
+      "color": "#c85a32"
+    }
+  }
+}

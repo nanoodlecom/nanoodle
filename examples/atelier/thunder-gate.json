@@ -1,0 +1,40 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "design",
+      "type": "artdirector",
+      "name": "Design the portal",
+      "x": 35,
+      "y": 40,
+      "w": 378,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.",
+        "target": "spellforge"
+      }
+    },
+    {
+      "id": "portal",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 548,
+      "y": 40,
+      "w": 410,
+      "fields": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "design-plan-portal-plan",
+      "from": {
+        "node": "design",
+        "port": "plan"
+      },
+      "to": {
+        "node": "portal",
+        "port": "plan"
+      }
+    }
+  ]
+}

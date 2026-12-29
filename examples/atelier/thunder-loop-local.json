@@ -1,0 +1,64 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "portal",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 30,
+      "y": 40,
+      "w": 410,
+      "fields": {
+        "spell": "portal",
+        "blendWith": "lightning",
+        "blend": 20,
+        "intensity": 82,
+        "seed": 17,
+        "duration": 2,
+        "frames": 24,
+        "color": "#2ee6d6"
+      }
+    },
+    {
+      "id": "loop",
+      "type": "animate2d",
+      "name": "Two seconds of lightning",
+      "x": 550,
+      "y": 40,
+      "w": 380,
+      "fields": {
+        "duration": "2",
+        "aspect": "1:1",
+        "path": "still",
+        "size": "91",
+        "backdrop": "solid",
+        "color": "#08152c",
+        "effect": "none"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "sheet-image",
+      "from": {
+        "node": "portal",
+        "port": "sheet"
+      },
+      "to": {
+        "node": "loop",
+        "port": "image"
+      }
+    },
+    {
+      "id": "layout-layout",
+      "from": {
+        "node": "portal",
+        "port": "layout"
+      },
+      "to": {
+        "node": "loop",
+        "port": "layout"
+      }
+    }
+  ]
+}

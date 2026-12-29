@@ -1,0 +1,418 @@
+#!/usr/bin/env node
+// The real editor and browser engine. All HTTP requests end here, including
+// the single Helium response used to exercise the Patchling edit path.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { extname, join, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
+
+const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT || "playwright");
+const root = resolve(import.meta.dirname, ".."), origin = "https://nanoodle.invalid";
+const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".svg":"image/svg+xml", ".webp":"image/webp", ".png":"image/png", ".jpg":"image/jpeg", ".woff2":"font/woff2", ".wasm":"application/wasm" };
+const rules = (await readFile(join(root, "_headers"), "utf8")).split("\n");
+const policy = rules.slice(rules.indexOf("/") + 1).find(line=>line.includes("Content-Security-Policy:")).split("Policy: ")[1];
+const model = "google/gemini-4-helium";
+const recording = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8")).apricot;
+const example = JSON.parse(await readFile(join(root,"examples/atelier/apricot.json"),"utf8"));
+const node = (id, type, x, fields={})=>({ id, type, x, y:40, fields });
+const wire = (source,output,target,input)=>({ id:source+"."+output+"-"+target+"."+input, from:{node:source,port:output}, to:{node:target,port:input} });
+const local = [
+  node("pet","creaturebreeder",10),
+  node("spell","spellforge",460,{ plan:{frames:8} }),
+  node("island","livingworlds",910),
+];
+const errors = [], asks = [];
+const browser = await chromium.launch({
+  executablePath:process.env.NANOODLE_CHROMIUM || undefined,
+  args:["--mute-audio","--use-angle=swiftshader","--enable-unsafe-swiftshader"],
+});
+async function open(nodes,links=[],signed=false){
+  const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100}});
+  await context.addInitScript(({site,signed})=>{
+    // A sandboxed renderer has no service worker. Remove the getter before
+    // any startup code checks availability, as in the motion replay harness.
+    delete Navigator.prototype.serviceWorker;
+    if(signed && window===top && location.origin===site) localStorage.setItem("ngpt_key","nano-offline-fixture");
+  },{site:origin,signed});
+  await context.route(/^https?:/,async route=>{
+    const req = route.request(), url = new URL(req.url()), path = url.pathname;
+    if(url.origin===origin && req.method()==="GET"){
+      const file = resolve(root,"."+(path==="/" ? "/index.html" : path));
+      if(!file.startsWith(root+sep)) return route.abort();
+      const body = await readFile(file).catch(()=>null);
+      if(!body) return route.fulfill({status:404});
+      return route.fulfill({body,contentType:mime[extname(file)]||"application/octet-stream",
+        headers:path==="/" ? {"Content-Security-Policy":policy} : {}});
+    }
+    if(url.origin==="https://nano-gpt.com"){
+      const headers = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"*"};
+      if(req.method()==="OPTIONS") return route.fulfill({headers,status:204});
+      if(signed && path==="/api/check-balance") return route.fulfill({headers,json:{usd_balance:10}});
+      if(req.method()==="GET" && /models$/.test(path)) return route.fulfill({headers,json:{
+        data:path==="/api/v1/models" ? [{id:model,name:"Offline Helium",pricing:{prompt:1,completion:4}}] : []
+      }});
+      if(path==="/api/v1/chat/completions" && req.method()==="POST"){
+        asks.push(req.postDataJSON());
+        return route.fulfill({headers,json:{choices:[{message:{content:recording.reply}}],cost:.01}});
+      }
+    }
+    errors.push(req.method()+" "+url.origin+path);
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on("pageerror",error=>errors.push(error.message));
+  page.setDefaultTimeout(120000);
+  const data = gzipSync(JSON.stringify({v:1,nodes,links})).toString("base64url");
+  await page.goto(origin+"/?product=off&na=0#g="+data);
+  await page.waitForFunction(id=>typeof byId==="function" && !!byId(id)?.el,nodes[0].id);
+  return page;
+}
+function card(page,id){ return page.locator('.node[data-id="'+id+'"]'); }
+async function screenshot(page,name){
+  if(!process.env.NANOODLE_EDITOR_SHOTS) return;
+  await page.evaluate(()=>fitView());
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await page.screenshot({path:join(process.env.NANOODLE_EDITOR_SHOTS,"editor-"+name+".png")});
+}
+async function noOverlap(page,name){
+  const issues = await page.evaluate(()=>{
+    const cards = graph.nodes.map(n=>({id:n.id,box:n.el.getBoundingClientRect()}));
+    const issues = [];
+    for(const [i,a] of cards.entries()) for(const b of cards.slice(i+1)){
+      if(a.box.left<b.box.right && b.box.left<a.box.right && a.box.top<b.box.bottom && b.box.top<a.box.bottom)
+        issues.push(a.id+" overlaps "+b.id+" by "+Math.round(Math.min(a.box.bottom,b.box.bottom)-Math.max(a.box.top,b.box.top))+" px");
+    }
+    for(const n of graph.nodes){
+      const body = n.el.querySelector(".body");
+      if(body && body.scrollWidth>body.clientWidth+2) issues.push(n.id+" overflows");
+      const brief = n.type==="artdirector" && body.querySelector('[data-f="prompt"]');
+      if(brief && brief.scrollHeight>brief.clientHeight+1) issues.push(n.id+" clips the design brief");
+      for(const field of body?.querySelectorAll("[data-f]") || []){
+        if(field.hidden || !field.offsetWidth) continue;
+        const input = field.getBoundingClientRect(), wrap = n.el.getBoundingClientRect();
+        if(input.left<wrap.left || input.right>wrap.right) issues.push(n.id+" "+field.dataset.f+" clipped");
+      }
+    }
+    return issues;
+  });
+  assert.deepEqual(issues,[],name+" "+issues.join(", "));
+}
+async function menus(){
+  const page = await open([node("intro","text",30,{text:"Try the makers"})]);
+  const menu = page.locator("#addpop"), filter = page.locator("#addgroup"), box = page.locator("#addsearch");
+  const listed = () => page.locator("#addlist button[data-type]").evaluateAll(items=>items.map(item=>item.dataset.type));
+  const types = ["creaturebreeder","spellforge","livingworlds","artdirector"];
+  for (const width of [1330,760,541,390,320]){
+    await page.setViewportSize({width,height:width>900?890:788});
+    await page.locator("#addbtn").click();
+    await filter.selectOption("Game assets");
+    assert.deepEqual(await listed(),types);
+    assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
+    assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/atelier/");
+    await menu.evaluate(el => Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+    const dim = await menu.evaluate(el=>{
+      const b = el.getBoundingClientRect(), list = el.querySelector("#addlist");
+      return [Math.round(b.left), Math.round(b.right), list.clientWidth, list.scrollWidth, Math.round(b.bottom)];
+    });
+    if(process.env.NANOODLE_EDITOR_SHOTS) await page.screenshot({path:join(process.env.NANOODLE_EDITOR_SHOTS,"menu-"+width+".png")});
+    assert(dim[0] >= 0 && dim[1] <= width && dim[3] <= dim[2]+1 && dim[4] <= 890, "Add menu outside viewport " + width + ": " + dim);
+    await box.fill("spell forge");
+    assert.deepEqual(await listed(),["spellforge"]);
+    assert.equal(await menu.locator(".workshop-link").count(), 0);
+    await box.fill("");
+    await filter.selectOption("Motion");
+    for (const type of ["animate2d","particles","motiondirector"]) assert((await listed()).includes(type));
+    await filter.selectOption("Logic");
+    assert.deepEqual((await listed()).sort(),["compare","decide","endpoint"]);
+    await filter.selectOption("");
+    const all = await listed();
+    assert.equal(new Set(all).size,all.length);
+    await box.fill("particle gan");
+    for (const type of types) assert((await listed()).includes(type), "missing " + type);
+    await box.press("Escape");
+    await menu.waitFor({state:"hidden"});
+  }
+  await page.locator("#addbtn").click();
+  await filter.selectOption("Game assets");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await page.waitForFunction(()=>graph.nodes.some(n=>n.type==="spellforge"));
+  assert.deepEqual(asks,[]);
+  await page.context().close();
+}
+
+async function layouts(){
+  const page = await open(local);
+  for(const name of ["apricot","apricot-local","sakura","sakura-local","thunder-gate","thunder-gate-local","trio-local","foxglove-local"]){
+    const sample = JSON.parse(await readFile(join(root,"examples/atelier/"+name+".json"),"utf8"));
+    await page.evaluate(sample=>applyGraphData(sample),sample);
+    await screenshot(page,name+"-before");
+    await noOverlap(page,name);
+  }
+  const kit = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
+  await page.evaluate(sample=>applyGraphData(sample),kit);
+  await screenshot(page,"lesson");
+  await noOverlap(page,"foxglove");
+  await page.setViewportSize({width:412,height:915});
+  for(const n of local){
+    await page.evaluate(n=>applyGraphData({v:1,nodes:[n],links:[]}),n);
+    await screenshot(page,n.id+"-narrow");
+    await noOverlap(page,n.id);
+  }
+  await page.context().close();
+}
+async function controls(page){
+  const ports = await page.evaluate(()=>graph.nodes.map(n=>({
+    type:n.type,
+    controls:[...n.el.querySelectorAll("[data-f]")].map(e=>e.dataset.f),
+    wires:[...n.el.querySelectorAll(".fieldport")].map(e=>e.dataset.port),
+    outputs:outputsOf(n).map(p=>p.name),
+    preview:n.el.querySelectorAll("[data-design-preview]").length,
+  })));
+  assert.deepEqual(ports.map(x=>x.type),local.map(x=>x.type));
+  assert.deepEqual(ports.map(x=>x.outputs),[
+    ["model","image","sheet","dna","plan","report"],["image","sheet","layout","plan","report"],["model","image","sheet","map","plan","report"]
+  ]);
+  for(const {type,controls,wires,preview} of ports){
+    assert.equal(preview,1);
+    assert.deepEqual(controls,wires,type+" should expose every field as a text wire");
+  }
+  await screenshot(page,"defaults");
+  const pet = card(page,"pet"), spell = card(page,"spell");
+  await pet.locator('[data-f="family"]').selectOption("reef");
+  const sample = pet.locator("[data-design-preview] img");
+  assert.match(await sample.getAttribute("src"),/creaturebreeder-reef\.webp$/);
+  await sample.evaluate(img=>img.decode());
+  const slider = pet.locator('[data-design-scale="mutation"]');
+  await slider.press("ArrowRight");
+  const mutation = pet.locator('[data-f="mutation"]');
+  assert.equal(await mutation.inputValue(),"21");
+  await mutation.fill("100");
+  assert.equal(await slider.inputValue(),"100");
+  await mutation.fill("");
+  assert.equal(await slider.inputValue(),"20");
+  await pet.locator("[data-design-color]").fill("#bb7744");
+  assert.equal(await pet.locator('[data-f="color"]').inputValue(),"#bb7744");
+  assert.equal(await spell.locator('[data-f="plan"]').inputValue(),'{"frames":8}');
+  assert.equal(await spell.locator('[data-design-field="frames"] [data-override]').textContent(),"Design plan · 8");
+  assert.equal(await page.evaluate(()=>serializeGraph().nodes.find(n=>n.id==="pet").fields.family),"reef");
+  await screenshot(page,"controls");
+  const checked = await page.evaluate(()=>{
+    const pet = byId("pet"), spell = byId("spell"), world = byId("island");
+    const add = (node,dir,port,key)=>{
+      const socket = node.el.querySelector('.port[data-dir="'+dir+'"][data-port="'+port+'"]');
+      quickSpawn(key,1500,40,dir,socket.dataset.ptype,socket);
+      return graph.nodes.at(-1);
+    };
+    const film = add(spell,"out","layout","animate2d");
+    const paired = graph.links.filter(l=>l.to.node===film.id).map(l=>[l.from.port,l.to.port]);
+    const director = add(world,"in","plan","artdirector");
+    const directorPorts = [...director.el.querySelectorAll(".fieldport")].map(e=>e.dataset.port);
+    const hidden = (n,key)=>n.el.querySelector('[data-design-field="'+key+'"]').hidden;
+    const complete = hidden(world,"biome") && !hidden(world,"plan");
+    const parent = add(pet,"in","parentB","creaturebreeder");
+    const child = add(pet,"out","dna","creaturebreeder");
+    const parents = graph.links.filter(l=>l.from.node===pet.id || l.from.node===parent.id).map(l=>[l.from.port,l.to.port]);
+    const palette = addNode("upload",10,1000);
+    connect(palette.id,"image",child.id,"image");
+    const sampled = hidden(child,"color");
+    const ears = addNode("text",0,2500,{text:"75"});
+    connect(ears.id,"text",child.id,"ears");
+    const sliderHidden = !child.el.querySelector('[data-design-scale="ears"]').offsetWidth;
+    palette.fields.optional = true;
+    refreshPortFills();
+    const optional = hidden(child,"color");
+    const imported = addNode("artdirector",1900,1800,{target:" SpellForge "});
+    const normalized = imported.el.querySelector('[data-f="target"]').value;
+    return {normalized,paired,target:director.fields.target,model:director.fields.model,directorPorts,complete,parents,sampled,optional,sliderHidden};
+  });
+  assert.deepEqual(checked,{
+    normalized:"spellforge",paired:[["sheet","image"],["layout","layout"]],target:"livingworlds",model,
+    directorPorts:["model","prompt","plan"],complete:true,
+    parents:[["dna","parentB"],["dna","parentA"]],sampled:true,optional:false,sliderHidden:true,
+  });
+}
+
+async function render(page,ids){
+  await page.evaluate(async ids=>{
+    const c = document.createElement("canvas"), ctx = c.getContext("2d");
+    ctx.fillStyle = "#2c73df"; ctx.fillRect(0,0,c.width,c.height);
+    const pic = addNode("upload",10,1250,{image:c.toDataURL()});
+    const name = addNode("choice",470,1250,{options:"portal\nnova",selected:"nova"});
+    const river = addNode("text",910,1250,{text:"82"});
+    connect(pic.id,"image","pet","image");
+    connect(name.id,"text","spell","spell");
+    connect(river.id,"text","island","river");
+    await runGroup(ids);
+  },ids);
+  for(const id of ids){
+    const results = await page.evaluate(id=>{
+      const n = byId(id);
+      return {
+        id,status:n.el.dataset.status,error:n.el.querySelector(".err")?.textContent,
+        plan:n.out?.plan && JSON.parse(n.out.plan), image:n.out?.image?.slice(0,24),sheet:n.out?.sheet?.slice(0,24),
+        model:n.out?.model?.slice(0,34), layout:n.out?.layout && JSON.parse(n.out.layout),
+        dna:n.out?.dna && JSON.parse(n.out.dna), map:n.out?.map && JSON.parse(n.out.map),
+        buttons:[...n.el.querySelectorAll(".result .acts button")].map(el=>el.textContent),
+      };
+    },id);
+    assert.equal(results.status,"done",id+" "+(results.error||JSON.stringify(errors)));
+    assert.match(results.image,/^data:image\/png/);
+    assert.match(results.sheet,/^data:image\/png/);
+    assert.ok(results.buttons.some(label=>label.includes("Save plan")));
+    if(id!=="spell") assert.match(results.model,/^data:model\/gltf-binary/);
+    if(id==="pet"){
+      assert.equal(results.dna.color,"#2c73df");
+      assert.ok(results.buttons.some(label=>label.includes("Save DNA")));
+    }else if(id==="spell"){
+      assert.equal(results.plan.spell,"nova");
+      assert.equal(results.plan.frames,8);
+      assert.equal(Object.values(results.layout.clips)[0].frames,8);
+    }else{
+      assert.equal(results.plan.river,82);
+      assert.ok(results.map);
+      assert.ok(results.buttons.some(label=>label.includes("Save map")));
+    }
+    const stage = card(page,id).locator(".craftstage");
+    await stage.locator("canvas").waitFor();
+    const toggle = stage.locator("button").first();
+    await toggle.evaluate(b=>b.click());
+    assert.equal(await toggle.textContent(),"▶");
+  }
+  assert.deepEqual(asks,[]);
+  await screenshot(page,"renders");
+  if(!ids.includes("spell")) return;
+  const first = await page.evaluate(()=>byId("spell").out.sheet);
+  await card(page,"spell").locator("[data-design-seed]").evaluate(b=>b.click());
+  await page.waitForFunction(()=>{
+    const n = byId("spell");
+    return !runningNodes.has(n.id) && n.out?.plan && JSON.parse(n.out.plan).seed===2;
+  },null,{timeout:60000});
+  const next = await page.evaluate(first=>{
+    const changed = first!==byId("spell").out.sheet;
+    const saved = serializeGraph();
+    applyGraphData(saved,{carryResults:true});
+    return {seed:JSON.parse(byId("spell").out.plan).seed,changed,
+      inputs:byId("spell").fields,preview:!!byId("spell").el.querySelector(".result [data-dl]")};
+  },first);
+  assert.equal(next.seed,2);
+  assert.equal(next.changed,true);
+  assert.equal(next.preview,true);
+  assert.equal(next.inputs.seed,"2");
+  assert.deepEqual(asks,[]);
+}
+
+async function direct(){
+  const director = node("desk","artdirector",10,recording.fields);
+  const asset = node("asset","creaturebreeder",480);
+  const plan = wire("desk","plan","asset","plan");
+  const page = await open([director,asset],[plan],true);
+  await page.waitForFunction(()=>!!catItem("chat",byId("desk").fields.model));
+  await page.evaluate(async()=>{ await loadNjsEngine(); });
+  const quote = await page.evaluate(()=>{
+    const n = byId("desk");
+    return [nodeUnitUsd(n),nodeUnitUsd({...n,type:"motiondirector"})];
+  });
+  assert.ok(quote[0]>0);
+  assert.equal(quote[0],quote[1]);
+  const reject = async(nodes,links,target,error)=>{
+    const outcome = await page.evaluate(async({nodes,links,target})=>{
+      applyGraphData({v:1,nodes,links});
+      await runGroup([target]);
+      return graph.nodes.map(n=>n.el.querySelector(".err")?.textContent).filter(Boolean).join(" ");
+    },{nodes,links,target});
+    assert.match(outcome,error);
+    assert.deepEqual(asks,[],"bad inputs must not reach Helium");
+  };
+  await reject([director,node("asset","livingworlds",480)],[plan],"asset",/matching asset/);
+  await reject([director,node("asset","animate2d",480)],[plan],"asset",/matching asset/);
+  await reject([director,node("motion","motiondirector",480,{prompt:"Fly",model})],[wire("motion","text","desk","plan")],"desk",/matching asset/);
+  await reject([director,asset],[wire("desk","plan","asset","seed")],"asset",/plan input/);
+  await reject([director,local[0]],[wire("pet","dna","desk","prompt")],"desk",/DNA output/);
+  await reject([director,local[0]],[wire("pet","model","desk","plan")],"desk",/Connect text/);
+  await reject([director,asset],[wire("desk","plan","asset","image")],"asset",/picture to Palette image/);
+  await reject([{...director,fields:{...director.fields,plan:'{"ears":101}'}},asset],[plan],"asset",/ears.*0.*100/);
+  await reject([{...director,fields:{...director.fields,prompt:""}},asset],[plan],"asset",/design change/);
+  const conditional = await page.evaluate(()=>{
+    const cards = {
+      gate:{id:"gate",type:"compare",fields:{op:"equals",value:"yes"}},
+      choice:{id:"choice",type:"text",fields:{text:"no"}},
+      plan:{id:"plan",type:"artdirector",fields:{target:"spellforge"}},
+      other:{id:"other",type:"livingworlds",fields:{}}
+    };
+    const find = id=>cards[id];
+    const link = (from,port,node,input)=>({from:{node:from,port},to:{node,port:input}});
+    const links = [link("choice","text","gate","text"),link("gate","yes","plan","runIf"),link("plan","plan","other","plan")];
+    return [invalidWireMessage(links,find),designLinkProblem([links[2]],find)];
+  });
+  assert.equal(conditional[0],null);
+  assert.match(conditional[1],/matching asset/);
+  const run = await page.evaluate(async({nodes,links})=>{
+    applyGraphData({v:1,nodes,links});
+    await runGroup(["child"]);
+    return graph.nodes.map(n=>({id:n.id,status:n.el.dataset.status,plan:n.out?.plan && JSON.parse(n.out.plan),error:n.el.querySelector(".err")?.textContent}));
+  },example);
+  for(const out of run){
+    assert.equal(out.status,"done",JSON.stringify(run));
+    if(out.id==="design" || out.id==="child") assert.deepEqual(out.plan,recording.plan);
+  }
+  await screenshot(page,"apricot");
+  await noOverlap(page,"apricot after run");
+  assert.equal(asks.length,1);
+  assert.equal(asks[0].model,model);
+  assert.equal(asks[0].reasoning_effort,"low");
+  assert.equal(asks[0].temperature,0);
+  assert.ok(!asks[0].stream && !asks[0].max_tokens);
+  assert.doesNotMatch(JSON.stringify(asks[0]),/data:image|data:model|parentA|parentB/);
+  const edit = card(page,"design").getByRole("button",{name:"Edit locally"});
+  await edit.evaluate(b=>b.click());
+  await page.waitForFunction(()=>graph.nodes.length===5);
+  const copy = await page.evaluate(()=>{
+    const n = graph.nodes.at(-1);
+    return {type:n.type,fields:n.fields,independent:!graph.links.some(l=>l.to.node===n.id)};
+  });
+  assert.equal(copy.type,"creaturebreeder");
+  assert.equal(copy.independent,true);
+  assert.deepEqual(copy.fields,recording.plan);
+  assert.equal(asks.length,1);
+  // The legacy runner switch must still use the same editor, once per edit.
+  const another = await page.evaluate(async()=>{
+    localStorage.setItem("njs_engine","0");
+    await runGroup(["design"]);
+    return {status:byId("design").el.dataset.status,plan:JSON.parse(byId("design").out.plan)};
+  });
+  assert.deepEqual(another,{status:"done",plan:recording.plan});
+  assert.equal(asks.length,2);
+  assert.deepEqual(asks[1].messages,asks[0].messages);
+  await page.context().close();
+}
+
+try{
+  const all = ["menus","layouts","controls","pet","spell","island","director"];
+  const names = process.argv.length>2 ? process.argv.slice(2) : all;
+  for(const name of names) assert.ok(all.includes(name),"Unknown test: "+name);
+  if(names.includes("menus")){ await menus(); console.log("✓ Browse a group and search on five screen widths"); }
+  if(names.includes("layouts")){
+    await layouts();
+    console.log("✓ Example and narrow-screen layouts");
+  }
+  if(names.includes("controls")){
+    const page = await open(local);
+    await controls(page);
+    await page.context().close();
+    assert.deepEqual(asks,[]);
+    console.log("✓ Editor controls, palette, design, DNA and sprite wires");
+  }
+  const ids = local.filter(({id})=>names.includes(id)).map(({id})=>id);
+  if(ids.length){
+    const page = await open(local);
+    await render(page,ids);
+    await page.context().close();
+    console.log("✓ Signed-out generation and preview",ids.join(", "));
+  }
+  if(names.includes("director")){
+    await direct();
+    console.log("✓ Invalid graphs blocked before spend, offline Helium replay, Patchling and editable local copy");
+  }
+  assert.deepEqual(errors,[]);
+}finally{ await browser.close(); }

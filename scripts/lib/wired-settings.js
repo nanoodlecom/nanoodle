@@ -4,6 +4,10 @@ const WIRE_INPUT_FIELDS = {
   text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
   join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
   motiondirector:"model prompt plan",
+  artdirector:"model prompt plan",
+  creaturebreeder:"family seed parentA parentB blend mutation ears color plan",
+  spellforge:"spell blendWith blend intensity seed duration frames color plan",
+  livingworlds:"biome seed relief forest village river color plan",
   particles:"effect",
   transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
   transitionvideo:"effect duration",
@@ -31,6 +35,19 @@ const WIRE_INPUT_FIELDS = {
   render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
   endpoint:"url mode model prompt system size auth",
 };
+
+// Only a complete, generated plan always supplies every control. A partial
+// JSON object or an optional palette still needs the fallback fields.
+function designWires(n, links, byId){
+  const from = name=> links.filter(l=> l.to.node===n.id && l.to.port===name);
+  const plans = from("plan"), pictures = from("image");
+  const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
+  const palette = pictures.length>0 && pictures.every(l=>{
+    const source = byId(l.from.node);
+    return source && !optNode(source);
+  });
+  return { complete, palette };
+}
 
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
