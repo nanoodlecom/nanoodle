@@ -1,6 +1,10 @@
 # Give a 3D character a voice
 
-[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/) · [Run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/) · [Change the mood for free](https://nanoodle.com/#example=moon-scout) · [Try your own GLB and voice](https://nanoodle.com/examples/motion/moon-scout/studio/)
+[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/) · [Run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/) · [Edit the workflow · paid runs](https://nanoodle.com/#example=moon-scout) · [Try your own GLB and voice](https://nanoodle.com/examples/motion/moon-scout/studio/)
+
+In the free replay, pick a space pirate, moon bunny or star scout. Build 3D draws the pilot from code, then Face Rig fits the new mesh. Find the blue moon to unlock Star Dash. Tap the gold stars or use the arrow keys and Space. You can save the result as a playable HTML file.
+
+In the [editable version](../teaching/moon-scout.json) one **Radio line** feeds Speech and Lip Sync 3D. Running it calls paid models for the drawing, fit, voice and game. For a local voice change, use [the studio](https://nanoodle.com/examples/motion/moon-scout/studio/) or the [voice-only shortcut](pip-radio.json) with the original scout.
 
 Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [existing animated toaster](../motion/toast-flip/) with a very different face. The original body animations stay in the models.
 

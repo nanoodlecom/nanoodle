@@ -18,13 +18,13 @@
     "thumb": "examples/gallery/slice-3d/preview.png"
   },
   "moon-scout": {
-    "em": "🪐",
-    "title": "Give a 3D pilot a voice",
-    "task": "Animate Pip’s face to a radio call in your browser. The face rig and recording are included.",
-    "first": "mood",
-    "edit": "In Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.",
-    "check": "Watch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.",
-    "thumb": "examples/motion/moon-scout/preview.webp",
+    "em": "🏴‍☠️",
+    "title": "Give a space pirate a voice",
+    "task": "Build Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.",
+    "first": "line",
+    "edit": "Write one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.",
+    "check": "Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.",
+    "thumb": "examples/motion/moon-scout/pirate.webp",
     "demo": "examples/motion/moon-scout/"
   },
   "toast-flip": {

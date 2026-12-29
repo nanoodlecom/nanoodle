@@ -5,67 +5,116 @@
       "id": "start",
       "type": "comment",
       "name": "Start here",
-      "x": 34,
-      "y": 40,
-      "w": 388,
+      "x": 36,
+      "y": 30,
+      "w": 390,
       "fields": {
         "color": "yellow",
-        "text": "Give a 3D pilot a voice\n\nAnimate Pip’s face to a radio call in your browser. The face rig and recording are included.\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."
+        "text": "Give a space pirate a voice\n\nBuild Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.\n\nWrite one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.\n\nRun makes paid model calls. Try all five steps free with saved replies at nanoodle.com/examples/motion/moon-scout/workflow/\n\nPlay the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars."
       }
+    },
+    {
+      "id": "draw",
+      "type": "build3d",
+      "name": "Build 3D · Space pirate",
+      "x": 480,
+      "y": 30,
+      "fields": {
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "rounds": 1,
+        "prompt": "Build Pip, a little teal alien space pilot. A navy pirate tricorn with a gold rim, a friendly skull pin and a red feather. A scarlet flight jacket. Face +Z, chest up. Make separate named parts Head, Mouth (dark and narrow with several rows of vertices), UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Start with the eyes open and lips closed. Add Idle with a gentle nod. Keep the lips still."
+      },
+      "w": 420
+    },
+    {
+      "id": "rig",
+      "type": "facerig",
+      "name": "Fit Pip’s face",
+      "x": 955,
+      "y": 30,
+      "fields": {
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "prompt": "Fit the pilot's separate face parts. Keep Idle."
+      },
+      "w": 385
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Radio line",
+      "x": 36,
+      "y": 845,
+      "w": 390,
+      "fields": {
+        "text": "Arrr! I'm Captain Pip! Can you find the blue moon before we run out of fuel?"
+      }
+    },
+    {
+      "id": "voice",
+      "type": "tts",
+      "name": "Radio call",
+      "x": 480,
+      "y": 840,
+      "fields": {
+        "model": "gemini-3.1-flash-tts-preview",
+        "voice": "Algenib",
+        "response_format": "wav"
+      },
+      "w": 420
     },
     {
       "id": "mood",
       "type": "choice",
       "name": "Mood",
-      "x": 34,
-      "y": 489,
-      "w": 361,
+      "x": 955,
+      "y": 860,
+      "w": 385,
       "fields": {
         "options": "neutral\nworried\nhappy\nsurprised\nfocused",
         "selected": "neutral"
       }
     },
     {
-      "id": "rig",
-      "type": "mupload",
-      "name": "Pip’s face rig",
-      "x": 475,
-      "y": 40,
-      "w": 369,
-      "fields": {
-        "url": "https://nanoodle.com/examples/face/pip-rig.glb"
-      }
-    },
-    {
-      "id": "voice",
-      "type": "aupload",
-      "name": "Radio call",
-      "x": 475,
-      "y": 612,
-      "w": 369,
-      "fields": {
-        "url": "https://nanoodle.com/examples/face/pip.wav"
-      }
-    },
-    {
       "id": "sync",
       "type": "lipsync3d",
       "name": "Lip Sync 3D",
-      "x": 927,
-      "y": 55,
-      "w": 420,
+      "x": 1400,
+      "y": 30,
       "fields": {
         "take": 1,
-        "strength": 1,
-        "expression": "neutral",
         "blink": true,
-        "dialogue": "Hey, pilot! I'm Pip. My map blew away! Can you find the blue moon before we run out of fuel?"
-      }
+        "strength": 1
+      },
+      "w": 420
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Moon finder",
+      "x": 1880,
+      "y": 30,
+      "fields": {
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "rounds": 2,
+        "prompt": "Make Moon Scout, a colorful 3D radio game. Show the supplied character large. After a tap or Enter, play the voice and follow the audio clock for speech. Give the player two guesses to find the blue moon among four colorful planets. Tap a planet or aim with arrows and Space. Look worried on a miss and wink on a win. A win unlocks Star Dash, a bonus round to catch eight golden stars. Include a replay button."
+      },
+      "w": 405
     }
   ],
   "links": [
     {
-      "id": "mesh",
+      "id": "w1",
+      "from": {
+        "node": "draw",
+        "port": "model"
+      },
+      "to": {
+        "node": "rig",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "w2",
       "from": {
         "node": "rig",
         "port": "model"
@@ -76,7 +125,7 @@
       }
     },
     {
-      "id": "audio",
+      "id": "w3",
       "from": {
         "node": "voice",
         "port": "audio"
@@ -87,7 +136,51 @@
       }
     },
     {
-      "id": "expression",
+      "id": "w4",
+      "from": {
+        "node": "sync",
+        "port": "model"
+      },
+      "to": {
+        "node": "game",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "node": "sync",
+        "port": "audio"
+      },
+      "to": {
+        "node": "game",
+        "port": "audio"
+      }
+    },
+    {
+      "id": "line-voice",
+      "from": {
+        "node": "line",
+        "port": "text"
+      },
+      "to": {
+        "node": "voice",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "line-lips",
+      "from": {
+        "node": "line",
+        "port": "text"
+      },
+      "to": {
+        "node": "sync",
+        "port": "dialogue"
+      }
+    },
+    {
+      "id": "mood-lips",
       "from": {
         "node": "mood",
         "port": "text"

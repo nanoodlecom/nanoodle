@@ -1,0 +1,109 @@
+{
+  "name": "moon-scout",
+  "entry": "Give a 3D space pirate a voice.",
+  "source": "face-runs/moon-scout-take.mp4",
+  "sourceNote": "Capture the free outfit picker, Face Rig’s happy and wink poses, then the shared Radio line in the editor. At 10.20 s cut to the exported game at 20 fps. Start the captain.wav clock on frame 16 of the game. Scan purple, then blue and play Star Dash. Use --voice-dir with the three original Captain Pip narration takes, then captain.wav at 0–2.98 and 3.35–7.69 seconds. Use signalSamples from the game for the last three WAVs. Play the star sound seven times at 0.60 s intervals and loot on the eighth. Name the files 01.wav through 08.wav.",
+  "width": 960,
+  "fps": 20,
+  "crf": 26,
+  "title": "Give a 3D face a voice",
+  "subtitle": "Build Captain Pip, fit the face and play Moon Scout",
+  "titleFrameAt": 11.65,
+  "titleZoom": {
+    "cy": 261
+  },
+  "voice": {
+    "model": "recorded",
+    "voice": "Captain Pip"
+  },
+  "cues": [
+    {
+      "at": 0.45,
+      "text": "Pick my pirate hat in Build 3D!",
+      "i18n": {
+        "es": "¡Elige mi sombrero pirata en Construir 3D!",
+        "fr": "Choisis mon chapeau de pirate dans Construire en 3D !",
+        "de": "Wähl meinen Piratenhut in „3D bauen“!",
+        "pt": "Escolha meu chapéu de pirata em Construir 3D!",
+        "ja": "「3Dを作る」で僕の海賊帽を選んでね！"
+      }
+    },
+    {
+      "at": 3.66,
+      "text": "Face Rig gives me a grin.",
+      "i18n": {
+        "es": "Rig facial me pone una sonrisa.",
+        "fr": "Rig du visage me donne un grand sourire.",
+        "de": "Das Gesichts-Rig lässt mich grinsen.",
+        "pt": "O Rig facial me faz sorrir.",
+        "ja": "フェイスリグで僕もにっこり。"
+      }
+    },
+    {
+      "at": 6.4,
+      "text": "Type one line for Speech and Lip Sync.",
+      "i18n": {
+        "es": "Escribe una frase para Voz y Sincronización labial 3D.",
+        "fr": "Écris une seule phrase pour Voix et Synchronisation labiale 3D.",
+        "de": "Schreib eine Zeile für Sprache und 3D-Lippensynchronisation.",
+        "pt": "Digite uma frase para Fala e Sincronização labial 3D.",
+        "ja": "音声と3D リップシンクに使うセリフを一度だけ入力。"
+      }
+    },
+    {
+      "at": 11,
+      "text": "Arrr! I'm Captain Pip!",
+      "i18n": {
+        "es": "¡Arrr! ¡Soy el capitán Pip!",
+        "fr": "Arrr ! Je suis le capitaine Pip !",
+        "de": "Arrr! Ich bin Käpt’n Pip!",
+        "pt": "Arrr! Sou o capitão Pip!",
+        "ja": "アーッ！ 僕はピップ船長だ！"
+      }
+    },
+    {
+      "at": 14.35,
+      "text": "Can you find the blue moon before we run out of fuel?",
+      "i18n": {
+        "es": "¿Puedes encontrar la luna azul antes de que se agote el combustible?",
+        "fr": "Peux-tu trouver la lune bleue avant la panne de carburant ?",
+        "de": "Findest du den blauen Mond, bevor uns der Treibstoff ausgeht?",
+        "pt": "Consegue achar a lua azul antes que o combustível acabe?",
+        "ja": "燃料が切れる前に青い月を見つけられるかな？"
+      }
+    },
+    {
+      "at": 19.05,
+      "text": "[Scanner buzzes]",
+      "i18n": {
+        "es": "[Zumbido del escáner]",
+        "fr": "[Bourdonnement du scanner]",
+        "de": "[Scanner summt]",
+        "pt": "[Zumbido do scanner]",
+        "ja": "［スキャナーのブザー］"
+      }
+    },
+    {
+      "at": 20.25,
+      "text": "[Success chime]",
+      "i18n": {
+        "es": "[Sonido de acierto]",
+        "fr": "[Son de réussite]",
+        "de": "[Erfolgston]",
+        "pt": "[Som de acerto]",
+        "ja": "［正解のチャイム］"
+      }
+    },
+    {
+      "at": 22.05,
+      "text": "[A pop for each star]",
+      "i18n": {
+        "es": "[Un sonido por cada estrella]",
+        "fr": "[Un petit bruit à chaque étoile]",
+        "de": "[Ein Plopp für jeden Stern]",
+        "pt": "[Um estalo a cada estrela]",
+        "ja": "［星を集めるたびにポンと鳴る］"
+      }
+    }
+  ]
+}

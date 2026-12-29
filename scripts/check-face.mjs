@@ -52,10 +52,13 @@ assert(api.controls.every((k) => schema.properties.controls.items.enum.includes(
 assert.equal(new Set(api.controls).size, 13);
 assert.equal(api.clip, "Speech");
 assert.equal(Buffer.byteLength(JSON.stringify(api)), 348);
-const bytes = read("examples/face/pip-rig.glb");
-assert.equal(bytes.readUInt32LE(0), 0x46546c67);
-assert.equal(bytes.readUInt32LE(8), bytes.length);
-const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+function readModel(name) {
+  const bytes = read("examples/face/" + name + ".glb");
+  assert.equal(bytes.readUInt32LE(0), 0x46546c67);
+  assert.equal(bytes.readUInt32LE(8), bytes.length);
+  return JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+}
+const gltf = readModel("pip-rig");
 const rig = gltf.asset.extras.nanoodleFace;
 assert.equal(rig.version, api.version);
 assert.equal(rig.front, api.front);
@@ -64,11 +67,34 @@ assert(gltf.animations.some((a) => a.name === "Idle"));
 assert.deepEqual(new Set(rig.bindings.flatMap(([, keys]) => keys.filter(Boolean))), new Set(api.controls));
 assert.deepEqual(new Set(Object.keys(rig.poses)), new Set(api.gestures));
 assert.doesNotMatch(JSON.stringify(rig), /particles|layers|context|mouthCues/);
-const wav = read("examples/face/pip.wav");
-assert.equal(wav.toString("ascii", 8, 12), "WAVE");
-const data = wav.indexOf("data", 12);
-assert(data > 12);
-assert.equal(wav.readUInt32LE(data + 4) / wav.readUInt32LE(28), api.seconds);
+function checkAudio(name, contract) {
+  const wav = read("examples/face/" + name + ".wav");
+  assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+  const data = wav.indexOf("data", 12);
+  assert(data > 12);
+  const size = wav.readUInt32LE(data + 4);
+  assert(data + 8 + size <= wav.length);
+  assert.equal(size / wav.readUInt32LE(28), contract.seconds);
+}
+checkAudio("pip", api);
+
+// Instant play packages the baked output of the pirate graph. Check it even
+// in a website-only checkout, where the full SDK replay isn't available.
+const captain = example("captain.controls");
+assert.deepEqual(captain, { ...api, seconds: 8.3 });
+assert.equal(Buffer.byteLength(JSON.stringify(captain)), 347);
+checkAudio("captain", captain);
+const ship = readModel("captain-speech");
+const face = ship.asset.extras.nanoodleFace;
+for (const key of ["version", "front", "clip", "seconds"]) assert.equal(face[key], captain[key]);
+assert.deepEqual(new Set(face.bindings.flatMap(([, keys]) => keys.filter(Boolean))), new Set(captain.controls));
+assert.deepEqual(new Set(Object.keys(face.poses)), new Set(captain.gestures));
+assert.doesNotMatch(JSON.stringify(face), /particles|layers|context|mouthCues/);
+assert(ship.animations.some((a) => a.name === "Idle"));
+const speech = ship.animations.find((a) => a.name === captain.clip);
+assert(speech.channels.some((c) => c.target.path === "weights"));
+const duration = Math.max(...speech.samplers.map((s) => ship.accessors[s.input].max[0]));
+assert(Math.abs(duration - captain.seconds) < 1e-5);
 const intro = text("guide/run-headless.html").split('id="face-rig"')[1].split("<h3")[0];
 const launch = intro.match(/href="\/play#g=([\w-]+)"/)?.[1];
 assert(launch, "The guide needs a local example");

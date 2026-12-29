@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { rehearsal } from './face/crew.mjs';
+import { captain } from './face/costumes.mjs';
+import { checkMessages, replies } from './face/recording.mjs';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
@@ -76,7 +79,16 @@ function decide(question) {
 }
 
 /** What a model that writes code could answer: its page or 3D model once, then that it is done. */
-function coder(graph) {
+function coder(graph, slug, calls) {
+  if (slug === 'moon-scout') {
+    const { drawing, game } = rehearsal('pirate');
+    const script = [drawing, 'DONE', replies[2], game];
+    return messages => {
+      calls.chats.push({ messages });
+      assert(script.length, 'unexpected additional model turn');
+      return script.shift();
+    };
+  }
   const waiting = graph.nodes.filter(codeStep).map(n => n.type), page = read('../scripts/fixtures/small-game.html');
   return waiting.length ? messages => {
     const text = JSON.stringify(messages);
@@ -94,7 +106,7 @@ function coder(graph) {
   } : null;
 }
 
-function provider(slug, { models, heard, wav }, checkBrief, files = media, reference, code) {
+function provider(slug, { models, heard, wav, speech }, checkBrief, files = media, reference, code) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -104,11 +116,6 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
-    if (method === 'GET' && origin === 'https://nanoodle.com' &&
-        ['/examples/face/pip-rig.glb', '/examples/face/pip.wav'].includes(pathname)) {
-      assert.equal(slug, 'moon-scout');
-      return asset(pathname.slice('/examples/'.length));
-    }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/toaster.glb') {
       return asset('motion/toast-flip/toaster.glb');
     }
@@ -194,6 +201,11 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
         return ok({ runId });
       }
       case '/api/v1/audio/speech':
+        if (slug === 'moon-scout') {
+          speech.push(body);
+          assert.equal(body.input, captain);
+          return asset('face/captain.wav');
+        }
         if (body.model === 'veed/clean-audio') {
           assert.equal(body.audio, files + '/voice.wav', 'missing source for voice isolation');
         }
@@ -275,14 +287,15 @@ async function replay({ slug, graph }) {
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
-  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph)), codes = graph.nodes.some(codeStep);
+  if (slug === 'moon-scout') Object.assign(calls, { chats: [], speech: [] });
+  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
   const workflow = Workflow.fromJSON(graph, {
     apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
   const inputs = { ...mediaInputs(workflow, replayUploads(graph, media, pictures?.uploads)), ...edit.inputs };
-  const result = await workflow.run(inputs, { timeoutMs: 120000 });
+  const result = await workflow.run(inputs, { timeoutMs: slug === 'moon-scout' ? 360000 : 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
   const listeners = graph.links.filter(l => l.to.port === 'audio').map(l =>
@@ -303,11 +316,14 @@ async function replay({ slug, graph }) {
     if (n.type === 'join') checkJoin(graph, result, n);
   }
   if (slug === 'moon-scout') {
-    assert.equal(calls.models.length, 0, 'Pip should speak locally');
+    const pilot = rehearsal('pirate');
+    checkMessages(pilot.graph, calls.chats, calls.speech, pilot.contract);
+    assert.equal(result.nodes.line.out.text, captain);
+    assert.match(result.nodes.sync.out.report, /Dialogue-guided/);
     const { audio, model, controls, cues } = result.nodes.sync.out;
-    assert.deepEqual(JSON.parse(controls), json('face/pip-speech.controls.json'));
-    assert(Buffer.from(audio.split(',')[1], 'base64').equals(bytes('face/pip.wav')));
-    assert(Buffer.from(model.split(',')[1], 'base64').equals(bytes('face/pip-guided.glb')));
+    assert.deepEqual(JSON.parse(controls), json('face/captain.controls.json'));
+    assert(Buffer.from(audio.split(',')[1], 'base64').equals(bytes('face/captain.wav')));
+    assert(Buffer.from(model.split(',')[1], 'base64').equals(bytes('face/captain-speech.glb')));
     assert(JSON.parse(cues).mouthCues.some(c => c.value === 'mbp'));
   }
   if (slug === 'toast-flip') {
