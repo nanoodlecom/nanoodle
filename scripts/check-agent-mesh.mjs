@@ -29,13 +29,21 @@ function stub(rows) {
 
 const upload = { type: "mupload", fields: { url: "https://example.invalid/source.glb?private=1" } };
 const build = { type: "build3d", fields: { model: "test/chat", prompt: "Make a vase" } };
-const model = id => ({ type: "model3d", fields: { model: id } });
+const model = (id, fields) => ({ type: "model3d", fields: { model: id, ...fields } });
 const segment = model("tripo3d/segment");
+const saved = { image: "https://example.invalid/photo.png?private=1" };
 
 if (!chrome) console.log("⊘ check-agent-mesh: no Chrome");
 else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run, until }) => {
   await open("/play.html", "!!window.NoodleApp?.mount");
   const commandReady = () => until('!document.querySelector("#agentcopy").disabled && !!document.querySelector("#agentraw").textContent', 15000);
+  const command = () => run(`(async () => {
+    const raw = document.getElementById("agentraw").textContent;
+    const { graph } = await NanoodleEngine.decodeShareFragment(raw.match(/#a=[\\w-]+/)[0], { salvage: false });
+    return { raw, graph, hint: document.getElementById("agenthint").textContent, requests: lookups, posts,
+      disabled: document.querySelector('#agentmode [value="run"]').disabled };
+  })()`);
+  const privateFile = /source\.glb|photo\.png|private=1/;
   const cases = [
     [upload, segment, "url"],
     [upload, model("tripo3d/texture"), "url"],
@@ -51,14 +59,29 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     [build, segment, "hosted"],
     [build, model(other), "hosted"],
     [{ type: "model3d", fields: { model: "tripo3d/v2.5", prompt: "A vase" } }, segment, "wire"],
+    // An image-only model can require a photo even when the CLI's bundled
+    // defaults offer only a prompt. Preserve the ordinary keys on other inputs.
+    [null, model("tripo3d/splat"), "photo"],
+    [null, model("microsoft/moge-3", saved), "photo"],
+    [null, model("bytedance/seed3d-3.0", { optional: true }), "photo"],
+    [null, model("tripo3d/v2.5"), "image"],
+    [null, model("meshy/t3-preview"), "prompt"],
+    [null, model("meshy/t3-preview", saved), "inspect"],
+    [null, model("tripo3d/splat", { locked: true }), "inspect"],
+    [null, model("tripo3d/convert"), "inspect"],
+    [{ type: "upload", fields: { locked: true } }, model("tripo3d/splat"), "inspect"],
+    [{ type: "upload", fields: saved }, model("tripo3d/splat", { locked: true }), "image"],
+    [{ type: "upload", fields: { optional: true } }, model("tripo3d/splat"), "image"],
   ];
   const failures = [];
   for (const [source, target, expected] of cases) {
-    const name = source.type + " → " + (target.fields.model || target.type);
-    const graph = {
-      v: 1, nodes: [{ id: "f", ...source }, { id: "n", ...target }],
-      links: [{ id: "l", from: { node: "f", port: "model" }, to: { node: "n", port: target.type === "build3d" ? "mesh" : "model" } }],
-    };
+    const name = (source?.type || "bare") + " → " + (target.fields.model || target.type) + " (" + expected + ")";
+    const graph = { v: 1, nodes: [{ id: "n", ...target }], links: [] };
+    if (source) {
+      graph.nodes.unshift({ id: "f", ...source });
+      const port = source.type === "upload" ? "image" : "model";
+      graph.links.push({ id: "l", from: { node: "f", port }, to: { node: "n", port: target.type === "build3d" ? "mesh" : port } });
+    }
     await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph))})`);
     await open("/play.html?form", "document.readyState === 'complete' && document.querySelector('#appframe')?.style.display === ''");
     assert.equal(await run('document.getElementById("agentbtn").hidden'), false, name);
@@ -66,7 +89,9 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     await commandReady();
     if (target.type !== "render3d") {
       assert.equal(await run('document.getElementById("agentmode").value'), "inspect", name);
-      assert.equal(await run("lookups.length"), 0, name + " fetched the catalog during Inspect");
+      const initial = await command();
+      assert.deepEqual(initial.requests, [], name + " fetched the catalog during Inspect");
+      assert.doesNotMatch(JSON.stringify(initial), privateFile, name);
       await run(`{ const mode = document.getElementById("agentmode");
         if (!mode.querySelector('[value="run"]').disabled) {
           mode.value = "run"; mode.dispatchEvent(new Event("change"));
@@ -74,24 +99,25 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       } 0`);
       await commandReady();
     }
-    const { raw, hint, disabled, graph: copied, requests, posts } = await run(`(async () => {
-      const raw = document.getElementById("agentraw").textContent;
-      const { graph } = await NanoodleEngine.decodeShareFragment(raw.match(/#a=[\\w-]+/)[0], { salvage: false });
-      return { raw, graph, hint: document.getElementById("agenthint").textContent, requests: lookups, posts,
-        disabled: document.querySelector('#agentmode [value="run"]').disabled };
-    })()`);
+    const { raw, hint, disabled, graph: copied, requests, posts } = await command();
     try {
       assert.equal(posts, 0, "a command preview submitted a workflow");
       assert.deepEqual(copied.links, graph.links);
-      assert.doesNotMatch(JSON.stringify([raw, copied]), /source\.glb|private=1/);
-      if (target.type === "model3d") assert.equal(copied.nodes[1].fields.model, target.fields.model);
-      if (target.fields.model === other) assert.deepEqual(requests, [{ credentials: "omit", auth: false, referrer: "no-referrer" }]);
-      assert.equal(disabled, expected === "hosted", "unexpected Run availability");
-      assert.ok(raw.includes(expected === "hosted" ? " inspect " : " run "), "wrong command");
+      assert.doesNotMatch(JSON.stringify([raw, copied, hint]), privateFile);
+      if (target.type === "model3d") assert.equal(copied.nodes.at(-1).fields.model, target.fields.model);
+      else assert.deepEqual(requests, []);
+      const inspect = expected === "hosted" || expected === "inspect";
+      assert.equal(disabled, inspect, "unexpected Run availability");
+      assert.ok(raw.includes(inspect ? " inspect " : " run "), "wrong command");
+      const input = { photo: "n.image=@image1.png", image: "Image=@image1.png", prompt: "Prompt=YOUR_TEXT" }[expected];
+      if (input || inspect) assert.deepEqual(raw.match(/--input "[^"]+"/g) || [], input ? [`--input "${input}"`] : []);
       const value = expected === "url" ? "https://example.invalid/model1.glb" : expected === "file" ? "@model1.glb" : null;
       assert.deepEqual(raw.match(/--input "3D file=[^"]+"/g) || [], value ? [`--input "3D file=${value}"`] : []);
       if (expected === "url") assert.match(hint, /public HTTPS link/);
       if (expected === "hosted") assert.match(hint, /hosted MCP/);
+      if (target.fields.model === other || expected === "photo") {
+        assert.deepEqual(requests, [{ credentials: "omit", auth: false, referrer: "no-referrer" }]);
+      }
     } catch (error) { failures.push(name + ": " + error.message); }
   }
   assert.equal(failures.length, 0, failures.join("\n"));

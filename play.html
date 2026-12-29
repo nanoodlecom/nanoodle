@@ -38728,22 +38728,37 @@ const PROMPT_CAPS = {
   // file for a provider that fetches its inputs. Match the same model ports as Run.
   async function terminalMedia({ nodes, links }, running){
     const index = new Map(nodes.map(n=>[n.id,n])), byId = id=>index.get(id);
-    const urls = new Set(), shots = new Set();
-    let hosted = false;
+    const urls = new Set(), shots = new Set(), photos = new Set(), pending = new Set();
+    let hosted = false, missingMesh = false;
     await Promise.all(nodes.map(async n=>{
       const { id, type, fields } = n;
       if(!/^(cleanvoice|splitsong|videosound|music|remix|tts|tvideo|ivideo|vedit|lipsync|model3d)$/.test(type)) return;
       const wires = links.filter(l=>l.to.node===id);
-      if(!wires.length) return;
+      if(!wires.length && type!=="model3d") return;
       const ports = wires.map(l=>l.to.port);
       let required = [];
       if(type==="music") required = ["image","video"];
       else if(type==="cleanvoice" || type==="splitsong" || type==="videosound") required = ["audio","video"];
       else if(type==="model3d"){
+        const model = String(fields.model||"").trim();
+        // Without a wire the CLI assumes an unfamiliar model can start from
+        // text. Only override that fallback when the public list says otherwise.
+        if(!ports.includes("model")){
+          const pictures = wires.filter(l=>/^image\d*$/.test(l.to.port));
+          const source = pictures.length===1 && byId(pictures[0].from.node);
+          if(pictures.length && !(source?.type==="upload" && optNode(source))) return;
+          if(!running){ if(!pictures.length) pending.add(id); return; }
+          const row = await rawCatItem("model3d", model).catch(()=>null);
+          const mods = Array.isArray(row?.modalities) ? row.modalities : row?.architecture?.input_modalities;
+          if(!Array.isArray(mods)) return;
+          if(mods.includes("3d")){
+            if(model!=="hyper3d/lowpoly" || fields.modelOpts?.input_mode==="mesh") missingMesh = true;
+          }else if(mods.includes("image") && !mods.includes("text")) photos.add(source ? source.id : id);
+          return;
+        }
         // A text on "model" selects the provider. A mesh from another provider
         // already has a link. Only a local mesh needs an upload or a public URL.
         if(!wires.some(l=>l.to.port==="model" && l.from.port==="model" && /^(mupload|build3d)$/.test(byId(l.from.node)?.type))) return;
-        const model = String(fields.model||"").trim();
         const row = running && await rawCatItem("model3d", model).catch(()=>null);
         const it = row && videoEntry(row);
         const tripo = /^tripo3d\/(texture|convert|rig|animate|retopology|smart-uv|segment|mesh-complete|smart-segment\/model)$/.test(model);
@@ -38769,7 +38784,7 @@ const PROMPT_CAPS = {
         else if(givesFile(src,links,byId,picturesMade) || src.type==="trimvideo" || src.type==="tts" && spokenInParts(src,links,byId)) hosted = true;
       }
     }));
-    return { urls, shots, hosted };
+    return { urls, shots, hosted, photos, pending, missingMesh };
   }
   function withImageKnobs(extra, n, raw){
     extra = Object.assign({}, extra || {});
@@ -46482,14 +46497,28 @@ function agentTools({nodes,links}){
 // Ask the bundled CLI engine for its exact keys and defaults. In particular,
 // one canvas brush can translate into two separate image arguments.
 function agentInputFlags(cli, original, media){
+  if(media.missingMesh) return null;
   const engine = window.NanoodleEngine, items = engine.deriveInputs(cli);
+  // Keep the CLI's no-catalog names. An unlisted 3D photo is addressed
+  // by node.image unless another input already owns that exact key.
+  for(const n of cli.nodes){
+    if(!media.photos?.has(n.id)) continue;
+    if(n.fields.locked===true || n.fields.locked==="true") return { missingFile:true };
+    const photo = items.find(i=>i.nodeId===n.id && i.field==="image");
+    if(photo) photo.optional = false;
+    else if(n.type==="model3d"){
+      const key = n.id+".image";
+      if(items.some(i=>i.key.toLowerCase()===key.toLowerCase())) return null;
+      items.push({ nodeId:n.id, field:"image", kind:"image", key });
+    }
+  }
   const counts = new Map(), flags = [];
   const savedGames = new Set(original.nodes.filter(n=>n.type==="game" && n.fields?.game).map(n=>String(n.id)));
   let files = false, text = false, urls = false;
   for(const item of items){
     const game = item.field==="game" && savedGames.has(item.nodeId);
     if((item.optional && !game) || String(item.def ?? "").trim()) continue;
-    if(item.field==="prompt" && media.shots.has(item.nodeId)) continue;
+    if(item.field==="prompt" && (media.shots.has(item.nodeId) || media.photos?.has(item.nodeId))) continue;
     // The CLI splits on '='. Only plain names belong in a shell command.
     // Fall back to the node/field address for a label with punctuation.
     const plain = s=>/^[\p{L}\p{N}_][\p{L}\p{N} _.·()–—-]*$/u.test(s);
@@ -46518,7 +46547,7 @@ function agentInputFlags(cli, original, media){
     const file = {upload:"image",aupload:"audio",vupload:"video",mupload:"model",dupload:"document"}[n.type];
     if(locked && ((file && !wired(file)) || n.type==="inpaint" && (!wired("image") || !wired("mask")) ||
         savedGames.has(n.id) && !wired("game"))) return { missingFile:true };
-    if(n.type==="model3d" && original.nodes.find(r=>String(r.id)===n.id)?.fields?.image && !wired("image") &&
+    if(n.type==="model3d" && (locked || !media.pending?.has(n.id)) && original.nodes.find(r=>String(r.id)===n.id)?.fields?.image && !wired("image") &&
       !items.some(item=>item.nodeId===n.id && item.kind==="image" && !item.optional)) return { missingFile:true };
     if(n.type==="edit" && !String(n.fields.prompt||"").trim() && !wired("prompt") && !NoodleApp.promptOptional(n.fields)){
       // Edit uses a setting. Inpaint exposes the same CLI model rule as an input.
