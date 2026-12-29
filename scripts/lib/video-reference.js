@@ -588,7 +588,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -640,6 +640,7 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
@@ -657,6 +658,19 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="animated"){
+    const value = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    const clip = value("clip"), duration = value("duration"), loop = value("loop"), rounds = value("rounds");
+    const badNumber = key=> !wired(key) && n.fields[key]!=null && !["number","string"].includes(typeof n.fields[key]);
+    if(Array.from(clip).length>64 || /[\x00-\x1f\x7f\u2028\u2029]/.test(clip)) return t("Use a single line of up to 64 characters for the clip name.");
+    if(badNumber("duration") || duration && !(+duration>=.25 && +duration<=30)) return t("Animated needs a length from 0.25 to 30 seconds.");
+    if(!wired("loop") && n.fields.loop!=null && typeof n.fields.loop==="object" || loop && !/^(true|false|yes|no|on|off|1|0)$/i.test(loop)) return t("Set Loop to true or false.");
+    if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
+    if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
+  }
   if(n.type==="transitionvideo"){
     const field = name=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===name);
@@ -714,7 +728,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -874,13 +888,15 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
+    if(/^(motiondirector|animate2d|animated|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
-        (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+        (source.type==="model3d" && /^model\d+$/.test(from.port) ? "model3d"
+          : source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted && wanted==="model3d") return "Connect a GLB model to Animated.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }

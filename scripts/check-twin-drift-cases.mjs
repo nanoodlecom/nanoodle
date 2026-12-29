@@ -77,7 +77,7 @@ const CASES = [
     name: "extract row 7 — local media recorder path",
     why: "remove both recorder pipelines through audio polling, without swallowing toLocalMediaUrl",
     idx: [through("pickVideoMime", "pollAudio")],
-    play: [fn("pickVideoMime"), fn("loadVideoMeta"), through("prepClip", "pollAudio")],
+    play: [fn("pickVideoMime"), through("prepClip", "pollAudio")],
     expect: { exit: 0 },
   },
   {

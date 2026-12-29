@@ -79,9 +79,46 @@ function stripLocalImports(name, code, deps) {
     });
 }
 
+// Keep the SDK's local dispatcher in the registry but share the site's renderers.
+// A matching MP4 join needs no extra files. Load other tools only on first use.
+function vendorCalls(file, names) {
+  const source = readFileSync(join(HERE, "..", "vendor", file), "utf8");
+  return "{ " + names.map(id => {
+    if (!source.includes(`export async function ${id}(`)) throw new Error(`${file}: expected async export ${id}`);
+    return `${id}: async (...args) => (await import(__vendorUrl("${file}"))).${id}(...args)`;
+  }).join(", ") + " }";
+}
+
+function browserRenderers(name, code, deps) {
+  if (["workflow.mjs", "tools.mjs", "nodes.mjs"].includes(name)) {
+    const load = /\bimport\(\s*(["'])\.\/browser-local\.mjs\1\s*\)/g;
+    if (code.match(load)?.length !== 1) throw new Error(`${name}: expected one browser-local import`);
+    deps.add("browser-local.mjs");
+    return code.replace(load, 'Promise.resolve().then(() => __req("browser-local.mjs"))');
+  }
+  if (name === "browser-local.mjs") {
+    const tools = ["animationReady", "animateFrames", "readPicture", "mixAudio", "soundtrackMix", "trimVideo", "overlayVideo", "transitionVideo"];
+    const media = 'import { mediaTools } from "./browser-assets/media-tools.mjs";';
+    const scene = 'import { indexedFrames, render3d } from "./browser-assets/rotoscope-local.mjs";';
+    if (code.split(media).length !== 2 || code.split(scene).length !== 2) throw new Error(`${name}: expected media and scene imports`);
+    code = code.replace(media, `const mediaTools = () => (${vendorCalls("media-tools/media-tools.mjs", tools)});`)
+      .replace(scene, `const { indexedFrames, render3d } = ${vendorCalls("rotoscope-local.mjs", ["indexedFrames", "render3d"])};`);
+  }
+  if (name === "browser-local.mjs" || name === "qr-code.mjs") {
+    const asset = /\bimport\(\s*(["'])\.\/page-assets\/([\w/-]+\.mjs)\1\s*\)/g;
+    if (code.match(asset)?.length !== (name === "qr-code.mjs" ? 1 : 8)) throw new Error(`${name}: check page asset imports`);
+    code = code.replace(asset, (_, quote, file) => {
+      if (!existsSync(join(HERE, "..", "vendor", file))) throw new Error(`${name}: missing vendor/${file}`);
+      return `import(__vendorUrl("${file}"))`;
+    });
+  }
+  return code;
+}
+
 function transformModule(name, code) {
   const deps = new Set();
   const exportNames = [];
+  code = browserRenderers(name, code, deps);
   let out = stripLocalImports(name, code, deps);
   // import x from "./x.js";
   out = out.replace(/^import\s+([\w$]+)\s+from\s*["'](\.\.?\/[\w./-]+)["'];?/gm, (_, id, file) => {
@@ -140,6 +177,13 @@ function transformModule(name, code) {
     throw new Error(`${name}: unhandled export form: ${line}`);
   }
 
+  // Keep the host's loader and a downloaded app's packed copy ahead of the lazy site import.
+  if (name === "nodes.mjs") {
+    const source = /\bimport\(\s*(["'])\.\/patchling\/index\.js\1\s*\)/g;
+    if (out.match(source)?.length !== 1) throw new Error("nodes.mjs: expected exactly one Patchling import");
+    out = out.replace(source, '(window.NoodlePatchling ? Promise.resolve(window.NoodlePatchling) : import(__vendorUrl("patchling/index.js")))');
+  }
+
   const tail = exportNames.length ? `\n${exportNames.map((id) => `__x.${id} = ${id};`).join(" ")}` : "";
   return { deps: [...deps], body: out + tail };
 }
@@ -190,7 +234,12 @@ for (const [name] of [...modules.entries()].sort()) srcHash.update(name).update(
 const version = "src-" + srcHash.digest("hex").slice(0, 12);
 
 const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules)`,
-  (entry) => `  window.NanoodleEngine = ${entry};\n  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
+  // The editor loads a script in vendor/, the player inlines it. Ignore any page <base>.
+  (entry) => `  function __vendorUrl(path) {
+    const root = window.location.protocol === "file:" ? "./vendor/" : "/vendor/";
+    return new URL(root + path, window.location.href).href;
+  }
+  window.NanoodleEngine = ${entry};\n  window.NanoodleEngine.version = ${JSON.stringify(version)};`);
 // Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it. A downloaded app has no
 // other file of ours, so the licence comes along.
 const patchling = collect(join(SRC, "patchling"), "index.js");

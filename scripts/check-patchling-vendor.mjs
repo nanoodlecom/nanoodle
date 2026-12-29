@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dir = join(root, 'vendor/patchling');
 const reached = new Set(), queue = [join(dir, 'index.js')];
@@ -28,4 +28,18 @@ for (const name of ['buildEnvironment', 'generateDiff', 'smartapply', 'parseDiff
 // Someone opening a shared app never edits it, so opening one must not depend on Patchling.
 const play = readFileSync(join(root, 'play.html'), 'utf8');
 assert(!/^\s*import\b[^(]*?from\s*["'][^"']*patchling/m.test(play), 'play.html loads Patchling only for an edit');
+// Exercise the embedded SDK itself, without a host-provided Patchling loader.
+// A local page can resolve its sibling vendor directory. An exported app has only the pack.
+const engine = new Function('window', readFileSync(join(root, 'vendor/njs-engine.js'), 'utf8'));
+const pack = new Function('window', readFileSync(join(root, 'vendor/patchling-app.js'), 'utf8'));
+for (const packed of [false, true]) {
+  const host = packed ? {} : { location: pathToFileURL(join(root, 'play.html')) };
+  engine(host);
+  if (packed) pack(host);
+  const node = { fields: { model: 'offline', prompt: 'Orbit' } };
+  const chat = async () => ['```diff', '--- a/motion.json', '+++ b/motion.json', '@@ -2 +2 @@',
+    '-  "path": "drift",', '+  "path": "orbit",', '```'].join('\n');
+  const { text } = await host.NanoodleEngine.RUNNERS.motiondirector(node, {}, { chat });
+  assert.equal(JSON.parse(text).path, 'orbit', packed ? 'packed Patchling' : 'vendored Patchling');
+}
 console.log(`✓ patchling vendor: ${reached.size} modules, all reached, no import attributes, loaded on demand`);

@@ -53,7 +53,24 @@ ESBUILD=/path/to/esbuild node scripts/gen-lettering-film.mjs   # esbuild 0.28.2;
 from 255labs' musical screensavers (commit `cff12bd37`). A ParticleGAN chose the colours there, and they are stored here as it
 left them, so no network runs in the page. `film/shelf.webp` holds the picker's pictures, in the order of `VIDEO_FINISHES`.
 
-**A page with neither Lettering card fetches nothing of this.** Both cards use `shelf.webp` for finish previews.
+**A page with neither Lettering card fetches nothing of this.** Both cards use `shelf.webp` for still previews.
+Open **Finish** on a Video lettering card to see sample letters arrive, move and leave. As each finish comes
+into view, its loop from `film/previews/` plays over the still. If a loop fails to load, the still stays selectable.
+**Animate previews** starts on in the editor and in apps, even with reduced motion or data saving enabled.
+Turn it off to compare stills. The editor remembers your choice until you reload the page. Comparing
+finishes loads no shaders, needs no WebGL and leaves the workflow alone until you choose one. Apps that
+let you change the video finish carry the Patch, Thread and Inlay loops for offline use.
+[Watch a pass through the finish picker](../../docs/media/lettering-previews.gif).
+
+To update a preview, use Chromium via Playwright and FFmpeg with `libwebp_anim`. Leave off the finish names
+to draw the whole set. The script samples `picture()` from the real renderer and staggers the loops so the
+letters stay readable across the grid.
+
+```sh
+NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/draw-lettering-previews.mjs neon fire
+node scripts/check-lettering.mjs
+```
+
 For Video lettering, the font picker also loads `film.mjs` if the words contain timed captions. A run needs
 `card.mjs`, `lettering.mjs`, `film.mjs`, the one finish in use and the fonts its words need. The app at `/play`
 fetches all of that when it opens a workflow with the card, because a downloaded app has to carry it.
@@ -74,7 +91,8 @@ Where a browser can't encode a video or a sound, the finished pictures are playe
 
 An app carries the finishes it can use: the card's own, or all that a wired Choice lists (`finishFiles()`, and
 `loadFilmPack` in `play.html`). It also carries the notices of those fonts and of the colours, from `film/notices.json`.
-To add a finish, add its file, its notice, its name in `LIVING`, a row in `VIDEO_FINISHES` in the editor and its picture.
+To add a finish, add its file, its notice, its name in `LIVING`, a row in `VIDEO_FINISHES` in the editor and its still picture.
+Choose the starting, first and last frames in `cuts` in `scripts/draw-lettering-previews.mjs` and generate its loop.
 
 `scripts/check-lettering.mjs` covers the drawing, the notices and where the cards are registered.
 `scripts/smoke-lettering.mjs` and `scripts/smoke-video-lettering.mjs` cover the browser.

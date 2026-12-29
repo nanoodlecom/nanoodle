@@ -69,7 +69,7 @@
     "bytes": 2119888,
     "article": "remix-song",
     "url": "https://media.nanoodle.com/subnano/2026-11-29-same-song-new-band/raw-song-minimax-music-2.6.mp3",
-    "seconds": 66.220408
+    "seconds": 66.188481
   },
   "11-background.png": {
     "sha256": "933328fca8c1d862086f288221171ff44049e1493e8cc901ee47743a5e159278",
@@ -168,7 +168,7 @@
     "bytes": 81127,
     "article": "clay-kitten",
     "url": "https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3",
-    "seconds": 5.041633
+    "seconds": 5
   },
   "63-reef.png": {
     "sha256": "6fbc8b9be060a934115afc6ed7739a704155a082455c987014b6afaade296755",
@@ -187,5 +187,12 @@
     "bytes": 520,
     "article": "grimpack-v2",
     "url": "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/enamel.png"
+  },
+  "65-duel.mp4": {
+    "sha256": "3055a6e096ed61365afb083da18f2a232e4e95d1d979278e745cded584bae183",
+    "bytes": 2672770,
+    "article": "duel-extend",
+    "url": "https://media.nanoodle.com/subnano/2026-12-22-extend-the-duel/input-duel-6s-v2.mp4",
+    "seconds": 6
   }
 }

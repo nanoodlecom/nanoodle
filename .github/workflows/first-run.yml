@@ -95,11 +95,11 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     name: ${{ matrix.journey }} ${{ matrix.group }}
     timeout-minutes: 25
     env:
-      NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || 'chromium' }}
+      NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || matrix.browser || 'chromium' }}
     strategy:
       fail-fast: false
       matrix:
@@ -118,8 +118,16 @@ jobs:
             group: chromium
           - journey: recordings
             group: firefox
+          # WebKit uses native H.264 playback for long seeks and WPE for
+          # practice edits, shared apps and the rest of the editor checks.
           - journey: recordings
             group: webkit
+            media: playback
+            runner: macos-26
+          - journey: examples
+            group: media
+            browser: webkit
+            media: editor
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -130,15 +138,14 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/nanoodle-browser" --no-save --package-lock=false playwright@1.62.1
           node "$RUNNER_TEMP/nanoodle-browser/node_modules/playwright/cli.js" install --with-deps "$NANOODLE_TEST_BROWSER"
+      - name: Provide Linux media support for Firefox and WebKit
+        if: matrix.group == 'firefox' || matrix.media == 'editor'
+        run: |
           if [ "$NANOODLE_TEST_BROWSER" = webkit ]; then
             # WPE needs H.264 decoding and encoding for the practice edits.
             sudo apt-get install -y --no-install-recommends gstreamer1.0-libav gstreamer1.0-plugins-ugly
           fi
-      - name: Provide an audio output for Firefox and WebKit
-        if: matrix.journey == 'recordings' && matrix.group != 'chromium'
-        run: |
-          # A browser can decode the clip but stop its playback clock if
-          # the headless runner has no audio device. Use a silent sink.
+          # A headless browser can pause its playback clock without an audio device.
           sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=nanoodle
@@ -175,12 +182,12 @@ jobs:
             /scripts/fixtures/example-catalogs.json
       # These three jobs already install one browser each.
       - name: Check examples and field notes after a single online visit
-        if: matrix.journey == 'recordings'
+        if: matrix.group == 'chromium' || matrix.group == 'firefox' || matrix.media == 'editor'
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-offline.mjs
       - name: Check studio styles and editor and player previews
-        if: matrix.journey == 'recordings'
+        if: matrix.group == 'chromium' || matrix.group == 'firefox' || matrix.media == 'editor'
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-brand.mjs
@@ -188,12 +195,13 @@ jobs:
         env:
           NANOODLE_EARLIER_EXAMPLES: ${{ matrix.group == 'files' && 'earlier-source/examples' || '' }}
           NANOODLE_PREVIOUS_EXAMPLES: ${{ (matrix.group == 'files' || matrix.group == 'links') && 'previous-source/examples' || '' }}
+          NANOODLE_TEST_MEDIA: ${{ matrix.media || 'all' }}
           NANOODLE_TEST_GROUP: ${{ matrix.group == 'companions' && 'all' || matrix.group }}
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
           NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
         run: |
           node scripts/smoke-${{ matrix.journey }}.mjs
-          if [ "$NANOODLE_TEST_BROWSER" != chromium ]; then
+          if [ "$NANOODLE_TEST_BROWSER" != chromium ] && [ "$NANOODLE_TEST_GROUP" != media ]; then
             NANOODLE_TEST_GROUP=media node scripts/smoke-examples.mjs
           fi
       - name: Check games, drawings, animation and 3D models in the editor and in apps

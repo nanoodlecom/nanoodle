@@ -9,10 +9,14 @@ import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { BALL, WALKER } from "./fixtures/small-craft.mjs";
+import { knightBow } from "./fixtures/knight-bow.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
-const only = process.argv[2]; // editor | app | language | videos | file | craftEditor | craftApp | craftFile, or all of them
+const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
+const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
+assert.ok(["chromium", "firefox", "webkit"].includes(engine));
+// NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
+const only = process.argv[2]; // editor | app | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -28,7 +32,7 @@ const server = createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;
-const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined });
+const browser = await playwright[engine].launch(engine === "chromium" ? { executablePath:process.env.NANOODLE_CHROMIUM || undefined } : {});
 
 const GOOD = readFileSync(join(ROOT, "scripts/fixtures/small-game.html"), "utf8"), WIN = "if (p.x >= GOAL)", NEVER = "if (p.x >= 2 * GOAL && p.x < 0)";
 assert.ok(GOOD.includes(WIN));
@@ -43,11 +47,19 @@ let scene = `]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); retur
 const craftGraph = { v:1, nodes:[{ id:"d", type:"draw2d", x:40, y:40, fields:{ model:MODEL, prompt:"a bouncing ball" } }, { id:"b", type:"build3d", x:40, y:700, fields:{ model:MODEL, prompt:"a small walker" } }, { id:"g", type:"game", x:560, y:300, fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[{ id:"l", from:{ node:"b", port:"model" }, to:{ node:"g", port:"mesh" } }] };
 const said = body => body.messages.map(m => typeof m.content === "string" ? m.content : m.content.map(c => c.text || "").join("\n")).join("\n");
 const craftAnswers = () => { const built = new Set(); return body => { const text = said(body), step = text.includes("walk to the flag") ? "g" : text.includes("a bouncing ball") ? "d" : "b"; return built.has(step) ? "DONE" : (built.add(step), step === "g" ? "```html\n" + in3d + "\n```" : "```js\n" + (step === "d" ? BALL : WALKER) + "\n```"); }; };
+// A second step adds a clip without making another copy of the walk cycle or modifying the original GLB.
+const animated = loop => ({
+  graph:{ v:1, nodes:[
+    { id:"b", type:"build3d", x:60, y:118, w:400, fields:{ model:MODEL, prompt:"a small walker", rounds:0 } },
+    { id:"a", type:"animated", x:660, y:118, w:400, fields:{ model:MODEL, prompt:"take a bow", clip:"Bow", duration:"1", ...(loop ? {} : { loop:false }) } },
+  ], links:[{ id:"motion", from:{ node:"b", port:"model" }, to:{ node:"a", port:"mesh" } }] },
+  answer:body => said(body).includes("take a bow") ? '--- a/motion.json\n+++ b/motion.json\n@@ -1,3 +1,3 @@\n {\n-  "move": {}\n+  "move": {"whole":{"turn":[[0,[0,0,0]],[1,[45,0,0]]]}}\n }\n' : "```js\n" + WALKER + "\n```"
+});
 /** The stage shows a picture that changes by itself, and offers its clip. */
-async function moves(stage, clip) {
+async function moves(stage, clip, ...other) {
   await stage.locator("canvas").waitFor({ timeout:30000 });
   await stage.scrollIntoViewIfNeeded(); // it rests while nobody sees it
-  assert.deepEqual(await stage.locator("select option").allTextContents(), [clip]);
+  assert.deepEqual(await stage.locator("select option").allTextContents(), [clip, ...other]);
   const look = () => stage.locator("canvas").evaluate(c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let sum = 0, seen = 0; for (let i = 0; i < d.length; i += 4) { sum = (sum * 31 + d[i] + d[i + 3]) >>> 0; if (d[i + 3]) seen++; } return seen ? sum : 0; });
   const all = new Set(); for (let i = 0; i < 8; i++) { all.add(await look()); await new Promise(r => setTimeout(r, 90)); }
   assert.ok(all.size > 1, clip + " moves: " + [...all] + " " + await stage.evaluate(s => s.outerHTML.replace(/data:[^"]{40,}/g, "data:…").slice(0, 900)));
@@ -227,6 +239,199 @@ const tests = {
     assert.deepEqual(e.errors, []); await e.close();
     return "built, repaired and won in a downloaded app";
   },
+  async animatedEditor() {
+    const e = await open("/", animated(true)), card = e.page.locator('.node[data-id="a"]');
+    if (await e.page.locator("#hintx").isVisible()) await e.page.locator("#hintx").click();
+    await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+    const loop = card.locator('[data-f="loop"]');
+    for (const name of ["prompt", "clip", "duration", "loop"]) assert.equal(await card.locator('.port[data-dir="in"][data-port="' + name + '"]').count(), 1);
+    assert.ok(await loop.isChecked(), "the default is a loop");
+    await loop.uncheck();
+    assert.equal(await e.page.evaluate(() => byId("a").fields.loop), false);
+    await e.page.evaluate(() => { scale = .79; panX = 195; panY = -48; applyWorld(); redraw(); return runGroup(["b", "a"]); });
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("a").el.dataset.status), null, { timeout:80000 });
+    assert.equal(await card.getAttribute("data-status"), "done", await card.innerText());
+    assert.equal(e.asked.length, 2, "one call to build and one for the animation");
+    assert.match(said(e.asked[1]), /Play once/);
+    assert.doesNotMatch(said(e.asked[1]), /data:model|window\.sculpture/);
+    const stage = card.locator(".craftstage"), play = stage.getByRole("button", { name:"Play" });
+    await play.waitFor({ timeout:15000 });
+    assert.deepEqual(await stage.locator("select option").allTextContents(), ["Bow", "walk"]);
+    await e.shot("animated-editor");
+    const last = () => stage.locator("canvas").evaluate(c => c.toDataURL());
+    const still = await last(); await e.page.waitForTimeout(400);
+    assert.ok(still === await last(), "holds the last pose");
+    // Observe the replay on animation frames. A single check after a fixed delay
+    // can see the same held pose on either side of a short clip under load.
+    await Promise.all([
+      e.page.waitForFunction(({ view, still }) => view.querySelector('button[aria-label="pause"]') &&
+        view.querySelector("canvas").toDataURL() !== still, { view:await stage.elementHandle(), still }, { timeout:15000 }),
+      play.click(),
+    ]);
+    await play.waitFor({ timeout:15000 });
+    assert.ok(still === await last(), "replay returns to the held pose");
+    await stage.locator("select").selectOption("walk");
+    await moves(stage, "Bow", "walk");
+    const [saved] = await Promise.all([e.page.waitForEvent("download"), card.locator(".acts").getByRole("button", { name:"⬇ save", exact:true }).click()]);
+    const glb = readFileSync(await saved.path()), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
+    assert.deepEqual(doc.animations.map(c => c.name), ["Bow", "walk"]);
+    assert.equal(doc.animations[0].extras.loop, false);
+    const render = await e.page.evaluate(() => {
+      const start = byId("a").el.querySelector('.port[data-dir="out"][data-ptype="model3d"]');
+      quickSpawn("render3d", 990, 60, "out", "model3d", start);
+      const next = graph.nodes.find(n => n.type==="render3d");
+      return [graph.links.some(l => l.from.node==="a" && l.to.node===next.id && l.to.port==="model"), next.fields.mode, next.fields.duration, next.fields.turntable];
+    });
+    assert.deepEqual(render, [true, "video", "1", "0"]);
+    // Make both deliverables from the finished clip. Extra time at the
+    // end of the film distinguishes a held bow from a second cycle.
+    const ids = await e.page.evaluate(() => {
+      const start = byId("a").el.querySelector('.port[data-dir="out"][data-ptype="model3d"]');
+      quickSpawn("slice-3d", 990, 620, "out", "model3d", start);
+      const film = graph.nodes.find(n => n.type==="render3d"), stack = graph.nodes.find(n => n.type==="slice-3d");
+      Object.assign(film.fields, { width:128, height:128, fps:8, duration:1.75 });
+      Object.assign(stack.fields, { resolution:24, slices:16, palette:0 });
+      return [film.id, stack.id];
+    });
+    await e.page.evaluate(ids => runGroup(ids), ids);
+    await e.page.waitForFunction(ids => ids.every(id => ["done", "error"].includes(byId(id).el.dataset.status)), ids, { timeout:80000 });
+    const { poses, video, problems } = await e.page.evaluate(([film, stack]) => ({
+      poses:byId(stack).out?.layout, video:!!byId(film).out?.video,
+      problems:[film, stack].map(id => byId(id).el.innerText).join("\n"),
+    }), ids);
+    assert.equal(e.asked.length, 2, "the local steps reuse the finished model");
+    assert.ok(poses, problems);
+    const { animation } = JSON.parse(poses);
+    assert.equal(animation.clip, "Bow");
+    assert.equal(animation.loop, false);
+    assert.equal(animation.times.length, 12);
+    assert.equal(animation.times.at(-1), 1);
+    if (!video) assert.match(problems, /cannot encode Render 3D MP4|cannot encode H\.264/);
+    else {
+      const [movement, drift] = await e.page.evaluate(async id => {
+        const v = document.createElement("video"), c = document.createElement("canvas");
+        c.width = c.height = 128;
+        const ctx = c.getContext("2d", { willReadFrequently:true });
+        const read = event => new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(Error("Video never reached " + event)), 15000);
+          v.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once:true });
+          v.onerror = () => { clearTimeout(timer); reject(Error(v.error.message)); };
+        });
+        const loaded = read("loadeddata");
+        v.src = byId(id).out.video;
+        await loaded;
+        const frame = async t => {
+          const ready = read("seeked");
+          v.currentTime = t;
+          await ready;
+          ctx.drawImage(v, 0, 0);
+          return ctx.getImageData(0, 0, 128, 128).data;
+        };
+        const start = await frame(.0625), end = await frame(1.0625), held = await frame(1.6875);
+        const difference = a => a.reduce((sum, v, i) => sum + Math.abs(v - end[i]), 0) / a.length;
+        return [difference(start), difference(held)];
+      }, ids[0]);
+      assert.ok(movement > 1 && drift < movement / 8, JSON.stringify({ movement, drift }));
+    }
+    assert.deepEqual(e.errors, []); await e.close();
+    return "Animated adds, holds, replays, saves and slices a one-shot clip" +
+      (video ? " and the MP4 holds its final pose" : " (H.264 unavailable)");
+  },
+  async animatedWires() {
+    const job = animated(true);
+    for (const [i, [port, value]] of [["clip", "Take a bow"], ["duration", "1.75"], ["loop", "off"]].entries()) {
+      const id = "source" + i;
+      job.graph.nodes.push({ id, x:82, y:660 + 280*i, type:"choice", fields:{ options:"other\n" + value, selected:value } });
+      job.graph.links.push({ id, from:{ node:id, port:"text" }, to:{ node:"a", port } });
+    }
+    const e = await open("/", job), card = e.page.locator('.node[data-id="a"]');
+    await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+    for (const key of ["clip", "duration", "loop"]) {
+      const input = card.locator('[data-f="' + key + '"]');
+      assert.ok(await input.isDisabled(), key + " is driven by its wire");
+      assert.ok(!await input.isVisible(), key + " is replaced by its source");
+    }
+    await e.page.evaluate(() => runGroup(graph.nodes.map(n => n.id)));
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("a").el.dataset.status), null, { timeout:80000 });
+    assert.equal(await card.getAttribute("data-status"), "done", await card.innerText());
+    assert.match(said(e.asked.at(-1)), /Play once/);
+    assert.match(said(e.asked.at(-1)), /1\.75 seconds/);
+    assert.match(await e.page.evaluate(() => byId("a").out.report), /Take a bow, 1\.75 s, plays once/);
+    const length = await e.page.evaluate(() => {
+      const start = byId("a").el.querySelector('.port[data-dir="out"][data-ptype="model3d"]');
+      quickSpawn("render3d", 990, 60, "out", "model3d", start);
+      for (let i=0; i<3; i++) removeNode("source" + i);
+      return graph.nodes.find(n => n.type==="render3d").fields.duration;
+    });
+    assert.equal(length, "1.75", "the new movie takes its length from the wire");
+    assert.ok(await card.locator('[data-f="loop"]').isChecked(), "disconnecting restores Loop");
+    assert.equal(await card.locator('[data-f="duration"]').inputValue(), "1");
+    assert.equal(await card.locator('[data-f="clip"]').inputValue(), "Bow");
+    assert.deepEqual(e.errors, []); await e.close();
+    return "Choice wires set the name, duration and Loop without changing the saved controls";
+  },
+  async animatedExample() {
+    const example = JSON.parse(readFileSync(join(ROOT, "examples/motion/animate-a-knight.noodle-graph.json"), "utf8"));
+    example.nodes[1].fields.model = MODEL;
+    const e = await open("/", { graph:example, answer:() => knightBow() });
+    const card = e.page.locator('.node[data-id="bow"]'), stage = card.locator(".craftstage");
+    const source = example.nodes[0].fields.url, parts = ["Courtly bow", "idle", "walk", "attack", "cheer"];
+    await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+    if (await e.page.locator("#hintx").isVisible()) await e.page.locator("#hintx").click();
+    assert.equal(await e.page.locator("[data-mesh-link]").inputValue(), source);
+    await e.page.evaluate(() => { scale = .81; panX = 270; panY = -6; applyWorld(); redraw(); });
+    await moves(stage, ...parts);
+    assert.equal(e.asked.length, 0, "the bundled sample plays for free");
+    const sample = await e.page.evaluate(() => byId("bow").out?.model);
+    assert.ok(!sample, "a sample never substitutes for a requested edit");
+    await e.shot("animated-example");
+    await e.context.route(source, r => r.fulfill({ contentType:"model/gltf-binary", headers:{ "access-control-allow-origin":"*" },
+      body:readFileSync(join(ROOT, "examples/gallery/build-a-3d-game/knight.glb")) }));
+    await e.page.evaluate(() => runGroup(["knight", "bow"]));
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("bow").el.dataset.status), null, { timeout:80000 });
+    assert.equal(await card.getAttribute("data-status"), "done", await card.innerText());
+    assert.equal(e.asked.length, 1);
+    assert.match(said(e.asked[0]), /n39 .*"plume"/);
+    assert.doesNotMatch(said(e.asked[0]), /https:\/\/nanoodle.com\/examples\/|data:model|window\.sculpture/);
+    await moves(stage, ...parts);
+    const output = await e.page.evaluate(() => byId("bow").out.model);
+    const bytes = Buffer.from(output.split(",")[1], "base64");
+    assert.ok(bytes.equals(readFileSync(join(ROOT, example.nodes[1].fields.sample))), "the example matches the published GLB");
+    await e.shot("animated-knight");
+    assert.deepEqual(e.errors, []); await e.close();
+    return "the knight sample previews without a request and the saved workflow produces the same GLB";
+  },
+  async animatedFile() {
+    const e = await open("/play", animated(true));
+    await e.page.frameLocator("#appframe").locator("#app-run").waitFor();
+    const [download] = await Promise.all([e.page.waitForEvent("download"), e.page.locator("#export").click()]);
+    const path = await download.path().then(from => { const to = from + ".html"; copyFileSync(from, to); return to; });
+    await e.context.route(url => url.origin === origin, r => { e.errors.push("the file asked the site for " + r.request().url()); return r.abort(); });
+    const page = await e.context.newPage(); page.on("pageerror", x => { if (!/sandboxed/.test(x.message)) e.errors.push(x.message); });
+    await page.goto(pathToFileURL(path).href);
+    const settings = page.locator("summary").filter({ hasText:"Optional settings" });
+    const loop = page.locator("label.setbool").filter({ hasText:"Loop" }).locator("input");
+    if (!await loop.isVisible()) await settings.click();
+    assert.ok(await loop.isChecked(), "the downloaded app defaults to looping");
+    await loop.uncheck();
+    await loop.check();
+    await page.locator("#app-run").click();
+    // Re-running keeps previous previews on the results shelf.
+    const stage = page.locator('.nd-latest[data-node="a"] [data-craftstage]');
+    await stage.waitFor({ timeout:80000 }).catch(async () => { throw Error("no Animated result: " + (await page.locator("body").innerText()).slice(0, 650)); });
+    await moves(stage, "Bow", "walk");
+    assert.match(said(e.asked.at(-1)), /Loop seamlessly/);
+    await page.waitForTimeout(1150);
+    await stage.getByRole("button", { name:"pause" }).waitFor();
+    await loop.uncheck();
+    await page.locator("#app-run").click();
+    await stage.locator("canvas").waitFor({ timeout:80000 }).catch(async () => { throw Error("second run: " + (await page.locator("body").innerText()).slice(-800)); });
+    await stage.scrollIntoViewIfNeeded();
+    assert.match(said(e.asked.at(-1)), /Play once/);
+    await stage.getByRole("button", { name:"Play", exact:true }).waitFor({ timeout:20000 });
+    assert.deepEqual(e.errors, []); await e.close();
+    return "a downloaded app animates with bundled Patchling, then re-runs with Loop off";
+  },
   async craftEditor() {
     const e = await open("/", { graph:craftGraph, answer:craftAnswers() }), card = id => e.page.locator(`.node[data-id="${id}"]`);
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
@@ -270,6 +475,13 @@ const tests = {
   },
 };
 let failed = 0;
-await Promise.all(Object.entries(tests).filter(([name]) => !only || name === only).map(async ([name, run]) => { try { console.log("✓ Game: " + await run()); } catch (error) { failed++; console.error(`✗ Game (${name}): ${error.message}`); } }));
+// Bound concurrent WebGL contexts when the complete browser suite runs in CI.
+const selected = Object.entries(tests).filter(([name]) => !only || name === only || (only === "animated" && name.startsWith("animated")));
+for (let i = 0; i < selected.length; i += 3) {
+  await Promise.all(selected.slice(i, i + 3).map(async ([name, run]) => {
+    try { console.log("✓ Game: " + await run()); }
+    catch (error) { failed++; console.error(`✗ Game (${name}): ${error.message}`); }
+  }));
+}
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);

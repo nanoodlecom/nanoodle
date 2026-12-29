@@ -20,8 +20,8 @@ const lib = read("scripts/lib/wired-settings.js"), code = read("scripts/lib/run-
 const said = [...own.matchAll(/“\{(?:text|value)\}”[^"]+|There is no text to compare\.|Type what[^"]+/g)].map((m) => m[0]);
 ok(new Set(said).size === 4 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
 const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"compare" }, transitions) === true, "the terminal command respects compare support in the selected CLI");
+for (const op of ["at least", "at most", "equals", "contains"])
+  ok(!hidesNode({ type:"compare", fields:{ op, value:"7" } }), "Compare keeps the terminal button for " + op);
 for (const [file, text] of [["share-card.mjs", "compare:'Compare'"], ["guide/graph-format.html", "<td><code>compare</code></td><td>Compare</td>"], ["guide/run-headless.html", "<strong>Compare</strong>"], ["llms-full.txt", "- `compare` — 📏 Compare"]]) ok(read(file).includes(text), file);
 
 // ---- what it answers -------------------------------------------------------------------------

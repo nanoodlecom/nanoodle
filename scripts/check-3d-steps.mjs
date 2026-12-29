@@ -306,8 +306,20 @@ async function browser() {
       ok(JSON.stringify(sent) === '[["-","glb"],["glb"],[["fbx","glb"]],[]]', "GLB is asked for only where it is needed and offered" + at + JSON.stringify(sent));
     });
     ok(await run(`JSON.stringify(byId("chosen").fields.modelOpts)`) === '{"geometry_file_format":"usdz"}', "the card keeps the format that was picked");
+    // Animated reads a GLB on mesh, not a model ID. Keep the saved export
+    // preference, and use GLB only for this run with a downstream reader.
+    const dancing = {
+      rig: step("hyper3d/rigging", { model:"mesh" }, { geometry_file_format:"usdz" }),
+      bow: ["animated", { model:"t/chat", prompt:"Bow" }, { mesh:"rig.model" }],
+    };
+    await four(dancing, ["rig"], ({ posts }, at) => ok(posts[0]?.geometry_file_format === "glb", "a model that Animated reads asks for GLB" + at));
+    ok(await run(`byId("rig").fields.modelOpts.geometry_file_format === "usdz" &&
+      byId("rig").el.querySelector("[data-m3d-note]").textContent.includes("Animated")`), "Animated explains the export change and keeps the saved format");
     // glTF where the model has no GLB, and a word before the run where it makes neither.
     const shut = { gltf: step("tripo3d/convert", { model: "mesh" }), quads: step("tripo3d/v2.5", { image: "photo" }, { quad: true }), print: step("meshy/print/multi-color", { model: "mesh" }), splat: step("speridlabs/idol", { image: "photo" }), spz: step("tripo3d/splat", { image: "photo" }) };
+    await load({ quads:shut.quads, bow:["animated", {model:"t/chat", prompt:"Bow"}, {mesh:"quads.model"}] });
+    ok(await run(`byId("quads").el.querySelector("[data-mw]").textContent.includes("FBX file, which Animated")`),
+      "Animated warns about quads that force FBX before generation");
     await load({ ...shut, ...Object.fromEntries(Object.keys(shut).map((id) => ["on" + id, ["render3d", {}, { model: id + ".model" }]])) });
     got = JSON.parse(await run(`JSON.stringify(${JSON.stringify(Object.keys(shut))}.map((id) => byId(id).el.querySelector(id === "gltf" ? "[data-m3d-note]" : "[data-mw]").textContent))`));
     const cant = (format) => `⚠ This model makes a ${format} file, which Render 3D can’t open. Pick another model.`;

@@ -404,11 +404,37 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     await run(`addPhoto(document.querySelector('#app-inputs input[type="file"]')).then(() => 0)`);
     await until(`/\\$0\\.12/.test(${cost}) && !/~/.test(${cost})`, 8000).then(() => passed++, async () => ok(false, `player: the price of ${type} follows the size of the picture, not ` + await run(cost)));
   }
-  // The terminal command asks for a blank instruction, so its button goes only where the model needs none.
-  for (const [model, off] of [["nano-banana-3", false], ["bria/rmbg-3", true], ["bria/remove-background-guided", true]]) {
-    await run(`pictures(); localStorage.setItem("noodle_app_handoff", JSON.stringify(graphOf([{ id: "e", type: "edit", fields: { model: "${model}" }, wires: { image: "wide" } }]))), 0`);
-    await open("/play.html?form&" + model, `document.querySelector("#appframe")?.style.display === "" && !document.body.classList.contains("empty")`);
-    await until(`document.querySelector("#agentbtn").hidden === ${off}`, 5000).then(() => passed++, () => ok(false, `player: the terminal button for ${model} with a blank instruction is ${off ? "shown" : "hidden"}`));
+  // The CLI treats an Edit instruction as a setting. A prompt is not an
+  // input to invent on a picture-only model, a saved instruction or a wire.
+  for (const [title, type, fields, wires, instruction] of [
+    ["blank Edit", "edit", { model: "nano-banana-3" }, {}, '--set "e.prompt=YOUR_TEXT"'],
+    ["saved Edit", "edit", { model: "nano-banana-3", prompt: "Change the sky", variations: "2" }],
+    ["wired Edit", "edit", { model: "nano-banana-3" }, { prompt: "text:Change the sky" }],
+    ["background removal", "edit", { model: "bria/rmbg-3" }],
+    ["optional instruction", "edit", { model: "bria/remove-background-guided" }],
+    ["vector conversion", "edit", { model: "ideogram/vector", modelOpts: { vector_operation: "convert" } }],
+    ["eraser", "inpaint", { model: "flux-pro/v1/erase" }, { mask: "painted" }],
+    ["named mask", "inpaint", { model: "ideogram/v4.6" }, { mask: "painted" }, '--input "What to paint in=YOUR_TEXT"'],
+  ]) {
+    const step = { id: "e", type, fields, wires: { image: "wide", ...wires } };
+    await run(`pictures(); localStorage.setItem("noodle_app_handoff", JSON.stringify(graphOf([${JSON.stringify(step)}]))), 0`);
+    const query = "?form&" + encodeURIComponent(title);
+    await open("/play.html" + query, `location.search === ${JSON.stringify(query)} && document.readyState === "complete"
+      && document.querySelector("#appframe")?.style.display === "" && !document.body.classList.contains("empty")`);
+    const visible = await run(`!document.querySelector("#agentbtn").hidden`);
+    ok(visible, `player: terminal button for ${title}`);
+    if (!visible) continue;
+    await run('document.querySelector("#agentbtn").click()');
+    await until('document.querySelector("#agentraw").textContent.includes(" inspect ")', 15000);
+    const ready = await run(`!document.querySelector('#agentmode [value="run"]').disabled`);
+    ok(ready, `player: Run available for ${title}`);
+    if (!ready) continue;
+    await run(`{ const mode = document.querySelector("#agentmode"); mode.value = "run"; mode.dispatchEvent(new Event("change")); } 0`);
+    await until('document.querySelector("#agentraw").textContent.includes(" run ")', 15000);
+    const raw = await run('document.querySelector("#agentraw").textContent');
+    ok(instruction ? raw.includes(instruction) && raw.split("YOUR_TEXT").length === 2 : !raw.includes("YOUR_TEXT"),
+      `player: ${title} should use ${instruction || "no instruction placeholder"}, got ${raw.slice(raw.lastIndexOf("#a=")).replace(/^#a=[\w-]+/, "")}`);
+    ok((raw.match(/=@image\d+\.png/g) || []).length === (type === "inpaint" ? 2 : 1), `player: separate upload flags for ${title}`);
   }
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);

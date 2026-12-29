@@ -89,10 +89,10 @@ for (const s of [...spoken, "Sample text", "Sample until the connected words are
   const at = player.indexOf("function packLettering("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack(source, { "fonts/a.woff2": "data:," });
   ok(!/^(import|export)\b|import\.meta/m.test(script) && !/<\/script|<!--/i.test(script), "it is a plain script");
   const window = {}; vm.runInNewContext(script, { window, URL, Set }); ok(typeof window.NoodleLettering.letter === "function", "and it runs");
-  const withPicker = pack(source, {}, read("vendor/lettering/picker.mjs"), "data:image/webp;base64,AA");
+  const withPicker = pack(source, {}, read("vendor/lettering/picker.mjs"), "data:image/webp;base64,AA", { patch:"data:image/webp;base64,BA" });
   vm.runInNewContext(withPicker, { window, URL, Set });
   const ui = window.NoodleLettering.picker;
-  ok(typeof ui.pickFont === "function" && typeof ui.clothChoices === "function" && ui.shelf.endsWith(",AA"), "a downloaded copy carries both pickers");
+  ok(typeof ui.pickFont === "function" && typeof ui.clothChoices === "function" && ui.shelf.endsWith(",AA") && ui.previews.patch.endsWith(",BA"), "a downloaded copy carries both pickers and the video previews");
   // The worker gets engine() and job() as source, so neither may use anything outside itself.
   const posted = []; const worker = vm.createContext({ postMessage: (m) => posted.push(m) });
   vm.runInContext(`const S=(${engine})(),job=${job};postMessage(job(S,{words:{data:new Uint8Array(40000).fill(255),width:100,height:100},width:300,height:300}))`, worker);
@@ -127,12 +127,30 @@ const shelf = eval(editor.match(/const VIDEO_FINISHES = (\[[\s\S]*?\n\]);/)[1]).
 assert.deepEqual(shelf.map(([k]) => k).filter((k) => !S.FINISHES.includes(k)).sort(), files, "every finish on the card is drawn in cloth or has its file, and no file is left over"); assert.deepEqual([...card.LIVING].sort(), files, "and the check before a run knows the same ones"); n += 2;
 ok(listed(rows.match(/f:"finish",[^\n]*options:(\[.*?\]), def:/)[1]) === JSON.stringify(shelf.filter(([k]) => S.FINISHES.includes(k))), "an app's own settings offer the finishes that need no file");
 for (const [k, label] of shelf) ok(card.finishKey(label) === k && card.finishKey(k) === k, label + " on a wire is " + k);
+{ // Each selectable finish has an animated WebP with a finite number of frames and infinite playback.
+  const dir = new URL("../vendor/lettering/film/previews/", import.meta.url);
+  assert.deepEqual(readdirSync(dir).sort(), shelf.map(([k]) => k + ".webp").sort()); n++;
+  for (const [key] of shelf) {
+    const data = readFileSync(new URL(key + ".webp", dir));
+    ok(data.toString("ascii", 0, 4) === "RIFF" && data.readUInt32LE(4) + 8 === data.length && data.toString("ascii", 8, 16) === "WEBPVP8X", key + " WebP");
+    const w = 1 + data.readUIntLE(24, 3), h = 1 + data.readUIntLE(27, 3);
+    let loops, frames = 0, duration = 0;
+    for (let i = 12; i < data.length;) {
+      const tag = data.toString("ascii", i, i + 4), length = data.readUInt32LE(i + 4);
+      assert.ok(i + 8 + length <= data.length, key + " complete " + tag);
+      if (tag === "ANIM") loops = data.readUInt16LE(i + 12);
+      if (tag === "ANMF") { frames++; duration += data.readUIntLE(i + 20, 3); }
+      i += 8 + length + length % 2;
+    }
+    ok(w * 9 === h * 16 && loops === 0 && frames > 1 && duration > 0, key + " has a looping 16:9 preview");
+  }
+}
 ok(card.finishKey() === "patch" && card.finishKey(" Northern Lights ") === "aurora", "nothing is Patch, and a name may be written freely");
 { // translations
   const said = [...film.matchAll(/new Error\("([^"]+)"\)/g), ...shared.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => /[ ’]/.test(s) && /\.$/.test(s)), looks = [...body.matchAll(/<(?:label|summary)>([^<]+)</g)].map((m) => m[1]);
   ok(said.length > 5 && looks.length === 14, "found what the card says: " + [said.length, looks]);
   const options = [...body.matchAll(/\[\["[^\n]*?\]\]/g)].flatMap((m) => JSON.parse(m[0])).map(([, l]) => l).filter((l) => !/^\d+:\d+$/.test(l));
-  for (const s of new Set([...said, ...looks, ...options, ...shelf.map(([, l]) => l), "Video lettering"])) {
+  for (const s of new Set([...said, ...looks, ...options, ...shelf.map(([, l]) => l), "Video lettering", "Animate previews"])) {
     ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
     if (s !== "Video settings") ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
   }
@@ -146,7 +164,7 @@ ok(card.finishKey() === "patch" && card.finishKey(" Northern Lights ") === "auro
   const window = {}; vm.runInNewContext(script, { window, URL, Set, document: { baseURI: "file:///app.html" } });
   assert.deepEqual(Object.keys(window.NoodleFilm).sort(), ["blocked", "film", "pagesFrom", "ready", "run"]); n++;
   // Fonts travel with their copyright lines and the license. A cut-down font brings its own, and the license once.
-  ok(/loadLetteringPack\(\)\{[\s\S]{0,900}?fontNotice\(await loadRotoscopePlayerScript\("\.\/vendor\/lettering\/fonts\/OFL\.txt"\)\)/.test(player), "a download with Lettering carries the notices of its fonts");
+  ok(/loadLetteringPack\(graph\)\{[\s\S]{0,900}?fontNotice\(await loadRotoscopePlayerScript\("\.\/vendor\/lettering\/fonts\/OFL\.txt"\)\)/.test(player), "a download with Lettering carries the notices of its fonts");
   for (const name of ["Fredoka", "Graduate", "Alfa Slab", "Abril", "Pacifico", "Rye", "Pirata", "Righteous"]) ok(new RegExp("^Copyright.*" + name, "m").test(ofl), "the notice names " + name);
   const text = filmNotice(notices, ["neon", "marquee"]);
   ok(text.split("SIL OPEN FONT LICENSE Version 1.1").length === 2 && /The Tilt Project Authors/.test(text) && /vernon adams/.test(text) && text.split("renamed copy of").length === 3 && /OTHER DEALINGS IN THE FONT SOFTWARE\./.test(text) && /ParticleGAN[^]*Permission is hereby granted, free of charge/.test(text), "two finishes: two copyright notices, one whole license, and the network's");

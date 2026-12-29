@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-function extractMP4CAT(file) {
+async function extractMP4CAT(file) {
   const page = readFileSync(join(root, file), "utf8");
   const bundle = /<script id="njs-engine"[^>]*>([\s\S]+?)<\/script>/;
   const source = file === "index.html"
@@ -25,8 +25,30 @@ function extractMP4CAT(file) {
     assert.throws(() => choose(recorder), /can’t save.*another browser/, file);
   }
   assert.equal(choose({ isTypeSupported:m => m === "video/webm" }), "video/webm");
+  // Firefox accepts a VP8-only string in a probe but refuses to record sound with it.
+  assert.equal(choose({ isTypeSupported:m => /webm;codecs=vp8/.test(m) }), "video/webm;codecs=vp8,opus");
   assert.equal(choose({ isTypeSupported:() => true }), "video/mp4;codecs=avc1.42E01E");
-  return new Function("window", source + "\nreturn window.NanoodleEngine.MP4CAT;")({});
+  // Exercise the actual browser dispatcher and its preflight, not just the MP4 helper.
+  // A compatible pair of clips should need no renderer, network or provider.
+  const local = (url, options) => {
+    assert.match(String(url), /^blob:/);
+    return fetch(url, options);
+  };
+  const browser = { fetch: local };
+  browser.document = { body: {}, defaultView: browser };
+  new Function("window", "globalThis", "fetch", source)(browser, browser, local);
+  const { Workflow, MP4CAT } = browser.NanoodleEngine;
+  const clips = [A, B].map((bytes, i) => ({ id: "clip" + i, type: "vupload",
+    fields: { video: "data:video/mp4;base64," + Buffer.from(bytes).toString("base64") } }));
+  const graph = {
+    nodes: [...clips, { id: "joined", type: "combine", fields: { dedup: "false" } }],
+    links: clips.map(({ id }, i) => ({ from: { node: id, port: "video" }, to: { node: "joined", port: "vid" + (i + 1) } })),
+  };
+  const run = await Workflow.fromJSON(graph, { quiet: true, fetch: local }).run();
+  const output = run.nodes.joined.out.video;
+  assert.match(output, /^data:video\/mp4;base64,/);
+  assert.deepEqual(Buffer.from(output.split(",")[1], "base64"), Buffer.from(MP4CAT.concatMp4([A, B], { dedup: false })), file);
+  return MP4CAT;
 }
 
 const A = new Uint8Array(readFileSync(join(root, "scripts/fixtures/clipA.mp4")));
@@ -85,8 +107,8 @@ function runEngine(label, MP4CAT) {
   return out;
 }
 
-const outIndex = runEngine("index.html (editor)", extractMP4CAT("index.html"));
-const outPlay = runEngine("play.html (exported app RUNTIME_JS)", extractMP4CAT("play.html"));
+const outIndex = runEngine("index.html (editor)", await extractMP4CAT("index.html"));
+const outPlay = runEngine("play.html (exported app RUNTIME_JS)", await extractMP4CAT("play.html"));
 
 // The two engines must remux to byte-identical output — same lossless copy, no divergence.
 const same = outIndex.length === outPlay.length && outIndex.every((b, i) => b === outPlay[i]);

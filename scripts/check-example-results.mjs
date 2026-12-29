@@ -25,7 +25,7 @@ assert.equal(bySlug.size, allSamples.length, 'duplicate saved sample');
 const localOnlyMatch = idx.match(/const LOCAL_ONLY_EXAMPLE_SLUGS = new Set\(\[([^\]]*)\]\)/);
 assert.ok(localOnlyMatch, 'LOCAL_ONLY_EXAMPLE_SLUGS missing — teaching cards need an explicit list');
 const LOCAL_ONLY = new Set([...localOnlyMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
-assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'product-shot-to-3d'], 'teaching-only cards changed');
+assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'product-shot-to-3d', 'toast-flip'], 'teaching-only cards changed');
 // #574 had to edit both lists when culling choice-model. sync-examples.mjs
 // treats a card in only one list as extra (or refuses to sync it), so a stale
 // slug here hides See result in the editor while --check still walks it.
@@ -106,16 +106,54 @@ const archivedExamples = archivedGallery.map(({ sample: { slug }, card }) => {
   const graph = JSON.parse(gunzipSync(Buffer.from(links[0][1], 'base64url')));
   return { ...card, slug, graph };
 });
+// Both cameras should get the same first clip, whether the visitor animates
+// the toaster again or starts from the saved take without a model request.
+function checkToastFlip({ graph, demo, thumb }) {
+  const page = file(demo + 'index.html').toString();
+  assert(page.includes('href="/#example=toast-flip"'));
+  const link = page.match(/href="\/#g=([\w-]+)"/);
+  assert(link, 'missing free workflow link');
+  const free = JSON.parse(file(demo + 'film-the-flip.json'));
+  assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link[1], 'base64url'))), free, 'stale free workflow link');
+  for (const media of [thumb, demo + 'arcade.webp', demo + 'diner.mp4', demo + 'arcade.mp4']) {
+    assert(page.includes('"' + media.slice(demo.length) + '"'));
+    file(media);
+  }
+  const node = (g, id) => g.nodes.find(n => n.id === id);
+  const wires = g => g.links.map(({ from, to }) => from.node + '.' + from.port + ' → ' + to.node + '.' + to.port).sort();
+  const outputs = input => [input + '.model → film.model', input + '.model → poses.model', 'poses.sheet → pixels.sheet'];
+  assert.deepEqual(wires(graph), ['pace.text → flip.duration', 'toaster.model → flip.mesh', ...outputs('flip')].sort());
+  assert.deepEqual(wires(free), ['camera.text → film.azimuth', ...outputs('toaster')].sort());
+  assert.deepEqual(free.nodes.map(n => n.type).sort(),
+    ['choice', 'comment', 'mupload', 'render3d', 'slice-3d', 'sprite-stack-render']);
+  for (const id of ['film', 'poses', 'pixels']) assert.deepEqual(node(free, id).fields, node(graph, id).fields);
+  const flip = node(graph, 'flip').fields;
+  const url = 'https://nanoodle.com/';
+  assert.equal(node(graph, 'toaster').fields.url, url + demo + 'toaster.glb');
+  assert.equal(flip.sample, demo + 'kickflip.glb');
+  assert.equal(node(free, 'toaster').fields.url, url + flip.sample);
+  assert.equal(flip.loop, true);
+  assert.equal(flip.rounds, 0);
+  assert.equal(flip.duration, node(graph, 'film').fields.duration);
+  assert.equal(node(graph, 'poses').fields.frames, 24);
+  assert.equal(node(graph, 'pace').fields.options, '2.4\n1.2\n0.8');
+  const model = file(flip.sample);
+  const gltf = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)));
+  assert.equal(gltf.animations[0].name, flip.clip);
+}
 for (const ex of [...examples, ...archivedExamples]) {
   const listed = slugs.has(ex.slug);
   const result = listed && vm.runInNewContext(resultExpr, { ex, encodeURIComponent, LOCAL_ONLY_EXAMPLE_SLUGS: LOCAL_ONLY });
   if (LOCAL_ONLY.has(ex.slug)) {
-    assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
+    if (ex.slug === 'toast-flip') {
+      assert.equal(result, 'examples/motion/toast-flip/');
+      checkToastFlip(structuredClone(ex));
+    } else assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
     assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
     const choice = ex.graph.nodes.find(n => n.type === 'choice');
     assert.ok(choice, `${ex.slug}: teaching card needs a Choice node`);
-    // Two teaching patterns: Choice → endpoint.url (path picker) OR Choice → model (paid model id).
+    // Choice can retarget a URL, select a model or set the duration of a clip.
     // Never "join the pick into the prompt" — that hides the field-port lesson.
     const ep = ex.graph.nodes.find(n => n.type === 'endpoint');
     const modelTarget = ex.graph.nodes.find(n => kinds[n.type]?.kind);
@@ -141,6 +179,10 @@ for (const ex of [...examples, ...archivedExamples]) {
         `${ex.slug}: Receipt must wire into endpoint.text so json mode POSTs the echo body`);
       assert.ok(ex.graph.links.some(l => l.from.node === receipt.id && l.to.node === ep.id && l.to.port === 'prompt'),
         `${ex.slug}: Receipt must wire into endpoint.prompt so chat mode still sends the echo`);
+    } else if (ex.slug === 'toast-flip') {
+      assert.equal(modelTarget?.type, 'animated');
+      assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.from.port === 'text' &&
+        l.to.node === modelTarget.id && l.to.port === 'duration'), 'Choice must set the time for one flip');
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),
         `${ex.slug}: Choice must wire into the model field so the pick drives the paid call`);

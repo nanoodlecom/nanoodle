@@ -58,6 +58,11 @@ const inPage = () => {
     pos: () => Object.fromEntries(graph.nodes.map((n) => [n.id, [Math.round(n.x), Math.round(n.y)]])),
     screen: (id) => { const n = byId(id); return [Math.round(n.x * scale + panX), Math.round(n.y * scale + panY)]; },
     view: () => [panX, panY, scale].map((v) => Math.round(v * 1000) / 1000),
+    field(id, key = "prompt") {
+      const n = byId(id), ta = n.el.querySelector('textarea[data-f="' + key + '"],textarea[data-pf="' + key + '"]');
+      return { width: n.el.offsetWidth, height: ta.offsetHeight, overflow: ta.scrollHeight - ta.clientHeight,
+        saved: [n.w, n.sizes?.[key]], complete: ta.value === n.fields[key] };
+    },
     overlaps() { const b = graph.nodes.map((n) => [n.id, n.x, n.y, n.el.offsetWidth, n.el.offsetHeight]), out = [];
       b.forEach((p, i) => b.slice(i + 1).forEach((q) => { if (p[1] < q[1] + q[3] && q[1] < p[1] + p[3] && p[2] < q[2] + q[4] && q[2] < p[2] + p[4]) out.push(p[0] + "/" + q[0]); })); return out.join(); },
     backward: () => graph.links.filter((l) => byId(l.to.node).x < byId(l.from.node).x + byId(l.from.node).el.offsetWidth).map((l) => l.from.node + ">" + l.to.node).join(),
@@ -217,6 +222,181 @@ try {
   });
   ok(r.grew > 40 && r.moved === "n3" && !r.overlaps && r.x === 420 && !r.tidy, "a growing card pushes the note it would cover", r);
 
+  // Apply a generated replacement at half zoom. Its neighbours and their notes must clear the actual new box.
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0, { text: "a cat" }], ["n2", "llm", 270, 0], ["n3", "image", 670, 0],
+      ["n4", "text", 0, 300], ["n5", "comment", 270, -130, { text: "check this step" }], ["n6", "text", 1800, 0]],
+      ["n1.text>n2.prompt", "n2.text>n3.prompt"]);
+    const before = T.field("n1", "text"), was = T.pos();
+    const status = await T.change((g) => { g.nodes[0].fields.text = "A cyclist crosses the river in morning light. ".repeat(24); return g; });
+    const field = () => T.field("n1", "text"), out = { status, before, after: field(), overlaps: T.overlaps(), back: T.backward(),
+      note: byId("n5").x - byId("n2").x, stayed: byId("n6").x === 1800, steps: undoStack.length, tidy: !!document.getElementById("dbtidy") };
+    document.getElementById("dbundo").click(); out.undone = !T.moved(was) && JSON.stringify(before) === JSON.stringify(field());
+    document.getElementById("dbredo").click(); out.redone = JSON.stringify(out.after) === JSON.stringify(field());
+    applyGraphData(JSON.parse(JSON.stringify(serializeGraph()))); out.reloaded = JSON.stringify(out.after) === JSON.stringify(field());
+    return out;
+  });
+  ok(r.after.width > r.before.width && r.after.height > r.before.height && !r.after.overflow && r.after.complete, "the generated prompt fits", r);
+  ok(!r.overlaps && !r.back && !r.note && r.stayed && r.tidy, "growth leaves forward wires, the note by its host and unrelated cards still", r);
+  ok(r.steps === 1 && r.undone && r.redone && r.reloaded, "the fitted sizes and positions belong to the change and survive reload", r);
+
+  r = await run(async () => {
+    await T.load([["n1", "llm", 0, 0, { prompt: "early light", system: "caption" }]], []);
+    const before = T.field("n1");
+    await T.change((g) => {
+      g.nodes[0].fields.prompt = "A cyclist crosses the river in morning light. ".repeat(21);
+      g.nodes[0].fields.system = "Describe the scene as a landscape painting. ".repeat(18);
+      return g;
+    });
+    const fitted = T.field("n1"), card = byId("n1");
+    pushUndo(); card.x = 290; card.el.style.left = "290px"; save();
+    card.el.querySelector('textarea[data-f="system"]').style.height = "112px";
+    await T.until(() => card.sizes.system === 112);
+    document.getElementById("dbundo").click();
+    const undone = { x: byId("n1").x, prompt: T.field("n1"), system: T.field("n1", "system") };
+    document.getElementById("dbredo").click();
+    return { before, fitted, undone, redone: { x: byId("n1").x, prompt: T.field("n1"), system: T.field("n1", "system") } };
+  });
+  ok(r.undone.x === 290 && r.undone.system.height === 112 && JSON.stringify(r.undone.prompt) === JSON.stringify(r.before) &&
+    r.redone.x === 290 && r.redone.system.height === 112 && JSON.stringify(r.redone.prompt) === JSON.stringify(r.fitted),
+    "Undo and Redo separate the fitted prompt from a later move and manual system height", r);
+
+  // A few pixels of deliberate overlap must not become a whole card buried under the new prompt.
+  r = await run(async () => {
+    const text = ["n1", "text", 0, 0, { text: "a cat" }];
+    await T.load([text], []);
+    const { offsetWidth: w, offsetHeight: h } = byId("n1").el;
+    await T.load([text, ["n2", "text", 0, h - 4], ["n3", "comment", w - 4, 0, { text: "check this" }]], []);
+    const before = T.overlaps();
+    await T.change((g) => { g.nodes[0].fields.text = "The cat watches a hummingbird in the garden. ".repeat(26); return g; });
+    return { before, after: T.overlaps(), stayed: byId("n1").x === 0 && byId("n1").y === 0 };
+  });
+  ok(r.before.includes("n1/n2") && r.before.includes("n1/n3") && !r.after && r.stayed,
+    "growth clears a card and a note that just overlapped its edges", r);
+
+  // Measure after connections collapse fields. Keep the hidden fallback and the note out of the sizing pass.
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0, { text: "morning" }]], []);
+    await T.change((g) => {
+      const words = "A cyclist crosses a bridge before sunrise. ".repeat(18);
+      g.nodes.push({ id: "n2", type: "llm", fields: { prompt: words, system: "First line\n".repeat(13) + "Last line" } },
+        { id: "n3", type: "llm", fields: { prompt: words, system: "山と川と森".repeat(90) } },
+        { id: "n4", type: "image", fields: { prompt: "dawn" } });
+      g.links.push({ from: "n1.text", to: "n2.prompt" });
+      return g;
+    });
+    return { hidden: T.field("n2"), lines: T.field("n2", "system"), prompt: T.field("n3"),
+      system: T.field("n3", "system"), short: T.field("n4"), overlaps: T.overlaps(), back: T.backward() };
+  });
+  ok(!r.hidden.height && !r.hidden.saved[1] && !r.short.saved.some(Boolean), "hidden and short prompts are left alone", r);
+  ok([r.lines, r.prompt, r.system].every(f => f.complete && !f.overflow && f.height === f.saved[1]) && !r.overlaps && !r.back,
+    "new cards fit line breaks and multiple generated fields before the whole layout is measured", r);
+
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0, { text: "start" }]], []);
+    const width = T.field("n1", "text").width;
+    await T.change((g) => { g.nodes[0].fields.text = "One short line\n".repeat(310) + "End"; return g; });
+    return { width, after: T.field("n1", "text") };
+  });
+  ok(r.after.width === r.width && r.after.height === 4096 && r.after.complete && r.after.overflow > 0,
+    "hundreds of short lines keep their original width and scroll without truncation at the safety limit", r);
+
+  // Typing, paste, blur, rerender, a change to another field and loading a save must never fit someone's own draft.
+  r = await run(async () => {
+    await T.load([["n1", "llm", 0, 0]], []);
+    const before = T.field("n1"), ta = byId("n1").el.querySelector('textarea[data-f="prompt"]');
+    ta.focus();
+    for (const inputType of ["insertText", "insertFromPaste"]) {
+      ta.value += "A line of my own. ".repeat(60);
+      ta.dispatchEvent(new InputEvent("input", { bubbles: true, inputType }));
+    }
+    ta.blur(); await T.sleep(60);
+    const typed = T.field("n1");
+    await T.change((g) => { g.nodes[0].fields.system = "Be concise."; return g; });
+    const changed = T.field("n1");
+    applyGraphData(JSON.parse(JSON.stringify(serializeGraph()))); await T.sleep(60);
+    return { before, typed, changed, loaded: T.field("n1") };
+  });
+  ok([r.typed, r.changed, r.loaded].every(f => f.width === r.before.width && f.height === r.before.height &&
+    f.overflow > 0 && f.complete && !f.saved.some(Boolean)), "typed and pasted prompts stay at their chosen size", r);
+
+  // A deliberate resize during generation wins. Later manual edits to a fitted card must also stick.
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0, { text: "draft" }]], []);
+    __plan.delay = 300;
+    T.start((g) => { g.nodes[0].fields.text = "A long new caption. ".repeat(70); return g; });
+    const card = byId("n1");
+    card.w = 370; card.sizes = { text: 140 }; rerenderNode(card);
+    await T.done(); __plan.delay = 0;
+    const field = () => T.field("n1", "text"), manual = field();
+    await T.change((g) => { g.nodes[0].fields.text = "A different caption. ".repeat(80); return g; });
+    const fitted = field(), ta = byId("n1").el.querySelector('textarea[data-f="text"]');
+    ta.style.height = "120px"; await T.until(() => byId("n1").sizes.text === 120);
+    ta.value += "New words".repeat(120); ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await T.sleep(60); const typed = field();
+    return { manual, fitted, typed };
+  });
+  ok(r.manual.width === 370 && r.manual.height === 140 && r.manual.overflow > 0, "a manual resize during the request wins", r);
+  ok(!r.fitted.overflow && r.typed.height === 120 && r.typed.width === r.fitted.width && r.typed.overflow > 0 && r.typed.complete,
+    "a later rewrite fits, then a manual resize and more typing stay put", r);
+
+  // A phone used to fit a tall generated card by shrinking the letters to a few pixels.
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  r = await run(async () => {
+    await T.load([["n1", "image", 0, 0, { prompt: "morning" }]], []);
+    scale = 1; panY = 8; panX = 10; applyWorld();
+    document.getElementById("connecthint").hidden = false;
+    const status = await T.change((g) => { g.nodes[0].fields.prompt = "Sunrise on an old stone bridge. ".repeat(74); return g; });
+    const ta = byId("n1").el.querySelector('textarea[data-f="prompt"]'), rect = ta.getBoundingClientRect();
+    return { status, field: T.field("n1"), pixels: parseFloat(getComputedStyle(ta).fontSize) * scale,
+      visible: rect.left >= 0 && rect.right <= innerWidth && rect.top >= document.getElementById("connecthint").getBoundingClientRect().bottom &&
+        rect.top + 80 < document.getElementById("describebar").getBoundingClientRect().top };
+  });
+  ok(!r.field.overflow && r.field.complete && r.pixels >= 12 && r.visible, "phone shows the beginning of the fitted prompt at reading size", r);
+
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0]], []);
+    scale = 1; panX = editor.clientWidth - byId("n1").el.offsetWidth - 8; panY = 110; applyWorld();
+    await T.change((g) => { g.nodes[0].fields.text = "Early light\n".repeat(12) + "Dusk"; return g; });
+    const box = byId("n1").el.querySelector('textarea[data-f="text"]').getBoundingClientRect();
+    const controls = ["controlbar", "cornerpills", "sitelinks"].map(id => document.getElementById(id)).filter(el => el.offsetHeight);
+    return { bottom: box.bottom, floor: Math.min(...controls.map(el => el.getBoundingClientRect().top)), field: T.field("n1", "text") };
+  });
+  ok(!r.field.overflow && r.bottom <= r.floor + 1, "phone keeps the last line and resize handle above floating controls", r);
+
+  r = await run(async () => {
+    await T.chain(); fitView();
+    const before = scale;
+    await T.change((g) => { g.nodes[0].fields.text = "The bridge crosses a narrow river. ".repeat(24); return g; });
+    const box = byId("n1").el.querySelector('textarea[data-f="text"]');
+    return { before, pixels: parseFloat(getComputedStyle(box).fontSize) * scale, field: T.field("n1", "text") };
+  });
+  await send("Emulation.clearDeviceMetricsOverride");
+  ok(r.before < .5 && r.pixels >= 12 && !r.field.overflow, "a phone overview was already zoomed out before Apply", r);
+
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0]], []);
+    __plan.delay = 300;
+    T.start((g) => { g.nodes[0].fields.text = "A long new caption. ".repeat(70); return g; });
+    scale = .35; panX = 100; panY = 100; applyWorld();
+    const view = T.view();
+    await T.done(); __plan.delay = 0;
+    return { view, after: T.view(), field: T.field("n1", "text") };
+  });
+  ok(!r.field.overflow && String(r.view) === String(r.after), "a zoom chosen during a rewrite takes precedence over automatic framing", r);
+
+  // On a panned canvas keep a visible field readable without jumping to a rewrite across the canvas.
+  r = await run(async () => {
+    await T.load([["n1", "text", 0, 0], ["n2", "llm", 2500, 0]], []);
+    scale = 1; panX = editor.clientWidth - byId("n1").el.offsetWidth - 8; panY = 120; applyWorld();
+    await T.change((g) => { g.nodes[0].fields.text = "A bridge at sunrise. ".repeat(32); return g; });
+    const end = byId("n1").el.getBoundingClientRect().right, margin = editor.getBoundingClientRect().right - end, before = T.view();
+    await T.change((g) => { g.nodes[1].fields.prompt = "Fog drifts over the valley. ".repeat(40); return g; });
+    return { margin, before, after: T.view(), offscreen: T.field("n2") };
+  });
+  ok(r.margin >= 0 && r.margin <= 24 && r.before[2] === 1 && !r.offscreen.overflow && String(r.before) === String(r.after),
+    "a visible prompt clears the edge at the same zoom and a distant rewrite leaves the camera alone", r);
+
   // A removed card moves nothing, and its paid result comes back with Undo.
   r = await run(async () => {
     await T.chain(); byId("n3").out = { image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" };
@@ -266,7 +446,7 @@ try {
   ok(r.undone, "one Undo takes back only Tidy layout", r);
   ok(r.current && r.cards === 3 && r.again === 4, "after Undo the version strip shows what is on the canvas, and v1 can be chosen again", r);
 
-  // A change with no new cards never moves the camera, however far away the changed card is.
+  // A short edit or wire change never moves the camera, however far away the changed card is.
   r = await run(async () => {
     await T.chain(); scale = 1; panX = -700; panY = 200; applyWorld(); const view = T.view();
     await T.change((g) => { g.nodes.find((n) => n.id === "n1").fields.text = "a dog"; return g; });

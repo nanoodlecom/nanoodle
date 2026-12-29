@@ -64,6 +64,7 @@ async function verifyLetterPicker(context, origin, shot) {
   await hold("sign");
   await page.locator('[data-id="sign"] .finpick').click();
   assert.equal(await page.locator("#finpop .finpic").count(),3);
+  assert.equal(await page.locator("#finpop input, #finpop img").count(),0,"an image has no motion previews");
   await page.keyboard.press("End"); await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(()=>byId("sign").fields.finish), "inlay");
   await page.locator('[data-id="sign"] textarea[data-f="text"]').fill("A <b> café");
@@ -208,6 +209,7 @@ export async function verifyLettering(browser, { origin }){
       await picker.locator('[data-key="slab"]').click();
       assert.equal(await view.locator(".fontpick .fontname").innerText(), "Slab");
       assert.equal(await view.locator(".cloth-pic").count(), 3);
+      assert.equal(await view.locator(".cloth-pic img").count(), 0, "still Lettering stays still");
       await view.locator(".cloth-choice").nth(1).click();
       assert.deepEqual(await view.locator(".setgroup select").evaluateAll(list=>list.slice(0,2).map(el=>el.value)), ["slab","thread"], name + " uses the same controls as a run");
     }
@@ -253,10 +255,10 @@ export async function verifyLetteringWires(browser, { origin }){
     for(const { type, port, fields, also = {}, pixels:reads, free } of letteringPorts){
       sent.length = edits.length = 0;
       const frame = type==="vedit" && port==="keyframe";
-      const to = await page.evaluate(async ({ type, port, fields, also, clip })=>{
+      const to = await page.evaluate(async ({ type, port, fields, also, clip, model })=>{
         const c = Object.assign(document.createElement("canvas"), { width:64, height:64 }), g = c.getContext("2d");
         g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(16, 16, 32, 32);
-        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:clip }] };
+        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:clip }], model:["mupload", { model }] };
         const n = addNode(type, 500, 40, fields), extra = [];
         // The other wires first: image 2 shows once image 1 is taken.
         for(const [p, kind] of Object.entries(also)){ const m = addNode(media[kind][0], 40, 500, media[kind][1]); extra.push(m.id); connect(m.id, kind, n.id, p); }
@@ -265,12 +267,18 @@ export async function verifyLetteringWires(browser, { origin }){
         const out = { offered, joined, status:n.el.dataset.status, made:n.out?.image || n.out?.video || "", says:n.el.innerText.slice(0, 600) };
         for(const id of [n.id, ...extra]) removeNode(id);
         return out;
-      }, { type, port, fields:frame ? { ...fields, keyframeTime:time } : fields, also, clip });
+      }, { type, port, fields:frame ? { ...fields, keyframeTime:time } : fields, also, clip,
+        model:also.mesh && "data:model/gltf-binary;base64," + await readFile(new URL("../examples/gallery/build-a-3d-game/knight.glb", import.meta.url), "base64") });
       const what = type + "." + port + ": " + to.says;
       assert.ok(to.offered && to.joined, "the port takes the wire. " + what);
       if(free) assert.ok(to.status==="done" && /^(data:image\/|blob:)/.test(to.made) && !sent.length, "it makes a new picture or film on the device. " + what);
       else if(reads) assert.ok(sent.some(body=> /data:image\/\w+;base64,[\w+/]{6000}/.test(body.replaceAll("\\/", "/"))), "it sends the picture, resized. " + what);
       else assert.ok(sent.some(body=> body.replaceAll("\\/", "/").includes(bytes)), "it sends the picture as drawn. " + what);
+      if(type==="animated"){
+        assert.equal(sent.length, 1, what);
+        assert.equal((sent[0].match(/"type"\s*:\s*"image_url"/g) || []).length, 2, "the model at rest and the reference. " + what);
+        assert.ok(!sent[0].includes("data:model"), "the mesh stays local");
+      }
       if(frame){
         const [body] = edits;
         assert.ok(edits.length===1 && body.model===fields.model && body.videoUrl===clip, "one edit with the chosen clip. " + what);

@@ -18,9 +18,9 @@ const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf
 
 // The step is known everywhere a step has to be known.
 const hidesNode = terminalNodeCheck(read("play.html"));
-for (const transitions of [false, true]) {
-  for (const type of ["splitsong", "videosound"])
-    ok(hidesNode({ type }, transitions) === true, "the terminal command checks " + type + " support in the selected CLI");
+for (const type of ["splitsong", "videosound"]) {
+  ok(!hidesNode({ type }), type + " keeps the terminal button");
+  ok(!hidesNode({ type }, { type:"transitionvideo" }), type + " also works alongside a transition");
 }
 for (const [file, text] of [["share-card.mjs", "splitsong:'Split song'"], ["guide/graph-format.html", "<td><code>splitsong</code></td><td>Split song</td>"], ["guide/run-headless.html", "<strong>Split song</strong>"], ["llms-full.txt", "- `splitsong` — 🎛️ Split song"], ["share-card.mjs", "videosound:'Sound for video'"], ["guide/graph-format.html", "<td><code>videosound</code></td><td>Sound for video</td>"], ["guide/run-headless.html", "<strong>Sound for video</strong>"], ["llms-full.txt", "- `videosound` — 🥁 Sound for video"]]) ok(read(file).includes(text), file);
 

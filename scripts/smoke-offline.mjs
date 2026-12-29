@@ -71,7 +71,8 @@ async function downloadedQr(origin) {
   }
 }
 
-async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false, language }) {
+async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false, language, upgrade = false }) {
+  let tag = '1111111';
   const requests = new Map();
   const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/' + hash.slice(7) + '.json'
     : hash.startsWith('#library=') ? '/examples/library/humanize-comment.json' : null;
@@ -88,12 +89,14 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     try {
       const data = altered && path === pathForHash ? JSON.stringify({ ...graph, links:[] })
         : await readFile(new URL(file, root));
+      if (upgrade) res.setHeader('X-Deploy', tag);
       res.writeHead(200, {
         'Content-Type': types[extname(file)] || 'application/octet-stream',
         'Cache-Control': 'no-store',
         'Content-Security-Policy': "connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:",
       });
-      res.end(data);
+      res.end(upgrade && path === '/sw.js'
+        ? data.toString().replace(/const CACHE = "[^"]*";/, 'const CACHE = "nanoodle-' + tag + '";') : data);
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -119,6 +122,9 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/branch.mjs', '/vendor/next-action/branch-data.mjs',
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
   ];
+  if (upgrade) required.push('/', '/play', '/vendor/next-action/schema.json',
+    ...['anti-slop', 'frequency-tables', 'model-suggest', 'port-suggest', 'recipes']
+      .map(name => '/vendor/next-action/corpus/' + name + '.json'));
   if (pathForHash && !altered) required.push(pathForHash);
   const words = '/i18n/' + language + '.js';
   if (language) required.push(words);
@@ -214,6 +220,19 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     const title = await page.locator('#egtitle').textContent();
     assert.ok(title);
     if (texture && !early) await downloadedQr(origin);
+    if (upgrade) {
+      // Replace the controlling worker without another online visit. A copy of the old
+      // engine under a new cache name is just as wrong as a missing engine.
+      const old = await page.evaluateHandle(() => navigator.serviceWorker.controller);
+      tag = '2222222';
+      await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
+      await page.waitForFunction(old => navigator.serviceWorker.controller !== old &&
+        navigator.serviceWorker.controller?.state === 'activated', old);
+      assert.deepEqual(await page.evaluate(() => caches.keys()), ['nanoodle-' + tag]);
+      const deployed = await page.evaluate(files => Promise.all(files.map(async path =>
+        (await caches.match(path))?.headers.get('X-Deploy'))), required);
+      required.forEach((path, i) => assert.equal(deployed[i], tag, path + ' missing or stale after upgrade'));
+    }
     await new Promise(done => { server.close(done); server.closeAllConnections(); });
     const response = await page.reload({ waitUntil:'domcontentloaded' });
     assert.equal(response.status(), 200);
@@ -256,7 +275,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     await page.locator('#updateslist .field-note').first().waitFor();
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
-    console.log(engine, width, title, 'restored with', notes, 'field notes after one visit');
+    console.log(engine, width, title, 'restored with', notes, 'field notes', upgrade ? 'after upgrade' : 'after one visit');
   } finally {
     install.resolve();
     await context.close();
@@ -278,6 +297,7 @@ try {
   await test({ graph:library, width:1366, hash:'#library=humanize-comment', id:'draft', language:'es' });
   await test({ ...article, altered:true });
   await test({ ...mcp, stalled:true });
+  await test({ ...mcp, upgrade:true });
 } finally {
   await browser.close();
 }

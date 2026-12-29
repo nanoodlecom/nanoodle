@@ -46,8 +46,9 @@ export async function verifyVideoLettering(browser, { origin, webgl }){
     : "✓ Video lettering: words over a clip and alone in the editor, the app and a download; a film that can't be made is refused before a paid step");
 }
 async function journey(browser, { origin, webgl, part }){
-  const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
-  const offline = await browser.newContext({ locale:"en-US", viewport:{ width:390, height:844 }, offline:true });
+  const reducedMotion = part==="card" || part==="app" ? "reduce" : "no-preference";
+  const context = await browser.newContext({ locale:"en-US", reducedMotion, viewport:{ width:1280, height:900 } });
+  const offline = await browser.newContext({ locale:"en-US", reducedMotion, viewport:{ width:390, height:844 }, offline:true });
   const dir = await mkdtemp(join(tmpdir(), "nanoodle-video-lettering-")), shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "lettering");
   const errors = [], sent = [], read = file=> readFile(new URL("../" + file, import.meta.url)), picture = (await read("demo-seed.jpg")).toString("base64");
   if(shots) await mkdir(shots, { recursive:true });
@@ -57,6 +58,7 @@ async function journey(browser, { origin, webgl, part }){
       ctx.setDefaultTimeout(120000);
       // Playwright's own way to block service workers reads navigator.serviceWorker, which throws in the app's sandboxed frame
       await ctx.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; });
+      if(part==="card" || part==="app") await ctx.addInitScript(()=>Object.defineProperty(navigator, "connection", {value:{saveData:true}}));
       // As in a browser whose settings turn WebGL off
       if(!webgl) await ctx.addInitScript(()=>{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(kind, ...more){ return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; });
       ctx.on("page", page=>page.on("pageerror", err=>errors.push(err.message)));
@@ -123,8 +125,47 @@ async function journey(browser, { origin, webgl, part }){
     await shot(card, "at-rest");
     await fold.click(); assert.deepEqual(await seen(id), ["video,background,audio,material", MORE]);
     await shot(card, "unfolded");
+    // Browse without words, a run, or WebGL. Only visible previews need a download.
+    const picker = page.locator("#finpop"), motion = picker.getByRole("switch", {name:"Animate previews"});
+    const openPicker = ()=>card.locator(".finpick").click();
+    assert.equal(news(), "lettering/film/shelf.webp", "before opening, only the still shelf loads");
+    const missing = "**/film/previews/neon.webp";
+    await page.route(missing, r=>r.abort());
+    await Promise.all([page.waitForEvent("requestfailed", r=>r.url().endsWith("/previews/neon.webp")), openPicker()]);
+    const neon = picker.locator('[data-key="neon"] .finpic');
+    await neon.locator("img").waitFor({state:"detached"});
+    assert.match(await neon.evaluate(el=>getComputedStyle(el).backgroundImage), /shelf\.webp/, "a failed loop leaves the still selectable");
+    const loop = key=>picker.locator('[data-key="'+key+'"] img').evaluate(img=>img.decode());
+    await loop("marquee");
+    assert.equal(await motion.isChecked(), true, "previews start on even with reduced motion and data saving");
+    assert.equal(await picker.locator('[data-key="glitch"] img').count(), 0, "the last row waits for scrolling");
+    await shot(picker, "finish-previews");
+    await page.keyboard.press("End"); await loop("glitch");
+    assert.ok(await picker.locator('[data-key="patch"] img').isHidden());
+    assert.ok(news().split(",").every(p=>/^lettering\/film\/previews\/[a-z]+\.webp$/.test(p)), "no renderer, shaders or fonts");
+    await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Shift+Tab");
+    assert.ok(await motion.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press("Space");
+    assert.equal(await picker.locator("img:visible").count(), 0);
+    for(const [width, height] of [[320, 600], [600, 320], [1280, 900]]){
+      await page.setViewportSize({width, height});
+      await page.waitForFunction(()=>{
+        const pop = document.getElementById("finpop"), box = pop.getBoundingClientRect();
+        return box.right<=innerWidth && box.bottom<=innerHeight && pop.scrollWidth===pop.clientWidth;
+      });
+    }
+    await picker.getByRole("button", {name:"Close"}).click();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await openPicker();
+    assert.equal(await motion.isChecked(), false, "the previews stay off when reopened");
+    assert.equal(await picker.locator("img").count(), 0);
+    await motion.check(); await loop("patch");
+    await page.keyboard.press("Escape");
+    assert.equal(await card.locator(".finname").innerText(), "Patch");
     // The finish, chosen by its picture with the keyboard. One undo takes it back.
-    await card.locator(".finpick").click(); for(const key of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
+    await openPicker();
+    for(const key of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
+    await page.unroute(missing);
     assert.equal(await card.locator(".finname").innerText(), "Neon"); assert.deepEqual(await seen(id), ["video,background,audio", MORE.replace(",Letter color", "")]);
     assert.ok(await card.locator(".finpick").evaluate(b=> b===document.activeElement), "the button has the focus again");
     await page.evaluate(()=>undo()); assert.equal(await card.locator(".finname").innerText(), "Patch");
@@ -174,6 +215,18 @@ async function journey(browser, { origin, webgl, part }){
     const tall = await look(card.locator(".result video"), [.5]); assert.ok(Math.abs(tall.width/tall.height - 9/16) < .02 && Math.abs(tall.seconds - own[1]) < .12, "a chosen shape crops the clip: " + JSON.stringify(tall));
     await card.getByLabel("Shape", { exact:true }).selectOption({ label:"Auto" });
 
+    // An SVG can carry an HTML label. Its pixels must stay readable for the light meter.
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="white"/><foreignObject width="90" height="40"><p xmlns="http://www.w3.org/1999/xhtml">hi</p></foreignObject></svg>';
+    await load({ v:1, nodes:[node("bg", "upload", 0, { image:"data:image/svg+xml;base64," + Buffer.from(svg).toString("base64") }),
+      node("words", "vlettering", 440, { text:"I", duration:"0.2", start:"there", ending:"stay", finish:"inlay" })],
+      links:[wire("bg", "image", "words", "background")] });
+    await page.evaluate(()=>runGroup(["bg","words"]));
+    await done("words");
+    const onSvg = page.locator('.node[data-id="words"] .result');
+    assert.equal(await page.evaluate(()=>byId("words").el.dataset.status), "done", await onSvg.innerText());
+    const readBack = await look(onSvg.locator("video"), [.5]);
+    assert.deepEqual([readBack.width, readBack.height], [960, 720]);
+    assert.ok(readBack.light[0] > .8, "the white SVG fills the background");
     }
     if(part==="refused"){
     // ---- a finish that can't be drawn here is refused before the paid step is sent
@@ -261,6 +314,19 @@ async function journey(browser, { origin, webgl, part }){
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]), file = join(dir, "title.html"); await download.saveAs(file);
     const html = await readFile(file, "utf8"); assert.ok(/The Fredoka Project Authors/.test(html) && html.split("SIL OPEN FONT LICENSE Version 1.1").length===2 && !/Midwinter/.test(html.match(/window\.NoodleFilm[\s\S]*?\n<\/script>/)?.[0] ?? "Midwinter"), "the fonts in the download have their notice, and no finish file came along");
     const copy = await offline.newPage(); await copy.goto(pathToFileURL(file).href);
+    for(const view of [app, copy]){
+      await view.locator("details.opt > summary").click();
+      const pictures = view.locator(".cloth-pic img");
+      assert.ok(await view.getByLabel("Animate previews").isChecked(), "video apps open with previews on");
+      assert.equal(await view.locator(".cloth-pic img:visible").count(), 3);
+      assert.ok(await pictures.evaluateAll(async list=>{
+        await Promise.all(list.map(img=>img.decode()));
+        return list.every(img=>img.src.startsWith("data:image/webp;base64,"));
+      }), "an app carries the three looping previews offline");
+      await view.getByLabel("Animate previews").uncheck();
+      assert.equal(await view.locator(".cloth-pic img:visible").count(), 0);
+      await view.locator("details.opt > summary").click();
+    }
     await copy.locator("input[type=file]").first().setInputFiles({ name:"clip.mp4", mimeType:"video/mp4", buffer:Buffer.from(clip, "base64") });
     await copy.getByLabel("Words", { exact:true }).fill("Open late"); await copy.locator("#app-run").click();
     const video = copy.locator('.card.nd-latest[data-node="title"] video').first(); await video.waitFor().catch(async ()=>{ throw new Error("the download drew nothing: " + await copy.locator("body").innerText()); });

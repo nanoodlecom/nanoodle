@@ -31,6 +31,7 @@ and viewing saved results are free. To run models, sign in with
 | Turn one picture into another | In **Transition image**, choose [Particle morph](examples/motion/particle-morph.noodle-graph.json) or [Ink transition](examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](examples/motion/README.md#move-between-two-pictures) with a plan. |
 | Blend two clips | Load [Transition video](examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Download a motion workflow](examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
+| Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
@@ -140,7 +141,7 @@ Nothing is submitted from the editor automatically.
 static site (Cloudflare Pages / Workers assets — see `wrangler.jsonc`,
 `_headers`, `_redirects`, `sw.js`). The hosted MCP server also answers at
 https://nano.nanoodle.com (endpoint https://nano.nanoodle.com/mcp) —
-agents call workflows as tools there and pay per run in Nano (x402).
+agents call workflows as tools there and use Nano (x402) for paid runs.
 A Base front door lives at
 https://nanoodle.com/base — the coming USDC-on-Base x402 payment rail for
 agents, currently in preparation. There is no server-side code; hosting
@@ -236,6 +237,26 @@ Try the [motion examples](examples/motion/README.md) with Chromium and FFmpeg.
 a plan in words, set **Motion director** to Animate 2D, Particle morph or Ink
 transition. Each edit uses one paid chat request.
 
+[Animate a knight](examples/motion/animate-a-knight.noodle-graph.json) connects
+a GLB to **Animated**. Describe the move, name the clip and set its duration.
+Patchling edits the keyframes and the step checks the resulting poses locally.
+Watch the [loop](examples/motion/animate-a-knight.mp4) or the
+[held bow](examples/motion/hold-a-bow.mp4) without running a model.
+A run of this example uses one paid chat request.
+
+[Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
+can edit the plan and render the video in one workflow. You pay for model
+calls and service fees. Rendering adds no charge. Try the guide’s QR code
+example without a model or a deposit.
+
+On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
+graphs. Version 0.17.0 adds [Animated](https://nanoodle.com/guide/run-headless#animated),
+which returns the updated GLB, a preview, a pose sheet and a motion report.
+[Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+without a model. Before sending a file or calling a service, check the
+[hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
+and the exact graph with `price_noodle`.
+
 [JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ## Ecosystem
@@ -292,6 +313,13 @@ the same bundle as `vendor/njs-engine.js` (emitted by the same generator),
 and known library gaps are vetoed back to the built-in runners per run;
 `scripts/check-njs-editor-delegation.mjs` pins that path to the built-in
 runners byte-for-byte.
+
+The editor and player share the same embedded engine. Its `Workflow` API
+loads Patchling and local renderers from the site's `vendor/` directory
+on demand. Keep that directory with the site when deploying it. Downloaded
+apps pack their own Game tools. For a separate browser project, import
+[`nanoodle/browser`](https://github.com/nanoodlecom/nanoodle-js#run-a-workflow-in-a-browser)
+and keep the package's renderer assets alongside its modules.
 
 `updates.json` is the in-app changelog behind the 📣 button. It's opt-in
 per commit: add an `Update: one polished line` to a commit message and the

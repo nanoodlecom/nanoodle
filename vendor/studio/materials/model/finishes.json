@@ -1,0 +1,1633 @@
+{
+ "model": "60cea1f38c64c07f5a896cb43f18c99b3b50b04527adabff7911b6e988edbb61",
+ "role": "training-only",
+ "description": "Training reference mean roughness and mean normal tilt in degrees. These are approximate style cues on a new input.",
+ "references": [
+  {
+   "name": "Asphalt031",
+   "family": "asphalt",
+   "roughness": 0.52531,
+   "tilt": 2.832
+  },
+  {
+   "name": "Asphalt015",
+   "family": "asphalt",
+   "roughness": 0.52929,
+   "tilt": 7.38
+  },
+  {
+   "name": "Asphalt030",
+   "family": "asphalt",
+   "roughness": 0.61334,
+   "tilt": 2.936
+  },
+  {
+   "name": "Asphalt020L",
+   "family": "asphalt",
+   "roughness": 0.63152,
+   "tilt": 4.507
+  },
+  {
+   "name": "Asphalt020S",
+   "family": "asphalt",
+   "roughness": 0.64447,
+   "tilt": 6.24
+  },
+  {
+   "name": "Asphalt032",
+   "family": "asphalt",
+   "roughness": 0.65867,
+   "tilt": 1.817
+  },
+  {
+   "name": "Asphalt033",
+   "family": "asphalt",
+   "roughness": 0.74566,
+   "tilt": 3.323
+  },
+  {
+   "name": "flower_scattered_asphalt",
+   "family": "asphalt",
+   "roughness": 0.84503,
+   "tilt": 6.353
+  },
+  {
+   "name": "worn_asphalt",
+   "family": "asphalt",
+   "roughness": 0.87593,
+   "tilt": 10.138
+  },
+  {
+   "name": "road_damaged_clean",
+   "family": "asphalt",
+   "roughness": 0.92722,
+   "tilt": 3.02
+  },
+  {
+   "name": "gravel_road",
+   "family": "asphalt",
+   "roughness": 0.96171,
+   "tilt": 10.05
+  },
+  {
+   "name": "Bark007",
+   "family": "bark",
+   "roughness": 0.53053,
+   "tilt": 23.582
+  },
+  {
+   "name": "Bark010",
+   "family": "bark",
+   "roughness": 0.55168,
+   "tilt": 7.434
+  },
+  {
+   "name": "Bark016",
+   "family": "bark",
+   "roughness": 0.59555,
+   "tilt": 7.585
+  },
+  {
+   "name": "sakura_bark",
+   "family": "bark",
+   "roughness": 0.61624,
+   "tilt": 6.512
+  },
+  {
+   "name": "Bark014",
+   "family": "bark",
+   "roughness": 0.6198,
+   "tilt": 5.093
+  },
+  {
+   "name": "Bark015",
+   "family": "bark",
+   "roughness": 0.62488,
+   "tilt": 9.941
+  },
+  {
+   "name": "Bark013",
+   "family": "bark",
+   "roughness": 0.63183,
+   "tilt": 8.593
+  },
+  {
+   "name": "Bark012",
+   "family": "bark",
+   "roughness": 0.67463,
+   "tilt": 18.287
+  },
+  {
+   "name": "knotted_pine_bark",
+   "family": "bark",
+   "roughness": 0.80366,
+   "tilt": 14.399
+  },
+  {
+   "name": "fever_tree_bark",
+   "family": "bark",
+   "roughness": 0.95488,
+   "tilt": 10.741
+  },
+  {
+   "name": "Bricks073C",
+   "family": "brick",
+   "roughness": 0.38376,
+   "tilt": 8.138
+  },
+  {
+   "name": "Bricks073B",
+   "family": "brick",
+   "roughness": 0.49147,
+   "tilt": 8.155
+  },
+  {
+   "name": "Bricks021",
+   "family": "brick",
+   "roughness": 0.50403,
+   "tilt": 6.941
+  },
+  {
+   "name": "Bricks037",
+   "family": "brick",
+   "roughness": 0.52018,
+   "tilt": 9.833
+  },
+  {
+   "name": "Bricks026",
+   "family": "brick",
+   "roughness": 0.52917,
+   "tilt": 22.521
+  },
+  {
+   "name": "Bricks087",
+   "family": "brick",
+   "roughness": 0.53198,
+   "tilt": 8.632
+  },
+  {
+   "name": "Bricks091",
+   "family": "brick",
+   "roughness": 0.53741,
+   "tilt": 9.065
+  },
+  {
+   "name": "Bricks073A",
+   "family": "brick",
+   "roughness": 0.54492,
+   "tilt": 8.164
+  },
+  {
+   "name": "Bricks024",
+   "family": "brick",
+   "roughness": 0.59523,
+   "tilt": 15.268
+  },
+  {
+   "name": "Bricks028",
+   "family": "brick",
+   "roughness": 0.60679,
+   "tilt": 8.329
+  },
+  {
+   "name": "Bricks074",
+   "family": "brick",
+   "roughness": 0.63121,
+   "tilt": 5.733
+  },
+  {
+   "name": "japanese_stone_wall",
+   "family": "brick",
+   "roughness": 0.78979,
+   "tilt": 21.696
+  },
+  {
+   "name": "mixed_brick_wall",
+   "family": "brick",
+   "roughness": 0.83429,
+   "tilt": 8.428
+  },
+  {
+   "name": "square_brick_paving",
+   "family": "brick",
+   "roughness": 0.84919,
+   "tilt": 7.9
+  },
+  {
+   "name": "brick_moss_001",
+   "family": "brick",
+   "roughness": 0.86708,
+   "tilt": 5.028
+  },
+  {
+   "name": "pebble_bricks",
+   "family": "brick",
+   "roughness": 0.87874,
+   "tilt": 5.899
+  },
+  {
+   "name": "red_brick",
+   "family": "brick",
+   "roughness": 0.92388,
+   "tilt": 6.849
+  },
+  {
+   "name": "painted_brick",
+   "family": "brick",
+   "roughness": 0.93427,
+   "tilt": 11.761
+  },
+  {
+   "name": "broken_brick_wall",
+   "family": "brick",
+   "roughness": 0.93953,
+   "tilt": 18.015
+  },
+  {
+   "name": "Concrete038",
+   "family": "concrete",
+   "roughness": 0.50446,
+   "tilt": 2.352
+  },
+  {
+   "name": "Concrete040",
+   "family": "concrete",
+   "roughness": 0.52877,
+   "tilt": 1.822
+  },
+  {
+   "name": "garage_floor",
+   "family": "concrete",
+   "roughness": 0.53374,
+   "tilt": 1.469
+  },
+  {
+   "name": "Concrete039",
+   "family": "concrete",
+   "roughness": 0.56033,
+   "tilt": 5.67
+  },
+  {
+   "name": "Concrete037",
+   "family": "concrete",
+   "roughness": 0.60914,
+   "tilt": 10.15
+  },
+  {
+   "name": "Concrete048",
+   "family": "concrete",
+   "roughness": 0.60929,
+   "tilt": 1.524
+  },
+  {
+   "name": "pebble_embedded_pavement",
+   "family": "concrete",
+   "roughness": 0.65299,
+   "tilt": 6.977
+  },
+  {
+   "name": "pebble_cemented_floor",
+   "family": "concrete",
+   "roughness": 0.72622,
+   "tilt": 7.927
+  },
+  {
+   "name": "cracked_concrete",
+   "family": "concrete",
+   "roughness": 0.73881,
+   "tilt": 3.253
+  },
+  {
+   "name": "concrete_floor_worn_02",
+   "family": "concrete",
+   "roughness": 0.76806,
+   "tilt": 8.493
+  },
+  {
+   "name": "worn_concrete_floor",
+   "family": "concrete",
+   "roughness": 0.77119,
+   "tilt": 1.009
+  },
+  {
+   "name": "rock_embedded_floor",
+   "family": "concrete",
+   "roughness": 0.8037,
+   "tilt": 7.546
+  },
+  {
+   "name": "brushed_concrete_2",
+   "family": "concrete",
+   "roughness": 0.83499,
+   "tilt": 2.371
+  },
+  {
+   "name": "brushed_concrete_03",
+   "family": "concrete",
+   "roughness": 0.85522,
+   "tilt": 4.737
+  },
+  {
+   "name": "wood_textured_concrete",
+   "family": "concrete",
+   "roughness": 0.85822,
+   "tilt": 1.578
+  },
+  {
+   "name": "concrete_debris",
+   "family": "concrete",
+   "roughness": 0.85833,
+   "tilt": 22.364
+  },
+  {
+   "name": "concrete_slab_wall_02",
+   "family": "concrete",
+   "roughness": 0.86303,
+   "tilt": 3.407
+  },
+  {
+   "name": "rock_embedded_tiles",
+   "family": "concrete",
+   "roughness": 0.88453,
+   "tilt": 11.229
+  },
+  {
+   "name": "rock_embedded_concrete",
+   "family": "concrete",
+   "roughness": 0.89356,
+   "tilt": 8.49
+  },
+  {
+   "name": "pebble_embedded_concrete",
+   "family": "concrete",
+   "roughness": 0.89703,
+   "tilt": 4.696
+  },
+  {
+   "name": "gravel_embedded_concrete_02",
+   "family": "concrete",
+   "roughness": 0.9196,
+   "tilt": 4.873
+  },
+  {
+   "name": "wood_inlaid_concrete_wall",
+   "family": "concrete",
+   "roughness": 0.91961,
+   "tilt": 5.964
+  },
+  {
+   "name": "cracked_concrete_02",
+   "family": "concrete",
+   "roughness": 0.94792,
+   "tilt": 2.382
+  },
+  {
+   "name": "chipped_concrete",
+   "family": "concrete",
+   "roughness": 0.95194,
+   "tilt": 5.244
+  },
+  {
+   "name": "Fabric071",
+   "family": "fabric",
+   "roughness": 0.6062,
+   "tilt": 8.575
+  },
+  {
+   "name": "fabric_pattern_07",
+   "family": "fabric",
+   "roughness": 0.64101,
+   "tilt": 7.671
+  },
+  {
+   "name": "Carpet016",
+   "family": "fabric",
+   "roughness": 0.64908,
+   "tilt": 6.775
+  },
+  {
+   "name": "Fabric078",
+   "family": "fabric",
+   "roughness": 0.65044,
+   "tilt": 5.136
+  },
+  {
+   "name": "Fabric087",
+   "family": "fabric",
+   "roughness": 0.66347,
+   "tilt": 6.899
+  },
+  {
+   "name": "Fabric077",
+   "family": "fabric",
+   "roughness": 0.6962,
+   "tilt": 11.227
+  },
+  {
+   "name": "Fabric076",
+   "family": "fabric",
+   "roughness": 0.70823,
+   "tilt": 8.169
+  },
+  {
+   "name": "Fabric073",
+   "family": "fabric",
+   "roughness": 0.71313,
+   "tilt": 6.042
+  },
+  {
+   "name": "Fabric069",
+   "family": "fabric",
+   "roughness": 0.74234,
+   "tilt": 4.726
+  },
+  {
+   "name": "Fabric075",
+   "family": "fabric",
+   "roughness": 0.76382,
+   "tilt": 4.4
+  },
+  {
+   "name": "fabric_pattern_05",
+   "family": "fabric",
+   "roughness": 0.82456,
+   "tilt": 4.836
+  },
+  {
+   "name": "Fabric072",
+   "family": "fabric",
+   "roughness": 0.84093,
+   "tilt": 2.718
+  },
+  {
+   "name": "Moss001",
+   "family": "foliage",
+   "roughness": 0.51604,
+   "tilt": 15.347
+  },
+  {
+   "name": "forest_leaves_04",
+   "family": "foliage",
+   "roughness": 0.75981,
+   "tilt": 18.954
+  },
+  {
+   "name": "forest_ground_04",
+   "family": "foliage",
+   "roughness": 0.90227,
+   "tilt": 10.666
+  },
+  {
+   "name": "forest_leaves_02",
+   "family": "foliage",
+   "roughness": 0.93448,
+   "tilt": 19.194
+  },
+  {
+   "name": "forest_ground_06",
+   "family": "foliage",
+   "roughness": 0.93451,
+   "tilt": 8.629
+  },
+  {
+   "name": "Gravel037",
+   "family": "gravel",
+   "roughness": 0.4504,
+   "tilt": 8.439
+  },
+  {
+   "name": "Gravel035",
+   "family": "gravel",
+   "roughness": 0.45412,
+   "tilt": 9.31
+  },
+  {
+   "name": "Gravel041",
+   "family": "gravel",
+   "roughness": 0.4756,
+   "tilt": 15.032
+  },
+  {
+   "name": "Gravel034",
+   "family": "gravel",
+   "roughness": 0.50397,
+   "tilt": 12.129
+  },
+  {
+   "name": "Gravel042",
+   "family": "gravel",
+   "roughness": 0.51537,
+   "tilt": 5.347
+  },
+  {
+   "name": "Gravel009",
+   "family": "gravel",
+   "roughness": 0.524,
+   "tilt": 9.024
+  },
+  {
+   "name": "Gravel010",
+   "family": "gravel",
+   "roughness": 0.5242,
+   "tilt": 19.677
+  },
+  {
+   "name": "Gravel040",
+   "family": "gravel",
+   "roughness": 0.53157,
+   "tilt": 8.6
+  },
+  {
+   "name": "Gravel030",
+   "family": "gravel",
+   "roughness": 0.53446,
+   "tilt": 8.212
+  },
+  {
+   "name": "Gravel031",
+   "family": "gravel",
+   "roughness": 0.55659,
+   "tilt": 8.515
+  },
+  {
+   "name": "Gravel043",
+   "family": "gravel",
+   "roughness": 0.57783,
+   "tilt": 5.812
+  },
+  {
+   "name": "Gravel038",
+   "family": "gravel",
+   "roughness": 0.62915,
+   "tilt": 16.024
+  },
+  {
+   "name": "Gravel008",
+   "family": "gravel",
+   "roughness": 0.65252,
+   "tilt": 25.094
+  },
+  {
+   "name": "Gravel032",
+   "family": "gravel",
+   "roughness": 0.67505,
+   "tilt": 13.822
+  },
+  {
+   "name": "gravel_stones",
+   "family": "gravel",
+   "roughness": 0.7814,
+   "tilt": 21.924
+  },
+  {
+   "name": "dry_river_pebbles",
+   "family": "gravel",
+   "roughness": 0.81276,
+   "tilt": 30.884
+  },
+  {
+   "name": "flower_scattered_gravel",
+   "family": "gravel",
+   "roughness": 0.90876,
+   "tilt": 10.588
+  },
+  {
+   "name": "gravel",
+   "family": "gravel",
+   "roughness": 0.93695,
+   "tilt": 14.346
+  },
+  {
+   "name": "Ground063",
+   "family": "ground",
+   "roughness": 0.46017,
+   "tilt": 9.785
+  },
+  {
+   "name": "Ground025",
+   "family": "ground",
+   "roughness": 0.46376,
+   "tilt": 14.535
+  },
+  {
+   "name": "Ground037",
+   "family": "ground",
+   "roughness": 0.46376,
+   "tilt": 7.14
+  },
+  {
+   "name": "Ground084",
+   "family": "ground",
+   "roughness": 0.48017,
+   "tilt": 4.794
+  },
+  {
+   "name": "Ground073",
+   "family": "ground",
+   "roughness": 0.48856,
+   "tilt": 6.067
+  },
+  {
+   "name": "Ground039",
+   "family": "ground",
+   "roughness": 0.49134,
+   "tilt": 5.122
+  },
+  {
+   "name": "Ground070",
+   "family": "ground",
+   "roughness": 0.49753,
+   "tilt": 4.98
+  },
+  {
+   "name": "Ground112",
+   "family": "ground",
+   "roughness": 0.49772,
+   "tilt": 5.628
+  },
+  {
+   "name": "Ground074",
+   "family": "ground",
+   "roughness": 0.50551,
+   "tilt": 6.671
+  },
+  {
+   "name": "Ground027",
+   "family": "ground",
+   "roughness": 0.51165,
+   "tilt": 21.058
+  },
+  {
+   "name": "Ground108",
+   "family": "ground",
+   "roughness": 0.51764,
+   "tilt": 8.684
+  },
+  {
+   "name": "Ground079S",
+   "family": "ground",
+   "roughness": 0.51926,
+   "tilt": 7.486
+  },
+  {
+   "name": "Ground062L",
+   "family": "ground",
+   "roughness": 0.51949,
+   "tilt": 8.679
+  },
+  {
+   "name": "Ground028",
+   "family": "ground",
+   "roughness": 0.51989,
+   "tilt": 9.233
+  },
+  {
+   "name": "burned_ground_01",
+   "family": "ground",
+   "roughness": 0.52,
+   "tilt": 6.355
+  },
+  {
+   "name": "Ground062S",
+   "family": "ground",
+   "roughness": 0.52258,
+   "tilt": 8.57
+  },
+  {
+   "name": "Ground021",
+   "family": "ground",
+   "roughness": 0.52418,
+   "tilt": 10.937
+  },
+  {
+   "name": "Ground079L",
+   "family": "ground",
+   "roughness": 0.53046,
+   "tilt": 4.388
+  },
+  {
+   "name": "Ground105",
+   "family": "ground",
+   "roughness": 0.53149,
+   "tilt": 7.054
+  },
+  {
+   "name": "Ground071",
+   "family": "ground",
+   "roughness": 0.53445,
+   "tilt": 3.61
+  },
+  {
+   "name": "Ground038",
+   "family": "ground",
+   "roughness": 0.53574,
+   "tilt": 6.225
+  },
+  {
+   "name": "Ground014",
+   "family": "ground",
+   "roughness": 0.53876,
+   "tilt": 10.67
+  },
+  {
+   "name": "Ground075",
+   "family": "ground",
+   "roughness": 0.54125,
+   "tilt": 5.313
+  },
+  {
+   "name": "Ground066",
+   "family": "ground",
+   "roughness": 0.54922,
+   "tilt": 3.452
+  },
+  {
+   "name": "Ground086",
+   "family": "ground",
+   "roughness": 0.55236,
+   "tilt": 7.748
+  },
+  {
+   "name": "Ground019",
+   "family": "ground",
+   "roughness": 0.55388,
+   "tilt": 11.169
+  },
+  {
+   "name": "Ground072",
+   "family": "ground",
+   "roughness": 0.56042,
+   "tilt": 7.183
+  },
+  {
+   "name": "Ground064",
+   "family": "ground",
+   "roughness": 0.5609,
+   "tilt": 6.484
+  },
+  {
+   "name": "Ground085",
+   "family": "ground",
+   "roughness": 0.56814,
+   "tilt": 8.391
+  },
+  {
+   "name": "Ground102",
+   "family": "ground",
+   "roughness": 0.57413,
+   "tilt": 2.851
+  },
+  {
+   "name": "Ground088",
+   "family": "ground",
+   "roughness": 0.59788,
+   "tilt": 4.677
+  },
+  {
+   "name": "Ground059",
+   "family": "ground",
+   "roughness": 0.59831,
+   "tilt": 5.682
+  },
+  {
+   "name": "Ground068",
+   "family": "ground",
+   "roughness": 0.60549,
+   "tilt": 8.326
+  },
+  {
+   "name": "aerial_beach_01",
+   "family": "ground",
+   "roughness": 0.61109,
+   "tilt": 11.176
+  },
+  {
+   "name": "Ground107",
+   "family": "ground",
+   "roughness": 0.61513,
+   "tilt": 7.487
+  },
+  {
+   "name": "Ground022",
+   "family": "ground",
+   "roughness": 0.61783,
+   "tilt": 16.381
+  },
+  {
+   "name": "Ground067",
+   "family": "ground",
+   "roughness": 0.62088,
+   "tilt": 7.515
+  },
+  {
+   "name": "Ground106",
+   "family": "ground",
+   "roughness": 0.64353,
+   "tilt": 7.774
+  },
+  {
+   "name": "Ground104",
+   "family": "ground",
+   "roughness": 0.65157,
+   "tilt": 8.262
+  },
+  {
+   "name": "Ground080",
+   "family": "ground",
+   "roughness": 0.6578,
+   "tilt": 11.902
+  },
+  {
+   "name": "Ground103",
+   "family": "ground",
+   "roughness": 0.66057,
+   "tilt": 8.074
+  },
+  {
+   "name": "Ground054",
+   "family": "ground",
+   "roughness": 0.66636,
+   "tilt": 13.084
+  },
+  {
+   "name": "Ground048",
+   "family": "ground",
+   "roughness": 0.67014,
+   "tilt": 8.803
+  },
+  {
+   "name": "Ground087",
+   "family": "ground",
+   "roughness": 0.68888,
+   "tilt": 8.603
+  },
+  {
+   "name": "Ground111",
+   "family": "ground",
+   "roughness": 0.73609,
+   "tilt": 5.318
+  },
+  {
+   "name": "Ground029",
+   "family": "ground",
+   "roughness": 0.77583,
+   "tilt": 17.384
+  },
+  {
+   "name": "rock_path",
+   "family": "ground",
+   "roughness": 0.77734,
+   "tilt": 9.197
+  },
+  {
+   "name": "baseball_playground",
+   "family": "ground",
+   "roughness": 0.79388,
+   "tilt": 5.078
+  },
+  {
+   "name": "park_sand",
+   "family": "ground",
+   "roughness": 0.81441,
+   "tilt": 11.989
+  },
+  {
+   "name": "concrete_rock_path",
+   "family": "ground",
+   "roughness": 0.89999,
+   "tilt": 12.676
+  },
+  {
+   "name": "pebble_ground_01",
+   "family": "ground",
+   "roughness": 0.90894,
+   "tilt": 7.249
+  },
+  {
+   "name": "red_mud_stones",
+   "family": "ground",
+   "roughness": 0.95795,
+   "tilt": 10.565
+  },
+  {
+   "name": "brown_mud",
+   "family": "ground",
+   "roughness": 0.96573,
+   "tilt": 11.604
+  },
+  {
+   "name": "Leather038",
+   "family": "leather",
+   "roughness": 0.36603,
+   "tilt": 0.507
+  },
+  {
+   "name": "Leather039",
+   "family": "leather",
+   "roughness": 0.59429,
+   "tilt": 0.88
+  },
+  {
+   "name": "Marble026",
+   "family": "marble",
+   "roughness": 0.33287,
+   "tilt": 0.541
+  },
+  {
+   "name": "marble_cliff_04",
+   "family": "marble",
+   "roughness": 0.78672,
+   "tilt": 26.487
+  },
+  {
+   "name": "marble_cliff_03",
+   "family": "marble",
+   "roughness": 0.87255,
+   "tilt": 22.818
+  },
+  {
+   "name": "marble_cliff_02",
+   "family": "marble",
+   "roughness": 0.88202,
+   "tilt": 20.925
+  },
+  {
+   "name": "Grate002",
+   "family": "metal",
+   "roughness": 0.49935,
+   "tilt": 3.191
+  },
+  {
+   "name": "MetalWalkway014",
+   "family": "metal",
+   "roughness": 0.55118,
+   "tilt": 5.9
+  },
+  {
+   "name": "DiamondPlate009",
+   "family": "metal",
+   "roughness": 0.55644,
+   "tilt": 7.342
+  },
+  {
+   "name": "metal_plate",
+   "family": "metal",
+   "roughness": 0.59021,
+   "tilt": 4.855
+  },
+  {
+   "name": "rust_coarse_01",
+   "family": "metal",
+   "roughness": 0.77807,
+   "tilt": 0.952
+  },
+  {
+   "name": "stone_tiles",
+   "family": "paving",
+   "roughness": 0.4184,
+   "tilt": 2.534
+  },
+  {
+   "name": "PavingStones134",
+   "family": "paving",
+   "roughness": 0.44491,
+   "tilt": 7.903
+  },
+  {
+   "name": "PavingStones142",
+   "family": "paving",
+   "roughness": 0.45538,
+   "tilt": 9.6
+  },
+  {
+   "name": "PavingStones041",
+   "family": "paving",
+   "roughness": 0.48673,
+   "tilt": 17.788
+  },
+  {
+   "name": "PavingStones131",
+   "family": "paving",
+   "roughness": 0.50313,
+   "tilt": 5.087
+  },
+  {
+   "name": "PavingStones151",
+   "family": "paving",
+   "roughness": 0.50882,
+   "tilt": 5.606
+  },
+  {
+   "name": "PavingStones025",
+   "family": "paving",
+   "roughness": 0.51089,
+   "tilt": 17.133
+  },
+  {
+   "name": "TactilePaving006",
+   "family": "paving",
+   "roughness": 0.51528,
+   "tilt": 6.441
+  },
+  {
+   "name": "PavingStones139",
+   "family": "paving",
+   "roughness": 0.51546,
+   "tilt": 7.54
+  },
+  {
+   "name": "PavingStones145",
+   "family": "paving",
+   "roughness": 0.5344,
+   "tilt": 4.809
+  },
+  {
+   "name": "PavingStones141",
+   "family": "paving",
+   "roughness": 0.53481,
+   "tilt": 8.37
+  },
+  {
+   "name": "PavingStones044",
+   "family": "paving",
+   "roughness": 0.53745,
+   "tilt": 10.923
+  },
+  {
+   "name": "PavingStones123",
+   "family": "paving",
+   "roughness": 0.53964,
+   "tilt": 3.536
+  },
+  {
+   "name": "PavingStones021",
+   "family": "paving",
+   "roughness": 0.56675,
+   "tilt": 18.765
+  },
+  {
+   "name": "PavingStones116",
+   "family": "paving",
+   "roughness": 0.56793,
+   "tilt": 7.712
+  },
+  {
+   "name": "PavingStones147",
+   "family": "paving",
+   "roughness": 0.57622,
+   "tilt": 7.663
+  },
+  {
+   "name": "PavingStones120",
+   "family": "paving",
+   "roughness": 0.58408,
+   "tilt": 6.041
+  },
+  {
+   "name": "PavingStones046",
+   "family": "paving",
+   "roughness": 0.5898,
+   "tilt": 15.681
+  },
+  {
+   "name": "PavingStones130",
+   "family": "paving",
+   "roughness": 0.6057,
+   "tilt": 3.379
+  },
+  {
+   "name": "PavingStones135",
+   "family": "paving",
+   "roughness": 0.61728,
+   "tilt": 1.593
+  },
+  {
+   "name": "PavingStones109",
+   "family": "paving",
+   "roughness": 0.62182,
+   "tilt": 2.893
+  },
+  {
+   "name": "PavingStones117",
+   "family": "paving",
+   "roughness": 0.65332,
+   "tilt": 5.061
+  },
+  {
+   "name": "square_concrete_pavers",
+   "family": "paving",
+   "roughness": 0.69511,
+   "tilt": 6.163
+  },
+  {
+   "name": "concrete_brick_wall_001",
+   "family": "paving",
+   "roughness": 0.76345,
+   "tilt": 20.742
+  },
+  {
+   "name": "cobblestone_05",
+   "family": "paving",
+   "roughness": 0.77396,
+   "tilt": 8.218
+  },
+  {
+   "name": "precast_stone_paving",
+   "family": "paving",
+   "roughness": 0.77751,
+   "tilt": 2.769
+  },
+  {
+   "name": "mixed_rock_tiles",
+   "family": "paving",
+   "roughness": 0.77934,
+   "tilt": 3.478
+  },
+  {
+   "name": "cobblestone_floor_09",
+   "family": "paving",
+   "roughness": 0.78957,
+   "tilt": 10.527
+  },
+  {
+   "name": "cobblestone_floor_06",
+   "family": "paving",
+   "roughness": 0.80168,
+   "tilt": 8.034
+  },
+  {
+   "name": "t_concrete_wall_002",
+   "family": "paving",
+   "roughness": 0.81536,
+   "tilt": 12.731
+  },
+  {
+   "name": "patterned_cobblestone_02",
+   "family": "paving",
+   "roughness": 0.85992,
+   "tilt": 11.177
+  },
+  {
+   "name": "stone_pavers",
+   "family": "paving",
+   "roughness": 0.9,
+   "tilt": 3.476
+  },
+  {
+   "name": "concrete_wall_001",
+   "family": "plaster",
+   "roughness": 0.42096,
+   "tilt": 2.806
+  },
+  {
+   "name": "Plaster007",
+   "family": "plaster",
+   "roughness": 0.5004,
+   "tilt": 4.045
+  },
+  {
+   "name": "climbing_wall",
+   "family": "plaster",
+   "roughness": 0.91696,
+   "tilt": 3.124
+  },
+  {
+   "name": "Styrofoam005",
+   "family": "plastic",
+   "roughness": 0.61262,
+   "tilt": 7.704
+  },
+  {
+   "name": "Rocks025",
+   "family": "rock",
+   "roughness": 0.48359,
+   "tilt": 7.46
+  },
+  {
+   "name": "Rock026",
+   "family": "rock",
+   "roughness": 0.51052,
+   "tilt": 12.845
+  },
+  {
+   "name": "Rock044",
+   "family": "rock",
+   "roughness": 0.51099,
+   "tilt": 12.846
+  },
+  {
+   "name": "Rock024",
+   "family": "rock",
+   "roughness": 0.51577,
+   "tilt": 18.076
+  },
+  {
+   "name": "Rock049",
+   "family": "rock",
+   "roughness": 0.53462,
+   "tilt": 17.324
+  },
+  {
+   "name": "Rocks024L",
+   "family": "rock",
+   "roughness": 0.53758,
+   "tilt": 8.374
+  },
+  {
+   "name": "Rocks023",
+   "family": "rock",
+   "roughness": 0.53788,
+   "tilt": 22.242
+  },
+  {
+   "name": "Rock052",
+   "family": "rock",
+   "roughness": 0.54266,
+   "tilt": 9.381
+  },
+  {
+   "name": "Rock064",
+   "family": "rock",
+   "roughness": 0.55277,
+   "tilt": 14.381
+  },
+  {
+   "name": "Rocks024S",
+   "family": "rock",
+   "roughness": 0.56208,
+   "tilt": 5.725
+  },
+  {
+   "name": "Rock051",
+   "family": "rock",
+   "roughness": 0.56468,
+   "tilt": 11.663
+  },
+  {
+   "name": "Rock050",
+   "family": "rock",
+   "roughness": 0.56613,
+   "tilt": 15.241
+  },
+  {
+   "name": "Rock048",
+   "family": "rock",
+   "roughness": 0.58738,
+   "tilt": 11.77
+  },
+  {
+   "name": "Rock053",
+   "family": "rock",
+   "roughness": 0.58975,
+   "tilt": 14.925
+  },
+  {
+   "name": "Rock023",
+   "family": "rock",
+   "roughness": 0.61171,
+   "tilt": 13.901
+  },
+  {
+   "name": "Rock025",
+   "family": "rock",
+   "roughness": 0.64302,
+   "tilt": 8.023
+  },
+  {
+   "name": "Rock040",
+   "family": "rock",
+   "roughness": 0.7257,
+   "tilt": 15.345
+  },
+  {
+   "name": "Rock042L",
+   "family": "rock",
+   "roughness": 0.76696,
+   "tilt": 17.964
+  },
+  {
+   "name": "Rock042S",
+   "family": "rock",
+   "roughness": 0.76799,
+   "tilt": 13.135
+  },
+  {
+   "name": "rock_wall_13",
+   "family": "rock",
+   "roughness": 0.78907,
+   "tilt": 10.93
+  },
+  {
+   "name": "rock_wall_05",
+   "family": "rock",
+   "roughness": 0.79121,
+   "tilt": 20.808
+  },
+  {
+   "name": "dark_rock",
+   "family": "rock",
+   "roughness": 0.79837,
+   "tilt": 11.609
+  },
+  {
+   "name": "rabdentse_ruins_wall",
+   "family": "rock",
+   "roughness": 0.81055,
+   "tilt": 17.157
+  },
+  {
+   "name": "dark_rock_02",
+   "family": "rock",
+   "roughness": 0.82495,
+   "tilt": 12.007
+  },
+  {
+   "name": "granite_wall",
+   "family": "rock",
+   "roughness": 0.83999,
+   "tilt": 28.709
+  },
+  {
+   "name": "rock_wall_08",
+   "family": "rock",
+   "roughness": 0.84003,
+   "tilt": 19.315
+  },
+  {
+   "name": "rock_surface",
+   "family": "rock",
+   "roughness": 0.84219,
+   "tilt": 6.368
+  },
+  {
+   "name": "rock_wall_09",
+   "family": "rock",
+   "roughness": 0.84627,
+   "tilt": 17.725
+  },
+  {
+   "name": "wood_stone_pathway",
+   "family": "rock",
+   "roughness": 0.85849,
+   "tilt": 14.074
+  },
+  {
+   "name": "rock_wall_12",
+   "family": "rock",
+   "roughness": 0.90268,
+   "tilt": 10.369
+  },
+  {
+   "name": "medieval_wall_02",
+   "family": "rock",
+   "roughness": 0.90919,
+   "tilt": 12.165
+  },
+  {
+   "name": "rock_wall_16",
+   "family": "rock",
+   "roughness": 0.91629,
+   "tilt": 10.506
+  },
+  {
+   "name": "wood_inlaid_stone_wall",
+   "family": "rock",
+   "roughness": 0.92619,
+   "tilt": 10.786
+  },
+  {
+   "name": "Snow012",
+   "family": "snow",
+   "roughness": 0.44715,
+   "tilt": 7.068
+  },
+  {
+   "name": "Snow014",
+   "family": "snow",
+   "roughness": 0.50203,
+   "tilt": 4.143
+  },
+  {
+   "name": "Snow006",
+   "family": "snow",
+   "roughness": 0.51085,
+   "tilt": 4.419
+  },
+  {
+   "name": "Tiles138",
+   "family": "tiles",
+   "roughness": 0.38798,
+   "tilt": 2.097
+  },
+  {
+   "name": "Tiles131",
+   "family": "tiles",
+   "roughness": 0.53687,
+   "tilt": 3.322
+  },
+  {
+   "name": "old_mosaic_floor",
+   "family": "tiles",
+   "roughness": 0.91165,
+   "tilt": 1.345
+  },
+  {
+   "name": "wood_table",
+   "family": "wood",
+   "roughness": 0.35895,
+   "tilt": 2.016
+  },
+  {
+   "name": "Wood080",
+   "family": "wood",
+   "roughness": 0.46217,
+   "tilt": 2.203
+  },
+  {
+   "name": "Wood065",
+   "family": "wood",
+   "roughness": 0.46396,
+   "tilt": 8.952
+  },
+  {
+   "name": "Wood092",
+   "family": "wood",
+   "roughness": 0.48286,
+   "tilt": 0.543
+  },
+  {
+   "name": "Wood056",
+   "family": "wood",
+   "roughness": 0.49222,
+   "tilt": 1.204
+  },
+  {
+   "name": "silver_oak_veneer_02",
+   "family": "wood",
+   "roughness": 0.49434,
+   "tilt": 0.836
+  },
+  {
+   "name": "bamboo_wall_02",
+   "family": "wood",
+   "roughness": 0.51358,
+   "tilt": 6.485
+  },
+  {
+   "name": "Wood057",
+   "family": "wood",
+   "roughness": 0.52242,
+   "tilt": 1.439
+  },
+  {
+   "name": "Wood058",
+   "family": "wood",
+   "roughness": 0.53081,
+   "tilt": 1.494
+  },
+  {
+   "name": "Wood053",
+   "family": "wood",
+   "roughness": 0.53475,
+   "tilt": 1.278
+  },
+  {
+   "name": "rosewood_veneer_02",
+   "family": "wood",
+   "roughness": 0.54143,
+   "tilt": 0.856
+  },
+  {
+   "name": "Wood055",
+   "family": "wood",
+   "roughness": 0.54657,
+   "tilt": 1.533
+  },
+  {
+   "name": "wood_table_large",
+   "family": "wood",
+   "roughness": 0.54908,
+   "tilt": 1.125
+  },
+  {
+   "name": "Planks032",
+   "family": "wood",
+   "roughness": 0.55405,
+   "tilt": 6.209
+  },
+  {
+   "name": "american_walnut_veneer",
+   "family": "wood",
+   "roughness": 0.55739,
+   "tilt": 0.898
+  },
+  {
+   "name": "romantic_veneer",
+   "family": "wood",
+   "roughness": 0.56102,
+   "tilt": 0.95
+  },
+  {
+   "name": "silver_oak_veneer_01",
+   "family": "wood",
+   "roughness": 0.56279,
+   "tilt": 0.811
+  },
+  {
+   "name": "european_walnut_veneer_04",
+   "family": "wood",
+   "roughness": 0.59258,
+   "tilt": 0.873
+  },
+  {
+   "name": "oak_veneer_04",
+   "family": "wood",
+   "roughness": 0.59335,
+   "tilt": 0.95
+  },
+  {
+   "name": "sapele_veneer_02",
+   "family": "wood",
+   "roughness": 0.60206,
+   "tilt": 1.927
+  },
+  {
+   "name": "japanese_cedar_planks",
+   "family": "wood",
+   "roughness": 0.63577,
+   "tilt": 1.184
+  },
+  {
+   "name": "Wood033",
+   "family": "wood",
+   "roughness": 0.6462,
+   "tilt": 9.494
+  },
+  {
+   "name": "walnut_veneer_02",
+   "family": "wood",
+   "roughness": 0.64676,
+   "tilt": 0.841
+  },
+  {
+   "name": "grey_oak_veneer_02",
+   "family": "wood",
+   "roughness": 0.64857,
+   "tilt": 0.941
+  },
+  {
+   "name": "teak_veneer",
+   "family": "wood",
+   "roughness": 0.65556,
+   "tilt": 0.917
+  },
+  {
+   "name": "black_oak_veneer",
+   "family": "wood",
+   "roughness": 0.66296,
+   "tilt": 0.882
+  },
+  {
+   "name": "smoked_walnut_veneer",
+   "family": "wood",
+   "roughness": 0.70737,
+   "tilt": 0.902
+  },
+  {
+   "name": "european_walnut_veneer_05",
+   "family": "wood",
+   "roughness": 0.71141,
+   "tilt": 0.731
+  },
+  {
+   "name": "raw_plank_wall",
+   "family": "wood",
+   "roughness": 0.71812,
+   "tilt": 2.475
+  },
+  {
+   "name": "smoke_speckled_veneer",
+   "family": "wood",
+   "roughness": 0.72239,
+   "tilt": 0.813
+  },
+  {
+   "name": "white_oak_veneer",
+   "family": "wood",
+   "roughness": 0.73446,
+   "tilt": 1.502
+  },
+  {
+   "name": "wood_peeling_paint_weathered",
+   "family": "wood",
+   "roughness": 0.83988,
+   "tilt": 2.297
+  },
+  {
+   "name": "brown_planks_09",
+   "family": "wood",
+   "roughness": 0.87362,
+   "tilt": 3.405
+  }
+ ]
+}

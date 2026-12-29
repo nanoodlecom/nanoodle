@@ -1652,6 +1652,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body .ubtn{ padding:.4rem .4rem; font-size:.78rem; background:var(--panel2); border:1px solid var(--line);
                border-radius:.45rem; cursor:pointer; color:var(--ink) }
   .body .ubtn:hover{ border-color:var(--accent) }
+  .body :is([data-markup],[data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper])[hidden]{ display:none }
+  .body :is([data-markup],[data-studio],[data-studio-edit],[data-studio-motion],[data-studio-paper]){ color:var(--nano-color-accent-ink,#a9b6ff) }
   /* three ways to fill the card: icons above their words, and a long language wraps to a second row */
   .body .upways{ flex-wrap:wrap; gap:.3rem } .body .upways > .ubtn{ flex:1 1 auto; padding:.35rem .25rem; line-height:1.3 } .body .upways span{ display:block }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
@@ -1709,6 +1711,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .varstrip .varthumb:hover{ opacity:.9 }
   .result .varstrip .varthumb.sel{ opacity:1; border-color:var(--accent) }
   .result .acts{ display:flex; gap:.35rem; margin-top:.4rem; align-items:center }
+  .result .acts:has([data-markup]){ flex-wrap:wrap }
   .result .acts button{ padding:.25rem .5rem; font-size:.74rem }
   .result .acts .sndbadge{ font-size:.85rem; line-height:1; cursor:default }
   .spin{ display:inline-block; width:16px;height:16px; border:2px solid #ffffff22; border-top-color:var(--warn); border-radius:50%; animation:sp .8s linear infinite; vertical-align:middle }
@@ -1948,12 +1951,40 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #finpop.cloth .fins{ grid-template-columns:repeat(3,minmax(0,1fr)) }
   #finpop.cloth button{ position:relative; display:flex; align-items:center; flex-direction:column; font-size:.83rem; padding:.2rem .2rem .35rem; border-color:var(--line); overflow-wrap:anywhere }
   #finpop.cloth button[aria-checked=true]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
-  #finpop.cloth button[aria-checked=true]::after{ content:"✓"; position:absolute; top:.2rem; right:.2rem; border-radius:50%; width:1.15rem; line-height:1.15rem; color:var(--ink); background:var(--panel) }
+  #finpop button[aria-checked=true]::after{ content:"✓"; position:absolute; top:.2rem; right:.2rem; border-radius:50%; width:1.15rem; line-height:1.15rem; color:var(--ink); background:var(--panel) }
   #finpop button{ min-width:0; padding:0 0 .25rem; overflow:hidden; border:1px solid transparent; border-radius:.45rem; background:none; color:var(--ink); font-size:.74rem }
   #finpop button:hover{ background:var(--panel2) }
   #finpop button .finpic{ width:100%; aspect-ratio:16/9; margin-bottom:.2rem; border-radius:.4rem }
   #finpop button[aria-checked=true]{ border-color:var(--accent); background:var(--panel2) }
   #finpop button:focus-visible{ outline:2px solid var(--accent); outline-offset:1px }
+  #finpop.film{ width:min(30rem, calc(100vw - 16px)); max-height:min(42rem, calc(100dvh - var(--db-h,3rem) - 16px)); padding-top:0; overscroll-behavior:contain; scroll-padding:3.25rem 0 .4rem }
+  #finpop .finhead{ position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:.5rem; background:var(--panel); border-bottom:1px solid var(--line); font-size:.95rem }
+  #finpop .finhead label{ display:flex; align-items:center; gap:.45rem; margin-left:auto; min-height:44px; font-size:.78rem; text-align:right; cursor:pointer }
+  #finpop .finhead button{ width:44px; height:44px; flex:none; margin-right:-.55rem; padding:0; font-size:1.3rem }
+  #finpop .finhead input{ appearance:none; flex:none; width:2rem; height:1.15rem; margin:0; padding:.15rem; border:none; border-radius:1rem; background:#596174; cursor:pointer }
+  #finpop .finhead input::before{ content:""; display:block; width:.85rem; height:.85rem; border-radius:50%; background:white }
+  #finpop .finhead input:checked{ background:var(--accent) }
+  #finpop .finhead input:checked::before{ transform:translateX(.85rem); background:var(--bg) }
+  #finpop .finhead input:focus-visible{ outline:2px solid var(--ink); outline-offset:3px }
+  @media (forced-colors:active){
+    #finpop .finhead input{ appearance:auto }
+    #finpop .finhead input::before{ display:none }
+  }
+  #finpop.film .grp{ display:flex; align-items:center; gap:.6rem; color:var(--muted); font-size:.8rem; font-weight:600; margin:.75rem 0 .4rem }
+  #finpop.film .grp::after{ content:""; flex:1; height:1px; background:var(--line) }
+  /* Fill short rows. Six choices sit in two rows of three. */
+  #finpop.film .fins{ display:flex; flex-wrap:wrap }
+  #finpop.film .fins button{ position:relative; flex:1 0 22%; display:flex; align-items:center; flex-direction:column; overflow-wrap:anywhere; font-size:.78rem; padding:.15rem .15rem .35rem; border-color:var(--line); background:var(--panel2) }
+  #finpop.film .fins:has(> :nth-child(6):last-child) button{ flex-basis:30% }
+  #finpop.film .fins button[aria-checked=true]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+  #finpop.film .fins button:focus-visible{ outline-color:var(--ink) }
+  #finpop.film .finpic{ position:relative; margin-bottom:.3rem }
+  #finpop .finpic img{ position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; pointer-events:none }
+  @media (hover:hover){ #finpop.film .fins button:hover{ border-color:var(--accent) } }
+  @media (max-width:420px){
+    #finpop.film .fins button{ flex-basis:30% }
+    #finpop.film .fins:has(> :nth-child(4):last-child) button, #finpop.film .fins:has(> :nth-child(7):last-child) button:nth-child(n+4){ flex-basis:44% }
+  }
   @media (max-width:420px){ #finpop .fins{ grid-template-columns:repeat(3, minmax(0,1fr)) } }
   .modelpick{ width:100%; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
               padding:.35rem .5rem; font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -2378,6 +2409,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
+  <path id="step-drawing-animated" data-kind="model3d" d="M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3"/>
 </defs></svg>
 <!-- END STEP SYMBOLS -->
 <header id="top">
@@ -3888,6 +3920,7 @@ const RECOMMENDED_DEFAULTS = {
   motiondirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
 // Models that build a whole game on their own, with the reasoning effort that worked. Each one built,
@@ -4240,7 +4273,7 @@ function imgSpec(n){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -5719,7 +5752,7 @@ async function voiceSampleValue(n, spec, url, name){
     if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
     return link;
   }
-  const secs = await cleanVoiceMediaSeconds(link, false);
+  const secs = await soundSeconds(link);
   let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
   if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
     const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
@@ -6321,7 +6354,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
-  if(/^(game|draw2d|build3d)$/.test(n.type)) return refreshGameOpts(n);
+  if(/^(game|draw2d|build3d|animated)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -7684,7 +7717,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7736,6 +7769,7 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
@@ -7753,6 +7787,19 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="animated"){
+    const value = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    const clip = value("clip"), duration = value("duration"), loop = value("loop"), rounds = value("rounds");
+    const badNumber = key=> !wired(key) && n.fields[key]!=null && !["number","string"].includes(typeof n.fields[key]);
+    if(Array.from(clip).length>64 || /[\x00-\x1f\x7f\u2028\u2029]/.test(clip)) return t("Use a single line of up to 64 characters for the clip name.");
+    if(badNumber("duration") || duration && !(+duration>=.25 && +duration<=30)) return t("Animated needs a length from 0.25 to 30 seconds.");
+    if(!wired("loop") && n.fields.loop!=null && typeof n.fields.loop==="object" || loop && !/^(true|false|yes|no|on|off|1|0)$/i.test(loop)) return t("Set Loop to true or false.");
+    if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
+    if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
+  }
   if(n.type==="transitionvideo"){
     const field = name=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===name);
@@ -7810,7 +7857,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -7970,13 +8017,15 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
+    if(/^(motiondirector|animate2d|animated|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
-        (source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
+        (source.type==="model3d" && /^model\d+$/.test(from.port) ? "model3d"
+          : source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
+      if(kind!==wanted && wanted==="model3d") return "Connect a GLB model to Animated.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }
@@ -8109,6 +8158,39 @@ function motionTokens(n, fields, wired){
   };
   return 950 + Math.round((length("prompt") + length("plan"))/4);
 }
+// Known field overrides, including runtime settings in hand-authored workflows
+// that do not have an inline socket in every canvas view.
+const WIRE_INPUT_FIELDS = {
+  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
+  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  motiondirector:"model prompt plan",
+  particles:"effect",
+  transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
+  transitionvideo:"effect duration",
+  animate2d:"plan layout clip effect",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  animated:"model prompt clip duration loop rounds reasoningEffort",
+  vision:"model q", decide:"model mode question options levels gate",
+  image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
+  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  model3d:"model prompt modelOpts",
+  tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  vedit:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  lipsync:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  music:"model prompt extraJson",
+  remix:"model prompt extraJson",
+  tts:"model prompt extraJson",
+  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
+  "slice-3d":"preset clip frames slices resolution palette outline upAxis",
+  "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
+  render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
+  endpoint:"url mode model prompt system size auth",
+};
+
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().
@@ -9724,8 +9806,8 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
-  if(n.type==="draw2d" || n.type==="build3d"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
-    const f = fields||{}, change = graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
+  if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
+    const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
     return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
   if(n.type==="motiondirector") return chatUnitUsd(it, motionTokens(n, fields, wiredFieldValue), EST.llmOutTokens);
   if(kind==="chat"){
@@ -10751,7 +10833,7 @@ function renderPicker(){
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
   if(!qNorm && pickerSort!=="limit"){
-    const sugIds = /^(game|draw2d|build3d)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
+    const sugIds = /^(game|draw2d|build3d|animated)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
     suggestedRows = pickerShortlistRows(sugIds, byId, seen, 5);
@@ -11954,29 +12036,76 @@ function mountLetteringPickers(n){
   button.addEventListener("keydown", e=>{
     if(e.key==="Escape" && button.hasAttribute("aria-busy")){ e.stopPropagation(); button.blur(); }
   });
+  if(n.type==="vlettering") pick.setAttribute("aria-haspopup","dialog");
   pick.onclick = ()=> openFinishes(n, pick);
   finish.addEventListener(finish.tagName==="SELECT" ? "change" : "input", ()=>refreshLetteringCards());
+}
+// The still shelf stays underneath as each visible loop arrives. Browsing never loads a shader or runs a card.
+let animateFinishes = true;
+function showFinishPreviews(pop, toggle, choices){
+  const show = (choice, visible)=>{
+    const pic = choice.querySelector(".finpic");
+    if(pic.firstChild){ pic.firstChild.hidden = !visible; return; }
+    if(!visible) return;
+    const img = new Image();
+    img.alt = ""; img.decoding = "async";
+    if(!watch) img.loading = "lazy";
+    img.onerror = ()=>img.remove();
+    img.src = "./vendor/lettering/film/previews/"+choice.dataset.key+".webp";
+    pic.append(img);
+  };
+  const watch = window.IntersectionObserver && new IntersectionObserver(entries=>{
+    if(pop.isConnected && toggle.checked) for(const entry of entries) show(entry.target, entry.isIntersecting);
+  }, {root:pop, rootMargin:"-44px 0px 0px"});
+  const sync = ()=>{
+    watch?.disconnect();
+    for(const choice of choices){
+      if(watch && toggle.checked) watch.observe(choice);
+      else show(choice, toggle.checked);
+    }
+  };
+  toggle.checked = animateFinishes;
+  toggle.onchange = ()=>{ animateFinishes = toggle.checked; sync(); };
+  sync();
+  return ()=>watch?.disconnect();
 }
 function openFinishes(n, button){
   const open = document.getElementById("finpop");
   if(open){ open.shut(true); if(open.of===button) return; }
   const now = letteringFinish(n.fields.finish).key, pop = document.createElement("div");
-  pop.id = "finpop"; pop.setAttribute("role","radiogroup"); pop.setAttribute("aria-label", t("Finish"));
   const still = n.type==="lettering";
-  if(still) pop.className = "cloth";
+  pop.id = "finpop"; pop.className = still ? "cloth" : "film";
+  pop.setAttribute("role", still ? "radiogroup" : "dialog"); pop.setAttribute("aria-label", t("Finish"));
   button.setAttribute("aria-expanded","true");
-  pop.innerHTML = (still ? VIDEO_FINISHES.slice(0,1) : VIDEO_FINISHES).map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
+  const shelf = (still ? VIDEO_FINISHES.slice(0,1) : VIDEO_FINISHES).map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
     const f = letteringFinish(key);
     return `<button type="button" role="radio" data-key="${key}" aria-checked="${key===now}" tabindex="${key===now?0:-1}"><span class="finpic" style="background-position:${f.at}"></span>${esc(t(f.name))}</button>`; }).join("") + "</div>").join("");
+  pop.innerHTML = still ? shelf : `<div class="finhead"><strong>${esc(t("Finish"))}</strong>
+    <label>${esc(t("Animate previews"))}<input type="checkbox" role="switch"></label>
+    <button type="button" aria-label="${esc(t("Close"))}">×</button></div>
+    <div role="radiogroup" aria-label="${esc(t("Finish"))}">${shelf}</div>`;
   document.body.appendChild(pop);
-  const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(innerWidth-box.width-8, at.right+10+box.width<innerWidth ? at.right+10 : at.left))+"px";
-  pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
-  const all = [...pop.querySelectorAll("button")], close = back=>{ pop.remove(); button.setAttribute("aria-expanded","false"); document.removeEventListener("pointerdown", outside, true); if(back) button.focus({preventScroll:true}); };
+  const place = ()=>{
+    const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
+    const right = at.right+24, left = at.left-box.width-24, limit = innerWidth-box.width-8;
+    pop.style.left = Math.max(8, Math.min(limit, right<=limit ? right : left>=8 ? left : at.left))+"px";
+    pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
+  };
+  place();
+  window.addEventListener("resize", place);
+  const all = [...pop.querySelectorAll("[data-key]")], toggle = pop.querySelector("input");
+  const stop = toggle && showFinishPreviews(pop, toggle, all);
+  const close = back=>{
+    stop?.(); pop.remove(); button.setAttribute("aria-expanded","false");
+    window.removeEventListener("resize", place);
+    document.removeEventListener("pointerdown", outside, true);
+    if(back) button.focus({preventScroll:true});
+  };
   Object.assign(pop, {of:button, shut:close});
   const outside = e=>{ if(!pop.contains(e.target) && !button.contains(e.target)) close(); };
   document.addEventListener("pointerdown", outside, true);
   pop.onclick = e=>{ const b = e.target.closest("button"); if(!b) return;
+    if(!b.dataset.key) return close(true);
     if(b.dataset.key!==(n.fields.finish||"patch")){
       const twin = n.el.querySelector('[data-f="finish"]');
       pushUndo(); twin.value = b.dataset.key;
@@ -11985,13 +12114,21 @@ function openFinishes(n, button){
     close(true); };
   pop.onkeydown = e=>{
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); return close(true); }
-    if(e.key==="Tab") return close(true);   // and on from the card's own button
     const i = all.indexOf(document.activeElement);
+    if(e.key==="Tab"){
+      if(toggle && (e.shiftKey ? e.target!==pop.querySelector("input,button") : i<0)) return; // between the header controls and the grid
+      return close(true);   // and on from the card's own button
+    }
+    if(i<0) return;
     // Up and down go to the nearest one in the next row, whatever the groups and the screen make of it.
     const row = down=>{ const at = all[i].offsetTop, next = all.filter(b=> down ? b.offsetTop>at : b.offsetTop<at), top = down ? next[0]?.offsetTop : next.at(-1)?.offsetTop;
       return next.filter(b=>b.offsetTop===top).sort((a,b)=> Math.abs(a.offsetLeft-all[i].offsetLeft)-Math.abs(b.offsetLeft-all[i].offsetLeft))[0]; };
     const to = {ArrowRight:()=>all[i+1], ArrowLeft:()=>all[i-1], ArrowDown:()=>row(true), ArrowUp:()=>row(false), Home:()=>all[0], End:()=>all.at(-1)}[e.key];
-    if(to){ e.preventDefault(); e.stopPropagation(); to()?.focus(); }
+    if(to){
+      e.preventDefault(); e.stopPropagation();
+      const next = to();
+      if(next){ all[i].tabIndex = -1; next.tabIndex = 0; next.focus(); }
+    }
   };
   const first = pop.querySelector("[aria-checked=true]") || all[0];
   pop.scrollTop = first.offsetTop - pop.clientHeight/2;
@@ -12010,9 +12147,11 @@ async function runGameNode(n, inp, ctx){
   return out;
 }
 function refreshGameOpts(n){
-  if(!/^(game|draw2d|build3d)$/.test(n.type) || !n.el) return;
-  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh" }[n.type];
+  if(!/^(game|draw2d|build3d|animated)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh" }[n.type];
   const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
+  const move = n.el.querySelector("[data-animatedhint]");
+  if(move) move.textContent = changing ? t("Moves joints or parts when available. Keeps existing clips.") : t("Connect a GLB from Build 3D or a 3D input.");
   if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
     : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
   const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build" }[n.type]);
@@ -12112,7 +12251,7 @@ const NODE_TYPES = {
 
   upload: {
     em:"📷", title:"Image input", desc:"Upload or capture an image, or make a texture", group:"Inputs",
-    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url",
+    kw:"photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile link url studio light relight surface normal map roughness poster markup mark up annotate screenshot callout arrow",
     inputs:[], outputs:[{name:"image", type:"image"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.image ? `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>` : n.fields.url ? linkPreview(n,"image") : `<span class="dim empt">no image yet — drop one here<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
@@ -12121,7 +12260,11 @@ const NODE_TYPES = {
         <button class="ubtn" data-up="file">⬆ <span>Upload</span></button>
         <button class="ubtn" data-up="cam">📷 <span>Webcam</span></button>
         <button class="ubtn" data-up="tex" aria-haspopup="dialog">🧱 <span>Texture</span></button>
+        <button class="ubtn" data-markup aria-haspopup="dialog" hidden></button>
+        <button class="ubtn" data-studio aria-haspopup="dialog" hidden title="Relight a picture, make a poster, animate strokes or film a product">◐ <span>Studio</span></button>
       </div>
+      <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
+      <button class="ubtn" data-studio-motion aria-haspopup="dialog" hidden></button>
       <input type="file" accept="image/*" hidden data-upfile/>
       <div class="cambox" data-cambox hidden>
         <video data-upvid autoplay playsinline muted></video>
@@ -12143,11 +12286,13 @@ const NODE_TYPES = {
   },
 
   vupload: {
-    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url",
+    em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file link url draw-on drawing animate paths pen strokes svg",
     inputs:[], outputs:[{name:"video", type:"video"}], preview:"none",
     body:(n)=>`
       <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : n.fields.url ? linkPreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload video</button></div>
+      <button class="ubtn" data-studio-paper aria-haspopup="dialog" hidden></button>
+      <button class="ubtn" data-studio-edit aria-haspopup="dialog" hidden></button>
       <input type="file" accept="video/*" hidden data-upfile/>${linkFieldHTML(n,"video")}
       <div class="fhint">Models take uploads up to about 3 MB. For a larger video, put Trim video in between or use a public link.</div>${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "video"),
@@ -12445,6 +12590,33 @@ const NODE_TYPES = {
         <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
         <div data-gameeffort></div></div>
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
+    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
+    run:runGameNode
+  },
+  animated: {
+    em:"🕺", title:"Animated", desc:"Add a new motion to a 3D model and play it once or on a loop", group:"3D",
+    kw:"animate animation animated 3d animate3d draw3d build glb mesh clip keyframes pose bones skeleton joints rig walk idle jump dance loop patchling",
+    textPorts:["prompt","clip","duration","loop"],
+    modelKind:"chat",
+    inputs:[{name:"mesh",type:"model3d",label:"3D model to animate"}],
+    imageInputs:{multi:true},
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"report",type:"text"}], preview:"craft",
+    body:n=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint" data-animatedhint></div>
+      <div><label>How should it move?</label><textarea data-f="prompt" style="min-height:75px" placeholder="Crouch, spring up, then land softly with a little bounce.">${esc(n.fields.prompt||"")}</textarea></div>
+      <div class="two">
+        <div><label>Clip name</label><input data-f="clip" maxlength="64" value="${esc(n.fields.clip??"Motion")}"/></div>
+        <div><label>Length (s)</label><input data-f="duration" type="number" min="0.25" max="30" step="0.01" value="${esc(n.fields.duration??2)}"/></div>
+      </div>
+      <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer">
+        <input type="checkbox" data-f="loop"${/^(true|1|yes|on)$/i.test(String(n.fields.loop??"").trim()||"true")?" checked":""}/><span>Loop</span>
+      </label><div class="fhint">Turn off to play once and hold the last pose.</div></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">A repair costs another model call. It runs only if a check fails.</div>
+      <div class="fhint">Patchling sends the part list to the chat model. Models with vision also see a preview and your reference pictures.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
   },
@@ -13604,7 +13776,7 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
-  if((type==="draw2d" || type==="build3d") && !(n.w>0)) n.w = 400;
+  if((type==="draw2d" || type==="build3d" || type==="animated") && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -14614,6 +14786,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
+      + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
     const field = ta.dataset.f || ta.dataset.pf;
@@ -14625,6 +14798,7 @@ function addFieldPorts(n){
     port.className = "port text fieldport";
     Object.assign(port.dataset, { node:n.id, port:field, dir:"in", ptype:"text" });
     port.addEventListener("pointerdown", e=> startWire(port, e));
+    if(ta.type==="checkbox") port.addEventListener("click", e=> e.preventDefault());   // a wire starts inside the label
     wrap.insertBefore(port, wrap.firstChild);
     // ...and a hidden one-line "connected" chip: refreshPortFills reveals it (and hides the
     // textarea) while the field is wired. Created here — the only place createElement is allowed
@@ -14933,6 +15107,54 @@ function prepTextareas(n){
       if(n.sizes?.[field] !== h){ (n.sizes ||= {})[field] = h; save(); }
     }).observe(ta);
   });
+}
+
+function promptField(key){ return /^(prompt|system|text|q|question|options|levels|lyrics|instructions|negative_prompt)$/.test(key); }
+// Fit only the words a generator supplied, once its wires have hidden any replaced fields.
+// Never run this on input, on a general card rebuild, or when opening a saved workflow.
+function fitGeneratedPrompts(nodes, previous){
+  const cards = [];
+  for(const n of nodes){
+    if(!n.el || n.type==="comment") continue;
+    const old = previous?.get(n.id), fields = [];
+    for(const ta of n.el.querySelectorAll(".body textarea[data-f], .body textarea[data-pf]")){
+      const key = ta.dataset.f || ta.dataset.pf;
+      if(!promptField(key) || old?.fields?.[key]===n.fields[key] || ta.disabled || !ta.value.trim() || !ta.clientHeight) continue;
+      if(ta.scrollHeight>ta.clientHeight) fields.push({ ta, key, height:ta.scrollHeight });
+    }
+    if(!fields.length) continue;
+    // Aim for a text block about twice as wide as tall. Stop at a readable line length
+    // and respect the textarea's 80vw limit on a phone. All measurements ignore canvas zoom.
+    const width = n.el.offsetWidth, area = width * Math.max(...fields.map(f=>f.height));
+    const target = Math.min(680, Math.floor(innerWidth*.8)+20, Math.ceil(Math.sqrt(2*area)/40)*40);
+    cards.push({ n, fields, width, target });
+  }
+  // Batch width changes, then measure the actual wrapping. Extra width does nothing
+  // for a list of short lines, in which case only the height should grow.
+  for(const { n, width, target } of cards) if(target>width){
+    n.el.style.maxWidth = "none"; n.el.style.width = target+"px";
+  }
+  for(const { fields } of cards) for(const f of fields){
+    f.need = f.ta.scrollHeight;
+    f.box = f.ta.offsetHeight;
+    f.extra = f.box - f.ta.clientHeight;
+  }
+  const grown = [];
+  for(const { n, fields, width, target } of cards){
+    let changed = target>width && fields.some(f=>f.need<f.height);
+    if(changed) n.w = target;
+    else if(target>width){ n.el.style.width = n.w ? n.w+"px" : ""; n.el.style.maxWidth = n.w ? "none" : ""; }
+    for(const { ta, key, need, extra, box } of fields){
+      // Beyond roughly two hundred lines keep native scrolling instead of stretching the entire canvas.
+      const h = Math.min(4096, need+extra);
+      if(h<=box) continue;
+      ta.style.height = h+"px";
+      n.sizes = { ...n.sizes, [key]:h };
+      changed = true;
+    }
+    if(changed) grown.push({ n, ta:fields[0].ta });
+  }
+  return grown;
 }
 
 // downscale an <img>/<video> source to a data URL (keeps localStorage/share payloads small).
@@ -15598,6 +15820,197 @@ function mountComment(n){
   }
 }
 
+/* ---------- Image studio: edit a picture already on a card, entirely on this device. ----------
+   Keep workflows portable: a render becomes an ordinary input, never a new step that the player
+   or command-line engine would have to understand. Local backups remember how to edit it again. */
+let imageStudio;
+function closeImageStudio(){ imageStudio?.abort(); imageStudio = null; }
+function studioPicture(n){
+  if(n?.type!=="upload") return n?.out?.image;
+  if(n.fields.image) return n.fields.image;
+  // Only use a link the visitor has already opened on the card and the browser could read.
+  const url = n.fields.url, seen = url && OPENED_LINKS.get(url);
+  return seen && seen!==url ? seen : "";
+}
+function refreshStudioButtons(n){
+  const start = n.el.querySelector("[data-studio]"), edit = n.el.querySelector("[data-studio-edit]");
+  function wire(b, editing){
+    b.onpointerdown = e=>e.stopPropagation();
+    b.onclick = e=>{ e.stopPropagation(); openImageStudio(n, b, editing); };
+  }
+  if(start){
+    start.hidden = !studioPicture(n);
+    start.title = t("Relight a picture, make a poster, animate strokes or film a product");
+    start.querySelector("span").textContent = t("Studio");
+    wire(start, false);
+  }
+  const markup = n.el.querySelector("[data-markup]");
+  if(markup){
+    markup.hidden = !studioPicture(n);
+    markup.textContent = "↗ " + t("Mark up");
+    markup.setAttribute("aria-label", t("Mark up"));
+    wire(markup, "markup");
+  }
+  if(edit){
+    const mode = n.studio?.mode;
+    const paper = n.el.querySelector("[data-studio-paper]");
+    if(paper){
+      paper.hidden = !!(n.fields.video || n.fields.url);
+      paper.textContent = t("Draw-on");
+      wire(paper, "paper");
+    }
+    const editable = (mode==="drawon" && n.studio?.paper===true) || (mode==="markup" && n.studio?.ownSource===true) ||
+      (typeof n.studio?.source==="string" && n.studio.source!==n.id);
+    edit.hidden = !(n.studio?.v===1 && editable &&
+      (n.type==="vupload" ? (mode==="camera" || mode==="drawon") && n.fields.video : (mode==="poster" || mode==="light" || mode==="markup") && n.fields.image));
+    if(!edit.hidden){
+      if(mode==="markup" && markup) markup.hidden = true;
+      edit.textContent = t(mode==="markup" ? "Edit marks" : mode==="camera" ? "Edit camera" : mode==="drawon" ? "Edit draw-on" : mode==="poster" ? "Edit poster" : "Edit lighting");
+      wire(edit, true);
+    }
+    const animate = n.el.querySelector("[data-studio-motion]"), draft = n.studio?.settings;
+    if(animate){
+      animate.hidden = edit.hidden || mode!=="poster" ||
+        !(draft?.strokes?.length || (draft?.format!=="picture" && draft?.underline!=="off" && draft?.title));
+      if(!animate.hidden){
+        animate.textContent = t("Animate marks");
+        wire(animate, "animate");
+      }
+    }
+  }
+}
+function studioResultButton(n, root){
+  const bar = root.querySelector(".acts");
+  if(!bar?.append || !n.out?.image) return;
+  for(const key of ["markup","studio"]){
+    const button = document.createElement("button"), mark = key==="markup";
+    button.textContent = mark ? "↗ "+t("Mark up") : "◐ "+t("Studio");
+    if(mark) button.setAttribute("aria-label", t("Mark up"));
+    else button.title = t("Relight a picture, make a poster, animate strokes or film a product");
+    button.setAttribute("aria-haspopup","dialog"); button.dataset[key] = "";
+    button.onpointerdown = e=>e.stopPropagation();
+    button.onclick = e=>{ e.stopPropagation(); openImageStudio(n, button, mark ? "markup" : false); };
+    bar.append(button);
+  }
+}
+// Keep the clean frame fixed even if a different variant is picked later.
+// An explicit draft adds a new, disconnected group. Run stays a separate action.
+function addMarkedEdit(anchor, {image, guide, prompt, settings}){
+  const x = graph.nodes.reduce((right, n)=>Math.max(right,n.x+n.el.offsetWidth),anchor.x) + 80;
+  const y = anchor.y, cards = [], muted = undoMuted;
+  function card(type, label, fields, dx, dy, width){
+    const c = addNode(type, x+dx, y+dy, fields);
+    cards.push(c);
+    c.name = t(label);
+    c.w = width;
+    rerenderNode(c);
+    return c;
+  }
+  pushUndo(); undoMuted = true;
+  try{
+    const clean = card("upload","Clean source",{image},0,0,320);
+    clean.studio = {v:1, mode:"markup", ownSource:true, settings};
+    refreshStudioButtons(clean);
+    const ref = guide && card("upload","Location guide",{image:guide},400,160,320);
+    if(ref){
+      ref.studio = {v:1, mode:"markup", source:clean.id, settings};
+      refreshStudioButtons(ref);
+    }
+    const text = card("text","Edit instructions",{text:prompt},ref ? 800 : 400,ref ? 310 : 160,390);
+    fitGeneratedPrompts([text]);
+    const edit = card("edit","Edit a clean copy",{model:"nano-banana-edit",size:"auto",prompt:""},text.x-x+text.el.offsetWidth+110,0,340);
+    connect(clean.id,"image",edit.id,"image");
+    if(ref) connect(ref.id,"image",edit.id,"image2");
+    connect(text.id,"text",edit.id,"prompt");
+    select(edit);
+  }finally{ undoMuted = muted; }
+  redraw(); save();
+  requestAnimationFrame(()=>{ if(cards.every(c=>byId(c.id)===c)) revealAddedNode(...cards); });
+}
+async function openImageStudio(n, toggle, editing){
+  const paper = n.type==="vupload" && (editing==="paper" || (n.studio?.mode==="drawon" && n.studio?.paper===true));
+  const draft = n.studio;
+  if(editing==="markup" && draft?.mode==="markup") editing = true;
+  const ownSource = editing===true && draft?.mode==="markup" && draft.ownSource===true;
+  const source = editing && editing!=="markup" && !paper && !ownSource ? byId(draft?.source) : n;
+  const picture = paper ? null : studioPicture(source);
+  // An upload can finish while a tool is loading or while a film encodes.
+  // Check the actual destination as well as the picture used to render it.
+  const {image, video, url} = n.fields;
+  const sameTarget = ()=> n.studio===draft && n.fields.image===image && n.fields.video===video && n.fields.url===url;
+  if(!paper && !picture) return flash(t("Open the original picture on its card first."));
+  closeImageStudio();
+  const controller = imageStudio = new AbortController(), signal = controller.signal;
+  const close = ()=>{ if(imageStudio===controller) closeImageStudio(); };
+  const current = ()=> !signal.aborted && byId(n.id)===n && byId(source.id)===source &&
+    (paper ? sameTarget() && !n.fields.url : studioPicture(source)===picture);
+  toggle.disabled = true;
+  toggle.setAttribute("aria-busy","true");
+  try{
+    const [tool, src] = await Promise.all([import("./vendor/studio/studio.mjs"), paper ? null : fullPicture(picture)]);
+    if(signal.aborted) return;
+    if(!current() || editing && !sameTarget()){
+      close();
+      return flash(t("The picture changed. Open the studio again."));
+    }
+    await tool.openStudio({
+      t, source:src, media:motionMedia, download:downloadUrl, signal, close,
+      texture:source.type==="upload" && textureRecipe(source.fields.texture),
+      start:editing==="markup" ? {mode:"markup"} : editing==="paper" ? {mode:"drawon"} : editing==="animate" ? {mode:"drawon", settings:{marks:draft.settings}} :
+        editing ? draft : source.type==="lettering" ? {mode:"poster", settings:{format:"picture", title:source.fields.text}} : null,
+      // A flattened caption sheet or colored guide must never become a clean
+      // model input through Studio. Edit marks reopens its checked original.
+      allowMarkup:source.studio?.mode!=="markup" || source.studio.ownSource===true,
+      editing:paper ? "video" : editing===true && !ownSource &&
+        !(draft?.mode==="markup" && draft.settings?.mode==="model") && (n.type==="vupload" ? "video" : "image"),
+      fillCard:editing==="paper",
+      applyEdit(kit){
+        if(!current()) return t("The picture changed. Open the studio again.");
+        addMarkedEdit(n, kit);
+      },
+      apply(items, replace){
+        if(!current() || replace && !sameTarget()) return t("The picture changed. Open the studio again.");
+        if(replace && runningNodes.has(n.id)) return t("Stop the run before editing this card.");
+        // A paired normal and roughness set is one edit. Adding a render never
+        // guesses at a wire or changes another card's existing connections.
+        const cards = [], muted = undoMuted;
+        pushUndo(); undoMuted = true;
+        try{
+          for(const {url, label, recipe} of items){
+            const video = recipe.mode==="camera" || recipe.mode==="drawon", type = video ? "vupload" : "upload";
+            const fields = video ? {video:url} : {image:url};
+            const update = replace && editing && n.type===type;
+            const anchor = cards.at(-1) || n;
+            const card = update ? n : addNode(type, anchor.x+anchor.el.offsetWidth+36, anchor.y, fields);
+            if(update){
+              Object.assign(card.fields, fields);
+              delete card.fields.url; delete card.fields.texture;
+              card.out = {}; delete card._sig;
+            }else{
+              card.w = 320;
+              card.name = label;
+            }
+            card.studio = paper ? {...recipe, paper:true} : {...recipe, source:source.id};
+            rerenderNode(card);
+            if(!update) geoSettleNew(card, {anchor, wire:()=>false});
+            cards.push(card);
+          }
+        }finally{ undoMuted = muted; }
+        select(cards[0]); redraw(); save();
+        requestAnimationFrame(()=>{ if(cards.every(c=>byId(c.id)===c)) revealAddedNode(...cards); });
+      }
+    });
+  }catch(e){
+    if(!signal.aborted){
+      close();
+      flash(t("Couldn’t open the picture. Try an uploaded image or a texture."));
+    }
+  }finally{
+    toggle.disabled = false;
+    toggle.removeAttribute("aria-busy");
+  }
+}
+
 // wire up the Image-input node: file upload + live webcam capture, stored as n.fields.image
 function mountUpload(n){
   const el = n.el;
@@ -15609,7 +16022,7 @@ function mountUpload(n){
   const closeTex = ()=>{ if(textureMaker?.n===n) closeTextureMaker(); };
   const dropLink = mountLink(n, "image", ()=>{ n._stopCam(); delete n.fields.texture; dropTextureDrawings(); });
   // Only the texture studio passes a recipe. Any other picture replaces a texture, so its recipe goes.
-  const setImage = (url, recipe)=>{ closeTex(); dropLink(); n.fields.image = url;
+  const setImage = (url, recipe)=>{ closeTex(); dropLink(); n.fields.image = url; delete n.studio;
     if(recipe) n.fields.texture = recipe; else delete n.fields.texture;
     showUploadImage(n); dropTextureDrawings(); save();
   };
@@ -15654,11 +16067,13 @@ function mountUpload(n){
   });
   redrawTexture(n);
   showPictureSize(n);
+  refreshStudioButtons(n);
 }
 // Refresh the input and any previews that can use the picture before a run.
 function showUploadImage(n){
   n.el.querySelector("[data-uprev]").innerHTML = `<img src="${esc(n.fields.image)}" alt="${t("image")}"/>`;
   showPictureSize(n);
+  refreshStudioButtons(n);
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
 }
 
@@ -16457,7 +16872,14 @@ async function openMesh(source, opens, signal, work){
 }
 const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
 // The local 3D steps that open what this 3D step makes.
-const localMeshSteps = (n)=> graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).filter(x=> /^(render3d|slice-3d)$/.test(x?.type));
+const localMeshSteps = n=> graph.links.flatMap(({from, to})=>{
+  if(from.node!==n.id || from.port!=="model") return [];
+  const next = byId(to.node);
+  const reads = next?.type==="game" ? /^mesh\d*$/.test(to.port)
+    : next?.type==="build3d" || next?.type==="animated" ? to.port==="mesh"
+    : (next?.type==="render3d" || next?.type==="slice-3d") && to.port==="model";
+  return reads ? [next] : [];
+});
 // What this 3D step makes when its model has no GLB for it, or "". Tripo's quad meshes are always FBX.
 function onlyFormat(model, opts){
   if(opts.quad && opts.quad!=="false" && /^tripo3d\/(v2\.5|h3\.0|p2|convert)$/.test(model)) return "FBX";
@@ -16471,14 +16893,15 @@ function unopenedNote(n){
 }
 // The first of these steps, and the setting that makes this step export GLB for it, or glTF when that is what the model has. null when nothing has to change.
 function glbForLocalStep(n){
-  const to = localMeshSteps(n)[0];
+  const readers = localMeshSteps(n), [to] = readers;
+  const gltf = readers.find(step=>meshTakes(step).includes("gltf"));
   const { model, modelOpts={} } = effectiveModelFields(n), it = to && !onlyFormat(model, modelOpts) && catItem("model3d", model);
   for(const [key, d] of Object.entries(it?.params || {})){
-    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && (d.options.find(o=> /^glb$/i.test(o?.value)) || gltf && d.options.find(o=> /^gltf$/i.test(o?.value)))?.value;
     if(!glb) continue;
     const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
     if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
-      return { to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
+      return { to:/^gltf$/i.test(glb) ? gltf : to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
   }
   return null;
 }
@@ -16691,7 +17114,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -17181,10 +17604,11 @@ const INPUT_PREVIEWS = {
   "examples/field-notes/media/03-clip.mp4": {"seconds":4.041667,"poster":"examples/input-previews/03-clip-f0bbb83d35f7.webp"},
   "examples/field-notes/media/05-comp.mp4": {"seconds":3,"poster":"examples/input-previews/05-comp-205e63dc8861.webp"},
   "examples/field-notes/media/06-voice.wav": {"seconds":13.83},
-  "examples/field-notes/media/09-song.mp3": {"seconds":66.220408},
+  "examples/field-notes/media/09-song.mp3": {"seconds":66.188481},
   "examples/field-notes/media/11-clip-clean.mp4": {"seconds":6.6,"poster":"examples/input-previews/11-clip-clean-9c66fca758b7.webp"},
   "examples/field-notes/media/11-clip.mp4": {"seconds":6.7,"poster":"examples/input-previews/11-clip-d10f471b96b1.webp"},
-  "examples/field-notes/media/62-six-thumps.mp3": {"seconds":5.041633}
+  "examples/field-notes/media/62-six-thumps.mp3": {"seconds":5},
+  "examples/field-notes/media/65-duel.mp4": {"seconds":6,"poster":"examples/input-previews/65-duel-3055a6e096ed.webp"}
 };
 // Seed the same caches used for uploads. The price chip doesn't need to
 // download a bundled clip to learn its length.
@@ -17223,7 +17647,7 @@ function mountLink(n, kind, instead){
     if(!current()) return;
     draw(); refreshRunEstimate();
     if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
-    if(kind==="image"){ showPictureSize(n); }
+    if(kind==="image"){ showPictureSize(n); refreshStudioButtons(n); }
   };
   const draw = ()=>{
     prev.innerHTML = linkPreview(n, kind);
@@ -17242,6 +17666,7 @@ function mountLink(n, kind, instead){
     if(!link){ delete n.fields.url; save(); rerenderNode(n); return; }
     instead?.();
     delete n.fields[kind]; n.fields.url = box.value = link;
+    if(kind==="image" || kind==="video"){ delete n.studio; refreshStudioButtons(n); }
     draw(); save(); if(kind==="image"){ showPictureSize(n); }
     open();
   };
@@ -17313,12 +17738,14 @@ function mountFileUpload(n, field){
   const setMedia = url=>{
     dropLink();
     n.fields[field]=url;
+    if(field==="video"){ delete n.studio; refreshStudioButtons(n); }
     prev.innerHTML=filePreview(n,tag);
     mountPreview();
     save();
   };
   mountPreview();
   n._setSampleMedia = setMedia;
+  if(field==="video") refreshStudioButtons(n);
   el.querySelectorAll("[data-up]").forEach(b=>{
     b.addEventListener("pointerdown", e=> e.stopPropagation());        // don't start a node drag
     b.onclick = (e)=>{ e.stopPropagation(); if(b.dataset.up==="file") fileInput.click(); };
@@ -17544,7 +17971,7 @@ function fmtPollHeadline(label, st, ms){
   const stLow = String(st||"…").toLowerCase();
   return `${label} ${clock} · ${stLow}`;
 }
-// Game, Draw 2D and Build 3D take minutes. The library's panel shows the stage, the time, the code as it grows and
+// Game, Draw 2D, Build 3D and Animated take minutes. The library's panel shows the stage, the time, the code as it grows and
 // what the playtest sees. The run strip gets the same in one line.
 function setNodeLive(n, info, E){
   if(!n.el || n.el.dataset.status!=="run" || !E.livePanel) return;
@@ -17725,6 +18152,7 @@ function showResult(n){
       `<img class="varthumb${i===sel?" sel":""}" data-vi="${i}" src="${esc(u)}" alt="${esc(t("picture {n}").replace("{n}", i+1))}" title="${esc(t("picture {n}").replace("{n}", i+1))}"/>`).join("")}</div>` : "";
     r.innerHTML = `<img src="${esc(n.out.image)}" alt="output"/>${strip}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button></div>`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(n.out.image, `noodle-${n.id}.png`);
+    if(typeof studioResultButton==="function") studioResultButton(n, r);
     if(n.type==="slice-3d" || (n.type==="sprite-stack-render" && n.out.video)){
       const addDownload=(label,href,file)=>{
         const b=document.createElement("button");
@@ -17765,12 +18193,12 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // A drawing or a 3D model that a chat model wrote as code: it plays its clips here.
-    const is3d = n.type==="build3d", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") ? n.fields.sample : "";
+    const is3d = n.type==="build3d" || n.type==="animated", sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
     const finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
     r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
-      ${sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      ${sample ? `<div class="fhint">${esc(t(n.type==="animated" ? "Sample · Run to animate your model" : "sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
       <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
       ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
@@ -18928,7 +19356,16 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
     const direct = receiver?.type==="motiondirector" ? receiver.fields.target
       : dir==="in" && originPort?.dataset.port==="plan" && receiver?.type==="transitionimage" && (receiver.fields.effect || "particlemorph");
     const transition = direct==="particlemorph" || direct==="inktransition";
-    const fields = preset || (transition ? typeKey==="transitionimage" ? {effect:direct, morphFit:"auto"} : {target:direct} : null) || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
+    // A model from Animated carries its new clip first. Show it from a fixed camera.
+    const source = dir==="out" && type==="model3d" && originPort && byId(originPort.dataset.node);
+    let motion;
+    if(source?.type==="animated"){
+      if(typeKey==="render3d"){
+        const length = Number(wiredFieldValue(source, "duration")) || Number(source.fields.duration) || 2;
+        motion = { mode:"video", animClip:"0", turntable:"0", duration:String(Math.max(.25, Math.min(10, length))) };
+      } else if(typeKey==="slice-3d") motion = { frames:"12" };
+    }
+    const fields = preset || motion || (transition ? typeKey==="transitionimage" ? {effect:direct, morphFit:"auto"} : {target:direct} : null) || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
     const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
     if(name){ n.name = name; const label = n.el.querySelector(".node-name"); if(label) label.value = name; }
     separateOnAdd(n, { x: Math.round(x), y: Math.round(y) });
@@ -19032,7 +19469,8 @@ function branchReady(id){
   if(type==="text") return typed("text");
   if(type==="choice") return typed("options");
   if(type==="join") return wired("a") || wired("b");
-  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
+  if(type==="animated" && !wired("mesh")) return false;   // not in the branch training set
+  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
   return BRANCH_NEEDS.split(" ").every(need=> !need.startsWith(type+".") || wired(need.slice(type.length+1)));
 }
 // The canvas as the branch engine reads it: types, wires, and the sockets that are open right now.
@@ -19458,6 +19896,7 @@ function insertBranch({ branch, query }, drop){
       if(fold) fold.open = true;
     }
     const flip = query.mode==="between" && branch.links.some(l=>l.to.node===query.a);
+    fitGeneratedPrompts(added);
     placeBranch(added, query, drop, flip ? query.b : query.a, flip ? query.a : query.b);
   }catch(err){
     console.warn("[branch] not added", err);
@@ -20757,7 +21196,7 @@ function stepsToBuy(seen = new Map()){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { llm:1, game:1, draw2d:1, build3d:1, animated:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -20873,7 +21312,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
     // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
     // answer alone and read the thinking from the reply (see thinking() below).
-    // onText hears the answer grow: Game, Draw 2D and Build 3D show their code while the model writes it.
+    // onText hears the answer grow: Game, Draw 2D, Build 3D and Animated show their code while the model writes it.
     chat: async (messages, model, opts, onText)=>{
       const show = !!(opts && opts.showThinking);
       if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
@@ -20921,7 +21360,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     maskToSource: (mask, source)=> maskToSource(mask, source),   // canvas compositor — handles JPEG/WebP sources
     progress: (msg)=> setNodeProgress(n, msg),
     live: (info)=> setNodeLive(n, info, E),
-    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D and Build 3D
+    patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D, Build 3D and Animated
   };
 }
 // The delegated run for this node, or null → the built-in runner runs. Takes the resolved
@@ -21085,37 +21524,6 @@ function declaresWireOutput(n, port, routed){
   const ports = typeof outputs==="function" ? outputs(n) : outputs;
   return (ports || []).some(p=>p.name===port);
 }
-// Known field overrides, including runtime settings in hand-authored workflows
-// that do not have an inline socket in every canvas view.
-const WIRE_INPUT_FIELDS = {
-  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
-  motiondirector:"model prompt plan",
-  particles:"effect",
-  transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
-  transitionvideo:"effect duration",
-  animate2d:"plan layout clip effect",
-  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
-  vision:"model q", decide:"model mode question options levels gate",
-  image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
-  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
-  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
-  model3d:"model prompt modelOpts",
-  tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  vedit:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  lipsync:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
-  music:"model prompt extraJson",
-  remix:"model prompt extraJson",
-  tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
-  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
-  "slice-3d":"preset clip frames slices resolution palette outline upAxis",
-  "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
-  render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
-  endpoint:"url mode model prompt system size auth",
-};
 function declaresWireInput(n, port){
   if(typeof port!=="string" || !port) return false;
   const t = NODE_TYPES[n.type];
@@ -21226,7 +21634,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(llm|game|draw2d|build3d|animated|motiondirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -23193,19 +23601,11 @@ async function extractAudioToWavUrl(url, start, len, rate){
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback
 // paints muted videos to a canvas and plays their decoded audio separately.
 function pickVideoMime(){
-  const prefs = ["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  const prefs = ["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
   if (typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function") {
     for (const mime of prefs) if (MediaRecorder.isTypeSupported(mime)) return mime;
   }
   throw new Error("This browser can’t save this video. Try a short H.264 MP4 or open the workflow in another browser.");
-}
-function loadVideoMeta(src){
-  return new Promise((res, rej)=>{
-    const v = document.createElement("video");
-    v.muted = true; v.preload = "metadata"; v.crossOrigin = "anonymous"; v.src = src;
-    v.onloadedmetadata = ()=> res({ w: v.videoWidth||1280, h: v.videoHeight||720, dur: v.duration });
-    v.onerror = ()=> rej(new Error("could not read a clip"));
-  });
 }
 // Decode a clip to its first frame WITHOUT playing it, so the caller can line every clip up
 // before recording starts. Loading inside the record loop instead froze each seam while the next
@@ -23285,7 +23685,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
-  let ah = null, ac = null, vid = null, el = null, track = null;
+  let ah = null, ac = null, vid = null, el = null, track = null, stream = null;
   try{
     ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" || /HTTP \d/.test(e?.message) ? e : blocked(); });
     track = ah.src;
@@ -23298,12 +23698,16 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     const timed = await engine?.tryTimedSoundtrack?.(vh.src, track, loop, runSignal());
     if(timed) return timed;
     const mime = pickVideoMime();
-    const meta = await loadVideoMeta(vh.src); const W = meta.w, H = meta.h;
+    vid = await prepClip(vh.src);
+    const W = vid.videoWidth, H = vid.videoHeight;
     const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     const c2d = canvas.getContext("2d");
     if(typeof canvas.captureStream !== "function") throw new Error("this browser can’t capture a canvas stream");
-    const stream = canvas.captureStream(0);
+    stream = canvas.captureStream(0);
     const vtrack = stream.getVideoTracks()[0];
+    // Firefox puts the frame control on the stream. Some browsers only capture canvas changes.
+    const requestFrame = vtrack?.requestFrame?.bind(vtrack) ?? stream.requestFrame?.bind(stream);
+    if(!requestFrame){ vtrack?.stop(); stream = canvas.captureStream(); }
     ac = new AC();
     // Nudge the context awake, but never block on it (resume() can stall where there's no audio device).
     if(ac.state === "suspended"){ await Promise.race([ Promise.resolve(ac.resume()).catch(()=>{}), new Promise(r=> setTimeout(r, 1500)) ]); }
@@ -23319,9 +23723,6 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
     await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(track) ? blocked() : new Error("could not load the audio clip")); el.load(); });
     try{ ac.createMediaElementSource(el).connect(dest); }
     catch(e){ throw new Error("could not route the audio for muxing"); }
-    // Video: muted; we only paint its frames and use its end to bound the mux.
-    vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.crossOrigin = "anonymous"; vid.preload = "auto"; vid.src = vh.src;
-    await new Promise((res, rej)=>{ vid.onloadeddata = ()=>{ if(typeof vid.requestVideoFrameCallback !== "function") rej(new Error("this browser can’t read video frames (no requestVideoFrameCallback)")); else res(); }; vid.onerror = ()=> rej(new Error("could not load the video")); });
     const vbps = Math.max(3_000_000, Math.min(12_000_000, Math.round(W * H * 30 * 0.2)));
     const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond: vbps });
     const chunks = []; rec.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
@@ -23334,7 +23735,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
       const onFrame = ()=>{
         if(finished) return;
         if(!started){ started = true; try{ el.currentTime = 0; }catch{} el.play().catch(()=>{}); }   // start the track as the first frame paints
-        c2d.drawImage(vid, 0, 0, W, H); vtrack.requestFrame();
+        c2d.drawImage(vid, 0, 0, W, H); requestFrame?.();
         if(vid.ended) return finish();
         vid.requestVideoFrameCallback(onFrame);
       };
@@ -23343,9 +23744,10 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress, own){
       vid.requestVideoFrameCallback(onFrame);
       vid.play().catch(reject);
     });
-    rec.stop(); await stopped; vtrack.stop();
+    rec.stop(); await stopped;
     return URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
   } finally {
+    if(stream) for(const t of stream.getTracks()) t.stop();
     if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch{} }
     if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch{} }
     if(track && track!==ah.src) URL.revokeObjectURL(track);
@@ -25569,6 +25971,8 @@ function serializeGraph(){
   const nodes = graph.nodes.map(n=>({id:n.id,type:n.type==="decide" && n.fields.branch===true ? "decide-branch" : n.type,x:n.x,y:n.y,fields:n.fields,w:n.w,sizes:n.sizes,...(n.name&&n.name.trim()?{name:n.name.trim()}:{})}));
   graph.nodes.forEach((n,i)=>{
     if(n._unsupportedNode) nodes[i] = {...n._unsupportedNode, x:n.x, y:n.y, w:n.w, sizes:n.sizes};
+    // Editable local rendering instructions, including poster words and hand strokes.
+    else if(n.studio?.v===1 && (n.type==="upload" || n.type==="vupload")) nodes[i].studio = n.studio;
   });
   return { v:1, nodes, links:graph.links, nid, lid, view:{panX,panY,scale} };
 }
@@ -25579,6 +25983,7 @@ const UPLOAD_FIELD = { upload:"image", aupload:"audio", vupload:"video", mupload
 function shareableGraph(graph){          // no arg → the canvas; pass a stored app's graph to blank that instead
   const g = graph || serializeGraph();
   g.nodes = (g.nodes||[]).map(n => {
+    if(Object.hasOwn(n, "studio")){ n = {...n}; delete n.studio; }
     if(n.type==="inpaint") return {...n, fields:{...n.fields, image:"", mask:""}};   // don't leak the user's photo/mask
     if(n.type==="endpoint") return {...n, fields:{...n.fields, auth:""}};   // optional Authorization — never ride a share card / export
     if(n.type==="mupload" && n.fields.modelFile){
@@ -25613,7 +26018,7 @@ function stripInjectedMedia(n){
   // may stay; an https sample would fetch on open and beacon the viewer.
   if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
   if(n.type==="draw2d") delete n.fields.sample;
-  if((n.type==="model3d" || n.type==="build3d") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -25637,6 +26042,7 @@ function applyGraphData(d, opts){
                  : (opts && opts.resultStash) || null;
   if(typeof closeExampleGuide==="function") closeExampleGuide();
   if(typeof closeTextureMaker==="function") closeTextureMaker();   // undo, a file or another tab rebuilds every card
+  if(typeof closeImageStudio==="function") closeImageStudio();
   world.innerHTML=""; selected=null;
   world.classList?.toggle("starter-resting", !!opts?.restingStarter);
   if(typeof multiSel!=="undefined") multiSel.clear();
@@ -29765,6 +30171,7 @@ const EXAMPLE_STEP_TIPS = {
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
   "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "animated": "Watch the joints and feet. Check the loop seam or the final pose.",
   "game": "Choose Play and try to win. Open the map and the characters to see everything the model drew.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
 };
@@ -30053,9 +30460,9 @@ function refreshExampleOutline(){
   const preview=copy.result && copy.clips && (hasPracticeFiles(copy) || empty.length===Object.keys(copy.clips).length);
   const diagram=copy.worked && (copy.slug==="dijkstra-check" ? "map" : copy.slug==="bst-check" ? "tree" : null);
   const lesson=$("eglesson");
-  lesson.hidden=!preview && !diagram;
-  if(preview || diagram){
-    const url=diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
+  lesson.hidden=!preview && !diagram && !copy.demo;
+  if(!lesson.hidden){
+    const url=copy.demo ? "/"+copy.demo : diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
     const label=(diagram ? t("Try the diagram") : t("See the sample result"))+" ↗";
     if(lesson.getAttribute("href")!==url) lesson.setAttribute("href",url);
     if(lesson.textContent!==label) lesson.textContent=label;
@@ -30822,8 +31229,8 @@ editorPreload.then(refreshUpdatesBadge);
    examples/gallery; character-sprites links to the finished Iron Verdict game. */
 /* Editor-only teaching cards (not awesome-noodles, not MCP tools).
    Keep in sync with scripts/sync-examples.mjs LOCAL_ONLY_EXAMPLE_SLUGS.
-   openExamples hides See result for these so visitors never land on a dead gallery hash. */
-const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d"]);
+   These have no gallery entry. Only link to a result if the lesson has its own demo. */
+const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip"]);
 const EXAMPLES = [
  { em:"🖼️", slug:"restore-the-photo", title:"Restore a damaged photo", desc:"Repair a scan, then compare the repaired face with the original.", worked:{"observation":"An early repair added a necklace to a portrait. The first review missed it. A later version kept the neck bare while filling in the torn corner.","try":"Place the original beside the repair. Cover the damaged areas on both. Check the ears, collar and hairline for details that appeared where the original was already intact."},
    thumb:"examples/gallery/restore-the-photo/preview.webp", first:"photo", edit:"Choose a scan with one face, visible scratches and no private information.", check:"Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.", photos:{"photo":"examples/gallery/restore-the-photo/damaged.jpg"},
@@ -30850,6 +31257,21 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
+ { em:"🍞", slug:"toast-flip", title:"Flip a slice of toast", desc:"Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.", demo:"examples/motion/toast-flip/",
+   thumb:"examples/motion/toast-flip/preview.webp", first:"pace", edit:"Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.", check:"Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.", photos:{},
+   graph:{"v":1,nodes:[
+      {"id":"start","type":"comment","name":"Start here","x":36,"y":42,"w":341,"fields":{"color":"yellow","text":"Flip a slice of toast\n\nLaunch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.\n\nPick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.\n\nThe preview uses a scripted Patchling reply. A new run costs one chat request."}},
+      {"id":"pace","type":"choice","name":"Seconds per flip","x":36,"y":413,"w":341,"fields":{"options":"2.4\n1.2\n0.8","selected":"2.4"}},
+      {"id":"toaster","type":"mupload","name":"The toaster","x":36,"y":814,"w":341,"fields":{"url":"https://nanoodle.com/examples/motion/toast-flip/toaster.glb"}},
+      {"id":"flip","type":"animated","name":"Toast Flip","x":462,"y":55,"w":411,"fields":{"model":"google/gemini-4-helium","sample":"examples/motion/toast-flip/kickflip.glb","prompt":"Push the lever down and duck the toast into the slot. Launch Toast straight up by 1.8 units. Once the crust clears the slot, spin the slice 360° clockwise around its local Z axis, then catch it upright with a little bounce. Squash the toaster on impact, turn the timer and wink. Pop the gleams and crumbs out to both sides in midair. Keep the plate still.","clip":"Kickflip","duration":2.4,"loop":true,"rounds":0}},
+      {"id":"film","type":"render3d","name":"Diner cam","x":964,"y":312,"w":362,"fields":{"mode":"video","width":720,"height":720,"azimuth":18,"elevation":8,"distance":1.91,"background":"#2A2052","duration":2.4,"fps":30,"turntable":0}},
+      {"id":"poses","type":"slice-3d","name":"24 pixel poses","x":1428,"y":55,"w":362,"fields":{"preset":"character","frames":24,"slices":36,"resolution":128,"palette":0,"upAxis":"z","outline":false}},
+      {"id":"pixels","type":"sprite-stack-render","name":"Arcade cam","x":1892,"y":55,"w":344,"fields":{"yaw":0,"pitch":90,"scale":3,"spacing":1,"turntable":false}} ],links:[
+      {"id":"timing","from":{"node":"pace","port":"text"},"to":{"node":"flip","port":"duration"}},
+      {"id":"bread","from":{"node":"toaster","port":"model"},"to":{"node":"flip","port":"mesh"}},
+      {"id":"movie","from":{"node":"flip","port":"model"},"to":{"node":"film","port":"model"}},
+      {"id":"sample","from":{"node":"flip","port":"model"},"to":{"node":"poses","port":"model"}},
+      {"id":"pixel","from":{"node":"poses","port":"sheet"},"to":{"node":"pixels","port":"sheet"}} ] } },
  { em:"🥞", slug:"photo-to-editable-layers", title:"Separate a photo into layers", desc:"Turn one picture into PNG layers you can move independently.", also:["how"], worked:{"observation":"The saved edit put the bust on the third of four layers. In an earlier attempt it was on the fourth. Stacking them left small differences from the photo.","try":"Hide each layer in turn to find the object you want. Move it a few pixels to check what was drawn underneath, then put it back and compare the edges."},
    thumb:"examples/gallery/photo-to-editable-layers/preview.webp", first:"src", edit:"Choose a photo with separated objects. In Layer instruction, name the object you want to move.", check:"Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.", photos:{"src":"examples/gallery/photo-to-editable-layers/photo.webp"},
    graph:{"v":1,"lid":10,"nid":10,nodes:[
@@ -31446,6 +31868,7 @@ const EXAMPLE_LINKS = {
   "ceab57fc2c1bb9c106d8a7ba0bb1c49a220e658f1a75eaae85c61006f766cddb":{"kind":"field","slug":"second-angle","first":"shot","edit":"Describe a camera position and a fixed landmark in the scene. Change the second viewpoint separately.","article":{"title":"A second camera angle for a toy train, and a teapot that moved","url":"https://subnano.ai/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots","change":"The still editor now uses a supported 2k size. Keep the scene proportions in mind when reviewing the new angle."}},
   "ec57b758efee93cdd0a0b172877a36c4e01564ebf7e211ad550fe92a343f3294":{"kind":"field","slug":"three-seasons","first":"shot","edit":"Change the location. Keep the camera path and one fixed landmark consistent.","article":{"title":"One cable-car ride in summer, snow and autumn","url":"https://subnano.ai/@nano_maxi/one-summer-cable-car-take-re-shot-as-winter-and-autumn-with-the-motion-locked-frame-for-frame","change":"The article’s comparison describes the saved clips. Motion can drift in a new edit."}},
   "ca87fccd5d870e7afd9fae475bcb20ea2b29f719ce98754099ebdce11edb6273":{"kind":"field","slug":"extend-a-shot","first":"shot","edit":"Describe the initial movement. Give each extension one change to make.","article":{"title":"A five-second paper boat ride became 16 seconds long. The stunt never happened.","url":"https://subnano.ai/@nano_maxi/a-5-second-clip-grew-into-one-16-second-take-for-about-40-cents-though-the-paper-boat-skipped-its-st","change":"The full running time depends on the generated extensions."}},
+  "369acc86ec192957df52e2a93e3eccded3831ec6488683c420785be67aacc002":{"kind":"field","slug":"duel-extend","first":"clip","edit":"Replace the source clip with your own action shot and rewrite the Act 2 choreography — give the continuation one clear beat. Keep the mode on video-extend and generate_audio on for the native Foley.","article":{"title":"Extend a 6-second courtyard duel into Act 2 with one Seedance 2.6 Flash node ($1.05)","url":"https://subnano.ai/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105","change":"The library copy adds a Start here note in place of the graph's What this does note, writes the version key as v and the extend duration 5 as \"5\", and includes the 6-second source clip with the workflow. The editor drops the extend node's modelOpts duration, resolution and aspect_ratio keys (they repeat the node's own fields), leaving the mode, task and generate_audio."}},
   "9f025a81398ee7cb2f701a6f4b22aeff3c1f5e41101ca1b0dbfbad92dcc90311":{"kind":"field","slug":"lyria-song","first":"brief","edit":"Change Song brief to any genre or story. Keep the singer, the instruments and the tempo in the brief — the lyricist node turns them into the section sheet Lyria 4 follows.","article":{"title":"One sentence in, full 3:15 48 kHz song out, using Google Lyria 4 for $0.11","url":"https://subnano.ai/@nano_maxi/one-sentence-in-full-315-48-khz-song-out-using-google-lyria-4-for-011","change":"The library copy uses the article's real graph. It renames the article's How it works note to Start here and rewrites its text as the title, task and check above; every node, field and link is otherwise the article’s own."}},
   "96730618226f84d7a92fb3a594ea52e9cc84686f6b2ff7721ebecd3db209aced":{"kind":"field","slug":"vibemv-kid","first":"song","edit":"Start with the supplied song. Change the visual direction or choose a different excerpt you can share.","article":{"title":"A song put a knitted kid on a rainy roof","url":"https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072","change":"The song is included. The Avatar node accepts this audio-only model without a portrait."}},
   "1f61d44d56c3198257aa076f696f1379c9ea0d73e326d4ad64d15575a00371d8":{"kind":"field","slug":"remix-song","first":"song","edit":"Use the supplied recording. Change only the musical direction for the first comparison.","article":{"title":"My paper boat song went from folk guitar to 1980s synth-pop","url":"https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015","change":"The public source track is included. For your own recording, use music you have the right to adapt."}},
@@ -31497,6 +31920,7 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
+  "a4b0ef70fee24b23877554fd4f111184669e34301949d612ba3eb9cfd8cbc849":{"slug":"toast-flip"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
   "f0fb0e9f14d82b3822de5be0b33b751f249e35d909d26181fb5913a9f8d4c54d":{"slug":"mesh-diet"},
   "c93d7c2706b337e3354c8c89a273ea16c7caea16f1ffb5f10cd1381abfc9042d":{"slug":"photo-to-game-ready-mesh"},
@@ -31789,7 +32213,8 @@ function openExamples(){
   order.forEach((i)=>{
     const ex = EXAMPLES[i];
     const c=document.createElement("article"); c.className="ex-card";
-    const result=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)?"":ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
+    const result=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)?(ex.demo||"")
+      :ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
     const thumb=ex.slug==="character-sprites"?"examples/iron-verdict/screenshot.png":ex.thumb;
     const resultLabel=ex.slug==="character-sprites"?"Play the game":"See result";
     const preview=ex.slug==="custom-endpoint"
@@ -31801,7 +32226,7 @@ function openExamples(){
     const category=LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug) ? "lesson" : ex.slug==="slice-3d" ? "local"
       : Object.keys(ex.photos).length ? "photo" : "text";
     const inputLabel={lesson:"Lesson",local:"Runs locally",photo:"Photo input",text:"Text input"}[category];
-    const guide=result?` · <a href="guide/examples/${ex.slug}" target="_blank" rel="noopener">${esc(t("Guide"))} ↗</a>`:"";
+    const guide=category!=="lesson"&&result?` · <a href="guide/examples/${ex.slug}" target="_blank" rel="noopener">${esc(t("Guide"))} ↗</a>`:"";
     c.innerHTML=`${previewWrap}<div class="ex-body"><h3 class="ex-tt">${esc(t(ex.title))}</h3>
       <p class="ex-ds">${esc(t(ex.desc))}</p><div class="ex-start">${esc(t(inputLabel))}${guide}</div>
       <div class="ex-actions"><button type="button" aria-label="${esc(t("Open workflow")+" · "+t(ex.title))}">${esc(t("Open workflow"))}</button>${see}${skill}</div></div>`;
@@ -32222,7 +32647,8 @@ $("signout").onclick = ()=> setKey(null);
    canvas. The baseline is a Sugiyama-style layered layout followed by a
    feasibility projection for feed-forward rank order and card spacing.
    vendor/layout/refine-layout.mjs then swaps and slides cards inside their
-   columns, on graphs of up to 64 cards and 96 wires. A refinement must
+   columns, on graphs of up to 64 cards and 96 wires. On small graphs the
+   ParticleGAN ranker can suggest a second starting order. A refinement must
    remove crossings or wires behind cards without adding either, keep cards
    clear and stay within the original height. The baseline handles graphs
    without an eligible improvement and a failed module load.
@@ -32802,6 +33228,10 @@ $("signout").onclick = ()=> setKey(null);
     if (!positions) return false;
     let ox0 = Infinity, oy0 = Infinity, ox1 = -Infinity, oy1 = -Infinity;
     let nx0 = Infinity, ny0 = Infinity, nx1 = -Infinity, ny1 = -Infinity;
+    // Even a compact draft can legitimately become one long chain or a stack of
+    // independent prompts. Allow the space those measured cards actually need.
+    const componentGap = 110;   // layeredPositions separates disconnected workflows by this much
+    let row = -AHEAD, stack = -componentGap;
     for (const {id, x, y, w, h} of graph.nodes) {
       const position = positions[id];
       if (!position || !Number.isFinite(position[0]) || !Number.isFinite(position[1])) return false;
@@ -32810,17 +33240,27 @@ $("signout").onclick = ()=> setKey(null);
       oy0 = Math.min(oy0, y); oy1 = Math.max(oy1, y + h);
       nx0 = Math.min(nx0, nx); nx1 = Math.max(nx1, nx + w);
       ny0 = Math.min(ny0, ny); ny1 = Math.max(ny1, ny + h);
+      row += w + AHEAD; stack += h + componentGap;
     }
     const originalWidth = ox1 - ox0, originalHeight = oy1 - oy0;
     // Legitimate edits can unpile a canvas. Bound implausible expansion.
-    return nx1 - nx0 <= Math.max(3 * originalWidth, originalWidth + 6000)
-      && ny1 - ny0 <= Math.max(3 * originalHeight, originalHeight + 6000);
+    return nx1 - nx0 <= Math.max(3 * originalWidth, originalWidth + 6000, row)
+      && ny1 - ny0 <= Math.max(3 * originalHeight, originalHeight + 6000, stack);
   }
 
   // A box is a card as measured: {id, x, y, w, h, note}.
   const boxes = (g, heights) => g.nodes.filter((n) => n.el).map((n) => ({ id: n.id, note: n.type === "comment",
     x: +n.x || 0, y: +n.y || 0, w: n.el.offsetWidth, h: cardHeight(n, heights) }));
   const covers = (a, b, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+  // A deliberate overlap can stay, but growing a card must not cover more of its neighbour.
+  function coversMore(a, b, before) {
+    if (!covers(a, b)) return false;
+    const p = before.get(a.id), q = before.get(b.id);
+    if (!p || !q || !covers(p, q)) return true;
+    const area = (u, v) => (Math.min(u.x + u.w, v.x + v.w) - Math.max(u.x, v.x))
+      * (Math.min(u.y + u.h, v.y + v.h) - Math.max(u.y, v.y));
+    return area(a, b) > area(p, q) + .01;
+  }
   const distance = (a, b) => Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w) + Math.max(0, a.y - b.y - b.h, b.y - a.y - a.h);
   function put(g, list) {
     const at = new Map(list.map((b) => [b.id, b]));
@@ -32877,7 +33317,7 @@ $("signout").onclick = ()=> setKey(null);
         note.x = Math.min(...placed.map((b) => b.x));
         note.y = Math.min(...placed.map((b) => b.y)) - BELOW - note.h;
       }
-      if (placed.some((t) => covers(note, t) && !(old && before.has(t.id) && covers(old, before.get(t.id))))) seat(note, placed, 0);
+      if (placed.some((t) => coversMore(note, t, before))) seat(note, placed, 0);
       placed.push(note);
     }
   }
@@ -32908,13 +33348,24 @@ $("signout").onclick = ()=> setKey(null);
     const feeds = (id) => links.filter((l) => l[0] === id).map((l) => at.get(l[1]));
     const fedBy = (id) => links.filter((l) => l[1] === id).map((l) => at.get(l[0]));
     const placed = new Set(cards.filter((b) => before.has(b.id)));
-    const moved = new Set(cards.filter((b) => !before.has(b.id) || b.h > before.get(b.id).h + 1));
+    const wider = (b) => before.has(b.id) && b.w > before.get(b.id).w + 1;
+    const moved = new Set(cards.filter((b) => !before.has(b.id) || b.h > before.get(b.id).h + 1 || wider(b)));
     // Moves a card right, and whatever it feeds as far as that makes necessary.
+    const pushing = new Set();
     const push = (card, x) => {
-      if (card.x >= x - .5) return;
+      if (card.x >= x - .5 || pushing.has(card)) return;
+      pushing.add(card);
       card.x = x; moved.add(card);
       for (const next of feeds(card.id)) if (placed.has(next) && next.x < card.x + card.w + WIRE) push(next, card.x + card.w + AHEAD);
+      pushing.delete(card);
     };
+    // A longer prompt can reach past the next card's input even when the two sit at
+    // different heights. Keep existing forward wires running to the right.
+    for (const card of placed) if (wider(card)) {
+      const old = before.get(card.id);
+      for (const next of feeds(card.id)) if (placed.has(next) && before.get(next.id).x >= old.x + old.w &&
+        next.x < card.x + card.w + WIRE) push(next, card.x + card.w + AHEAD);
+    }
     const notes = now.filter((b) => b.note && before.has(b.id)), old = [...placed];
     for (let fresh = cards.filter((b) => !placed.has(b)); fresh.length; fresh = fresh.filter((b) => !placed.has(b))) {
       // First a card whose sources are all seated, then one with any seated neighbour.
@@ -32953,9 +33404,8 @@ $("signout").onclick = ()=> setKey(null);
     for (let again = true, round = 0; again && round < cards.length; round++) {
       again = false;
       for (const a of cards) for (const b of cards) {
-        if (a === b || !(moved.has(a) || moved.has(b)) || !covers(a, b)) continue;
-        if (before.has(a.id) && before.has(b.id) && covers(before.get(a.id), before.get(b.id))) continue;
-        if (b.x >= a.x + a.w / 2) push(b, a.x + a.w + AHEAD);
+        if (a === b || !(moved.has(a) || moved.has(b)) || !coversMore(a, b, before)) continue;
+        if (b.x >= a.x + (before.get(a.id)?.w ?? a.w) / 2) push(b, a.x + a.w + AHEAD);
         else if (a.x < b.x + b.w / 2 && b.y >= a.y) { b.y = a.y + a.h + BELOW; moved.add(b); }
         else continue;   // the same pair comes round the other way
         again = true;
@@ -32967,8 +33417,15 @@ $("signout").onclick = ()=> setKey(null);
 
   // Loads the wire untangler while the editor is still usable. The function it gives back runs in one go.
   // was: the boxes from before the change, so notes can follow their cards.
-  window.loadUxLayout = async function () {
-    const refine = await import("./vendor/layout/refine-layout.mjs").then((m) => m.refineLayout).catch(() => null);
+  window.loadUxLayout = async function (plan) {
+    // A crossing needs four distinct cards. Skip the extra download outside the ranker's training limits.
+    const count = plan?.nodes.filter(n=>n.type!=="comment").length;
+    const eligible = count >= 4 && count <= 16 && plan.links.length >= 2 && plan.links.length <= 24
+      && (typeof geoOn !== "function" || geoOn());
+    const [refine, rank] = await Promise.all([
+      import("./vendor/layout/refine-layout.mjs").then((m) => m.refineLayout).catch(() => null),
+      eligible ? import("./vendor/layout/particle-layout.mjs").then((m) => m.arrangeParticleLayout).catch(() => null) : null,
+    ]);
     return function (g, heights, was) {
       try {
         const engine = window.UXPick;
@@ -32977,7 +33434,7 @@ $("signout").onclick = ()=> setKey(null);
         let positions = engine.arrangePositions(layoutGraph);
         if (!positionsFit(layoutGraph, positions)) return false;
         try {
-          const candidate = refine ? refine(layoutGraph, engine, positions) : positions;
+          const candidate = refine ? refine(layoutGraph, engine, positions, rank) : positions;
           if (positionsFit(layoutGraph, candidate)) positions = candidate;
         } catch (_) { /* Keep the layered layout. */ }
         const now = boxes(g, heights);
@@ -33282,6 +33739,11 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the figure, object, icon or scene: look, colors, view, and its clips by name (idle, run, jump …). With a drawing wired in, what to change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"A chat model draws as code: a clean picture with a see-through background, and a sprite sheet when it has clips. Good for game figures, icons and animated logos; use image for photos and paintings. Optional: image, image2, … show what it should look like; drawing takes the image of an earlier draw2d step to change. Outputs: image, sheet (all clips), layout (json text), report" },
+    animated:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.animated[0]+")",
+      prompt:"describe the motion, poses and timing", clip:"new clip name (default Motion)", duration:"0.25–30 seconds (default 2)", loop:"true to return to the start (default), false to play once and hold",
+      rounds:"0–6 repairs only if a check fails (default 2)", reasoningEffort:"default|low|medium|high"
+    }, note:"Connect one GLB to mesh from Build 3D, a 3D model, another Animated or a 3D input. A chat model edits keyframes with Patchling. Moves joints, parts or the whole model. Optional pose references on image, image2, … require a vision model. The model output keeps the original geometry and clips and adds the new clip first. Also outputs image, sheet and report. Wire model to Render 3D in video mode with turntable 0 to film the motion." },
     build3d:{ main:"prompt", fields:{
       model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
@@ -33441,7 +33903,7 @@ $("signout").onclick = ()=> setKey(null);
   // Canvas coords for the NEW nodes in a described change (survivors keep their exact spot).
   // The planner sees a layout-free graph, so we invent positions: each new node lands one column
   // right of whatever feeds it; fan-outs and rootless adds stagger down the same column.
-  // COL clears the widest node (max-width 340px) so columns never overlap.
+  // These are starting positions. Final placement uses the measured cards, including fitted prompts.
   function placeNew(simple, prev){
     const COL = 440, ROW = 220;
     const prevIds = new Set((prev.nodes||[]).map(n=>n.id));
@@ -34219,11 +34681,18 @@ RULES for the diff:
     const { entry, version } = result, left = new Map(version.graph.nodes.map(n=>[n.id,n])), here = new Map(clone(serializeGraph()).nodes.map(n=>[n.id,n]));
     hideWorkspaceCloseNotice();   // undo() would reopen the closed tab instead
     while(undoStack.includes(entry)){ const steps = undoStack.length; undo(); if(undoStack.length>=steps) return; }
-    const g = clone(serializeGraph()), place = ({ x, y, w, sizes })=>({ x, y, w, sizes });
+    const g = clone(serializeGraph());
     let moved = false;
     for(const n of g.nodes){
       const a = here.get(n.id), b = left.get(n.id);
-      if(a && b && JSON.stringify(place(a))!==JSON.stringify(place(b))){ Object.assign(n, place(a)); moved = true; }
+      if(!a || !b) continue;
+      // Keep only what the user adjusted. Moving a fitted card should not keep its automatic size.
+      if(a.x!==b.x || a.y!==b.y){ n.x = a.x; n.y = a.y; moved = true; }
+      if(a.w!==b.w){ n.w = a.w; moved = true; }
+      for(const [key, h] of Object.entries(a.sizes || {})) if(h!==b.sizes?.[key]){
+        (n.sizes ||= {})[key] = h;
+        moved = true;
+      }
     }
     if(moved) applyGraphData(g, {carryResults:true});
     save();
@@ -34263,10 +34732,32 @@ RULES for the diff:
     panX += shift(box.x0*scale+panX, box.x1*scale+panX, w);
     panY += shift(box.y0*scale+panY, box.y1*scale+panY, h);
   }
-  // After a layout: the card that was nearest the middle of the view keeps its place on screen, a
-  // workflow that was all in view stays in view, new cards are brought into view, and every card
-  // that was already there glides from where it looked a moment ago.
-  function settle(was, fitted, reveal){
+  // When fitting the canvas would make a generated prompt too small to read, show its first
+  // lines at reading size. Fit is still available for the overview.
+  function showPrompt({ n, ta }, readable){
+    const { w, h } = room(), pad = 16, origin = editor.getBoundingClientRect().top;
+    const hint = [$("canvashint"), $("connecthint")].find(el=>el.offsetHeight);
+    const top = hint ? hint.getBoundingClientRect().bottom-origin : 0;
+    let bottom = h;
+    if(w<520) for(const el of [$("controlbar"), $("cornerpills"), $("sitelinks")]){
+      if(el.offsetHeight) bottom = Math.min(bottom, el.getBoundingClientRect().top-origin);
+    }
+    const card = n.el.getBoundingClientRect(), width = n.el.offsetWidth;
+    const start = (ta.getBoundingClientRect().top-card.top)*width/card.width;
+    const across = Math.max(ZMIN, (w-2*pad)/width);
+    if(scale<readable || scale>across){
+      scale = Math.min(Math.max(scale, readable), across);
+      panX = (w-width*scale)/2 - n.x*scale;
+      panY = (top+bottom-n.el.offsetHeight*scale)/2 - n.y*scale;
+    }
+    // Pan only enough to clear the edges and any floating controls. A taller field starts at its label.
+    const x = n.x*scale, y = top-(n.y+start)*scale, spare = bottom-top-ta.offsetHeight*scale;
+    const gap = Math.min(pad, spare/2);
+    panX = Math.max(pad-x, Math.min(panX, w-pad-x-width*scale));
+    panY = spare<0 ? y+pad+24*scale : Math.max(y+gap, Math.min(panY, y+spare-gap));
+  }
+  // Keep the nearest old card in place, reveal additions, and glide from the previous view.
+  function settle(was, fitted, reveal, grown=[]){
     const old = new Map(was.map(b=>[b.id,b])), stay = graph.nodes.filter(n=>old.has(n.id));
     const off = n=>{ const b=old.get(n.id); return Math.hypot((b.x+b.w/2)*scale+panX-editor.clientWidth/2, (b.y+b.h/2)*scale+panY-editor.clientHeight/2); };
     const anchor = stay.reduce((a,n)=> !a || off(n)<off(a) ? n : a, null);
@@ -34275,6 +34766,18 @@ RULES for the diff:
     // With no old card left there is no place to keep, so a fitted view is fitted afresh.
     if(fitted && (!stay.some(n=>n.type!=="comment") || !inView(graph.nodes))) fitView();
     else showCards(graph.nodes.filter(n=>reveal.includes(n.id)), anchor);
+    if(grown.length){
+      const {w, h} = room();
+      // Leave a panned view alone when the edit was entirely offscreen.
+      const shown = grown.filter(({n})=>{
+        const b = old.get(n.id);
+        if(!b) return true;
+        const x = (b.x+b.w/2)*from.scale+from.panX, y = b.y*from.scale+from.panY;
+        return x>=0 && x<=w && y<h && y+b.h*from.scale>0;
+      });
+      // A fitted workflow (including the starter) can already be tiny before the edit.
+      if(shown.length) showPrompt(shown.find(c=>c.n===anchor) || shown[0], fitted ? .86 : Math.min(from.scale, .86));
+    }
     applyWorld();
     const moves = [];
     for(const n of stay){
@@ -34289,7 +34792,7 @@ RULES for the diff:
   async function tidy(){
     if(busy || (typeof wsMutationBlocked==="function" && wsMutationBlocked())) return;
     const button = $("dbtidy"), focused = document.activeElement===button, target = graph;
-    const arrange = await window.loadUxLayout();
+    const arrange = await window.loadUxLayout(target);
     if(busy || graph!==target || !button.isConnected) return;
     const was = window.uxBoxes(graph), fitted = inView(graph.nodes);
     const version = versions[curVer], unedited = version && contentOf(version.graph)===contentOf(serializeGraph());
@@ -34341,8 +34844,6 @@ RULES for the diff:
     planStart = Date.now();
     const clock = setInterval(()=> repaint?.(), 1000);   // a model that hides its thinking sends nothing for a while
     setBusy(true); resetUsage(); setStatus(`<span class="db-spin"></span>✏️ planning edits to your workflow…`);
-    // Fetched alongside the plan, so applying rarely has to wait for it.
-    const layout = Promise.resolve(window.loadUxLayout?.()).catch(()=>null);
     const changed = ()=> setStatus(esc(t("The workflow changed while editing. Your current changes were kept.")));
     const budget = { left:2 };   // the most one press may send, whatever goes wrong: each request may be paid for
     const planner = label=> meteredCallLlm(label, { effort:true, isCurrent:ownsTarget, canStart:canStartCall, budget });
@@ -34375,12 +34876,18 @@ RULES for the diff:
       const unchanged = d=> setStatus(notes.length ? `<span class="done">${esc(t("Nothing changed."))}</span> ${esc(resultLine(d, notes, prevInternal, prevInternal))} ${usageMeter()}`
         : `<span class="done">✓ Done — no change was needed.</span> Try being more specific. ${usageMeter()}`);
       if(dif.count===0){ unchanged(dif); return; }
-      // An edit that only changes settings never rearranges anything.
+      // A rewritten prompt can need a new layout even without new wires.
       const rewired = dif.added.length+dif.removed.length+dif.linksAdded.length+dif.linksRemoved.length>0 || dif.changed.some(c=>c.retyped);
+      const added = dif.added.map(n=>n.id), wired = dif.linksAdded.map(l=>[l.from.split(".")[0], l.to.split(".")[0]]);
+      const supplied = new Set(added);
+      for(const c of dif.changed) if(c.fields.some(f=>promptField(f.key) && f.to)) supplied.add(c.id);
       let arrange = null;
-      if(rewired){   // Stop has to work even while the layout file is still on its way
+      if(rewired || supplied.size){   // Stop has to work even while the layout files are still on their way
         const {signal} = dbAbort;
         signal.throwIfAborted();
+        // A small edit does not need the ranker. Check again at commit in case a card moved while loading.
+        const local = window.uxKeepsPlaces(window.uxBoxes(graph), appliedInternal, added, wired);
+        const layout = Promise.resolve(window.loadUxLayout?.(local ? null : appliedInternal)).catch(()=>null);
         arrange = await Promise.race([new Promise((_, stop)=> signal.addEventListener("abort", ()=>stop(signal.reason))), layout]);
       }
       // Applying rebuilds every card, so one that is being dragged or resized is let go first.
@@ -34393,7 +34900,14 @@ RULES for the diff:
       committing = true; // no awaits below: errors now belong to our own apply
       // Cards moved or resized while the model was planning stay as they are now, and so does the view.
       const current = clone(serializeGraph()), live = new Map(current.nodes.map(n=>[n.id,n]));
-      for(const n of appliedInternal.nodes){ const c = live.get(n.id); if(c){ n.x = c.x; n.y = c.y; n.w = c.w; n.sizes = c.sizes; if(n.fields.texture && c.fields.image) n.fields.image = c.fields.image; } }
+      for(const n of appliedInternal.nodes){
+        const c = live.get(n.id);
+        if(!c) continue;
+        // Compare before rebuilding. A new card type can have a different default width.
+        if(c.w!==n.w || JSON.stringify(c.sizes)!==JSON.stringify(n.sizes)) supplied.delete(n.id);
+        n.x = c.x; n.y = c.y; n.w = c.w; n.sizes = c.sizes;
+        if(n.fields.texture && c.fields.image) n.fields.image = c.fields.image;
+      }
       delete appliedInternal.view;
       const heights = new Map(graph.nodes.map(n=>[n.id+" "+n.type, n.el?.offsetHeight]));
       const was = window.uxBoxes(graph), fitted = inView(graph.nodes);
@@ -34406,16 +34920,14 @@ RULES for the diff:
         for(const { stack, entries } of past) stack.splice(0, stack.length, ...entries);
         applyGraphData(current, {carryResults:true}); syncUndoBtn(); unchanged(none); return;
       }
-      const added = dif.added.map(n=>n.id), wired = dif.linksAdded.map(l=>[l.from.split(".")[0], l.to.split(".")[0]]);
+      const grown = fitGeneratedPrompts(graph.nodes.filter(n=>supplied.has(n.id)), live);
       // A tidy canvas and a small change keep every card in place; otherwise the whole workflow is arranged.
-      const kept = !rewired || window.uxKeepsPlaces(was, graph, added, wired);
+      const kept = (!rewired && !grown.length) || window.uxKeepsPlaces(was, graph, added, wired);
       if(kept) window.uxKeepPlaces(graph, was, heights, wired);
       else arrange?.(graph, heights, was);
-      // The done moment must be unmissable: headline the recap, bring the new cards into view, pulse
-      // EVERY node the edit touched (changed too, not just added) and flash the bar green. Only new
-      // cards move the camera: anything else leaves the user where they were.
+      // Show the recap and pulse every node the edit touched, including rewritten prompts.
       const applied = clone(serializeGraph()), real = diff(prevSimple, toSimple(applied));   // what the cards hold now, not what was planned
-      result = { state:"done", dif:real, line:resultLine(real, notes, prevInternal, applied), offer:kept && rewired, redo:false, meter:usageMeter(),
+      result = { state:"done", dif:real, line:resultLine(real, notes, prevInternal, applied), offer:kept && (rewired || grown.length>0 && graph.nodes.length>1), redo:false, meter:usageMeter(),
         text:input.value, entry, before:beforeContent, after:contentOf(applied) };
       paintResult();
       const touchedIds = [...new Set([...added, ...dif.changed.map(c=>c.id)])];
@@ -34427,7 +34939,8 @@ RULES for the diff:
       curVer = versions.length-1; result.version = versions[curVer];
       renderVersions();
       syncHeight();   // the camera has to clear the composer as it is now, with its new lines
-      settle(was, fitted, added);
+      const reframed = grown.length && JSON.stringify(current.view)!==JSON.stringify(prevInternal.view);
+      settle(was, fitted && !reframed, added, reframed ? [] : grown);
       versions[curVer].graph.view = { panX, panY, scale };
       pulse(touchedIds);
       bar.classList.remove("db-done"); void bar.offsetWidth; bar.classList.add("db-done");

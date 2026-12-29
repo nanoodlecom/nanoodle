@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
-import { loadEngine, calls, catalog } from "./play-engine.mjs";
+import { loadEngine, calls, catalog, terminalNodeCheck } from "./play-engine.mjs";
 
 const plain = (v) => JSON.parse(JSON.stringify(v ?? null));
 const same = (got, want, msg) => assert.deepEqual(plain(got), want, msg);
@@ -168,8 +168,39 @@ for (const text of ["This step can’t do “{mode}”. Use the {step} step, or 
 console.log("ok the editor offers the job, its settings and its price");
 
 /* ---- an app, with its own senders and with the library ---- */
-const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(readFileSync(new URL("../play.html", import.meta.url), "utf8")), win = {};
+const player = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(player), win = {};
 new Function("window", bundle[1])(win);
+
+// The CLI understands talking portraits and shots. Its catalog decides
+// whether a list of shots replaces the prompt or accompanies it.
+const hidden = terminalNodeCheck(player);
+const named = (model, options) => {
+  const g = graphOf("lipsync", model, ["words > model", "face > image", "song > audio"]);
+  if (options.includes("\n")) {
+    g.nodes[1].type = "choice";
+    g.nodes[1].fields = { options };
+  } else g.nodes[1].fields.text = options;
+  return g;
+};
+for (const g of [
+  graphOf("lipsync", "happy-wan", ["face > image", "song > audio"]),
+  graphOf("lipsync", "longcat", ["face > image", "song > audio"]),
+  named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"),
+  graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"], { prompt: "" }),
+  graphOf("tvideo", "kling-v30", ["shots > multi_prompt"]),
+]) {
+  const { type, fields: { model } } = g.nodes[0], cli = win.NanoodleEngine.materialize(g);
+  assert.equal(hidden(...g.nodes), false, "the CLI offers " + model);
+  same(cli.issues, [], "the CLI recognizes the inputs of " + model);
+  same(cli.links, g.links, "the CLI keeps the wires of " + model);
+  if (type === "tvideo") {
+    const prompt = win.NanoodleEngine.deriveInputs(cli, catalog).find(i => i.nodeId === "v" && i.field === "prompt");
+    assert.equal(prompt.optional, model === "kling-turbo", "the CLI knows when shots replace the prompt");
+  }
+}
+assert.ok(hidden({ type: "future-video-job" }), "an unknown video job has no terminal command");
+
 for (const library of [false, true]) {
   const by = library ? "library" : "built-in";
   const start = () => loadEngine((ctx) => {
@@ -177,6 +208,11 @@ for (const library of [false, true]) {
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
   }, { prepareRuntime: (code) => code.replace("return { mount, runGraph,", "return { usd:(data)=>{ const was = STATE; STATE = { graph:data }; return nodeUnitUsdPlay(data.nodes[0]).finally(()=>{ STATE = was; }); }, modelSuits, mount, runGraph,") });
   let app = start();
+  for (const model of ["kling-turbo", "kling-v30"]) {
+    const g = graphOf("tvideo", model, ["shots > multi_prompt"], { prompt: "" });
+    const command = await app.terminalMedia(g, true);
+    assert.equal(command.shots.has("v"), model === "kling-turbo", by + " omits the CLI prompt only for replacement shots");
+  }
   const run = async (...a) => {
     const said = []; calls.length = 0;
     await app.runGraph(app.materialize(graphOf(...a)), { onStatus: (id, status, message) => { if (status === "error") said.push(message); } }).catch((e) => said.push(e.message));
@@ -198,9 +234,6 @@ for (const library of [false, true]) {
   await sends("an avatar model as before", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { generation_mode: "single" } }],
     { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3", generation_mode: "single" });
   await sends("the mode saved for another model", ["lipsync", "longcat", ["face > image", "song > audio"], { resolution: "480p", modelOpts: { mode: "talking-avatar" } }], { model: "longcat", prompt: "walk", resolution: "480p", imageDataUrl: PNG, audioUrl: SITE + "a.mp3" });
-  const hidden = (graph) => app.terminalCant(graph.nodes[0], graph), named = (model, options) => { const g = graphOf("lipsync", model, ["words > model"]); g.nodes[1].fields = { options }; return g; };
-  same(await Promise.all([graphOf("lipsync", "happy-wan", []), graphOf("lipsync", "longcat", []), named("longcat", "longcat\nhappy-wan"), named("longcat", "longcat"), graphOf("tvideo", "kling-turbo", ["shots > multi_prompt"]), graphOf("tvideo", "kling-v30", ["shots > multi_prompt"])].map(hidden)),
-    [true, false, true, false, true, false], "no command for the terminal where its runners would ask for another clip");
   await stops("a portrait without a sound", ["lipsync", "seedance-2.6", ["face > image"]], "Connect at least one sound.");
   await stops("the mode on another step", ["tvideo", "seedance-2.6", [], { modelOpts: { mode: "talking-avatar" } }], "This step can’t do “talking-avatar”. Use the Avatar / lipsync step, or pick another mode or model.");
   await stops("another job on Avatar", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { modelOpts: { mode: "video-edit" } }], "This step can’t do “video-edit”. Use the Video edit step, or pick another mode or model.");
