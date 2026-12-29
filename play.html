@@ -37488,7 +37488,6 @@ const PLAY_I18N_B = {
   "Replace each example.invalid URL with a public HTTPS link to your file.":{es:"Sustituye cada URL de example.invalid por un enlace HTTPS público a tu archivo.",fr:"Remplacez chaque URL example.invalid par un lien HTTPS public vers votre fichier.",de:"Ersetze jede example.invalid-URL durch einen öffentlichen HTTPS-Link zu deiner Datei.",pt:"Substitua cada URL de example.invalid por um link HTTPS público para o seu arquivo.",ja:"example.invalid の各 URL をファイルの公開 HTTPS リンクに置き換えてください。"},
   "A provider needs a public link to a local result. Use hosted MCP for this workflow.":{es:"Un proveedor necesita un enlace público a un resultado local. Usa el servidor MCP alojado para este flujo.",fr:"Un fournisseur a besoin d’un lien public vers un résultat local. Utilisez le serveur MCP hébergé pour ce workflow.",de:"Ein Anbieter benötigt einen öffentlichen Link zu einem lokalen Ergebnis. Nutze den gehosteten MCP-Server für diesen Workflow.",pt:"Um provedor precisa de um link público para um resultado local. Use o servidor MCP hospedado para este fluxo.",ja:"プロバイダーにはローカルの結果への公開リンクが必要です。このワークフローにはホスト型 MCP を使ってください。"},
   "Inspect reads the workflow without running it.":{es:"Inspect lee el flujo sin ejecutarlo.",fr:"Inspect lit le workflow sans l’exécuter.",de:"Inspect liest den Workflow, ohne ihn auszuführen.",pt:"Inspect lê o fluxo sem executá-lo.",ja:"inspect は実行せずにワークフローを読み取ります。"},
-  "Use the installed Nanoodle CLI for game assets (JavaScript 0.33.0+).":{es:"Usa la CLI de Nanoodle instalada para recursos de juego (JavaScript 0.33.0 o posterior).",fr:"Utilisez la CLI Nanoodle installée pour les éléments de jeu (JavaScript 0.33.0 ou version ultérieure).",de:"Für Spielinhalte die installierte Nanoodle-CLI verwenden (JavaScript ab 0.33.0).",pt:"Use a CLI do Nanoodle instalada para recursos de jogos (JavaScript 0.33.0 ou posterior).",ja:"ゲーム素材にはインストール済みの Nanoodle CLI（JavaScript 0.33.0 以降）を使用してください。"},
   "Runs locally without an API key.":{es:"Se ejecuta en tu dispositivo sin clave de API.",fr:"Exécution locale sans clé API.",de:"Läuft lokal ohne API-Schlüssel.",pt:"Executa no seu dispositivo sem chave de API.",ja:"API キーなしでローカル実行できます。"},
   "Set NANOGPT_API_KEY in your terminal. Model calls use your balance.":{es:"Configura NANOGPT_API_KEY en tu terminal. Las llamadas a modelos consumen saldo.",fr:"Définissez NANOGPT_API_KEY dans votre terminal. Les appels aux modèles utilisent votre solde.",de:"Setze NANOGPT_API_KEY im Terminal. Modellaufrufe verbrauchen Guthaben.",pt:"Defina NANOGPT_API_KEY no terminal. As chamadas de modelos usam seu saldo.",ja:"ターミナルで NANOGPT_API_KEY を設定してください。モデルの呼び出しには残高が使われます。"},
   "Check the custom endpoint URL before sending data.":{es:"Comprueba la URL del servicio personalizado antes de enviar datos.",fr:"Vérifiez l’URL du service personnalisé avant d’envoyer des données.",de:"Prüfe vor dem Senden die URL des eigenen Endpunkts.",pt:"Confira a URL do serviço personalizado antes de enviar os dados.",ja:"送信前にカスタムエンドポイントの URL を確認してください。"},
@@ -56205,12 +56204,6 @@ async function agentShareUrl(graph){
   const prefix = /^https?:\/\/[a-z0-9.:_-]+\/[a-z0-9_./-]*$/i.test(path) ? path : "";
   return prefix + (packed ? "#a="+bytesToB64url(packed) : "#a=u"+bytesToB64url(new TextEncoder().encode(json)));
 }
-// The pinned published runner predates local game assets. These graphs need
-// the matching installed preview until the published CLI pin catches up.
-function agentRunner({nodes}){
-  const runner = "npx nanoodle@0.32.0";
-  return nodes.some(n=>/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(n.type)) ? "nanoodle" : runner;
-}
 // Check the CLI's materialized nodes. The browser player cannot run model3d
 // or depthshift, but the terminal can. Do not copy unknown 3D provider options
 // (they may hold a file, an address or a credential) into a shell command.
@@ -56442,7 +56435,7 @@ async function renderAgentPop(initial=false){
     if(!canRun) mode.value = "inspect";
     const action = mode.value;
     const steps = agentStepIds(cli, initial, action==="run");
-    const runner = agentRunner(cli);
+    const runner = "npx nanoodle@0.33.0";
     const url = await agentShareUrl(graph);
     if(revision!==agentRevision || $("agentpop").hidden) return;
     if(CUR_ID!==appId){ renderAgentPop(true); return; }
@@ -56459,7 +56452,6 @@ async function renderAgentPop(initial=false){
       code.appendChild(line);
     }
     const notes = [];
-    if(runner==="nanoodle") notes.push(tB("Use the installed Nanoodle CLI for game assets (JavaScript 0.33.0+)."));
     if(action==="inspect") notes.push(tB("Inspect reads the workflow without running it."));
     else {
       if(models) notes.push(tB("Set NANOGPT_API_KEY in your terminal. Model calls use your balance."));
