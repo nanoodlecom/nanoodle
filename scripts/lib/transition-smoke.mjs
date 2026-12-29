@@ -246,8 +246,11 @@ export async function videoPicker(context, url, folder, goOffline) {
   await page.locator("#agentbtn").click();
   await page.waitForFunction(()=>document.getElementById("agentraw").textContent.startsWith("npx nanoodle@"));
   const command = await page.locator("#agentraw").textContent();
-  assert.match(command,/^npx nanoodle@[0-9.]+ run /);
+  assert.match(command,/^npx nanoodle@0\.28\.0 run /);
   assert.ok(command.includes("@video1.mp4") && command.includes("@video2.mp4"));
+  const requirements = page.locator("#agentmedia a");
+  assert.ok(await requirements.isVisible());
+  assert.equal(await requirements.getAttribute("href"),"/guide/run-headless#media-runner");
   await page.keyboard.press("Escape");
   await runApp(page.frameLocator("#appframe"), "wipedown");
   const [download] = await Promise.all([page.waitForEvent("download"),page.locator("#export").click()]);

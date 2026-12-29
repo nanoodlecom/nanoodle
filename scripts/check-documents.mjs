@@ -21,8 +21,8 @@ for (const [where, text] of [["editor", editor], ["player", player]]) {
   ok(text.includes('if(type==="llm" && inp && (inp.video || inp.document)) return null;'), where + ": the bundled engine can't send a document, so it never gets one");
 }
 const hidesNode = terminalNodeCheck(player);
-for (const transitions of [false, true])
-  ok(hidesNode({ type:"dupload" }, transitions) === true, "the terminal command respects dupload support in the selected CLI");
+ok(!hidesNode({ type:"dupload" }), "a Document input keeps the terminal button");
+ok(!hidesNode({ type:"dupload", fields:{ optional:true } }, { type:"transitionimage" }), "optional documents also work alongside transitions");
 for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong>"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
 const block = (text) => { const at = text.indexOf("/* ---------- documents ----------"), end = text.indexOf("function documentPreview(url){", at); return text.slice(at, text.indexOf("</div>';", end)).split("\n").map((l) => l.trim()).join("\n"); };
 same(block(editor), block(player), "both pages read documents the same way");
@@ -142,10 +142,26 @@ async function browser({ run, until, open, framed }) {
   }
   { const g = graph(PDF, ""); g.nodes.push(N("c", "text", { optional: true })); g.links.push(L("c", "text", "m", "model")); same((await play(g)).map((x) => x.length ?? x), [1, {}], "player: an empty optional text leaves the typed model"); }
   await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph("", "")))}), 0`);
-  await open("/play.html?form", "document.readyState === 'complete' && document.getElementById('agentbtn')?.hidden === true");
+  await open("/play.html?form", "document.readyState === 'complete'");
   await framed.until(`document.querySelectorAll("#app-inputs input[type=file]").length === 2`);
+  ok(await run(`document.getElementById("agentbtn").hidden === false`), "the terminal button is shown for a document workflow");
+  await run(`document.getElementById("agentbtn").click()`);
+  await until(`!document.getElementById("agentcopy").disabled`, 5000);
+  ok(await run(`!document.querySelector('#agentmode option[value="run"]').disabled`), "the CLI can run the app as well as inspect it");
+  await run(`{ const mode = document.getElementById("agentmode"); mode.value = "run"; mode.dispatchEvent(new Event("change")); }`);
+  await until(`!document.getElementById("agentcopy").disabled && document.getElementById("agentraw").textContent.includes(" run ")`, 5000);
+  const command = await run(`document.getElementById("agentraw").textContent`);
+  same(command.match(/--input "[^"]+"/g), ['--input "Document=@document1.txt"'], "the required document gets a file argument and the optional one is left out");
+  await run(`document.getElementById("agentbtn").click()`);
   await framed.run(`window.put = async (i, f) => { const t = new DataTransfer(), e = document.querySelectorAll("#app-inputs input[type=file]")[i]; t.items.add(f); e.files = t.files; e.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 200)); return e.parentElement.querySelector(".file-prev").textContent + " " + e.files.length + " " + (document.querySelector("#app-msg")?.textContent || ""); }, 0`);
   const put = (i, f) => framed.run(`put(${i}, ${f})`);
   same([await put(0, `new File(["%PDF-1.4"], "Lease.pdf")`), await put(1, `new File(["be kind"], "rules.txt")`)], ["Lease.pdf 1 KB 1 ", "rules.txt 1 KBbe kind 1 "], "the form shows what was chosen");
   ok(/^Choose a \.txt, \.md or \.csv file\. 0 .*Choose a \.txt/s.test(await put(1, `new File(["%PDF-1.4"], "x.pdf")`)), "and refuses a PDF where only text is used");
+
+  const invalid = graph("", "");
+  invalid.links[0].to.port = "prompt";
+  await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(invalid))}), 0`);
+  await open("/play.html?form", "document.readyState === 'complete'");
+  await framed.until(`!!document.getElementById("app-run")`, 5000);
+  ok(await run(`document.getElementById("agentbtn").hidden === true`), "the terminal button stays hidden when a document is wired directly to the text prompt");
 }

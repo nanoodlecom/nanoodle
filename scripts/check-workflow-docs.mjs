@@ -68,13 +68,29 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd', 'Portable link', 'Try again']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
-const setup = snippets(cli.split('id="current-runner"')[1].split('</section>')[0]);
-assert.equal(setup.length, 2);
-assert.match(setup[0], /^npm install --no-save https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f\d]{40}\.tar\.gz$/);
-assert.match(setup[1], /^python -m pip install https:\/\/github\.com\/nanoodlecom\/nanoodle-py\/archive\/[a-f\d]{40}\.tar\.gz$/);
-const archive = setup[0].split(' ').at(-1);
-assert(cli.includes('href="' + archive + '"'), 'Explain the same runner as the setup command');
-assert(read('../play.html').includes('npx --package=' + archive + ' nanoodle'), 'Keep the app and guide in sync');
+// The Agent button uses one tested npm release for inspect and run.
+const version = '0.28.0';
+const runner = 'npx nanoodle@' + version;
+const player = read('../play.html');
+const setup = cli.split('id="current-runner"')[1].split('</section>')[0];
+const app = cli.split('id="app-command"')[1].split('</section>')[0];
+const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
+assert.deepEqual(snippets(setup), [
+  'npm install --no-save nanoodle@' + version,
+  'python -m pip install "nanoodle==0.16.0"',
+]);
+assert(snippets(app).includes(runner + ' inspect "$link"'));
+assert.deepEqual([...new Set(player.match(/npx nanoodle\b(?:@[\w.-]+)?/g))], [runner], 'Keep the app and guide in sync');
+assert(player.includes('href="/guide/run-headless#media-runner"'));
+assert(requirements.includes('href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v' + version + '"'));
+for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 'Motion Director', 'example.invalid', 'model3d', 'depthshift']) {
+  assert(requirements.includes(term), 'Missing runner requirement ' + term);
+}
+const index = read('../llms.txt');
+assert(index.includes(runner) && index.includes('https://nanoodle.com/guide/run-headless#media-runner'));
+for (const [file, text] of [['app', player], ['guide', cli], ['index', index]]) {
+  assert(!/nanoodle-(?:js|py)\/archive\/|npx --package=/.test(text), file + ' refers to an obsolete archive');
+}
 // The browser and the three CLI tests rerun the same edits. Keep the
 // commands, downloads and expected results readers see in sync with them.
 const lessons = read('../guide/local-edits.html');

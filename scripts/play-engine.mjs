@@ -17,13 +17,21 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-// Use the player's actual compatibility decision for terminal commands.
-// Transition workflows pin a CLI that supports additional local media steps.
+// Use the player's embedded CLI engine. It marks unsupported steps during
+// materialization, so checking raw editor nodes would miss a hidden command.
 export function terminalNodeCheck(player){
-  if (!/agent\.hidden = .*some\(n=>agentHidesNode\(n, transitions\)\)/.test(player))
+  if (!/agent\.hidden = .*cli\.nodes\.some\(agentHidesNode\)/.test(player))
     throw new Error("The terminal visibility check no longer consults agentHidesNode");
-  const check = player.match(/function agentHidesNode\([\s\S]+?\n\}/);
-  return vm.runInNewContext("(" + check[0] + ")");
+  const engine = player.match(/<script id="njs-engine"[^>]*>([\s\S]*?)<\/script>/);
+  const check = player.match(/function agentHidesNode\(n\)[\s\S]+?\n\}/);
+  if (!engine || !check) throw new Error("Missing the player engine or its terminal visibility check");
+  const window = {};
+  vm.runInNewContext(engine[1], { window, TextEncoder, TextDecoder, URL, btoa, atob });
+  const hides = vm.runInNewContext("(" + check[0] + ")");
+  return (...steps) => {
+    const nodes = steps.map((step, i) => ({ id:"n" + i, fields:{}, ...step }));
+    return window.NanoodleEngine.materialize({ v:1, nodes, links:[] }).nodes.some(hides);
+  };
 }
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");

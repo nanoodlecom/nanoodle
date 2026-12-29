@@ -98,7 +98,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       <samp>Hello, world!</samp> under <code>outputs.Greeting</code>. This costs nothing.</p>
       <p>For workflows that call models, pass <code>--api-key "$NANOGPT_API_KEY"</code>
       on a trusted machine. See the <a href="https://github.com/nanoodlecom/nanoodle-rs#try-a-saved-example">Rust guide</a>
-      for the video catalog and the source install needed for the
+      for the video catalog used by the
       <a href="/#field=fox-beach">fox on the beach</a> and
       <a href="/#field=vibemv-kid">music video</a> examples.</p>
     </section>
@@ -110,10 +110,13 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       Select <strong>Inspect inputs and outputs</strong> to check the steps without running them.
       Select <strong>Run workflow</strong> and copy the command to try it in a terminal with Node.js.
       This greeting runs locally and prints <samp>Hello, world!</samp>.</p>
+      <p>Both commands start with <code>npx nanoodle@0.28.0</code>. This runs the JavaScript
+      CLI on your computer. Check the <a href="#media-runner">runner requirements</a>
+      before trying a game, drawing or video.</p>
       <p>The command uses the saved workflow. If you typed <code>everyone!</code>
       in the form, add <code>--input "n2.text=everyone!"</code> to the end of the command
-      to make the same change in your terminal. To use your own files, replace
-      names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
+      to make the same change in your terminal. Replace <code>YOUR_TEXT</code> with your
+      own words and names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
       Look for saved media in <code>noodle-out/</code>.</p>
       <p>To keep a draft or picture that another step reviews, open
       <a href="#save-step"><strong>Save earlier results</strong></a> before copying the run command.
@@ -128,7 +131,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       <p>Open <a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">the greeting workflow</a> in the editor and choose
       <strong>Share workflow</strong>. Copy the full link. In a Bash terminal, run <code>read -r link</code>,
       paste the link on the next line and press Enter. Then choose one command.</p>
-<pre><code>npx nanoodle inspect "$link"</code></pre>
+<pre><code>npx nanoodle@0.28.0 inspect "$link"</code></pre>
 <pre><code>python -m nanoodle inspect "$link"</code></pre>
       <p>Look for two text inputs and one output named <strong>Greeting</strong>.
       JavaScript and Python decode <code>#g=</code>, <code>#j=</code> and <code>#a=</code>
@@ -141,21 +144,19 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
 
     <section>
       <h2 id="current-runner">Check your runner before you start</h2>
-      <p>Using the website? Skip this setup. For the terminal,
-      run <code>npx nanoodle --help</code> or <code>python -m nanoodle run --help</code>.
-      Look for <code>--save-step</code> to keep earlier results and <code>--video-models</code>
-      for video settings. Older packages can also miss frames or cut off sound.</p>
+      <p>Using the website? Skip this setup. To check the same release as the
+      <strong>Agent</strong> button, run <code>npx nanoodle@0.28.0 --version</code>.
+      If you already have a project, check its version with <code>npx nanoodle --version</code>
+      or <code>python -m nanoodle --version</code>.</p>
       <details>
-        <summary>Install a tested version if an option is missing</summary>
-        <p>Choose one command. Both download the versions tested with the
-        <a href="https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes#current-runners">recipes</a>.
-        Check the help again afterward. The version number can stay the same.</p>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js#install">JavaScript</a>,
-        use a current Node.js 24 release in your example folder.</p>
-<pre><code>npm install --no-save https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz</code></pre>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py#install">Python</a>,
-        activate a fresh virtual environment with Python 3.11 or newer first.</p>
-<pre><code>python -m pip install https://github.com/nanoodlecom/nanoodle-py/archive/14b21d1c2124b00f1004442dc03ba31160ed1737.tar.gz</code></pre>
+        <summary>Install a tested release for the examples</summary>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.28.0">JavaScript 0.28.0</a>,
+        use Node.js 22.23.5+, 24.22.3+ or 26.13.1+. Run this in your example folder
+        to use the shorter <code>npx nanoodle</code> commands below.</p>
+<pre><code>npm install --no-save nanoodle@0.28.0</code></pre>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.16.0">Python 0.16.0</a>,
+        activate a virtual environment with Python 3.11 or newer first.</p>
+<pre><code>python -m pip install "nanoodle==0.16.0"</code></pre>
       </details>
       <p>The <a href="#render-3d">fox</a> needs Chromium.
       The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
@@ -398,14 +399,36 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
     </section>
 
     <section>
-      <h2 id="media-runner">Why the command includes a GitHub link</h2>
-      <p>For videos, sprite animations, Render 3D or selected earlier results, the app’s <strong>Agent</strong>
-      command uses <code>npx --package=…</code> to fetch
-      <a href="https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz">a tested JavaScript runner</a>
-      from GitHub. Older packages can save just one image from an animation or cut off
-      the sound in a joined video. The first use needs an internet connection.
-      For local video editing, also check the <a href="#what-runs-where">FFmpeg requirements</a>.</p>
-      <p>Try the <a href="/guide/examples/slice-3d">walking fox</a>. If the command
+      <h2 id="media-runner">Runner requirements for the Agent command</h2>
+      <p>The Agent command uses <code>npx nanoodle@0.28.0</code> for every workflow, including
+      Game and Motion Director. If needed, <code>npx</code> downloads the
+      <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.28.0">tested release</a> from npm.
+      Use a <a href="#current-runner">supported Node.js version</a>.
+      Choose <strong>Inspect inputs and outputs</strong> to read the graph without calling a model.</p>
+      <ul>
+        <li>For <a href="#media-tools">audio and video editing</a>, put <code>ffmpeg</code>
+        and <code>ffprobe</code> on your <code>PATH</code>. Check for version 4.4 or later with
+        <code>ffmpeg -version</code> and <code>ffprobe -version</code>.
+        Transition video needs an H.264 encoder.</li>
+        <li>For <a href="#render-3d">Render 3D</a>, Lettering and styled QR codes, install
+        Chrome or Chromium. Set <code>NANOODLE_CHROME</code> to the executable if needed.
+        Game, Draw 2D and Build 3D require the browser sandbox. Build 3D and games
+        with a mesh also need WebGL 2.</li>
+        <li>Motion Director makes one paid chat request to edit a plan. The plan alone
+        needs no browser. Animate 2D, Transition image and Particle backdrop need
+        both a browser and FFmpeg with an H.264 encoder.</li>
+      </ul>
+      <p><a href="https://github.com/nanoodlecom/nanoodle-js/blob/v0.28.0/docs/SPEC-engine.md#programs-that-local-steps-need">Check the tools for each step</a>
+      before a paid run. On <a href="#hosted-mcp">hosted MCP</a>, the server supplies these tools.</p>
+      <p>For 3D generation (<code>model3d</code>) and Depth Shift (<code>depthshift</code>),
+      the shared app’s Run button stays off. Choose <strong>Agent</strong> to inspect the workflow
+      and copy a terminal command, or run the graph on <a href="#hosted-mcp">hosted MCP</a>.
+      If the app cannot preserve a setting in the command, use the original workflow file.</p>
+      <p>If the command includes <code>example.invalid</code>, replace the entire URL with
+      a public HTTPS link to a file you can share with the provider. If a provider needs
+      a link to a result made earlier in the workflow, the CLI cannot publish it for you.
+      Check the <a href="#hosted-inputs">hosted MCP file rules</a> before sending the graph.</p>
+      <p>Try the <a href="/guide/examples/slice-3d">walking fox</a> without a browser or FFmpeg. If the command
       says <code>@model1.glb</code>, download
       <a href="/examples/gallery/slice-3d/Fox.glb" download>Fox.glb</a> and change that
       part to <code>@Fox.glb</code>. Look inside <code>noodle-out/</code> for
@@ -418,8 +441,11 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
 
       <h2 id="what-runs-where">What runs where</h2>
       <h3 id="patchling">Games, drawings and animation</h3>
-      <p>Run these workflows with JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or
-      <a href="https://github.com/nanoodlecom/nanoodle-mcp">local MCP</a> 0.13.0+ over stdio.</p>
+      <p>These examples work with JavaScript 0.27.0+, Python 0.16.0+ or
+      <a href="https://docs.rs/crate/nanoodle/0.10.0">Rust 0.10.0+</a>.
+      To expose the workflow as a local MCP tool, use <code>nanoodle-mcp</code> 0.13.0+
+      over stdio. <a href="https://github.com/nanoodlecom/nanoodle-mcp/releases/tag/v0.16.1">Version 0.16.1</a>
+      uses the same JavaScript runner as the Agent button.</p>
       <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
       Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
       <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
@@ -511,7 +537,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       and need <code>ffmpeg</code> for video. <a href="#render-3d">Test a local still</a>
       before making a long turntable. Set <code>NANOODLE_CHROME</code> to the
       browser executable if needed. For Python, install the optional
-      <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">renderer from source</a>
+      <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">renderer with pip</a>
       before running the workflow. Generating a new mesh with a model still costs money.</p>
       <p><strong>Text</strong>, <strong>Choice</strong> and <strong>Join</strong>
       work locally. Input steps provide your files and comments add notes.
@@ -555,7 +581,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <code>--out</code> to save the stills. The first image keeps the output name.
       The rest have suffixes such as <code>_frame2.jpg</code>. Look for
       <code>frameFiles</code> in the JSON summary. If an older package saves only
-      the first image, <a href="#current-runner">install from source</a>.</p>
+      the first image, <a href="#current-runner">install a tested release</a>.</p>
       <p>The <a href="https://github.com/nanoodlecom/nanoodle-rs#look-at-four-stills">Rust CLI</a>
       returns the stills as data URLs. In the <a href="/guide/local-edits#inspect-four-frames">four-frame example</a>, read the first
       from <code>outputs.frames</code> and the rest from <code>extraOutputs.frames</code>.</p>
