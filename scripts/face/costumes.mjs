@@ -11,6 +11,16 @@ export const designs = {
   bunny: "A violet helmet with two long cream rabbit ears, pink ear linings and star pins. A lilac suit.",
   scout: "A saffron flight helmet with a single red-tipped radio antenna and a matching orange suit.",
 };
+// A single visual brief owns the look. Keep the construction instructions
+// independent of clothing, colors and species so editing the art works.
+export function portraitPrompt(style) {
+  return [
+    "Paint one friendly alien space pilot named Pip. " + designs[style],
+    style === "bunny" ? "Sky-blue skin." : "Turquoise skin.",
+    "Round head, big open eyes, two eyebrows, rosy cheeks, a small closed smile and a headset. Keep the microphone clear of the lips.",
+    "Front view, chest up, entire headgear in frame. Colorful hand-painted character design on midnight blue. No lettering or other characters.",
+  ].join(" ");
+}
 
 // These two functions are part of the actual sculpture, using Build 3D's kit.
 function tricorn({face, group, extrude, mat, wire, orb, star, white, gold, deep, ink}) {

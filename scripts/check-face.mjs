@@ -101,18 +101,22 @@ assert(launch, "The guide needs a local example");
 assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(launch, "base64url"))), { v: 1, ...example("pip-local") });
 for (const [, file] of intro.matchAll(/href="\/(examples\/face\/[^"]+)"/g)) assert(read(file).length > 0);
 const full = example("pip-complete");
-assert.deepEqual(new Set(full.nodes.map((n) => n.type)), new Set(["build3d", "facerig", "tts", "lipsync3d", "game"]));
+assert.deepEqual(new Set(full.nodes.map((n) => n.type)), new Set(["image", "build3d", "facerig", "tts", "lipsync3d", "game"]));
 const inputs = (id) =>
   full.links
     .filter((l) => l.to.node === id)
     .map((l) => l.from.node + "." + l.from.port + ">" + l.to.port)
     .sort();
+assert.equal(full.nodes.find((n) => n.id === "portrait").fields.model, "meta/muse-image-2");
+for (const id of ["draw", "rig", "game"])
+  assert.equal(full.nodes.find((n) => n.id === id).fields.model, "google/gemini-4-helium");
+assert.deepEqual(inputs("draw"), ["portrait.image>image"]);
 assert.deepEqual(inputs("rig"), ["draw.model>mesh"]);
 assert.deepEqual(inputs("sync"), ["rig.model>mesh", "voice.audio>audio"]);
 assert.deepEqual(inputs("game"), ["sync.audio>audio", "sync.model>mesh"]);
 assert.doesNotMatch(JSON.stringify(full), /data:|nanoodleFace|particles|mouthCues/);
 console.log(
-  "✓ Face Rig and Lip Sync 3D. Checked the public interface, Pip, five-step graph and " +
+  "✓ Face Rig and Lip Sync 3D. Checked the public interface, Pip, six-step graph and " +
     total +
     " bytes of inference modules.",
 );

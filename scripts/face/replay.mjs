@@ -1,10 +1,10 @@
-// Offline, graph-level test. Use the SDK's loopback mock for four chat
-// responses and the recorded WAV. Run every workflow step, including Game.
+// Offline, graph-level test. Use the SDK's loopback mock for a portrait,
+// four chat responses and the recorded WAV. Run every workflow step, including Game.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { checkMessages, replies } from "./recording.mjs";
+import { checkMessages, replies, imagePath, portraitReply } from "./recording.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(process.argv[2] || "face-runs");
 const sdk = pathToFileURL(resolve(process.env.NANOODLE_JS || resolve(here, "../../../nanoodle-js"))).href;
@@ -20,6 +20,7 @@ const ask = "POST /api/v1/chat/completions",
 const srv = await startMockServer();
 try {
   assert.match(srv.url, /^http:\/\/127\.0\.0\.1:/);
+  srv.script("POST " + imagePath, { json: portraitReply("scout") });
   srv.script(speak, { body: wav, headers: { "content-type": "audio/wav" } });
   let turn = 0;
   srv.script(ask, (req) => {
@@ -39,6 +40,7 @@ try {
     pipeline,
     srv.of(ask).map((r) => r.json),
     srv.of(speak).map((r) => r.json),
+    srv.of("POST " + imagePath).map((r) => r.json),
   );
   for (const [id, node] of Object.entries(result.nodes)) {
     console.log(id, node.status, node.out?.report?.split("\n")[0]);
@@ -62,7 +64,7 @@ try {
     );
   }
   writeFileSync(resolve(dir, "moon-scout-guided.html"), page);
-  console.log("Four chats, one speech response, five executed nodes, no external model requests.");
+  console.log("One portrait, four chats, one speech response, six executed nodes, no external model requests.");
 } finally {
   await srv.close();
 }

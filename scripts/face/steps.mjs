@@ -10,8 +10,9 @@ const names = Object.fromEntries(
   rows.map((el) => [el.id, el.querySelector("strong").textContent]),
 );
 const short = rows.map((el) => el.querySelector("small").textContent);
-const still = $("still"),
-  poses = $("picture").src;
+const still = $("still");
+const portraitURL = (key) => "data:image/jpeg;base64," + kit.portraits[key];
+const fields = (id) => data.graph.nodes.find((n) => n.id === id).fields;
 const media = matchMedia("(max-width:760px)");
 function settingsLayout() {
   $(media.matches ? "below" : "left").append($("options"));
@@ -19,6 +20,10 @@ function settingsLayout() {
 settingsLayout();
 media.addEventListener("change", settingsLayout);
 const targets = {
+  portrait: [
+    "Image",
+    "This is the reference sent to Build 3D. Compare the headgear and silhouette with the model in the next step.",
+  ],
   draw: [
     "Build 3D",
     "Drag to orbit the original sculpture. The Idle animation moves the whole character. The mouth has no speech animation yet.",
@@ -149,6 +154,7 @@ function chooseOutfit(key) {
     data = {
       ...pilot,
       file: key,
+      portrait: portraitURL(key),
       voice: kit.voices[pilot.sound],
       cues: kit.crew.cues,
       replies: [pilot.drawing, "DONE", kit.crew.fit, game],
@@ -158,15 +164,12 @@ function chooseOutfit(key) {
     const review = $("timing").querySelector('[value="review"]');
     review.disabled = pirate;
     if (pirate && $("timing").value === "review") $("timing").value = "guided";
-    $("stage").textContent = "Build 3D · " + pilot.title;
-    const art = "../" + key + ".webp";
-    snapshot(art, "Reference · " + pilot.title);
-    $("picture").alt = "Pip as a " + pilot.title.toLowerCase();
+    $("stage").textContent = "Portrait · " + pilot.title;
     $("title").textContent = pirate
       ? "Captain Pip needs a navigator"
       : "Can you guide Pip home?";
     $("intro").textContent =
-      "Run all five steps to draw this pilot and fit the face. Tap the blue moon in Game to unlock Star Dash. Open any step to inspect or save its result.";
+      "Compare the portrait with the pilot in Build 3D. Then find the blue moon in Game to unlock Star Dash. You can inspect and save every step.";
     $("interface").hidden = true;
     $("request").textContent = $("interface").textContent = "";
     $("gameDetail").open = false;
@@ -176,8 +179,8 @@ function chooseOutfit(key) {
       "After the run, inspect what Game received about the face.";
     $("api").replaceChildren();
     $("meter").value = 0;
-    $("clock").textContent = "0 of 5";
-    $("go").textContent = "Run all five steps";
+    $("clock").textContent = "0 of " + rows.length;
+    $("go").textContent = "Run all six steps";
     $("next").textContent = pirate
       ? "This call uses Captain Pip’s voice. Choose a different outfit for the original line."
       : "Changes apply on the next run.";
@@ -192,11 +195,14 @@ function chooseOutfit(key) {
     );
   } else {
     data = kit;
-    snapshot(poses, "Reference poses");
+    data.portrait = still.querySelector("img").src;
     jsonLink(posted, "Original graph", "pip-complete.json", data.graph);
   }
   link(posted, "Fit edit", "pip-fit.diff", data.replies[2], "text/plain");
-  line = data.graph.nodes.find((n) => n.id === "voice").fields.prompt;
+  snapshot(data.portrait, data.title || "Pip’s reference portrait");
+  $("portraitPrompt").textContent = fields("portrait").prompt;
+  $("buildPrompt").textContent = fields("draw").prompt;
+  line = fields("voice").prompt;
   wav = Uint8Array.from(atob(data.voice), (c) => c.charCodeAt(0));
 }
 if (kit.crew) {
@@ -207,7 +213,7 @@ if (kit.crew) {
     button.dataset.look = key;
     const image = document.createElement("img");
     image.alt = "";
-    image.src = "../" + key + ".webp";
+    image.src = portraitURL(key);
     const name = document.createElement("span");
     name.textContent = pilot.title;
     const detail = document.createElement("small");
@@ -236,7 +242,7 @@ function render(id) {
   const host = $("display"),
     links = $("links");
   $("stage").textContent = names[id] + " · Output";
-  emit("All five steps complete");
+  emit("All six steps complete");
   $("title").textContent = targets[id][0];
   $("intro").textContent = targets[id][1];
   if (out.report) {
@@ -274,6 +280,10 @@ function render(id) {
     link(links, "Animated GLB", file + "-speech.glb", output.sync.out.model);
     link(links, "WAV", (data.sound || "pip") + ".wav", output.sync.out.audio);
     jsonLink(links, "Cues", file + "-speech.cues.json", output.sync.out.cues);
+  } else if (id === "portrait") {
+    snapshot(out.image, data.title || "Pip’s reference portrait");
+    link(links, "Save portrait", file + "-portrait.jpg", out.image).classList.add("primary");
+    link(links, "Build instructions", file + "-instructions.txt", fields("draw").prompt + "\n", "text/plain");
   } else if (id === "voice") {
     const block = document.createElement("div");
     block.className = "voice";
@@ -296,7 +306,7 @@ function render(id) {
         label: names[id] + " preview of Pip",
       });
     } catch {
-      snapshot(out.image || poses, "3D preview unavailable");
+      snapshot(out.image || data.portrait, "3D preview unavailable");
       emit(
         "The files are ready. Try a browser with WebGL 2 for the 3D preview.",
         true,
@@ -337,7 +347,7 @@ function clock() {
   const s = (performance.now() - startedAt) / 1000;
   $("clock").textContent =
     done +
-    " of 5 · " +
+    " of " + rows.length + " · " +
     Math.floor(s / 60) +
     ":" +
     String(Math.floor(s % 60)).padStart(2, "0");
@@ -377,7 +387,7 @@ function inspectGame(body) {
     /data:(model|image|audio)|base64|image_url|window\.sculpture|nanoodleFace|mouthCues|Eye\.L|Antenna|GENERATORS/.test(
       request,
     ) ||
-    request.includes(line)
+    [line, fields("draw").prompt, fields("portrait").prompt].some((text) => request.includes(text))
   )
     throw Error("Unexpected face data in Game chat. The replay stopped.");
   const input = body.messages.find((m) => m.role === "user")?.content;
@@ -410,6 +420,7 @@ function inspectGame(body) {
 }
 function recorded() {
   let chat = 0,
+    image = 0,
     voice = 0;
   const json = (body) =>
     new Response(JSON.stringify(body), {
@@ -424,7 +435,7 @@ function recorded() {
       return json({
         data: [
           {
-            id: data.graph.nodes.find((n) => n.id === "voice").fields.model,
+            id: fields("voice").model,
             capabilities: { text_to_speech: true },
             supported_parameters: { voices: ["Algenib"] },
           },
@@ -433,6 +444,13 @@ function recorded() {
     if (options?.method !== "POST")
       throw Error("Unexpected request in the saved performance.");
     const body = JSON.parse(options.body);
+    if (
+      u.pathname === "/v1/images/generations" &&
+      !image++ &&
+      body.model === fields("portrait").model &&
+      body.prompt === fields("portrait").prompt
+    )
+      return json({ data: [{ b64_json: data.portrait.split(",")[1] }], cost: 0 });
     if (
       u.pathname === "/api/v1/audio/speech" &&
       !voice++ &&
@@ -443,6 +461,15 @@ function recorded() {
       u.pathname === "/api/v1/chat/completions" &&
       chat < data.replies.length
     ) {
+      if (chat === 0) {
+        const parts = body.messages.find((m) => m.role === "user")?.content;
+        if (
+          !Array.isArray(parts) ||
+          !parts.some((p) => p.type === "image_url" && p.image_url.url.startsWith("data:image/")) ||
+          !parts.some((p) => p.type === "text" && p.text.includes(fields("draw").prompt))
+        )
+          throw Error("Build 3D needs the portrait and build instructions.");
+      }
       if (chat === 3) inspectGame(body);
       const content = data.replies[chat++];
       return json({ choices: [{ message: { content } }], cost: 0 });
@@ -460,10 +487,12 @@ function recorded() {
       if (
         chat !== 4 ||
         voice !== 1 ||
-        done !== 5 ||
+        image !== 1 ||
+        nodes.portrait.out.image !== data.portrait ||
+        done !== rows.length ||
         !rows.every((el) => nodes[el.id].status === "done")
       )
-        throw Error("The five-step replay was incomplete.");
+        throw Error("The six-step replay was incomplete.");
       if (
         nodes.sync.out.audio !== nodes.voice.out.audio ||
         nodes.sync.out.controls.trim() !== $("interface").textContent
@@ -488,12 +517,7 @@ async function run() {
   output = null;
   clearStage();
   clearSteps();
-  if (!kit.crew) snapshot(poses, "Reference poses");
-  else
-    snapshot(
-      $("pick").querySelector('[aria-pressed="true"] img').src,
-      "Drawing " + data.title,
-    );
+  snapshot(data.portrait, "Building " + (data.title || "Pip"));
   for (const item of $("pick").children) item.disabled = true;
   $("options").disabled = true;
   $("next").textContent = "Running with these settings.";
@@ -532,7 +556,7 @@ async function run() {
     $("stage").textContent = stopped ? "Stopped" : "Unable to finish";
     $("title").textContent = stopped ? "Replay stopped" : "Check your browser";
     $("intro").textContent = stopped
-      ? "Run again to start from the sculpture."
+      ? "Run again to start from the portrait."
       : "Use a recent browser with WebGL 2 and keep this tab active. You can play the supplied game and inspect the saved examples without running these steps.";
     for (const row of rows)
       if (row.dataset.state === "active") {

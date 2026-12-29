@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rehearsal } from './face/crew.mjs';
 import { captain } from './face/costumes.mjs';
-import { checkMessages, replies } from './face/recording.mjs';
+import { checkMessages, replies, portraitReply } from './face/recording.mjs';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
@@ -83,8 +83,8 @@ function coder(graph, slug, calls) {
   if (slug === 'moon-scout') {
     const { drawing, game } = rehearsal('pirate');
     const script = [drawing, 'DONE', replies[2], game];
-    return messages => {
-      calls.chats.push({ messages });
+    return (messages, model) => {
+      calls.chats.push({ messages, model });
       assert(script.length, 'unexpected additional model turn');
       return script.shift();
     };
@@ -106,7 +106,7 @@ function coder(graph, slug, calls) {
   } : null;
 }
 
-function provider(slug, { models, heard, wav, speech }, checkBrief, files = media, reference, code) {
+function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, files = media, reference, code) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -172,10 +172,14 @@ function provider(slug, { models, heard, wav, speech }, checkBrief, files = medi
             heard.push(body.model);
           }
         }
-        return ok({ choices: [{ message: { content: code?.(body.messages) ?? 'Sample reply ' + models.length } }] });
+        return ok({ choices: [{ message: { content: code?.(body.messages, body.model) ?? 'Sample reply ' + models.length } }] });
       case '/api/v1/decisions':
         return ok({ answers: { answer: decide(body.questions.answer) } });
       case '/v1/images/generations':
+        if (slug === 'moon-scout') {
+          portraits.push(body);
+          return ok(portraitReply('pirate'));
+        }
         return ok({ data: Array.from({ length: body.n || 1 }, () => ({
           b64_json: reference?.image(body) ?? inline.image.split(',')[1],
         })) });
@@ -287,7 +291,7 @@ async function replay({ slug, graph }) {
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
-  if (slug === 'moon-scout') Object.assign(calls, { chats: [], speech: [] });
+  if (slug === 'moon-scout') Object.assign(calls, { chats: [], speech: [], portraits: [] });
   const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
   const workflow = Workflow.fromJSON(graph, {
     apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
@@ -317,7 +321,7 @@ async function replay({ slug, graph }) {
   }
   if (slug === 'moon-scout') {
     const pilot = rehearsal('pirate');
-    checkMessages(pilot.graph, calls.chats, calls.speech, pilot.contract);
+    checkMessages(pilot.graph, calls.chats, calls.speech, calls.portraits, pilot.contract);
     assert.equal(result.nodes.line.out.text, captain);
     assert.match(result.nodes.sync.out.report, /Dialogue-guided/);
     const { audio, model, controls, cues } = result.nodes.sync.out;
