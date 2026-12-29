@@ -473,14 +473,21 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       safely can still go to a vision model in its prepared form. A saved game can be larger because
       it keeps the original picture when it fits.</p>
       <ul>
+        <li>For a Draw 2D sheet, call <code>const sprite = kitSprite(art.image)</code> once and wait for
+        <code>sprite.ready</code>. In the draw loop, use <code>sprite.draw(ctx, "jump", elapsedSeconds, x, y)</code>.
+        For animated GIF, WebP and PNG files with up to 256 frames, check
+        <code>artInfo.image.animation.durations</code> for each frame’s delay in seconds.</li>
         <li>Use <code>artInfo.image.bounds</code> to skip transparent padding. The four numbers give
         the left, top, right and bottom edges in source pixels. This is an estimate.</li>
         <li>Use <code>artInfo.model.min</code> and <code>max</code> to place a 3D object.
         Each entry in <code>artInfo.model.clips</code> gives a name, duration in seconds and loop setting.
-        A face rig gives the model its public controls and speech timing.</li>
+        For a moving pose, use <code>kit3d.bounds(model, {clip, time})</code>.
+        A face rig shares only public controls and speech timing. Read its bounds on the loaded model.</li>
         <li>Follow the audio player’s <code>currentTime</code>. When present, <code>artInfo.audio.cues</code>
-        gives authored WAV markers. <code>onsets</code> and <code>activity</code> estimate sudden sounds and
-        active intervals. They can miss soft sounds.</li>
+        gives authored WAV markers with a time in seconds, an ID and an optional label.
+        <code>energy</code> gives relative loudness from 0 to 9 in equal time intervals.
+        <code>onsets</code> and <code>activity</code> estimate sudden sounds and active intervals.
+        They can miss soft sounds. Games with a face rig keep the voice timeline private.</li>
         <li>Each pair in <code>artInfo.video.changes</code> gives a time in seconds and the size of
         a visual change between sampled frames. Use the full video to choose an exact cut.</li>
       </ul>
@@ -562,6 +569,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       Check for <code>facerig</code> and <code>lipsync3d</code> in <code>noodle_guide</code>.
       Hosted workflows send the input files to the server. To keep your recording on your device,
       use the <a href="/examples/motion/moon-scout/studio/">voice studio</a>.</p>
+      <p>For <a href="#game-assets">Game asset measurements</a>, use <code>nanoodle-mcp</code> 0.18.1 or later.
+      The server prepares compact references for the Game model. Steps such as Inpaint and
+      Transcribe still send the files they need to their models.</p>
       <p>To try a workflow without a model or a deposit, make a QR code.
       Pass this object to <code>price_noodle</code> to check it for free, then to
       <code>run_noodle</code>. Scan the result to check that it reads <samp>Hello, world!</samp>.</p>

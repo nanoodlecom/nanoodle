@@ -111,7 +111,8 @@ assert.deepEqual(snippets(setup), [
 ]);
 assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.19.0">Python 0.19.0</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
-for (const term of ['window.artInfo', 'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
+for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
+  'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
   assert(gameAssets?.includes(term), 'Missing Game asset guidance for ' + term);
 }
 const patchling = cli.split('id="patchling"')[1].split('<h3')[0];
@@ -139,7 +140,7 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hosted = cli.split('id="hosted-mcp"')[1].split('id="hosted-inputs"')[0];
-for (const term of ['nanoodle-mcp 0.18.0 or later', 'the ' + hostedTypes + ' executor',
+for (const term of ['href="#game-assets"', '0.18.1 or later', 'nanoodle-mcp 0.18.0 or later', 'the ' + hostedTypes + ' executor',
   'including Animated, Face Rig and Lip Sync 3D', '0.17.0', '0.16.0', '0.16.1']) {
   assert(hosted.includes(term), 'Missing hosted workflow guidance for ' + term);
 }
