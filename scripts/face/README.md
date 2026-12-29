@@ -138,6 +138,14 @@ The [Blender test](blender_scene.py) used version 4.5.3 to independently import 
 
 The test reopens the file with scripts disabled and compares every channel on every frame. It holds each gesture alone and verifies that M/B/P wins over a competing open vowel. It mixes down the embedded audio, compares it on the original 16 kHz sample grid and checks the duration within one frame. Toast's body holds still for the first part of the line and does one kickflip near the end. These results apply to these two specific assets and software versions.
 
+## The live example
+
+[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/), [run the replay](https://nanoodle.com/examples/motion/moon-scout/workflow/) or [edit the line](https://nanoodle.com/examples/motion/moon-scout/studio/).
+The [free lesson](../../examples/teaching/moon-scout.json) switches expressions using the same fitted GLB and recording.
+The replay uses the editor engine, Patchling, the drawing, the saved replies and Pip’s WAV to build the performance locally. The game page uses the matching dialogue-guided GLB. The studio starts with reviewed cues.
+
+After updating the studio or replay, run `node scripts/face/sync-site.mjs` with the matching SDK and esbuild. This rebuilds the hosted HTML, controls, game template and replay files. Use `--check` to verify the sources and checked-in files without esbuild. If you change the sculpture or speech inputs, rerun the example and replay commands below before replacing the matching GLBs in `examples/face`. Keep the original WAV when comparing the results.
+
 ## Reproduce the results
 
 Use the website and matching JavaScript SDK side by side. Install SDK dependencies once with `npm ci` in the JavaScript checkout. The [example guide](../../examples/face/README.md) covers the two demo voices and local replay. To fit a different neutral GLB and reuse it for new recordings, follow [Fit another face locally](../../examples/face/README.md#fit-another-face-locally). Run the commands below from the website repository. They write to `face-runs/`. The source archives, generated speech features, per-recording predictions and training checkpoints are local research files. Keep them out of site assets and games.

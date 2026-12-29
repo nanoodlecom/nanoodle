@@ -658,7 +658,7 @@ function gamePreview() {
     frame.setAttribute("sandbox", "allow-scripts");
     frame.setAttribute("allow", "autoplay");
     frame.onload = () => frame.focus();
-    frame.src = href;
+    frame.srcdoc = page;
     screen.replaceChildren(frame);
     preview.showModal();
   });

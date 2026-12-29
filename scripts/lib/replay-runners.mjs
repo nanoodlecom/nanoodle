@@ -40,6 +40,8 @@ async function forward(req, res, fetch) {
 const localInputs = new Map([
   ['examples/field-notes/media/64-knight.glb', 'model/gltf-binary'],
   ['examples/field-notes/media/64-enamel.png', 'image/png'],
+  ['examples/face/pip-rig.glb', 'model/gltf-binary'],
+  ['examples/face/pip.wav', 'audio/wav'],
 ]);
 
 // Clean voice opens a hosted recording. Point it and the original transcript
@@ -62,6 +64,11 @@ function prepare(graph, origin, inline, uploads) {
     // The Rust CLI reads the fields directly. Keep the saved article
     // references sent to models and supply the bundled fox for local 3D.
     const field = media[type];
+    const siteFile = fields.url?.replace(/^https:\/\/nanoodle\.com\//, '');
+    if (field && !fields[field] && localInputs.has(siteFile)) {
+      fields[field] = siteFile;
+      delete fields.url;
+    }
     if (field && !fields[field]) fields[field] = uploads[id] ?? inline[field === 'model' ? 'model3d' : field];
     if (type === 'mupload' && fields.model === 'examples/gallery/slice-3d/Fox.glb') {
       fields.model = inline.model3d;
@@ -83,6 +90,11 @@ async function check(language, dir, origin, graph) {
   const catalog = resolve(site, 'scripts/fixtures/example-catalogs.json');
   const env = { PATH: process.env.PATH, HOME: dir, PYTHONPATH: resolve(python, 'src'),
     NANOODLE_CHROME: process.env.NANOODLE_CHROME };
+  // This local face example only plays checked-in assets and the built-in renderer.
+  if (graph.nodes.some(n => n.type === 'lipsync3d') &&
+      graph.nodes.every(n => ['comment', 'choice', 'mupload', 'aupload', 'lipsync3d'].includes(n.type))) {
+    env.NANOODLE_CHROME_NO_SANDBOX = process.env.NANOODLE_CHROME_NO_SANDBOX;
+  }
   const command = language === 'Python'
     ? [process.env.PYTHON || 'python3', resolve(site, 'scripts/lib/replay-workflow.py'), file, catalog, origin]
     : [rust, 'run', file, '--base-url', origin, '--catalog', catalog, '--api-key', 'test-only'];

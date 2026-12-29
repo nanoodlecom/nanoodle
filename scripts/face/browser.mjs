@@ -343,16 +343,15 @@ async function player() {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.match(command, /^npx --offline nanoodle@0\.31\.0 run "[^"]*#a=[\w-]+"/);
+    assert.match(command, /^npx nanoodle@0\.31\.0 run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
     assert.match(command, /--input "[^"]+=@audio1\.mp3"/);
     assert.equal(command.match(/--input /g)?.length, 2);
     const hint = await p.locator("#agenthint").textContent();
-    assert.match(hint, /0\.31\.0/);
     assert.match(hint, /without an API key/);
     assert.match(hint, /sandbox enabled/);
     assert.doesNotMatch(hint, /balance|FFmpeg/);
-    assert.equal(await p.locator("#agentmcp").isVisible(), false);
+    await p.locator("#agentmcp summary").click();
     assert.equal(await p.locator("#agentgraphdl").isVisible(), true);
     const [graphFile] = await Promise.all([p.waitForEvent("download"), p.locator("#agentgraphdl").click()]);
     const saved = JSON.parse(readFileSync(await graphFile.path(), "utf8"));
@@ -361,7 +360,7 @@ async function player() {
     assert.doesNotMatch(JSON.stringify(saved), /data:|offline-key|\.wav|\.glb/);
     writeFileSync(input("face-command.txt"), command + "\n");
     await p.keyboard.press("Escape");
-    console.log("Agent offered the local build, both file inputs and the clean graph.");
+    console.log("Agent offered the release, both file inputs and the clean graph.");
     await run(f, p);
     const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#export").click()]);
     await file.saveAs(input("face-player.html"));

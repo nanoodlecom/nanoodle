@@ -1,0 +1,101 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "x": 34,
+      "y": 40,
+      "w": 361,
+      "fields": {
+        "color": "yellow",
+        "text": "Give a 3D pilot a voice\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."
+      }
+    },
+    {
+      "id": "mood",
+      "type": "choice",
+      "name": "Mood",
+      "x": 34,
+      "y": 489,
+      "w": 361,
+      "fields": {
+        "options": "neutral\nworried\nhappy\nsurprised\nfocused",
+        "selected": "neutral"
+      }
+    },
+    {
+      "id": "rig",
+      "type": "mupload",
+      "name": "Pip’s face rig",
+      "x": 475,
+      "y": 40,
+      "w": 369,
+      "fields": {
+        "url": "https://nanoodle.com/examples/face/pip-rig.glb"
+      }
+    },
+    {
+      "id": "voice",
+      "type": "aupload",
+      "name": "Radio call",
+      "x": 475,
+      "y": 612,
+      "w": 369,
+      "fields": {
+        "url": "https://nanoodle.com/examples/face/pip.wav"
+      }
+    },
+    {
+      "id": "sync",
+      "type": "lipsync3d",
+      "name": "Lip Sync 3D",
+      "x": 927,
+      "y": 55,
+      "w": 420,
+      "fields": {
+        "take": 1,
+        "strength": 1,
+        "expression": "neutral",
+        "blink": true,
+        "dialogue": "Hey, pilot! I'm Pip. My map blew away! Can you find the blue moon before we run out of fuel?"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "mesh",
+      "from": {
+        "node": "rig",
+        "port": "model"
+      },
+      "to": {
+        "node": "sync",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "audio",
+      "from": {
+        "node": "voice",
+        "port": "audio"
+      },
+      "to": {
+        "node": "sync",
+        "port": "audio"
+      }
+    },
+    {
+      "id": "expression",
+      "from": {
+        "node": "mood",
+        "port": "text"
+      },
+      "to": {
+        "node": "sync",
+        "port": "expression"
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Give a 3D character a voice
 
+[Play Moon Scout](https://nanoodle.com/examples/motion/moon-scout/) · [Run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/) · [Change the mood for free](https://nanoodle.com/#example=moon-scout) · [Try your own GLB and voice](https://nanoodle.com/examples/motion/moon-scout/studio/)
+
 Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [existing animated toaster](../motion/toast-flip/) with a very different face. The original body animations stay in the models.
 
 ```text

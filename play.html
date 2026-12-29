@@ -31868,7 +31868,6 @@ const PLAY_I18N_B = {
   "Replace each example.invalid URL with a public HTTPS link to your file.":{es:"Sustituye cada URL de example.invalid por un enlace HTTPS público a tu archivo.",fr:"Remplacez chaque URL example.invalid par un lien HTTPS public vers votre fichier.",de:"Ersetze jede example.invalid-URL durch einen öffentlichen HTTPS-Link zu deiner Datei.",pt:"Substitua cada URL de example.invalid por um link HTTPS público para o seu arquivo.",ja:"example.invalid の各 URL をファイルの公開 HTTPS リンクに置き換えてください。"},
   "A provider needs a public link to a local result. Use hosted MCP for this workflow.":{es:"Un proveedor necesita un enlace público a un resultado local. Usa el servidor MCP alojado para este flujo.",fr:"Un fournisseur a besoin d’un lien public vers un résultat local. Utilisez le serveur MCP hébergé pour ce workflow.",de:"Ein Anbieter benötigt einen öffentlichen Link zu einem lokalen Ergebnis. Nutze den gehosteten MCP-Server für diesen Workflow.",pt:"Um provedor precisa de um link público para um resultado local. Use o servidor MCP hospedado para este fluxo.",ja:"プロバイダーにはローカルの結果への公開リンクが必要です。このワークフローにはホスト型 MCP を使ってください。"},
   "Inspect reads the workflow without running it.":{es:"Inspect lee el flujo sin ejecutarlo.",fr:"Inspect lit le workflow sans l’exécuter.",de:"Inspect liest den Workflow, ohne ihn auszuführen.",pt:"Inspect lê o fluxo sem executá-lo.",ja:"inspect は実行せずにワークフローを読み取ります。"},
-  "Use a project with nanoodle 0.31.0 installed for face controls.":{es:"Para los controles faciales, usa un proyecto con nanoodle 0.31.0 instalado.",fr:"Pour les commandes du visage, utilisez un projet avec nanoodle 0.31.0 installé.",de:"Verwende für die Gesichtssteuerung ein Projekt mit installiertem nanoodle 0.31.0.",pt:"Para os controles faciais, use um projeto com nanoodle 0.31.0 instalado.",ja:"顔の制御には nanoodle 0.31.0 がインストールされたプロジェクトを使用してください。"},
   "Runs locally without an API key.":{es:"Se ejecuta en tu dispositivo sin clave de API.",fr:"Exécution locale sans clé API.",de:"Läuft lokal ohne API-Schlüssel.",pt:"Executa no seu dispositivo sem chave de API.",ja:"API キーなしでローカル実行できます。"},
   "Set NANOGPT_API_KEY in your terminal. Model calls use your balance.":{es:"Configura NANOGPT_API_KEY en tu terminal. Las llamadas a modelos consumen saldo.",fr:"Définissez NANOGPT_API_KEY dans votre terminal. Les appels aux modèles utilisent votre solde.",de:"Setze NANOGPT_API_KEY im Terminal. Modellaufrufe verbrauchen Guthaben.",pt:"Defina NANOGPT_API_KEY no terminal. As chamadas de modelos usam seu saldo.",ja:"ターミナルで NANOGPT_API_KEY を設定してください。モデルの呼び出しには残高が使われます。"},
   "Check the custom endpoint URL before sending data.":{es:"Comprueba la URL del servicio personalizado antes de enviar datos.",fr:"Vérifiez l’URL du service personnalisé avant d’envoyer des données.",de:"Prüfe vor dem Senden die URL des eigenen Endpunkts.",pt:"Confira a URL do serviço personalizado antes de enviar os dados.",ja:"送信前にカスタムエンドポイントの URL を確認してください。"},
@@ -50450,14 +50449,7 @@ async function renderAgentPop(initial=false){
     if(!canRun) mode.value = "inspect";
     const action = mode.value;
     const steps = agentStepIds(cli, initial, action==="run");
-    // The published runner and hosted MCP predate face support. Use the
-    // matching project-local package for these graphs, including Inspect.
-    const face = cli.nodes.some(n=>n.type==="facerig" || n.type==="lipsync3d");
-    const runner = face ? "npx --offline nanoodle@0.31.0" : "npx nanoodle@0.30.0";
-    const mcp = $("agentmcp"), download = $("agentgraphdl").parentElement;
-    mcp.hidden = face;
-    if(face) mcp.before(download);
-    else mcp.querySelector("summary").after(download);
+    const runner = "npx nanoodle@0.31.0";
     const url = await agentShareUrl(graph);
     if(revision!==agentRevision || $("agentpop").hidden) return;
     if(CUR_ID!==appId){ renderAgentPop(true); return; }
@@ -50474,7 +50466,6 @@ async function renderAgentPop(initial=false){
       code.appendChild(line);
     }
     const notes = [];
-    if(face) notes.push(tB("Use a project with nanoodle 0.31.0 installed for face controls."));
     if(action==="inspect") notes.push(tB("Inspect reads the workflow without running it."));
     else {
       if(models) notes.push(tB("Set NANOGPT_API_KEY in your terminal. Model calls use your balance."));
@@ -50541,7 +50532,7 @@ $("agentgraphdl").onclick = (e)=>{ e.preventDefault();
   a.addEventListener("click", ev=> ev.stopPropagation());   // the synthetic click bubbles to the document-level closer and would shut the popover mid-flow
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=> URL.revokeObjectURL(href), 4000);
-  toast($("agentmcp").hidden ? '✓ '+fname : '✓ '+fname+' — served from your --graphs folder it becomes the "'+agentSlug()+'" tool');
+  toast('✓ '+fname+' — served from your --graphs folder it becomes the "'+agentSlug()+'" tool');
 };
 // Retain the selected media option if samples are switched off and on.
 async function changeSharePreview(){

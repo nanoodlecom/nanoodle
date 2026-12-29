@@ -3,10 +3,16 @@
 // the assets, public face vocabulary, demo graph and saved fit without chat.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { GENERATORS } from "../vendor/face/gestures.mjs";
 
+// If the matching JS checkout is present, also check the two generated
+// pages and the game template against the same sources as the offline kit.
+if (process.env.NANOODLE_JS || existsSync(new URL("../../nanoodle-js/src/game-kit.mjs", import.meta.url))) {
+  const { syncSite } = await import("./face/sync-site.mjs");
+  await syncSite({ check: true });
+}
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url));
 const text = (name) => read(name).toString("utf8").trim();
 const example = (name) => JSON.parse(text("examples/face/" + name + ".json"));
