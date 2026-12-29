@@ -114,7 +114,8 @@ Python interpreter, codecs and browser on your machine.
   recorded HTTP methods, routes, query names, headers, field names and data types
   across the three commands even when a fixture asserts only some of the fields.
   It compares successful reports for node status, input and output names, settings,
-  extra output ports and total cost. The structural comparison treats independent
+  extra output ports and total cost. Totals use the kit's $0.000000001
+  tolerance for floating-point sums. The structural comparison treats independent
   calls and repeated polls as a set. The case assertions still check values,
   counts and ordering, and the basic traces keep their exact comparisons.
   The full check allows skips only for Rust's unsupported x402 and estimate

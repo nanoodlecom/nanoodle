@@ -274,6 +274,9 @@ repeated.report.nodes.n.ms++;
 assert.deepEqual(capture(repeated), pass);
 const complete = [{ id: "job", results: { js: pass, py: pass, rs: pass } }];
 assert.deepEqual(checkObserved(complete, (key, a, b) => assert.deepEqual(b, a, key)), { http: 1, reports: 1 });
+const rounding = structuredClone(trace);
+rounding.report.costUsd += Number.EPSILON;
+assert.deepEqual(issues(check => checkObserved([{ id: "sum", results: { js: pass, rs: capture(rounding) } }], check)), []);
 const inspection = { exit: 0, requests: [], report: { nodes: [{ id: "n", type: "resize" }],
   inputs: [], settings: [{ nodeId: "n", field: "width", kind: "number" }],
   outputs: [{ nodeId: "n", ports: [{ name: "image", type: "image" }] }] } };
@@ -289,6 +292,8 @@ for (const mutate of [
   d => { d.requests[0].body.count = "1"; },
   d => { d.report.nodes.n.status = "skipped"; },
   d => { d.report.costExact = false; },
+  d => { d.report.costUsd += 0.00000001; },
+  d => { d.report.costUsd = "0.2"; },
   d => { delete d.report.extraOutputs.n.picture2; },
 ]) {
   const changed = structuredClone(trace);

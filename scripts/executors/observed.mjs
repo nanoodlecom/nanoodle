@@ -41,7 +41,8 @@ export function observed(id, { exit, report, requests }) {
     result.outputs = keys(report.outputs);
     result.extra = map(report.extraOutputs, keys);
     result.gated = distinct((report.gated || []).map(({ code, nodeId }) => ({ code, nodeId })));
-    result.cost = [report.costUsd, report.costExact];
+    result.costUsd = report.costUsd;
+    result.costExact = report.costExact;
   }
   return result;
 }
@@ -58,7 +59,13 @@ export function checkObserved(cases, check) {
     if (expected.requests.length) http++;
     if (expected.report) reports++;
     for (const name of ["py", "rs"]) {
-      if (results[name]?.status === "pass") check(name + "." + id, expected, results[name].observed);
+      if (results[name]?.status !== "pass") continue;
+      const actual = results[name].observed;
+      // Different orders of addition in a multi-step graph can leave rounding
+      // noise. Use the kit's dollar tolerance only on numeric totals.
+      const near = Number.isFinite(expected.costUsd) && Number.isFinite(actual?.costUsd) &&
+        Math.abs(expected.costUsd - actual.costUsd) <= 1e-9;
+      check(name + "." + id, expected, near ? { ...actual, costUsd: expected.costUsd } : actual);
     }
   }
   return { http, reports };
