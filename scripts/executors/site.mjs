@@ -1,4 +1,4 @@
-// Read what the site actually offers. Never run a card, sign in or use a developer profile.
+// Inspect the real cards in a fresh profile. Only run the local Text → Split → Join example.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";

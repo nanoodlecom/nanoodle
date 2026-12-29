@@ -76,8 +76,19 @@ The source selection supplies the spec, fixtures and browser engine checks.
 Every CLI inspection and execution uses the installed commands. A missing
 command is a setup error. A version that differs from its source fails the
 check even if the behavioral tests pass. Each `revisions` entry in the JSON
-includes the installed command and its reported version. Combine this with
-`--latest` for upstream development or use sibling checkouts offline.
+includes the installed command and its reported version.
+
+To see what users of the installed packages encounter with the latest site
+and SDK sources, run
+
+```sh
+node scripts/executor-contracts.mjs --site-ref HEAD --latest --installed --report installed.json
+```
+
+This leaves the installed packages untouched. To distinguish an SDK fix
+awaiting release from a problem still present in the source, rerun without
+`--installed` and use a new report filename. Compare the four commit IDs
+before attributing a difference to packaging.
 
 ## What the check verifies
 
