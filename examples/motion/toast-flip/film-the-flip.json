@@ -1,0 +1,138 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "x": 36,
+      "y": 40,
+      "w": 342,
+      "fields": {
+        "color": "yellow",
+        "text": "Film the toast flip\n\nUse the saved flip to make two clips on your device. No model calls.\n\nChange the camera angle, then run. Compare the movie with the pixel version, which always faces forward."
+      }
+    },
+    {
+      "id": "camera",
+      "type": "choice",
+      "name": "Camera angle (degrees)",
+      "x": 36,
+      "y": 884,
+      "w": 342,
+      "fields": {
+        "options": "18\n-35\n0\n50",
+        "selected": "18"
+      }
+    },
+    {
+      "id": "toaster",
+      "type": "mupload",
+      "name": "The saved flip",
+      "x": 36,
+      "y": 314,
+      "w": 342,
+      "fields": {
+        "url": "https://nanoodle.com/examples/motion/toast-flip/kickflip.glb"
+      }
+    },
+    {
+      "id": "film",
+      "type": "render3d",
+      "name": "Diner cam",
+      "x": 478,
+      "y": 484,
+      "w": 362,
+      "fields": {
+        "mode": "video",
+        "width": 720,
+        "height": 720,
+        "azimuth": 18,
+        "elevation": 8,
+        "distance": 1.91,
+        "background": "#2A2052",
+        "duration": 2.4,
+        "fps": 30,
+        "turntable": 0
+      }
+    },
+    {
+      "id": "poses",
+      "type": "slice-3d",
+      "name": "24 pixel poses",
+      "x": 942,
+      "y": 80,
+      "w": 362,
+      "fields": {
+        "preset": "character",
+        "frames": 24,
+        "slices": 36,
+        "resolution": 128,
+        "palette": 0,
+        "upAxis": "z",
+        "outline": false
+      }
+    },
+    {
+      "id": "pixels",
+      "type": "sprite-stack-render",
+      "name": "Arcade cam",
+      "x": 1406,
+      "y": 80,
+      "w": 344,
+      "fields": {
+        "yaw": 0,
+        "pitch": 90,
+        "scale": 3,
+        "spacing": 1,
+        "turntable": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "view",
+      "from": {
+        "node": "camera",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "azimuth"
+      }
+    },
+    {
+      "id": "movie",
+      "from": {
+        "node": "toaster",
+        "port": "model"
+      },
+      "to": {
+        "node": "film",
+        "port": "model"
+      }
+    },
+    {
+      "id": "sample",
+      "from": {
+        "node": "toaster",
+        "port": "model"
+      },
+      "to": {
+        "node": "poses",
+        "port": "model"
+      }
+    },
+    {
+      "id": "pixel",
+      "from": {
+        "node": "poses",
+        "port": "sheet"
+      },
+      "to": {
+        "node": "pixels",
+        "port": "sheet"
+      }
+    }
+  ]
+}

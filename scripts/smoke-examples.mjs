@@ -1657,6 +1657,11 @@ async function exercise(browser, width) {
     await page.evaluate(() => openExamples());
     assert.equal(await page.locator('#exampleslist [data-slug]').count(), cards.length);
     assert.ok(await page.evaluate(() => $('examplespanel').scrollWidth <= $('examplespanel').clientWidth + 1));
+    await page.locator('#examplekind').selectOption('lesson');
+    const toast = page.locator('#exampleslist [data-slug="toast-flip"]');
+    assert.ok(await toast.isVisible());
+    assert.equal(await toast.locator('.ex-preview').getAttribute('href'), 'examples/motion/toast-flip/');
+    assert.equal(await toast.locator('.ex-actions a').getAttribute('href'), 'examples/motion/toast-flip/');
     await page.locator('#examplekind').selectOption('local');
     assert.ok(await page.locator('[data-slug="slice-3d"]').isVisible());
     await page.locator('#examplessearch').fill('missing-test-model');
