@@ -74,13 +74,13 @@ async function complete(timing = "guided") {
   await go.click();
   await p.locator("#go[data-busy=false]").waitFor({ timeout: 480000 });
   console.log(timing, ...(await status()));
-  assert.equal(await p.locator(".node[data-state=done]").count(), 5);
+  assert.equal(await p.locator(".node[data-state=done]").count(), 6);
   assert.equal(
     await el("interface").textContent(),
     example("pip-speech.controls.json").trim(),
   );
-  assert.equal(await el("notice").textContent(), "All five steps complete");
-  assert.equal(await el("meter").evaluate((e) => e.value), 5);
+  assert.equal(await el("notice").textContent(), "All six steps complete");
+  assert.equal(await el("meter").evaluate((e) => e.value), 6);
   const request = JSON.parse(await el("request").textContent());
   const wire = request.messages
     .find((m) => m.role === "user")
@@ -100,10 +100,10 @@ async function complete(timing = "guided") {
   );
 }
 try {
-  await p.goto(pathToFileURL(resolve(root, "five-steps.html")).href);
+  await p.goto(pathToFileURL(resolve(root, "six-steps.html")).href);
   await p.evaluate(() => document.fonts.ready);
   for (const w of [1450, 958, 768, 760, 390, 320, 1460]) await dimensions(w);
-  assert.equal(await p.locator(".node:disabled").count(), 5);
+  assert.equal(await p.locator(".node:disabled").count(), 6);
   // Cancel after an actual stage has begun. A fresh attempt must still work.
   await go.click();
   await p.locator(".node[data-state=active]").first().waitFor();
@@ -129,6 +129,19 @@ try {
       throw Error("No voice in the embedded game");
   });
   console.log("Game played with sound. Guided outputs and request matched.");
+  const graph = JSON.parse(example("pip-complete.json"));
+  const prompt = (id) => graph.nodes.find((n) => n.id === id).fields.prompt;
+  await el("portrait").click();
+  assert.deepEqual(
+    await pull("pip-portrait.jpg"),
+    readFileSync(new URL("../../examples/face/scout-portrait.jpg", import.meta.url)),
+  );
+  assert.equal((await pull("pip-instructions.txt")).toString().trim(), prompt("draw"));
+  await el("brief").locator("summary").click();
+  assert.equal(await el("buildPrompt").innerText(), prompt("draw"));
+  assert.equal(await el("portraitPrompt").innerText(), prompt("portrait"));
+  await dimensions(320);
+  await el("brief").locator("summary").click();
   for (const id of ["draw", "rig", "voice", "sync"]) {
     await el(id).click();
     if (id === "voice") {
@@ -169,13 +182,13 @@ try {
   await dimensions(390);
   await dimensions(320);
   await p.screenshot({
-    path: resolve(root, "five-steps-phone.png"),
+    path: resolve(root, "six-steps-phone.png"),
     fullPage: true,
   });
   await dimensions(1440);
   await el("gameDetail").locator("summary").click();
   await p.screenshot({
-    path: resolve(root, "five-steps-output.png"),
+    path: resolve(root, "six-steps-output.png"),
     fullPage: true,
   });
   if (process.argv.includes("--variants")) {
@@ -186,7 +199,7 @@ try {
       await complete(mode);
       await pull("pip-speech.glb", ref + ".glb");
       await pull("pip-speech.cues.json", ref + ".cues.json");
-      // The five-step graph reads a fenced reply. The standalone example
+      // The six-step graph reads a fenced reply. The standalone example
       // reads raw HTML with a final newline. Compare the same graph for
       // all three modes. Only the animated mesh data may change.
       const expected = load("moon-scout-guided.html")
@@ -225,7 +238,7 @@ try {
   }
   assert.deepEqual(network, []);
   assert.deepEqual(errors, []);
-  console.log("All five steps ran entirely offline.");
+  console.log("All six steps ran entirely offline.");
 } catch (e) {
   console.error(...(await status()), network, errors);
   throw e;

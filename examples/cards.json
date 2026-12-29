@@ -20,20 +20,20 @@
   "moon-scout": {
     "em": "🏴‍☠️",
     "title": "Give a space pirate a voice",
-    "task": "Build Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.",
-    "first": "line",
-    "edit": "Write one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.",
+    "task": "Turn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.",
+    "first": "portrait",
+    "edit": "Change the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.",
     "check": "Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.",
     "thumb": "examples/motion/moon-scout/pirate.webp",
     "demo": "examples/motion/moon-scout/"
   },
   "toast-flip": {
     "em": "🍞",
-    "title": "Flip a slice of toast",
-    "task": "Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.",
+    "title": "Film a product loop",
+    "task": "A client needs a product film and a matching pixel loop. Animate a slice of toast once for both.",
     "first": "pace",
-    "edit": "Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.",
-    "check": "Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.",
+    "edit": "Set Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.",
+    "check": "Watch the crust clear the slot and land upright. Check the same moment in the pixel version.",
     "thumb": "examples/motion/toast-flip/preview.webp",
     "demo": "examples/motion/toast-flip/"
   },

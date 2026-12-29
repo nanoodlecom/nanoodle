@@ -115,7 +115,7 @@ function checkToastFlip({ graph, demo, thumb }) {
   assert(link, 'missing free workflow link');
   const free = JSON.parse(file(demo + 'film-the-flip.json'));
   assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link[1], 'base64url'))), free, 'stale free workflow link');
-  for (const media of [thumb, demo + 'arcade.webp', demo + 'diner.mp4', demo + 'arcade.mp4']) {
+  for (const media of [thumb, demo + 'arcade.webp', demo + 'studio.mp4', demo + 'arcade.mp4', demo + 'poses.png']) {
     assert(page.includes('"' + media.slice(demo.length) + '"'));
     file(media);
   }
@@ -129,8 +129,8 @@ function checkToastFlip({ graph, demo, thumb }) {
   for (const id of ['film', 'poses', 'pixels']) assert.deepEqual(node(free, id).fields, node(graph, id).fields);
   const flip = node(graph, 'flip').fields;
   const url = 'https://nanoodle.com/';
-  assert.equal(node(graph, 'toaster').fields.url, url + demo + 'toaster.glb');
-  assert.equal(flip.sample, demo + 'kickflip.glb');
+  assert.equal(node(graph, 'toaster').fields.url, url + demo + 'studio.glb');
+  assert.equal(flip.sample, demo + 'studio-flip.glb');
   assert.equal(node(free, 'toaster').fields.url, url + flip.sample);
   assert.equal(flip.loop, true);
   assert.equal(flip.rounds, 0);
@@ -140,6 +140,14 @@ function checkToastFlip({ graph, demo, thumb }) {
   const model = file(flip.sample);
   const gltf = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)));
   assert.equal(gltf.animations[0].name, flip.clip);
+  assert.equal(gltf.animations[0].extras.loop, true);
+  assert(page.includes('href="studio.glb"') && page.includes('href="studio-flip.glb"'));
+  assert(page.includes(flip.prompt), 'demo must show the prompt in the workflow');
+  const sheet = file(demo + 'poses.png');
+  const tile = node(graph, 'poses').fields.resolution;
+  assert.equal(sheet.readUInt32BE(16), 6 * tile);
+  assert.equal(sheet.readUInt32BE(20), 4 * tile);
+  assert.equal(sheet[25], 6, 'sprite sheet needs RGBA transparency');
 }
 for (const ex of [...examples, ...archivedExamples]) {
   const listed = slugs.has(ex.slug);
@@ -165,7 +173,7 @@ for (const ex of [...examples, ...archivedExamples]) {
     } else assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
     if (ex.slug === 'moon-scout') {
-      assert.deepEqual(Array.from(models, n => n.type), ['build3d', 'facerig', 'tts', 'game']);
+      assert.deepEqual(Array.from(models, n => n.type), ['image', 'build3d', 'facerig', 'tts', 'game']);
     } else assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
     const choice = ex.graph.nodes.find(n => n.type === 'choice');
     assert.ok(choice, `${ex.slug}: teaching card needs a Choice node`);
@@ -203,15 +211,22 @@ for (const ex of [...examples, ...archivedExamples]) {
       const { nodes, links } = structuredClone(ex.graph);
       const node = id => nodes.find(n => n.id === id);
       assert.deepEqual(structuredClone(ex.graph), JSON.parse(file('examples/teaching/moon-scout.json')));
-      assert.deepEqual(nodes.map(n => n.type), ['comment', 'build3d', 'facerig', 'text', 'tts', 'choice', 'lipsync3d', 'game']);
-      assert.equal(ex.first, 'line');
+      assert.deepEqual(nodes.map(n => n.type), ['comment', 'image', 'text', 'build3d', 'facerig', 'text', 'tts', 'choice', 'lipsync3d', 'game']);
+      assert.equal(ex.first, 'portrait');
+      assert.equal(node('portrait').fields.model, 'meta/muse-image-2');
+      assert.match(node('portrait').fields.prompt, /pirate/);
+      assert.match(node('instructions').fields.text, /reference portrait/);
+      assert.equal(node('draw').fields.prompt, undefined);
+      for (const id of ['draw', 'rig', 'game'])
+        assert.equal(node(id).fields.model, 'google/gemini-4-helium');
       assert.equal(choice.fields.selected, 'neutral');
       assert(choice.fields.options.split('\n').includes('worried'));
       assert.match(node('line').fields.text, /Arrr!.*Captain Pip/);
       assert.equal(node('sync').fields.dialogue, undefined);
       assert.equal(node('voice').fields.prompt, undefined);
       assert.deepEqual(links.map(({from,to}) => from.node+'.'+from.port+'>'+to.node+'.'+to.port).sort(),
-        ['draw.model>rig.mesh', 'line.text>sync.dialogue', 'line.text>voice.prompt', 'mood.text>sync.expression',
+        ['draw.model>rig.mesh', 'instructions.text>draw.prompt', 'line.text>sync.dialogue', 'line.text>voice.prompt',
+          'mood.text>sync.expression', 'portrait.image>draw.image',
           'rig.model>sync.mesh', 'sync.audio>game.audio', 'sync.model>game.mesh', 'voice.audio>sync.audio']);
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),

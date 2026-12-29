@@ -1692,12 +1692,20 @@ async function exercise(browser, width) {
       await demo.waitForFunction(() => Array.from(document.querySelectorAll('video')).every(v => v.readyState >= 2));
       await demo.getByRole('slider').press('Home');
       await demo.getByRole('slider').press('PageUp');
-      const time = await demo.locator('#diner').evaluate(v => v.currentTime);
+      const time = await demo.locator('#studio').evaluate(v => v.currentTime);
       assert(time > 0, 'seeking must advance the paused preview');
       await demo.getByRole('button', { name: 'Arcade cam' }).click();
       await arcade.waitFor();
       await demo.waitForFunction(() => !document.querySelector('#arcade').seeking);
       assert(await arcade.evaluate((v, t) => v.paused && Math.abs(v.currentTime - t) < 0.03, time));
+      const [still] = await Promise.all([
+        demo.waitForEvent('download'),
+        demo.getByRole('button', { name: 'Save frame' }).click(),
+      ]);
+      assert.match(still.suggestedFilename(), /^toast-arcade-[0-9.]+\.png$/);
+      const png = readFileSync(await still.path());
+      const [width, height] = await arcade.evaluate(v => [v.videoWidth, v.videoHeight]);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
     }
     await demo.close();
     await page.locator('#examplekind').selectOption('local');

@@ -10,41 +10,73 @@
       "w": 390,
       "fields": {
         "color": "yellow",
-        "text": "Give a space pirate a voice\n\nBuild Captain Pip from code, fit the face and help Pip find the blue moon in a talking game.\n\nWrite one Radio line for Speech and Lip Sync 3D. Choose a Mood and change Pip’s hat in Build 3D.\n\nRun makes paid model calls. Try all five steps free with saved replies at nanoodle.com/examples/motion/moon-scout/workflow/\n\nPlay the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars."
+        "text": "Give a space pirate a voice\n\nTurn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.\n\nChange the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.\n\nRun uses paid models. Try the free replay at nanoodle.com/examples/motion/moon-scout/workflow/\n\nPlay the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars."
+      }
+    },
+    {
+      "id": "portrait",
+      "type": "image",
+      "name": "Portrait · Space pirate",
+      "x": 465,
+      "y": 30,
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "1:1",
+        "prompt": "Paint one friendly alien space pilot named Pip. A navy pirate tricorn with a gold rim, a friendly skull pin and a red feather. A scarlet flight jacket. Turquoise skin. Round head, big open eyes, two eyebrows, rosy cheeks, a small closed smile and a headset. Keep the microphone clear of the lips. Front view, chest up, entire headgear in frame. Colorful hand-painted character design on midnight blue. No lettering or other characters."
+      },
+      "w": 395,
+      "sizes": {
+        "prompt": 210
+      }
+    },
+    {
+      "id": "instructions",
+      "type": "text",
+      "name": "Build instructions",
+      "x": 932,
+      "y": 385,
+      "w": 395,
+      "sizes": {
+        "text": 235
+      },
+      "fields": {
+        "text": "Sculpt the pilot in the reference portrait as a real 3D bust facing +Z. Match the silhouette, colors and outfit. Leave out the background. Keep the face clear. Make a rounded Head and separate named parts Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Use the pilot’s left and right. Give the dark, narrow Mouth several rows of vertices so it can open. Eyes open, lips closed. Add an Idle clip that gently nods the head. Leave the lips still for Face Rig."
       }
     },
     {
       "id": "draw",
       "type": "build3d",
-      "name": "Build 3D · Space pirate",
-      "x": 480,
-      "y": 30,
+      "name": "Build 3D · Pip",
+      "x": 1398,
+      "y": 190,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
-        "rounds": 1,
-        "prompt": "Build Pip, a little teal alien space pilot. A navy pirate tricorn with a gold rim, a friendly skull pin and a red feather. A scarlet flight jacket. Face +Z, chest up. Make separate named parts Head, Mouth (dark and narrow with several rows of vertices), UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Start with the eyes open and lips closed. Add Idle with a gentle nod. Keep the lips still."
+        "model": "google/gemini-4-helium",
+        "rounds": 1
       },
-      "w": 420
+      "w": 405
     },
     {
       "id": "rig",
       "type": "facerig",
       "name": "Fit Pip’s face",
-      "x": 955,
-      "y": 30,
+      "x": 1854,
+      "y": 190,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
-        "prompt": "Fit the pilot's separate face parts. Keep Idle."
+        "model": "google/gemini-4-helium",
+        "prompt": "Fit the separate lips, mouth, eyes and brows. Check the resting smile and a full lip closure. Keep the Idle clip and the headset."
       },
-      "w": 385
+      "w": 385,
+      "sizes": {
+        "prompt": 90
+      }
     },
     {
       "id": "line",
       "type": "text",
       "name": "Radio line",
-      "x": 36,
-      "y": 845,
-      "w": 390,
+      "x": 1398,
+      "y": 1388,
+      "w": 405,
       "fields": {
         "text": "Arrr! I'm Captain Pip! Can you find the blue moon before we run out of fuel?"
       }
@@ -53,22 +85,25 @@
       "id": "voice",
       "type": "tts",
       "name": "Radio call",
-      "x": 480,
-      "y": 840,
+      "x": 1854,
+      "y": 1530,
       "fields": {
         "model": "gemini-3.1-flash-tts-preview",
         "voice": "Algenib",
         "response_format": "wav"
       },
-      "w": 420
+      "w": 405
     },
     {
       "id": "mood",
       "type": "choice",
       "name": "Mood",
-      "x": 955,
-      "y": 860,
-      "w": 385,
+      "x": 1398,
+      "y": 950,
+      "w": 405,
+      "sizes": {
+        "options": 122
+      },
       "fields": {
         "options": "neutral\nworried\nhappy\nsurprised\nfocused",
         "selected": "neutral"
@@ -78,8 +113,8 @@
       "id": "sync",
       "type": "lipsync3d",
       "name": "Lip Sync 3D",
-      "x": 1400,
-      "y": 30,
+      "x": 2304,
+      "y": 985,
       "fields": {
         "take": 1,
         "blink": true,
@@ -91,19 +126,33 @@
       "id": "game",
       "type": "game",
       "name": "Moon finder",
-      "x": 1880,
-      "y": 30,
+      "x": 2775,
+      "y": 985,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "model": "google/gemini-4-helium",
         "rounds": 2,
         "prompt": "Make Moon Scout, a colorful 3D radio game. Show the supplied character large. After a tap or Enter, play the voice and follow the audio clock for speech. Give the player two guesses to find the blue moon among four colorful planets. Tap a planet or aim with arrows and Space. Look worried on a miss and wink on a win. A win unlocks Star Dash, a bonus round to catch eight golden stars. Include a replay button."
       },
-      "w": 405
+      "w": 405,
+      "sizes": {
+        "prompt": 184
+      }
     }
   ],
   "links": [
     {
       "id": "w1",
+      "from": {
+        "node": "portrait",
+        "port": "image"
+      },
+      "to": {
+        "node": "draw",
+        "port": "image"
+      }
+    },
+    {
+      "id": "w2",
       "from": {
         "node": "draw",
         "port": "model"
@@ -114,7 +163,7 @@
       }
     },
     {
-      "id": "w2",
+      "id": "w3",
       "from": {
         "node": "rig",
         "port": "model"
@@ -125,7 +174,7 @@
       }
     },
     {
-      "id": "w3",
+      "id": "w4",
       "from": {
         "node": "voice",
         "port": "audio"
@@ -136,7 +185,7 @@
       }
     },
     {
-      "id": "w4",
+      "id": "w5",
       "from": {
         "node": "sync",
         "port": "model"
@@ -147,7 +196,7 @@
       }
     },
     {
-      "id": "w5",
+      "id": "w6",
       "from": {
         "node": "sync",
         "port": "audio"
@@ -155,6 +204,17 @@
       "to": {
         "node": "game",
         "port": "audio"
+      }
+    },
+    {
+      "id": "instructions-draw",
+      "from": {
+        "node": "instructions",
+        "port": "text"
+      },
+      "to": {
+        "node": "draw",
+        "port": "prompt"
       }
     },
     {

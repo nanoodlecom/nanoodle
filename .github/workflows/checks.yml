@@ -39,6 +39,11 @@ jobs:
       - name: Fetch pinned revisions for PRs and current upstreams for pushes and manual runs
         run: node scripts/ci-companions.mjs checkout ${{ matrix.part }} "$RUNNER_TEMP/companions" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
 
+      - name: Install the JavaScript runner's image decoders from its lockfile
+        if: matrix.part == 'replays'
+        working-directory: ${{ runner.temp }}/companions/nanoodle-js
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Build the Rust CLI from its lockfile
         if: matrix.part == 'replays'
         working-directory: ${{ runner.temp }}/companions/nanoodle-rs
