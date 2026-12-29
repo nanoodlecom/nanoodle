@@ -86,7 +86,7 @@ async function checkCommands(page, graph, needs, slug) {
   const stepChoices = page.locator('#agentstepchoices');
   if (!needs.local) assert(await page.locator('#agentsteps').isHidden(), slug + ' inspect must not offer files');
   // Fold Check feeds an image to Decide, which uses FFmpeg in the CLI.
-  const media = ['slice-3d', 'grimpack-v2', 'photo-to-video', 'product-photo-to-hero-ad', 'product-shot-to-3d',
+  const media = ['slice-3d', 'grimpack-v2', 'moon-scout', 'photo-to-video', 'product-photo-to-hero-ad', 'product-shot-to-3d',
     'fox-view', 'fold-check', 'depth-shift', ...motionApps, ...gameApps, ...edits.map(edit => edit.slug)].includes(slug);
   async function copied() {
     await copy.click();
@@ -135,6 +135,10 @@ async function checkCommands(page, graph, needs, slug) {
   if (slug === 'game-video') assert.equal(args, ' --input "Clip=@video1.mp4"');
   if (slug === 'slice-3d') assert.equal(args, ' --input "3D file=@model1.glb"');
   if (slug === 'product-shot-to-3d') assert.match(args, /--input "Teapot photo=@image1\.png"/);
+  if (slug === 'moon-scout') {
+    assert.match(args, /@model1\.glb"/);
+    assert.match(args, /@audio1\.mp3"/);
+  }
   if (slug === 'depth-shift') assert.equal(args, ' --input "Photo=@image1.png"');
   assert.equal(await page.locator('#agent3d').isVisible(), slug === 'fox-view');
   if (slug === 'product-photo-to-hero-ad') assert.match(args, /--input "mask\.image=@image1\.png"/);
@@ -145,7 +149,7 @@ async function checkCommands(page, graph, needs, slug) {
   assert.equal(hint.includes('Runs locally'), needs.local);
   if (motionApps.includes(slug) || slug === 'game-video') assert.match(hint, /FFmpeg and ffprobe/);
   if (motionApps.includes(slug) || gameApps.includes(slug)) assert.match(hint, /Chrome or Chromium/);
-  if (gameApps.includes(slug) || slug === 'direct-a-sprite') assert.match(hint, /sandbox enabled/);
+  if (gameApps.includes(slug) || slug === 'direct-a-sprite' || slug === 'moon-scout') assert.match(hint, /sandbox enabled/);
   const review = page.locator('#agentreview summary');
   await review.click();
   await page.locator('#agentraw').waitFor();
@@ -310,6 +314,22 @@ async function checkReceivedGreeting(open, { full, bare }) {
 // Exercise the same files as the editor, through the generated app's
 // file controls. Keep this allowlist separate from the UI's cost hints.
 async function checkLocal(app, slug, graph, inputs) {
+  if (slug === 'moon-scout') {
+    const index = id => inputs.findIndex(input => input.nodeId === id);
+    await app.locator('#in_' + index('mood')).selectOption({ label: 'worried' });
+    for (const [id, file] of [['rig', 'pip-rig.glb'], ['voice', 'pip.wav']]) {
+      await app.locator('#in_' + index(id)).setInputFiles(resolve(root, 'face', file));
+    }
+    await app.locator('#app-run').click();
+    const stage = app.locator('#app-output [data-craftstage]').first();
+    await stage.waitFor({ timeout: 120000 }).catch(async () => {
+      throw Error('Pip: ' + await app.locator('#app-status').innerText());
+    });
+    const scrub = stage.locator('input[type=range]').first();
+    assert(Math.abs(Number(await scrub.getAttribute('max')) - 7.95) < 0.001);
+    assert(await stage.locator('canvas').first().isVisible());
+    return;
+  }
   if (slug === 'grimpack-v2') {
     assert.deepEqual(graph.nodes.map(n => n.type),
       ['comment', 'mupload', 'upload', 'slice-3d', 'sprite-stack-render', 'sprite-stack-render']);
@@ -831,6 +851,6 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     forms++;
     if (forms % 50 === 0) console.log(`${width}px: ${forms} app forms opened`);
   }
-  assert.equal(runs, edits.length + 2);
+  assert.equal(runs, edits.length + (mediaOnly ? 2 : 3));
   console.log(`${width}px: ${forms} app forms and ${blocked} editor-only notices checked`);
 }

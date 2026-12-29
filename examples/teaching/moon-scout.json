@@ -7,10 +7,10 @@
       "name": "Start here",
       "x": 34,
       "y": 40,
-      "w": 361,
+      "w": 388,
       "fields": {
         "color": "yellow",
-        "text": "Give a 3D pilot a voice\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."
+        "text": "Give a 3D pilot a voice\n\nAnimate Pip’s face to a radio call in your browser. The face rig and recording are included.\n\nIn Mood, choose worried and press Run. Press Play on Lip Sync 3D to hear Pip.\n\nWatch the eyebrows. The lips should still close twice on the two P sounds in “Pip”.\n\nThis runs for free. For your own recording, replace the audio and update or clear English dialogue. To add a game, drag the model output to an empty spot and choose Game. Generating a game costs money."
       }
     },
     {
