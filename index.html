@@ -12713,6 +12713,7 @@ const NODE_TYPES = {
       <details><summary>Model options</summary><div class="two">
         <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6,7,8].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 3))}</select></div>
         <div data-gameeffort></div></div>
+      <div class="fhint">Connect a Draw 2D sheet to a picture input and name its clips in your prompt. The game keeps the files. The model gets previews and details such as 3D bounds, clip timings and audio cues when available.</div>
       <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
     run:runGameNode
@@ -33799,7 +33800,7 @@ $("signout").onclick = ()=> setKey(null);
   // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
   const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
-  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document"]);   // texture: the recipe behind an upload's picture
+  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document","game"]);   // a saved HTML game can contain all its media
 
   // Per-type field hints; structure (ports/output/modelKind) is read live from NODE_TYPES so a
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
@@ -33877,7 +33878,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; vid1, vid2, … are videos it shows as cutscenes, backgrounds or on screens in its world; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
+    }, note:"One step makes a playable browser game. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Optional inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
@@ -34005,22 +34006,49 @@ $("signout").onclick = ()=> setKey(null);
   }
 
   // ---- simplified <-> internal graph (strip layout noise + uploaded media) ----
-  function strip(fields){
+  function strip(fields, type){
     const o = {};
     for(const [k,v] of Object.entries(fields||{})){
       if(v==="" || v==null) continue;
-      if(MEDIA_KEYS.has(k)) continue;                                  // don't ship the user's photo/song to the planner
+      if(MEDIA_KEYS.has(k) || type==="mupload" && k==="model") continue;                                  // don't ship the user's photo/song to the planner
       if(k==="auth") continue;                                         // a Custom endpoint's own key is for that host alone
       if(k==="languagePicked") continue;                               // bookkeeping, set again below when the language changes
-      if(typeof v==="string" && v.startsWith("data:")) continue;       // any inline media
-      o[k] = v;
+      if(typeof v==="string" && /^\s*data:/i.test(v)) continue;
+      o[k] = fieldView(v).shown;
     }
     return o;
+  }
+  // Options can contain lists or records. Keep the position of each file
+  // private and stable while allowing edits to the other settings.
+  function fieldView(value, edit){
+    if(typeof value==="string"){
+      const file = /(?:^\s*data:|data:(?:image|video|audio|model|font|application)\/[\w.+-]+[;,])/i;
+      if(!file.test(value)) return { shown:value };
+      // Preserve the editable words around an inline file. A whole upload,
+      // an unknown format or an older engine stays private as one field.
+      const view = !/^\s*data:/i.test(value) && typeof window!=="undefined" && window.NanoodleEngine?.editMedia?.editableSource?.(value);
+      if(view?.note && !file.test(view.text)) return { shown:view.text, keep:true,
+        restored:typeof edit==="string" ? view.restore(edit) ?? value : value };
+      return { shown:"[local file]", keep:true, restored:value };
+    }
+    if(!value || typeof value!=="object") return { shown:value };
+    const list = Array.isArray(value), shown = list ? [] : {};
+    const fits = edit && typeof edit==="object" && Array.isArray(edit)===list;
+    let restored;
+    for(const [key,item] of Object.entries(value)){
+      const part = fieldView(item, fits ? edit[key] : undefined);
+      shown[key] = part.shown;
+      if(part.keep){
+        restored ||= !fits ? value : list ? [...edit] : { ...edit };
+        if(fits) restored[key] = part.restored;
+      }
+    }
+    return { shown, restored, keep:!!restored };
   }
   function toSimple(g){
     return {
       // A saved graph calls a branching Decide card "decide-branch". The planner knows it as decide with fields.branch.
-      nodes:(g.nodes||[]).map(n=>({ id:n.id, type:n.type==="decide-branch" ? "decide" : n.type, fields:strip(n.fields) })),
+      nodes:(g.nodes||[]).map(n=>({ id:n.id, type:n.type==="decide-branch" ? "decide" : n.type, fields:strip(n.fields, n.type) })),
       links:(g.links||[]).map(l=>({ from:`${l.from.node}.${l.from.port}`, to:`${l.to.node}.${l.to.port}` })),
     };
   }
@@ -34073,8 +34101,13 @@ $("signout").onclick = ()=> setKey(null);
       // data:), so a key it leaves OUT is an intentional deletion only when that key was visible to
       // it. Carry back just the stripped-away keys (media/binary) — those absences aren't edits.
       const carried = {};
-      if(old){ const seen = strip(old.fields); for(const k of Object.keys(old.fields||{})) if(!(k in seen)) carried[k] = old.fields[k]; }
+      if(old){ const seen = strip(old.fields, old.type); for(const k of Object.keys(old.fields||{})) if(!(k in seen)) carried[k] = old.fields[k]; }
       const fields = { ...carried, ...(sn.fields||{}) };  // survivors' media kept, the planner's edits (incl. deletions) win
+      if(old) for(const [key,original] of Object.entries(old.fields||{})){
+        if(Object.hasOwn(carried, key)) continue;
+        const part = fieldView(original, fields[key]);
+        if(part.keep) fields[key] = part.restored;
+      }
       if(NODE_TYPES[sn.type]?.modelKind && !fields.model) fields.model = defModelFor(sn.type);
       // A survivor keeps EVERY node-level property outside fields — its custom title (name), layout
       // (x/y/w/sizes) and anything added later. The planner only ever sees {id,type,fields}, so a
@@ -34286,7 +34319,7 @@ $("signout").onclick = ()=> setKey(null);
     for(const n of next.nodes) for(const [k,v] of Object.entries(n.fields||{})){
       const old = was.get(n.id), end = `${n.id}.${k}`, wire = next.links.find(l=> l.to===end);
       if(old && JSON.stringify(old.fields[k])===JSON.stringify(v)) continue;
-      if(MEDIA_KEYS.has(k)) errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
+      if(MEDIA_KEYS.has(k) || n.type==="mupload" && k==="model") errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
       else if(typeof v==="string" && source(v)) errs.push(`${end} is set to the text "${v}", which is the name of a port. To connect that port, write a wire`);
       // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
       else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
@@ -34422,7 +34455,8 @@ RULES for the diff:
     const follow = again ? [{ role:"assistant", content:again.content||again.reasoning||"(empty reply)" }, { role:"user",
       content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, ${lines ? "in the one-statement-per-line format of that file" : "with the exact existing lines as context"}.` }] : [];
     const call = again ? clients.fix : clients.gen;
-    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(lines), temperature:0, callLlm: async a=>{
+    const inline = before[GRAPH_FILE].includes("NANOODLE_MEDIA_") ? "\nKeep each NANOODLE_MEDIA_ token exactly once in its original field. Edit the surrounding words." : "";
+    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: (await contract(lines)) + inline, temperature:0, callLlm: async a=>{
       const reply = await call({ ...a, messages:[...a.messages, ...follow] });
       if(!reply.choices[0].message.content.trim()) throw unusable("it was empty");
       return reply;

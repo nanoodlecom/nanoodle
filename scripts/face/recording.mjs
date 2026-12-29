@@ -28,7 +28,7 @@ export function checkMessages(workflow, chats, tts) {
   const contract = read("../../examples/face/pip-speech.controls.json").trim();
   assert.deepEqual(
     request.split("\n").filter((s) => s.startsWith("- art.model")),
-    ["- art.model · model.face = " + contract],
+    ["- art.model face rig: " + contract],
   );
   console.log("Game received the exact", Buffer.byteLength(contract), "byte face interface.");
 }
