@@ -101,8 +101,13 @@ async function workflows() {
   if (!response.ok) throw Error("Missing example workflow");
   const graph = await response.json();
   const sound = graph.nodes.find(node => node.id === "sound");
+  const image = graph.nodes.find(node => node.id === "frog");
+  // The editor can open files from this deployment, even before a release.
+  // Local HTTP previews must still export public HTTPS links.
+  const base = location.protocol === "https:" ? import.meta.url : image.fields.url;
+  image.fields.url = new URL("frog.png", base).href;
   for (const name of Object.keys(facts.takes)) {
-    sound.fields.url = new URL(name + ".wav", sound.fields.url).href;
+    sound.fields.url = new URL(name + ".wav", base).href;
     sound.name = name === "early" ? "Early Pop" : "Late Pop";
     const text = JSON.stringify(graph, null, 2);
     const bytes = new TextEncoder().encode(JSON.stringify(graph));
