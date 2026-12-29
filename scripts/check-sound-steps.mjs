@@ -115,7 +115,7 @@ function stub() {
     if (method === "GET") return json({ data: lists[u.pathname] || [] });
     if (!/transcri|chat\/completions|audio\/speech/.test(u.pathname)) return json({});
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), file = body.file;
-    const inside = form ? "" : opt.body.match(/data:audio\/wav;base64,[\w+/]{60}/)?.[0] || (/"format":"wav"/.test(opt.body) ? opt.body.match(/UklGR[\w+/]{55}/)?.[0] : ""), heard = await wavOf(file || inside && "data:audio/wav;base64," + inside.slice(-60));   // the rate and channels of the sound that goes out
+    const inside = form ? "" : body.ref_audio?.slice(0, 60) || opt.body.match(/data:audio\/wav;base64,[\w+/]{60}/)?.[0] || (/"format":"wav"/.test(opt.body) ? opt.body.match(/UklGR[\w+/]{55}/)?.[0] : ""), heard = await wavOf(file || inside && "data:audio/wav;base64," + inside.slice(-60));   // the rate and channels of the sound that goes out
     if (file) body.file = { type: file.type, name: file.name, bytes: file.size };
     sends.push({ path: u.pathname, form, body, heard, chars: form ? 0 : opt.body.length });
     if (body.model === "t/voice") return sound48();
@@ -136,6 +136,14 @@ function stub() {
     return json({ text: "plain words", language: "en", duration: 2 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
+
+  // On repeat runs, withhold metadata only for the one-second Trim → Speech sample.
+  // Its WAV header is enough, even if the browser's metadata request times out.
+  const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src");
+  Object.defineProperty(HTMLMediaElement.prototype, "src", { ...src, set(url) {
+    if (this.muted && this.preload === "metadata" && url === window.slowCut?.()) return;
+    src.set.call(this, url);
+  } });
 
   window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", dead: "https://media.example.test/dead.mp3", page: "https://media.example.test/page.mp3", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), webm: "data:audio/webm;codecs=opus;base64," + btoa("a recording"), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2), tune: wav(35, 44100, 2) };
   window.wavOf = async (u) => {
@@ -298,6 +306,7 @@ async function browser() {
       const large = sends.find((s) => s.body?.input === "large2"); ok(large && large.chars < 4.4 * 1024 * 1024, `a long clip is sent small enough (${large?.chars})`);
       const went = (id, want) => { const found = sends.filter((s) => s.body && (s.body.language === id || s.body.input === id || JSON.stringify(s.body.messages || "").includes(`"${id}"`))).map((s) => s.heard); ok(found.length && found.every((f) => f === want), `${id} goes out as ${want}, not ${found} (${where}, run ${round})`); };
       went("read", "16000 1 30"); went("said", "16000 1 1"); if (round % 2) went("cutjob", "16000 1 1"); went("covered", "44100 1 30"); went("listened", "16000 1 30"); went("large2", "24000 1 40"); went("whole", "44100 1 35"); went("short2", "48000 2 1");
+      went("bit", "48000 2 1");
       if (where === "editor") ok(/mono at 44\.1 kHz/.test(view.covered.notes) && !view.short2.notes, "a smaller copy of a sound is mentioned" + say("covered"));
       const remix = (id, body) => { const s = sends.filter((x) => x.body?.input === id); ok(s.length === 1 && JSON.stringify(Object.entries(s[0].body).sort()) === JSON.stringify(Object.entries({ input: id, ...body }).sort()), `${id} is sent under the catalog's names (${where}, run ${round}: ${JSON.stringify(s)} ${JSON.stringify(view[id])})`); };
       const audio_url = "https://media.example.test/song.wav";
@@ -331,7 +340,8 @@ async function browser() {
           const said = await run(refuse(id)), sent = JSON.parse(await run("JSON.stringify(sends.splice(0))"));
           ok(why.test(said) && !sent.length, `${id}: refused before the text is paid for (${where}, run ${round}: ${said} ${JSON.stringify(sent)})`);
         }
-        await run(start);
+        const cut = where === "editor" ? 'byId("cut")' : 'app.byId("cut")';
+        await run(`window.slowCut = () => ${round % 2 === 0} && ${cut}?.out?.audio; ${start}`);
         ok(await run(`localStorage.getItem("ngpt_key") === "offline-key"`), `a refused status check keeps the key (${where}, run ${round})`);
         check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
       }

@@ -34438,7 +34438,7 @@ function imgExtra(n){
       if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
       return link;
     }
-    const secs = await cleanVoiceMediaSeconds(link, false);
+    const secs = await soundSeconds(link);
     let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
     if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
       const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
