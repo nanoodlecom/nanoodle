@@ -10,7 +10,7 @@
       "w": 342,
       "fields": {
         "color": "yellow",
-        "text": "Film the toast flip\n\nUse the saved flip to make two clips on your device. No model calls.\n\nChange the camera angle, then run. Compare the movie with the pixel version, which always faces forward."
+        "text": "Shoot a second angle\n\nFilm the saved flip from a new angle for free. Change Camera angle and run.\n\nThe camera orbits the toaster. The pixel version stays head-on so you can compare the timing."
       }
     },
     {
@@ -21,8 +21,8 @@
       "y": 884,
       "w": 342,
       "fields": {
-        "options": "18\n-35\n0\n50",
-        "selected": "18"
+        "options": "24\n-35\n0\n50",
+        "selected": "24"
       }
     },
     {
@@ -33,13 +33,13 @@
       "y": 314,
       "w": 342,
       "fields": {
-        "url": "https://nanoodle.com/examples/motion/toast-flip/kickflip.glb"
+        "url": "https://nanoodle.com/examples/motion/toast-flip/studio-flip.glb"
       }
     },
     {
       "id": "film",
       "type": "render3d",
-      "name": "Diner cam",
+      "name": "Studio cam",
       "x": 478,
       "y": 484,
       "w": 362,
@@ -47,10 +47,10 @@
         "mode": "video",
         "width": 720,
         "height": 720,
-        "azimuth": 18,
-        "elevation": 8,
-        "distance": 1.91,
-        "background": "#2A2052",
+        "azimuth": 24,
+        "elevation": 10,
+        "distance": 1.84,
+        "background": "#EBE7DE",
         "duration": 2.4,
         "fps": 30,
         "turntable": 0

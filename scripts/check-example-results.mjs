@@ -115,7 +115,7 @@ function checkToastFlip({ graph, demo, thumb }) {
   assert(link, 'missing free workflow link');
   const free = JSON.parse(file(demo + 'film-the-flip.json'));
   assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link[1], 'base64url'))), free, 'stale free workflow link');
-  for (const media of [thumb, demo + 'arcade.webp', demo + 'diner.mp4', demo + 'arcade.mp4']) {
+  for (const media of [thumb, demo + 'arcade.webp', demo + 'studio.mp4', demo + 'arcade.mp4', demo + 'poses.png']) {
     assert(page.includes('"' + media.slice(demo.length) + '"'));
     file(media);
   }
@@ -129,8 +129,8 @@ function checkToastFlip({ graph, demo, thumb }) {
   for (const id of ['film', 'poses', 'pixels']) assert.deepEqual(node(free, id).fields, node(graph, id).fields);
   const flip = node(graph, 'flip').fields;
   const url = 'https://nanoodle.com/';
-  assert.equal(node(graph, 'toaster').fields.url, url + demo + 'toaster.glb');
-  assert.equal(flip.sample, demo + 'kickflip.glb');
+  assert.equal(node(graph, 'toaster').fields.url, url + demo + 'studio.glb');
+  assert.equal(flip.sample, demo + 'studio-flip.glb');
   assert.equal(node(free, 'toaster').fields.url, url + flip.sample);
   assert.equal(flip.loop, true);
   assert.equal(flip.rounds, 0);
@@ -140,6 +140,14 @@ function checkToastFlip({ graph, demo, thumb }) {
   const model = file(flip.sample);
   const gltf = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)));
   assert.equal(gltf.animations[0].name, flip.clip);
+  assert.equal(gltf.animations[0].extras.loop, true);
+  assert(page.includes('href="studio.glb"') && page.includes('href="studio-flip.glb"'));
+  assert(page.includes(flip.prompt), 'demo must show the prompt in the workflow');
+  const sheet = file(demo + 'poses.png');
+  const tile = node(graph, 'poses').fields.resolution;
+  assert.equal(sheet.readUInt32BE(16), 6 * tile);
+  assert.equal(sheet.readUInt32BE(20), 4 * tile);
+  assert.equal(sheet[25], 6, 'sprite sheet needs RGBA transparency');
 }
 for (const ex of [...examples, ...archivedExamples]) {
   const listed = slugs.has(ex.slug);

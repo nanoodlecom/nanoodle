@@ -661,7 +661,7 @@ function hubPage() {
       <h2>More ways to start</h2>
       <p>Browse the <a href="/examples/library/">full workflow library</a> or read the <a href="/guide/field-notes/">field notes</a> for more experiments and their limitations.</p>
       <p><a href="/examples/motion/moon-scout/">Play Moon Scout</a> and listen to Pip’s radio call. <a href="/examples/motion/moon-scout/workflow/">Build a pilot for free</a> with saved model replies, or <a href="/#example=moon-scout">edit the drawing and radio line</a> for a paid run.</p>
-      <p><a href="/examples/motion/toast-flip/">Watch Toast Flip</a> in 3D and pixel art. <a href="/#example=toast-flip">Open the six steps</a> to see how one Animated clip feeds both cameras.</p>
+      <p><a href="/examples/motion/toast-flip/">Watch Toast Flip</a> as a product film and a pixel loop. <a href="/#example=toast-flip">Open the six steps</a> to see how one Animated clip feeds both cameras.</p>
       <p>Two editor lessons have no saved output. <a href="/#example=custom-endpoint">Send a public test request</a> to learn how an endpoint works, or <a href="/#example=product-shot-to-3d">choose a 3D model for a teapot</a> to try a different model with the same picture.</p>`;
 
   const next = [

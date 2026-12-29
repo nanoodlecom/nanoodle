@@ -8,3 +8,6 @@
 # end (no file, no redirect). Neither path is a real file, so no loop risk.
 /gallery        /examples/gallery/   301
 /gallery.html   /examples/gallery/   301
+
+# Keep direct links to the first camera working.
+/examples/motion/toast-flip/diner.mp4   /examples/motion/toast-flip/studio.mp4   301

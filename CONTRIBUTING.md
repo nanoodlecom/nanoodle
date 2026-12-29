@@ -26,7 +26,9 @@ private window. [Try this with the greeting app](https://nanoodle.com/guide/shar
 
 ## Update an example
 
-Start with what someone can make. Say which input to change first and what to
+Choose a person and a deliverable before picking nodes. Use the [art direction
+guide](https://branding.nanoodle.com/art-direction/) for visual references,
+example prompts and review criteria. Say which input to change first and what to
 look for in the result. Keep one specific limitation visible, even if a review
 step gives the result a passing score.
 
