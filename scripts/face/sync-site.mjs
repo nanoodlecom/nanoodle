@@ -7,7 +7,8 @@ import { dirname, resolve } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { cast, crewGraph } from "./crew.mjs";
+import { cast, characterGame, crewGraph } from "./crew.mjs";
+import { gameFor } from "../../examples/motion/moon-scout/files.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sdk = resolve(process.env.NANOODLE_JS || resolve(here, "../../../nanoodle-js"), "src");
@@ -49,15 +50,21 @@ export async function syncSite({ check = false } = {}) {
     }
   };
   const { gamePage } = await import(pathToFileURL(resolve(sdk, "game-kit.mjs")));
-  const game = gamePage(read("moon-scout.html"), {
-    art: { audio: "[MoonScoutVoice]", model: "[MoonScoutModel]" },
-  });
-  save("game.json", JSON.stringify({ game, captain: cast().caption }) + "\n");
+  const crew = cast();
+  const art = { audio: "[MoonScoutVoice]", model: "[MoonScoutModel]" };
+  const artInfo = { model: { face: JSON.parse(crew.profiles.pirate.contract) } };
+  // Share one copy of the 3D kit. Check both consumers against the SDK so
+  // changes to its bootstrap or to the captions can't silently drift.
+  const game = gamePage(characterGame("scout"), { art, artInfo });
+  const data = { game, captain: crew.caption };
+  assert(game.includes('id="nanoodle-info"'), "Rebuild with the matching Nanoodle JS release");
+  assert.equal(sha(gameFor(data, true)), sha(gamePage(characterGame("pirate"), { art, artInfo })));
+  assert.equal(sha(gameFor(data, false)), sha(gamePage(characterGame("scout"), { art })));
+  save("game.json", JSON.stringify(data) + "\n");
   const notice = read("../../vendor/face/NOTICE.md");
   const credits = [read(resolve(sdk, "../LICENSE")), read(resolve(sdk, "patchling/LICENSE")), notice].join("\n\n");
   const cues = example("pip-cues.json");
   const graph = crewGraph();
-  const crew = cast();
   for (const [key, pilot] of Object.entries(crew.profiles)) {
     pilot.editor = key === "pirate" ? "/#example=moon-scout" :
       "/#g=" + gzipSync(JSON.stringify(pilot.live)).toString("base64url");
