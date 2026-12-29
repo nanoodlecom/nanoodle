@@ -447,6 +447,10 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     ["shots alongside a prompt", graph([words('[{"prompt":"a cat"}]'), clip("tvideo", { model: "t/alongside", prompt: "" })], "w.text > v.multi_prompt")],
     ["a picture for Music", graph([pic, node("v", "music", { model: "t/picture", prompt: "rain" })], "pic.image > v.image")],
     ["a clip for Music", graph([movie, node("v", "music", { model: "t/film", prompt: "wind" })], "m.video > v.video")],
+    ["a song for separation", graph([song, node("v", "splitsong")], "s.audio > v.audio")],
+    ["a video for sound", graph([movie, node("v", "videosound")], "m.video > v.video")],
+    ["a voice to clean", graph([song, node("v", "cleanvoice")], "s.audio > v.audio")],
+    ["a video background", graph([movie, pic, clip("vedit")], "m.video > v.video", "pic.image > v.background")],
     ["a talking portrait", graph([pic, song, clip("lipsync")], "pic.image > v.image", "s.audio > v.audio")],
     ["a voice sample", graph([song, node("v", "tts", { model: "f5-tts", prompt: "Welcome" })], "s.audio > v.audio")],
     ["a second generated picture", numbered(2)],
@@ -463,6 +467,7 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     if (hidden || blocked) continue;
     await run('document.getElementById("agentbtn").click()');
     await until('!!document.getElementById("agentraw").textContent', 15000);
+    ok(await run('document.getElementById("agentmode").value') === "inspect", "model workflow starts in Inspect with " + title);
     const disabled = await run(`document.querySelector('#agentmode [value="run"]').disabled`);
     ok(!disabled, `Run is available with ${title}`);
     if (disabled) continue;
@@ -478,7 +483,9 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
     if (g.links.some(l => l.to.port === "multi_prompt")) {
       ok(raw.includes("YOUR_TEXT") === (v.fields.model === "t/alongside"), `the command asks for text only when required for ${title}`);
     }
-    if (v.type === "music" || v.type === "tts" || g.links.some(l => l.to.port === "background_music")) {
+    if (g.links.some(l => l.to.port === "background")) {
+      ok(raw.includes("=https://example.invalid/image1.png") && raw.includes("=@video1.mp4"), "only the background image needs a public link");
+    } else if (["music", "tts", "cleanvoice", "splitsong", "videosound"].includes(v.type) || g.links.some(l => l.to.port === "background_music")) {
       ok(raw.includes("https://example.invalid/") && !raw.includes("=@"), `${title} needs a public link instead of a local file`);
     }
   }

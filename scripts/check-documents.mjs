@@ -147,6 +147,7 @@ async function browser({ run, until, open, framed }) {
   ok(await run(`document.getElementById("agentbtn").hidden === false`), "the terminal button is shown for a document workflow");
   await run(`document.getElementById("agentbtn").click()`);
   await until(`!document.getElementById("agentcopy").disabled`, 5000);
+  same(await run(`document.getElementById("agentmode").value`), "inspect", "a document handed to a model defaults to Inspect");
   ok(await run(`!document.querySelector('#agentmode option[value="run"]').disabled`), "the CLI can run the app as well as inspect it");
   await run(`{ const mode = document.getElementById("agentmode"); mode.value = "run"; mode.dispatchEvent(new Event("change")); }`);
   await until(`!document.getElementById("agentcopy").disabled && document.getElementById("agentraw").textContent.includes(" run ")`, 5000);

@@ -27,7 +27,7 @@ export function terminalNodeCheck(player){
   if (!engine || !check) throw new Error("Missing the player engine or its terminal visibility check");
   const window = {};
   vm.runInNewContext(engine[1], { window, TextEncoder, TextDecoder, URL, btoa, atob });
-  const hides = vm.runInNewContext("(" + check[0] + ")");
+  const hides = vm.runInNewContext("(" + check[0] + ")", { window });
   return (...steps) => {
     const nodes = steps.map((step, i) => ({ id:"n" + i, fields:{}, ...step }));
     return window.NanoodleEngine.materialize({ v:1, nodes, links:[] }).nodes.some(hides);

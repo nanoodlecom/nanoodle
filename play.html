@@ -46384,7 +46384,9 @@ async function agentShareUrl(graph){
 // or depthshift, but the terminal can. Do not copy unknown 3D provider options
 // (they may hold a file, an address or a credential) into a shell command.
 function agentHidesNode(n){
-  if(n.unknown) return true;
+  const { NODE_TYPES, RUNNERS } = window.NanoodleEngine;
+  if(n.unknown || !Object.hasOwn(NODE_TYPES,n.type)) return true;
+  if(!NODE_TYPES[n.type].note && (!Object.hasOwn(RUNNERS,n.type) || typeof RUNNERS[n.type]!=="function")) return true;
   if(n.type!=="model3d" && n.type!=="depthshift") return false;
   for(const key of ["model","prompt","shiftX","shiftY","frames","fps","optional","locked","onError","timeoutMs"]){
     const field = n.fields[key];

@@ -14,7 +14,7 @@ const editor = '3D generation runs in the editor. Use a 3D input to build an app
 const packed = data => gzipSync(JSON.stringify(data)).toString('base64url');
 const frame = page => page.frameLocator('#appframe');
 const motionApps = ['moon-jelly', 'particle-backdrop', 'direct-a-sprite'];
-const gameApps = ['idea-to-playable-game', 'build-a-3d-game'];
+const gameApps = ['idea-to-playable-game', 'build-a-3d-game', 'game-video'];
 const runnerGuide = read('../guide/run-headless.html').split('id="media-runner"')[1]?.split('</section>')[0];
 const depthSettings = [
   { model: 'microsoft/moge-3', modelOpts: { num_refinement_steps: 2, resolution_level: 7 } },
@@ -116,7 +116,7 @@ async function checkCommands(page, graph, needs, slug) {
       const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', dupload: 'document', endpoint: 'auth' }[n.type];
       if (input) assert.equal(n.fields[input], '', n.id);
     }
-    if (slug === 'greeting') assert.deepEqual(spec.graph, graph);
+    if (slug === 'greeting' || slug === 'game-video') assert.deepEqual(spec.graph, graph);
     if (slug === 'product-shot-to-3d') assert.equal(spec.graph.nodes.find(n => n.id === 'm3').fields.model, 'tripo3d/v2.5');
     if (slug === 'depth-shift') {
       assert.deepEqual(spec.graph.nodes.slice(1).map(n => n.fields), depthSettings);
@@ -132,6 +132,7 @@ async function checkCommands(page, graph, needs, slug) {
   const args = await copied();
   if (slug === 'greeting') assert.equal(args, '');
   if (slug === 'join-two-shots') assert.equal(args, ' --input "First shot=@video1.mp4" --input "Second shot=@video2.mp4"');
+  if (slug === 'game-video') assert.equal(args, ' --input "Clip=@video1.mp4"');
   if (slug === 'slice-3d') assert.equal(args, ' --input "3D file=@model1.glb"');
   if (slug === 'product-shot-to-3d') assert.match(args, /--input "Teapot photo=@image1\.png"/);
   if (slug === 'depth-shift') assert.equal(args, ' --input "Photo=@image1.png"');
@@ -142,7 +143,7 @@ async function checkCommands(page, graph, needs, slug) {
   assert.equal(hint.includes('NANOGPT_API_KEY'), needs.models);
   assert.equal(hint.includes(endpoint), needs.endpoint);
   assert.equal(hint.includes('Runs locally'), needs.local);
-  if (motionApps.includes(slug)) assert.match(hint, /FFmpeg and ffprobe/);
+  if (motionApps.includes(slug) || slug === 'game-video') assert.match(hint, /FFmpeg and ffprobe/);
   if (motionApps.includes(slug) || gameApps.includes(slug)) assert.match(hint, /Chrome or Chromium/);
   if (gameApps.includes(slug) || slug === 'direct-a-sprite') assert.match(hint, /sandbox enabled/);
   const review = page.locator('#agentreview summary');
@@ -687,6 +688,14 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     graph.nodes.at(-1).type = 'future-step';
     const unknown = await shared('Unknown step', graph);
     assert(await unknown.page.locator('#agentbtn').evaluate(el => el.hidden));
+  }
+  if (!mediaOnly) {
+    const graph = { v: 1, nodes: [
+      { id: 'clip', type: 'vupload', name: 'Clip', fields: { video: '' } },
+      { id: 'game', type: 'game', fields: { model: 'test-model', prompt: 'Walk to the flag.' } },
+    ], links: [{ id: 'reference', from: { node: 'clip', port: 'video' }, to: { node: 'game', port: 'vid1' } }] };
+    const { page } = await shared('Game', graph);
+    await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'game-video');
   }
   {
     const graph = structuredClone(greeting);

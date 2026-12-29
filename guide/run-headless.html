@@ -117,6 +117,8 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       in the form, add <code>--input "n2.text=everyone!"</code> to the end of the command
       to make the same change in your terminal. Replace <code>YOUR_TEXT</code> with your
       own words and names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
+      For <code>@document1.txt</code>, supply a text file or, where the model accepts
+      documents, a PDF. Use only files you want the provider to read.
       Look for saved media in <code>noodle-out/</code>.</p>
       <p>To keep a draft or picture that another step reviews, open
       <a href="#save-step"><strong>Save earlier results</strong></a> before copying the run command.
@@ -156,7 +158,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
 <pre><code>npm install --no-save nanoodle@0.28.0</code></pre>
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.16.0">Python 0.16.0</a>,
         activate a virtual environment with Python 3.11 or newer first.</p>
-<pre><code>python -m pip install "nanoodle==0.16.0"</code></pre>
+<pre><code>python -m pip install "nanoodle[render3d]==0.16.0"</code></pre>
       </details>
       <p>The <a href="#render-3d">fox</a> needs Chromium.
       The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
@@ -449,7 +451,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
       Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
       <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
-      A chat model writes the code. The runner tests it in Chrome or Chromium.
+      A chat model writes the code. The runner tests it in Chrome or Chromium
+      with the sandbox enabled. Set <code>NANOODLE_CHROME</code> if the runner cannot find the browser.
+      A video reference for Game also needs FFmpeg and ffprobe.
       Edits and repairs can make additional paid requests.</p>
       <p>In <a href="/examples/motion/direct-a-sprite.noodle-graph.json" download>Direct a sprite</a>,
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
@@ -526,7 +530,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>The <a href="/examples/motion/transition-video.noodle-graph.json" download>five-second example</a>
       runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.
       In GitHub Actions, set the <a href="https://github.com/nanoodlecom/run-noodle-action">run-noodle-action</a>
-      input <code>nanoodle-version</code> to <code>0.27.0</code> for these steps.</p>
+      input <code>nanoodle-version</code> to <code>0.28.0</code> for these steps.</p>
       <p>For sprite stacking, connect the 3D input’s <code>model</code> output to
       <strong>Slice 3D</strong>, then connect its <code>sheet</code> output to
       <strong>Sprite stack render</strong>. The site and all three executors can render a

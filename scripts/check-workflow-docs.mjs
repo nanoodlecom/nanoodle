@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
 import { edits, changes } from './lib/practice.mjs';
+import { nodeKinds } from './check-example-models.mjs';
+import { terminalNodeCheck } from './play-engine.mjs';
 import { snippets, greetingTutorial, foxTutorial, writerTutorial } from './lib/workflow-tutorial.mjs';
 
 const { cli } = greetingTutorial();
@@ -72,12 +74,21 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
 const version = '0.28.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
+// The CLI also accepts Depth Shift, which is absent from the editor palette.
+const hidesNode = terminalNodeCheck(player);
+const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
+assert.equal(registered.size, 56, 'Review the command checks for any new node types');
+for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'decide-branch']) {
+  assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
+}
+for (const type of ['never-seen', 'constructor']) assert(hidesNode({ type }), 'Unknown step ' + type);
+assert(cli.includes('input <code>nanoodle-version</code> to <code>' + version + '</code>'));
 const setup = cli.split('id="current-runner"')[1].split('</section>')[0];
 const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle==0.16.0"',
+  'python -m pip install "nanoodle[render3d]==0.16.0"',
 ]);
 assert(snippets(app).includes(runner + ' inspect "$link"'));
 assert.deepEqual([...new Set(player.match(/npx nanoodle\b(?:@[\w.-]+)?/g))], [runner], 'Keep the app and guide in sync');
