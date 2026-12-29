@@ -51275,7 +51275,7 @@ async function renderAgentPop(initial=false){
     if(!canRun) mode.value = "inspect";
     const action = mode.value;
     const steps = agentStepIds(cli, initial, action==="run");
-    const runner = "npx nanoodle@0.31.0";
+    const runner = "npx nanoodle@0.32.0";
     const url = await agentShareUrl(graph);
     if(revision!==agentRevision || $("agentpop").hidden) return;
     if(CUR_ID!==appId){ renderAgentPop(true); return; }

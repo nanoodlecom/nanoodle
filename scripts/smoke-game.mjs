@@ -78,7 +78,8 @@ async function moves(stage, clip, ...other) {
 }
 function checkArt(asked) {
   const request = asked.find(a => said(a).includes("walk to the flag"));
-  assert.match(said(request), /art\.model: .*"walk"/);
+  assert.match(said(request), /art\.model: .*Rest bounds XYZ min .*max .*"walk" \(1 s, loop\)/);
+  assert.match(said(request), /window\.artInfo/);
   assert.match(said(request), /art\.image: .*"bounce" row 0, 4 frames, 0.5 s, loop/);
   assert.match(said(request), /kitSprite/);
   assert.doesNotMatch(JSON.stringify(request), /data:model|window\.drawing|window\.sculpture/);
@@ -93,6 +94,10 @@ async function craftInApp(app, page, asked) {
   const frame = app.frameLocator('[data-node="g"] iframe');
   await win(page, frame);
   assert.equal(await frame.locator("canvas").evaluate(async () => {
+    const { model, image } = window.artInfo;
+    const walk = model.clips.find((clip) => clip.name === "walk");
+    if (!walk?.loop || walk.seconds !== 1 || model.min.length !== 3 || model.max[1] <= model.floor ||
+        image.sprite.clips[0].seconds !== .5 || image.sprite.cell[0] !== 64 || !image.palette.length) return false;
     const sprite = kitSprite(window.art.image), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
     await sprite.ready;
     function draw(time) {
@@ -101,7 +106,7 @@ async function craftInApp(app, page, asked) {
       return canvas.toDataURL();
     }
     return draw(0) !== draw(.125);
-  }), true, "the game can draw different frames of the sheet");
+  }), true, "the game can read bounds and clip timing and draw different frames of the sheet");
 }
 
 /** The provider streams an answer when it is asked to: thoughts first, then the text in pieces.

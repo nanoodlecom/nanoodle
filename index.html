@@ -12711,7 +12711,7 @@ const NODE_TYPES = {
       <details><summary>Model options</summary><div class="two">
         <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6,7,8].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 3))}</select></div>
         <div data-gameeffort></div></div>
-      <div class="fhint">Connect a Draw 2D sheet to a picture input to use its animations by name. The game keeps the files. The model gets descriptions and previews when available.</div>
+      <div class="fhint">Connect a Draw 2D sheet to a picture input and name its clips in your prompt. The game keeps the files. The model gets previews and details such as 3D bounds, clip timings and audio cues when available.</div>
       <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
     run:runGameNode
