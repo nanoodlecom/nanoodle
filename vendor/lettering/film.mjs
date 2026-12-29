@@ -1,6 +1,6 @@
 // Made by scripts/gen-lettering-film.mjs from scripts/lettering-film/. Edit those files, not this one.
-// source 986f22e150e48296221404907a3c5652dfd4acb77d9df74971496f1771a8eaf1
-// bundle 4618bd77972f17a6e562ccfb29069af259aeeb5c72e14eae29bb607a2dbafd69
+// source 196b4aea3facfa7ca67bf15aef2c76b9a896873c4791733c41f0e2bf6091a462
+// bundle 15bfb8249cbe4ef1fe527dd25a95ec02e2ba5653f668f0cc495e01c57ab14ae0
 // scripts/lettering-film/cast/letters.js
 var { min, max, abs, sqrt, floor, round, ceil, hypot } = Math;
 var unit = (x) => min(1, max(0, x));
@@ -2432,6 +2432,11 @@ async function pictureOf(url) {
   try {
     img.src = url;
     await img.decode();
+    if (/^data:image\/svg\+xml[;,]/i.test(url)) {
+      const canvas = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      return await createImageBitmap(canvas);
+    }
     return await createImageBitmap(img);
   } catch {
     throw new Error("Couldn’t read a connected picture. Try another one.");
