@@ -449,7 +449,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>These examples work with JavaScript 0.27.0+, Python 0.16.0+ or
       <a href="https://docs.rs/crate/nanoodle/0.10.0">Rust 0.10.0+</a>.
       To expose the workflow as a local MCP tool, use <code>nanoodle-mcp</code> 0.13.0+
-      over stdio. <a href="https://github.com/nanoodlecom/nanoodle-mcp/releases/tag/v0.16.1">Version 0.16.1</a>
+      over stdio. <a href="https://github.com/nanoodlecom/nanoodle-mcp/releases/tag/v0.16.2">Version 0.16.2</a>
       uses the same JavaScript runner as the Agent button.</p>
       <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
       Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
@@ -482,7 +482,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <h3 id="hosted-steps">Check a score without calling a model</h3>
       <p>If the server runs <strong>nanoodle-mcp 0.16.0 or later</strong>, you can use all
       56 executor node types in custom workflows. Ask <code>noodle_guide</code> about a step
-      first. Supported models, inputs and settings still depend on the server.</p>
+      first. Supported models, inputs and settings still depend on the server.
+      A workflow that returns only Text, Choice or Join needs 0.16.1 or later.</p>
       <p>Try this request with <code>price_noodle</code>. When <code>structuredContent.free</code>
       is <code>true</code>, send the same request to <code>run_noodle</code> with no payment fields.</p>
       <pre><code>{
@@ -517,6 +518,12 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>Some models can only read a file from a URL. For those models, the host can
       give the provider a temporary public HTTPS link to the file. Anyone with that link
       can read the file during the run. Keep it private.</p>
+      <p>With hosted MCP 0.16.2 or later, you can use a
+      <a href="https://github.com/nanoodlecom/nanoodle-mcp/blob/main/docs/hosted-execution.md#speech-samples">recording for Speech</a>
+      in place of a named voice. Use a recording you have permission to share with the model provider.
+      Ask <code>noodle_guide</code> about <code>tts</code> and choose a model with <code>voiceSample</code>.
+      Check <code>required</code> to see whether it needs a recording and <code>delivery</code> to see
+      how the model gets it. Connect Audio input or Trim to <code>tts.audio</code>.</p>
       <p>Vision needs a picture. Inpaint needs a picture and a mask.
       Transcribe, Clean voice, Split song, Remix, Video edit and Sound for video need a source
       the server can price. For example, put a cut of a known length before a step billed by

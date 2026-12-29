@@ -97,6 +97,10 @@ assert(requirements.includes('href="https://github.com/nanoodlecom/nanoodle-js/r
 for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 'Motion Director', 'example.invalid', 'model3d', 'depthshift']) {
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
+const hostedInputs = cli.split('id="hosted-inputs"')[1].split('<h3')[0];
+for (const term of ['hosted-execution.md#speech-samples', 'voiceSample', 'required', 'delivery', 'tts.audio']) {
+  assert(hostedInputs.includes(term), 'Missing Speech sample guidance for ' + term);
+}
 const index = read('../llms.txt');
 assert(index.includes(runner) && index.includes('https://nanoodle.com/guide/run-headless#media-runner'));
 for (const [file, text] of [['app', player], ['guide', cli], ['index', index]]) {
