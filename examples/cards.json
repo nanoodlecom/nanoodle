@@ -17,6 +17,16 @@
     "check": "Watch the paws across the last and first frames. The camera should stay still.",
     "thumb": "examples/gallery/slice-3d/preview.png"
   },
+  "toast-flip": {
+    "em": "🍞",
+    "title": "Flip a slice of toast",
+    "task": "Launch a grinning slice from a 3D toaster. Turn one Animated clip into a movie and a pixel animation.",
+    "first": "pace",
+    "edit": "Pick 1.2 in Seconds per flip for two flips in the movie, or 0.8 for three. The saved preview stays at 2.4 until you run.",
+    "check": "Watch the catch in both versions. If the crust clips the slot, ask for a higher jump and a later spin.",
+    "thumb": "examples/motion/toast-flip/preview.webp",
+    "demo": "examples/motion/toast-flip/"
+  },
   "photo-to-editable-layers": {
     "em": "🥞",
     "title": "Separate a photo into layers",

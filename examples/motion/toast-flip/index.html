@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toast Flip · Animated in Nanoodle</title>
+  <meta name="description" content="Launch a slice of buttered toast. Switch from a 3D movie to pixel art mid-flip, then open the six steps that make both clips.">
+  <link rel="canonical" href="https://nanoodle.com/examples/motion/toast-flip/">
+  <meta property="og:title" content="Toast Flip · Animated in Nanoodle">
+  <meta property="og:description" content="One flying breakfast, two cameras. Try the animation and open the workflow.">
+  <meta property="og:image" content="https://nanoodle.com/examples/motion/toast-flip/preview.webp">
+  <meta property="og:url" content="https://nanoodle.com/examples/motion/toast-flip/">
+  <meta name="theme-color" content="#19132f">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="toast.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="Nanoodle home"><img src="/favicon-32.png" width="30" height="30" alt=""><img src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg" width="108" height="19" alt=""></a>
+    <a href="/guide/examples/">More examples <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="kicker">Animated <span aria-hidden="true">✦</span> 6 steps</div>
+      <h1>Toast Flip</h1>
+      <p class="lead">Switch cameras mid-flip to see a buttered slice land in 3D and pixel art.</p>
+    </div>
+
+    <section class="player" aria-label="Toast Flip preview">
+      <div class="switch" role="group" aria-label="Camera" hidden>
+        <button type="button" aria-pressed="true" aria-controls="diner">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7v10L12 22 2 17V7Zm0 20V12M2 7l10 5 10-5"/></svg>
+          Diner cam
+        </button>
+        <button type="button" aria-pressed="false" aria-controls="arcade">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v3h3v6h-3v7H6v-7H3V7h3Z"/><path d="M9 10v2m6-2v2m-5 3h4"/></svg>
+          Arcade cam
+        </button>
+      </div>
+      <div class="screen">
+        <video id="diner" src="diner.mp4" poster="preview.webp" muted playsinline controls loop preload="none"
+          aria-label="A red toaster launches a smiling slice. It spins through a shower of crumbs, lands and winks."></video>
+        <video id="arcade" src="arcade.mp4" poster="arcade.webp" muted playsinline loop preload="none" hidden
+          aria-label="The same kickflip in 24 pixel art poses, seen straight on."></video>
+      </div>
+      <div class="transport" hidden>
+        <button type="button" id="play" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 21 12 6 21Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+        </button>
+        <input type="range" min="0" max="2.4" value="0" step="0.01" aria-label="Position in flip">
+        <label for="pace">Seconds per flip</label>
+        <select id="pace">
+          <option value="2.4">2.4</option>
+          <option value="1.2">1.2</option>
+          <option value="0.8">0.8</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="actions">
+      <a class="open" href="/#example=toast-flip">Open workflow <span aria-hidden="true">↗</span></a>
+      <p>Give Animated a new trick, like a double spin. Running it uses one paid chat request.</p>
+      <a class="free" href="/#g=H4sIAAAAAAACA52UTW_bMAyG_4rAXTZASRzHbVPdig477rLttOygSkwsRF-Q5Dhpkf8-yHZqZ-0wYDdbol49fEnxBQ7AlhSskxiB_XwBJYFBTDwkoJBOHoGBcMagzQuWm7zwLe-TGgMChSOw1S2FE7CqoNACW1Ulha1CLSOwFxBOuwAMTqi1a7MqHhMw-KK0IalGkhyPiWy18hu7sT8idquRH1B2qyQ5YvgeSWodEVr5SJwlJ9cEIvGgBM7JV0eMk6iJ4FrHedZ5rLnd9VKCGwyccLvTSPOKJaGxc_LojOehjzHuoJC0KtXdr1dH1OSAISpnKWlrJWrCdctPkWy5wEi2LrQ8yDmcz3Swrb9n4lvtlMDRtscJB_kocRcQ46crC9fr6j0PnU_K2QgMluuNna1uNrbY2JsCKETUKBLKbm8C07mKYaQxjdeOyxHn-5XLVxir5bsYTdDAoE7JR7ZYWG6dkxrnwpkFHrnxGuPCuIy66K6fZeHFXol9_pjv9NMEcKu0GekCWolhNcH7rCyGXLuerLpb9012cej2Ci2XHxgclEQHFFolUw3sriwo1Kh2dRp--LMyTd5arimgxgPPuMDWFKSKiVuBwJbz-yWFJy72u-Aam2k_lA9lcVMCBdmE4Uw5ryhsfQS2KiikJtjEnzQCK8YsvYsYxzSjVgJn0zTLami2S-QR2H22PXdD8V6qPmDE1PUXD1z0Rd4GbvITLivaXxL7YgaMTjc977JcU_BcY0oZkkLjH44qd9UzUHBN0soisC3XEScZZLppCj6ohLOYuNjP-rKN2TwEwSWOVVtWxe1VKlU1TeXE2w7EqyRqYPcFhSh4tnBFIXoulN11A2pi7oD3i4JWdj-ZWgeFbeeEM1nb9h3x-ii9C9m0bvqcKSQ3CRp6cQi59MjoQTcd3mqPb2w42Q2hf6gPMa_asXs4_y1-aZu_qHfVeyv-x6lYI7515bXy11HnX-ffG1TX4jgGAAA">Film the saved flip for free <span aria-hidden="true">↗</span></a>
+      <p>Change the angle and render both clips on your device. No key needed.</p>
+    </div>
+
+    <section class="recipe" aria-labelledby="recipe">
+      <h2 id="recipe">How it flips</h2>
+      <div class="steps">
+        <div>
+          <h3>01 &nbsp; Set the pace</h3>
+          <p>Choice sets the seconds per flip. Pick 1.2 to fit two flips into the 2.4-second movie.</p>
+          <a href="/examples/teaching/toast-flip.json" download>Full workflow</a> · <a href="film-the-flip.json" download>Free workflow</a>
+        </div>
+        <div>
+          <h3>02 &nbsp; Launch the toast</h3>
+          <p>Animated adds a looping Kickflip clip to the 3D model. The saved take uses a scripted Patchling reply.</p>
+          <a href="toaster.glb" download>Original GLB</a> · <a href="kickflip.glb" download>Animated GLB</a>
+        </div>
+        <div>
+          <h3>03 &nbsp; Roll both cameras</h3>
+          <p>Render 3D films the model. Slice 3D samples 24 poses from the same clip for Sprite stack render.</p>
+          <a href="diner.mp4" download>3D movie</a> · <a href="arcade.mp4" download>Pixel movie</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="toast.js"></script>
+</body>
+</html>

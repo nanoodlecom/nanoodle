@@ -1,0 +1,128 @@
+:root {
+  color-scheme: dark;
+  --ink: #19132f;
+  --cream: #fff2dc;
+  --mint: #97f3d7;
+  --butter: #ffdc77;
+  --line: #493d6c;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0 auto;
+  max-width: 78rem;
+  padding: 0 clamp(1rem, 5vw, 4rem) 3rem;
+  background: var(--ink);
+  color: var(--cream);
+  font: 550 1rem/1.55 Manrope, system-ui, sans-serif;
+}
+a { color: var(--mint); text-underline-offset: .25em }
+a:hover { color: white }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px }
+header, .brand, .open, .switch, .transport, button { display: flex; align-items: center; gap: .5rem }
+header { justify-content: space-between; padding: 1.4rem 0; border-bottom: 1px solid var(--line); font-size: .9rem }
+header a { text-decoration: none }
+main {
+  display: grid;
+  grid-template-columns: 1fr minmax(20rem, 1.13fr);
+  grid-template-areas: "intro player" "actions player" "recipe recipe";
+  column-gap: clamp(2rem, 6vw, 6rem);
+  padding-top: clamp(1.5rem, 5vw, 4rem);
+}
+.intro { grid-area: intro; align-self: end }
+.kicker, h3 {
+  font: 1rem "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+  color: var(--mint);
+  letter-spacing: .09em;
+}
+.kicker span { color: var(--butter); padding-inline: .3em }
+h1, h2 { font: 400 clamp(4.1rem, 8.4vw, 7rem)/1 Righteous, system-ui, sans-serif; letter-spacing: -.05em }
+h1 {
+  margin: .14em 0 .25em;
+  text-shadow: 0 .055em #d64b50, 0 .09em #812f50;
+  transform: rotate(-3deg);
+  transform-origin: left bottom;
+}
+.lead { text-wrap: balance; font-size: clamp(1.1rem, 1.8vw, 1.4rem); line-height: 1.45; max-width: 22em; margin: 0 0 1.7rem }
+.actions { grid-area: actions }
+.actions a { font-weight: 800 }
+.open {
+  width: fit-content;
+  gap: 1.4em;
+  padding: .75rem 1.4rem;
+  border-radius: .9rem;
+  background: var(--butter);
+  box-shadow: 0 4px #db7546;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 1.1rem;
+}
+.open:hover { background: var(--cream); color: var(--ink) }
+.actions p, .recipe p { color: #d2cbe3; max-width: 37ch; margin: .7rem 0 1.25rem }
+.actions p:last-child { margin: .35rem 0 0 }
+.player {
+  grid-area: player;
+  align-self: center;
+  padding: .75rem;
+  background: #382b5d;
+  border: 1px solid #665381;
+  border-radius: 1.9rem;
+  box-shadow: 0 .45rem #0d0a20;
+  overflow: hidden;
+}
+button, select {
+  justify-content: center;
+  border-radius: 1rem;
+  border: 0;
+  padding: .65rem;
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+button:hover, select:hover { background: #493972 }
+.switch { margin-bottom: .7rem }
+.switch button { flex: 1 }
+svg { width: 1.2em; height: 1.2em; fill: currentColor }
+.switch svg { stroke: currentColor; stroke-width: 2; fill: none; stroke-linejoin: round }
+.switch [aria-pressed="true"] { color: var(--ink); background: var(--mint) }
+.screen { background: #2a2052; border-radius: 1.1rem; overflow: hidden; aspect-ratio: 1 }
+video { width: 100%; height: 100%; display: block }
+#arcade { image-rendering: pixelated }
+.transport { margin-top: .75rem; font-size: .9rem }
+#play { background: var(--butter); color: var(--ink); width: 2.75rem; height: 2.75rem; border-radius: 50%; flex: none }
+#play:hover { background: var(--cream) }
+input { flex: 1; min-width: 1.5rem; margin: 0 .5em; accent-color: var(--butter); height: 2.75rem; cursor: pointer }
+select { background: var(--ink); color: var(--cream); min-height: 2.75rem; font-size: 1rem }
+.recipe { grid-area: recipe; margin-top: clamp(2.8rem, 6vw, 6rem) }
+.recipe::before {
+  content: "";
+  display: block;
+  height: 1.25rem;
+  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/1.25rem 1.25rem;
+}
+h2 { font-size: 2.5rem }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem }
+h3 { margin: 0; font-size: .91rem }
+.steps p { margin-bottom: .7rem }
+@media (max-width: 50rem) {
+  main { display: flex; flex-direction: column; max-width: 31rem; margin: auto }
+  .intro { align-self: start }
+  .kicker { font-size: .8rem }
+  h1 { font-size: clamp(3rem, 15vw, 5rem) }
+  .lead { font-size: 1rem; margin: 0 0 1.2rem; max-width: none }
+  .player { width: 100%; margin-bottom: 1.8rem; padding: .55rem }
+  .transport, .switch { gap: .25rem; font-size: .875rem }
+  .transport { margin-top: .55rem }
+  .switch { margin-bottom: .55rem }
+  .open { width: 100%; justify-content: center }
+  .actions p, .steps p { max-width: none }
+  .steps { grid-template-columns: 1fr }
+}
+@media (max-width: 24rem) {
+  header { font-size: .8rem }
+  .switch svg { display: none }
+  .transport label { max-width: 4em; line-height: 1.1 }
+}
