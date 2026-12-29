@@ -25,6 +25,8 @@ function extractMP4CAT(file) {
     assert.throws(() => choose(recorder), /can’t save.*another browser/, file);
   }
   assert.equal(choose({ isTypeSupported:m => m === "video/webm" }), "video/webm");
+  // Firefox accepts a VP8-only string in a probe but refuses to record sound with it.
+  assert.equal(choose({ isTypeSupported:m => /webm;codecs=vp8/.test(m) }), "video/webm;codecs=vp8,opus");
   assert.equal(choose({ isTypeSupported:() => true }), "video/mp4;codecs=avc1.42E01E");
   return new Function("window", source + "\nreturn window.NanoodleEngine.MP4CAT;")({});
 }

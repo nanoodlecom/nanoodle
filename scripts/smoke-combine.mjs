@@ -113,9 +113,20 @@ export async function verifyCombine(browser, { origin, root }) {
     await page.evaluate(() => runGroup(["cut","sound"]));
     await checkRecording(page.locator('[data-id="cut"] video'), "editor");
     await checkTrim(page.locator('[data-id="sound"] .result audio'), "editor");
-    // Exercise the recorder path on browsers without native Opus encoding.
+    // Exercise the recorder path with Firefox's stream-level frame control.
     // The offline export gets a fresh context with all codecs available.
-    await page.addInitScript(() => { Object.defineProperty(window,"AudioEncoder",{value:undefined}); });
+    await page.addInitScript(() => {
+      Object.defineProperty(window,"AudioEncoder",{value:undefined});
+      const canvas = HTMLCanvasElement.prototype, capture = canvas.captureStream;
+      canvas.captureStream = function (...args) {
+        const stream = capture.apply(this, args), [track] = stream.getVideoTracks();
+        if (track?.requestFrame) {
+          stream.requestFrame = track.requestFrame.bind(track);
+          Object.defineProperty(track, "requestFrame", { value:undefined });
+        }
+        return stream;
+      };
+    });
     await page.goto(origin+"/play"+hash);
     const app = page.frameLocator("#appframe");
     await replay(app, "player");
@@ -126,6 +137,28 @@ export async function verifyCombine(browser, { origin, root }) {
     const standalone = await offline.newPage();
     await standalone.goto(pathToFileURL(saved).href);
     await replay(standalone, "offline export");
+    // Soundtrack also captures the canvas when its fast MP4 path isn't available.
+    const score = {
+      v:1, nodes:[...graph.nodes.filter(n => n.id === "clipA" || n.id === "extract"),
+        { id:"score", name:"Scored shot", type:"soundtrack", x:720, y:140, fields:{} }],
+      links:[graph.links.find(w => w.id === "audio"),
+        { id:"picture", from:{node:"clipA",port:"video"}, to:{node:"score",port:"video"} },
+        { id:"music", from:{node:"extract",port:"audio"}, to:{node:"score",port:"audio"} }],
+    };
+    // A fragment change alone would keep the previous app mounted.
+    await page.goto("about:blank");
+    await page.goto(origin+"/play#g="+gzipSync(JSON.stringify(score)).toString("base64url"));
+    await app.getByLabel("clipA").setInputFiles(file("clipA"));
+    await app.locator("#app-inputs video").waitFor({ state:"attached" });
+    await app.locator("#app-run").click();
+    const scored = app.locator("#app-output video");
+    await scored.waitFor({ state:"attached", timeout:20000 });
+    const sound = await scored.evaluate(async video => {
+      const bytes = await (await fetch(video.src)).arrayBuffer();
+      const track = await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes);
+      return { seconds:track.duration, audible:track.getChannelData(0).some(x => Math.abs(x) > 0.01) };
+    });
+    assert.ok(sound.audible && sound.seconds > 0.65 && sound.seconds < 3, JSON.stringify(sound));
     assert.deepEqual(writes,[]);
     console.log("✓ editor, player and offline export join mixed clips, retain audio and trim an extracted track");
   } finally {
