@@ -29,6 +29,9 @@ function stub(rows) {
 
 const upload = { type: "mupload", fields: { url: "https://example.invalid/source.glb?private=1" } };
 const build = { type: "build3d", fields: { model: "test/chat", prompt: "Make a vase" } };
+const animated = { type: "animated", fields: {
+  model: "test/chat", prompt: "Spin the vase", clip: "Spin", duration: "2", loop: true, rounds: 0,
+} };
 const model = (id, fields) => ({ type: "model3d", fields: { model: id, ...fields } });
 const segment = model("tripo3d/segment");
 const saved = { image: "https://example.invalid/photo.png?private=1" };
@@ -56,6 +59,14 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     [upload, model("meshy/convert"), "file"],
     [upload, { type: "render3d", fields: {} }, "file"],
     [upload, build, "file"],
+    [upload, animated, "file"],
+    [{ ...upload, fields: { optional: true } }, animated, "file"],
+    [build, animated, "wire"],
+    [null, animated, "inspect"],
+    [{ type: "upload", fields: saved }, animated, "hidden"],
+    [upload, { ...animated, fields: { ...animated.fields, prompt: "" } }, "motion"],
+    [upload, { ...animated, fields: { ...animated.fields, prompt: "", locked: true } }, "inspect"],
+    [animated, segment, "hosted"],
     [build, segment, "hosted"],
     [build, model(other), "hosted"],
     [{ type: "model3d", fields: { model: "tripo3d/v2.5", prompt: "A vase" } }, segment, "wire"],
@@ -79,12 +90,17 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     const graph = { v: 1, nodes: [{ id: "n", ...target }], links: [] };
     if (source) {
       graph.nodes.unshift({ id: "f", ...source });
+      if (source.type === "animated") {
+        graph.nodes.unshift({ id: "build", ...build });
+        graph.links.push({ id: "mesh", from: { node: "build", port: "model" }, to: { node: "f", port: "mesh" } });
+      }
       const port = source.type === "upload" ? "image" : "model";
-      graph.links.push({ id: "l", from: { node: "f", port }, to: { node: "n", port: target.type === "build3d" ? "mesh" : port } });
+      graph.links.push({ id: "l", from: { node: "f", port }, to: { node: "n", port: ["build3d", "animated"].includes(target.type) ? "mesh" : port } });
     }
     await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph))})`);
     await open("/play.html?form", "document.readyState === 'complete' && document.querySelector('#appframe')?.style.display === ''");
-    assert.equal(await run('document.getElementById("agentbtn").hidden'), false, name);
+    assert.equal(await run('document.getElementById("agentbtn").hidden'), expected === "hidden", name);
+    if (expected === "hidden") continue;
     await run('document.getElementById("agentbtn").click()');
     await commandReady();
     if (target.type !== "render3d") {
@@ -111,8 +127,17 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       assert.ok(raw.includes(inspect ? " inspect " : " run "), "wrong command");
       const input = { photo: "n.image=@image1.png", image: "Image=@image1.png", prompt: "Prompt=YOUR_TEXT" }[expected];
       if (input || inspect) assert.deepEqual(raw.match(/--input "[^"]+"/g) || [], input ? [`--input "${input}"`] : []);
-      const value = expected === "url" ? "https://example.invalid/model1.glb" : expected === "file" ? "@model1.glb" : null;
+      const value = expected === "url" ? "https://example.invalid/model1.glb" : ["file", "motion"].includes(expected) ? "@model1.glb" : null;
       assert.deepEqual(raw.match(/--input "3D file=[^"]+"/g) || [], value ? [`--input "3D file=${value}"`] : []);
+      if (target.type === "animated") {
+        assert.deepEqual(copied.nodes.at(-1).fields, target.fields);
+        assert.equal(raw.includes('--input "n.prompt=YOUR_TEXT"'), expected === "motion");
+        if (!inspect) {
+          assert.match(hint, /Model calls use your balance/);
+          assert.match(hint, /sandbox enabled/);
+          assert.doesNotMatch(hint, /FFmpeg/);
+        }
+      }
       if (expected === "url") assert.match(hint, /public HTTPS link/);
       if (expected === "hosted") assert.match(hint, /hosted MCP/);
       if (target.fields.model === other || expected === "photo") {

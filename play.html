@@ -39674,7 +39674,7 @@ const PROMPT_CAPS = {
         }
         // A text on "model" selects the provider. A mesh from another provider
         // already has a link. Only a local mesh needs an upload or a public URL.
-        if(!wires.some(l=>l.to.port==="model" && l.from.port==="model" && /^(mupload|build3d)$/.test(byId(l.from.node)?.type))) return;
+        if(!wires.some(l=>l.to.port==="model" && l.from.port==="model" && /^(mupload|build3d|animated)$/.test(byId(l.from.node)?.type))) return;
         const row = running && await rawCatItem("model3d", model).catch(()=>null);
         const it = row && videoEntry(row);
         const tripo = /^tripo3d\/(texture|convert|rig|animate|retopology|smart-uv|segment|mesh-complete|smart-segment\/model)$/.test(model);
@@ -47401,7 +47401,7 @@ function agentTools({nodes,links}){
   const some = types=>nodes.some(n=>types.test(n.type));
   const video = some(/^(tvideo|ivideo|vedit|lipsync)$/);
   const render = some(/^render3d$/);
-  const sandbox = some(/^(game|draw2d|build3d)$/);
+  const sandbox = some(/^(game|draw2d|build3d|animated)$/);
   const film = some(/^(animate2d|particles|transitionimage|vlettering)$/);
   const chromium = sandbox || film || render || some(/^lettering$/) || nodes.some(n=>n.type==="qr" &&
     (n.fields.look!=="plain" || n.fields.codeTexture || n.fields.codeColor || n.fields.backTexture || n.fields.backColor ||
@@ -47419,6 +47419,21 @@ function agentTools({nodes,links}){
 function agentInputFlags(cli, original, media){
   if(media.missingMesh) return null;
   const engine = window.NanoodleEngine, items = engine.deriveInputs(cli);
+  // Animated needs a GLB wire even if the uploader was marked optional.
+  // Its model setting names the chat model, not the file to animate.
+  const required = new Set();
+  for(const n of cli.nodes){
+    if(n.type!=="animated") continue;
+    const wire = cli.links.find(l=>l.to.node===n.id && l.to.port==="mesh");
+    const source = wire && cli.nodes.find(s=>s.id===wire.from.node);
+    if(!source || !(engine.NODE_TYPES[source.type]?.outputs?.some(p=>p.name===wire.from.port && p.type==="model3d") ||
+        source.type==="model3d" && /^model(?:[2-9]|[1-9]\d+)$/.test(wire.from.port))) return null;
+    if(source.type==="mupload") required.add(source.id);
+    if(!String(n.fields.prompt||"").trim() && !cli.links.some(l=>l.to.node===n.id && l.to.port==="prompt")){
+      if(n.fields.locked===true || n.fields.locked==="true") return null;
+      required.add(n.id);
+    }
+  }
   // Keep the CLI's no-catalog names. An unlisted 3D photo is addressed
   // by node.image unless another input already owns that exact key.
   for(const n of cli.nodes){
@@ -47437,7 +47452,7 @@ function agentInputFlags(cli, original, media){
   let files = false, text = false, urls = false;
   for(const item of items){
     const game = item.field==="game" && savedGames.has(item.nodeId);
-    if((item.optional && !game) || String(item.def ?? "").trim()) continue;
+    if((item.optional && !game && !required.has(item.nodeId)) || String(item.def ?? "").trim()) continue;
     if(item.field==="prompt" && (media.shots.has(item.nodeId) || media.photos?.has(item.nodeId))) continue;
     // The CLI splits on '='. Only plain names belong in a shell command.
     // Fall back to the node/field address for a label with punctuation.
