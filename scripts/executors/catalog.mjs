@@ -59,20 +59,38 @@ export function catalogCases() {
       else if (mode === "override") settings["v." + field] = value;
       else fields[field] = value;
     }
-    cases.push({
-      name: [type, mode, i].join("-"), ...(mode === "override" && { settings }),
-      graph: { v: 1, nodes, links }, catalog: { video: [row] },
-      assets: { clip: { base64: "AAAAGGZ0eXBpc29tAAAAAGlzb21tcDQyAAAACG1kYXQ=", mime: "video/mp4" } },
-      routes: [
-        { method: "POST", path: "^/api/generate-video$", json: { runId: "run-1", cost: 0.5 } },
-        { path: "^/api/video/status", json: { data: { status: "COMPLETED", output: { video: { url: "{{other}}/v.mp4" } } } } },
-        { origin: "other", path: "^/v[.]mp4$", asset: "clip", record: false },
-      ],
-      expect: { nodes: { v: { status: "done", runId: "run-1" } }, costUsd: 0.5, costExact: true,
-        outputs: { Clip: { $media: "video/mp4" } }, ordered: true,
-        requests: [{ method: "POST", path: "/api/generate-video", auth: true, bodyExact },
-          { method: "GET", path: "/api/video/status?requestId=run-1", auth: true }] },
-    });
+    cases.push(clip([type, mode, i].join("-"), row, nodes, links, bodyExact, mode === "override" ? settings : null));
+  }
+  // The forecast and the request must both ignore blank or unsupported LoRAs.
+  const url = "https://files.example/a.safetensors";
+  for (const name of ["saved", "blank", "unsupported"]) {
+    const parameters = { duration: select("5"), resolution: select("480p") };
+    if (name !== "unsupported") parameters.lora_url_1 = {};
+    const model = { id: "minimax-h3", supported_parameters: { parameters }, pricing: { included_reference_images: 5 } };
+    const body = { model: model.id, prompt: "p", duration: "5", resolution: "480p" };
+    const fields = { ...body, loras: [{ url: name === "blank" ? "  " : url, strength: "0.8" }] };
+    if (name === "saved") Object.assign(body, { lora_url_1: url, lora_scale_1: 0.8 });
+    const picture = { id: "ref", type: "text", fields: { text: media.image } };
+    const link = { from: { node: "ref", port: "text" }, to: { node: "v", port: "ref1" } };
+    const graph = [picture, { id: "v", type: "tvideo", name: "Clip", fields }];
+    cases.push(clip("h3-" + name, model, graph, [link], { ...body, reference_images: [media.image] }));
   }
   return cases;
+}
+
+function clip(name, row, nodes, links, bodyExact, settings) {
+  return {
+    name, ...(settings && { settings }),
+    graph: { v: 1, nodes, links }, catalog: { video: [row] },
+    assets: { clip: { base64: "AAAAGGZ0eXBpc29tAAAAAGlzb21tcDQyAAAACG1kYXQ=", mime: "video/mp4" } },
+    routes: [
+      { method: "POST", path: "^/api/generate-video$", json: { runId: "run-1", cost: 0.5 } },
+      { path: "^/api/video/status", json: { data: { status: "COMPLETED", output: { video: { url: "{{other}}/v.mp4" } } } } },
+      { origin: "other", path: "^/v[.]mp4$", asset: "clip", record: false },
+    ],
+    expect: { nodes: { v: { status: "done", runId: "run-1" } }, costUsd: 0.5, costExact: true,
+      outputs: { Clip: { $media: "video/mp4" } }, ordered: true,
+      requests: [{ method: "POST", path: "/api/generate-video", auth: true, bodyExact },
+        { method: "GET", path: "/api/video/status?requestId=run-1", auth: true }] },
+  };
 }

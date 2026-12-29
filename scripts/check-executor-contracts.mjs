@@ -184,6 +184,9 @@ for (const key of keys) for (const reason of ["locked", "wired"]) {
   assert.ok(inputs.cases.some(c => c.name === reason + "-" + key), key);
 }
 const catalog = catalogCases();
+assert.deepEqual(catalog.filter(c => c.name.startsWith("h3-"))
+  .map(c => [c.name, c.expect.requests[0].bodyExact.lora_scale_1]),
+  [["h3-saved", 0.8], ["h3-blank", undefined], ["h3-unsupported", undefined]]);
 for (const type of video.types) for (const source of ["saved", "wired", "override"]) {
   assert.deepEqual(catalog.filter(c => c.name.startsWith(type + "-" + source))
     .map(c => c.expect.requests[0].bodyExact.seconds), ["2", "4", "6"]);

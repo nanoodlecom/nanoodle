@@ -34732,6 +34732,9 @@ window.NoodleApp = (function () {
   // own fixed/default length, so a stale node duration must not move the estimate.
   function videoPriceFields(params, fields){
     const pp = params || {};
+    // The runner omits saved LoRAs if this model no longer advertises a slot.
+    if(params && (fields?.loras || fields?.loraUrl) && !Object.keys(pp).some(k=> /^lora_url/i.test(k)))
+      fields = { ...fields, loras:[] };
     if(!fields || fields.duration==null || fields.duration==="" || pp.duration || pp.seconds) return fields;
     return Object.assign({}, fields, { duration: "" });
   }

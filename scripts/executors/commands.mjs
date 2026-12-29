@@ -155,6 +155,7 @@ export async function synchronized(dirs, check, site = ROOT) {
     [site, "scripts/check-js-parity.mjs"],
     [site, "scripts/check-njs-delegation.mjs"],
     [site, "scripts/check-njs-editor-delegation.mjs"],
+    [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
   ];
   for (const [dir, script, ...args] of checks) {
     try {

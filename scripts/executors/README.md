@@ -93,7 +93,9 @@ Python interpreter, codecs and browser on your machine.
   the expected node and reason without sending a request.
 - Checks saved, wired and `--set` video choices against a fixed model catalog.
   Verifies the editor and player menus, the names used on the wire and
-  the exact outgoing bodies for all four video modes.
+  the exact outgoing bodies for all four video modes. Checks H3 LoRA prices
+  across the editor, player and JavaScript estimator, and verifies that all
+  three commands omit blank or unsupported LoRAs from their requests.
 - Reads the whole conformance kit for malformed cases, request and response
   fields, methods, routes, headers, statuses and error codes. It records a
   checksum for each expanded case, excluding notes and test scheduling. This

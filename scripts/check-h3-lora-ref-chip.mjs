@@ -131,6 +131,7 @@ const ctx = {
       id: "minimax-h3",
       pricing: H3_PRICING,
       params: {
+        lora_url_1: {},
         resolution: { options: [{ value: "480p" }], default: "480p" },
         duration: { options: [{ value: "5" }], default: "5" },
       },
