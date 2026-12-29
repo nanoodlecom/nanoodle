@@ -38,7 +38,7 @@ async function mount() {
     template(true), base64('/examples/face/captain.wav'), base64('/examples/face/captain-speech.glb')
   ]);
   // The two finished files stay in the game. Its sandbox has no site access.
-  // The five-step replay puts the source inside a trimmed HTML fence.
+  // The six-step replay puts the source inside a trimmed HTML fence.
   const html = game.trim().replace('[MoonScoutVoice]', () => 'data:audio/wav;base64,' + audio)
     .replace('[MoonScoutModel]', () => 'data:model/gltf-binary;base64,' + model);
   const frame = document.createElement('iframe');

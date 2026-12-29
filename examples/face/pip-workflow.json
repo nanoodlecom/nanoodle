@@ -1,33 +1,45 @@
 {
   "nodes": [
     {
-      "id": "draw",
-      "type": "build3d",
-      "name": "Draw Pip",
-      "x": 40,
+      "id": "portrait",
+      "type": "image",
+      "name": "Pip’s portrait",
+      "x": 36,
       "y": 60,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "model": "meta/muse-image-2",
+        "size": "1:1",
+        "prompt": "Paint one friendly alien space pilot named Pip. A saffron flight helmet with a single red-tipped radio antenna and a matching orange suit. Turquoise skin. Round head, big open eyes, two eyebrows, rosy cheeks, a small closed smile and a headset. Keep the microphone clear of the lips. Front view, chest up, entire headgear in frame. Colorful hand-painted character design on midnight blue. No lettering or other characters."
+      }
+    },
+    {
+      "id": "draw",
+      "type": "build3d",
+      "name": "Build Pip",
+      "x": 490,
+      "y": 60,
+      "fields": {
+        "model": "google/gemini-4-helium",
         "rounds": 1,
-        "prompt": "Make Pip, an original teal alien space pilot with a saffron helmet and a headset. A close-up bust facing +Z. Build a rounded head mesh named Head. Give it a separate narrow dark mesh named Mouth with enough rows of vertices to open, a thin UpperLip and LowerLip, Teeth, Tongue and separate groups LeftEye, RightEye, LeftBrow and RightBrow. Name from the pilot's perspective. Start with the eyes open and lips closed. Add an Idle clip that bobs the whole head gently. Do not animate the mouth."
+        "prompt": "Sculpt the pilot in the reference portrait as a real 3D bust facing +Z. Match the silhouette, colors and outfit. Leave out the background. Keep the face clear. Make a rounded Head and separate named parts Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Use the pilot’s left and right. Give the dark, narrow Mouth several rows of vertices so it can open. Eyes open, lips closed. Add an Idle clip that gently nods the head. Leave the lips still for Face Rig."
       }
     },
     {
       "id": "rig",
       "type": "facerig",
       "name": "Fit face",
-      "x": 520,
+      "x": 970,
       "y": 60,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
-        "prompt": "Fit the pilot's separate face parts. Keep Idle."
+        "model": "google/gemini-4-helium",
+        "prompt": "Fit the separate lips, mouth, eyes and brows. Check the resting smile and a full lip closure. Keep the Idle clip and the headset."
       }
     },
     {
       "id": "voice",
       "type": "aupload",
       "name": "Voice",
-      "x": 520,
+      "x": 970,
       "y": 780,
       "fields": {}
     },
@@ -35,7 +47,7 @@
       "id": "sync",
       "type": "lipsync3d",
       "name": "Speak",
-      "x": 1000,
+      "x": 1450,
       "y": 60,
       "fields": {
         "take": 1,
@@ -48,10 +60,10 @@
       "id": "game",
       "type": "game",
       "name": "Moon finder",
-      "x": 1480,
+      "x": 1930,
       "y": 60,
       "fields": {
-        "model": "qwen/qwen3-vl-235b-a22b-instruct",
+        "model": "google/gemini-4-helium",
         "rounds": 2,
         "prompt": "Pip needs help finding a blue moon. Play the wired voice once on Enter and draw Pip large with facial speech driven by the audio clock. Let the player steer a reticle to the blue moon among three distinct planets and select it. Show a happy wink for a correct pick and worry on a miss. Add replay, touch controls and keyboard play."
       }
@@ -60,6 +72,17 @@
   "links": [
     {
       "id": "w1",
+      "from": {
+        "node": "portrait",
+        "port": "image"
+      },
+      "to": {
+        "node": "draw",
+        "port": "image"
+      }
+    },
+    {
+      "id": "w2",
       "from": {
         "node": "draw",
         "port": "model"
@@ -70,7 +93,7 @@
       }
     },
     {
-      "id": "w2",
+      "id": "w3",
       "from": {
         "node": "rig",
         "port": "model"
@@ -81,7 +104,7 @@
       }
     },
     {
-      "id": "w3",
+      "id": "w4",
       "from": {
         "node": "voice",
         "port": "audio"
@@ -92,7 +115,7 @@
       }
     },
     {
-      "id": "w4",
+      "id": "w5",
       "from": {
         "node": "sync",
         "port": "model"
@@ -103,7 +126,7 @@
       }
     },
     {
-      "id": "w5",
+      "id": "w6",
       "from": {
         "node": "sync",
         "port": "audio"

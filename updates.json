@@ -2,25 +2,13 @@
   {
     "date": "2026-12-29",
     "kind": "feature",
-    "text": "Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.",
+    "text": "Give a 3D space pirate a voice. Pick a portrait and press Run all six steps. See how Build 3D uses the picture and instructions to sculpt Captain Pip. Find the blue moon to unlock Star Dash. The replay is free.",
     "i18n": {
-      "es": "Ejecutar vuelve a iniciar todo el flujo desde el principio. Pulsa ▶ en un nodo para repetir ese paso y los que lo alimentan. Las nuevas llamadas a modelos consumen crédito. Marca Reutilizar entradas junto al coste estimado para conservar los resultados sin cambios. Si se interrumpe la ejecución, se marca para un solo reintento.",
-      "fr": "Exécuter reprend tout le flux depuis le début. Cliquez sur ▶ sur un nœud pour relancer cette étape et celles qui l’alimentent. Chaque nouvel appel de modèle consomme du crédit. Cochez Réutiliser les entrées près du coût estimé pour garder les résultats inchangés. Après une interruption, la case est cochée pour un seul nouvel essai.",
-      "de": "Ausführen startet den gesamten Workflow von vorn. Drücke ▶ an einem Knoten, um diesen Schritt und seine Vorgänger zu wiederholen. Neue Modellaufrufe kosten Guthaben. Aktiviere Eingaben wiederverwenden neben der Kostenschätzung, um unveränderte Ergebnisse zu behalten. Nach einem Abbruch gilt das für einen neuen Versuch automatisch.",
-      "pt": "Executar reinicia todo o fluxo de trabalho. Clique em ▶ num nó para repetir esse passo e os que fornecem as suas entradas. Novas chamadas a modelos consomem crédito. Marque Reutilizar entradas junto à estimativa para manter os resultados inalterados. Após uma interrupção, a opção fica marcada para uma única tentativa.",
-      "ja": "「実行」でワークフロー全体を最初からやり直せます。ノードの ▶ を押すと、そのステップと入力元のステップだけを再実行します。モデルを再度呼び出すとクレジットを消費します。変更のない結果を使うには、見積もりの横の「入力を再利用」にチェックを入れます。実行が中断されると、次の再試行に限り自動でチェックが入ります。"
-    }
-  },
-  {
-    "date": "2026-12-29",
-    "kind": "feature",
-    "text": "Give a 3D space pirate a voice. Pick a hat in Build 3D and press Run all five steps. Face Rig and Lip Sync 3D bring Captain Pip to life. Find the blue moon to unlock Star Dash. The replay is free.",
-    "i18n": {
-      "es": "Dale voz a un pirata espacial en 3D. Elige un sombrero en Construir 3D y pulsa «Run all five steps». Rig facial y Sincronización labial 3D dan vida al capitán Pip. Encuentra la luna azul para desbloquear Star Dash. La demostración es gratis.",
-      "fr": "Donnez une voix à un pirate de l’espace en 3D. Choisissez un chapeau dans Construire en 3D et cliquez sur « Run all five steps ». Rig du visage et Synchronisation labiale 3D donnent vie au capitaine Pip. Trouvez la lune bleue pour débloquer Star Dash. La démo est gratuite.",
-      "de": "Gib einem 3D-Weltraumpiraten eine Stimme. Wähle in „3D bauen“ einen Hut und klicke auf „Run all five steps“. Gesichts-Rig und 3D-Lippensynchronisation erwecken Käpt’n Pip zum Leben. Finde den blauen Mond und schalte Star Dash frei. Die Demo ist kostenlos.",
-      "pt": "Dê voz a um pirata espacial em 3D. Escolha um chapéu em Construir 3D e clique em “Run all five steps”. O Rig facial e a Sincronização labial 3D dão vida ao capitão Pip. Encontre a lua azul para liberar Star Dash. A demonstração é grátis.",
-      "ja": "3Dの宇宙海賊に声をつけよう。「3Dを作る」で帽子を選び、「Run all five steps」を押すと、フェイスリグと3D リップシンクでピップ船長が話し始めます。青い月を見つけて Star Dash に挑戦。デモは無料です。"
+      "es": "Dale voz a un pirata espacial en 3D. Elige un retrato y pulsa «Run all six steps». Mira cómo Construir 3D usa la imagen y las instrucciones para modelar al capitán Pip. Encuentra la luna azul para desbloquear Star Dash. La demostración es gratis.",
+      "fr": "Donnez une voix à un pirate de l’espace en 3D. Choisissez un portrait et cliquez sur « Run all six steps ». Découvrez comment Construire en 3D utilise le portrait et les consignes pour sculpter le capitaine Pip. Trouvez la lune bleue pour débloquer Star Dash. La démo est gratuite.",
+      "de": "Gib einem 3D-Weltraumpiraten eine Stimme. Wähle ein Porträt und klicke auf „Run all six steps“. Sieh zu, wie „3D bauen“ aus Bild und Anleitung Käpt’n Pip formt. Finde den blauen Mond und schalte Star Dash frei. Die Demo ist kostenlos.",
+      "pt": "Dê voz a um pirata espacial em 3D. Escolha um retrato e clique em “Run all six steps”. Veja como Construir 3D usa a imagem e as instruções para modelar o capitão Pip. Encontre a lua azul para liberar Star Dash. A demonstração é grátis.",
+      "ja": "3Dの宇宙海賊に声をつけよう。ポートレートを選んで「Run all six steps」を押すと、「3Dを作る」が画像と指示をもとにピップ船長を立体化します。青い月を見つけて Star Dash に挑戦。デモは無料です。"
     },
     "media": {
       "src": "updates-media/moon-scout.mp4",
@@ -81,6 +69,18 @@
       "ja": "ピップのセリフは一度入力するだけ。Moon Scout の「Radio line」を編集すると、音声と3D リップシンクに同じ文が届きます。「3Dを作る」で衣装を変えたり、「Mood」で表情を選んだりできます。このワークフローの実行にはクレジットが必要です。"
     },
     "workflow": "https://nanoodle.com/#example=moon-scout"
+  },
+  {
+    "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Run now starts the whole workflow from the beginning. Press ▶ on a node to repeat just that step and the steps that feed it. New model calls use credit. Check Reuse inputs beside the estimate to keep unchanged results. After an interrupted run, it’s checked for one retry.",
+    "i18n": {
+      "es": "Ejecutar vuelve a iniciar todo el flujo desde el principio. Pulsa ▶ en un nodo para repetir ese paso y los que lo alimentan. Las nuevas llamadas a modelos consumen crédito. Marca Reutilizar entradas junto al coste estimado para conservar los resultados sin cambios. Si se interrumpe la ejecución, se marca para un solo reintento.",
+      "fr": "Exécuter reprend tout le flux depuis le début. Cliquez sur ▶ sur un nœud pour relancer cette étape et celles qui l’alimentent. Chaque nouvel appel de modèle consomme du crédit. Cochez Réutiliser les entrées près du coût estimé pour garder les résultats inchangés. Après une interruption, la case est cochée pour un seul nouvel essai.",
+      "de": "Ausführen startet den gesamten Workflow von vorn. Drücke ▶ an einem Knoten, um diesen Schritt und seine Vorgänger zu wiederholen. Neue Modellaufrufe kosten Guthaben. Aktiviere Eingaben wiederverwenden neben der Kostenschätzung, um unveränderte Ergebnisse zu behalten. Nach einem Abbruch gilt das für einen neuen Versuch automatisch.",
+      "pt": "Executar reinicia todo o fluxo de trabalho. Clique em ▶ num nó para repetir esse passo e os que fornecem as suas entradas. Novas chamadas a modelos consomem crédito. Marque Reutilizar entradas junto à estimativa para manter os resultados inalterados. Após uma interrupção, a opção fica marcada para uma única tentativa.",
+      "ja": "「実行」でワークフロー全体を最初からやり直せます。ノードの ▶ を押すと、そのステップと入力元のステップだけを再実行します。モデルを再度呼び出すとクレジットを消費します。変更のない結果を使うには、見積もりの横の「入力を再利用」にチェックを入れます。実行が中断されると、次の再試行に限り自動でチェックが入ります。"
+    }
   },
   {
     "date": "2026-12-28",
