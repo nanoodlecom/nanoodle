@@ -1,5 +1,5 @@
-/* data-hash=00e84e98a45a606d */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-f34c6003d96c (161 modules) */
+/* data-hash=a0fbea26475cb80f */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-1215d8aca82f (162 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -23974,6 +23974,7 @@ __def("game-references.mjs", function (__x, __req) {
 const { bytesToBase64, dataUrlBytes } = __req("data-url.mjs");
 const { gamePage } = __req("game-kit.mjs");
 const { withoutMedia } = __req("game-source.mjs");
+const { pictureAnimation } = __req("picture-animation.mjs");
 const { pngReference } = __req("png-note.mjs");
 const { spriteLayout } = __req("sprite-kit.mjs");
 const { VIDEO_KIT } = __req("video-kit.mjs");
@@ -24004,15 +24005,17 @@ function describeModel(name, m) {
   return `- art.${name}: ${m.size.join(" × ")} units (width, height, depth), its lowest point at y = ${m.floor}, ${m.triangles} triangles. Clips: ${clips.join(", ") || "none"}. Parts: ${m.parts.map(label).join(", ") || "without names"}`;
 }
 
-function png(url, show) {
-  if (!/^data:image\/(?:png|apng)[;,]/i.test(url)) return null;
+function pictureInfo(url, show) {
+  if (!/^data:image\/(?:png|apng|gif|webp)[;,]/i.test(url)) return null;
   try {
-    const { bytes } = dataUrlBytes(url), info = pngReference(bytes);
+    const { bytes } = dataUrlBytes(url);
+    const info = pngReference(bytes);
     if (info) {
       const { bytes: clean, ...facts } = info;
       if (show) facts.picture = clean === bytes && /^data:image\/png;base64,/.test(url) ? url : "data:image/png;base64," + bytesToBase64(clean);
-      return facts;
+      return { format: "PNG", ...facts };
     }
+    return pictureAnimation(bytes);
   } catch { /* the browser may still know how to show the file */ }
   return null;
 }
@@ -24035,8 +24038,8 @@ async function pictureReferences(art, images, play, signal) {
   for (const [name, file] of Object.entries(art)) {
     if (!/^image\d*$/.test(name) && !/^data:image\//i.test(file)) continue;
     const url = Object.hasOwn(images, name) ? images[name] : undefined;
-    const info = png(file, url === file);
-    const picture = url && ((url === file ? info : png(url, true))?.picture ?? pictureUrl(url));
+    const info = pictureInfo(file, url === file);
+    const picture = url && ((url === file ? info : pictureInfo(url, true))?.picture ?? pictureUrl(url));
     files[name] = file;
     if (picture && (picture.length > 64 * 1024 || info?.frames)) previews[name] = url === file ? null : picture;
     refs.push({ name, info, picture });
@@ -24057,7 +24060,11 @@ async function pictureReferences(art, images, play, signal) {
       const clips = sprite.clips.map((c) => JSON.stringify(withoutMedia(c.name)) + " row " + c.row + ", " + c.frames + " frames, " + c.seconds + " s, " + (c.loop ? "loop" : "once"));
       description += ". Sprite sheet, cell size " + sprite.cell.join(" × ") + ". " + clips.join(". ");
     }
-    if (info?.frames) description += ". Animated PNG, " + info.frames + " frames, " + +info.seconds.toFixed(3) + " s, " + (info.plays ? info.plays + " plays" : "loop");
+    if (info?.frames) {
+      const timing = info.seconds ? ", " + +info.seconds.toFixed(3) + " s" : "";
+      const repeat = info.plays === 1 ? "once" : info.plays ? info.plays + " plays" : "loop";
+      description += ". Animated " + info.format + ", " + info.frames + " frames" + timing + ", " + repeat;
+    }
     return { name, description, sprite, picture: jpeg(preview) && preview.length < picture?.length ? preview : picture };
   });
 }
@@ -26079,6 +26086,67 @@ Pick the use that the brief asks for. Without a word about it, use a video where
 A cutscene runs once, the game waits until it has ended, and Enter or Space skips it. state().scene names it, for example "intro", and the plays get through it too. Dark or blur nothing that the player has to see: text over a video stands on a box of its own.`;
 
 __x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
+});
+__def("picture-animation.mjs", function (__x, __req) {
+/** Timing from the original file. A provider may only accept a still PNG.
+ * Step over the compressed pixels without decoding them or reading comments. */
+const tag = (bytes, at, n) => String.fromCharCode(...bytes.subarray(at, at + n));
+
+function gif(bytes, view) {
+  const palette = (flags) => flags & 128 ? 6 << (flags & 7) : 0;
+  let at = 13 + palette(bytes[10]), frames = 0, plays = 1, delay = 0, ticks = 0;
+  while (at < bytes.length) {
+    const kind = bytes[at++];
+    if (kind === 0x3b) return frames > 1 ? { format: "GIF", frames, plays, seconds: ticks / 100 } : null;
+    if (kind === 0x2c) { // image descriptor, optional local palette, LZW code size
+      at += 10 + palette(bytes[at + 8]);
+      frames++;
+      ticks += delay;
+      delay = 0;
+    } else if (kind === 0x21) {
+      const type = bytes[at++];
+      if (at >= bytes.length || at + bytes[at] >= bytes.length) return null;
+      if (type === 0xf9 && bytes[at] === 4) delay = view.getUint16(at + 2, true);
+      if (type === 0xff && at + 16 < bytes.length && bytes[at] === 11 && ["NETSCAPE2.0", "ANIMEXTS1.0"].includes(tag(bytes, at + 1, 11)) &&
+          bytes[at + 12] === 3 && bytes[at + 13] === 1) {
+        const repeats = view.getUint16(at + 14, true);
+        plays = repeats ? repeats + 1 : 0;
+      }
+    } else return null;
+    // Both an image and an extension end with a zero-sized sub-block.
+    while (bytes[at]) at += bytes[at] + 1;
+    at++;
+  }
+  return null;
+}
+
+function webp(bytes, view) {
+  const end = view.getUint32(4, true) + 8;
+  if (end > bytes.length) return null;
+  let at = 12, frames = 0, plays, ms = 0;
+  while (at + 8 <= end) {
+    const kind = tag(bytes, at, 4), size = view.getUint32(at + 4, true);
+    at += 8;
+    if (at + size > end) return null;
+    if (kind === "ANIM" && size === 6) plays = view.getUint16(at + 4, true);
+    if (kind === "ANMF") {
+      if (size < 16 || plays === undefined) return null;
+      frames++;
+      ms += view.getUint16(at + 12, true) + bytes[at + 14] * 65536;
+    }
+    at += size + (size & 1);
+  }
+  return at === end && frames > 1 ? { format: "WebP", frames, plays, seconds: ms / 1000 } : null;
+}
+
+function pictureAnimation(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (["GIF89a", "GIF87a"].includes(tag(bytes, 0, 6))) return gif(bytes, view);
+  if (tag(bytes, 0, 4) === "RIFF" && tag(bytes, 8, 4) === "WEBP") return webp(bytes, view);
+  return null;
+}
+
+__x.pictureAnimation = pictureAnimation;
 });
 __def("page-assets/motion/patch.mjs", function (__x, __req) {
 const motionFile = "motion.json";
@@ -28610,5 +28678,5 @@ __x.drawMorphButterfly = drawMorphButterfly;
     return new URL(root + path, window.location.href).href;
   }
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-f34c6003d96c";
+  window.NanoodleEngine.version = "src-1215d8aca82f";
 })();
