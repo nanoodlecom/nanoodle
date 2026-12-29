@@ -1,3 +1,5 @@
+import { dirname, resolve } from "node:path";
+
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
 
@@ -293,4 +295,44 @@ export function inputCases(spec) {
   inputs["zz-control.text"] = "stop";
   cases.push({ name: "every-input", graph: graph(steps), assets, apiKey: null, inputs, expect: refused("locked", "zz-control") });
   return { count, cases };
+}
+
+// Remove saved values and give them back through the command line. The original
+// expectations and exact traces must still hold. A case with existing overrides
+// can already address the same field by a display name, so leave it alone.
+export function replayCases(spec, entries) {
+  const cases = [];
+  let inputs = 0, settings = 0;
+  for (const { id, path, case: c } of entries) {
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || c.expect?.exit ||
+        c.inputs || c.settings || c.args || c.argv) continue;
+    const test = structuredClone(c);
+    for (const { id, type, fields } of test.graph.nodes) {
+      const row = spec.nodes[type];
+      if (!row || !fields || fields.locked) continue;
+      const wired = new Set((test.graph.links || []).filter(l => l.to.node === id).map(l => l.to.port));
+      const saved = { ...fields };
+      for (const group of ["inputs", "settings"]) for (const { field, kind, onlySet, when } of row[group]) {
+        const value = saved[field];
+        if (value == null || value === "" || typeof value === "object" || wired.has(field) ||
+            onlySet || when && saved[when[0]] !== when[1]) continue;
+        // @@ escapes a literal @. Supply inline pictures and audio as real files.
+        let arg = String(value).replace(/^@/, "@@");
+        if (group === "inputs" && !["choice", "text", "textarea"].includes(kind)) {
+          arg = arg.replace(/^\{\{data:([^}]+)\}\}$/, "@{{file:$1}}");
+        }
+        (test[group] ??= {})[id + "." + field] = arg;
+        delete fields[field];
+      }
+    }
+    if (!test.inputs && !test.settings) continue;
+    inputs += Object.keys(test.inputs || {}).length;
+    settings += Object.keys(test.settings || {}).length;
+    // The new case file lives in a temporary directory, away from the shared kit.
+    for (const asset of Object.values(test.assets || {})) {
+      if (asset.fixture) asset.fixture = resolve(dirname(path), asset.fixture);
+    }
+    cases.push({ ...test, name: id });
+  }
+  return { cases, inputs, settings };
 }

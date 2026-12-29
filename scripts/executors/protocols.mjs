@@ -106,8 +106,8 @@ export function checkRuns(result, full, check) {
 }
 
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
-export async function protocols(result, spec, decodePng, check) {
-  for (const sample of samples) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
+export async function protocols(result, spec, decodePng, check, selected = samples) {
+  for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
   const required = Object.keys(spec.nodes).filter(t => ["network", "endpoint"].includes(spec.nodes[t].runs));
   for (const { name } of result.commands) {
     check(name + ".missingMock", [], required.filter(t => !result.coverage[name][t]));

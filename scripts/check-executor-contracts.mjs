@@ -11,7 +11,7 @@ import { manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { checkObserved, observed } from "./executors/observed.mjs";
-import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
+import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
@@ -183,6 +183,29 @@ for (const fixture of inputs.cases) {
 for (const key of keys) for (const reason of ["locked", "wired"]) {
   assert.ok(inputs.cases.some(c => c.name === reason + "-" + key), key);
 }
+const flagSource = { graph: { nodes: [
+  { id: "p", type: "upload", fields: { image: "{{data:picture}}" } },
+  { id: "t", type: "text", name: "Who", fields: { text: "@you" } },
+  { id: "r", type: "resize", fields: { mode: "fill", focusX: 0, width: 20 } },
+  { id: "u", type: "text", fields: { text: "locked", locked: true } },
+], links: [{ from: { node: "t", port: "text" }, to: { node: "r", port: "width" } }] },
+  assets: { picture: { fixture: "sample.png" } }, expect: { exit: 0 } };
+const replay = replayCases(spec, [
+  { id: "one", path, case: flagSource },
+  { id: "by-name", path, case: { ...flagSource, inputs: { Who: "friend" } } },
+  { id: "already-set", path, case: { ...flagSource, settings: { "r.mode": "fit" } } },
+  { id: "negative", path, case: { ...flagSource, expect: { exit: 1 } } },
+]);
+assert.equal(replay.cases.length, 1);
+assert.equal(replay.inputs, 2);
+assert.equal(replay.settings, 2);
+const transformed = replay.cases[0];
+assert.equal(transformed.name, "one");
+assert.deepEqual(transformed.inputs, { "p.image": "@{{file:picture}}", "t.text": "@@you" });
+assert.deepEqual(transformed.settings, { "r.mode": "fill", "r.focusX": "0" });
+assert.equal(transformed.assets.picture.fixture, fromHere("./executors/sample.png"));
+assert.deepEqual(transformed.graph.nodes.map(n => n.fields), [{}, {}, { width: 20 }, { text: "locked", locked: true }]);
+assert.equal(flagSource.graph.nodes[2].fields.focusX, 0);
 const catalog = catalogCases();
 assert.deepEqual(catalog.filter(c => c.name.startsWith("h3-"))
   .map(c => [c.name, c.expect.requests[0].bodyExact.lora_scale_1]),

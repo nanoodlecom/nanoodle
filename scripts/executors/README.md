@@ -109,6 +109,11 @@ Python interpreter, codecs and browser on your machine.
   names without recording credential values.
   PNGs are compared by decoded pixels. Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
+- Repeats successful examples after removing saved inputs and settings and
+  supplying the same values through `--input` and `--set`. This catches a
+  flag that passes validation but changes a request or an output. File inputs
+  use actual fixture files. The second pass has to cover every provider and
+  endpoint again. A case already using CLI overrides keeps its original test.
 - The full run tries a separate `--set` on every locked setting and every
   setting that can be wired. Each must be refused for the correct reason
   before execution. It runs every kit case, including browser and media work, and

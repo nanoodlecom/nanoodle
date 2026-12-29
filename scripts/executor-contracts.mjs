@@ -12,7 +12,7 @@ import { differences, format, preview, snapshot, verifySite } from "./executors/
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { checkObserved, observed } from "./executors/observed.mjs";
-import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
+import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { checkRuns, protocols, samples } from "./executors/protocols.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 
@@ -70,11 +70,12 @@ function print() {
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values, " + c.invalidValues + " invalid ones");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
   if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.playerSettings + " player settings, " +
     c.sharedFiles + " shared files, " + c.kitCases + " cases in the inventory");
   if (state.observed) console.log("Compared request structures in " + state.observed.http +
     " cases and successful report structures in " + state.observed.reports + " cases");
-  for (const k of ["overrides", "inputs", "catalog", "mock", "refusals", "full"]) if (state[k]) {
+  for (const k of ["overrides", "inputs", "catalog", "mock", "replay", "refusals", "full"]) if (state[k]) {
     for (const [name, { pass, skip, fail }] of Object.entries(state[k])) {
       console.log([k, name, pass + " passed,", fail + " failed,", skip + " skipped"].join(" "));
     }
@@ -154,14 +155,16 @@ async function verify(options, temp) {
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
-  async function checkCases(name, fixtures) {
+  async function checkCases(name, fixtures, capture = false) {
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
-    const result = await runAll({ cmds, cases: directory, jobs: options.jobs }, progress(name, fixtures.length * cmds.length));
+    const result = await runAll({ cmds, cases: directory, jobs: options.jobs, coverage: capture,
+      show: capture && "contract" }, progress(name, fixtures.length * cmds.length));
     state[name] = result.summary;
     compare(name)("count", fixtures.length, result.cases.length);
     checkRuns(result, false, compare(name));
+    return result;
   }
   const { valid, invalid, values } = overrides(spec, cases);
   log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
@@ -181,15 +184,24 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
-  const expected = entries.filter(c => samples.some(s => c.id.includes(s))).map(c => c.id);
+  const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
   const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", expected.length * cmds.length));
-  compare("mock")("cases", expected, result.cases.map(c => c.id));
+  compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mock = result.summary;
   state.mockCoverage = Object.fromEntries(Object.entries(result.coverage).map(([name, table]) =>
     [name, Object.fromEntries(Object.entries(table).filter(([, id]) => id))]));
   checkRuns(result, false, compare("mock"));
   const traces = await protocols(result, spec, decodePng, compare("mock"));
   state.counts.mockCases = result.cases.length;
+  const replay = replayCases(spec, selected);
+  Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
+  log("Replaying saved values through --input and --set and comparing requests and results");
+  const runs = await checkCases("replay", replay.cases, true);
+  // The temporary kit prefixes each original case name with its file name.
+  for (const c of runs.cases) c.id = c.id.replace(/^cases#/, "");
+  const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
+  for (const { name } of replay.cases) compare("replay")("saved." + name, traces[name], repeated[name]);
+
   const current = { ...snapshot(spec, site, schema, traces), cli, imageOptions, fixtures };
   if (existsSync(reference)) differences("contract", json(reference), current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
