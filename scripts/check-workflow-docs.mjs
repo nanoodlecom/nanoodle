@@ -71,7 +71,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button uses one tested npm release for inspect and run.
-const version = '0.28.0';
+const version = '0.29.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
@@ -82,14 +82,28 @@ for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'd
   assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
 }
 for (const type of ['never-seen', 'constructor']) assert(hidesNode({ type }), 'Unknown step ' + type);
-assert(cli.includes('input <code>nanoodle-version</code> to <code>' + version + '</code>'));
+const action = cli.split('id="github-actions"')[1].split('</section>')[0];
+assert.deepEqual(snippets(action), [
+  '- uses: nanoodlecom/run-noodle-action@v1.2.1\n  with:\n    graph: greeting.json\n    nanoodle-version: "' + version + '"',
+]);
+assert(action.includes('v1.1.0 or later, omit <code>api-key</code>'));
+const inputs = action.split('v1.2.0 or later')[1];
+for (const name of ['save-step', 'catalog', 'video-models']) {
+  assert(inputs?.includes('<code>' + name + '</code>'), 'Missing Action input ' + name);
+}
 const setup = cli.split('id="current-runner"')[1].split('</section>')[0];
 const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.16.0"',
+  'python -m pip install "nanoodle[render3d]==0.16.1"',
 ]);
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.16.1">Python 0.16.1</a>'));
+const patchling = cli.split('id="patchling"')[1].split('<h3')[0];
+for (const term of ['JavaScript 0.27.0+', 'Python 0.16.0+', 'Rust 0.10.0+', 'sandbox', 'temporary path',
+  'Chrome on Linux', 'JavaScript 0.29.0+', 'Python 0.16.1+', 'Rust 0.10.1+']) {
+  assert(patchling.includes(term), 'Missing Patchling guidance for ' + term);
+}
 assert(snippets(app).includes(runner + ' inspect "$link"'));
 assert.deepEqual([...new Set(player.match(/npx nanoodle\b(?:@[\w.-]+)?/g))], [runner], 'Keep the app and guide in sync');
 assert(player.includes('href="/guide/run-headless#media-runner"'));
@@ -98,8 +112,9 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hostedInputs = cli.split('id="hosted-inputs"')[1].split('<h3')[0];
-for (const term of ['hosted-execution.md#speech-samples', 'voiceSample', 'required', 'delivery', 'tts.audio']) {
-  assert(hostedInputs.includes(term), 'Missing Speech sample guidance for ' + term);
+for (const term of ['0.16.2', 'hosted-execution.md#speech-samples', 'voiceSample', 'required', 'delivery', 'tts.audio',
+  '0.16.3', 'hosted-execution.md#multiple-views-of-one-object', 'image2']) {
+  assert(hostedInputs.includes(term), 'Missing hosted input guidance for ' + term);
 }
 const index = read('../llms.txt');
 assert(index.includes(runner) && index.includes('https://nanoodle.com/guide/run-headless#media-runner'));

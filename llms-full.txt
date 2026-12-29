@@ -308,6 +308,13 @@ and known library gaps are vetoed back to the built-in runners per run;
 `scripts/check-njs-editor-delegation.mjs` pins that path to the built-in
 runners byte-for-byte.
 
+The editor and player share the same embedded engine. Its `Workflow` API
+loads Patchling and local renderers from the site's `vendor/` directory
+on demand. Keep that directory with the site when deploying it. Downloaded
+apps pack their own Game tools. For a separate browser project, import
+[`nanoodle/browser`](https://github.com/nanoodlecom/nanoodle-js#run-a-workflow-in-a-browser)
+and keep the package's renderer assets alongside its modules.
+
 `updates.json` is the in-app changelog behind the 📣 button. It's opt-in
 per commit: add an `Update: one polished line` to a commit message and the
 `post-commit` hook folds it in. Commits without one stay silent. Start with

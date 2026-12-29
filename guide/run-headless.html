@@ -110,7 +110,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       Select <strong>Inspect inputs and outputs</strong> to check the steps without running them.
       Select <strong>Run workflow</strong> and copy the command to try it in a terminal with Node.js.
       This greeting runs locally and prints <samp>Hello, world!</samp>.</p>
-      <p>Both commands start with <code>npx nanoodle@0.28.0</code>. This runs the JavaScript
+      <p>Both commands start with <code>npx nanoodle@0.29.0</code>. This runs the JavaScript
       CLI on your computer. Check the <a href="#media-runner">runner requirements</a>
       before trying a game, drawing or video.</p>
       <p>The command uses the saved workflow. If you typed <code>everyone!</code>
@@ -133,7 +133,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       <p>Open <a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">the greeting workflow</a> in the editor and choose
       <strong>Share workflow</strong>. Copy the full link. In a Bash terminal, run <code>read -r link</code>,
       paste the link on the next line and press Enter. Then choose one command.</p>
-<pre><code>npx nanoodle@0.28.0 inspect "$link"</code></pre>
+<pre><code>npx nanoodle@0.29.0 inspect "$link"</code></pre>
 <pre><code>python -m nanoodle inspect "$link"</code></pre>
       <p>Look for two text inputs and one output named <strong>Greeting</strong>.
       JavaScript and Python decode <code>#g=</code>, <code>#j=</code> and <code>#a=</code>
@@ -147,18 +147,18 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     <section>
       <h2 id="current-runner">Check your runner before you start</h2>
       <p>Using the website? Skip this setup. To check the same release as the
-      <strong>Agent</strong> button, run <code>npx nanoodle@0.28.0 --version</code>.
+      <strong>Agent</strong> button, run <code>npx nanoodle@0.29.0 --version</code>.
       If you already have a project, check its version with <code>npx nanoodle --version</code>
       or <code>python -m nanoodle --version</code>.</p>
       <details>
         <summary>Install a tested release for the examples</summary>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.28.0">JavaScript 0.28.0</a>,
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.29.0">JavaScript 0.29.0</a>,
         use Node.js 22.23.5+, 24.22.3+ or 26.13.1+. Run this in your example folder
         to use the shorter <code>npx nanoodle</code> commands below.</p>
-<pre><code>npm install --no-save nanoodle@0.28.0</code></pre>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.16.0">Python 0.16.0</a>,
+<pre><code>npm install --no-save nanoodle@0.29.0</code></pre>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.16.1">Python 0.16.1</a>,
         activate a virtual environment with Python 3.11 or newer first.</p>
-<pre><code>python -m pip install "nanoodle[render3d]==0.16.0"</code></pre>
+<pre><code>python -m pip install "nanoodle[render3d]==0.16.1"</code></pre>
       </details>
       <p>To check which options your runner supports, use <code>npx nanoodle --help</code>
       or <code>python -m nanoodle run --help</code>. Look for <code>--save-step</code>
@@ -405,9 +405,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
 
     <section>
       <h2 id="media-runner">Runner requirements for the Agent command</h2>
-      <p>The Agent command uses <code>npx nanoodle@0.28.0</code> for every workflow, including
+      <p>The Agent command uses <code>npx nanoodle@0.29.0</code> for every workflow, including
       Game and Motion Director. If needed, <code>npx</code> downloads the
-      <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.28.0">tested release</a> from npm.
+      <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.29.0">tested release</a> from npm.
       Use a <a href="#current-runner">supported Node.js version</a>.
       Choose <strong>Inspect inputs and outputs</strong> to read the graph without calling a model.</p>
       <ul>
@@ -423,7 +423,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
         needs no browser. Animate 2D, Transition image and Particle backdrop need
         both a browser and FFmpeg with an H.264 encoder.</li>
       </ul>
-      <p><a href="https://github.com/nanoodlecom/nanoodle-js/blob/v0.28.0/docs/SPEC-engine.md#programs-that-local-steps-need">Check the tools for each step</a>
+      <p><a href="https://github.com/nanoodlecom/nanoodle-js/blob/v0.29.0/docs/SPEC-engine.md#programs-that-local-steps-need">Check the tools for each step</a>
       before a paid run. On <a href="#hosted-mcp">hosted MCP</a>, the server supplies these tools.</p>
       <p>For 3D generation (<code>model3d</code>) and Depth Shift (<code>depthshift</code>),
       the shared app’s Run button stays off. Choose <strong>Agent</strong> to inspect the workflow
@@ -451,8 +451,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>These examples work with JavaScript 0.27.0+, Python 0.16.0+ or
       <a href="https://docs.rs/crate/nanoodle/0.10.0">Rust 0.10.0+</a>.
       To expose the workflow as a local MCP tool, use <code>nanoodle-mcp</code> 0.13.0+
-      over stdio. <a href="https://github.com/nanoodlecom/nanoodle-mcp/releases/tag/v0.16.2">Version 0.16.2</a>
-      uses the same JavaScript runner as the Agent button.</p>
+      over stdio.</p>
       <p><a href="/guide/examples/idea-to-playable-game">Game</a> (<code>game</code>) returns playable HTML.
       Draw 2D (<code>draw2d</code>) returns a PNG, a sprite sheet and its layout.
       <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
@@ -460,6 +459,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       with the sandbox enabled. Set <code>NANOODLE_CHROME</code> if the runner cannot find the browser.
       A video reference for Game also needs FFmpeg and ffprobe.
       Edits and repairs can make additional paid requests.</p>
+      <p>If a sandbox error or a long temporary path keeps Game from starting Chrome on Linux,
+      upgrade to JavaScript 0.29.0+, Python 0.16.1+ or Rust 0.10.1+. These versions prefer
+      the system Chrome installation and use a shorter temporary path when needed.</p>
       <p>In <a href="/examples/motion/direct-a-sprite.noodle-graph.json" download>Direct a sprite</a>,
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
       in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
@@ -526,6 +528,10 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       Ask <code>noodle_guide</code> about <code>tts</code> and choose a model with <code>voiceSample</code>.
       Check <code>required</code> to see whether it needs a recording and <code>delivery</code> to see
       how the model gets it. Connect Audio input or Trim to <code>tts.audio</code>.</p>
+      <p>With hosted MCP 0.16.3 or later, some 3D models accept
+      <a href="https://github.com/nanoodlecom/nanoodle-mcp/blob/main/docs/hosted-execution.md#multiple-views-of-one-object">multiple views of one object</a>.
+      Connect the first two pictures to <code>image</code> and <code>image2</code> in the order
+      the model expects. Check the price with both pictures using <code>price_noodle</code>.</p>
       <p>Vision needs a picture. Inpaint needs a picture and a mask.
       Transcribe, Clean voice, Split song, Remix, Video edit and Sound for video need a source
       the server can price. For example, put a cut of a known length before a step billed by
@@ -540,9 +546,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       For Python steps that need a browser,
       install <code>nanoodle[render3d]</code> and run <code>python -m playwright install chromium</code>.</p>
       <p>The <a href="/examples/motion/transition-video.noodle-graph.json" download>five-second example</a>
-      runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.
-      In GitHub Actions, set the <a href="https://github.com/nanoodlecom/run-noodle-action">run-noodle-action</a>
-      input <code>nanoodle-version</code> to <code>0.28.0</code> for these steps.</p>
+      runs locally without an API key. See the <a href="/guide/graph-format#transitions">effects and ports</a>.</p>
       <p>For sprite stacking, connect the 3D input’s <code>model</code> output to
       <strong>Slice 3D</strong>, then connect its <code>sheet</code> output to
       <strong>Sprite stack render</strong>. The site and all three executors can render a
@@ -631,6 +635,18 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <p>A saved workflow plus a short <code>SKILL.md</code> is also a skill any coding agent
       can run. Recipe and a poster-generator example ship in both executor repos:
       <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/agent-skills.md" target="_blank" rel="noopener">docs/agent-skills.md</a>.</p>
+      <h3 id="github-actions">Run the greeting in GitHub Actions</h3>
+      <p>Commit <a href="/guide/greeting.json" download>greeting.json</a> at the root of your repository.
+      Add this step after checkout to use the same CLI as the Agent button.</p>
+<pre><code>- uses: nanoodlecom/run-noodle-action@v1.2.1
+  with:
+    graph: greeting.json
+    nanoodle-version: "0.29.0"</code></pre>
+      <p>With v1.1.0 or later, omit <code>api-key</code> for local workflows like this one.
+      Look for <samp>Hello, world!</samp> in <code>nanoodle-out/nanoodle-result.json</code>.
+      For model calls, pass a NanoGPT key from a GitHub Actions secret. These calls spend credit.</p>
+      <p>With v1.2.0 or later, use <code>save-step</code> to keep intermediate results.
+      To supply a local model list, use either <code>catalog</code> or its alias <code>video-models</code>.</p>
     </section>
 
     <section>
