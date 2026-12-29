@@ -254,7 +254,9 @@ calls and service fees. Rendering adds no charge. Try the guide’s QR code
 example without a model or a deposit.
 
 On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
-graphs. Check that `noodle_guide` lists `animated` before including that step. [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
+graphs. Version 0.17.0 adds [Animated](https://nanoodle.com/guide/run-headless#animated),
+which returns the updated GLB, a preview, a pose sheet and a motion report.
+[Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
 and the exact graph with `price_noodle`.
