@@ -139,6 +139,8 @@ node scripts/face/toaster.mjs face-runs
 node scripts/face/replay.mjs face-runs
 node scripts/face/change.mjs face-runs
 node scripts/face/check-game.mjs face-runs
+node scripts/face/make-steps.mjs face-runs
+node scripts/face/check-steps.mjs face-runs --variants
 node scripts/face/make-studio.mjs face-runs
 node scripts/face/check-studio.mjs face-runs
 node scripts/face/browser.mjs face-runs
@@ -147,6 +149,8 @@ node scripts/face/film-toast.mjs face-runs
 ```
 
 `example.mjs` makes three versions of the same performance. `pip-auto.glb` uses audio. `pip-guided.glb` uses audio and words. `pip-speech.glb` uses [reviewed cues and expressions](../../examples/face/pip-cues.json). The playable game and close-up use the reviewed one. `replay.mjs` asserts equality with the raw, fitted and guided GLBs and verifies that the Game request contains only the contract for the face. `change.mjs` checks the saved revision. `browser.mjs` repeats the five-step replay in the real editor, compares the GLBs and game to the SDK outputs, then plays the game with audio. It also checks a face uploaded to the editor, the signed-out player and an exported offline app. For a fresh local edit, use `node scripts/face/toaster.mjs face-runs --local` or `node scripts/face/change.mjs face-runs --local` with an OpenAI-compatible chat server at `127.0.0.1:18221`. The placement requires a vision model. No key is stored.
+
+**Offline browser replay.** `make-steps.mjs` builds `five-steps.html` from the same browser engine as the editor. The file includes the saved replies and reference pose sheet. It rebuilds the GLBs and playable game each time. The runner exposes the actual Game request body and compares its sole face description with the reference. `check-steps.mjs` blocks HTTP requests, exercises cancellation and compares the downloaded files with command-line outputs. `--variants` additionally compares all three timing modes and a performance with another expression, take and strength. These tests cover the recorded example. Live generation can give different results.
 
 ### Optional checks in Three.js and Blender
 

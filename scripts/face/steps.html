@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; frame-src 'self' data: blob:; connect-src data: blob:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Five steps to Game · Pip</title>
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;src:url(data:font/woff2;base64,/*MANROPE*/) format("woff2")}
+@font-face{font-family:Plex;src:url(data:font/woff2;base64,/*PLEX*/) format("woff2")}
+:root{--ink:#fcf8f0;--muted:#b2c4df;--sea:#75e1ce;--gold:#ffd07a;--coral:#ffa48a;--line:#2b405b;--card:#102039;--sky:#8ecaff;--bg:#091426}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(60% 45rem at 73% 5%,#123151,transparent),var(--bg);font:500 .985rem/1.55 Manrope,system-ui,sans-serif;color:var(--ink)}
+main{max-width:1210px;width:93%;margin:auto;padding:1.55rem 0 3.1rem}
+h1,h2,h3,p,pre,figure{margin:0}
+h1,h2,h3{font-weight:800;line-height:1.14;letter-spacing:-.04em}
+h1{font-size:clamp(2rem,3.4vw,3rem)}
+h2{font-size:1.65rem}h3{font-size:1.19rem}
+p{color:var(--muted);text-wrap:pretty}
+b,strong{font-weight:800}
+button,input,select{font:inherit}
+button,select,summary,a{touch-action:manipulation;cursor:pointer}
+a{color:var(--sea);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button,select,.save{border:1px solid #3d5775;color:var(--ink);background:#182d47;font-weight:740;border-radius:.73rem;padding:.72rem 1rem;line-height:1.35;min-height:42px}
+button:enabled:hover,.save:hover,select:enabled:hover{border-color:var(--sea)}
+button:disabled{cursor:default}
+select{display:block;width:100%;max-width:100%;min-width:0;padding:.62rem .6rem}
+option{background:#13253e}
+header,.top,.actions,.report,.foot,.links,.banner,.options,.brand{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:1rem}
+.brand{font-size:1.18rem;font-weight:800;gap:.65rem;letter-spacing:-.03em}
+.brand svg{width:2.25rem;height:2.25rem}
+.brand small{color:var(--muted);font:500 .86rem/1.2 Manrope,sans-serif;border-left:1px solid #4a6380;padding-left:.78rem;letter-spacing:0}
+.marker,code,.number,.state,.label,pre,.time{font:400 .8rem/1.55 Plex,monospace}
+.marker{color:var(--sea);text-transform:uppercase;letter-spacing:.11em;font-size:.74rem}
+.marker::before{content:"";display:inline-block;width:.53rem;height:.53rem;border-radius:50%;background:currentColor;margin-right:.58rem;vertical-align:.06em}
+.top{justify-content:space-between;margin:1.95rem 0 1.4rem}
+.top p{margin-top:.6rem;max-width:46rem}
+#go{background:var(--sea);color:#092337;border:0;font-weight:800;min-height:50px;min-width:12.8rem;display:flex;gap:.65rem;align-items:center;justify-content:center}
+#go:enabled:hover{background:#c3f8e6}
+#go[data-busy=true]{color:#382315;background:var(--gold)}
+#go::before{content:"▶";font:1rem/1 system-ui,sans-serif;display:inline-block}
+#go[data-busy=true]::before{content:"■"}
+.time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.workspace{display:grid;grid-template-columns:minmax(16rem,.73fr) minmax(0,2fr);gap:1.5rem;align-items:start}
+aside{display:flex;flex-direction:column;gap:1.25rem;min-width:0}
+.rail{display:grid;gap:.59rem;position:relative}
+.rail::before{content:"";position:absolute;left:1.9rem;top:1rem;bottom:1rem;width:2px;background:#365372;z-index:-1}
+.node{width:100%;display:grid;grid-template-columns:2.2rem minmax(0,1fr);align-items:center;gap:.95rem;text-align:left;padding:.93rem .9rem;border-radius:.96rem;background:#11213a;border-color:var(--line);min-height:5.05rem}
+.node:disabled{opacity:1}
+.node[aria-pressed=true]{border-color:var(--sea);background:#173448}
+.node strong{display:block;font-size:1rem}
+.node small{display:block;color:var(--muted);margin-top:.26rem;font-size:.79rem;font-weight:530;line-height:1.3}
+.number{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;aspect-ratio:1;background:#223854;color:var(--muted);width:2.15rem}
+[data-state=active] .number{color:#122b3a;background:var(--gold);box-shadow:0 0 14px #efa34240}
+[data-state=done] .number{color:#042c37;background:var(--sea);font-size:1.05rem}
+[data-state=failed] .number{background:var(--coral);color:#21110a}
+[data-state=active] .state{color:var(--gold)}
+[data-state=done] .state{color:var(--sea)}
+[data-state=failed] .state,#notice[data-error=true]{color:var(--coral)}
+fieldset{margin:0;border:1px solid var(--line);border-radius:1rem;display:grid;gap:.9rem;padding:1.08rem;min-width:0}
+legend{font-weight:800;padding:0 .43rem;letter-spacing:-.015em}
+label{display:grid;gap:.4rem;font-size:.83rem;color:var(--muted);min-width:0}
+label select{font-size:.9rem;color:var(--ink)}
+.options{display:grid;grid-template-columns:minmax(0,1fr) minmax(5.6rem,1fr);gap:.7rem}
+input[type=range]{width:100%;accent-color:var(--sea);margin:.3rem 0;min-height:22px}
+label.inline{display:flex;align-items:center;justify-content:space-between}
+label.inline input{accent-color:var(--sea);width:18px;height:18px}
+label output{color:var(--ink);font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:.85rem;line-height:1.55}
+.panel{border:1px solid var(--line);border-radius:1.23rem;overflow:hidden;background:#102038;min-width:0}
+#handoff{margin-top:1.2rem}
+.report{border-bottom:1px solid var(--line);padding:.95rem 1.25rem;justify-content:space-between}
+.label{color:var(--sea);letter-spacing:.06em;text-transform:uppercase;font-size:.72rem}
+#notice{color:var(--muted);font-size:.91rem;overflow-wrap:anywhere;max-width:100%}
+#notice[data-error=true]{color:var(--coral)}
+progress{appearance:none;height:4px;display:block;width:100%;border:none;background:#263e5a;color:var(--sea);border-radius:0}
+progress::-webkit-progress-bar{background:#263e5a}
+progress::-webkit-progress-value{background:var(--sea)}
+progress::-moz-progress-bar{background:var(--sea)}
+#display{position:relative;min-height:2rem;background:#081326;display:grid;place-items:center;overflow:hidden}
+#display>div,#display>img,#display>iframe{display:block;width:100%;border:0}
+#display img{object-fit:contain}
+#display>iframe{aspect-ratio:16/9;background:#081326}
+#display>.model{height:clamp(360px,51vh,580px);background:radial-gradient(ellipse at 50% 48%,#264263,#0c1c34)}
+#display>.model button,#display>.model select{padding:.45rem .6rem;font-size:.85rem;max-width:48%;background:#0d2139e8}
+#display>.model select{flex:0 1 auto}
+#display>.model input{width:84px;flex:1 1 auto}
+#display>.still{width:100%;height:clamp(330px,52vh,565px);display:grid;position:relative;place-items:center;background:radial-gradient(ellipse,#1a3253 10%,#0a1429 96%)}
+.still>img{width:100%;height:100%;min-height:0;position:absolute;inset:0}
+.still>figcaption{position:absolute;bottom:1rem;right:1rem;font:400 .75rem/1.3 Plex,monospace;padding:.45rem .75rem;border-radius:.55rem;background:#09172de6;color:white}
+#display>.voice{position:relative;display:grid;place-items:center;text-align:center;gap:1.5rem;padding:clamp(1.5rem,5vw,3.5rem)}
+.voice p{font-size:clamp(1.25rem,2.3vw,1.9rem);font-weight:750;color:var(--ink);letter-spacing:-.025em;line-height:1.46;text-wrap:balance}
+.voice audio{width:min(100%,27rem)}
+.body{padding:1.5rem;display:grid;gap:.92rem;min-width:0}
+.body p{font-size:.955rem}
+#story{padding-top:1.15rem}
+#result{font-size:.87rem;line-height:1.52;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow:auto;color:#c4d5eb}
+#result:empty,.links:empty{display:none}
+.links{gap:.58rem}
+.save{display:inline-flex;text-decoration:none;font-size:.86rem;justify-content:center;align-items:center;color:var(--sea);padding:.6rem .83rem}
+.save.primary{background:var(--gold);border-color:var(--gold);color:#142538}
+#playFull{font-size:.86rem;padding:.59rem .78rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1.05rem 1.15rem;background:#081527;border:1px solid var(--line);border-radius:.77rem;max-height:19rem;overflow:auto;color:#deebff;font-size:.835rem}
+#interface{color:#a3ead7}
+#details{font-family:Plex,monospace}
+summary{font-weight:730;color:var(--ink);width:fit-content}
+details[open]>summary{margin-bottom:.7rem}
+details pre{margin-top:.7rem}
+.context{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+#bytes{font:400 .86rem/1.5 Plex,monospace;color:var(--gold)}
+#request{max-height:21rem;overflow:auto}
+.foot{margin-top:1.8rem;align-items:flex-start;justify-content:space-between;color:var(--muted);font-size:.86rem}
+.foot details{width:100%}
+.foot summary{color:var(--muted);font-weight:600}
+.foot pre{font-size:.78rem}
+@media(min-width:976px){.foot{padding:0 .1rem}.foot details{width:100%}.top>div:first-child{flex:1}}
+@media(max-width:975px){main{width:92%}.workspace{gap:1.1rem;grid-template-columns:minmax(15rem,.78fr) minmax(0,1.7fr)}.top{margin:1.5rem 0 1.2rem}.top p{font-size:.95rem}.body{padding:1.15rem}.node{padding:.74rem .88rem}.actions{flex-direction:row-reverse}}
+@media(max-width:760px){main{max-width:40rem;width:92%;padding:1rem 0 2.25rem}.workspace{display:flex;flex-direction:column;gap:1rem}.workspace>*,aside{width:100%}aside{gap:.9rem}.rail{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}.rail:before{display:none}.node{display:flex;flex-direction:column;gap:.45rem;align-items:center;justify-content:flex-start;text-align:center;padding:.72rem 0;border-radius:.75rem;min-height:0}.node strong{font-size:.74rem}.node small{display:none}.number{width:1.75rem;font-size:.77rem}.top{gap:.95rem}.top p{font-size:.92rem}.actions{flex-direction:row;width:100%}#go{flex:1;min-width:0}.body{padding:1rem}.report{padding:.9rem;gap:.4rem;align-items:flex-start;flex-direction:column}fieldset{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}label select{padding:.52rem .45rem;font-size:.83rem}fieldset #timingLabel{grid-column:1/3}.options{grid-column:1/3}.marker{font-size:.65rem}.brand{font-size:1.05rem}.brand small{display:none}.brand svg{width:1.9rem;height:1.9rem}#display>.model,#display>.still{height:clamp(285px,85vw,490px)}h2{font-size:1.37rem}#handoff{margin-top:1rem}#playFull,.save{font-size:.83rem}#result,pre{font-size:.78rem}.foot{margin-top:1.3rem}.actions{margin-top:.1rem}#options{order:2}.mobile-settings{margin-top:1rem}}
+@media(max-width:380px){main{width:94%}.node strong{font-size:.685rem}.top h1{font-size:1.78rem}.marker{letter-spacing:.04em}#go{font-size:.9rem}.body{padding:.94rem}.report{padding:.78rem}.hint,.body p{font-size:.865rem}.brand small{display:none}.time{font-size:.74rem}}
+@media(prefers-reduced-motion:no-preference){.node,button,a{transition:color .15s,border-color .15s,background-color .15s}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M23 13c2-6 5-8 9-8" stroke="#94dede" stroke-width="3"/><circle cx="33" cy="5" r="4" fill="#ff9877"/><rect x="1" y="10" width="42" height="31" rx="15.5" fill="#ffd078"/><rect x="6" y="15" width="32" height="22" rx="11" fill="#10253d"/><path d="M15 23v3m14-3v3" stroke="#74e7d1" stroke-width="4"/><path d="M18 30q4 4 8 0" stroke="#fff8ef" stroke-width="2"/></svg>
+nanoodle <small>Pip’s radio call</small></div>
+<span class="marker">Offline replay</span>
+</header>
+<div class="top">
+<div>
+<h1>Five steps to Game</h1>
+<p>Build Pip, fit the face with Patchling and animate the voice. The browser runs the real graph with saved model replies and a recorded line. You can change the acting and play the result.</p>
+</div>
+<div class="actions"><span id="clock" class="time">0 of 5</span><button type="button" id="go">Run all five steps</button></div>
+</div>
+<noscript>Enable JavaScript in a browser with WebGL 2 to run this example.</noscript>
+<div class="workspace">
+<aside>
+<nav class="rail" aria-label="Inspect each step">
+<button type="button" class="node" id="draw"><span class="number">01</span><span><strong>Build 3D</strong><small>Draw Pip from code</small></span></button>
+<button type="button" class="node" id="rig"><span class="number">02</span><span><strong>Face Rig</strong><small>Bind parts to gestures</small></span></button>
+<button type="button" class="node" id="voice"><span class="number">03</span><span><strong>Speech</strong><small>Load the radio call</small></span></button>
+<button type="button" class="node" id="sync"><span class="number">04</span><span><strong>Lip Sync 3D</strong><small>Animate the fitted face</small></span></button>
+<button type="button" class="node" id="game"><span class="number">05</span><span><strong>Game</strong><small>Play Moon Scout</small></span></button>
+</nav>
+<div id="left"></div>
+</aside>
+<div>
+<section class="panel" id="preview">
+<div class="report"><span class="label" id="stage">Pip · Pose sheet</span><span role="status" id="notice">Ready to run locally</span></div>
+<progress max="5" value="0" id="meter" aria-label="Steps completed"></progress>
+<div id="display">
+<figure id="still" class="still"><img alt="Pip making twelve mouth shapes and expressions" id="picture" src="data:image/jpeg;base64,/*POSES*/"><figcaption>Reference poses</figcaption></figure>
+</div>
+<div class="body" id="story">
+<h2 id="title">From a drawing to dialogue</h2>
+<p id="intro">After the run, choose a step to inspect its output. Try a different timing mode, gesture take or expression and run again to hear the same line with new acting.</p>
+<div id="links" class="links"></div>
+<details id="more" hidden><summary>Step report</summary><pre id="result"></pre></details>
+</div>
+</section>
+<div class="mobile-settings" id="below"></div>
+<section class="panel body" id="handoff">
+<div class="context"><h2>The Game request</h2><span id="bytes">Awaiting the face</span></div>
+<p id="explain">At the last step, the game writer gets a description of the face. You can inspect the exact message here. The finished game file contains the actual GLB and sound.</p>
+<pre hidden id="interface"></pre>
+<div id="api" class="links"></div>
+<details id="gameDetail" hidden><summary>Inspect the complete Game chat request</summary><pre id="request"></pre></details>
+</section>
+</div>
+</div>
+<fieldset id="options">
+<legend>Lip Sync 3D</legend>
+<label id="timingLabel">Timing<select id="timing">
+<option value="guided">With dialogue</option>
+<option value="auto">Audio alone</option>
+<option value="review">Reviewed cues</option>
+</select></label>
+<div class="options"><label>Expression<select id="mood">
+<option value="neutral">Neutral</option><option value="happy">Happy</option><option value="worried">Worried</option><option value="surprised">Surprised</option><option value="focused">Focused</option>
+</select></label>
+<label>Take<select id="take"><option value="1">1 · Voice</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label></div>
+<label><span>Strength &nbsp;<output id="strengthValue" for="strength">1.00</output></span><input type="range" id="strength" min="0.25" max="1.5" step=".05" value="1"></label>
+<label class="inline">Blink<input id="blink" type="checkbox" checked></label>
+<p class="hint" id="next">Changes apply on the next run.</p>
+</fieldset>
+<div class="foot">
+<details><summary>What runs on this device?</summary><p>Build 3D executes the supplied sculpture. Face Rig applies a recorded fit edit from a local vision model. Speech supplies Pip’s synthesized WAV. Lip Sync 3D runs the speech and gesture models here. Game runs and checks the supplied code with the new animation and sound. No live model calls or account are required.</p><p>The downloaded graph uses the original hosted model settings. Running it in a matching online editor can incur charges and send prompts, part names and face views to a model.</p>
+<div class="links" id="sourceLinks"></div>
+</details>
+<details><summary>Model and software credits</summary><pre>/*NOTICES*/</pre></details>
+</div>
+</main>
+<script>/*BROWSER_ENGINE*/</script>
+<script>/*PATCHLING*/</script>
+<script type="application/json" id="input">/*FACE_KIT*/</script>
+<script type="module">/*REPLAY*/</script>
+</body>
+</html>

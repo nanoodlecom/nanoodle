@@ -1,0 +1,46 @@
+// Build one offline HTML replay of the actual five-step graph. No generated model or game goes in.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { replies } from "./recording.mjs";
+const out = resolve(process.argv[2] || "face-runs");
+const read = (path, encoding = "utf8") =>
+  readFileSync(new URL(path, import.meta.url), encoding);
+const source = (file) => read(file).replace(/<\/script/gi, "<\\/script");
+const example = (file) => "../../examples/face/" + file;
+const font = (file) =>
+  read("../../brand/nanoodle-v1.0.0/fonts/" + file + ".woff2", "base64");
+const data = {
+  graph: { v: 1, ...JSON.parse(read(example("pip-complete.json"))) },
+  voice: read(example("pip.wav"), "base64"),
+  cues: read(example("pip-cues.json")),
+  contract: read(example("pip-speech.controls.json")).trim(),
+  replies,
+};
+const files = {
+  "/*FACE_KIT*/": JSON.stringify(data).replaceAll("<", "\\u003c"),
+  "/*BROWSER_ENGINE*/": source("../../vendor/njs-engine.js"),
+  "/*PATCHLING*/": source("../../vendor/patchling-app.js"),
+  "/*REPLAY*/": source("steps.mjs"),
+  "/*POSES*/": read(example("pip-rig.jpg"), "base64"),
+  "/*MANROPE*/": font("manrope-latin-variable"),
+  "/*PLEX*/": font("ibm-plex-mono-latin-400"),
+  "/*NOTICES*/": [
+    "../../LICENSE",
+    "../../vendor/face/NOTICE.md",
+    ...["Manrope", "IBM-Plex-Mono"].map(
+      (font) => "../../brand/nanoodle-v1.0.0/fonts/" + font + "-OFL.txt",
+    ),
+  ]
+    .map((file) => read(file))
+    .join("\n\n")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;"),
+};
+let page = read("steps.html");
+for (const [marker, value] of Object.entries(files)) {
+  if (page.split(marker).length !== 2) throw Error("Expected one " + marker);
+  page = page.replace(marker, () => value);
+}
+mkdirSync(out, { recursive: true });
+writeFileSync(resolve(out, "five-steps.html"), page);
+console.log("Build 3D to Game replay", Buffer.byteLength(page), "bytes");

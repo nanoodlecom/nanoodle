@@ -12,6 +12,10 @@ Speech or uploaded recording ─────────────────
 
 ## Try the examples
 
+**Run the complete example on one device.** From a matching website checkout, use `node scripts/face/make-steps.mjs face-runs` with Node 24.24. This command only reads local files. Open `face-runs/five-steps.html` in a recent WebGL 2 browser and choose **Run all five steps**. It uses the production browser engine with the supplied sculpture, voice, face placement and game code. No network model runs. The browser builds new GLBs, applies the saved Patchling edit, animates speech, builds a game and runs its play tests.
+
+Pick **Face Rig** to inspect a gesture and save the reusable rig, **Lip Sync 3D** to play or scrub the line, or **Game** to play and save the result. Change the timing, expression, blink, take or strength and run again. Expand **Inspect the complete Game chat request** for the exact request body used in that run. Selecting **Original graph** saves the online workflow. Running it in a matching hosted editor can send inputs to models and incur fees.
+
 For a local speech test, save [Pip’s fitted GLB](pip-rig.glb) and [voice](pip.wav), open [the three-step graph](pip-local.json) in the matching editor or player and give it both files. Compare the result with [the pose sheet](pip-rig.jpg). This path needs no account.
 
 Use a checkout of the website and the matching JavaScript SDK next to one another. Run the following in the website checkout with Node 24.22.3 or newer on the supported release lines, and sandboxed Chrome or Chromium. Set `NANOODLE_JS` or `NANOODLE_CHROME` if installed elsewhere. Choose an empty working folder. The examples use the supplied code, recorded placement diffs and original voice lines. The initial dependency install uses the npm registry. The replay needs no API key or network model.
