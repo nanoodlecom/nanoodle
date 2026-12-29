@@ -40,13 +40,25 @@ const line = GOOD.split("\n").find(l => l.includes(WIN));
 const REPAIR = `--- a/index.html\n+++ b/index.html\n@@ -20,3 +20,3 @@\n     left -= dt;\n-${line.replace(WIN, NEVER)}\n+${line}\n   }\n`;
 const MODEL = "offline/builder", graph = { v:1, nodes:[{ id:"g", type:"game", x:60, y:40, name:"My game", fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[] };
 
-// A ball that Draw 2D draws, a walker that Build 3D builds, and a game that shows the walker.
-const in3d = [["function draw() { world();", "function draw() { world3(p.x);"], ["let scene = ", `const { group, box } = kit3d.build, view = kit3d.view(960, 540), figure = kit3d.model(window.art.model), land = kit3d.make(group({}, box([20, .2, 6], { color: "#5a9a48" }, { at: [8, -.1, 0] })));
+// A Draw 2D sheet and a Build 3D walker playing together in Game.
+const in3d = [
+  ["function draw() { world();", "function draw() { world3(p.x);"],
+  ["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", 'kitSprite(window.art.image).draw(x, "bounce", t, 400, 40, 80, 80);'], ["let scene = ", `const { group, box } = kit3d.build, view = kit3d.view(960, 540), figure = kit3d.model(window.art.model), land = kit3d.make(group({}, box([20, .2, 6], { color: "#5a9a48" }, { at: [8, -.1, 0] })));
 function world3(px) { world(); x.drawImage(view.draw({ eye: [px / 60, 3, 7], look: [px / 60, .5, 0], things: [{ model: land }, { model: figure, at: [px / 60, 0, 0], turn: 90, scale: .6, clip: "walk", time: t }] }), 0, 0); }
 let scene = `]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
-const craftGraph = { v:1, nodes:[{ id:"d", type:"draw2d", x:40, y:40, fields:{ model:MODEL, prompt:"a bouncing ball" } }, { id:"b", type:"build3d", x:40, y:700, fields:{ model:MODEL, prompt:"a small walker" } }, { id:"g", type:"game", x:560, y:300, fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[{ id:"l", from:{ node:"b", port:"model" }, to:{ node:"g", port:"mesh" } }] };
+const craftGraph = { v:1, nodes:[{ id:"d", type:"draw2d", x:40, y:40, fields:{ model:MODEL, prompt:"a bouncing ball" } }, { id:"b", type:"build3d", x:40, y:700, fields:{ model:MODEL, prompt:"a small walker" } }, { id:"g", type:"game", x:560, y:300, fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[{ id:"l", from:{ node:"b", port:"model" }, to:{ node:"g", port:"mesh" } }, { id:"sprite", from:{ node:"d", port:"sheet" }, to:{ node:"g", port:"image" } }] };
 const said = body => body.messages.map(m => typeof m.content === "string" ? m.content : m.content.map(c => c.text || "").join("\n")).join("\n");
-const craftAnswers = () => { const built = new Set(); return body => { const text = said(body), step = text.includes("walk to the flag") ? "g" : text.includes("a bouncing ball") ? "d" : "b"; return built.has(step) ? "DONE" : (built.add(step), step === "g" ? "```html\n" + in3d + "\n```" : "```js\n" + (step === "d" ? BALL : WALKER) + "\n```"); }; };
+// Apps show only the final steps. Keep a standalone drawing alongside the one wired into Game.
+const appGraph = { ...craftGraph, nodes:[...craftGraph.nodes, { id:"ball", type:"draw2d", x:560, y:940, fields:{ model:MODEL, prompt:"a second ball" } }] };
+const craftAnswers = () => {
+  const built = new Set();
+  return body => {
+    const text = said(body), step = appGraph.nodes.find(n => text.includes(n.fields.prompt))?.id;
+    if (!step || built.has(step)) return "DONE";
+    built.add(step);
+    return step === "g" ? "```html\n" + in3d + "\n```" : "```js\n" + (step === "b" ? WALKER : BALL) + "\n```";
+  };
+};
 // A second step adds a clip without making another copy of the walk cycle or modifying the original GLB.
 const animated = loop => ({
   graph:{ v:1, nodes:[
@@ -64,14 +76,43 @@ async function moves(stage, clip, ...other) {
   const all = new Set(); for (let i = 0; i < 8; i++) { all.add(await look()); await new Promise(r => setTimeout(r, 90)); }
   assert.ok(all.size > 1, clip + " moves: " + [...all] + " " + await stage.evaluate(s => s.outerHTML.replace(/data:[^"]{40,}/g, "data:…").slice(0, 900)));
 }
+function checkArt(asked) {
+  const request = asked.find(a => said(a).includes("walk to the flag"));
+  assert.match(said(request), /art\.model: .*Rest bounds XYZ min .*max .*"walk" \(1 s, loop\)/);
+  assert.match(said(request), /window\.artInfo/);
+  assert.match(said(request), /art\.image: .*"bounce" row 0, 4 frames, 0.5 s, loop/);
+  assert.match(said(request), /kitSprite/);
+  assert.doesNotMatch(JSON.stringify(request), /data:model|window\.drawing|window\.sculpture/);
+}
 /** The app shows its finished steps: here the ball and the game. */
 async function craftInApp(app, page, asked) {
   await app.locator("#app-run").click();
   await app.locator("[data-gameplay]").waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 900)); });
-  assert.match(said(asked.find(a => said(a).includes("walk to the flag"))), /art\.model: .*"walk"/, "the game's model is told what is in the 3D file");
-  await moves(app.locator('[data-node="d"] [data-craftstage]'), "bounce");
+  checkArt(asked);
+  await moves(app.locator('[data-node="ball"] [data-craftstage]'), "bounce");
   await app.locator("[data-gameplay]").click();
-  await win(page, app.frameLocator('[data-node="g"] iframe'));
+  const frame = app.frameLocator('[data-node="g"] iframe');
+  await win(page, frame);
+  assert.equal(await frame.locator("canvas").evaluate(async () => {
+    const { model, image } = window.artInfo;
+    const walk = model.clips.find((clip) => clip.name === "walk");
+    if (!walk?.loop || walk.seconds !== 1 || model.min.length !== 3 || model.max[1] <= model.floor ||
+        image.sprite.clips[0].seconds !== .5 || image.sprite.cell[0] !== 64 || !image.palette.length) return false;
+    const sprite = kitSprite(window.art.image), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+    await sprite.ready;
+    function draw(time) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      sprite.draw(ctx, "bounce", time, 0, 0);
+      return canvas.toDataURL();
+    }
+    return draw(0) !== draw(.125);
+  }), true, "the game can read bounds and clip timing and draw different frames of the sheet");
+  const download = await saveGame(page, app);
+  const html = readFileSync(await download.path(), "utf8");
+  for (const id of ["nanoodle-files", "nanoodle-info", "nanoodle-sprite"]) {
+    const block = await frame.locator("#" + id).textContent();
+    assert.ok(block && html.includes(block), "the saved game kept " + id + " intact");
+  }
 }
 
 /** The provider streams an answer when it is asked to: thoughts first, then the text in pieces.
@@ -142,6 +183,17 @@ async function win(page, frame) {
   assert.deepEqual(reach, ["no", "no", "no"], "a game reaches neither storage, the page around it, nor the network");
 }
 
+async function saveGame(page, scope) {
+  const [saved] = await Promise.all([
+    page.waitForEvent("download", { timeout:30000 }),
+    scope.getByRole("button", { name:/save game/i }).click({ timeout:30000 }),
+  ]);
+  assert.match(saved.suggestedFilename(), /\.html$/);
+  assert.equal(await saved.failure(), null);
+  assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+  return saved;
+}
+
 const tests = {
   async editor() {
     const e = await open("/");
@@ -161,9 +213,7 @@ const tests = {
     await card.getByRole("button", { name:"Play" }).click();
     await win(e.page, card.frameLocator(".gamestage iframe"));
     await e.shot("editor-played");
-    const [saved] = await Promise.all([e.page.waitForEvent("download"), card.getByRole("button", { name:"save game" }).click()]);
-    assert.match(saved.suggestedFilename(), /\.html$/);
-    assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+    await saveGame(e.page, card);
     assert.deepEqual(e.errors, []); await e.close();
     return "built, repaired, won and saved in the editor";
   },
@@ -177,8 +227,10 @@ const tests = {
     await play.click();
     await win(e.page, app.frameLocator("iframe"));
     await e.shot("app-played");
+    const game = await saveGame(e.page, app);
+    assert.equal(new URL(game.url()).protocol, "blob:", "Firefox and WebKit ignore data: downloads in the sandbox");
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in an app";
+    return "built, repaired, won and saved in an app";
   },
   /** The panel and the line above it speak the visitor's language, in the editor and in an app. */
   async language() {
@@ -198,25 +250,82 @@ const tests = {
   },
   /** Two videos on wires: the model sees pictures of them, the playtest shows those, and the finished game runs the files. */
   async videos() {
-    const film = "data:video/webm;base64," + readFileSync(join(ROOT, "scripts/fixtures/clip.webm")).toString("base64");
-    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:film } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
+    const probe = await browser.newPage();
+    const [webm, mp4] = await probe.evaluate(() => ["video/webm; codecs=vp8", 'video/mp4; codecs="avc1.42E01E"'].map(type => document.createElement("video").canPlayType(type)));
+    await probe.close();
+    const clips = [webm ? "clip.webm" : "overlay-below.mp4", mp4 ? "overlay-below.mp4" : "clip.webm"].map(file => join(ROOT, "scripts/fixtures", file));
+    const films = clips.map(file => "data:video/" + extname(file).slice(1) + ";base64," + readFileSync(file).toString("base64"));
+    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:films[i] } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
     const game = [["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", "x.drawImage(back.picture, 0, 0, 960, 540); x.drawImage(screen.picture, 400, 40, 160, 90);"], ["let scene = ", "const back = kitVideo(window.art.video).play({ loop:true, sound:false }), screen = kitVideo(window.art.video2).play({ loop:true, sound:false }); let scene = "],
       ['if (name !== "audio")', 'if (!/^(audio|video)/.test(name))'], ["({ scene,", "({ film:back.time, scene,"]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
-    const told = asked => { assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900)); const parts = asked[0].messages.at(-1).content; assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /); assert.equal(parts.filter(p => p.type === "image_url").length, 2, "one sheet of stills for each clip"); };
-    const runs = async (page, frame) => { await frame.locator("canvas").waitFor(); const now = () => frame.locator("canvas").evaluate(() => window.game.state().film), all = new Set(); for (let i = 0; i < 6; i++) { all.add(await now()); await page.waitForTimeout(150); } assert.ok(all.size > 2, "the film runs: " + [...all]); };
+    const told = async ({ page, asked }) => {
+      assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900));
+      const parts = asked[0].messages.at(-1).content;
+      assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /);
+      assert.doesNotMatch(JSON.stringify(asked), /data:video\//, "the full video stays with the game");
+      const sheets = parts.filter(p => p.type === "image_url");
+      assert.equal(sheets.length, 2, "one sheet of stills for each clip");
+      if (webm) {
+        // clip.webm changes color along the bottom. Compare the first and
+        // last picture without the timestamps or the borders of their tiles.
+        const movement = await page.evaluate(async src => {
+          const image = new Image(); image.src = src; await image.decode();
+          const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+          const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+          const w = c.width / 3, h = c.height / 2;
+          const first = ctx.getImageData(4, 26, w-8, h-30).data;
+          const last = ctx.getImageData(2*w+4, h+26, w-8, h-30).data;
+          return first.reduce((delta, value, i) => delta + Math.abs(value - last[i]), 0) / first.length;
+        }, sheets[0].image_url.url);
+        assert.ok(movement > 3, "Game shows the motion in the WebM clip");
+      }
+      if (!mp4) return;
+      // overlay-below has a binary frame number along its top edge. Read the
+      // actual sheet in the model request to catch a repeated green picture.
+      const frames = await page.evaluate(async src => {
+        const image = new Image(); image.src = src; await image.decode();
+        const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+        return Array.from({ length:6 }, (_, i) => {
+          let number = 0;
+          for (let bit = 0; bit < 6; bit++) {
+            const x = (i % 3 + (bit + 0.5) / 8) * c.width / 3, y = (Math.floor(i / 3) + 0.2) * c.height / 2;
+            if (ctx.getImageData(x, y, 1, 1).data[0] > 127) number |= 1 << bit;
+          }
+          return number;
+        });
+      }, sheets[1].image_url.url);
+      assert.deepEqual(frames, [0, 6, 13, 20, 27, 33], "Game shows the motion in the second clip");
+    };
+    const runs = async (page, frame) => {
+      const canvas = frame.locator("canvas");
+      await canvas.waitFor();
+      assert.ok(await canvas.evaluate((_, films) => ["video", "video2"].every((name, i) => {
+        const v = window.artInfo[name];
+        return window.art[name].split(",")[1] === films[i].split(",")[1] && v.seconds > 0 &&
+          v.samples === 16 && !v.stills && Array.isArray(v.changes) &&
+          v.changes.every(([t, size]) => t >= 0 && t <= v.seconds && size > 0 && size <= 1);
+      }), films), "original movies and sampled change times survive in the game");
+      const all = new Set();
+      for (let i = 0; i < 6; i++) {
+        all.add(await canvas.evaluate(() => window.game.state().film));
+        await page.waitForTimeout(150);
+      }
+      assert.ok(all.size > 2, "the film runs: " + [...all]);
+    };
     const e = await open("/", { graph:shown, answer:() => "```html\n" + game + "\n```" }), card = e.page.locator('.node[data-id="g"]');
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
     assert.deepEqual(await e.page.evaluate(() => [...byId("g").el.querySelectorAll('.port[data-dir="in"][data-ptype="video"]')].filter(p => p.offsetParent).map(p => p.dataset.port)), ["vid1", "vid2", "vid3"], "one free video port follows the wired ones");
     await card.locator('header [data-act="run"]').click();
     await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
-    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); told(e.asked);
+    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); await told(e);
     await e.page.evaluate(() => { const n = byId("g"); scale = 1; panX = 60 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
     await card.getByRole("button", { name:"Play" }).click(); await runs(e.page, card.frameLocator(".gamestage iframe")); await win(e.page, card.frameLocator(".gamestage iframe")); await e.shot("videos-editor");
     assert.deepEqual(e.errors, []); await e.close();
     const o = await open("/play", { graph:shown, answer:() => "```html\n" + game + "\n```" }), app = o.page.frameLocator("#appframe"), files = app.locator('input[type="file"]');
-    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(join(ROOT, "scripts/fixtures/clip.webm")); // a visitor brings the clips
+    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(clips[i]); // a visitor brings the clips
     await app.locator("#app-run").click(); await app.getByRole("button", { name:"Play" }).waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
-    told(o.asked); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
+    await told(o); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
     assert.deepEqual(o.errors, []); await o.close();
     return "two videos ran in a game in the editor and in an app";
   },
@@ -236,8 +345,9 @@ const tests = {
     await play.click();
     await win(page, page.frameLocator("iframe"));
     if (shots) await page.screenshot({ path:join(shots, "file-played.png") });
+    await saveGame(page, page);
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in a downloaded app";
+    return "built, repaired, won and saved in a downloaded app";
   },
   async animatedEditor() {
     const e = await open("/", animated(true)), card = e.page.locator('.node[data-id="a"]');
@@ -440,6 +550,7 @@ const tests = {
     await e.page.evaluate(() => runGroup(["d", "b", "g"]));
     for (const id of ["d", "b", "g"]) { await e.page.waitForFunction(id => ["done", "error"].includes(byId(id).el.dataset.status), id, { timeout:120000 }); assert.equal(await e.page.evaluate(id => byId(id).el.dataset.status, id), "done", id + ": " + await card(id).innerText()); }
     assert.match(await e.page.evaluate(() => byId("g").out.report), /^finished/);
+    checkArt(e.asked);
     assert.ok(e.asked.every(a => a.reasoning_effort === (said(a).includes("walk to the flag") ? undefined : "low")), "the two steps think little unless asked");
     await e.page.evaluate(() => { scale = .6; panX = 20; panY = 0; applyWorld(); redraw(); });
     await moves(card("d").locator(".craftstage"), "bounce"); await moves(card("b").locator(".craftstage"), "walk");
@@ -455,14 +566,14 @@ const tests = {
     return "a drawing and a 3D model play in their cards, and a 3D game uses the model";
   },
   async craftApp() {
-    const e = await open("/play", { graph:craftGraph, answer:craftAnswers() });
+    const e = await open("/play", { graph:appGraph, answer:craftAnswers() });
     await craftInApp(e.page.frameLocator("#appframe"), e.page, e.asked);
     await e.shot("craft-app");
     assert.deepEqual(e.errors, []); await e.close();
     return "a drawing, a 3D model and a 3D game in an app";
   },
   async craftFile() {
-    const e = await open("/play", { graph:craftGraph, answer:craftAnswers() });
+    const e = await open("/play", { graph:appGraph, answer:craftAnswers() });
     await e.page.frameLocator("#appframe").locator("#app-run").waitFor();
     const [download] = await Promise.all([e.page.waitForEvent("download"), e.page.locator("#export").click()]);
     const path = await download.path().then(from => { const to = from + ".html"; copyFileSync(from, to); return to; });

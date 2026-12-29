@@ -418,7 +418,8 @@
         "bria/product-holding": ["person","product"]
       }
     },
-    "mp4": ["concatMp4","isMp4","mp4ParamsMatch","muxAvc","parseMp4","readEdit"]
+    "mp4": ["concatMp4","isMp4","mp4ParamsMatch","muxAvc","parseMp4","readEdit"],
+    "editMedia": ["editableFiles","editableSource","withoutMedia"]
   },
   "nodes": {
     "animate2d": {

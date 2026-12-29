@@ -1,0 +1,56 @@
+{
+  "name": "toast-flip",
+  "entry": "Toast Flip takes off in 3D and lands in pixel art.",
+  "source": "docs/media/toast-flip-take.mp4",
+  "sourceNote": "A capture of the Toast Flip demo and its Animated node. The highlight follows the two model wires. The last shot plays the saved diner.mp4 and arcade.mp4 side by side.",
+  "width": 960,
+  "fps": 30,
+  "crf": 22,
+  "title": "Toast Flip",
+  "subtitle": "One flip in 3D and pixel art",
+  "titleFrameAt": 11.23,
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "Sarah"
+  },
+  "cues": [
+    {
+      "at": 0.5,
+      "text": "Can a slice of toast stick the landing?",
+      "i18n": {
+        "es": "¿Aterrizará bien la tostada?",
+        "fr": "La tartine va-t-elle bien atterrir ?",
+        "de": "Gelingt dem Toast die Punktlandung?",
+        "pt": "Será que a torrada acerta o pouso?",
+        "ja": "トーストはうまく着地できるかな？"
+      }
+    },
+    {
+      "at": 3.4,
+      "text": "Switch to Arcade cam and it lands in pixels.",
+      "i18n": {
+        "es": "Con «Arcade cam» aterriza en píxeles.",
+        "fr": "Avec « Arcade cam », elle atterrit en pixels.",
+        "de": "Mit „Arcade cam“ landet er in Pixeln.",
+        "pt": "Com “Arcade cam”, ela pousa em pixels.",
+        "ja": "「Arcade cam」ならドット絵で着地！"
+      }
+    },
+    {
+      "at": 6.8,
+      "text": "Open the workflow. One Animated node feeds both cameras.",
+      "i18n": {
+        "es": "Abre el flujo. Un solo nodo «Animar en 3D» alimenta ambas cámaras.",
+        "fr": "Ouvrez le workflow. Un seul nœud « Animer en 3D » alimente les deux caméras.",
+        "de": "Öffne den Workflow. Ein „3D animieren“-Knoten versorgt beide Kameras.",
+        "pt": "Abra o fluxo. Um único nó “Animar em 3D” alimenta as duas câmeras.",
+        "ja": "ワークフローを開くと、1つの「3Dを動かす」ノードが両方のカメラにつながっています。"
+      }
+    }
+  ],
+  "titleZoom": {
+    "cx": 480,
+    "cy": 367,
+    "scale": 1
+  }
+}

@@ -87,7 +87,7 @@ async function complete(timing = "guided") {
     .content.split("\n")
     .filter((l) => l.startsWith("- art.model"));
   assert.deepEqual(wire, [
-    "- art.model · model.face = " + example("pip-speech.controls.json").trim(),
+    "- art.model face rig: " + example("pip-speech.controls.json").trim(),
   ]);
   const text = JSON.stringify(request);
   assert.doesNotMatch(

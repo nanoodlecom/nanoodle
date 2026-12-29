@@ -1,4 +1,4 @@
-/* data-hash=a9d5110869c983d6 */
+/* data-hash=48c3a35c428f795b */
 /* nanoodle-js browser engine — generated from nanoodle-js@src-ca4a0345d46a (187 modules)
 
 # Face animation model credits
@@ -32114,5 +32114,6 @@ __x.SPELLING = SPELLING;
     return new URL(root + path, window.location.href).href;
   }
   window.NanoodleEngine = __req("browser.mjs");
+  window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.version = "src-ca4a0345d46a";
 })();

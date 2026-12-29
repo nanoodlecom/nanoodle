@@ -31,6 +31,8 @@ import { fileURLToPath } from "node:url";
 import { runRules, videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const window = {};
+new Function("window", readFileSync(join(ROOT, "vendor/njs-engine.js"), "utf8"))(window);
 
 // ---- JS-string/comment/template-aware `{ ... }` matcher (house pattern; see
 //      check-share-link.mjs). Returns the index of the `}` closing `{` at openIdx.
@@ -78,13 +80,14 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["splitBetween", "mayShare", "strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
+const COPILOT_FNS = ["splitBetween", "mayShare", "strip", "fieldView", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "outPort", "validate", "diff", "normalizeLinks", "wireEnds", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
+  const media = src.match(/const MEDIA_KEYS = new Set\(\[.*?\]\);/)[0];
   const program = `
     "use strict";
-    const MEDIA_KEYS = new Set(["image","audio","video","mask"]);
+    ${media}
     // Port-name regexes lifted verbatim from index.html — validate()'s port check reads them.
     const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, AUD_PORT_RE = /^audio\\d*$/, MESH_PORT_RE = /^mesh\\d*$/, REF_PORT_RE = /^ref\\d+$/;
     ${videoRules}
@@ -137,7 +140,7 @@ function buildModule(src) {
 
     return { strip, toSimple, placeNew, fromSimple, sanitizeFields, validate, diff, normalizeLinks, replaceWires, severalPlaces, mendCommas };
   `;
-  return new Function(program)();
+  return new Function("window", program)(window);
 }
 
 // ---- the invariant checks: each returns a list of failure strings ----
@@ -160,6 +163,65 @@ function runInvariants(mod) {
       if (n1.fields.prompt !== "make it dramatic")
         F.push(`MEDIA CARRY: the planner's prompt edit was lost (fields.prompt=${JSON.stringify(n1.fields.prompt)})`);
     }
+  }
+
+  // A linked file is private by field name alone. The nested data URL
+  // fallback cannot recover it if the top-level carry is lost.
+  {
+    const image = "https://example.com/photo.png";
+    const prev = { nodes: [{ id:"n1", type:"edit", fields:{ image, prompt:"soft light" } }], links:[] };
+    const seen = mod.toSimple(prev);
+    if ("image" in seen.nodes[0].fields) F.push("MEDIA CARRY: the linked picture was sent to the planner");
+    seen.nodes[0].fields.prompt = "sunset";
+    const kept = fromSimple(seen, prev).nodes[0].fields;
+    if (kept.image !== image || kept.prompt !== "sunset") F.push("MEDIA CARRY: lost the linked picture or its prompt edit");
+  }
+
+  // A saved game can be HTML, not just a data URL. Only the prompt is editable here.
+  {
+    const game = '<!doctype html><img src="data:image/png;base64,AAAA">';
+    const prev = { nodes: [{ id: "n1", type: "game", x: 0, y: 0, fields: { game, prompt: "jump" } }], links: [] };
+    const seen = mod.toSimple(prev);
+    if ("game" in seen.nodes[0].fields) F.push("MEDIA CARRY: the saved game was sent to the planner");
+    seen.nodes[0].fields.prompt = "jump higher";
+    const kept = fromSimple(seen, prev).nodes[0].fields;
+    if (kept.game !== game || kept.prompt !== "jump higher") F.push("MEDIA CARRY: lost the saved game or its prompt edit");
+  }
+
+  // A text step can include a picture inside otherwise editable instructions.
+  {
+    const data = "data:image/png;base64," + "QUJD".repeat(10000);
+    const words = 'red bike <img src="' + data + '"> at sunset';
+    const prev = { nodes: [{ id:"n1", type:"text", fields:{ text:words } }], links:[] };
+    const seen = mod.toSimple(prev), field = seen.nodes[0].fields;
+    if (!field.text?.includes("red bike") || !field.text.includes("at sunset") || !field.text.includes("NANOODLE_MEDIA_") ||
+      /QUJD|base64/i.test(JSON.stringify(seen))) F.push("MEDIA CARRY: inline image hid the surrounding text or exposed bytes");
+    field.text = field.text.replace("red bike", "green bike");
+    const result = () => fromSimple(seen, prev).nodes[0].fields.text;
+    if (result()!==words.replace("red bike", "green bike")) F.push("MEDIA CARRY: inline image or adjacent edit lost");
+    field.text += field.text;
+    if (result()!==words) F.push("MEDIA CARRY: duplicated inline image accepted");
+    field.text = "green bike";
+    if (result()!==words) F.push("MEDIA CARRY: removed inline image accepted");
+  }
+
+  // "model" can be a model name or the 3D input's entire GLB.
+  {
+    const file = " DATA:model/gltf-binary;base64," + "QUJD".repeat(10000);
+    const extra = '<audio src="data:audio/wav;base64,BBB">';
+    const prev = { nodes: [
+      { id:"n1", type:"mupload", fields:{ model:file } },
+      { id:"n2", type:"llm", fields:{ model:"chat", options:{ target:1, refs:[extra,{clip:file, label:"quiet"}] } } }
+    ], links:[] };
+    const seen = mod.toSimple(prev);
+    if(/QUJD|BBB|base64/i.test(JSON.stringify(seen)) || seen.nodes[1].fields.model!=="chat" || "model" in seen.nodes[0].fields)
+      F.push("MEDIA CARRY: leaked a GLB, embedded audio, or lost the model id");
+    seen.nodes[1].fields.options.refs[1].label = "louder";
+    delete seen.nodes[1].fields.options.target;
+    const [mesh, step] = fromSimple(seen, prev).nodes;
+    const { options } = step.fields;
+    if(mesh.fields.model!==file || options.refs[0]!==extra || options.refs[1].clip!==file || options.refs[1].label!=="louder" || "target" in options)
+      F.push("MEDIA CARRY: nested file or sibling setting lost");
   }
 
   // 1b. ENDPOINT KEY — the Authorization value of a Custom endpoint is for its own host. It never
@@ -538,13 +600,19 @@ function selfTest() {
       // stop carrying the stripped-away media fields
       from: "if(!(k in seen)) carried[k] = old.fields[k];",
       to:   "if(false) carried[k] = old.fields[k];" },
+    { name: "inline-media", need: /MEDIA CARRY: inline image/,
+      from: "if(view?.note && !file.test(view.text))",
+      to:   "if(false)" },
+    { name: "nested-media", need: /MEDIA CARRY: nested file/,
+      from: "if(part.keep) fields[key] = part.restored;",
+      to:   "if(false) fields[key] = part.restored;" },
     { name: "sanitize-snap", need: /SANITIZE/,
       // never bring an out-of-range dim value back to what is offered
       from: "!d.options.some(o=> String(o[0])===String(cur))) snap(d.f, d.options.map(o=>o[0]), d.def);",
       to:   "!d.options.some(o=> String(o[0])===String(cur))) void 0;" },
     { name: "wire-types", need: /WIRES/,
       // stop comparing the two ends of a wire
-      from: "out.type!==inPortType(toN.type, tp))",
+      from: '!inPortType(toN.type, tp).split(" or ").includes(out.type))',
       to:   "false)" },
     { name: "ambiguous-hunk", need: /NEVER A GUESS/,
       // let a hunk that fits several cards through
