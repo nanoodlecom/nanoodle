@@ -21,7 +21,8 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   animate2d: { label: 'Animate 2D', kind: 'video', path: 'M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15' },
   motiondirector: { label: 'Motion director', kind: 'text', path: 'M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
-  build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' } };
+  build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' },
+  animated: { label: 'Animated', kind: 'model3d', path: 'M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3' } };
 export const { actions } = kit;
 const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game', 'document'];
 if (Object.keys(types).sort().join() !== [...allowed].sort().join()) throw Error('Unknown port palette');

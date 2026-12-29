@@ -2,7 +2,7 @@
 
 Download a workflow below and choose **Load** in the Nanoodle editor. These steps also run in the app player and downloaded HTML. Use a browser with WebCodecs and H.264 encoding, such as recent Chrome or Edge.
 
-All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio.
+The first six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 0.27.0+, Python 0.16.0+, Rust 0.10.0+ or the local MCP server 0.13.0+ over stdio.
 
 | Workflow | First change | What to check |
 | --- | --- | --- |
@@ -12,6 +12,11 @@ All six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaScript 
 | [Ink transition](ink-transition.noodle-graph.json) runs on your device without a key | Try **From center** and **One way**. Leave both pictures empty on the first run. | The ink spreads over the cherry blossoms until the lake fills the frame. |
 | [Transition video](transition-video.noodle-graph.json) runs on your device without a key | Two **Transition image** steps supply the clips. Try **Wipe left** on **Transition video**. | The first image changes into a word. Watch the edge move across the frame as the landscape appears. |
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
+| [Animate a knight](animate-a-knight.noodle-graph.json) uses NanoGPT credit | Change the bow to a salute or turn off **Loop** and ask the knight to hold the bow. | Watch the helmet and plume. Select **walk** in the preview to check that the original clip still plays. |
+
+**See the motion without using credit.** [Preview the bow in the editor](https://nanoodle.com/#g=H4sIAAAAAAACA2WSy47bMAxFf4XQ2o90JmgBb7scDNp90YUS0bYQShT0aMYI8u-l7GbGg270uLwgj0jd1B81fGmUZ4NJDb9uyho1qIu305xVo_ISUO6uBGJtRPDaVeHlYXhTw_HQqEUNX2W7quH5SfbRIhnJd1MlktjnnEMa-t5rz2wIuzO7Ht-0C4SpnzQRxqU_FUum1e2zaScp028U3UQndb83_9BOfP3g0t46nXEH9p1LzLTAZqt03z7hHQ-f8Jy8uwJOzBNhP6Gz3rbHdkayxUmGtDKK453Wcbbs-0fpdkfZqBDZhSz2V31B0HD-wOngJ2mf5ZhnWTinBmbrJ4Q8owhmgZHjVUfTgLFhVQXDYZY8ZHMmBJKKsQHtDZDo1RKoOISENd7Bj4B-ldOVowEdHXARI2-iNbIw2AxnQh3Tqo7EHDt4QdyKprm2B3gc1-vFI6ZO3nYmG_7rsClR135I4Kk7iiDJxJVjwUZFLr72WR1kgL8lZv1l98u25ss4pGl1GPUT7j9f4JjfbXcZOu9cW_mHBdNcS9z_AiMdADXQAgAA). Compare [a looping bow](animate-a-knight.mp4) with [a bow held at the end](hold-a-bow.mp4). Both use scripted Patchling replies. [Download the animated knight](animated-knight.glb) to try the new `Courtly bow` clip alongside `idle`, `walk`, `attack` and `cheer`.
+
+Animate a knight takes one chat request and Chromium. It needs nanoodle-js 0.29.0+, nanoodle-py 0.17.0+ or nanoodle-rs 0.11.0+. Save the new GLB or drag its model output to a new **Render 3D** step for a video. To use your own GLB, replace the model in **Knight** and describe which parts should move.
 
 Direct a sprite makes one chat request to draw the sprite with improvements set to zero, and one to edit the flight path. Either model can return an unusable result. Motion director never pays for a repair. To keep iterating locally, save the sprite sheet and layout, use an Image input for the sheet, paste the layout and motion plan into Animate 2D, and remove the model steps.
 

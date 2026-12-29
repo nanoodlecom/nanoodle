@@ -1,5 +1,5 @@
-/* data-hash=0b550d12d24bb5d6 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-ad1982af0992 (152 modules) */
+/* data-hash=43a6b4c6b1ab4f05 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-4fdc35ef5202 (156 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -169,7 +169,7 @@ const CHECKED_LATER = {
     refaudio: ["tvideo", "ivideo", "vedit"], presenter_audio: ["tvideo", "vedit"], guest_audio: ["tvideo", "vedit"],
   },
   vupload: { video: ["trimvideo", "transitionvideo", "overlayvideo", "extractaudio", "vframes", "vlettering"], top: ["overlayvideo"], vid: ["game"] },
-  mupload: { mesh: ["game", "build3d"] },
+  mupload: { mesh: ["game", "build3d", "animated"] },
 };
 
 /** Does this file only feed such steps? */
@@ -2566,6 +2566,7 @@ const DYNAMIC_INPUTS = new Map([
   ["game", [EDIT_IMG_RE, MESH_PORT_RE, VID_PORT_RE]],
   ["draw2d", [EDIT_IMG_RE]],
   ["build3d", [EDIT_IMG_RE]],
+  ["animated", [EDIT_IMG_RE]],
   ["model3d", [/^image(?:[2-9]|[1-9][0-9]+)$/]],
   ["tvideo", REFERENCES],
   ["ivideo", [...REFERENCES, MIDDLE_PORT_RE]],
@@ -2643,6 +2644,7 @@ const NODE_TYPES = {
   game:    { title: "Game",            inputs: ["game", "audio"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE), mesh, mesh2, … 3D models (MESH_PORT_RE), vid1, vid2, … videos (VID_PORT_RE)
   draw2d:  { title: "Draw 2D",         inputs: ["drawing"], outputs: [{ name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "layout", type: "text" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
   build3d: { title: "Build 3D",        inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
+  animated: { title: "Animated",       inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true },
   image:   { title: "Image",           inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images"], network: true },
   edit:    { title: "Edit",            inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
   inpaint: { title: "Inpaint",         inputs: ["image", "mask"], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
@@ -3271,6 +3273,7 @@ function makerJob(type, n, inp, ctx) {
   return {
     job: {
       type, model, prompt: promptOf(n, inp), rounds: jsNumber(n.fields.rounds), effort: n.fields.reasoningEffort, sees: chatModelCan(ctx.catalog, model, "vision"),
+      ...(type === "animated" && { clip: n.fields.clip, duration: n.fields.duration, loop: n.fields.loop }),
       ports: Object.keys(files).filter((port) => files[port] && MAKER_PORTS.test(port)),
     },
     host: {
@@ -3292,7 +3295,7 @@ function makerJob(type, n, inp, ctx) {
   };
 }
 
-/** Game, Draw 2D and Build 3D: a chat model writes a program. A host brings ctx.playGame and ctx.patchling when it cannot start Chromium or import modules, as in a downloaded app. */
+/** The code and animation steps share a host. It brings ctx.playGame and ctx.patchling when it cannot start Chromium or import modules, as in a downloaded app. */
 function runMaker(type, n, inp, ctx) {
   const { job, host } = makerJob(type, n, inp, ctx);
   return make(job, host);
@@ -3645,6 +3648,8 @@ const STEPS = {
 
   /** A model builds an animated 3D model as code, or adds to a wired one, sees it, and improves it. */
   build3d: (n, inp, ctx) => runMaker("build3d", n, inp, ctx),
+  /** A model edits keyframes for a GLB. Chromium checks the exported clip. */
+  animated: (n, inp, ctx) => runMaker("animated", n, inp, ctx),
 
   async motiondirector(n, inp, ctx) {
     const { prompt, plan, target } = n.fields;
@@ -4168,8 +4173,8 @@ function liveLine(info, type, t = (text) => text) {
   const doing = stage === "look" ? put(game ? "Playing the game to test it" : "Looking at the result")
     : stage === "again" ? put(game ? "Playing it again" : "Looking at it again")
     : stage === "change" ? put("Making the change")
-    : stage === "repair" ? put(game ? "Repair {n} of {m}" : "Improvement {n} of {m}", { n: round, m: rounds }) + (checks ? " · " + put("{n} of {m} checks hold", { n: passed, m: checks }) : "")
-    : lines ? put("Writing the code") : put("Planning");
+    : stage === "repair" ? put(game || type === "animated" ? "Repair {n} of {m}" : "Improvement {n} of {m}", { n: round, m: rounds }) + (checks ? " · " + put("{n} of {m} checks hold", { n: passed, m: checks }) : "")
+    : type === "animated" ? put("Planning the motion") : lines ? put("Writing the code") : put("Planning");
   return doing + (lines ? " · " + put("{n} lines", { n: lines }) : thinking ? " · " + put("{n} words of thought", { n: thinking }) : "");
 }
 
@@ -4179,7 +4184,7 @@ function livePanel(host, { type = "game", t = (text) => text, since = Date.now()
   if (!doc.getElementById("nn-live-style")) { const style = make("style"); style.id = "nn-live-style"; style.textContent = STYLE; doc.head.append(style); }
   const box = make("div", "nn-live"), head = make("div", "nn-live-head"), title = make("b"), time = make("span", "nn-live-clock"), bar = make("div", "nn-live-bar"), fill = make("i");
   const steps = make("ol", "nn-live-steps"), text = make("pre", "nn-live-text"), pics = make("ul", "nn-live-pics"), note = make("p", "nn-live-note");
-  const names = { write: t("Write"), look: t("Test"), repair: t("Improve") }, stops = {};
+  const names = type === "animated" ? { write: t("Plan"), look: t("Test"), repair: t("Repair") } : { write: t("Write"), look: t("Test"), repair: t("Improve") }, stops = {};
   for (const key in names) steps.append(stops[key] = make("li", "", names[key]));
   bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", t("Progress")); bar.append(fill); text.setAttribute("aria-hidden", "true"); text.hidden = pics.hidden = true;
   title.setAttribute("aria-live", "polite"); if (type !== "game") pics.dataset.wide = ""; head.append(title, time); box.append(head, bar, steps, text, pics, note); host.replaceChildren(box);
@@ -4215,7 +4220,7 @@ __x.liveLine = liveLine; __x.livePanel = livePanel;
 });
 __def("craft-view.mjs", function (__x, __req) {
 /**
- * Shows the results of Draw 2D and Build 3D moving, in the editor and the app player: a sprite sheet or a
+ * Shows the results of Draw 2D, Build 3D and Animated moving, in the editor and the app player: a sprite sheet or a
  * 3D model, with a list of its clips. All 3D stages share one WebGL canvas, because a page may only have a few.
  */
 const { stageKit } = __req("stage-kit.mjs");
@@ -4241,7 +4246,7 @@ function stage(host, { clips, label, words = {}, size, draw, turnable }) {
   box.append(canvas);
   if (clips.length) box.append(bar);
   host.replaceChildren(box);
-  let playing = !still && clips.length > 0, at = 0, last = 0, frame = 0, seen = true, closed = false, away = 0;
+  let playing = !still && clips.length > 0, ended = false, at = 0, last = 0, frame = 0, seen = true, closed = false, away = 0;
   const say = () => { button.textContent = playing ? "⏸" : "▶"; button.setAttribute("aria-label", playing ? words.pause || "pause" : words.play || "play"); };
   const paint = (now) => {
     frame = 0;
@@ -4254,7 +4259,14 @@ function stage(host, { clips, label, words = {}, size, draw, turnable }) {
     const [w, h] = size(canvas);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     ctx.clearRect(0, 0, w, h);
-    draw(ctx, w, h, clips.find((c) => c.name === pick.value) || null, at);
+    const clip = clips.find((c) => c.name === pick.value) || null;
+    if (turnable && clip?.loop === false && at >= clip.seconds) {
+      at = clip.seconds;
+      playing = false;
+      ended = true;
+      say();
+    }
+    draw(ctx, w, h, clip, at);
     if (playing && seen) again();
   };
   const again = () => { if (!frame && !closed) frame = view.requestAnimationFrame(paint); };
@@ -4264,14 +4276,20 @@ function stage(host, { clips, label, words = {}, size, draw, turnable }) {
   const handle = { close, destroy: close, again };
   // The card moves when someone drags it. These controls are not a handle for that.
   for (const el of [bar, ...(turnable ? [canvas] : [])]) el.addEventListener("pointerdown", (e) => e.stopPropagation());
-  pick.addEventListener("change", () => { at = 0; last = 0; again(); });
-  button.addEventListener("click", () => { playing = !playing; last = 0; say(); again(); });
+  pick.addEventListener("change", () => {
+    if (ended) playing = !still;
+    ended = false; at = 0; last = 0; say(); again();
+  });
+  button.addEventListener("click", () => {
+    if (ended) { at = 0; ended = false; }
+    playing = !playing; last = 0; say(); again();
+  });
   if (turnable) turnable(canvas, again);
   say(); watch?.observe(host); resize?.observe(host); mounted.set(host, handle); again();
   return handle;
 }
 
-/** A clip that plays once rests for a moment before it starts again. */
+/** A sprite sheet rests for a moment before its preview starts again. */
 const phase = (clip, seconds) => { const rest = clip.loop === false ? .6 : 0, t = seconds % (clip.seconds + rest); return Math.min(t, clip.seconds * .999); };
 
 /** A GLB file that can be turned with the pointer. → { close, clips } */
@@ -4281,7 +4299,7 @@ function modelStage(host, glb, { label = "3D model", words } = {}) {
   const kit = view.kit3d, model = kit.model(glb);
   shared ??= kit.view(16, 16);
   const lo = [...model.min], hi = [...model.max];
-  for (const c of model.clips.slice(0, 12)) for (const t of [.25, .5, .75]) { const b = kit.bounds(model, { clip: c.name, time: t * c.seconds }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
+  for (const c of model.clips.slice(0, 12)) for (const t of new Set([0, .25, .5, .75, 1, ...c.peaks])) { const b = kit.bounds(model, { clip: c.name, time: t * c.seconds }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
   const middle = lo.map((v, i) => (v + hi[i]) / 2), reach = Math.hypot(...hi.map((v, i) => v - lo[i])) / 2 || 1, b = kit.build;
   const floor = kit.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
   let turn = .6, lift = .25, away = 1;
@@ -4292,7 +4310,7 @@ function modelStage(host, glb, { label = "3D model", words } = {}) {
       if (shared.canvas.width !== w || shared.canvas.height !== h) { shared.canvas.width = w; shared.canvas.height = h; }
       const far = reach / Math.sin(15 * Math.PI / 180) * Math.max(1, h / w) * .92 * away;
       shared.draw({ eye: [middle[0] + far * Math.sin(turn) * Math.cos(lift), middle[1] + far * Math.sin(lift), middle[2] + far * Math.cos(turn) * Math.cos(lift)], look: middle, fov: 30, near: far / 100, far: far * 4, sky: ["#dfe7f2", "#b9c3d3"], shadowSize: reach * 1.3,
-        sun: { from: [Math.sin(turn + .7) * 5, 7, Math.cos(turn + .7) * 5] }, things: [{ model, ...(clip && { clip: clip.name, time: phase(clip, at) }) }, { model: floor, at: [middle[0], model.min[1], middle[2]] }] });
+        sun: { from: [Math.sin(turn + .7) * 5, 7, Math.cos(turn + .7) * 5] }, things: [{ model, ...(clip && { clip: clip.name, time: at }) }, { model: floor, at: [middle[0], model.min[1], middle[2]] }] });
       ctx.drawImage(shared.canvas, 0, 0);
     },
     turnable(canvas, again) {
@@ -4356,7 +4374,7 @@ function catItem(catalog, kind, id) {
  * not here is a free local step, or one that no run takes, such as the `draw` of older graphs.
  */
 const MODEL_KINDS = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", animated: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio", transcribe: "audio", cleanvoice: "audio", splitsong: "audio", videosound: "audio",
@@ -7779,6 +7797,7 @@ const NEEDS = {
   game: (f, { ports }) => [SANDBOX, ...([...ports.keys()].some((port) => VID_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : [])],
   draw2d: () => [SANDBOX],
   build3d: () => [SANDBOX],
+  animated: () => [SANDBOX],
   // Pictures are made smaller for the decision model.
   decide: (f, { ports }) => ([...ports].some(([port, ok]) => ok && IMG_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : []),
   tts: (f, { known, media, catalog }) => (known("model") && needsConverting(modelId({ fields: f }), media?.get("audio"), catalog) ? ["ffmpeg"] : []),
@@ -8122,6 +8141,7 @@ const INPUT_SPECS = {
             { f: "game", label: "Game to change", kind: "textarea", optional: true }],
   draw2d:  [{ f: "prompt", label: "Drawing", kind: "textarea" }],
   build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
+  animated: [{ f: "prompt", label: "How should it move?", kind: "textarea" }],
   motiondirector: [{ f: "prompt", label: "How should it move?", kind: "textarea" }],
   image:   [{ f: "prompt", label: "Image prompt", kind: "textarea" }],
   tvideo:  [{ f: "prompt", label: "Video prompt", kind: "textarea" }],
@@ -8200,6 +8220,14 @@ const SETTING_SPECS = {
   ],
   draw2d: CRAFT_SETTINGS,
   build3d: CRAFT_SETTINGS,
+  animated: [
+    CRAFT_SETTINGS[0],
+    { f: "clip", label: "Clip name", kind: "text", def: "Motion" },
+    { f: "duration", label: "Length (s)", kind: "number", min: 0.25, max: 30, def: "2" },
+    { f: "loop", label: "Loop", kind: "boolean", def: true },
+    { f: "rounds", label: "Repairs at most", kind: "number", min: 0, max: 6, def: String(CRAFT_ROUNDS) },
+    CRAFT_SETTINGS[2],
+  ],
   motiondirector: [
     { f: "model", label: "Model", kind: "model" },
     { f: "target", label: "Animation", kind: "select", options: ["animate2d", ...IMAGE_TRANSITIONS], def: "animate2d" },
@@ -8640,7 +8668,7 @@ const { videoPortWithFile } = __req("video-reference.mjs");
 const HOLDS = { upload: "image", aupload: "audio", vupload: "video", mupload: "model" };
 /** Steps that always make a new file here. What a model makes can be a link or a file, which shows only when it has run. */
 const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "transitionvideo", "overlayvideo", ...MOTION_FILMS, "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
-  "draw2d", "build3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
+  "draw2d", "build3d", "animated", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
 /** Steps whose model answers with the picture itself. */
 const DRAWS = new Set(["image", "edit", "inpaint"]);
 /** Some of these models answer with a link. */
@@ -9341,7 +9369,7 @@ function checkPaintModel(settings, pictured, catalog, model) {
 }
 
 /** The steps that open a 3D file here: the port for it, and the kinds of file they read. */
-const READS_MESH = { render3d: [/^model$/, ["GLB", "GLTF"]], "slice-3d": [/^model$/, ["GLB", "GLTF", "PLY"]], game: [/^mesh\d*$/, ["GLB"]], build3d: [/^mesh$/, ["GLB"]] };
+const READS_MESH = { render3d: [/^model$/, ["GLB", "GLTF"]], "slice-3d": [/^model$/, ["GLB", "GLTF", "PLY"]], game: [/^mesh\d*$/, ["GLB"]], build3d: [/^mesh$/, ["GLB"]], animated: [/^mesh$/, ["GLB"]] };
 
 /** What the 3D inputs on these wires hold (mesh-file.mjs), "" where nobody knows. `fieldsOf(id)`: null when a wire brings the file into the input step. */
 const wiredMeshes = (wires, stepOf, fieldsOf) =>
@@ -9533,7 +9561,7 @@ const PROMPT_CAPS = {
 // the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
 // an LLM's own limit is tokens, and it is never the node being fitted.
 const CAP_KIND = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", animated: "chat",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio",
@@ -9632,7 +9660,7 @@ const { inAnyOrder } = __req("model3d-request.mjs");
 const { IMG_INPUT_ROLES, ruleFor } = __req("model-rules.mjs");
 
 /** The steps that work with every picture that comes, and their ports for them. */
-const TAKES_ALL = { edit: EDIT_IMG_RE, composite: EDIT_IMG_RE, game: EDIT_IMG_RE, draw2d: EDIT_IMG_RE, build3d: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
+const TAKES_ALL = { edit: EDIT_IMG_RE, composite: EDIT_IMG_RE, game: EDIT_IMG_RE, draw2d: EDIT_IMG_RE, build3d: EDIT_IMG_RE, animated: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
 /** The extra inputs of a video step that go out as one list. A keyframe is a single picture with its time. */
 const VIDEO_LIST_RE = /^(?:ref|refvideo|refaudio|middle)\d*$/;
 
@@ -9829,6 +9857,7 @@ __def("requirements.mjs", function (__x, __req) {
  * What each step must be given before it can work. One set of rules, asked twice: by the preflight,
  * before a run sends anything, and by the step itself once its wires have delivered.
  */
+const { animationSettings } = __req("animation-settings.mjs");
 const { airParams } = __req("air.mjs");
 const { LONGEST_MIX, MIX_TOO_LONG, NO_SOUND, startOf } = __req("audio-mix.mjs");
 const { extraParams, remixTrack } = __req("audio-params.mjs");
@@ -9900,6 +9929,7 @@ const REQUIRED_PORTS = {
   videosound: { video: NO_CLIP },
   depthshift: { image: IMAGE, depth: "no depth input — wire a depth map (e.g. model3d's depth port from MoGe)" },
   render3d: { model: "render3d: connect a model first" },
+  animated: { mesh: "Connect a GLB model to Animated." },
   "slice-3d": { model: "Wire a 3D model into Slice 3D." },
   "sprite-stack-render": { sheet: "Wire the Slice 3D sheet into Sprite stack render." },
 };
@@ -9917,6 +9947,7 @@ const NO_PROMPT = {
   game: "no game idea — describe the game to build, or the change to make",
   draw2d: "nothing to draw — describe the drawing, or the change to make",
   build3d: "nothing to build — describe the 3D model, or the change to make",
+  animated: "Describe how the 3D model should move.",
   tvideo: "no prompt — describe the video to generate",
   inpaint: "no prompt — say what to paint into the masked area",
   music: "no prompt — describe the track",
@@ -10044,6 +10075,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
 
   if (MOTION_STEPS.includes(type)) checkMotionTargets(type, f, sources, known("effect"));
   if (type === "motiondirector") checkDirector(f, (field) => known(field) && !ports.has(field));
+  if (type === "animated") animationSettings(f, known);
   const spec = NODE_TYPES[type];
   if (spec?.network && !spec.defaultModel && known("model") && !filled(f.model)) {
     throw new NanoodleError(`pick a model first (node ${node.id})`, { code: "no-model" });
@@ -10127,7 +10159,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
 
   const step = { ...node, type, fields: f };
   // A chat model that cannot see or hear would be paid for an answer about nothing.
-  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (["game", "draw2d", "build3d"].includes(type) && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
+  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (["game", "draw2d", "build3d", "animated"].includes(type) && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
     throw unsupported(`${modelId(step)} cannot see images — pick a model that can, or remove the image wire`);
   }
   if (known("model") && type === "llm" && has("audio") && !chatModelCan(catalog, f.model, "audio_input")) {
@@ -11077,6 +11109,9 @@ function normalizeFields(node, fields, wired) {
         { code: "invalid-input", nodeId: node.id });
     }
     const read = fieldValue(node, field, value);
+    // A malformed repair count must not turn a single edit into several paid calls.
+    if (node.type === "animated" && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim()))
+      throw new NanoodleError("node " + node.id + ": Animated needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
     if (read == null && kind !== "text") delete fields[field];
     else fields[field] = read;
   }
@@ -13139,7 +13174,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.28.0";
+const VERSION = "0.29.0";
 
 __x.VERSION = VERSION;
 });
@@ -13165,6 +13200,12 @@ function unlistedKind(source, port) {
 /** The website's words about a wire of the wrong kind into one of these steps, or undefined. `outputs`: those that the list of the source has. */
 function wrongMotionWire({ from, to }, source, target, outputs) {
   if (to.port === RUN_IF) return undefined;
+  if (target.type === "animated") {
+    const kind = outputs.find(({ name }) => name === from.port)?.type ?? (source.type === "model3d" && /^model\d+$/.test(from.port) ? "model3d" : unlistedKind(source, from.port));
+    if (to.port === "mesh") return kind === "model3d" ? undefined : "Connect a GLB model to Animated.";
+    if (/^image\d*$/.test(to.port)) return kind === "image" ? undefined : "Connect a picture to this animation input.";
+    return kind === "text" ? undefined : "Connect a text output to this motion setting.";
+  }
   if (target.type === "transitionvideo") {
     const video = to.port === "video" || to.port === "video2";
     const kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
@@ -13502,7 +13543,7 @@ async function slice3d(node, inp, ctx) {
       }
     }
     const animation = poses.animation;
-    const encoded = await writeStackApng(frames, animation.duration / frames, pngFrames());
+    const encoded = await writeStackApng(frames, animation.duration / frames, pngFrames(), animation.loop);
     const url = bytesToDataUrl(encoded, "image/png");
     const image = await frameUrl(softwareView(sheet, {})(35));
     pending?.save(url);
@@ -13548,7 +13589,8 @@ async function renderSequence(sequence, fields, yaw, signal, readPose) {
   const { duration, from, to, count } = turntablePlan(fields);
   const video = await encodeViews(count, duration, i => {
     const time = i * duration / count;
-    const index = Math.floor(time * sequence.length / sequence.duration) % sequence.length;
+    const at = Math.floor(time * sequence.length / sequence.duration);
+    const index = sequence.loop ? at % sequence.length : Math.min(at, sequence.length - 1);
     return pose(index, from + (to - from) * i / (count - 1));
   }, signal);
   return { image, video };
@@ -14552,7 +14594,7 @@ const HEADERS = {
 /* ---------- the largest picture that a model takes ---------- */
 
 /** The catalog list that has a step's model, "video" for the others. */
-const LISTS = { llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", image: "image", edit: "image", inpaint: "image", model3d: "model3d" };
+const LISTS = { llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", animated: "chat", image: "image", edit: "image", inpaint: "image", model3d: "model3d" };
 
 /** How many times longer the sides of an upscaler's result are. 1 when its size is no factor. */
 function upscaleFactor(item, { size, modelOpts }) {
@@ -17042,15 +17084,18 @@ __x.GAME_ROUNDS_MAX = GAME_ROUNDS_MAX; __x.GAME_REPAIR_MODEL = GAME_REPAIR_MODEL
 });
 __def("makers.mjs", function (__x, __req) {
 /**
- * The steps in which a chat model writes a program: Game, Draw 2D and Build 3D, from their wired files to
+ * The shared runner for Game, Draw 2D, Build 3D and Animated, from their wired files to
  * their outputs. It needs neither Node nor a network, and runs nothing that a model wrote. What it wants from
  * outside it asks of a small host. In Node that is nodes.mjs. nanoodle-py and nanoodle-rs run this same file in
  * a page of its own and answer for the host there (makers-page.mjs, page-assets/makers/README.md).
  *
  * @typedef {object} Job
- * @property {"game"|"draw2d"|"build3d"} type
+ * @property {"game"|"draw2d"|"build3d"|"animated"} type
  * @property {string} model the step's chat model
  * @property {string} prompt
+ * @property {string} [clip] name for the new animation
+ * @property {number|string} [duration] seconds
+ * @property {boolean|string} [loop] whether the end meets the start
  * @property {number|null} rounds the setting, null when it is empty
  * @property {unknown} effort the setting reasoningEffort, as it stands in the step
  * @property {boolean} sees the model takes pictures
@@ -17067,6 +17112,8 @@ __def("makers.mjs", function (__x, __req) {
  * @property {() => Promise<object>} patchling
  * @property {AbortSignal} [signal]
  */
+const { animateModel, animationSource } = __req("animated.mjs");
+const { animationSettings } = __req("animation-settings.mjs");
 const { craft, craftFinished, craftReport, CRAFT_ROUNDS_MAX } = __req("craft.mjs");
 const { craftPage } = __req("craft-kit.mjs");
 const { bytesToBase64, dataUrlBytes, isDataUrl } = __req("data-url.mjs");
@@ -17093,8 +17140,9 @@ function roundsOf({ type, rounds }, changes) {
   return rounds == null ? usual : Math.max(changes ? 1 : 0, Math.min(most, Math.trunc(rounds)));
 }
 
-/** The most chat requests that a step can come to: the build, and for each round a diff and its repair. */
-const chatLimit = (job) => 1 + 2 * roundsOf(job, true);
+/** One build followed by a diff and possible repair per round.
+ * Animated only corrects failed edits, once per round on its own model. */
+const chatLimit = (job) => 1 + (job.type === "animated" ? roundsOf(job, false) : 2 * roundsOf(job, true));
 
 /** The ports of a family that bring something, in the order of their numbers: image, image2, … */
 function portsOf({ ports }, family) {
@@ -17125,10 +17173,16 @@ async function meshes(ports, host) {
   let total = 0;
   for (const port of ports) for (const url of [await host.file(port)].flat()) {
     const { bytes } = dataUrlBytes(url);
-    try { unpackGlb(bytes); } catch (cause) { throw new NanoodleError("the wired 3D model is not a GLB file. Convert it to .glb first", { code: "invalid-input", cause }); }
+    let contents;
+    try {
+      if (new DataView(bytes.buffer, bytes.byteOffset, bytes.length).getUint32(0, true) !== 0x46546c67) throw new Error("Invalid GLB signature.");
+      contents = unpackGlb(bytes);
+    } catch (cause) {
+      throw new NanoodleError("the wired 3D model is not a GLB file. Convert it to .glb first", { code: "invalid-input", cause });
+    }
     total += bytes.length;
     if (total > MESH_MAX) throw new NanoodleError(`the wired 3D models are too large (${Math.ceil(total / 1048576)} MB, 30 MB fit). Use smaller textures or fewer triangles`, { code: "body-too-large" });
-    files.push({ bytes, url: "data:model/gltf-binary;base64," + bytesToBase64(bytes) });
+    files.push({ contents, url: "data:model/gltf-binary;base64," + bytesToBase64(bytes) });
   }
   return files;
 }
@@ -17211,7 +17265,9 @@ async function makeCraft(job, host) {
   }
   if (three && ports.includes("mesh")) {
     const [file] = await meshes(["mesh"], host);
-    const kept = unpackGlb(file.bytes).json.asset?.extras?.nanoodle?.code;
+    const { json } = file.contents;
+    // The saved build script predates any clips added by Animated. Keep those by using the GLB as a base.
+    const kept = json.animations?.some((clip) => clip.extras?.nanoodleAnimated) ? null : json.asset?.extras?.nanoodle?.code;
     if (typeof kept === "string") start = kept; else { base = true; art.model = file.url; }
   }
   const images = await all(portsOf(job, "image"), host.picture);
@@ -17240,8 +17296,24 @@ async function makeCraft(job, host) {
   } finally { hush(); await close(); }
 }
 
+async function makeAnimation(job, host) {
+  const settings = animationSettings(job);
+  if (!job.ports.includes("mesh") || !job.prompt?.trim())
+    throw new NanoodleError("Connect a GLB model and describe how it should move.", { code: "missing-input" });
+  const files = await meshes(["mesh"], host);
+  if (files.length !== 1) throw new NanoodleError("Connect one GLB to Animated.", { code: "invalid-input" });
+  const [{ contents, url }] = files;
+  animationSource(contents);
+  const images = await all(portsOf(job, "image"), host.picture);
+  const effort = isUnset(job.effort) ? CRAFT_EFFORT : pickedEffort(job.effort);
+  const { play, close } = await host.open(true, url.length);
+  try {
+    return await animateModel({ ...job, url, settings, images, effort, rounds: roundsOf(job, false) }, host, play);
+  } finally { await close(); }
+}
+
 /** @param {Job} job @param {Host} host → the outputs by port */
-const make = (job, host) => (job.type === "game" ? makeGame : makeCraft)(job, host);
+const make = (job, host) => (job.type === "game" ? makeGame : job.type === "animated" ? makeAnimation : makeCraft)(job, host);
 
 __x.pickedEffort = pickedEffort; __x.chatLimit = chatLimit; __x.make = make;
 });
@@ -17317,7 +17389,7 @@ function liveFraction({ stage, usual, round = 1, rounds = 1 }, since = 0) {
   return from + (to - from) * (1 - Math.exp(-1.6 * since / typical));
 }
 
-/** @param {(info: object) => void} [send] @param {"game" | "draw2d" | "build3d"} type */
+/** @param {(info: object) => void} [send] @param {"game" | "draw2d" | "build3d" | "animated"} type */
 function liveReport(send, type, { signal } = {}) {
   let now = { stage: null, usual: USUAL_SECONDS[type] }, last = 0, timer = null, waiting = null;
   const out = (info) => { last = Date.now(); if (!signal?.aborted) send?.(info); };
@@ -17481,13 +17553,22 @@ function stageKit() {
           picture: picture(map), alpha: m.alphaMode || "OPAQUE", cut: m.alphaCutoff ?? .5, both: !!m.doubleSided } });
     }
     const skins = (json.skins || []).map((s) => { const inv = s.inverseBindMatrices != null ? read(s.inverseBindMatrices) : null; return { joints: s.joints, inverse: s.joints.map((_, i) => (inv ? Array.from(inv.subarray(i * 16, i * 16 + 16)) : IDENT)) }; });
+    const clipNames = new Set();
     const clips = (json.animations || []).map((a, i) => {
       let seconds = 0;
       const tracks = a.channels.filter((c) => c.target.node != null && /^(translation|rotation|scale)$/.test(c.target.path)).map((c) => {
         const s = a.samplers[c.sampler], times = read(s.input), values = read(s.output), w = c.target.path === "rotation" ? 4 : 3; seconds = max(seconds, times[times.length - 1] || 0);
         return { node: c.target.node, path: c.target.path, times, w, step: s.interpolation === "STEP", values: s.interpolation === "CUBICSPLINE" ? Float32Array.from({ length: times.length * w }, (_, k) => values[(floor(k / w) * 3 + 1) * w + k % w]) : values };
       });
-      return { name: a.name || "clip" + (i + 1), seconds: seconds || 1, loop: a.extras?.loop !== false, tracks };
+      // The selector and pose() use labels. Distinguish an unnamed or repeated
+      // clip without changing any of the original animation records.
+      const label = a.name || "clip" + (i + 1);
+      let name = label;
+      for (let suffix = 2; clipNames.has(name); suffix++) name = label + " " + suffix;
+      clipNames.add(name);
+      const poses = a.extras?.nanoodlePoses;
+      const peaks = Array.isArray(poses) ? poses.slice(0, 8).filter((t) => Number.isFinite(t) && t > 0 && t < 1) : [];
+      return { name, seconds: seconds || 1, loop: a.extras?.loop !== false, tracks, peaks };
     });
     const made = { nodes, order, parts: joined(nodes, order, parts, clips), skins, clips, json, bin: file.bin, triangles: parts.reduce((n, p) => n + p.idx.length / 3, 0), names: nodes.map((n) => n.name).filter(Boolean) };
     Object.assign(made, bounds(made)); if (typeof source === "string") { files.set(source, made); made.source = source; } return made;
@@ -17540,10 +17621,11 @@ function stageKit() {
     return world;
   }
   const bones = (m, world, skin) => m.skins[skin].joints.map((j, i) => mul(world[j], m.skins[skin].inverse[i]));
-  function* points(m, world) { // every corner as it stands in this pose
+  function* points(m, world, samples = Infinity) { // every corner as it stands in this pose
     for (const p of m.parts) {
       const b = p.joints && bones(m, world, m.nodes[p.node].skin);
-      for (let i = 0; i < p.pos.length / 3; i++) {
+      const stride = max(1, floor(p.pos.length / 3 / samples));
+      for (let i = 0; i < p.pos.length / 3; i += stride) {
         const v = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]];
         if (!b) { yield at(world[p.node], v); continue; }
         const o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (w) { const q = at(b[p.joints[i * 4 + k]], v); for (let r = 0; r < 3; r++) o[r] += w * q[r]; } } yield o;
@@ -17776,23 +17858,52 @@ void main() { vec4 base = uColor * vCol; if (uHasMap) { vec4 t = texture(uMap, v
     return out;
   }
 
+  // A foot tap, lunge or jump can fall between every regular camera sample.
+  // Keep a few peak times for the reload check, the preview and Render 3D.
+  function notePeaks(peaks, path, times, data) {
+    const rotation = path === "rotation", w = rotation ? 4 : 3;
+    const remember = (i, amount) => {
+      const u = times[i] / times[times.length - 1];
+      if (u > 0 && u < 1 && amount > (peaks.get(u) || 0)) peaks.set(u, amount);
+    };
+    if (rotation) {
+      let best = 0, far = 0;
+      for (let i = 1; i < times.length; i++) {
+        let d = 0;
+        for (let j = 0; j < w; j++) d += data[j] * data[i * w + j];
+        if (1 - abs(d) > far) { far = 1 - abs(d); best = i; }
+      }
+      remember(best, far);
+    } else for (let j = 0; j < w; j++) {
+      let lo = 0, hi = 0;
+      for (let i = 1; i < times.length; i++) {
+        if (data[i * w + j] < data[lo * w + j]) lo = i;
+        if (data[i * w + j] > data[hi * w + j]) hi = i;
+      }
+      for (const i of [lo, hi]) remember(i, abs(data[i * w + j] - data[j]));
+    }
+  }
   /**
    * Write a model as a GLB file. root is a group or a solid. clips: { walk: { seconds, move: { partName: keys or a function } } }.
    * keys: { turn: [[when, [x, y, z]], …], at: …, scale: … }, `when` from 0 to 1. A function gets `when` and returns { turn, at, scale }.
    * Everything a clip says is added to how the part stands at rest. Scale is multiplied.
    */
-  function write(root, { clips = {}, base = null, extras } = {}) {
-    if (!root || typeof root !== "object") throw new Error("kit3d: there is no model. Return { root: group(…), clips: { … } }");
+  function write(root, { clips = {}, base = null, extras, motionOnly = false } = {}) {
+    if (!motionOnly && (!root || typeof root !== "object")) throw new Error("kit3d: there is no model. Return { root: group(…), clips: { … } }");
     const old = base && model(base), json = old ? JSON.parse(JSON.stringify(old.json)) : { asset: { version: "2.0" } }, chunks = old ? [old.bin.slice(0, old.json.buffers?.[0]?.byteLength ?? old.bin.length)] : []; let size = 0; const looks = new Map();
     for (const k of ["nodes", "meshes", "materials", "accessors", "bufferViews", "animations"]) json[k] ??= [];
     const pad = () => { const n = (4 - size % 4) % 4; if (n) { chunks.push(new Uint8Array(n)); size += n; } }; if (old) { size = chunks[0].length; pad(); }
-    json.asset = { ...json.asset, generator: "nanoodle", ...(extras && { extras: { ...json.asset.extras, ...extras } }) };
+    if (!motionOnly) json.asset = { ...json.asset, generator: "nanoodle", ...(extras && { extras: { ...json.asset.extras, ...extras } }) };
     const store = (data, type, kind, target, span) => { const bits = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); pad(); json.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: bits.length, ...(target && { target }) }); chunks.push(bits); size += bits.length; json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: kind, count: data.length / WIDTHS[type], type, ...span }); return json.accessors.length - 1; };
     const material = (m) => {
       const key = JSON.stringify(m); if (looks.has(key)) return looks.get(key); const glow = m.glow ? rgb(m.glow) : [0, 0, 0], alpha = m.alpha ?? 1;
       json.materials.push({ name: m.name || "look" + (json.materials.length + 1), pbrMetallicRoughness: { baseColorFactor: [...rgb(m.color, [.6, .6, .6]), alpha], metallicFactor: m.metal ?? 0, roughnessFactor: m.rough ?? .75 }, emissiveFactor: glow, ...(alpha < 1 && { alphaMode: "BLEND" }), ...(m.both && { doubleSided: true }) }); looks.set(key, json.materials.length - 1); return json.materials.length - 1;
     };
-    const rest = new Map(), twice = new Set(); if (old) old.nodes.forEach((n, i) => n.name && rest.set(n.name, { node: i, t: n.t, r: n.r, s: n.s, fixed: !!n.matrix }));
+    const rest = new Map(), twice = new Set();
+    if (old) old.nodes.forEach((n, i) => {
+      const key = motionOnly ? "n" + i : n.name;
+      if (key && json.nodes[i]) rest.set(key, { node: i, t: n.t, r: n.r, s: n.s, fixed: !!n.matrix });
+    });
     let count = 0, carried = null;
     function add(part, depth = 0) {
       if (Array.isArray(part)) part = build.group({}, part); if (!part || typeof part !== "object" || (!part.kids && !part.geo)) throw new Error("kit3d: a part must come from group, box, ball, tube, lathe, extrude, pipe, ring, mesh or base");
@@ -17813,29 +17924,81 @@ void main() { vec4 base = uColor * vCol; if (uHasMap) { vec4 t = texture(uMap, v
       }
       const kids = (part.kids || []).map((k) => add(k, depth + 1)).filter((k) => k !== null); if (part.base) { if (!old) throw new Error("kit3d: base() needs a model wired into the step"); kids.push(...(old.json.scenes?.[old.json.scene || 0]?.nodes || [])); } if (kids.length) json.nodes[node].children = kids; return holder === null ? node : null;
     }
-    json.scenes = [{ nodes: [add(root)] }]; json.scene = 0;
+    if (!motionOnly) {
+      json.scenes = [{ nodes: [add(root)] }]; json.scene = 0;
+    } else if (Object.values(clips).some((clip) => Object.hasOwn(clip.move, "whole"))) {
+      // Rotate and scale around the model's footprint even for an off-centre upload.
+      // The two translations cancel at rest. Keep the original nodes, skins and other scenes.
+      const scene = json.scenes[json.scene ?? 0], pivot = old.min.map((v, i) => i === 1 ? v : v + old.size[i] / 2);
+      // A scene can only reference roots. Group together just the roots
+      // shared by the same scenes, so a second scene keeps its own contents.
+      // A skinned mesh follows its skeleton. Leave it at scene level when
+      // it has no children of its own, and move the roots of its joints.
+      const moving = scene.nodes.filter((i) => json.nodes[i].skin == null || json.nodes[i].children?.length);
+      const inScenes = new Map(moving.map((i) => [i, []]));
+      json.scenes.forEach((s, j) => { for (const i of s.nodes || []) inScenes.get(i)?.push(j); });
+      const groups = new Map(), roots = new Map();
+      for (const [i, scenes] of inScenes) {
+        const key = scenes.join(",");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(i);
+      }
+      for (const children of groups.values()) {
+        const offset = json.nodes.push({ translation: pivot.map((v) => -v), children }) - 1;
+        const node = json.nodes.push({ translation: pivot, children: [offset] }) - 1;
+        for (const i of children) roots.set(i, node);
+      }
+      for (const s of json.scenes) if (s.nodes) s.nodes = [...new Set(s.nodes.map((i) => roots.get(i) ?? i))];
+      rest.set("whole", { targets: [...new Set(roots.values())], t: pivot, r: [0, 0, 0, 1], s: [1, 1, 1] });
+    }
     const missing = new Set();
     for (const [name, clip] of Object.entries(clips || {})) {
-      const seconds = max(.05, +clip?.seconds || 1), n = max(2, min(240, round(seconds * 24) + 1)), animation = { name, ...(clip?.loop === false && { extras: { loop: false } }), samplers: [], channels: [] }, times = Float32Array.from({ length: n }, (_, i) => i / (n - 1) * seconds); let input;
+      const seconds = max(.05, +clip?.seconds || 1), n = motionOnly ? max(25, round(seconds * 30) + 1) : max(2, min(240, round(seconds * 24) + 1));
+      const animation = { name, samplers: [], channels: [] };
+      const peaks = new Map();
+      if (motionOnly) animation.extras = { nanoodleAnimated: true, loop: clip.loop };
+      else if (clip?.loop === false) animation.extras = { loop: false };
+      // glTF times are single-precision and strictly increasing. Merge keys
+      // that round to the same time while retaining exact endpoint poses.
+      let times = Float32Array.from({ length: n }, (_, i) => i / (n - 1) * seconds);
+      if (motionOnly) {
+        const stamps = new Set(times);
+        for (const u of clip.samples) stamps.add(Math.fround(u * seconds));
+        times = Float32Array.from(stamps).sort();
+      }
+      let input;
       for (const [part, keys] of Object.entries(clip?.move || {})) {
         const from = rest.get(part); if (!from) { missing.add(part); continue; } if (from.fixed) throw new Error("kit3d: " + part + " in the wired model cannot move on its own. Move a group around base() instead");
         const soft = (list, u, zero) => { // through the keys in a smooth line, and around the end when the clip closes
           if (!list?.length) return zero; const k = list.map(([w, v]) => [min(1, max(0, +w)), typeof v === "number" ? [v, v, v] : v.map(Number)]).sort((a, b) => a[0] - b[0]), m = k.length; if (m === 1) return k[0][1]; let i = 0; while (i < m - 2 && u >= k[i + 1][0]) i++;
           const closed = k[0][1].every((v, j) => abs(v - k[m - 1][1][j]) < 1e-6), get = (j) => (j < 0 ? (closed ? k[m - 2] : k[0]) : j >= m ? (closed ? k[1] : k[m - 1]) : k[j])[1], [a, b] = [k[i], k[i + 1]], v = min(1, max(0, (u - a[0]) / (b[0] - a[0] || 1))); return a[1].map((_, j) => { const [p, q, r, s] = [get(i - 1)[j], a[1][j], b[1][j], get(i + 2)[j]], x = .5 * (2 * q + (r - p) * v + (2 * p - 5 * q + 4 * r - s) * v * v + (3 * q - p - 3 * r + s) * v * v * v), slack = abs(r - q) * .15; return min(max(q, r) + slack, max(min(q, r) - slack, x)); }); };
-        const poses = Array.from(times, (_, i) => { const u = i / (n - 1), p = typeof keys === "function" ? keys(u) || {} : { turn: keys.turn && soft(keys.turn, u, [0, 0, 0]), at: keys.at && soft(keys.at, u, [0, 0, 0]), scale: keys.scale && soft(keys.scale, u, [1, 1, 1]) }; return p; });
-        const track = (path, type, used, value) => { if (!poses.some(used)) return; const data = Float32Array.from(poses.flatMap(value)); if (!data.every(Number.isFinite)) throw new Error("kit3d: clip " + name + " moves " + part + " by something that is not a number"); input ??= store(times, "SCALAR", 5126, 0, { min: [0], max: [times[n - 1]] }); animation.samplers.push({ input, output: store(data, type, 5126), interpolation: "LINEAR" }); animation.channels.push({ sampler: animation.samplers.length - 1, target: { node: from.node, path } }); };
+        const poses = Array.from(times, (t, i) => { const u = motionOnly ? t / times[times.length - 1] : i / (n - 1), p = typeof keys === "function" ? keys(u) || {} : { turn: keys.turn && soft(keys.turn, u, [0, 0, 0]), at: keys.at && soft(keys.at, u, [0, 0, 0]), scale: keys.scale && soft(keys.scale, u, [1, 1, 1]) }; return p; });
+        const track = (path, type, used, value) => {
+          if (!poses.some(used)) return;
+          const data = Float32Array.from(poses.flatMap(value));
+          if (!data.every(Number.isFinite)) throw new Error("kit3d: clip " + name + " moves " + part + " by something that is not a number");
+          if (motionOnly) notePeaks(peaks, path, times, data);
+          input ??= store(times, "SCALAR", 5126, 0, { min: [0], max: [times[times.length - 1]] });
+          animation.samplers.push({ input, output: store(data, type, 5126), interpolation: "LINEAR" });
+          for (const node of from.targets || [from.node]) animation.channels.push({ sampler: animation.samplers.length - 1, target: { node, path } });
+        };
         track("rotation", "VEC4", (p) => p.turn != null, (p) => qmul(from.r, quat(p.turn))); track("translation", "VEC3", (p) => p.at != null, (p) => from.t.map((v, k) => v + (+(p.at || [0, 0, 0])[k] || 0))); track("scale", "VEC3", (p) => p.scale != null, (p) => scaleOf(p.scale ?? 1).map((v, k) => v * from.s[k]));
       }
-      if (animation.channels.length) { json.animations = json.animations.filter((a) => a.name !== name); json.animations.push(animation); }
+      if (!animation.channels.length) continue;
+      if (motionOnly) {
+        if (peaks.size) animation.extras.nanoodlePoses = [...peaks].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u]) => u);
+        json.animations.unshift(animation);
+      }
+      else { json.animations = json.animations.filter((a) => a.name !== name); json.animations.push(animation); }
     }
-    pad(); json.buffers = [{ byteLength: size }]; for (const k of ["meshes", "materials", "accessors", "bufferViews", "animations"]) if (!json[k].length) delete json[k];
+    pad(); json.buffers = [{ ...(motionOnly && json.buffers[0]), byteLength: size }]; for (const k of ["meshes", "materials", "accessors", "bufferViews", "animations"]) if (!json[k].length) delete json[k];
     const text = new TextEncoder().encode(JSON.stringify(json)), head = text.length + (4 - text.length % 4) % 4, out = new Uint8Array(28 + head + size), v = new DataView(out.buffer);
     [0x46546c67, 2, out.length, head, 0x4e4f534a].forEach((n, i) => v.setUint32(i * 4, n, true)); out.fill(32, 20, 20 + head); out.set(text, 20); v.setUint32(20 + head, size, true); v.setUint32(24 + head, 0x004e4942, true); let p = 28 + head; for (const c of chunks) { out.set(c, p); p += c.length; }
     return { bytes: out, missing: [...missing], twice: [...twice] };
   }
 
   window.kit3d = {
-    build, model, view, bounds, pose, write, drawn, sight: (spot, behind) => sight(spot, behind),
+    build, model, view, bounds, pose, points, write, drawn, sight: (spot, behind) => sight(spot, behind),
     /** A model made in the page, ready to draw: make(root, clips). */
     make: (root, clips) => { const { bytes, missing } = write(root, { clips }); if (missing.length) throw new Error("kit3d: a clip moves parts that do not exist: " + missing.join(", ")); return model(bytes); },
   };
@@ -21309,6 +21472,30 @@ async function openMesh(source, opens, read, work) {
 
 __x.meshFormat = meshFormat; __x.written = written; __x.heldMesh = heldMesh; __x.openMesh = openMesh;
 });
+__def("animation-settings.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+
+const bad = (message) => { throw new NanoodleError(message, { code: "invalid-setting" }); };
+const text = (value) => String(value ?? "").trim();
+
+/** Called both before a run and by the maker. A wire can still be deciding any one of these. */
+function animationSettings(f, known = () => true) {
+  const scalarNumber = (key) => !known(key) || f[key] == null || typeof f[key] === "string" || typeof f[key] === "number";
+  const clip = known("clip") && text(f.clip) || "Motion";
+  const duration = known("duration") && text(f.duration) ? Number(f.duration) : 2;
+  const loop = known("loop") && text(f.loop).toLowerCase() || "true";
+  if (Array.from(clip).length > 64 || /[\x00-\x1f\x7f\u2028\u2029]/.test(clip)) bad("Use a single line of up to 64 characters for the clip name.");
+  if (!scalarNumber("duration") || !(duration >= .25 && duration <= 30)) bad("Animated needs a length from 0.25 to 30 seconds.");
+  if ((known("loop") && f.loop != null && typeof f.loop === "object") || !/^(?:true|false|yes|no|on|off|1|0)$/.test(loop)) bad("Set Loop to true or false.");
+  if (!scalarNumber("rounds") || (known("rounds") && text(f.rounds) && !(Number.isInteger(+f.rounds) && +f.rounds >= 0 && +f.rounds <= 6)))
+    bad("Animated takes 0 to 6 repairs.");
+  for (const field of ["prompt", "model", "clip"]) if (known(field) && /data:[^:,\s]*,|blob:/i.test(text(f[field])))
+    throw new NanoodleError("Animated takes text here. Connect the GLB to the mesh input.", { code: "invalid-input" });
+  return { clip, duration, loop: /^(?:true|yes|on|1)$/.test(loop) };
+}
+
+__x.animationSettings = animationSettings;
+});
 __def("model-needs.mjs", function (__x, __req) {
 /**
  * What a picture or video model cannot run without, and what a step has no port for. The catalog has no field for it, so
@@ -22599,6 +22786,7 @@ function readStackApng(input) {
   let ihdr,
     shape,
     marked = false,
+    loop = true,
     count = 0,
     seq = 0,
     frame;
@@ -22618,7 +22806,8 @@ function readStackApng(input) {
       case "acTL":
         check(marked && !count && payload.length === 8, "acTL order or size");
         count = data.getUint32(0);
-        check(countValid(count) && !data.getUint32(4), "pose count or loop count");
+        check(countValid(count) && data.getUint32(4) <= 1, "pose count or loop count");
+        loop = data.getUint32(4) === 0;
         break;
       case "fcTL": {
         check(
@@ -22669,6 +22858,7 @@ function readStackApng(input) {
     width: shape.width,
     height: shape.height,
     duration: delay * count,
+    loop,
     delays: Array(count).fill(delay),
     png(index) {
       check(Number.isInteger(index) && index >= 0 && index < count, "pose index");
@@ -22707,7 +22897,7 @@ function u32(number) {
 }
 
 /** Pack a sync/async iterable of independently encoded PNG strips. Delay is seconds per pose. */
-async function writeStackApng(frameCount, frameDuration, frames) {
+async function writeStackApng(frameCount, frameDuration, frames, loop = true) {
   check(countValid(frameCount), "expected 2 to 64 poses");
   check(Number.isFinite(frameDuration) && frameDuration > 0 && frameDuration <= 65_535, "invalid pose duration");
   const den = Math.max(1, Math.min(60_000, Math.floor(65_535 / frameDuration)));
@@ -22726,7 +22916,7 @@ async function writeStackApng(frameCount, frameDuration, frames) {
       chunksOut.push(
         pngChunk("IHDR", frame.ihdr),
         pngChunk("nsTA", Uint8Array.of(1)),
-        pngChunk("acTL", catBytes([u32(frameCount), u32(0)])),
+        pngChunk("acTL", catBytes([u32(frameCount), u32(loop ? 0 : 1)])),
       );
     }
     check(frame.width === width && frame.height === height, "poses must have the same dimensions");
@@ -23472,6 +23662,146 @@ A cutscene runs once, the game waits until it has ended, and Enter or Space skip
 
 __x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
 });
+__def("animated.mjs", function (__x, __req) {
+/** Animate a GLB by editing one keyframe file. No geometry, saved script or
+ * provider URL belongs in that file or in a chat request. */
+const { craftPage } = __req("craft-kit.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { liveReport } = __req("live.mjs");
+const { patchMotionFile } = __req("page-assets/motion/patch.mjs");
+
+const EMPTY = JSON.stringify({ move: {} }, null, 2);
+const record = (value) => value && typeof value === "object" && !Array.isArray(value);
+const safeImage = (value) => typeof value === "string" && /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value);
+const invalid = (message, cause) => new NanoodleError(message, { code: "invalid-input", cause });
+
+/** Before a chat, make sure the original file can be extended without losing data. */
+function animationSource({ json, bin }) {
+  const buffer = json?.buffers?.[0], roots = json?.scenes?.[json.scene ?? 0]?.nodes;
+  if (!Array.isArray(roots) || !roots.length || !Array.isArray(json.nodes) || !json.nodes.length || json.asset?.version !== "2.0" ||
+      json.buffers?.length !== 1 || !buffer || buffer.uri != null || !Number.isSafeInteger(buffer.byteLength) ||
+      !(buffer.byteLength > 0 && buffer.byteLength <= bin.length) || !Array.isArray(json.images ?? []) ||
+      json.images?.some((image) => !record(image) || image.uri != null && !/^data:image\//i.test(image.uri)))
+    throw invalid("Animated needs a self-contained GLB with a scene and embedded model data.");
+}
+
+/** The only keys are fixed channel names and IDs, the only leaf values numbers. */
+function checkedMoves(text, targets) {
+  let plan;
+  try { plan = JSON.parse(text); } catch { throw new Error("Keep motion.json valid JSON."); }
+  if (!record(plan) || Object.keys(plan).length !== 1 || !record(plan.move))
+    throw new Error("Only edit the move object in motion.json.");
+  const parts = Object.entries(plan.move);
+  if (!parts.length || parts.length > 64) throw new Error("Move 1 to 64 parts.");
+  const allowed = new Set(["whole", ...targets.map((part) => part.id)]);
+  let fields = 1;
+  for (const [id, paths] of parts) {
+    if (!allowed.has(id)) throw new Error("Use a listed ID in place of " + id.slice(0, 60) + ", or whole.");
+    if (!record(paths) || !Object.keys(paths).length) throw new Error("Give " + id + " at least one track.");
+    fields += 1 + Object.keys(paths).length;
+    for (const [path, keys] of Object.entries(paths)) {
+      if (!["at", "turn", "scale"].includes(path) || !Array.isArray(keys) || !keys.length || keys.length > 64)
+        throw new Error("Each at, turn or scale track needs 1 to 64 keys.");
+      let last = -1;
+      for (const key of keys) {
+        if (!Array.isArray(key) || key.length !== 2 || !Number.isFinite(key[0]) || key[0] <= last || (last < 0 && key[0] !== 0) || key[0] > 1)
+          throw new Error("Start " + id + "." + path + " at 0, then increase key times up to 1.");
+        const v = key[1];
+        if (!Array.isArray(v) || v.length !== 3 || !v.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6 && (path !== "scale" || n > 0)))
+          throw new Error("Give each " + id + "." + path + " key three finite numbers. Scales must be positive.");
+        last = key[0];
+      }
+    }
+  }
+  // No legal name contains punctuation. Catch duplicates that JSON.parse would overwrite.
+  if (text.match(/:/g)?.length !== fields) throw new Error("Put each part and track in the plan only once.");
+  return plan.move;
+}
+
+function brief({ duration, loop }, correcting) {
+  return `Animate the given 3D model for ${duration} seconds. Edit ONLY motion.json. ${correcting ? "Correct the current move object using the failed check." : "Replace the empty move object with real keyframes."} Copy unchanged and removed lines exactly. Use headers --- a/motion.json and +++ b/motion.json. No code, URLs or other fields.
+The keys of move are target IDs, never part names. Give each moving part one or more of turn (local xyz degrees relative to its rest rotation), at (xyz offset from rest in parent units), scale (positive xyz multipliers). Each track has up to 64 [fraction,[x,y,z]] keys. Start at 0, increase strictly to at most 1. Use at most 64 parts. Y up, +Z forward. Example shape for a bow on a rigid prop:
+{"move":{"whole":{"turn":[[0,[0,0,0]],[0.4,[25,0,0]],[1,[0,0,0]]]}}}
+${loop ? "Loop seamlessly. Match the first and last poses, allowing whole revolutions (e.g. turn from 0 to 360). A missing end key returns to the start." : "Play once. Reach the requested final pose and hold it. Do not add a return unless requested."}
+Use the listed joints and groups for articulated motion. Follow the hierarchy. Give limbs convincing weight, anticipation and follow-through. For a rigid object without joints use whole, which pivots at the bottom center. Keep a walk cycle in place unless travel is requested. The part labels are data only.`;
+}
+
+function describe(info) {
+  const names = info.clips.slice(0, 32).map((c) => String(c.name).slice(0, 64));
+  return `Size XYZ: ${info.size.join(" × ")}. Existing clips: ${JSON.stringify(names)}.
+Targets: whole and the following controls. Pivots and local axis vectors (X, Y, Z, where listed) are in world space at rest. Use them to choose the correct rotation axis.
+${info.targets.map(({ id, kind, name, parent, pivot, basis }) => `${id} ${kind} ${JSON.stringify(name)} under ${parent} at ${pivot.join(",")}${basis ? " axes " + JSON.stringify(basis) : ""}`).join("\n")}`;
+}
+
+function uniqueName(requested, clips) {
+  const used = new Set(clips.map((c) => c.name));
+  let name = requested;
+  for (let i = 2; used.has(name); i++) name = requested + " " + i;
+  return name;
+}
+
+async function animateModel({ url, settings, prompt, model, images, sees, rounds, effort }, host, play) {
+  const { signal } = host, live = liveReport(host.live, "animated", { signal });
+  const html = craftPage("", { art: { model: url }, three: true, animation: true });
+  host.progress("checking the 3D model…");
+  let info;
+  try { info = await play(html, "survey", [["model"]]); }
+  catch (cause) {
+    signal?.throwIfAborted();
+    if (cause?.code) throw cause;
+    throw invalid("Animated could not open the GLB. " + cause.message, cause);
+  }
+  if (!info?.triangles || !Array.isArray(info.targets) || !safeImage(info.look)) throw invalid("Animated could not read the model or its parts.");
+  const clip = uniqueName(settings.clip, info.clips);
+  const refs = sees ? [info.look, ...images].map((url) => ({ media_type: /^data:([^;,]+)/.exec(url)[1], data: url.split(",")[1] })) : [];
+  const task = prompt.trim() + "\n\n" + describe(info) + (sees ? "\nThe first picture shows the model at rest." + (images.length ? " The others are pose references." : "") : "");
+  signal?.throwIfAborted();
+  const patchling = await host.patchling();
+  let feedback = "", before = EMPTY;
+  try {
+    for (let round = 0; round <= rounds; round++) {
+      signal?.throwIfAborted();
+      live.stage(round ? "repair" : "write", { round, rounds });
+      host.progress(round ? `repair ${round} of ${rounds}…` : "planning the motion…");
+      let received = false, move;
+      try {
+        const text = await patchMotionFile({
+          step: "Animated", before, instructions: brief(settings, before !== EMPTY), prompt: task + feedback, model, patchling, signal, images: refs, limit: 65536,
+          chat: async (messages) => {
+            const reply = await host.chat(messages, { effort, repair: false }, live.text);
+            received = true;
+            return reply;
+          },
+        });
+        move = checkedMoves(text, info.targets);
+        before = text;
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (!received) throw error; // a provider error must never be retried
+        feedback = "\n\nThe last edit was rejected. " + error.message;
+        continue;
+      }
+      signal?.throwIfAborted();
+      host.progress("checking the animation…");
+      live.stage(round ? "again" : "look", { round, rounds });
+      const out = await play(html, "animate", [{ ...settings, clip, move }]);
+      signal?.throwIfAborted();
+      if (out?.problem) { feedback = "\n\nCorrect the motion. " + String(out.problem).slice(0, 240); continue; }
+      if (!safeImage(out?.image) || !safeImage(out.sheet) || typeof out.model !== "string" || !/^[A-Za-z0-9+/=]+$/.test(out.model))
+        throw new NanoodleError("Animated could not render the model and poses.", { code: "media-failed" });
+      live.picture(clip, out.sheet);
+      const report = ["finished: every check holds", `clip ${clip}, ${settings.duration} s, ${settings.loop ? "loops" : "plays once"}`,
+        "ok   the exported model moves", ...(settings.loop ? ["ok   the end meets the start"] : []),
+        "targets: " + Object.keys(move).map((id) => info.targets.find((part) => part.id === id)?.name || id).join(", "),
+        "earlier clips: " + (info.clips.map((c) => c.name).join(", ") || "none")].join("\n");
+      return { model: "data:model/gltf-binary;base64," + out.model, image: out.image, sheet: out.sheet, report };
+    }
+    throw new NanoodleError("Animated could not make this clip. " + feedback.trim(), { code: "empty-result" });
+  } finally { live.end(); }
+}
+
+__x.animationSource = animationSource; __x.checkedMoves = checkedMoves; __x.animateModel = animateModel;
+});
 __def("craft.mjs", function (__x, __req) {
 /**
  * Draw 2D and Build 3D: a chat model writes a drawing or a 3D model as a small program, the host runs it,
@@ -23662,10 +23992,11 @@ __def("craft-kit.mjs", function (__x, __req) {
  * says what holds, and takes the finished files out. craftKit is sent to the page as text, so it can
  * use nothing from outside itself.
  */
+const { animationKit } = __req("animation-kit.mjs");
 const { GAME_CSP } = __req("game-kit.mjs");
 const { stageKit } = __req("stage-kit.mjs");
 
-function craftKit() {
+function craftKit(animation) {
   const errors = [], images = new Set(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const note = (m) => { m = String(m?.stack ? m.stack.split("\n").slice(0, 3).join(" | ") : m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
   addEventListener("error", (e) => note((e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
@@ -23723,16 +24054,48 @@ function craftKit() {
       for (const c of m.clips.slice(0, 7)) rows.push({ label: c.name + ", " + c.seconds.toFixed(2) + " s", tiles: [0, 1, 2, 3, 4, 5].map((i) => photo({ w: 220, h: 220, turn: 50, clip: c.name, time: c.seconds * i / (c.loop ? 6 : 5) * .999, loop: c.loop })) }); const look = board(rows, 230, 230); photo.close(); near.close();
       return { ...out, model: base64(made.bytes), image: image.toDataURL("image/png"), sheet: look, look, info: about(m) };
     },
+    /** Animated only receives a checked keyframe plan. No code from the GLB or the reply runs here. */
+    async animate(plan) {
+      const k = window.kit3d, tools = animation(k);
+      let bytes, m, pose;
+      try {
+        bytes = tools.add(k.model(window.art.model), plan);
+        m = k.model(bytes);
+        pose = tools.movement(m);
+      } catch (error) { return { problem: error.message }; }
+      await ready();
+      const clip = m.clips[0], photo = photos(m, true, [clip], pose);
+      try {
+        const snap = (t, turn, w) => photo({ w, h: w, turn, clip: clip.name, time: t * clip.seconds, loop: false });
+        const image = snap(pose, 35, 1024).toDataURL("image/png");
+        const rows = [12, 80].map((turn) => ({
+          label: clip.name + " · " + plan.duration + " s · " + (clip.loop ? "loop" : "once") + " · " + turn + "°",
+          tiles: Array.from({ length: 6 }, (_, i) => snap(i / (clip.loop ? 6 : 5), turn, 240)),
+        }));
+        return { model: base64(bytes), image, sheet: board(rows, 230, 230) };
+      } finally { photo.close(); }
+    },
     /** The 3D files in window.art, for a prompt: what is in them, and a picture of each. */
     async survey(names) {
-      await ready(); const rows = [], models = {}; for (const name of names) { const m = window.kit3d.model(window.art[name]); await ready(); const photo = photos(m), clips = m.clips.slice(0, 4); rows.push({ label: "art." + name, tiles: [photo({ w: 300, h: 300, turn: 0 }), photo({ w: 300, h: 300, turn: 90 }), ...clips.map((c) => photo({ w: 300, h: 300, turn: 50, clip: c.name, time: c.seconds * .3 }))] }); photo.close(); models[name] = about(m); }
+      await ready();
+      if (animation) {
+        const k = window.kit3d, m = k.model(window.art.model);
+        if (!m.triangles || !m.size.every(Number.isFinite) || Math.max(...m.size) <= 0) throw new Error("The GLB has no visible triangle mesh.");
+        await ready();
+        const photo = photos(m, false);
+        try {
+          const tiles = [0, 90, 180].map((turn) => photo({ w: 260, h: 260, turn }));
+          return { ...about(m), targets: animation(k).targets(m), look: board([{ label: "Front, side, back", tiles }], 250, 250) };
+        } finally { photo.close(); }
+      }
+      const rows = [], models = {}; for (const name of names) { const m = window.kit3d.model(window.art[name]); await ready(); const photo = photos(m), clips = m.clips.slice(0, 4); rows.push({ label: "art." + name, tiles: [photo({ w: 300, h: 300, turn: 0 }), photo({ w: 300, h: 300, turn: 90 }), ...clips.map((c) => photo({ w: 300, h: 300, turn: 50, clip: c.name, time: c.seconds * .3 }))] }); photo.close(); models[name] = about(m); }
       return { models, look: board(rows, 230, 230), errors };
     },
   };
   const about = (m) => ({ size: m.size.map((v) => +v.toFixed(3)), floor: +m.min[1].toFixed(3), triangles: m.triangles, clips: m.clips.map((c) => ({ name: c.name, seconds: +c.seconds.toFixed(3), ...(c.loop === false && { loop: false }) })), parts: [...new Set(m.names)].slice(0, 60) });
   /** Pictures of one model. The camera stands so that every pose of every clip fits, or only the model at rest. */
-  function photos(m, moving = true) {
-    const v = window.kit3d.view(16, 16), lo = [...m.min], hi = [...m.max]; if (moving) for (const c of m.clips.slice(0, 7)) for (const t of [.25, .5, .75]) { const b = window.kit3d.bounds(m, { clip: c.name, time: c.seconds * t }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
+  function photos(m, moving = true, clips = m.clips.slice(0, 7), peak = 0) {
+    const v = window.kit3d.view(16, 16), lo = [...m.min], hi = [...m.max]; if (moving) for (const c of clips) for (const t of (animation ? new Set([0, .1, .25, .375, .5, .625, .75, .9, 1, peak, ...c.peaks]) : [.25, .5, .75])) { const b = window.kit3d.bounds(m, { clip: c.name, time: c.seconds * t }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
     const mid = lo.map((x, i) => (x + hi[i]) / 2), reach = Math.hypot(...hi.map((x, i) => x - lo[i])) / 2 || 1, b = window.kit3d.build, floor = window.kit3d.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
     const photo = ({ w, h, turn = 0, lift = 14, sky = null, clip, time, loop }) => { v.canvas.width = w; v.canvas.height = h; const a = turn * Math.PI / 180, e = lift * Math.PI / 180, slope = Math.tan(15 * Math.PI / 180) * .92; let far = reach * 1.2; for (let i = 0; i < 8; i++) { const [x, y, z] = [0, 1, 2].map((k) => (i >> k & 1 ? hi : lo)[k] - mid[k]), back = x * Math.sin(a) + z * Math.cos(a), near = y * Math.sin(e) + back * Math.cos(e); far = Math.max(far, near + Math.abs(x * Math.cos(a) - z * Math.sin(a)) / slope * h / w, near + Math.abs(y * Math.cos(e) - back * Math.sin(e)) / slope); }
        v.draw({ eye: [mid[0] + far * Math.sin(a) * Math.cos(e), mid[1] + far * Math.sin(e), mid[2] + far * Math.cos(a) * Math.cos(e)], look: mid, fov: 30, near: far / 100, far: far * 4, sky, shadowSize: reach * 1.3, sun: { from: [Math.sin(a + .7) * 5, 7, Math.cos(a + .7) * 5] }, things: [{ model: m, clip, time, loop }, sky && { model: floor, at: [mid[0], m.min[1], mid[2]] }] }); const c = surface(w, h); c.getContext("2d").drawImage(v.canvas, 0, 0); return c; };
@@ -23747,7 +24110,7 @@ function craftKit() {
 }
 
 /** The page that runs the code. three: with the 3D kit. */
-const craftPage = (code, { art = {}, three = false } = {}) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script>window.art=${JSON.stringify(art).replace(/</g, "\\u003c")};(${craftKit})()<\/script>${
+const craftPage = (code, { art = {}, three = false, animation = false } = {}) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script>window.art=${JSON.stringify(art).replace(/</g, "\\u003c")};(${craftKit})(${animation ? animationKit : ""})<\/script>${
   three ? `<script>(${stageKit})()<\/script>` : ""}<script>\n${String(code).replace(/<\/(script)/gi, "<\\/$1").replace(/\x3c!--/g, "<\\!--")}\n<\/script>`;
 
 __x.craftKit = craftKit; __x.craftPage = craftPage;
@@ -23838,8 +24201,8 @@ __x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGl
 });
 __def("page-assets/motion/director.mjs", function (__x, __req) {
 const { directorPlan } = __req("page-assets/motion/plan.mjs");
+const { patchMotionFile } = __req("page-assets/motion/patch.mjs");
 
-const motionFile = "motion.json";
 const editBrief = `Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.`;
 
 function motionBrief(target) {
@@ -23860,18 +24223,6 @@ effect selects particles behind the subject. Use none, fireflies (a twilight mea
 For custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].`;
 }
 
-// Check the envelope before applying. A deleted extra file would be absent
-// from the returned map. Only allow one file header followed by hunk rows.
-function motionPatch(diff) {
-  const lines = diff.trim().split(/\r?\n/);
-  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
-  if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
-  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
-      !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
-    throw new Error("Motion director needs a diff for motion.json alone.");
-  }
-}
-
 // A malformed graph or a passthrough text step must never send an inline file as a prompt.
 function checkDirection(prompt, model) {
   if (prompt !== undefined && (typeof prompt !== "string" || !prompt.trim())) throw new Error("Describe how the subject should move.");
@@ -23886,45 +24237,10 @@ function checkDirection(prompt, model) {
 async function directMotion({ prompt, plan, target, model, chat, patchling, signal } = {}) {
   signal?.throwIfAborted();
   checkDirection(prompt ?? "", model ?? "");
-  if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
-    throw new Error("Could not load Motion director. Reopen the app and try again.");
   const original = directorPlan(target, plan), before = JSON.stringify(original, null, 2);
-  const files = { [motionFile]: before };
-  const options = { model: model.trim(), apiKey: "host", signal };
-  let called = false;
-  const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
-    ...options, prepend: motionBrief(target), temperature: 0,
-    callLlm: async ({ messages }) => {
-      signal?.throwIfAborted();
-      if (called) throw new Error("Motion director can make only one request.");
-      called = true;
-      let content = await chat(messages, options.model, { temperature: 0, signal });
-      if (typeof content !== "string" || content.length > 16384)
-        throw new Error("Motion director needs a text reply of at most 16,384 characters. Try a smaller change.");
-      // Some chat providers omit Markdown fences around a complete diff.
-      if (/^(diff --git |--- )/.test(content.trimStart()) && !content.includes("```"))
-        content = "```diff\n" + content.trim() + "\n```";
-      return { choices: [{ message: { content } }] };
-    },
-  });
-  signal?.throwIfAborted();
-  if (!diff.trim()) throw new Error("Motion director returned no diff. Ask for a specific change.");
-  motionPatch(diff);
-  let result;
-  try {
-    result = await patchling.smartapply(diff, files, {
-      ...options, anchoredContext: true,
-      callLlmForApply: async () => { throw new Error("The diff does not fit."); },
-    });
-  } catch {
-    signal?.throwIfAborted();
-    throw new Error("Motion director could not apply this edit. Try a smaller change.");
-  }
-  signal?.throwIfAborted();
-  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
-    throw new Error("Motion director must edit motion.json alone.");
+  const result = await patchMotionFile({ step: "Motion director", before, prompt, instructions: motionBrief(target), model, chat, patchling, signal });
   let changed;
-  try { changed = JSON.parse(result[motionFile]); }
+  try { changed = JSON.parse(result); }
   catch { throw new Error("Motion director returned invalid JSON. Try a smaller change."); }
   // readPlan fills missing fields on manual inputs. A patch must never lose
   // an existing setting by silently replacing it with the default.
@@ -23933,7 +24249,7 @@ async function directMotion({ prompt, plan, target, model, chat, patchling, sign
   const after = JSON.stringify(directorPlan(target, changed), null, 2);
   // JSON.parse silently picks the last value of a repeated setting. In a
   // validated plan only the top-level key delimiters can contain a colon.
-  if (result[motionFile].match(/:/g)?.length !== Object.keys(changed).length)
+  if (result.match(/:/g)?.length !== Object.keys(changed).length)
     throw new Error("Motion director repeated a setting. Try a smaller change.");
   if (after === before) throw new Error("The motion plan did not change. Ask for a specific change.");
   return after;
@@ -24901,9 +25217,12 @@ function prepareClip(json, accessor, clip, frames) {
   if (!tracks.length) throw new Error("Selected glTF clip has no supported node animation channels.");
   const duration = end - start;
   if (duration === 0 && frames > 1) throw badSetting("This glTF clip has zero duration. Use one frame.");
-  const times = Array.from({ length: frames }, (_, i) => start + (duration * i) / frames);
+  // A cycle omits the duplicate endpoint. A one-shot needs its exact last pose.
+  const once = animation.extras?.nanoodleAnimated === true && animation.extras.loop === false;
+  const intervals = once ? Math.max(1, frames - 1) : frames;
+  const times = Array.from({ length: frames }, (_, i) => start + (duration * i) / intervals);
   return {
-    info: { clip: labels[selected], frames, duration, times },
+    info: { clip: labels[selected], frames, duration, times, ...(once && { loop: false }) },
     sample(time) {
       const overrides = new Map();
       for (const track of tracks) {
@@ -25058,6 +25377,210 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 }
 
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
+});
+__def("page-assets/motion/patch.mjs", function (__x, __req) {
+const motionFile = "motion.json";
+
+// Check the envelope before applying. A deleted extra file would be absent
+// from the returned map. Only allow one file header followed by hunk rows.
+function motionPatch(diff, step) {
+  const lines = diff.trim().split(/\r?\n/);
+  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
+  if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
+  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
+      !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
+    throw new Error(`${step} needs a diff for motion.json alone.`);
+  }
+}
+
+/** One in-memory edit for Motion director or Animated. Only the host may send a request.
+ * Reject a bad patch locally. A caller can then decide whether to ask for a new edit. */
+async function patchMotionFile({ step, before, prompt, instructions, model, chat, patchling, signal, images, limit = 16384 }) {
+  signal?.throwIfAborted();
+  if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
+    throw new Error(`Could not load ${step}. Reopen the app and try again.`);
+  const files = { [motionFile]: before };
+  const options = { model: model.trim(), apiKey: "host", signal };
+  let called = false;
+  const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
+    ...options, prepend: instructions, images, temperature: 0,
+    callLlm: async ({ messages }) => {
+      signal?.throwIfAborted();
+      if (called) throw new Error(`${step} can make only one request.`);
+      called = true;
+      let content = await chat(messages, options.model, { temperature: 0, signal });
+      if (typeof content !== "string" || content.length > limit)
+        throw new Error(`${step} needs a text reply of at most ${limit.toLocaleString("en-US")} characters. Try a smaller change.`);
+      // Some chat providers omit Markdown fences around a complete diff.
+      if (/^(diff --git |--- )/.test(content.trimStart()) && !content.includes("```"))
+        content = "```diff\n" + content.trim() + "\n```";
+      return { choices: [{ message: { content } }] };
+    },
+  });
+  signal?.throwIfAborted();
+  if (!diff.trim()) throw new Error(`${step} returned no diff. Ask for a specific change.`);
+  motionPatch(diff, step);
+  let result;
+  try {
+    result = await patchling.smartapply(diff, files, {
+      ...options, anchoredContext: true,
+      callLlmForApply: async () => { throw new Error("The diff does not fit."); },
+    });
+  } catch {
+    signal?.throwIfAborted();
+    throw new Error(`${step} could not apply this edit. Try a smaller change.`);
+  }
+  signal?.throwIfAborted();
+  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
+    throw new Error(`${step} must edit motion.json alone.`);
+  return result[motionFile];
+}
+
+__x.patchMotionFile = patchMotionFile;
+});
+__def("animation-kit.mjs", function (__x, __req) {
+/**
+ * Sent to the isolated 3D page as source. Patchling's edit enters as JSON data only.
+ * All targets address the original node indices, even for unnamed parts or duplicate names.
+ */
+function animationKit(kit) {
+  // glTF forbids animation channels on a matrix. Convert only the nodes the
+  // edit targets, and only when their rest transform has an exact TRS form.
+  function transform(matrix) {
+    const axes = [0, 4, 8].map((start) => matrix.slice(start, start + 3));
+    const s = axes.map((axis) => Math.hypot(...axis));
+    if (!s.every((length) => length > 0 && Number.isFinite(length))) return null;
+    const r = axes.map((axis, i) => axis.map((x) => x / s[i]));
+    const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+    if (r.some((a, i) => Math.abs(dot(a, r[(i + 1) % 3])) > .00001)) return null;
+    // A reflection belongs in the scale, not the quaternion.
+    const [x, y, z] = r;
+    if (dot(x, [y[1]*z[2] - y[2]*z[1], y[2]*z[0] - y[0]*z[2], y[0]*z[1] - y[1]*z[0]]) < 0) {
+      s[0] *= -1;
+      r[0] = x.map((v) => -v);
+    }
+    const diag = r.map((axis, i) => axis[i]), trace = diag[0] + diag[1] + diag[2];
+    const i = diag.indexOf(Math.max(...diag)), j = (i + 1) % 3, k = (i + 2) % 3;
+    const q = [];
+    if (trace > 0) {
+      q[3] = Math.sqrt(1 + trace) / 2;
+      for (const a of [0, 1, 2]) q[a] = (r[(a + 1) % 3][(a + 2) % 3] - r[(a + 2) % 3][(a + 1) % 3]) / (4 * q[3]);
+    } else {
+      q[i] = Math.sqrt(1 + diag[i] - diag[j] - diag[k]) / 2;
+      q[j] = (r[i][j] + r[j][i]) / (4 * q[i]);
+      q[k] = (r[i][k] + r[k][i]) / (4 * q[i]);
+      q[3] = (r[j][k] - r[k][j]) / (4 * q[i]);
+    }
+    const length = Math.hypot(...q);
+    return { t: matrix.slice(12, 15), r: q.map((v) => v / length), s };
+  }
+
+  function targets(m) {
+    const joints = new Set(m.skins.flatMap((skin) => skin.joints)), world = kit.pose(m);
+    const useful = new Set();
+    for (const i of [...m.order].reverse()) {
+      const n = m.nodes[i];
+      if (joints.has(i) || (n.mesh != null && n.skin == null)) useful.add(i);
+      if (useful.has(i) && n.parent >= 0) useful.add(n.parent);
+    }
+    const ids = m.order.filter((i) => useful.has(i) && m.nodes[i].skin == null && (!m.nodes[i].matrix || transform(m.nodes[i].matrix)));
+    // Prefer joints and named controls over decorative meshes in a large scene.
+    const rank = (i) => joints.has(i) ? 0 : m.nodes[i].name ? 1 : 2;
+    return ids.sort((a, b) => rank(a) - rank(b)).slice(0, 256).map((i) => {
+      const n = m.nodes[i], w = world[i], short = (v) => +v.toPrecision(4);
+      // A bone's local X axis may point straight up. Include the axes in the prompt
+      // whenever they differ from world XYZ, including inherited rotation and scale.
+      const basis = [0, 4, 8].map((start) => w.slice(start, start + 3).map(short));
+      const rotated = basis.some((axis, p) => axis.some((v, q) => Math.abs(v - +(p === q)) > .001));
+      return { id: "n" + i, name: String(n.name).slice(0, 64), kind: joints.has(i) ? "joint" : n.mesh != null ? "mesh" : "group",
+        parent: n.parent < 0 ? "whole" : "n" + n.parent, pivot: w.slice(12, 15).map(short), ...(rotated && { basis }) };
+    });
+  }
+
+  // Shape-preserving cubic interpolation with the same slope on both sides of a loop.
+  // Keep angles unwrapped: 0 → 360 is a full revolution, not a stationary pose.
+  function curve(path, keys, loop, samples) {
+    const times = keys.map(([t]) => t), values = keys.map(([, v]) => v);
+    const first = values[0], last = values.at(-1);
+    if (loop) {
+      const end = first.map((v, i) => v + (path === "turn" ? 360 * Math.round((last[i] - v) / 360) : 0));
+      if (times.at(-1) === 1 && last.some((v, i) => Math.abs(v - end[i]) > 1e-6)) {
+        // The model used the whole timeline for a one-way move. Reserve a return beat.
+        for (let i = 1; i < times.length; i++) times[i] *= .8;
+      }
+      if (times.at(-1) < 1) { times.push(1); values.push(end); }
+      else values[values.length - 1] = end;
+    }
+    // Keep short accents between the regular frames. Subdivide fast turns before
+    // converting them to quaternions, which otherwise take the shortest arc.
+    for (let i = 0; i < times.length; i++) {
+      samples.add(times[i]);
+      if (!i || path !== "turn") continue;
+      const steps = Math.ceil(Math.hypot(...values[i].map((v, j) => v - values[i - 1][j])) / 60);
+      if (steps > 256) throw new Error("Use fewer revolutions between two keys.");
+      for (let k = 1; k < steps; k++) samples.add(times[i - 1] + (times[i] - times[i - 1]) * k / steps);
+    }
+    const slopes = times.slice(1).map((t, i) => values[i].map((v, j) => (values[i + 1][j] - v) / (t - times[i])));
+    const rates = values.map((v, i) => v.map((_, j) => {
+      const a = (slopes[i - 1] ?? (loop && slopes.at(-1)))?.[j];
+      const b = (slopes[i] ?? (loop && slopes[0]))?.[j];
+      return a * b > 0 ? 2 * a * b / (a + b) : 0;
+    }));
+    return (time) => {
+      if (time >= times.at(-1)) return values.at(-1);
+      let i = 0;
+      while (times[i + 1] <= time) i++;
+      const span = times[i + 1] - times[i], t = (time - times[i]) / span, u = 1 - t;
+      return values[i].map((v, j) => v * u * u * (1 + 2 * t) + values[i + 1][j] * t * t * (1 + 2 * u)
+        + span * t * u * (u * rates[i][j] - t * rates[i + 1][j]));
+    };
+  }
+
+  function add(m, { clip, duration, loop, move }) {
+    const tracks = {}, samples = new Set();
+    const nodes = m.nodes.slice(), source = m.json.nodes.slice();
+    for (const [id, paths] of Object.entries(move)) {
+      const index = Number(id.slice(1)), fixed = source[index]?.matrix;
+      if (fixed) {
+        const { t, r, s } = transform(fixed);
+        nodes[index] = { ...nodes[index], matrix: undefined, t, r, s };
+        source[index] = { ...source[index], translation: t, rotation: r, scale: s };
+        delete source[index].matrix;
+      }
+      const read = Object.entries(paths).map(([path, keys]) => [path, curve(path, keys, loop, samples)]);
+      if (samples.size > 1024) throw new Error("Simplify the motion to at most 1024 distinct key times.");
+      tracks[id] = (time) => Object.fromEntries(read.map(([path, at]) => [path, at(time)]));
+    }
+    const base = { ...m, nodes, json: { ...m.json, nodes: source } };
+    const { bytes, missing } = kit.write(null, { base, motionOnly: true, clips: { [clip]: { seconds: duration, loop, move: tracks, samples } } });
+    if (missing.length) throw new Error("Unknown moving parts: " + missing.join(", "));
+    return bytes;
+  }
+
+  // Check the actual exported, reloaded poses. A rotating joint with no weight
+  // or a channel on an empty group must not count as an animation.
+  function movement(m) {
+    const { name, seconds, loop, peaks } = m.clips[0];
+    const points = (t) => kit.points(m, kit.pose(m, { clip: name, time: t * seconds, loop: false }), 96);
+    const start = Array.from(points(0)), size = Math.max(...m.size);
+    let peak = 0, pose = 0;
+    for (const t of new Set([.1, .25, .375, .5, .625, .75, .9, 1, ...peaks])) {
+      let i = 0, distance = 0;
+      for (const [x, y, z] of points(t)) {
+        const [a, b, c] = start[i++];
+        distance = Math.max(distance, Math.hypot(x - a, y - b, z - c) / size);
+      }
+      if (!Number.isFinite(distance)) throw new Error("The animation produced an invalid pose.");
+      if (loop && t === 1 && distance > .0001) throw new Error("The final pose must meet the first pose.");
+      if (distance > peak) { peak = distance; pose = t; }
+    }
+    if (peak < .0001) throw new Error("No surface moved. Move a joint that carries the mesh, or use whole.");
+    return pose;
+  }
+  return { targets, add, movement };
+}
+
+__x.animationKit = animationKit;
 });
 __def("page-assets/motion/sea.mjs", function (__x, __req) {
 // A whole turn of the current brings every blade and speck back to its start.
@@ -27363,5 +27886,5 @@ function drawMorphButterfly(target, width, height, random) {
 __x.drawMorphButterfly = drawMorphButterfly;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-ad1982af0992";
+  window.NanoodleEngine.version = "src-4fdc35ef5202";
 })();

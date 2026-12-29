@@ -425,6 +425,30 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <a href="/guide/examples/build-a-3d-game">Build 3D</a> (<code>build3d</code>) returns a GLB you can use in a game.
       A chat model writes the code. The runner tests it in Chrome or Chromium.
       Edits and repairs can make additional paid requests.</p>
+      <p id="animated"><a href="/examples/motion/animate-a-knight.noodle-graph.json" download>Animate a knight</a>
+      uses <strong>Animated</strong> (<code>animated</code>) to add a bow to a GLB. Wire the <code>model</code> output
+      of Build 3D or a 3D input to <code>mesh</code>. Describe the motion and set its duration.
+      Leave <strong>Loop</strong> on for a cycle. Turn it off to play once and hold the last pose.
+      You can also wire Text or Choice to the motion description, clip name, duration or Loop.</p>
+      <p>For a pose reference, choose a chat model with vision and connect a picture to <code>image</code>.
+      The model gets the list of parts and joints. A model with vision also sees the GLB from three angles and any reference pictures.
+      The GLB file stays with the workflow runner. If you use hosted MCP, that runner is on the server.</p>
+      <p>The model edits keyframes with Patchling. Chromium checks the movement locally and keeps the existing clips.
+      A solid mesh without joints or separate parts can move as a whole. The example sets <code>rounds</code> to 0
+      for a single paid chat request. Run it with JavaScript 0.29.0+, Python 0.17.0+ or Rust 0.11.0+.</p>
+      <div class="media comparison">
+        <figure><a href="/examples/motion/animate-a-knight.mp4"><img loading="lazy" src="/examples/motion/loop.webp"
+          alt="At the end of the loop the knight stands upright again."></a>
+          <figcaption><a href="/examples/motion/animate-a-knight.mp4">Play the loop</a> · Back to the first pose</figcaption></figure>
+        <figure><a href="/examples/motion/hold-a-bow.mp4"><img loading="lazy" src="/examples/motion/once.webp"
+          alt="The knight keeps its helmet lowered and holds the bow."></a>
+          <figcaption><a href="/examples/motion/hold-a-bow.mp4">Play once</a> · Hold the last pose</figcaption></figure>
+      </div>
+      <p>To film the movement, drag <code>model</code> from Animated to a new <strong>Render 3D</strong> step.
+      To make a sprite sheet, connect it to <strong>Slice 3D</strong> and choose the number of frames.</p>
+      <p>Both examples use scripted Patchling replies.
+      <a href="/#g=H4sIAAAAAAACA2WSy47bMAxFf4XQ2o90JmgBb7scDNp90YUS0bYQShT0aMYI8u-l7GbGg270uLwgj0jd1B81fGmUZ4NJDb9uyho1qIu305xVo_ISUO6uBGJtRPDaVeHlYXhTw_HQqEUNX2W7quH5SfbRIhnJd1MlktjnnEMa-t5rz2wIuzO7Ht-0C4SpnzQRxqU_FUum1e2zaScp028U3UQndb83_9BOfP3g0t46nXEH9p1LzLTAZqt03z7hHQ-f8Jy8uwJOzBNhP6Gz3rbHdkayxUmGtDKK453Wcbbs-0fpdkfZqBDZhSz2V31B0HD-wOngJ2mf5ZhnWTinBmbrJ4Q8owhmgZHjVUfTgLFhVQXDYZY8ZHMmBJKKsQHtDZDo1RKoOISENd7Bj4B-ldOVowEdHXARI2-iNbIw2AxnQh3Tqo7EHDt4QdyKprm2B3gc1-vFI6ZO3nYmG_7rsClR135I4Kk7iiDJxJVjwUZFLr72WR1kgL8lZv1l98u25ss4pGl1GPUT7j9f4JjfbXcZOu9cW_mHBdNcS9z_AiMdADXQAgAA">Preview the bow in the editor</a>
+      or <a href="/examples/motion/animated-knight.glb" download>download the GLB</a> to try the bow and the four original clips without spending credit.</p>
       <p>In <a href="/examples/motion/direct-a-sprite.noodle-graph.json" download>Direct a sprite</a>,
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
       in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
@@ -435,6 +459,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       you can keep Animate 2D in the same graph as Draw 2D and Motion director.
       The server renders the MP4 and returns a temporary download link. You pay for the
       model calls and the usual service fees. The rendering adds no charge.</p>
+      <p>For Animated, check that your server lists <code>animated</code> in <code>noodle_guide</code>.
+      Use <code>price_noodle</code> to check the connected graph and the cost of the allowed repairs before you run it.</p>
       <p>To try a workflow without a model or a deposit, make a QR code.
       Pass this object to <code>price_noodle</code> to check it for free, then to
       <code>run_noodle</code>. Scan the result to check that it reads <samp>Hello, world!</samp>.</p>
@@ -447,8 +473,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
   }
 }</code></pre>
       <h3 id="hosted-steps">Check a score without calling a model</h3>
-      <p>If the server runs <strong>nanoodle-mcp 0.16.0 or later</strong>, you can use all
-      56 executor node types in custom workflows. Ask <code>noodle_guide</code> about a step
+      <p>If the server runs <strong>nanoodle-mcp 0.16.0 or later</strong>, you can use the
+      56 executor node types in that release in custom workflows. Ask <code>noodle_guide</code> about a step
       first. Supported models, inputs and settings still depend on the server.</p>
       <p>Try this request with <code>price_noodle</code>. When <code>structuredContent.free</code>
       is <code>true</code>, send the same request to <code>run_noodle</code> with no payment fields.</p>

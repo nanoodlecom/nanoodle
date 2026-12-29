@@ -174,14 +174,15 @@
       the server runs supported media processors at no extra charge. For example, connect
       Motion director’s <code>text</code> to Animate 2D’s <code>plan</code> to get a video
       from the same graph. Only the plan edit uses a paid model in this pair.</p>
-      <p>If the server runs nanoodle-mcp 0.16.0 or later, all 56 node types can run in hosted
-      custom graphs. See how to <a href="/guide/run-headless#hosted-steps">try Split text and Compare</a>
+      <p>On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in hosted custom graphs.
+      Before including Animated, check that <code>noodle_guide</code> lists <code>animated</code> on your server.
+      See how to <a href="/guide/run-headless#hosted-steps">try Split text and Compare</a>
       without a model, <a href="/guide/run-headless#hosted-inputs">supply a file</a> or
       <a href="/guide/custom-endpoint#hosted-mcp">call a public HTTPS service</a>.
       Check the exact wires, settings and model price with <code>price_noodle</code>.</p>
       <p><a href="#transitions">Transition image</a> and <a href="#video-transitions">Transition video</a> run in the editor, apps
       and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.
-      See <a href="/guide/run-headless#patchling">how to run Game, Draw 2D and Build 3D</a> and which steps need a local browser.</p>
+      See <a href="/guide/run-headless#patchling">how to run Game, Draw 2D, Build 3D and Animated</a> and which steps need a local browser.</p>
       <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video,
       Document input, Split text, Compare, Split song and Sound for video also run in all three executors.
       Use <code>layer</code> on Composite images to place one picture over another, or
@@ -239,6 +240,7 @@
         <tr><td><code>animate2d</code></td><td>Animate 2D</td><td>local</td><td>image (cutout or sprite sheet), background (image), field ports <code>plan</code>, <code>layout</code>, <code>clip</code>, <code>effect</code></td><td>video (silent MP4)</td><td><code>path</code>, <code>plan</code>, <code>duration</code>, <code>aspect</code>, <code>backdrop</code>, <code>color</code>, <code>layout</code>, <code>clip</code>, <code>effect</code>, <code>density</code>, <code>seed</code>, <code>cycles</code></td></tr>
         <tr><td><code>draw2d</code></td><td>Draw 2D</td><td>NanoGPT</td><td>image, image2, …, drawing (a drawing to change); field port <code>prompt</code></td><td>image, sheet (image), layout (<code>text</code>, JSON), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>build3d</code></td><td>Build 3D</td><td>NanoGPT</td><td>image, image2, …, mesh (a 3D model to change); field port <code>prompt</code></td><td>model (<code>model3d</code>, GLB with its animations), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
+        <tr><td><code>animated</code></td><td>Animated</td><td>NanoGPT</td><td>mesh (one GLB), image, image2, … (optional pose references), field ports <code>prompt</code>, <code>clip</code>, <code>duration</code>, <code>loop</code></td><td>model (<code>model3d</code>, new clip first), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>clip</code>, <code>duration</code> (0.25–30 seconds), <code>loop</code> (default true), <code>rounds</code> (0–6 repairs), <code>reasoningEffort</code></td></tr>
         <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video, plus <code>keyframe</code>, <code>keyframe2</code> …, <code>look</code> or <code>background</code> when supported</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code>, and the seconds of the keyframes: <code>keyframeTime</code>, <code>keyframeTime2</code> …</td></tr>
         <tr><td><code>vframes</code></td><td>Video → frames</td><td>local</td><td>video</td><td>frame1…frameN (image)</td><td><code>frames</code>, <code>gap</code>, <code>dir</code>, <code>stride</code>, <code>startSec</code>, <code>endSec</code></td></tr>
         <tr><td><code>combine</code></td><td>Combine videos</td><td>local</td><td>clip1… (video)</td><td>video</td><td><code>dedup</code></td></tr>
