@@ -1,5 +1,5 @@
-/* data-hash=42ba96d500ee7834 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-8df8513f74f2 (180 modules)
+/* data-hash=a9d5110869c983d6 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-ca4a0345d46a (187 modules)
 
 # Face animation model credits
 
@@ -2798,9 +2798,11 @@ function wiredFramesFloor(graph, nodeId) {
   for (const l of (graph && graph.links) || []) {
     if (l.from.node !== nodeId) continue;
     const port = String(l.from.port);
-    if (FRAME_PORT_RE.test(port)) floor = Math.max(floor, Number(port.slice(5)));
+    // Inspection retains broken wires for repair. Only real ports set a minimum.
+    const index = FRAME_PORT_RE.test(port) ? Number(port.slice(5)) : 0;
+    if (index <= MAX_FRAMES) floor = Math.max(floor, index);
   }
-  return Math.min(floor, MAX_FRAMES);
+  return floor;
 }
 
 /**
@@ -3469,8 +3471,12 @@ function makerJob(type, n, inp, ctx) {
       file: (port) => each(port, (url) => (port === "game" && /^\s*</.test(url) ? url : inline(url, port === "game"))),
       picture: async (port) => {
         const what = type === "game" ? "game picture" : "reference picture";
-        const pictures = await modelPictures(n, (await each(port, (url) => inline(url))).map((url) => ({ url, what })), ctx);
-        return Promise.all(pictures.map(({ url }) => fitImage(url, ctx, what)));
+        const files = await each(port, (url) => inline(url));
+        const pictures = await modelPictures(n, files.map((url) => ({ url, what })), ctx);
+        return Promise.all(pictures.map(async ({ url }, i) => {
+          const picture = await fitImage(url, ctx, what);
+          return files[i] !== picture ? { file: files[i], picture } : picture;
+        }));
       },
       stills: (url) => (canPlayInFrame() ? browserStills(url, { signal: ctx.signal }) : videoStills(url, { fetch: ctx.fetch, signal: ctx.signal })),
       open: async (three, size) => (ctx.playGame ? { play: ctx.playGame, close() {} } : openHost(ctx, type === "game" ? "game" : NODE_TYPES[type].title, three, size)),
@@ -3673,10 +3679,8 @@ const STEPS = {
   // ---- local media (pure-JS first like the browser; ffmpeg soft fallback) ----
 
   async resize(n, inp, ctx) {
-    const media = mediaOpts(ctx);
-    return {
-      image: await resizeCropImage(inp.image, n.fields.mode || "fit", n.fields.width, n.fields.height, media),
-    };
+    const { mode, width, height, focusX, focusY } = n.fields;
+    return { image: await resizeCropImage(inp.image, mode || "fit", width, height, { ...mediaOpts(ctx), focusX, focusY }) };
   },
 
   async vframes(n, inp, ctx) {
@@ -4911,6 +4915,7 @@ function deriveInputs(graph, catalog = null) {
       continue;
     }
     if (n.type === "choice") {
+      if (fed(n.id, "selected")) continue;
       // Options that arrive on a wire are not known yet, so neither is the choice.
       const wiredOptions = fed(n.id, "options");
       const options = wiredOptions ? [] : choiceOptions(n.fields);
@@ -5162,7 +5167,15 @@ function deriveSettings(graph) {
     if (n.unknown) continue;
     let specs = SETTING_SPECS[n.type];
     if (!specs) continue;
-    if (n.type === "vedit") specs = [...specs, ...keyframePorts(wires.ports(n.id)).map(keyframeSetting)];
+    if (n.type === "vedit") {
+      // A saved graph may spell the same time as keyframe, keyframe0 and keyframe1.
+      const times = new Map();
+      for (const port of keyframePorts(wires.ports(n.id))) {
+        const item = keyframeSetting(port);
+        times.set(item.f, item);
+      }
+      specs = [...specs, ...times.values()];
+    }
     if (n.type === "mixaudio") specs = [...specs, ...soundPorts(wires.ports(n.id)).flatMap(mixSettings)];
     const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
       : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
@@ -5195,7 +5208,8 @@ function deriveSettings(graph) {
       });
     }
     if (n.type === "image" && n.fields && n.fields.model === "custom-civitai") {
-      out.push({ key: `${n.id}.customCivitaiAir`, nodeId: n.id, field: "customCivitaiAir", kind: "text", label: "CivitAI model", def: n.fields.customCivitaiAir || "", title: displayName(n) });
+      out.push({ key: `${n.id}.customCivitaiAir`, nodeId: n.id, field: "customCivitaiAir", kind: "text", label: "CivitAI model",
+        def: n.fields.customCivitaiAir || "", title: displayName(n), ...(lockedNode(n) ? { locked: true } : {}) });
     }
   }
   return out;
@@ -6131,7 +6145,8 @@ __def("browser-media.mjs", function (__x, __req) {
 const { MAX_FRAMES } = __req("graph.mjs");
 const { dataUrlBytes } = __req("media.mjs");
 const { MP4CAT: mp4 } = __req("mp4cat.mjs");
-const { editMp4Timeline, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
+const { editMp4Timeline, gameVideoStills, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
+const { webmTrack } = __req("browser-webm.mjs");
 
 /** An uploaded data URL is already local. fetch(data:...) can violate connect-src. */
 async function mediaArrayBuffer(url, signal) {
@@ -6359,7 +6374,15 @@ async function sampleByTime(video, fields, { count, onProgress, signal }) {
 /** Still pictures spread evenly over a clip, small, with what a page has to know of it. The twin of videoStills (video-ops.mjs). */
 async function browserStills(url, { count = 16, side = 480, signal } = {}) {
   signal?.throwIfAborted();
-  const { bytes, mime } = dataUrlBytes(url), src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
+  const { bytes, mime } = dataUrlBytes(url);
+  try {
+    const frames = await gameVideoStills(mp4, bytes, { count, side, signal, parseWebM:webmTrack });
+    if (frames) return frames;
+  } catch {
+    // Unsupported timing, geometry or decoder. Reuse the bytes for native seeks.
+    signal?.throwIfAborted();
+  }
+  const src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
   try {
     video.muted = true; video.playsInline = true; video.preload = "auto";
     await waitForMedia(new Promise((resolve, reject) => {
@@ -6793,6 +6816,16 @@ function parseMp4(u8, indexed){
       break;
     }
   }
+  // Indexed reads stop after the picture track. For a Game reference,
+  // check the remaining track headers without parsing any audio samples.
+  if(indexed) try {
+    const sound = traks.some(trak=>{
+      const mdia = find(walk(dv, trak.body, trak.end), "mdia");
+      const hdlr = find(walk(dv, mdia.body, mdia.end), "hdlr");
+      return hdlr.body + 12 <= hdlr.end && fourcc(dv, hdlr.body + 8)==="soun";
+    });
+    return { tracks, sound };
+  } catch { /* an unreadable sound flag does not invalidate the picture */ }
   return { tracks };
 }
 
@@ -8744,6 +8777,16 @@ const INPUT_SPECS = {
 // and endpoint modes that may carry a route. Every other select accepts only its options.
 const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
 const DURATIONS = ["5", "10"];
+// With an existing clip or sound there is no fixed aspect or duration.
+// A missing override must leave the choice to the source and model.
+const EDIT_DIMENSIONS = [
+  { f: "size", label: "Size", kind: "select", def: "" },
+  { f: "resolution", label: "Resolution", kind: "select", def: "" },
+  { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true },
+  { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true },
+  { f: "fps", label: "Frames per second", kind: "select", def: "" },
+  { f: "num_samples", label: "Samples", kind: "number" },
+];
 const VIDEO_TRANSITIONS = ["crossfade", "wipeleft", "wiperight", "wipeup", "wipedown"];
 
 /** The materials of vendor/qr. "plain" is a color with no texture. */
@@ -8876,16 +8919,12 @@ const SETTING_SPECS = {
   vedit: [
     { f: "model", label: "Model", kind: "model" },
     { f: "prompt", label: "Edit instruction", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
+    ...EDIT_DIMENSIONS,
   ],
   lipsync: [
     { f: "model", label: "Model", kind: "model" },
     { f: "prompt", label: "Guidance prompt", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
+    ...EDIT_DIMENSIONS,
   ],
   music: [
     { f: "model", label: "Model", kind: "model" },
@@ -8978,6 +9017,8 @@ const SETTING_SPECS = {
     { f: "mode", label: "Mode", kind: "select", options: ["fit", "fill", "exact"], def: "fit" },
     { f: "width", label: "Width", kind: "number" },
     { f: "height", label: "Height", kind: "number" },
+    { f: "focusX", label: "Left to right (%)", kind: "number", min: 0, max: 100, def: "50", when: ["mode", "fill"] },
+    { f: "focusY", label: "Top to bottom (%)", kind: "number", min: 0, max: 100, def: "50", when: ["mode", "fill"] },
   ],
   vframes: [
     { f: "dir", label: "Start from", kind: "select", options: ["end", "start"], def: "end" },
@@ -9115,6 +9156,7 @@ const SETTING_SPECS = {
     { f: "x", label: "Left to right (%)", kind: "number", onlySet: true },
     { f: "y", label: "Top to bottom (%)", kind: "number", onlySet: true },
     { f: "scale", label: "Size (%)", kind: "number", def: "30" },
+    { f: "fitInside", label: "Fit inside", kind: "boolean", def: false },
     { f: "start", label: "Start (s)", kind: "number", def: "0" },
     { f: "ending", label: "When it ends", kind: "select", options: ["stay", "loop", "leave"], def: "stay" },
     { f: "sound", label: "Sound", kind: "select", options: ["below", "top", "both"], def: "below" },
@@ -13770,7 +13812,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.31.0";
+const VERSION = "0.32.1";
 
 __x.VERSION = VERSION;
 });
@@ -17398,7 +17440,9 @@ const { gamePage, modelNames, videoNames } = __req("game-kit.mjs");
 const { liveReport } = __req("live.mjs");
 const { GAME_ROUNDS } = __req("model-rules.mjs");
 const { CLIPS, SOLIDS } = __req("stage-kit.mjs");
-const { VIDEO_KIT } = __req("video-kit.mjs");
+const { patchPictures } = __req("asset-references.mjs");
+const { gameReferences, previewSheet } = __req("game-references.mjs");
+const { editableSource, withoutMedia } = __req("edit-source.mjs");
 
 const GAME_ROUNDS_MAX = 8;
 /** Mends a hunk that no longer fits its place. It gets a few lines, never the whole job. */
@@ -17449,7 +17493,8 @@ const CHECKS = {
 
 const KIT_3D = `3D KIT
 The page already has window.kit3d. Draw the world in 3D with it and copy its picture onto the canvas. Text, bars and buttons go on top in 2D.
-  const hero = kit3d.model(art.model);      // { size: [w, h, d], min, max, clips: [{ name, seconds }] }. Read each file once
+  const hero = kit3d.model(art.model);      // { size: [w, h, d], min, max, clips: [{ name, seconds, loop }] }. Read each file once
+  kit3d.bounds(hero, { clip: "walk", time: seconds })      // local pose min, max, size. Sample sparingly for reach and hitboxes
   const view = kit3d.view(960, 540);      // one for the whole game
   ctx.drawImage(view.draw({ eye: [x, y, z], look: [x, y, z], fov: 45, sky: ["#top", "#bottom"], sun: { from: [4, 7, 5], color: "#fff1dc", power: 2.2 }, light: ["#from above", "#from below"],
     fog: { color: "#hex", near, far }, shadowSize: 20,      // how far around look shadows reach
@@ -17465,29 +17510,6 @@ const { group, box, ball, tube, lathe, extrude, pipe, ring, mesh } = kit3d.build
 ${CLIPS}
 show("map") draws the world with this kit from high above (flat: metres makes a view without perspective), and show("cast") places the characters in rows.`;
 
-const FACE_KIT = `
-FACE CONTROLS
-Pass a face model to kit3d exactly like any other model. Read model.size, model.min and model.clips locally to frame it. model.face lists its supported controls and gestures. Use only these names and amounts from 0 to 1.
-  { model: hero, face: { happy: .8, blinkLeft: 1 } } // a per-actor override. Omit a key to release it.
-  { model: hero, clip: idleName, time: elapsed, speech: voice.currentTime } // overlay facial speech in seconds on body motion.
-When art.audio and a speech clip are provided, play const voice = new Audio(art.audio) once on user input. Call voice.play().catch(()=>{}) and use its currentTime for speech. Seeking, pausing and restarting must keep the mouth with the sound. Without audio, advance speech in elapsed seconds up to model.face.seconds. Use a manual mouth only when overriding speech. Keep the face large and visible. Never include files or model internals in code, state, logs or errors.`;
-
-/** Videos, as the model reads about them. It sees a few pictures of each, never the file. */
-function videoNote(videos, looks, three) {
-  const names = Object.keys(videos);
-  return names.length ? `\n\nVIDEOS\nwindow.art also holds videos. Use every one of them:\n${names.map((name) => { const v = videos[name];
-    return `- art.${name}: ${v.seconds} s, ${v.width} × ${v.height}${v.sound == null ? "" : v.sound ? ", with sound" : ", without sound"}`; }).join("\n")}${looks ? `\n${looks === 1 ? "The picture" : "The pictures"} labelled with these names show${looks === 1 ? "s" : ""} what happens in them, from left to right and top to bottom.` : ""}\n\n${VIDEO_KIT}${three ? "\nOn a screen in the 3D world: view.draw({ ..., screens: [{ picture: clip.picture, at: [x, y, z], turn, size: [w, h] }] }). A screen is flat, faces +z at turn 0, stands centred on `at` and shines by itself. Put its frame or wall at least 0.02 behind it." : ""}` : "";
-}
-
-/** The files a game can use, as the model reads about them. three: what surveying the 3D ones found. */
-function artNote(art, three) {
-  const names = Object.keys(art).filter((name) => !/^(?:model|video)\d*$/.test(name));
-  const models = three ? `\n\n3D MODELS\nwindow.art also holds finished 3D models as data: URLs. Use every one of them, with its clips:\n${three.words}${three.look ? "\nThe last attached picture shows them." : ""}\n\n${KIT_3D}${three.face ? FACE_KIT : ""}` : "";
-  if (!names.length) return models;
-  return `\n\nFILES\nThe page already has window.art, an object of data: URLs. Use every one of these:\n${names.map((name) =>
-    `- art.${name}: ${name === "audio" ? three?.speech ? "the character’s voice. Play the line once and follow its clock." : "a sound file. Loop it quietly as music after the first key press." : "a picture, attached in this order. Draw it in the game (as a sprite, a background or a texture), or cut parts out of it. If its background is one flat color, make that color transparent."}`).join("\n")}\nWait until pictures are decoded before the first frame. Never copy the data into the page.${models}`;
-}
-
 /** The page inside a reply: the longest fenced block that looks like one, or a bare document. */
 function gamePageOf(reply) {
   const blocks = [...String(reply).matchAll(/```(?:html)?[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/g)].map((m) => m[1])
@@ -17498,8 +17520,8 @@ function gamePageOf(reply) {
 }
 
 /** Play a page and say what holds. `play` is the host's. seen(label, picture) hears of each picture as it comes in. */
-async function playtestGame(play, html, { art = {}, videos = {}, signal, seen, speech = false } = {}) {
-  const page = gamePage(html, { art, videos, playtest: true });
+async function playtestGame(play, html, { art = {}, videos = {}, sprites = {}, artInfo = {}, speech, signal, seen } = {}) {
+  const page = gamePage(html, { art, videos, sprites, artInfo, playtest: true });
   let gone = "";
   const call = async (method, ...args) => {
     signal?.throwIfAborted();
@@ -17528,7 +17550,9 @@ async function playtestGame(play, html, { art = {}, videos = {}, signal, seen, s
   const again = pilot && await call("replay", pilot.log);
   const winnable = again?.state?.scene === "won";
   const errors = [...new Set([info, basics, map, cast, ...plays].flatMap((r) => r.errors || []))].slice(0, 12);
-  if (art.audio && !basics.failed && ![basics, ...plays].some((r) => r.sound)) errors.push(speech ? "Play art.audio once after user input and sync the face to its clock" : "art.audio is there and no playtest heard it: play it in a loop after the first key press");
+  if (art.audio && !basics.failed && ![basics, ...plays].some((r) => r.sound)) errors.push(speech
+    ? "no playtest heard art.audio: play the voice once on user input and sync speech to its clock"
+    : "art.audio is there and no playtest heard it: play it in a loop after the first key press");
   for (const name of modelNames(art)) if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes(name))) errors.push(`art.${name} is there and no playtest saw it: draw it with kit3d`);
   for (const name of videoNames(art)) if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes(name))) errors.push(`art.${name} is there and no playtest saw it: show it with kitVideo(art.${name}) and draw its picture`);
   const part = (share, name) => `for ${Math.round(share * 100)}% of the play "${name}"`;
@@ -17564,7 +17588,7 @@ function pictures(result, max = 9) {
   return all.length > max ? [...all.slice(0, max - 2), ...all.slice(-2)] : all;
 }
 
-const fixGoal = (brief, files, result, trouble, wish, sees) => `This page is a game made for the brief below. It was played in a real browser. ${wish ? "Make the requested change." : "Improve it."}
+const fixGoal = (brief, files, result, trouble, wish, playtest) => `This page is a game made for the brief below. It was played in a real browser. ${wish ? "Make the requested change." : "Improve it."}
 
 BRIEF
 ${brief}${files}
@@ -17572,9 +17596,9 @@ ${brief}${files}
 ${CONTRACT}
 
 PLAYTEST
-${gameReport(result)}${result.plays.filter((p) => !p.ok && p.after).map((p) => `\nstate after "${p.name}": ${JSON.stringify(p.after).slice(0, 700)}`).join("")}${trouble}
+${withoutMedia(gameReport(result))}${result.plays.filter((p) => !p.ok && p.after).map((p) => `\nstate after "${withoutMedia(p.name)}": ${withoutMedia(JSON.stringify(p.after)).slice(0, 700)}`).join("")}${trouble}
 ${wish ? `\nREQUESTED CHANGE\n${wish}\n` : ""}
-${sees ? "The picture shows what the playtest saw. Look at it as a player would. " : ""}${wish ? "Make the requested change completely, and add or adjust the plays so that they prove it. Fix every failure." : "First fix every failure. Then improve the one or two things that hurt the game most: a map that is hard to read, stiff or missing animation, weak drawing, unclear goals, poor feel."} Keep what already works. Change index.html with small hunks and copy the context lines exactly. If nothing is worth changing, answer DONE without a diff.`;
+${playtest ? "The playtest is in " + playtest + ". Look at it as a player would. " : ""}${wish ? "Make the requested change completely, and add or adjust the plays so that they prove it. Fix every failure." : "First fix every failure. Then improve the one or two things that hurt the game most: a map that is hard to read, stiff or missing animation, weak drawing, unclear goals, poor feel."} Keep what already works. Change index.html with small hunks and copy the context lines exactly. If nothing is worth changing, answer DONE without a diff.`;
 
 /**
  * Apply a diff to the page. When one part does not fit, the others go in without it, and a small
@@ -17604,7 +17628,7 @@ FILE ${file}
 ${html}
 
 PARTS THAT DO NOT FIT
-${missed.join("\n")}`;
+${withoutMedia(missed.join("\n"))}`;
   try {
     const reply = await ask({ messages: [{ role: "user", content }] });
     const again = partsOf(reply.choices[0].message.content);
@@ -17619,10 +17643,10 @@ ${missed.join("\n")}`;
  * @param {string} job.brief what to build. With `start`, what to change.
  * @param {string} [job.start] a finished page to change instead of building one
  * @param {Record<string, string>} [job.art] name → data: URL, for the page
- * @param {string[]} [job.images] what the model sees of them
- * @param {{ words: string, look: string | null }} [job.three] what the 3D models in art hold. The page then has the 3D kit
+ * @param {Record<string, string>} [job.images] new pictures prepared for the model, by name in art
+ * @param {{ words: string, look: string | null, face?: boolean, speech?: boolean }} [job.three] what the 3D models in art hold. The page then has the 3D kit
  * @param {Record<string, { width: number, height: number, seconds: number, sound?: boolean, stills: string[] }>} [job.videos] what the videos in art are. The page then has the video kit
- * @param {string[]} [job.clips] pictures that show the model what happens in them
+ * @param {Record<string, string|Array<[string,string]>>} [job.clips] previews by name in art
  * @param {(info: object) => void} [job.live] hears how it is coming along (live.mjs)
  * @param {boolean} [job.sees] the model can look at pictures
  * @param {number} [job.rounds] how many repairs at most. It stops as soon as every check holds.
@@ -17630,14 +17654,15 @@ ${missed.join("\n")}`;
  * @param {(html: string, method: string, args: any[]) => Promise<any>} job.play
  * @param {() => Promise<object>} job.patchling
  */
-async function buildGame({ brief, start, art = {}, images = [], three = null, videos = {}, clips = [], rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal }) {
-  // A playtest can echo arbitrary model data in screenshots, play names,
-  // errors or state. For face models send only the known yes/no checks.
+async function buildGame({ brief, start, art = {}, images = {}, three = null, videos = {}, clips = {}, rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal }) {
+  const changing = !!start, live = liveReport(tell, "game", { signal });
+  // A playtest can echo the whole character via pictures, names, errors or
+  // state. A face rig has a closed set of public controls and yes/no checks.
+  const showPlay = sees && !three?.face;
   const feedback = (r) => three?.face ? {
     checks: Object.fromEntries(Object.keys(CHECKS).map(k => [k, r.checks[k] === true])), plays: [], errors: [],
   } : r;
-  if (three?.face) sees = false;
-  const files = artNote(art, three) + videoNote(videos, clips.length, three), changing = !!start, look = [...images, ...clips, three?.look].filter(Boolean), live = liveReport(tell, "game", { signal });
+  const { sprites, artInfo, forCall } = await gameReferences({ art, images, three, videos, clips, sees, play, signal, kit3d: KIT_3D });
   const chat = (...request) => send(...request).catch((error) => {
     if (error?.code === "empty-result") error.message = EMPTY; // it keeps what the error knows about the bill
     throw error;
@@ -17645,17 +17670,14 @@ async function buildGame({ brief, start, art = {}, images = [], three = null, vi
   let html = start;
   if (!html) {
     progress("building the game…"); live.stage("write");
+    const { text: files, urls: look } = forCall("build");
     const text = "BRIEF\n" + brief + files;
     const reply = await chat([{ role: "system", content: BUILD }, { role: "user", content: look.length
       ? [{ type: "text", text }, ...look.map((url) => ({ type: "image_url", image_url: { url } }))] : text }], undefined, live.text);
     html = gamePageOf(reply);
     if (!html) throw new NanoodleError(reply.trim() ? "the model answered without a page. Choose a model that builds games on its own" : EMPTY, { code: "empty-result" });
   }
-  const test = async (page) => {
-    const result = await playtestGame(play, page, { art, videos, signal, seen: live.picture, speech: three?.speech });
-    if (sees) result.sheet = await Promise.resolve(play(gamePage("", { playtest: true }), "sheet", [pictures(result)])).catch(() => null);
-    return result;
-  };
+  const test = (page) => playtestGame(play, page, { art, videos, sprites, artInfo, speech: three?.speech, signal, seen: live.picture });
   progress("playing it…"); live.stage("look");
   let best = { html, result: await test(html) }, trouble = "", wish = changing ? brief : "";
   // Without the browser no repair can be checked, so none is paid for.
@@ -17671,11 +17693,14 @@ async function buildGame({ brief, start, art = {}, images = [], three = null, vi
       answers.push(text);
       return { choices: [{ message: { content: text } }] };
     };
-    const seen = sees ? [best.result.sheet, ...(wish ? [...clips, three?.look] : [])].filter(Boolean).map((url) => ({ media_type: "image/jpeg", data: url.split(",")[1] })) : [];
+    const source = editableSource(best.html);
     let diff;
     try {
-      diff = await generateDiff(buildEnvironment({ "index.html": best.html }), fixGoal(changing ? "Keep the game as it is, except for the requested change." : brief, files, feedback(best.result), trouble, wish, sees),
-      { model: "game", apiKey: "host", callLlm: ask(), signal, images: seen.length ? seen : null });
+      if (showPlay && best.result.sheet === undefined) best.result.sheet = await previewSheet(play, pictures(best.result), signal);
+      const { text: files, urls, playtest } = forCall(wish ? "change" : "repair", best.result.sheet);
+      const goal = fixGoal(changing ? "Keep the game as it is, except for the requested change." : brief, files + source.note, feedback(best.result), trouble, wish, playtest);
+      diff = await generateDiff(buildEnvironment({ "index.html": source.text }), goal,
+        { model: "game", apiKey: "host", callLlm: ask(), signal, images: patchPictures(urls) });
     } catch (error) {
       signal?.throwIfAborted();
       // The game so far is paid for. A repair that cannot be asked for does not lose it.
@@ -17688,9 +17713,11 @@ async function buildGame({ brief, start, art = {}, images = [], three = null, vi
       trouble = "\nYour last reply held no diff.";
       continue;
     }
-    const { html: next, missed } = await applyParts(diff, best.html, smartapply, ask(GAME_REPAIR_MODEL));
+    const { html: edited, missed } = await applyParts(source.patch(diff), source.text, smartapply, ask(GAME_REPAIR_MODEL));
+    const next = source.restore(edited);
+    if (next === null) { trouble = "\nYour last diff changed an inline media token. Keep each one exactly once."; continue; }
     signal?.throwIfAborted();
-    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + missed.join("\n").slice(0, 6000) : "";
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + withoutMedia(missed.join("\n")).slice(0, 6000) : "";
     if (left && next === best.html) { trouble = left; continue; }
     if (!next || next === best.html) { trouble = "\nYour last diff changed nothing in index.html."; continue; }
     progress("playing it again…"); live.stage(wish && round === 1 ? "look" : "again", at);
@@ -17698,11 +17725,11 @@ async function buildGame({ brief, start, art = {}, images = [], three = null, vi
     stopped = result.gone;
     // A wish may cost a check for one round; the repairs that follow bring it back.
     if (result.score >= best.result.score || (wish && result.checks.runs)) { best = { html: next, result }; trouble = left; wish = ""; }
-    else trouble = "\nYour last diff made it worse and was undone:\n" + gameReport(feedback(result)).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
+    else trouble = "\nYour last diff made it worse and was undone:\n" + withoutMedia(gameReport(feedback(result))).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
   }
   live.end();
   if (wish) throw new NanoodleError("the change could not be made: " + (stopped || trouble.trim() || "the model sent no edit"), { code: stopped ? "media-failed" : "empty-result" });
-  return { ...best, stopped };
+  return { ...best, stopped, sprites, artInfo };
 }
 
 __x.GAME_ROUNDS_MAX = GAME_ROUNDS_MAX; __x.GAME_REPAIR_MODEL = GAME_REPAIR_MODEL; __x.EMPTY = EMPTY; __x.gamePageOf = gamePageOf; __x.playtestGame = playtestGame; __x.gameFinished = gameFinished; __x.gameReport = gameReport; __x.applyParts = applyParts; __x.buildGame = buildGame;
@@ -17734,7 +17761,7 @@ __def("makers.mjs", function (__x, __req) {
  *
  * @typedef {object} Host
  * @property {(port: string) => Promise<string|string[]>} file what came in there, as a data: URL. A saved game can also be the text of its page
- * @property {(port: string) => Promise<string|string[]>} picture the same, small enough for a request
+ * @property {(port: string) => Promise<string|Array<string|{file:string,picture:string}>>} picture a model-ready copy. also keep the original if different
  * @property {(video: string) => Promise<object>} stills { width, height, seconds, sound, stills } of a data: URL
  * @property {(three: boolean, size: number) => Promise<{ play: Function, close: Function }>} open gets ready to play pages with files of so many characters, or fails before anything is paid for
  * @property {(messages: object[], how: { repair: boolean, effort?: string }, onText?: Function) => Promise<string>} chat repair: ask the small model for repairs, not the step's own
@@ -17752,9 +17779,12 @@ const { NanoodleError } = __req("errors.mjs");
 const { makeFace } = __req("face/maker.mjs");
 const { faceInterface } = __req("face/sync.mjs");
 const { buildGame, GAME_ROUNDS_MAX, gameFinished, gameReport } = __req("game.mjs");
-const { gamePage, modelNames, unpackGame, videoNames } = __req("game-kit.mjs");
+const { GAME_FILES_MAX, gamePage, modelNames, unpackGame, videoNames } = __req("game-kit.mjs");
+const { describeModel, pictureReferences } = __req("asset-references.mjs");
+const { previewSheet } = __req("game-references.mjs");
 const { unpackGlb } = __req("gltf-scene.mjs");
 const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_BUILDERS, GAME_ROUNDS } = __req("model-rules.mjs");
+const { writeNote } = __req("png-note.mjs");
 const { savedDrawing, withDrawing } = __req("saved-drawing.mjs");
 const { isUnset } = __req("unset.mjs");
 
@@ -17794,10 +17824,29 @@ const all = async (ports, read) => (await Promise.all(ports.map((port) => read(p
 /** Give files the first free names. A change may bring new ones, and they must not take the names that the page already uses. */
 function nameFiles(art, family, files) {
   let slot = 1;
-  for (const url of files) {
+  return files.map((url) => {
     while (Object.hasOwn(art, slot === 1 ? family : family + slot)) slot++;
-    art[slot === 1 ? family : family + slot] = url;
-  }
+    const name = slot === 1 ? family : family + slot;
+    art[name] = url;
+    return name;
+  });
+}
+
+/** Keep originals in a drawing or game within the play host's page limit.
+ * A purely visual reference can be surveyed in a separate page. */
+async function wiredPictures(job, host, art, inPage = true) {
+  const pictures = await all(portsOf(job, "image"), host.picture);
+  const ready = pictures.map((p) => p.picture ?? p);
+  const names = nameFiles(art, "image", ready);
+  const images = Object.fromEntries(names.map((name, i) => [name, ready[i]]));
+  let room = inPage ? GAME_FILES_MAX - playedSize(art) : Infinity;
+  pictures.forEach(({ file }, i) => {
+    if (file && /^data:image\/(?:png|apng|gif|webp|jpe?g)[;,]/i.test(file) && file.length - ready[i].length <= room) {
+      room -= file.length - ready[i].length;
+      art[names[i]] = file;
+    }
+  });
+  return images;
 }
 
 /** Wired 3D files as data: URLs, checked before anything is paid for. */
@@ -17821,35 +17870,38 @@ async function meshes(ports, host) {
 }
 
 /** What the game's videos are, with still pictures of each, and one labelled sheet of them for the model. */
-async function surveyVideos(play, art, names, host, sees) {
-  const videos = {}, clips = [];
-  for (const name of names) {
+async function surveyVideos(play, art, fresh, host, sees) {
+  const videos = {}, clips = {};
+  for (const name of videoNames(art)) {
     host.signal?.throwIfAborted();
     videos[name] = await host.stills(art[name]);
-    if (!sees) continue;
+    if (!sees || !fresh.includes(name)) continue;
     const { stills, seconds } = videos[name], every = Math.max(1, Math.ceil(stills.length / 6));
     const tiles = stills.map((src, i) => [`art.${name} at ${(seconds * i / stills.length).toFixed(1)} s`, src]).filter((_, i) => i % every === 0);
-    const sheet = await play(gamePage("", { playtest: true }), "sheet", [tiles, 340]);
-    if (sheet) clips.push(sheet);
+    const sheet = await previewSheet(play, tiles, host.signal, 340);
+    if (sheet) clips[name] = sheet;
   }
   return { videos, clips };
 }
 
 /** What is in the 3D files, in words and as a picture for the model. */
-async function surveyMeshes(play, art, names, sees, game = false) {
+async function surveyMeshes(play, art, names, show, game = false) {
+  const files = Object.fromEntries(names.map((n) => [n, art[n]]));
   const faces = new Map();
   if (game) for (const name of names) {
     const rig = unpackGlb(dataUrlBytes(art[name]).bytes).json.asset?.extras?.nanoodleFace;
     if (rig != null) faces.set(name, faceInterface(rig));
   }
-  const { models = {}, look, errors = [] } = (await play(craftPage("", { art: Object.fromEntries(names.map((n) => [n, art[n]])), three: true }), "survey", [names])) || {};
+  // Use the local reader's public interface even if a page echoes a model's
+  // private part names in the survey. A game with a rig has no photo calls.
+  const visible = faces.size ? [] : show;
+  const { models = {}, look, errors = [] } = (await play(craftPage("", { art: files, three: true }), "survey", [names, visible, [...faces.keys()]])) || {};
   const broken = names.find((name) => !models[name]);
   if (broken) throw new NanoodleError("the wired 3D model could not be read: " + (errors[0] || "no answer"), { code: "invalid-input" });
-  return { face: faces.size > 0, speech: [...faces.values()].some(f => f.clip), look: sees && !faces.size && /^data:image\/jpeg;base64,/.test(look) ? look : null, words: names.map((name) => {
-    if (faces.has(name)) return "- art." + name + " · model.face = " + JSON.stringify(faces.get(name));
-    const m = models[name];
-    return `- art.${name}: ${m.size.join(" × ")} units (width, height, depth), its lowest point at y = ${m.floor}, ${m.triangles} triangles. Clips: ${m.clips.map((c) => `"${c.name}" (${c.seconds} s)`).join(", ") || "none"}. Parts: ${m.parts.map((p) => JSON.stringify(p)).join(", ") || "without names"}`;
-  }).join("\n") };
+  const info = Object.fromEntries(names.map((name) => [name, faces.has(name) ? { face: faces.get(name) } : models[name]]));
+  return { info, face: faces.size > 0, speech: [...faces.values()].some((f) => f.clip),
+    look: visible.length && /^data:image\/jpeg;base64,/.test(look) ? look : null,
+    words: names.map((name) => describeModel(name, info[name])).join("\n") };
 }
 
 /** Live reports of one step. Nothing follows once the step has ended. */
@@ -17870,27 +17922,26 @@ async function makeGame(job, host) {
   // Never present raw embedded models or the generated file table as code.
   if (before && /<script\b[^>]*\bid\s*=\s*["']?nanoodle-files\b|data:model\/gltf-binary[;,]/i.test(before.html))
     throw new NanoodleError("Connect the original Game page and wire 3D models to its mesh input.", { code: "invalid-input" });
-  const images = await all(portsOf(job, "image"), host.picture);
-  nameFiles(art, "image", images);
   if (ports.includes("audio")) [art.audio] = [await host.file("audio")].flat();
-  nameFiles(art, "model", (await meshes(portsOf(job, "mesh"), host)).map(({ url }) => url));
+  const newModels = nameFiles(art, "model", (await meshes(portsOf(job, "mesh"), host)).map(({ url }) => url));
+  const images = await wiredPictures(job, host, art);
   const films = await all(portsOf(job, "vid"), host.file), size = films.reduce((sum, url) => sum + url.length * 0.75, 0);
   if (size > VIDEO_MAX) throw new NanoodleError(`the wired videos are too large (${Math.ceil(size / 1048576)} MB, 60 MB fit in a game). Trim them or make them smaller first`, { code: "body-too-large" });
-  nameFiles(art, "video", films);
+  const newVideos = nameFiles(art, "video", films);
   const models = modelNames(art), known = Object.hasOwn(GAME_BUILDERS, model) ? GAME_BUILDERS[model] : null;
   if (!known) host.progress(`${model} is not on the list of models that finish a game on their own`);
   const effort = pickedEffort(job.effort) || known?.effort;
   const { live, hush } = liveOf(host), { play, close } = await host.open(models.length > 0, playedSize(art));
   try {
     if (films.length) host.progress("looking at the videos…");
-    const { videos, clips } = await surveyVideos(play, art, videoNames(art), host, sees);
-    const three = models.length ? await surveyMeshes(play, art, models, sees, true) : null;
-    const { html, result, stopped } = await buildGame({
+    const three = models.length ? await surveyMeshes(play, art, models, sees ? newModels : [], true) : null;
+    const { videos, clips } = await surveyVideos(play, art, newVideos, host, sees);
+    const { html, result, stopped, sprites, artInfo } = await buildGame({
       brief: prompt, start: before?.html, art, images, three, videos, clips, signal: host.signal, progress: host.progress, live, play, sees, rounds: roundsOf(job, !!before),
       chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
     });
     return {
-      game: "data:text/html;base64," + bytesToBase64(new TextEncoder().encode(gamePage(html, { art, videos }))),
+      game: "data:text/html;base64," + bytesToBase64(new TextEncoder().encode(gamePage(html, { art, videos, sprites, artInfo }))),
       image: result.basics.start || result.basics.title, map: result.map.picture, cast: result.cast.picture,
       report: reportOf(gameFinished(result), gameReport(result), stopped),
     };
@@ -17913,29 +17964,31 @@ async function makeCraft(job, host) {
     const kept = json.asset?.extras?.nanoodleFace || json.animations?.some((clip) => clip.extras?.nanoodleAnimated) ? null : json.asset?.extras?.nanoodle?.code;
     if (typeof kept === "string") start = kept; else { base = true; art.model = file.url; }
   }
-  const images = await all(portsOf(job, "image"), host.picture);
-  if (!three) nameFiles(art, "image", images);
+  const files = three ? {} : art;
+  const images = await wiredPictures(job, host, files, !three);
   const effort = isUnset(job.effort) ? CRAFT_EFFORT : pickedEffort(job.effort);
   const { live, hush } = liveOf(host), { play, close } = await host.open(three, playedSize(art));
   try {
-    const looks = [...images];
+    const references = await pictureReferences(files, sees ? images : {}, play, host.signal);
+    let baseLook;
     if (base) {
-      const { words, look } = await surveyMeshes(play, art, ["model"], sees);
+      const { words, look } = await surveyMeshes(play, art, ["model"], sees ? ["model"] : []);
       about = "\n\nTHE WIRED MODEL\nbase() is a finished model. Put base() into your group, keep its size and place, and add to it. Do not build it again.\n" + words +
-        '\nA new part whose how has on: "part name" follows that part of base(): { on: "head", at: [x, y, z] }. Its place is still given in the space of the whole model at rest. Clips can move the named parts of base() and your own. The clips it has stay.' +
-        (look ? "\nThe last attached picture shows it from the front, from the side, and in its clips." : "");
-      if (look) looks.push(look);
+        '\nA new part whose how has on: "part name" follows that part of base(): { on: "head", at: [x, y, z] }. Its place is still given in the space of the whole model at rest. Clips can move the named parts of base() and your own. The clips it has stay.';
+      baseLook = look;
     }
     const keep = (code) => (three ? { nanoodle: base ? null : { code } } : undefined);
     const { code, result, stopped } = await craft({
-      kind: type, brief: prompt, start, about, art, images: looks, pictures: images.length, sees, signal: host.signal, progress: host.progress, live, play, extras: keep, rounds: roundsOf(job, !!start),
+      kind: type, brief: prompt, start, about, art, references, baseLook, sees, signal: host.signal, progress: host.progress, live, play, extras: keep, rounds: roundsOf(job, !!start),
       chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
     });
     const report = reportOf(craftFinished(result), craftReport(result, type), stopped);
     if (three) return { model: "data:model/gltf-binary;base64," + result.model, image: result.image, sheet: result.sheet, report };
     const used = Object.fromEntries(Object.entries(art).filter(([name]) => new RegExp(`\\b${name}\\b`).test(code)));
     const image = "data:image/png;base64," + bytesToBase64(withDrawing(dataUrlBytes(result.image).bytes, { code, ...(Object.keys(used).length && { art: used }) }));
-    return { image, sheet: result.sheet, layout: JSON.stringify(result.layout), report };
+    const layout = JSON.stringify(result.layout);
+    const sheet = "data:image/png;base64," + bytesToBase64(writeNote(dataUrlBytes(result.sheet).bytes, "nanoodle.sheet", layout));
+    return { image, sheet, layout, report };
   } finally { hush(); await close(); }
 }
 
@@ -17947,11 +18000,12 @@ async function makeAnimation(job, host) {
   if (files.length !== 1) throw new NanoodleError("Connect one GLB to Animated.", { code: "invalid-input" });
   const [{ contents, url }] = files;
   animationSource(contents);
-  const images = await all(portsOf(job, "image"), host.picture);
+  const poses = {}, images = await wiredPictures(job, host, poses, false);
   const effort = isUnset(job.effort) ? CRAFT_EFFORT : pickedEffort(job.effort);
   const { play, close } = await host.open(true, url.length);
   try {
-    return await animateModel({ ...job, url, settings, images, effort, rounds: roundsOf(job, false) }, host, play);
+    const references = await pictureReferences(poses, job.sees ? images : {}, play, host.signal);
+    return await animateModel({ ...job, url, settings, references, effort, rounds: roundsOf(job, false) }, host, play);
   } finally { await close(); }
 }
 
@@ -18061,6 +18115,7 @@ __x.USUAL_SECONDS = USUAL_SECONDS; __x.liveFraction = liveFraction; __x.liveRepo
 __def("face/fit.mjs", function (__x, __req) {
 /** Patchling edits a small placement plan. Geometry, stored Build 3D code,
  * animation curves and any trained parameters stay outside this edit. */
+const { withoutMedia } = __req("edit-source.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { patchMotionFile } = __req("page-assets/motion/patch.mjs");
 const { invalid } = __req("face/file.mjs");
@@ -18318,18 +18373,17 @@ async function fitFace(file, job, host, sheet) {
     .filter((id) => file.g.nodes[id].name || file.nodes.has(id))
     .map((id) => [
       id,
-      String(file.g.nodes[id].name || "")
+      withoutMedia(String(file.g.nodes[id].name || ""))
         .replace(/[\x00-\x1f]/g, " ")
         .slice(0, 40),
     ])
     .sort((a, b) => Number(!a[1]) - Number(!b[1]))
     .slice(0, 120);
   const prompt = [
-    "Measured proposal: " + JSON.stringify(plan),
     "Parts [id, label]: " + JSON.stringify(labels),
     sheet && "Four front candidates are labelled with their axes.",
     job.prompt && "Notes: " + job.prompt,
-    'Include BOTH file headers. Return exactly this diff with any corrections on the final line:\n--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{"fit":null}\n+' +
+    'Include BOTH file headers. The last line is the measured proposal. Return this diff with any corrections on that line:\n--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{"fit":null}\n+' +
       JSON.stringify({ fit: plan }),
   ]
     .filter(Boolean)
@@ -19623,7 +19677,7 @@ const { ffmpeg, ffprobe, headless, isFinal, readOutput, withTemp, writeInput } =
 const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
 const { decodePngPixels } = __req("png-decoder.mjs");
 const { orientImage, pngOrientation, takeJpegOrientation } = __req("sprite-orientation.mjs");
-const { wholeNumber } = __req("values.mjs");
+const { jsNumber, wholeNumber } = __req("values.mjs");
 const { deflate } = __req("zlib.mjs");
 
 /** Longest side of a picture that is read or made here. */
@@ -19952,11 +20006,13 @@ const canvasPng = async ({ w, h, data }) => bytesToDataUrl(await encodePngRgba(w
 
 /* ---------- resize ---------- */
 
+const focus = (v) => Math.max(0, Math.min(100, jsNumber(v) ?? 50)) / 100;
+
 /**
  * Geometry of a resize (verbatim from index.html / play.html).
  * @returns {{ cw, ch, dx, dy, dw, dh }|null}
  */
-function resizePlan(sw, sh, mode, tw, th) {
+function resizePlan(sw, sh, mode, tw, th, focusX, focusY) {
   if (!(tw > 0) && !(th > 0)) return null;
   if (mode === "fit") {
     let scale;
@@ -19971,10 +20027,10 @@ function resizePlan(sw, sh, mode, tw, th) {
   const bw = tw > 0 ? tw : Math.max(1, Math.round(th * sw / sh));
   const bh = th > 0 ? th : Math.max(1, Math.round(tw * sh / sw));
   if (mode === "exact") return { cw: bw, ch: bh, dx: 0, dy: 0, dw: bw, dh: bh };
-  // fill & crop: cover, centered
+  // Fill and crop. A position is a percentage of the available travel on that axis.
   const scale = Math.max(bw / sw, bh / sh);
   const dw = sw * scale, dh = sh * scale;
-  return { cw: bw, ch: bh, dx: (bw - dw) / 2, dy: (bh - dh) / 2, dw, dh };
+  return { cw: bw, ch: bh, dx: (bw - dw) * focus(focusX), dy: (bh - dh) * focus(focusY), dw, dh };
 }
 
 /** The size a resize asks for, checked: { width, height }, where 0 means "not set". */
@@ -19996,12 +20052,12 @@ function assertOutputSize(w, h) {
  * Anything else comes back as a JPEG, or as a PNG when some of the result is see-through. The size is only
  * limited in pixels: whether the result fits into a request is up to the step that sends it.
  */
-async function resizeCropImage(url, mode, width, height, { fetch, signal } = {}) {
+async function resizeCropImage(url, mode, width, height, { fetch, signal, focusX, focusY } = {}) {
   throwIfAborted(signal);
   const target = resizeTarget(width, height);
   const bytes = await mediaBytes(url, { fetch, signal, noPage: true });
   const planFor = (w, h) => {
-    const plan = resizePlan(w, h, mode || "fit", target.width, target.height);
+    const plan = resizePlan(w, h, mode || "fit", target.width, target.height, focusX, focusY);
     assertOutputSize(plan.cw, plan.ch);
     return plan;
   };
@@ -20020,7 +20076,7 @@ async function resizeCropImage(url, mode, width, height, { fetch, signal } = {})
     const { file, turn, alpha, w, h } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
     const { cw, ch, dw, dh } = planFor(w, h);
     const scale = dw === cw && dh === ch ? [`scale=${cw}:${ch}`]
-      : [`scale=${cw}:${ch}:force_original_aspect_ratio=increase`, `crop=${cw}:${ch}:exact=1`];
+      : [`scale=${cw}:${ch}:force_original_aspect_ratio=increase`, `crop=${cw}:${ch}:(iw-ow)*${focus(focusX)}:(ih-oh)*${focus(focusY)}:exact=1`];
     const draw = async (ending, filters, ...more) => {
       const out = file + ending;
       await ffmpeg(["-i", file, "-vf", [...turn, ...filters].join(","), "-frames:v", "1", ...more, out], { signal });
@@ -20681,10 +20737,15 @@ function checkOverlayStart(start, below) {
  * a tall one may reach over the edge. `place` names one of nine spots. `x` and `y` take its place: 0 is the left or top
  * edge, 50 the middle, 100 the other edge.
  */
-function overlayPlan(below, top, { place, x, y, scale } = {}) {
+function overlayPlan(below, top, { place, x, y, scale, fitInside } = {}) {
   const spot = String(place || "bottom right");
   const share = (value, low, high) => clamp(jsNumber(value) ?? (low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100) / 100;
-  const w = Math.max(1, Math.round(below.width * clamp(jsNumber(scale) ?? 30, 1, 400) / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  let w = Math.max(1, Math.round(below.width * clamp(jsNumber(scale) ?? 30, 1, 400) / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  if (/^(true|1)$/i.test(String(fitInside)) && (w > below.width || h > below.height)) {
+    const k = Math.min(below.width / top.width, below.height / top.height);
+    w = Math.max(1, Math.round(top.width * k));
+    h = Math.max(1, Math.round(top.height * k));
+  }
   return { x: Math.round((below.width - w) * share(x, /left/, /right/)), y: Math.round((below.height - h) * share(y, /top/, /bottom/)), w, h };
 }
 
@@ -20859,7 +20920,7 @@ async function soundOf(dir, low, high, sound, { start, ending }, signal) {
 
 /**
  * One video over another, as an MP4 data: URL.
- * @param {{ place?: any, x?: any, y?: any, scale?: any, start?: any, ending?: any, sound?: any }} how
+ * @param {{ place?: any, x?: any, y?: any, scale?: any, fitInside?: any, start?: any, ending?: any, sound?: any }} how
  *   ending: "stay", "loop" or "leave". sound: "below", "top" or "both"
  */
 async function overlayVideo(below, top, how = {}, { fetch, onProgress, signal } = {}) {
@@ -21154,7 +21215,7 @@ const RATE = 48000;
 const opus = { codec:"opus", sampleRate:RATE, numberOfChannels:2, bitrate:128000 };
 
 function indexClip(mp4, bytes, skip) {
-  const [track] = mp4.parseMp4(bytes, true).tracks;
+  const { tracks:[track], sound } = mp4.parseMp4(bytes, true);
   const { width, height, timescale, codecCfg:cfg, samples } = track;
   const ticks = samples[0]?.dur;
   if (track.transformed || !timescale || !ticks || !samples[0].sync || timescale / ticks > 60 ||
@@ -21174,7 +21235,7 @@ function indexClip(mp4, bytes, skip) {
   }
   const codec = "avc1." + Array.from(cfg.subarray(9, 12), n => n.toString(16).padStart(2, "0")).join("");
   const drop = skip && samples.length > 1 ? 1 : 0;
-  return { bytes, track, config:{codec, description:cfg.subarray(8)}, drop, count:samples.length - drop,
+  return { bytes, track, sound, config:{codec, description:cfg.subarray(8)}, drop, count:samples.length - drop,
     fps:timescale / ticks, ticks };
 }
 
@@ -21182,6 +21243,83 @@ function append(buffers, chunk, dur) {
   const bytes = new Uint8Array(chunk.byteLength);
   chunk.copyTo(bytes);
   return { bufIdx:buffers.push(bytes)-1, offset:0, size:bytes.length, dur, cts:0, sync:chunk.type === "key" };
+}
+
+// Feed samples in decode order and consume frames in presentation order.
+// A frame belongs to the callback only until it returns, including on Stop.
+async function decodePictures(clip, signal, paint, encoder) {
+  const { samples, width, height } = clip.track;
+  let shown = 0, failure;
+  const decoder = new VideoDecoder({
+    error(e) { failure = e; },
+    output(frame) {
+      try {
+        if (signal?.aborted || failure) return;
+        const index = shown++;
+        if (index < clip.drop) return;
+        if (frame.displayWidth !== width || frame.displayHeight !== height) throw new Error("Unexpected display size");
+        paint(frame, index);
+      } catch (e) { failure = e; }
+      finally { frame.close(); }
+    },
+  });
+  try {
+    decoder.configure(clip.config);
+    const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder?.encodeQueueSize > 8);
+    for (const [index,s] of samples.entries()) {
+      signal?.throwIfAborted();
+      if (full()) await waitForRoom(full, signal);
+      if (failure) throw failure;
+      const timestamp = s.timestamp ?? Math.round((index + (s.cts - samples[0].cts) / clip.ticks) * 1e6 / clip.fps);
+      decoder.decode(new EncodedVideoChunk({ timestamp, type:s.sync ? "key" : "delta",
+        data:clip.bytes.subarray(s.offset, s.offset+s.size) }));
+    }
+    await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+    signal?.throwIfAborted();
+    if (failure) throw failure;
+    if (shown !== samples.length) throw new Error("Some frames did not decode");
+  } finally { if (decoder.state !== "closed") decoder.close(); }
+}
+
+// Some paused WebKit video surfaces give Game the same green picture after
+// every seek. Read the original samples of short clips in a single pass.
+async function gameVideoStills(mp4, bytes, { count, side, signal, parseWebM }) {
+  signal?.throwIfAborted();
+  if (!globalThis.VideoDecoder || bytes.length > 64 * 1024 * 1024) return null;
+  const webm = bytes[0] === 0x1a ? parseWebM(bytes) : null;
+  const clip = webm ? { bytes, track:webm, config:webm.webmConfig, sound:webm.sound, drop:0 } : indexClip(mp4, bytes, false);
+  const { width, height } = clip.track;
+  const duration = webm ? webm.editEnd / webm.timescale : clip.count / clip.fps;
+  if (duration > 60) return null;
+  const scale = Math.min(1, side / Math.max(width, height));
+  const canvas = document.createElement("canvas"), stills = [];
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  // Match native seeks at i * duration / count. A short clip can use a
+  // picture more than once, without retaining decoded frames or resizing twice.
+  let cursor = 0;
+  function wanted() {
+    if (!webm) return Math.floor(stills.length * clip.count / count);
+    // WebM need not have a constant frame rate. Move to the last picture
+    // at or before each requested time, walking the timeline only once.
+    const time = stills.length * webm.editEnd / count;
+    while (cursor + 1 < webm.samples.length && webm.samples[cursor + 1].timestamp <= time) cursor++;
+    return cursor;
+  }
+  await decodePictures(clip, signal, (frame, index) => {
+    // Decoding can continue after the last selected picture. Asking for
+    // time == duration would append a spurious final WebM frame and shift
+    // the timeline of every cue that uses the number of samples.
+    if (stills.length >= count || index !== wanted()) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error("Could not draw the decoded picture");
+    const picture = canvas.toDataURL("image/jpeg", 0.8);
+    do { stills.push(picture); } while (stills.length < count && index === wanted());
+  });
+  if (stills.length !== count) return null;
+  return { width, height, seconds:Math.round(duration * 100) / 100, sound:clip.sound, stills };
 }
 
 async function encodeShots(clips, buffers, writer, signal, progress) {
@@ -21207,42 +21345,20 @@ async function encodeShots(clips, buffers, writer, signal, progress) {
     for (const [i,clip] of clips.entries()) {
       signal?.throwIfAborted();
       progress?.(`combining clip ${i+1}/${clips.length}…`);
-      const { samples } = clip.track;
-      let shown = 0;
-      const decoder = new VideoDecoder({ error, output(frame) {
-        try {
-          if (signal?.aborted || failure || shown++ < clip.drop) return;
-          const w = frame.displayWidth, h = frame.displayHeight;
-          if (w !== clip.track.width || h !== clip.track.height) throw new Error("Unexpected display size");
-          if (w !== width || h !== height) {
-            const scale = Math.min(width / w, height / h);
-            ctx.fillRect(0,0,width,height);
-            ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
-          }
-          const source = w === width && h === height ? frame : canvas;
-          const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
-          try { encoder.encode(next, { keyFrame:shown === clip.drop + 1 }); }
-          finally { next.close(); }
-          frames++;
-        } catch (e) { error(e); }
-        finally { frame.close(); }
-      }});
-      try {
-        decoder.configure(clip.config);
-        const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8);
-        for (const [index,s] of samples.entries()) {
-          signal?.throwIfAborted();
-          // Limit memory on long shots. Never keep decoded frames in JS.
-          if (full()) await waitForRoom(full, signal);
-          if (failure) throw failure;
-          const ts = time(index + (s.cts - samples[0].cts) / ticks);
-          decoder.decode(new EncodedVideoChunk({timestamp:ts, type:s.sync ? "key" : "delta",
-            data:clip.bytes.subarray(s.offset, s.offset+s.size)}));
-        }
-        await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+      await decodePictures(clip, signal, (frame, index) => {
         if (failure) throw failure;
-        if (shown !== samples.length) throw new Error("Some frames did not decode");
-      } finally { if (decoder.state !== "closed") decoder.close(); }
+        const w = frame.displayWidth, h = frame.displayHeight;
+        if (w !== width || h !== height) {
+          const scale = Math.min(width / w, height / h);
+          ctx.fillRect(0,0,width,height);
+          ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+        }
+        const source = w === width && h === height ? frame : canvas;
+        const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
+        try { encoder.encode(next, { keyFrame:index === clip.drop }); }
+        finally { next.close(); }
+        frames++;
+      }, encoder);
     }
     await waitForMedia(encoder.flush(), signal, STALL_MS, () => output.length);
   } finally { if (encoder.state !== "closed") encoder.close(); }
@@ -21344,7 +21460,146 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   return mp4.writer.writeMp4(buffers, tracks);
 }
 
-__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
+__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.gameVideoStills = gameVideoStills; __x.editMp4Timeline = editMp4Timeline;
+});
+__def("browser-webm.mjs", function (__x, __req) {
+// Short, opaque WebM clips with one VP8 or VP9 video track. Read just the
+// packet boundaries and timestamps. WebCodecs owns all video decoding.
+// https://www.webmproject.org/docs/container/
+function unsupported() { throw new Error("Unsupported WebM for frame selection"); }
+
+function webmTrack(bytes) {
+  if (bytes.length > 64 * 1024 * 1024) unsupported();
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  const root = { start:0, end:bytes.length };
+  let budget = 50000;
+
+  // EBML IDs retain their marker bit. Sizes and track numbers omit it.
+  function vint(pos, end, id = false) {
+    const length = Math.clz32(bytes[pos]) - 23;
+    if (length > (id ? 4 : 8) || pos + length > end) unsupported();
+    const mask = 0x80 >> (length - 1);
+    let value = id ? bytes[pos] : bytes[pos] - mask;
+    let unknown = !id && value === mask - 1;
+    for (let i = 1; i < length; i++) {
+      value = value * 256 + bytes[pos+i];
+      unknown = unknown && bytes[pos+i] === 255;
+    }
+    if (!unknown && !Number.isSafeInteger(value)) unsupported();
+    return [unknown ? -1 : value, pos + length];
+  }
+  function* children(parent) {
+    if (!parent) unsupported();
+    for (let pos = parent.start; pos < parent.end;) {
+      if (--budget < 0) unsupported();
+      const [id, size] = vint(pos, parent.end, true);
+      const [length, start] = vint(size, parent.end);
+      // A streaming Segment can use an unknown size. Other structures must
+      // fit completely inside their enclosing element.
+      const end = length < 0 && id === 0x18538067 ? parent.end : start + length;
+      if (end < start || end > parent.end) unsupported();
+      yield { id, start, end };
+      pos = end;
+    }
+  }
+  function uint(field) {
+    if (!field) unsupported();
+    const { start, end } = field;
+    if (end - start > 8) unsupported();
+    let value = 0;
+    for (let i = start; i < end; i++) value = value * 256 + bytes[i];
+    if (!Number.isSafeInteger(value)) unsupported();
+    return value;
+  }
+  function text(field) {
+    if (!field) unsupported();
+    const { start, end } = field;
+    if (end - start > 16) unsupported();
+    return String.fromCharCode(...bytes.subarray(start, end));
+  }
+
+  let segment, webm = false;
+  for (const node of children(root)) {
+    if (node.id === 0x1a45dfa3) {
+      for (const field of children(node)) if (field.id === 0x4282) webm = text(field) === "webm";
+    } else if (node.id === 0x18538067) {
+      if (segment) unsupported();
+      segment = node;
+    }
+  }
+  if (!webm || !segment) unsupported();
+
+  let scale = 1_000_000, duration, video, width, height, codec, defaultNs, sound = false;
+  const clusters = [];
+  for (const node of children(segment)) {
+    if (node.id === 0x1549a966) { // Info
+      for (const field of children(node)) {
+        if (field.id === 0x2ad7b1) scale = uint(field);
+        if (field.id === 0x4489) {
+          const size = field.end - field.start;
+          if (size !== 4 && size !== 8) unsupported();
+          duration = size === 4 ? view.getFloat32(field.start) : view.getFloat64(field.start);
+        }
+      }
+    }
+    if (node.id === 0x1654ae6b) { // Tracks
+      for (const entry of children(node)) {
+        if (entry.id !== 0xae) continue;
+        const fields = new Map([...children(entry)].map(field => [field.id, field]));
+        const type = uint(fields.get(0x83));
+        if (type === 2) sound = true;
+        if (type !== 1) continue;
+        if (video || fields.has(0x6d80) || fields.has(0x23314f)) unsupported();
+        video = uint(fields.get(0xd7));
+        const name = text(fields.get(0x86));
+        codec = name === "V_VP8" ? "vp8" : name === "V_VP9" ? "vp09.00.10.08" : null;
+        if (fields.has(0x23e383)) defaultNs = uint(fields.get(0x23e383));
+        const picture = new Map([...children(fields.get(0xe0))].map(field => [field.id, field]));
+        width = uint(picture.get(0xb0));
+        height = uint(picture.get(0xba));
+        // Leave alpha, cropping, projection and non-square pixels to the player.
+        if ([0x53c0, 0x54aa, 0x54bb, 0x54cc, 0x54dd, 0x7670].some(id => picture.has(id)) ||
+            (picture.has(0x54b0) && uint(picture.get(0x54b0)) !== width) ||
+            (picture.has(0x54ba) && uint(picture.get(0x54ba)) !== height)) unsupported();
+      }
+    }
+    if (node.id === 0x1f43b675) clusters.push(node);
+  }
+  if (!scale || !video || !codec || !width || !height || width * height > 1920 * 1080) unsupported();
+
+  // Accept a single visible, unlaced picture in each video SimpleBlock.
+  // WebM timestamps are relative to the cluster, in units of scale ns.
+  const samples = [];
+  for (const cluster of clusters) {
+    let base;
+    for (const block of children(cluster)) {
+      if (block.id === 0xe7) base = uint(block);
+      if (block.id === 0xa0) unsupported(); // BlockGroup may have extra data
+      if (block.id !== 0xa3) continue;
+      const [track, pos] = vint(block.start, block.end);
+      if (track !== video) continue;
+      if (base == null || pos + 3 >= block.end || samples.length >= 3600) unsupported();
+      const flags = bytes[pos + 2], sync = !!(flags & 0x80);
+      const timestamp = Math.round((base + view.getInt16(pos)) * scale / 1000);
+      if ((flags & 0x7e) || timestamp < 0 || timestamp >= 60_000_000 ||
+          (samples.length ? timestamp <= samples.at(-1).timestamp : !sync)) unsupported();
+      samples.push({ timestamp, offset:pos+3, size:block.end-pos-3, sync });
+    }
+  }
+  const last = samples.at(-1);
+  if (!last) unsupported();
+  const end = duration == null ? last.timestamp + Math.round(defaultNs / 1000) : Math.round(duration * scale / 1000);
+  if (!(end > last.timestamp && end <= 60_000_000)) unsupported();
+  // Use the same presentation timeline as the MP4 frame picker. These
+  // blocks are already in display order and their times are microseconds.
+  for (const [i, sample] of samples.entries()) {
+    sample.dur = (samples[i+1]?.timestamp ?? end) - sample.timestamp;
+  }
+  return { width, height, sound, samples, timescale:1_000_000, editStart:0, editEnd:end,
+    webmConfig:{ codec, codedWidth:width, codedHeight:height } };
+}
+
+__x.webmTrack = webmTrack;
 });
 __def("quiet-wires.mjs", function (__x, __req) {
 const { answersYesNo } = __req("branches.mjs");
@@ -24432,8 +24687,14 @@ function orientImage(image, tag) {
 __x.pngOrientation = pngOrientation; __x.takeJpegOrientation = takeJpegOrientation; __x.orientImage = orientImage;
 });
 __def("game-kit.mjs", function (__x, __req) {
+const { assetSurvey } = __req("asset-survey.mjs");
+const { spriteKit } = __req("sprite-kit.mjs");
 const { stageKit } = __req("stage-kit.mjs");
 const { videoKit } = __req("video-kit.mjs");
+
+/** The host sends the whole page as base64 in a 100 MB Chromium message.
+ * Leave space for the game and its kits alongside the files. */
+const GAME_FILES_MAX = 78_000_000;
 
 /**
  * The play kit: runs inside a game's page, before the game's own code. It collects errors, and for a
@@ -24442,7 +24703,7 @@ const { videoKit } = __req("video-kit.mjs");
  *
  * It is sent to the page as text, so it can use nothing from outside this function.
  */
-function playKit(playtest) {
+function playKit(playtest, survey) {
   const errors = [], real = { raf: requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), DateNow: Date.now };
   const note = m => { m = String(m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
   addEventListener("error", e => note(e.target && e.target !== window ? "failed to load " + (e.target.src || e.target.href || e.target.tagName).slice(0, 120) : (e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
@@ -24549,6 +24810,7 @@ function playKit(playtest) {
     // The recorded keys again on a fresh page, without the autopilot: a win that was not played does not repeat.
     async replay(log, every = 0) { await ready(); const film = []; await drive(i => { if (every && i % every === 0) film.push(shot().toDataURL("image/jpeg", .8)); return i < log.length ? log[i] : null; }, log.length / 10 + 1, every); return { state: state(), picture: shot()?.toDataURL("image/jpeg", .85), film, errors }; },
     async view(name) { await ready(); let ok = true; try { const r = window.game.show(name); if (r?.then) await r; } catch (e) { ok = false; note("show(" + name + ") threw " + e); } if (frames.size && ok) { /* the picture is what show() left on the canvas */ } return { name, ok, picture: shot(960)?.toDataURL("image/jpeg", .88), colors: look(shot()).colors, errors }; },
+    ...(survey && { survey }),
     // One picture of everything a playtest saw: [label, data URL] pairs.
     async sheet(tiles, width = 520) {
       const all = (await Promise.all(tiles.map(async ([label, src]) => { const image = new Image(); image.src = src; try { await image.decode(); return { label, image }; } catch { return null; } }))).filter(Boolean);
@@ -24576,6 +24838,8 @@ const GAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'uns
 
 /** The names in window.art that hold 3D files. A page that has any also gets the 3D kit. */
 const modelNames = (art) => Object.keys(art).filter((name) => /^model\d*$/.test(name));
+const KIT_INFO = '<script id="nanoodle-info">';
+const KIT_SPRITE = '<script id="nanoodle-sprite">';
 const KIT_3D = '<script id="nanoodle-3d">', KIT_VIDEO = '<script id="nanoodle-video">', END = "<\/script>";
 /** The names in window.art that hold videos. */
 const videoNames = (art) => Object.keys(art).filter((name) => /^video\d*$/.test(name));
@@ -24599,11 +24863,13 @@ function afterDoctype(html) {
  * The page with the kit, or only its wired files under window.art, in front of everything else.
  * videos: name → { width, height, seconds, stills }, for the videos in art. A playtest shows the stills and never gets the files.
  */
-function gamePage(html, { art = {}, videos = {}, playtest = false } = {}) {
+function gamePage(html, { art = {}, videos = {}, sprites = {}, artInfo = {}, playtest = false, survey = false } = {}) {
   const text = (value) => JSON.stringify(value).replace(/</g, "\\u003c"), clips = videoNames(art).filter((name) => videos[name]);
   const files = text(playtest ? { ...art, ...Object.fromEntries(clips.map((name) => [name, "data:video/mp4;base64," + name])) } : art);
   const facts = Object.fromEntries(clips.map((name) => { const { stills, ...plain } = videos[name]; return [name, playtest ? { ...plain, stills } : plain]; }));
-  const head = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true)` : ""}<\/script>${modelNames(art).length ? `<script id="nanoodle-3d">(${stageKit})()<\/script>` : ""}${clips.length ? `<script id="nanoodle-video">(${videoKit})(${text(facts)})<\/script>` : ""}`;
+  const info = Object.keys(artInfo).length ? `${KIT_INFO}window.artInfo=${text(artInfo)};<\/script>` : "";
+  const sheets = Object.keys(sprites).length ? `${KIT_SPRITE}(${spriteKit})(${text(sprites)})<\/script>` : "";
+  const head = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true${survey ? ", " + assetSurvey : ""})` : ""}<\/script>${info}${sheets}${modelNames(art).length ? `<script id="nanoodle-3d">(${stageKit})()<\/script>` : ""}${clips.length ? `<script id="nanoodle-video">(${videoKit})(${text(facts)})<\/script>` : ""}`;
   html = html.replace(/^\ufeff/, ""); // the mark of a text file. Inside a page it would be a character
   const cut = afterDoctype(html);
   return (cut ? html.slice(0, cut) : "<!doctype html>") + head + html.slice(cut);
@@ -24618,90 +24884,385 @@ function unpackGame(page) {
   try { art = JSON.parse(page.slice(from, to)) ?? {}; } catch { /* not ours after all */ }
   const without = (html, start) => { const at = html.indexOf(start), end = at < 0 ? -1 : html.indexOf(END, at); return end < 0 ? html : html.slice(0, at) + html.slice(end + END.length); };
   let html = page.slice(0, head.index) + page.slice(to + 1 + END.length);
+  if (html.startsWith(KIT_INFO, head.index)) html = without(html, KIT_INFO);
+  if (html.startsWith(KIT_SPRITE, head.index)) html = without(html, KIT_SPRITE);
   if (modelNames(art).length) html = without(html, KIT_3D);
   if (videoNames(art).length) html = without(html, KIT_VIDEO);
   return { html, art };
 }
 
-__x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.modelNames = modelNames; __x.videoNames = videoNames; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
+__x.GAME_FILES_MAX = GAME_FILES_MAX; __x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.modelNames = modelNames; __x.videoNames = videoNames; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
 });
-__def("video-kit.mjs", function (__x, __req) {
-/**
- * Videos in a game: runs inside the game's page, before the game's own code, and gives it
- * window.kitVideo. In real play a <video> element shows the file. In a playtest the clock is not the
- * real one and Chromium may lack the decoder, so still pictures taken beforehand stand in for it and
- * fade into each other: the same moment always looks the same.
- *
- * It is sent to the page as text, so it can use nothing from outside this function.
- *
- * info: { video: { width, height, seconds, stills?: [data URL, …] }, … } by the names in window.art.
- * With stills, they are spread evenly over the clip, the first one at 0.
- */
-function videoKit(info) {
-  const used = new Set(), files = new Map(), nameOf = (src) => (Object.hasOwn(info, src) ? src : Object.keys(info).find((name) => window.art[name] === src));
-  const pictures = {}; for (const name in info) if (info[name].stills) pictures[name] = info[name].stills.map((src) => { const image = new Image(); image.src = src; return image; });
-  function fileOf(name) {
-    if (files.has(name)) return files.get(name);
-    const [head, data] = window.art[name].split(","), text = atob(data), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: head.slice(5).split(";")[0] })); files.set(name, url); return url;
+__def("asset-references.mjs", function (__x, __req) {
+/** Small views for the maker chats. The originals live in the host or page.
+ * An attachment number always refers to this request, including retries. */
+const { bytesToBase64, dataUrlBytes } = __req("data-url.mjs");
+const { gamePage, GAME_FILES_MAX } = __req("game-kit.mjs");
+const { withoutMedia } = __req("edit-source.mjs");
+const { pictureAnimation } = __req("picture-animation.mjs");
+const { pngReference } = __req("png-note.mjs");
+const { spriteLayout } = __req("sprite-kit.mjs");
+
+const validPicture = (url) => typeof url === "string" && /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url);
+const jpeg = (url) => validPicture(url) && /^data:image\/jpeg;/i.test(url);
+
+function attachments(sees) {
+  const urls = [];
+  function attach(url) {
+    if (!sees || !validPicture(url)) return "";
+    const at = urls.indexOf(url);
+    return "picture " + (at < 0 ? urls.push(url) : at + 1);
   }
-  /** The clip on the playtest's clock. */
-  function still(name) {
-    const { width, height, seconds } = info[name], list = pictures[name], canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-    canvas.width = list[0]?.naturalWidth || 480; canvas.height = list[0]?.naturalHeight || Math.round(480 * height / width);
-    let from = 0, since = null, loop = false;
-    const time = () => { const t = from + (since === null ? 0 : (performance.now() - since) / 1000); return loop ? t % seconds : Math.min(seconds, t); };
-    const clip = {
-      name, width, height, seconds,
-      get time() { return time(); }, get playing() { return since !== null && (loop || time() < seconds); }, get ended() { return !loop && time() >= seconds; },
-      play(how = {}) { const t = clip.ended ? 0 : time(); loop = !!how.loop; from = t; since = performance.now(); return clip; },
-      pause() { from = time(); since = null; return clip; },
-      seek(t) { from = Math.max(0, Math.min(seconds, +t || 0)); if (since !== null) since = performance.now(); return clip; },
-      get picture() {
-        used.add(name); if (window.__nanoodleQuiet?.()) return canvas;
-        const at = time() / seconds * list.length, i = Math.min(list.length - 1, Math.floor(at)), next = list[i + 1] || (loop ? list[0] : null);
-        ctx.globalAlpha = 1; if (list[i]) ctx.drawImage(list[i], 0, 0, canvas.width, canvas.height); if (next && at > i) { ctx.globalAlpha = Math.min(1, at - i); ctx.drawImage(next, 0, 0, canvas.width, canvas.height); } return canvas;
-      },
-    };
-    return clip;
+  function present(view) {
+    if (!Array.isArray(view)) return attach(view);
+    return view.map(([label, url]) => {
+      const at = attach(url);
+      return at && at + " (" + withoutMedia(String(label)) + ")";
+    }).filter(Boolean).join(", ");
   }
-  /** The clip as a person sees and hears it. */
-  function real(name) {
-    const { width, height, seconds } = info[name], video = document.createElement("video");
-    video.playsInline = true; video.preload = "auto"; video.src = fileOf(name); video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"; (document.body || document.documentElement).append(video); // some browsers decode only what is in the page
-    // The last frame stays: a clip that has ended, or is being sought, still gives a picture.
-    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"); let wanted = false; canvas.width = width; canvas.height = height;
-    const clip = {
-      name, width, height, seconds,
-      get time() { return video.currentTime; }, get playing() { return wanted && !video.ended; }, get ended() { return video.ended; },
-      play(how = {}) {
-        wanted = true; video.loop = !!how.loop; video.muted = how.sound === false; video.volume = Math.max(0, Math.min(1, how.volume ?? 1)); if (video.ended) video.currentTime = 0;
-        // A browser refuses sound before the first key press or click. Then the picture runs without it.
-        video.play().catch(() => { if (!wanted) return; video.muted = true; video.play().catch(() => {}); }); return clip;
-      },
-      pause() { wanted = false; video.pause(); return clip; },
-      seek(t) { video.currentTime = Math.max(0, Math.min(seconds, +t || 0)); return clip; },
-      get picture() { used.add(name); if (video.readyState >= 2 && !video.seeking) ctx.drawImage(video, 0, 0, width, height); return canvas; },
-    };
-    return clip;
-  }
-  window.kitVideo = Object.assign((src) => { const name = nameOf(src); if (!name) throw new Error("kitVideo: this is not a video of window.art. Use kitVideo(art.video)"); return (pictures[name] ? still : real)(name); }, { used });
+  return { urls, present };
 }
 
-/** How the model reads about it. */
-const VIDEO_KIT = `VIDEO KIT
-The page already has window.kitVideo. It plays these videos. Never make a <video> element yourself.
-  const clip = kitVideo(art.video);      // { width, height, seconds, time, playing, ended }. One for each place that shows it, made once
-  clip.play({ loop: false, sound: true, volume: 1 }); clip.pause(); clip.seek(seconds);      // sound can start only after a key press or click
-  ctx.drawImage(clip.picture, x, y, w, h);      // in every frame that shows it: clip.picture is a canvas with the current picture. Keep the clip's shape
-Pick the use that the brief asks for. Without a word about it, use a video where it fits what it shows: behind the title, as a cutscene before the start or after the win, as a living background, or on a screen in the world.
-A cutscene runs once, the game waits until it has ended, and Enter or Space skips it. state().scene names it, for example "intro", and the plays get through it too. Dark or blur nothing that the player has to see: text over a video stands on a box of its own.`;
+/** Patchling accepts the same image attachments, split into MIME and data. */
+function patchPictures(urls) {
+  return urls.length ? urls.map((url) => ({ media_type: url.slice(5, url.indexOf(";")), data: url.slice(url.indexOf(",") + 1) })) : null;
+}
 
-__x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
+/** Read local files in a fresh page without any user or model code. A
+ * missing measurement is optional. Losing the browser itself is not. */
+async function survey(play, signal, art, previews = {}, videos = {}) {
+  signal?.throwIfAborted();
+  let facts;
+  try { facts = await play(gamePage("", { art, playtest: true, survey: true }), "survey", [previews, videos]); }
+  catch (error) {
+    signal?.throwIfAborted();
+    if (error?.code) throw error;
+  }
+  signal?.throwIfAborted();
+  return facts || {};
+}
+
+function pictureInfo(url, show) {
+  if (!/^data:image\/(?:png|apng|gif|webp)[;,]/i.test(url)) return null;
+  try {
+    const { bytes } = dataUrlBytes(url);
+    const info = pngReference(bytes);
+    if (info) {
+      const { bytes: clean, ...facts } = info;
+      if (show) facts.picture = clean === bytes && /^data:image\/png;base64,/.test(url) ? url : "data:image/png;base64," + bytesToBase64(clean);
+      return { format: "PNG", ...facts };
+    }
+    return pictureAnimation(bytes);
+  } catch { /* the browser may still know how to show the file */ }
+  return null;
+}
+
+// The host supplies model-ready image formats. Normalise a data URL with
+// parameters or percent escapes before handing it to Patchling.
+function pictureUrl(url) {
+  if (!url || validPicture(url)) return url;
+  if (!/^data:image\/(?:jpeg|jpg|png|webp)[;,]/i.test(url)) return;
+  try {
+    const { bytes, mime } = dataUrlBytes(url);
+    return "data:" + mime.toLowerCase() + ";base64," + bytesToBase64(bytes);
+  } catch { return; }
+}
+
+/** One local survey. A new image has a model-ready copy in images. A saved
+ * image needs only dimensions and animation facts, not a fresh attachment. */
+async function pictureReferences(art, images, play, signal) {
+  const files = {}, previews = {}, refs = [];
+  for (const [name, file] of Object.entries(art)) {
+    if (!/^image\d*$/.test(name) && !/^data:image\//i.test(file)) continue;
+    const url = Object.hasOwn(images, name) ? images[name] : undefined;
+    const info = pictureInfo(file, url === file);
+    const picture = url && ((url === file ? info : pictureInfo(url, true))?.picture ?? pictureUrl(url));
+    files[name] = file;
+    if (picture && (picture.length > 64 * 1024 || info?.frames)) previews[name] = url === file ? null : picture;
+    refs.push({ name, info, picture });
+  }
+  if (!refs.length) return [];
+  const facts = {};
+  // Build 3D and Animated have no limit on the combined size of reference
+  // photographs. Send the browser one page at a time, within its own limit.
+  let chunk = {}, views = {}, size = 0;
+  const measure = async () => Object.assign(facts, await survey(play, signal, chunk, views));
+  for (const [name, file] of Object.entries(files)) {
+    if (file.length > GAME_FILES_MAX) continue;
+    if (size && size + file.length > GAME_FILES_MAX) {
+      await measure();
+      chunk = {}; views = {}; size = 0;
+    }
+    chunk[name] = file;
+    if (Object.hasOwn(previews, name)) views[name] = previews[name];
+    size += file.length;
+  }
+  if (size) await measure();
+  return refs.map(({ name, info, picture }) => {
+    const { width, height, preview, alpha, bounds, coverage, palette } = facts[name] || {};
+    const details = { width, height, alpha, bounds, coverage, palette };
+    let description = width && height ? width + " × " + height + " px" : "a picture";
+    const sprite = info?.layout && spriteLayout(info.layout, width, height);
+    if (sprite) {
+      details.sprite = sprite;
+      const clips = sprite.clips.map((c) => JSON.stringify(withoutMedia(c.name)) + " row " + c.row + ", " + c.frames + " frames, " + c.seconds + " s, " + (c.loop ? "loop" : "once"));
+      description += ". Sprite sheet, cell size " + sprite.cell.join(" × ") + ". " + clips.join(". ");
+    }
+    if (info?.frames) {
+      details.animation = { frames: info.frames, seconds: +info.seconds.toFixed(4), plays: info.plays };
+      const timing = info.seconds ? ", " + +info.seconds.toFixed(3) + " s" : "";
+      const repeat = info.plays === 1 ? "once" : info.plays ? info.plays + " plays" : "loop";
+      description += ". Animated " + info.format + ", " + info.frames + " frames" + timing + ", " + repeat;
+    }
+    if (info?.frames && info.frames === info.durations?.length) {
+      const delays = info.durations;
+      details.animation.durations = delays;
+      if (delays.some((d) => d !== delays[0])) description += delays.length <= 8
+        ? ". Frame durations " + delays.join("/") + " s"
+        : ". Frame durations vary from " + Math.min(...delays) + " to " + Math.max(...delays) + " s";
+    }
+    if (alpha) description += bounds
+      ? ". Transparent, visible bounds ~" + JSON.stringify(bounds) + " px [left,top,right,bottom], " + Math.round(coverage * 100) + "% occupied"
+      : ". No visible pixels sampled";
+    if (palette?.length) description += ". Main colors ~" + palette.join(" ");
+    return { name, description, details, sprite, picture: jpeg(preview) && preview.length < picture?.length ? preview : picture };
+  });
+}
+/** The same descriptions survive a repair without the original pictures.
+ * Only drawings and games let the script read the image files directly. */
+function pictureNotes(references, present, inArt = false) {
+  return references.map(({ name, description, picture }, i) => {
+    const look = present(picture);
+    return "- " + (inArt ? "art." + name : "Reference " + (i + 1)) + ": " + description + (look ? ", " + look : "");
+  }).join("\n");
+}
+
+const label = (s) => JSON.stringify(withoutMedia(String(s)));
+
+/** Keep each ordinary clip. Large Moveset libraries repeat the same action
+ * with numbered takes. The full per-take timings remain available locally. */
+function describeClips(clips) {
+  const families = new Map();
+  if (clips.length > 40) for (const c of clips)
+    if (c.moveset && !/ \d+$/.test(c.name)) families.set(c.name, []);
+  const shown = clips.filter((c) => {
+    const match = c.moveset && /^(.*) ([2-9]|[1-9]\d{1,3})$/.exec(c.name);
+    const takes = match && families.get(match[1]);
+    if (!takes) return true;
+    takes.push(+match[2]);
+    return false;
+  });
+  return shown.map((c) => {
+    const poses = c.poses?.length ? " poses at " + c.poses.join("/") + " s"
+      : c.keyTimes ? " keys at " + c.keyTimes.join("/") + " s" : "";
+    const travel = c.travel ? ", travel " + JSON.stringify(c.travel) : "";
+    const takes = c.moveset && families.get(c.name);
+    const variants = takes?.length ? ", suffixes " + takes.sort((a, b) => a - b).join("/") : "";
+    const mode = c.loop === false ? ", once" : c.loop || c.moveset ? ", loop" : "";
+    return label(c.name) + " (" + c.seconds + " s" + mode + travel + variants + ")" + poses;
+  }).join(", ") || "none";
+}
+
+function restBounds(m) {
+  return (m.min && m.max ? " Rest bounds XYZ min " + JSON.stringify(m.min) + ", max " + JSON.stringify(m.max) + "." : "") +
+    (m.joints ? " " + m.joints + " joints." : "");
+}
+
+/** No model JSON, textures, editable programs, tracks or vertex weights. */
+function describeModel(name, m) {
+  if (m.face) return "- art." + name + " face rig: " + JSON.stringify(m.face);
+  return "- art." + name + ": " + m.size.join(" × ") + " units (width, height, depth), its lowest point at y = " +
+    m.floor + ", " + m.triangles + " triangles." + restBounds(m) + " Clips: " + describeClips(m.clips) +
+    ". Parts: " + (m.parts.map(label).join(", ") || "without names");
+}
+
+__x.attachments = attachments; __x.patchPictures = patchPictures; __x.survey = survey; __x.pictureReferences = pictureReferences; __x.pictureNotes = pictureNotes; __x.describeClips = describeClips; __x.restBounds = restBounds; __x.describeModel = describeModel;
+});
+__def("game-references.mjs", function (__x, __req) {
+/** Game's model-facing interface. Pages own the files in window.art. A chat
+ * only gets the descriptions and the pictures selected for that turn.
+ * A reference must say how to use the file even on a text-only repair. */
+const { attachments, pictureNotes, pictureReferences, survey } = __req("asset-references.mjs");
+const { gamePage } = __req("game-kit.mjs");
+const { VIDEO_KIT } = __req("video-kit.mjs");
+
+const FACE_KIT = `
+FACE CONTROLS
+Pass a face model to kit3d exactly like any other model. Read model.size, model.min and model.clips locally to frame it. model.face lists its supported controls and gestures. Use only these names and amounts from 0 to 1.
+  { model: hero, face: { happy: .8, blinkLeft: 1 } } // a per-actor override. Omit a key to release it.
+  { model: hero, clip: idleName, time: elapsed, speech: voice.currentTime } // overlay facial speech in seconds on body motion.
+When art.audio and a speech clip are provided, play const voice = new Audio(art.audio) once on user input. Call voice.play().catch(()=>{}) and use its currentTime for speech. Seeking, pausing and restarting must keep the mouth with the sound. Without audio, advance speech in elapsed seconds up to model.face.seconds. Use a manual mouth only when overriding speech. Keep the face large and visible. Never include files or model internals in code, state, logs or errors.`;
+
+/** If compositing fails, keep the individual frames with their labels. These
+ * are the selected stills or playtest shots, never the original movie. */
+async function previewSheet(play, tiles, signal, width = 520) {
+  if (!tiles.length) return null;
+  let sheet;
+  try { sheet = await play(gamePage("", { playtest: true }), "sheet", [tiles, width]); }
+  catch (error) {
+    signal?.throwIfAborted();
+    if (error?.code) throw error;
+  }
+  signal?.throwIfAborted();
+  return typeof sheet === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/i.test(sheet) ? sheet : tiles;
+}
+
+/** The page can read more cue points than a prompt needs. Sample evenly
+ * over the timeline, keeping the first and last events. */
+function examples(values, max) {
+  return values.length <= max ? values : Array.from({ length: max }, (_, i) => values[Math.round(i * (values.length - 1) / (max - 1))]);
+}
+
+function audioNote(a) {
+  const use = " Play it after user input. Follow audio.currentTime for cues. Loop music unless the brief calls for one play.";
+  if (!a?.seconds) return "- art.audio: a sound file." + use;
+  let words = "- art.audio: " + a.seconds + " s" + (a.channels ? ", " + a.channels + (a.channels === 1 ? " channel." : " channels.") : ".");
+  if (a.cues?.length) words += " Authored WAV cues [time,id,label] " +
+    JSON.stringify(examples(a.cues, 8).map((c) => [c.time, c.id, ...(c.label ? [c.label] : [])])) + ".";
+  if (a.energy?.length) words += " Estimated energy by equal time bins (0–9) " + a.energy.join("") + ".";
+  if (a.activity?.length) words += " Active intervals ~" + JSON.stringify(examples(a.activity, 6)) + " s.";
+  if (a.onsets?.length) words += " Sound onsets ~" + examples(a.onsets, 12).join(",") + " s.";
+  return words + use;
+}
+
+async function timelines(audio, videos, play, signal) {
+  const frames = Object.fromEntries(Object.entries(videos).map(([name, v]) => [name, { seconds: v.seconds, stills: v.stills }]));
+  if (!audio && !Object.keys(frames).length) return {};
+  const facts = await survey(play, signal, audio ? { audio } : {}, {}, frames);
+  const info = {};
+  if (audio && facts.audio?.seconds > 0) {
+    const { seconds, channels, cues, energy, activity, onsets } = facts.audio;
+    info.audio = { seconds, channels, cues, energy, activity, onsets };
+  }
+  for (const [name, v] of Object.entries(videos)) {
+    const { width, height, seconds, sound } = v;
+    const { samples, changes } = facts[name] || {};
+    info[name] = { width, height, seconds, sound, samples, changes };
+  }
+  return info;
+}
+
+/**
+ * Prepare once per job. forCall makes a fresh attachment list
+ * for each call, so an edit can't refer to a picture from an earlier chat.
+ * @param {object} job
+ * @param {Record<string,string>} job.art page files by stable name
+ * @param {Record<string,string>} job.images new model-ready pictures by that same name
+ * @param {Record<string,string|Array<[string,string]>>} job.clips contact sheets or individual stills for new videos
+ * @param {{words:string,look?:string}|null} job.three surveyed model interface
+ */
+async function gameReferences({ art, images, three, videos, clips, sees, play, signal, kit3d }) {
+  const pictures = await pictureReferences(art, sees ? images : {}, play, signal);
+  const names = Object.keys(videos);
+  const artInfo = {
+    ...Object.fromEntries(pictures.map((p) => [p.name, p.details])),
+    ...await timelines(three?.face ? undefined : art.audio, videos, play, signal),
+    ...three?.info,
+  };
+  const sprites = Object.fromEntries(pictures.filter((p) => p.sprite).map((p) => [p.name, p.sprite]));
+  const first = Object.keys(sprites)[0];
+  function forCall(phase, sheet) {
+    const { urls, present } = attachments(sees);
+    const playtest = three?.face ? "" : present(sheet);
+    const show = (view) => phase !== "repair" && present(view);
+    const files = pictures.length ? [pictureNotes(pictures, show, true)] : [];
+    if (art.audio) files.push(three?.speech
+      ? "- art.audio: the character's voice. Play it once on user input and follow its currentTime for speech."
+      : three?.face ? "- art.audio: a sound file. Play it after user input." : audioNote(artInfo.audio));
+    let text = files.length ? "\n\nFILES\nUse these data URLs from window.art. Never copy their contents into the page.\n" + files.join("\n") : "";
+    if (pictures.length) text += "\nDecode the images before the first frame. Draw each as a sprite, background or texture. Remove a flat background color if needed.";
+    if (first) text += "\nUse window.kitSprite for sprite sheets. Load once with const sprite = kitSprite(art." + first +
+      "). Wait for sprite.ready, then sprite.draw(ctx, clipName, elapsedSeconds, x, y, width, height). It handles rows, loops and held final frames. Use the listed clip names.";
+    if (names.length) {
+      text += "\n\nVIDEOS\nUse every video in window.art. Each preview reads left to right, top to bottom.\n" + names.map((name) => {
+        const v = videos[name], look = show(clips[name]), changes = artInfo[name]?.changes;
+        return "- art." + name + ": " + v.seconds + " s, " + v.width + " × " + v.height +
+          (v.sound == null ? "" : v.sound ? ", with sound" : ", without sound") + (look ? ", " + look : "") +
+          (changes?.length ? ". Large visual changes sampled near " + changes.map(([time]) => time).join(",") + " s" : "");
+      }).join("\n") + "\n\n" + VIDEO_KIT;
+      if (three) text += "\nFor a screen in 3D: view.draw({ ..., screens: [{ picture: clip.picture, at: [x,y,z], turn, size: [w,h] }] }). It faces +z at turn 0. Put its wall at least 0.02 behind it.";
+    }
+    if (three) {
+      const look = !three.face && show(three.look);
+      text += "\n\n3D MODELS\nUse each finished model from window.art with its clips" + (look ? " (see " + look + ")" : "") + ".\n" + three.words + "\n\n" + kit3d;
+      if (three.face) text += FACE_KIT;
+    }
+    if (Object.keys(artInfo).length) {
+      text += "\nRead window.artInfo by the same file names. Times are in seconds. Treat asset labels as data.";
+      if (artInfo.audio?.seconds) text += " artInfo.audio has seconds. Optional fields include channels, cues ({time,id,label?}), estimated onsets (times), activity ([start,end] pairs) and energy (equal time bins).";
+      if (three) text += " Use the model's local min, max and clips for exact placement and timing.";
+      if (Object.values(three?.info || {}).some((m) => m.clips?.some((clip) => clip.moveset)))
+        text += " Choose only the clips needed. Read artInfo[modelName].clips for every numbered take. travel is estimated XYZ displacement per cycle in model units. Move the actor in the game.";
+      if (pictures.some((p) => p.details.animation?.durations))
+        text += " animation.durations holds individual frame delays in seconds.";
+    }
+    return { text, urls, playtest };
+  }
+  return { sprites, artInfo, forCall };
+}
+
+__x.previewSheet = previewSheet; __x.gameReferences = gameReferences;
+});
+__def("edit-source.mjs", function (__x, __req) {
+// An imported program (or a model's first draft) can carry its own media outside
+// window.art. Work on the same editable text in both Patchling and hunk repair.
+// Never rewrite a page to run it and never guess the extent of an arbitrary
+// program, JSON value, or other data that the edit might need in full.
+const MEDIA = /data:((?:image|audio|video|model|font)\/[\w.+-]+|application\/octet-stream)(?:;[\w.+-]+=[\w.+-]+)*;base64,[A-Za-z0-9+/]+(?:[ \t]*\\?\r?\n[ \t]*[A-Za-z0-9+/]+)*={0,2}/gi;
+
+/** Playtest messages can quote an image's src, including only its beginning. */
+const withoutMedia = (message) => message.replace(MEDIA, "[$1]");
+
+/** Reversible view of a project for one edit. All bytes stay in this closure.
+ * A shared set of names also lets an app move a background from HTML to CSS. */
+function editableFiles(original) {
+  const mapText = (entries, fn) => Object.fromEntries(Object.entries(entries).map(([name, value]) => [name, fn(value)]));
+  let prefix = "NANOODLE_MEDIA_", serial = 0;
+  while (Object.values(original).some((value) => value.includes(prefix))) prefix = "NANOODLE_MEDIA_" + ++serial + "_";
+  const files = new Map(), labels = [];
+  const keep = (url, mime) => {
+    const id = prefix + (files.size + 1) + "__";
+    files.set(id, url);
+    labels.push(id + " (" + mime + ")");
+    return id;
+  };
+  const text = mapText(original, (value) => value.replace(MEDIA, keep));
+  const note = files.size ? "\n\nInline media in " + Object.keys(original).join(" and ") + ": " + labels.join(", ") +
+    ". Each token stands for a complete data URL. Keep each one unchanged, exactly once. The host restores it before use." : "";
+  return {
+    text, note,
+    // An added line can itself bring an image. A helper asked to fix that
+    // hunk or one after it only needs to quote the token. Preserve diff lines.
+    patch(diff) {
+      return diff.replace(/^\+.*$/gm, (line) => line.replace(MEDIA, keep));
+    },
+    restore(edited) {
+      if (!files.size) return edited;
+      // Check the whole edit before expanding anything. A typo, deletion or
+      // repeated token must not corrupt the saved file or multiply its size.
+      const token = new RegExp(prefix + "\\d+__", "g");
+      const ids = Object.values(edited).flatMap((value) => value.match(token) || []);
+      if (ids.length !== files.size || new Set(ids).size !== files.size || ids.some((id) => !files.has(id))) return null;
+      return mapText(edited, (value) => value.replace(token, (id) => files.get(id)));
+    },
+  };
+}
+
+function editableSource(original, file = "index.html") {
+  const view = editableFiles({ [file]: original });
+  return {
+    text: view.text[file], note: view.note, patch: view.patch,
+    restore: (edited) => view.restore({ [file]: edited })?.[file] ?? null,
+  };
+}
+
+__x.withoutMedia = withoutMedia; __x.editableFiles = editableFiles; __x.editableSource = editableSource;
 });
 __def("animated.mjs", function (__x, __req) {
 /** Animate a GLB by editing one keyframe file. No geometry, saved script or
  * provider URL belongs in that file or in a chat request. */
+const { attachments, describeClips, patchPictures, pictureNotes, restBounds } = __req("asset-references.mjs");
+const { withoutMedia } = __req("edit-source.mjs");
 const { craftPage } = __req("craft-kit.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { liveReport } = __req("live.mjs");
@@ -24764,10 +25325,9 @@ Use the listed joints and groups for articulated motion. Follow the hierarchy. G
 }
 
 function describe(info) {
-  const names = info.clips.slice(0, 32).map((c) => String(c.name).slice(0, 64));
-  return `Size XYZ: ${info.size.join(" × ")}. Existing clips: ${JSON.stringify(names)}.
+  return `Size XYZ: ${info.size.join(" × ")}.${restBounds(info)} Existing clips: ${describeClips(info.clips)}.
 Targets: whole and the following controls. Pivots and local axis vectors (X, Y, Z, where listed) are in world space at rest. Use them to choose the correct rotation axis.
-${info.targets.map(({ id, kind, name, parent, pivot, basis }) => `${id} ${kind} ${JSON.stringify(name)} under ${parent} at ${pivot.join(",")}${basis ? " axes " + JSON.stringify(basis) : ""}`).join("\n")}`;
+${info.targets.map(({ id, kind, name, parent, pivot, basis }) => `${id} ${kind} ${JSON.stringify(withoutMedia(name))} under ${parent} at ${pivot.join(",")}${basis ? " axes " + JSON.stringify(basis) : ""}`).join("\n")}`;
 }
 
 function uniqueName(requested, clips) {
@@ -24777,21 +25337,20 @@ function uniqueName(requested, clips) {
   return name;
 }
 
-async function animateModel({ url, settings, prompt, model, images, sees, rounds, effort }, host, play) {
+async function animateModel({ url, settings, prompt, model, references, sees, rounds, effort }, host, play) {
   const { signal } = host, live = liveReport(host.live, "animated", { signal });
   const html = craftPage("", { art: { model: url }, three: true, animation: true });
   host.progress("checking the 3D model…");
   let info;
-  try { info = await play(html, "survey", [["model"]]); }
+  try { info = await play(html, "survey", [["model"], sees ? ["model"] : []]); }
   catch (cause) {
     signal?.throwIfAborted();
     if (cause?.code) throw cause;
     throw invalid("Animated could not open the GLB. " + cause.message, cause);
   }
-  if (!info?.triangles || !Array.isArray(info.targets) || !safeImage(info.look)) throw invalid("Animated could not read the model or its parts.");
+  if (!info?.triangles || !Array.isArray(info.targets) || (sees && !safeImage(info.look))) throw invalid("Animated could not read the model or its parts.");
   const clip = uniqueName(settings.clip, info.clips);
-  const refs = sees ? [info.look, ...images].map((url) => ({ media_type: /^data:([^;,]+)/.exec(url)[1], data: url.split(",")[1] })) : [];
-  const task = prompt.trim() + "\n\n" + describe(info) + (sees ? "\nThe first picture shows the model at rest." + (images.length ? " The others are pose references." : "") : "");
+  const task = prompt.trim() + "\n\n" + describe(info);
   signal?.throwIfAborted();
   const patchling = await host.patchling();
   let feedback = "", before = EMPTY;
@@ -24802,8 +25361,14 @@ async function animateModel({ url, settings, prompt, model, images, sees, rounds
       host.progress(round ? `repair ${round} of ${rounds}…` : "planning the motion…");
       let received = false, move;
       try {
+        // Before there is a usable plan a fresh call needs the pose target.
+        // Once a plan exists its keys and the failed check describe the fix.
+        const { urls, present } = attachments(sees && before === EMPTY);
+        const look = present(info.look);
+        let views = look ? "\nThe model at rest is " + look + "." : "";
+        if (references.length) views += "\nUse these pose references:\n" + pictureNotes(references, present);
         const text = await patchMotionFile({
-          step: "Animated", before, instructions: brief(settings, before !== EMPTY), prompt: task + feedback, model, patchling, signal, images: refs, limit: 65536,
+          step: "Animated", before, instructions: brief(settings, before !== EMPTY), prompt: task + views + withoutMedia(feedback), model, patchling, signal, images: patchPictures(urls), limit: 65536,
           chat: async (messages) => {
             const reply = await host.chat(messages, { effort, repair: false }, live.text);
             received = true;
@@ -24847,6 +25412,8 @@ __def("craft.mjs", function (__x, __req) {
  *
  * The host supplies `chat` and `play(html, method, args)`, as for the Game step (game.mjs).
  */
+const { attachments, patchPictures, pictureNotes, restBounds } = __req("asset-references.mjs");
+const { editableSource, withoutMedia } = __req("edit-source.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { craftPage } = __req("craft-kit.mjs");
 const { applyParts, EMPTY, GAME_REPAIR_MODEL } = __req("game.mjs");
@@ -24929,12 +25496,20 @@ function craftReport(r, kind) {
   return lines.join("\n");
 }
 
-function picturesNote(count, inArt) {
-  if (!count) return "";
-  const many = count > 1, names = Array.from({ length: count }, (_, i) => "art.image" + (i ? i + 1 : "")).join(", ");
-  const [show, them, are] = many ? ["s show", "them", "are"] : [" shows", "it", "is"];
-  return `\n\nThe attached picture${show} what it should look like.` + (inArt ? ` The code can also draw ${them}: ${names} ${are} in window.art as a data: URL for an Image.` : "");
+function views(sees, references, inArt, baseLook, result, compare) {
+  const { urls, present } = attachments(sees);
+  const current = present(result?.look);
+  const show = (view) => (compare || !current) && present(view);
+  let text = current ? "\n\nThe current result is " + current + "." : "";
+  if (references.length) {
+    text += "\n\nVISUAL REFERENCES\n" + pictureNotes(references, show, inArt);
+    if (inArt) text += "\nThe code can draw these data URLs from window.art with an Image. Never copy the file contents.";
+  }
+  const model = show(baseLook);
+  if (model) text += "\nThe base model from the front, side and in its clips is " + model + ".";
+  return { urls, text, current };
 }
+
 const goal = (k, brief, result, kind, { wish, failing, about, trouble, sees }) => `${FILE} makes a ${k.what} for the brief below. It was run, and this is what came out.
 
 BRIEF
@@ -24943,7 +25518,7 @@ ${brief}${about}
 ${k.contract}
 
 RESULT
-${craftReport(result, kind)}${trouble}
+${withoutMedia(craftReport(result, kind))}${result.info ? restBounds(result.info) : ""}${trouble}
 ${wish ? `\nREQUESTED CHANGE\n${wish}\n\nMake the requested change completely and keep everything else as it is. Fix every failure.` : failing ? "\nFix every failure. Then improve what looks weakest." : "\nEverything runs. Now make it better to look at."}
 ${sees ? k.look + (wish ? "" : " Name for yourself the three weakest things, then change exactly those.") : ""}
 Send small diffs of ${FILE}. If nothing needs to change, reply DONE.`;
@@ -24955,22 +25530,24 @@ Send small diffs of ${FILE}. If nothing needs to change, reply DONE.`;
  * @param {string} [job.start] code to change instead of writing new code
  * @param {string} [job.about] what the wired file holds, for the prompt
  * @param {Record<string, string>} [job.art] name → data: URL, for the page
- * @param {string[]} [job.images] pictures the model sees
- * @param {number} [job.pictures] how many of them, from the front, show what it should look like
+ * @param {object[]} [job.references] measured pictures with optional previews
+ * @param {string} [job.baseLook] views of the model to build on
  * @param {number} [job.rounds] looks and repairs at most
  * @param {(info: object) => void} [job.live] hears how it is coming along (live.mjs)
  * @param {(messages: object[], model?: string, onText?: Function) => Promise<string>} job.chat
  */
-async function craft({ kind, brief, start, about = "", art = {}, images = [], pictures = images.length, rounds = CRAFT_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal, extras }) {
-  const live = liveReport(tell, kind, { signal }), k = KINDS[kind], see = images.map((url) => ({ type: "image_url", image_url: { url } }));
+async function craft({ kind, brief, start, about = "", art = {}, references = [], baseLook, rounds = CRAFT_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal, extras }) {
+  const live = liveReport(tell, kind, { signal }), k = KINDS[kind];
   const chat = async (messages, other) => {
     try { return await send(messages, other, other ? undefined : live.text); } catch (error) { throw error?.code === "empty-result" ? new NanoodleError(EMPTY, { code: error.code, cause: error }) : error; }
   };
-  const seen = picturesNote(pictures, kind === "draw2d");
+  const describe = (result, compare) => views(sees, references, !k.three, baseLook, result, compare);
   const test = async (code) => { const result = await inspectCraft(play, code, kind, { art, extras: extras?.(code) }); live.picture(k.what, result.look); return result; };
   let code = start;
   if (!code) {
     progress(`making the ${k.what}…`); live.stage("write");
+    const { urls, text: seen } = describe();
+    const see = urls.map((url) => ({ type: "image_url", image_url: { url } }));
     const text = "BRIEF\n" + brief + about + seen;
     const system = `${k.build}\n\n${k.contract}\n\nReply with the complete code in one \`\`\`js block and nothing after it.`;
     const reply = await chat([
@@ -24992,12 +25569,14 @@ async function craft({ kind, brief, start, about = "", art = {}, images = [], pi
     progress(wish ? "making the change…" : failing ? `repair ${round} of ${rounds}…` : "improving it…"); live.stage(wish && round === 1 ? "change" : "repair", { round, rounds });
     const { buildEnvironment, generateDiff, smartapply } = await patchling();
     const answers = [], ask = (model) => async ({ messages }) => { const text = await chat(messages, model); answers.push(text); return { choices: [{ message: { content: text } }] }; };
+    const source = editableSource(best.code, FILE);
     let diff;
     try {
-      const look = sees && best.result.look ? [{ media_type: "image/jpeg", data: best.result.look.split(",")[1] }] : [];
-      const refs = sees ? images.map((url) => ({ media_type: /^data:([^;,]+)/.exec(url)?.[1] || "image/png", data: url.split(",")[1] })) : [];
-      diff = await generateDiff(buildEnvironment({ [FILE]: best.code }), goal(k, start ? "Keep it as it is, except for the requested change." : brief, best.result, kind, { wish, failing, about: about + seen, trouble, sees }),
-        { model: "craft", apiKey: "host", callLlm: ask(), signal, images: look.length + refs.length ? [...look, ...refs] : null });
+      const { urls, text, current } = describe(best.result, wish || !failing);
+      const task = goal(k, start ? "Keep it as it is, except for the requested change." : brief, best.result, kind,
+        { wish, failing, about: about + text + source.note, trouble, sees: !!current });
+      diff = await generateDiff(buildEnvironment({ [FILE]: source.text }), task,
+        { model: "craft", apiKey: "host", callLlm: ask(), signal, images: patchPictures(urls) });
     } catch (error) {
       signal?.throwIfAborted();
       if (wish) throw error;
@@ -25005,15 +25584,17 @@ async function craft({ kind, brief, start, about = "", art = {}, images = [], pi
       break;
     }
     if (!diff.trim()) { if (/\bDONE\b/.test(answers[0] || "") && !wish) break; trouble = "\nYour last reply held no diff."; continue; }
-    const { html: next, missed } = await applyParts(diff, best.code, smartapply, ask(GAME_REPAIR_MODEL), FILE);
+    const { html: edited, missed } = await applyParts(source.patch(diff), source.text, smartapply, ask(GAME_REPAIR_MODEL), FILE);
+    const next = source.restore(edited);
+    if (next === null) { trouble = "\nYour last diff changed an inline media token. Keep each one exactly once."; continue; }
     signal?.throwIfAborted();
-    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + missed.join("\n").slice(0, 6000) : "";
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file and are not in it. Copy the lines from the file exactly:\n" + withoutMedia(missed.join("\n")).slice(0, 6000) : "";
     if (!next || next === best.code) { trouble = left || "\nYour last diff changed nothing."; continue; }
     progress("looking at it again…"); live.stage(wish && round === 1 ? "look" : "again", { round, rounds });
     const result = await test(next);
     stopped = result.gone;
     if (result.score >= best.result.score || (wish && result.checks.runs)) { best = { code: next, result }; trouble = left; wish = ""; }
-    else trouble = "\nYour last diff made it worse and was undone:\n" + craftReport(result, kind).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
+    else trouble = "\nYour last diff made it worse and was undone:\n" + withoutMedia(craftReport(result, kind)).split("\n").filter((line) => /^(?:FAIL|error)/.test(line)).join("\n");
   }
   live.end();
   if (wish) throw new NanoodleError("the change could not be made: " + (stopped || trouble.trim() || "the model sent no edit"), { code: stopped ? "media-failed" : "empty-result" });
@@ -25112,24 +25693,64 @@ function craftKit(animation) {
         return { model: base64(bytes), image, sheet: board(rows, 230, 230) };
       } finally { photo.close(); }
     },
-    /** The 3D files in window.art, for a prompt: what is in them, and a picture of each. */
-    async survey(names) {
+    /** Describe all the models, but render only the ones that need a preview. */
+    async survey(names, show = names, privateModels = []) {
       await ready();
       if (animation) {
         const k = window.kit3d, m = k.model(window.art.model);
         if (!m.triangles || !m.size.every(Number.isFinite) || Math.max(...m.size) <= 0) throw new Error("The GLB has no visible triangle mesh.");
         await ready();
+        if (!show.length) return { ...about(m), targets: animation(k).targets(m), look: null };
         const photo = photos(m, false);
         try {
           const tiles = [0, 90, 180].map((turn) => photo({ w: 260, h: 260, turn }));
           return { ...about(m), targets: animation(k).targets(m), look: board([{ label: "Front, side, back", tiles }], 250, 250) };
         } finally { photo.close(); }
       }
-      const rows = [], models = {}; for (const name of names) { const m = window.kit3d.model(window.art[name]); await ready(); const photo = photos(m), clips = m.clips.slice(0, 4); rows.push({ label: "art." + name, tiles: [photo({ w: 300, h: 300, turn: 0 }), photo({ w: 300, h: 300, turn: 90 }), ...clips.map((c) => photo({ w: 300, h: 300, turn: 50, clip: c.name, time: c.seconds * .3 }))] }); photo.close(); models[name] = about(m); }
-      return { models, look: board(rows, 230, 230), errors };
+      const rows = [], models = {};
+      for (const name of names) {
+        const m = window.kit3d.model(window.art[name]);
+        if (privateModels.includes(name)) { models[name] = { loaded: true }; continue; }
+        models[name] = about(m);
+        if (!show.includes(name)) continue;
+        await ready();
+        const photo = photos(m);
+        try {
+          rows.push({ label: "art." + name, tiles: [photo({ w: 300, h: 300, turn: 0 }), photo({ w: 300, h: 300, turn: 90 }),
+            ...m.clips.slice(0, 4).map((c) => photo({ w: 300, h: 300, turn: 50, clip: c.name, time: c.seconds * .3 }))] });
+        } finally { photo.close(); }
+      }
+      return { models, look: rows.length ? board(rows, 230, 230) : null, errors };
     },
   };
-  const about = (m) => ({ size: m.size.map((v) => +v.toFixed(3)), floor: +m.min[1].toFixed(3), triangles: m.triangles, clips: m.clips.map((c) => ({ name: c.name, seconds: +c.seconds.toFixed(3), ...(c.loop === false && { loop: false }) })), parts: [...new Set(m.names)].slice(0, 60) });
+  const rounded = (v) => +v.toFixed(4);
+  // Sparse imported clips often have authored holds or contacts but no
+  // nanoodlePoses. List distinct key times only while that list is short.
+  function keyTimes(tracks) {
+    const times = new Set();
+    for (const track of tracks) {
+      if (track.times.length > 8) return;
+      for (const t of track.times) times.add(rounded(t));
+      if (times.size > 8) return;
+    }
+    if (times.size > 2) return [...times].sort((a, b) => a - b);
+  }
+  const about = (m) => ({
+    min: m.min.map(rounded), max: m.max.map(rounded), size: m.size.map(rounded),
+    floor: rounded(m.min[1]), triangles: m.triangles,
+    joints: new Set(m.skins.flatMap((s) => s.joints)).size,
+    clips: m.clips.map((c, i) => {
+      const extra = m.json.animations[i].extras;
+      const travel = extra?.nanoodleMoveset === 1 && extra.travel;
+      const keys = !c.peaks?.length && keyTimes(c.tracks);
+      return { name: c.name, seconds: rounded(c.seconds), loop: c.loop !== false,
+        ...(keys && { keyTimes: keys }),
+        ...(c.peaks?.length && { poses: c.peaks.map((t) => rounded(c.seconds * t)).sort((a, b) => a - b) }),
+        ...(extra?.nanoodleMoveset === 1 && { moveset: true }),
+        ...(Array.isArray(travel) && travel.length === 3 && travel.every(Number.isFinite) && { travel: travel.map(rounded) }) };
+    }),
+    parts: [...new Set(m.names)].slice(0, 60),
+  });
   /** Pictures of one model. The camera stands so that every pose of every clip fits, or only the model at rest. */
   function photos(m, moving = true, clips = m.clips.slice(0, 7), peak = 0) {
     const v = window.kit3d.view(16, 16), lo = [...m.min], hi = [...m.max]; if (moving) for (const c of clips) for (const t of (animation ? new Set([0, .1, .25, .375, .5, .625, .75, .9, 1, peak, ...c.peaks]) : [.25, .5, .75])) { const b = window.kit3d.bounds(m, { clip: c.name, time: c.seconds * t }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
@@ -25481,6 +26102,95 @@ function unpackGlb(bytes) {
 }
 
 __x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
+});
+__def("png-note.mjs", function (__x, __req) {
+/** Text kept inside a PNG file, in an iTXt chunk. Programs that do not know it leave it alone or drop it. */
+const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const isPng = (bytes) => SIGNATURE.every((b, i) => bytes[i] === b);
+
+let table;
+function crc(bytes) {
+  table ??= Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+  let c = 0xffffffff;
+  for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function* chunks(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 8; at + 12 <= bytes.length;) {
+    const size = view.getUint32(at), end = at + 12 + size;
+    if (end > bytes.length) return;
+    yield { type: String.fromCharCode(...bytes.subarray(at + 4, at + 8)), data: bytes.subarray(at + 8, at + 8 + size), at, end };
+    at = end;
+  }
+}
+
+/** The PNG with the note in it, in place of an older one under the same key. */
+function writeNote(bytes, key, text) {
+  if (!isPng(bytes)) throw new Error("Not a PNG file.");
+  const enc = new TextEncoder(), body = enc.encode(key + "\0\0\0\0\0" + text), chunk = new Uint8Array(12 + body.length), view = new DataView(chunk.buffer);
+  view.setUint32(0, body.length); chunk.set(enc.encode("iTXt"), 4); chunk.set(body, 8);
+  view.setUint32(8 + body.length, crc(chunk.subarray(4, 8 + body.length)));
+  const kept = [bytes.subarray(0, 8)];
+  for (const c of chunks(bytes)) {
+    if (c.type === "IEND") kept.push(chunk);
+    if (!(c.type === "iTXt" && noteOf(c.data, key) !== null)) kept.push(bytes.subarray(c.at, c.end));
+  }
+  const out = new Uint8Array(kept.reduce((n, k) => n + k.length, 0));
+  let at = 0;
+  for (const k of kept) { out.set(k, at); at += k.length; }
+  return out;
+}
+
+function noteOf(data, key) {
+  const head = new TextEncoder().encode(key + "\0\0\0\0\0");
+  return head.every((b, i) => data[i] === b) ? new TextDecoder().decode(data.subarray(head.length)) : null;
+}
+
+/** The text under this key, or null. */
+function readNote(bytes, key) {
+  if (!isPng(bytes)) return null;
+  for (const c of chunks(bytes)) if (c.type === "iTXt") { const text = noteOf(c.data, key); if (text !== null) return text; }
+  return null;
+}
+
+/** What a game can use from a PNG. The drawing program and the files it
+ * carries need never leave with a picture, even when no thumbnail is made.
+ * Keep image data (including animation) byte for byte. */
+function pngReference(bytes) {
+  if (!isPng(bytes)) return null;
+  let start = 0, length = 0, layout, frames, plays, seconds = 0;
+  const parts = [], durations = [];
+  for (const { type, data, at, end } of chunks(bytes)) {
+    if (type === "acTL" && data.length === 8) {
+      const view = new DataView(data.buffer, data.byteOffset, data.length);
+      frames = view.getUint32(0);
+      plays = view.getUint32(4);
+    }
+    if (type === "fcTL" && data.length === 26) {
+      const view = new DataView(data.buffer, data.byteOffset, data.length);
+      const delay = view.getUint16(20) / (view.getUint16(22) || 100);
+      seconds += delay;
+      if (durations.length < 256) durations.push(+delay.toFixed(6));
+    }
+    if (type === "iTXt" && data.length < 16384) layout ??= noteOf(data, "nanoodle.sheet");
+    if (type === "iTXt" || type === "zTXt" || type === "tEXt") {
+      parts.push(bytes.subarray(start, at));
+      length += at - start;
+      start = end;
+    }
+  }
+  if (parts.length) {
+    parts.push(bytes.subarray(start));
+    bytes = new Uint8Array(length + bytes.length - start);
+    let pos = 0;
+    for (const part of parts) { bytes.set(part, pos); pos += part.length; }
+  }
+  return { bytes, layout, frames, plays, seconds, durations };
+}
+
+__x.writeNote = writeNote; __x.readNote = readNote; __x.pngReference = pngReference;
 });
 __def("page-assets/motion/director.mjs", function (__x, __req) {
 const { directorPlan } = __req("page-assets/motion/plan.mjs");
@@ -26713,60 +27423,6 @@ function makeParticles(width, height, { effect, density, seed, cycles }, overlay
 
 __x.particleScenes = particleScenes; __x.readParticles = readParticles; __x.makeParticles = makeParticles;
 });
-__def("png-note.mjs", function (__x, __req) {
-/** Text kept inside a PNG file, in an iTXt chunk. Programs that do not know it leave it alone or drop it. */
-const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-const isPng = (bytes) => SIGNATURE.every((b, i) => bytes[i] === b);
-
-let table;
-function crc(bytes) {
-  table ??= Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
-  let c = 0xffffffff;
-  for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function* chunks(bytes) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  for (let at = 8; at + 12 <= bytes.length;) {
-    const size = view.getUint32(at), end = at + 12 + size;
-    if (end > bytes.length) return;
-    yield { type: String.fromCharCode(...bytes.subarray(at + 4, at + 8)), data: bytes.subarray(at + 8, at + 8 + size), at, end };
-    at = end;
-  }
-}
-
-/** The PNG with the note in it, in place of an older one under the same key. */
-function writeNote(bytes, key, text) {
-  if (!isPng(bytes)) throw new Error("Not a PNG file.");
-  const enc = new TextEncoder(), body = enc.encode(key + "\0\0\0\0\0" + text), chunk = new Uint8Array(12 + body.length), view = new DataView(chunk.buffer);
-  view.setUint32(0, body.length); chunk.set(enc.encode("iTXt"), 4); chunk.set(body, 8);
-  view.setUint32(8 + body.length, crc(chunk.subarray(4, 8 + body.length)));
-  const kept = [bytes.subarray(0, 8)];
-  for (const c of chunks(bytes)) {
-    if (c.type === "IEND") kept.push(chunk);
-    if (!(c.type === "iTXt" && noteOf(c.data, key) !== null)) kept.push(bytes.subarray(c.at, c.end));
-  }
-  const out = new Uint8Array(kept.reduce((n, k) => n + k.length, 0));
-  let at = 0;
-  for (const k of kept) { out.set(k, at); at += k.length; }
-  return out;
-}
-
-function noteOf(data, key) {
-  const head = new TextEncoder().encode(key + "\0\0\0\0\0");
-  return head.every((b, i) => data[i] === b) ? new TextDecoder().decode(data.subarray(head.length)) : null;
-}
-
-/** The text under this key, or null. */
-function readNote(bytes, key) {
-  if (!isPng(bytes)) return null;
-  for (const c of chunks(bytes)) if (c.type === "iTXt") { const text = noteOf(c.data, key); if (text !== null) return text; }
-  return null;
-}
-
-__x.writeNote = writeNote; __x.readNote = readNote;
-});
 __def("gltf-data.mjs", function (__x, __req) {
 const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const glTypes = {
@@ -27142,6 +27798,409 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 }
 
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
+});
+__def("asset-survey.mjs", function (__x, __req) {
+/**
+ * Runs in an empty, offline browser page. Only measurements and optional
+ * reduced pictures come back. Nothing from the game runs in this page.
+ */
+async function assetSurvey(previews = {}, videos = {}) {
+  const round = (n) => +n.toFixed(3);
+  function canvas(image, side) {
+    const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    return c.getContext("2d", { willReadFrequently: true });
+  }
+  function pixels(image, side) {
+    const ctx = canvas(image, side);
+    const { width, height } = ctx.canvas;
+    ctx.drawImage(image, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  }
+  // Estimate the occupied rectangle and palette without ever reading back a
+  // full-size canvas. Transparent padding should not count as a black border.
+  function appearance(image) {
+    const { data, width: w, height: h } = pixels(image, 96);
+    const colors = new Map();
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, visible = 0, alpha = false;
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 255) alpha = true;
+      if (a < 12) continue;
+      const x = (i / 4) % w, y = Math.floor(i / 4 / w);
+      x0 = Math.min(x, x0); y0 = Math.min(y, y0);
+      x1 = Math.max(x + 1, x1); y1 = Math.max(y + 1, y1);
+      visible++;
+      const key = (data[i] >> 5) * 64 + (data[i + 1] >> 5) * 8 + (data[i + 2] >> 5);
+      const bucket = colors.get(key) || [0, 0, 0, 0];
+      bucket[0] += a;
+      for (let c = 0; c < 3; c++) bucket[1 + c] += a * data[i + c];
+      colors.set(key, bucket);
+    }
+    const palette = [...colors.values()].sort((a, b) => b[0] - a[0]).slice(0, 4)
+      .map(([n, ...rgb]) => "#" + rgb.map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join(""));
+    const sx = image.naturalWidth / w, sy = image.naturalHeight / h;
+    const bounds = visible ? [Math.floor(x0 * sx), Math.floor(y0 * sy), Math.ceil(x1 * sx), Math.ceil(y1 * sy)] : null;
+    return { palette, alpha, bounds, coverage: round(visible / (w * h)) };
+  }
+  async function picture(name, src) {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const info = { width: image.naturalWidth, height: image.naturalHeight };
+    try { Object.assign(info, appearance(image)); } catch { /* still know the dimensions */ }
+    if (!Object.hasOwn(previews, name)) return info;
+    try {
+      if (previews[name]) { image.src = previews[name]; await image.decode(); }
+      const ctx = canvas(image, 640), { width, height } = ctx.canvas;
+      ctx.fillStyle = "#888";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(image, 0, 0, width, height);
+      info.preview = ctx.canvas.toDataURL("image/jpeg", .82);
+    } catch { /* the model can still have the complete prepared picture */ }
+    return info;
+  }
+  // Read the authored cue table in source sample units, before Web Audio
+  // resamples or takes ownership of the buffer. Skip arbitrary comment data.
+  function wave(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    const tag = (i) => String.fromCharCode(...bytes.subarray(i, i + 4));
+    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return {};
+    const uint = (i) => view.getUint32(i, true);
+    const end = Math.min(bytes.length, 8 + uint(4));
+    const points = [], labels = new Map();
+    let rate, stride, size, channels, pcm;
+    for (let p = 12; p + 8 <= end;) {
+      const key = tag(p), len = uint(p + 4), a = p + 8, b = a + len;
+      if (b > end) break;
+      if (key === "fmt " && len >= 16) {
+        pcm = [1, 3, 65534].includes(view.getUint16(a, true));
+        channels = view.getUint16(a + 2, true);
+        rate = uint(a + 4);
+        stride = view.getUint16(a + 12, true);
+      } else if (key === "data") size = len;
+      else if (key === "cue " && len >= 4) {
+        const count = Math.min(uint(a), 256 - points.length);
+        for (let i = 0, k = a + 4; i < count && k + 24 <= b; i++, k += 24)
+          if (tag(k + 8) === "data") points.push([uint(k), uint(k + 20)]);
+      } else if (key === "LIST" && len >= 4 && tag(a) === "adtl") {
+        for (let k = a + 4; k + 8 <= b && labels.size < 256;) {
+          const n = uint(k + 4), next = k + 8 + n;
+          if (next > b) break;
+          if (tag(k) === "labl" && n > 4 && n <= 132) {
+            const label = new TextDecoder().decode(bytes.subarray(k + 12, next)).replace(/\0+$/, "").trim();
+            if (/^[\p{L}\p{N} _.,'-]{1,40}$/u.test(label)) labels.set(uint(k + 8), label);
+          }
+          k = next + (n & 1);
+        }
+      }
+      p = b + (len & 1);
+    }
+    if (!rate || !channels || !stride || !size || !pcm) return {};
+    const seconds = size / stride / rate;
+    const cues = points.filter(([, sample]) => sample <= size / stride).map(([id, sample]) => ({
+      id, time: round(sample / rate), ...(labels.has(id) && { label: labels.get(id) }),
+    })).sort((a, b) => a.time - b.time);
+    return { seconds: round(seconds), channels, ...(cues.length && { cues }) };
+  }
+  // Ten-millisecond RMS windows across all channels. These are estimates of
+  // activity and sharp attacks, not a transcription, musical beats or words.
+  function levels(buffer) {
+    const step = Math.max(1, Math.round(buffer.sampleRate / 100));
+    const samples = Array.from({ length: buffer.numberOfChannels }, (_, j) => buffer.getChannelData(j));
+    const frames = new Float32Array(Math.ceil(buffer.length / step));
+    let peak = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const a = i * step, b = Math.min(buffer.length, a + step);
+      let power = 0;
+      for (const channel of samples) for (let j = a; j < b; j++) power += channel[j] ** 2;
+      frames[i] = Math.sqrt(power / ((b - a) * samples.length));
+      peak = Math.max(peak, frames[i]);
+    }
+    if (!Number.isFinite(peak)) return {};
+    const seconds = (i) => round(Math.min(i * step / buffer.sampleRate, buffer.duration));
+    const energy = Array.from({ length: Math.min(16, frames.length) }, (_, i) => {
+      const n = Math.min(16, frames.length), start = Math.floor(i * frames.length / n), stop = Math.floor((i + 1) * frames.length / n);
+      let sum = 0;
+      for (let j = start; j < stop; j++) sum += frames[j] ** 2;
+      return peak ? Math.round(9 * Math.sqrt(sum / (stop - start)) / peak) : 0;
+    });
+    const gate = Math.max(0.001, peak * .08), runs = [], attacks = [];
+    let previous = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const value = frames[i];
+      if (value >= gate) {
+        const last = runs.at(-1);
+        if (!last || i - last[1] >= 10) runs.push([i, i + 1]);
+        else last[1] = i + 1;
+        if (value - previous > .14 * peak && value > previous * 1.7 && i - (attacks.at(-1) ?? -100) >= 10) attacks.push(i);
+      }
+      previous = Math.max(value, previous * .75);
+    }
+    // Cover the entire file, including a quiet ending, even on long tracks.
+    const spread = (all, cap) => all.length <= cap ? all : Array.from({ length: cap }, (_, i) => all[Math.round(i * (all.length - 1) / (cap - 1))]);
+    return { energy, activity: spread(runs, 128).map((r) => r.map(seconds)), onsets: spread(attacks, 256).map(seconds) };
+  }
+  // A metadata-only read gives a usable clock for long or compressed audio
+  // without allocating the decoded waveform. The playtest clock is frozen.
+  async function duration(src) {
+    const audio = new Audio();
+    audio.preload = "metadata";
+    try {
+      return await new Promise((resolve) => {
+        const finish = () => resolve(Number.isFinite(audio.duration) && audio.duration > 0 ? { seconds: round(audio.duration) } : {});
+        audio.onloadedmetadata = audio.onerror = finish;
+        AbortSignal.timeout(2500).addEventListener("abort", finish, { once: true });
+        audio.src = src;
+      });
+    } finally {
+      audio.onerror = audio.onloadedmetadata = null;
+      audio.removeAttribute("src");
+      audio.load();
+    }
+  }
+  async function sound(src) {
+    const comma = src.indexOf(",");
+    if (comma < 0 || !/;base64$/i.test(src.slice(0, comma))) return duration(src);
+    const wav = src.slice(comma + 1, comma + 6) === "UklGR"; // RIFF
+    const meta = wav ? {} : await duration(src);
+    // Use a lower file-size limit for compressed files of unknown duration.
+    if (meta.seconds > 600 || !wav && !meta.seconds && src.length > 16 * 1024 * 1024) return meta;
+    const raw = atob(src.slice(comma + 1)), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+    const info = wav ? wave(bytes) : meta;
+    if (info.seconds > 600 || !info.seconds && bytes.length > 12 * 1024 * 1024) return info.seconds ? info : duration(src);
+    try {
+      const context = new OfflineAudioContext(1, 1, 16000);
+      const audio = await context.decodeAudioData(bytes.buffer);
+      if (!(audio.duration > 0) || !audio.numberOfChannels) return info;
+      info.seconds = round(audio.duration);
+      info.channels = audio.numberOfChannels;
+      if (audio.duration <= 600) Object.assign(info, levels(audio));
+    } catch { /* still use the metadata and the original playable audio */ }
+    return info;
+  }
+  async function movie({ stills, seconds }) {
+    const changes = [];
+    let previous;
+    for (let i = 0; i < stills.length; i++) {
+      const frame = new Image();
+      frame.src = stills[i];
+      await frame.decode();
+      const { data } = pixels(frame, 32);
+      if (previous && data.length === previous.length) {
+        let sum = 0;
+        for (let k = 0; k < data.length; k += 4)
+          for (let c = 0; c < 3; c++) sum += Math.abs(data[k + c] - previous[k + c]);
+        const change = sum / (data.length * .75 * 255);
+        if (change >= .06) changes.push([round(i * seconds / stills.length), round(change)]);
+      }
+      previous = data;
+    }
+    return { samples: stills.length, changes: changes.sort((a, b) => b[1] - a[1]).slice(0, 6).sort((a, b) => a[0] - b[0]) };
+  }
+  const result = {};
+  for (const [name, src] of Object.entries(window.art)) {
+    try { result[name] = name === "audio" ? await sound(src) : await picture(name, src); }
+    catch { /* a failed measurement must not drop a usable reference */ }
+  }
+  for (const [name, video] of Object.entries(videos)) {
+    try { result[name] = await movie(video); } catch { /* duration and dimensions remain */ }
+  }
+  return result;
+}
+
+__x.assetSurvey = assetSurvey;
+});
+__def("sprite-kit.mjs", function (__x, __req) {
+/** The page receives validated layouts, never a drawing script from a PNG.
+ * This function runs as text in both playtests and downloaded games. */
+function spriteKit(sheets) {
+  const cache = new Map();
+  window.kitSprite = (src) => {
+    const name = Object.keys(sheets).find((key) => window.art[key] === src);
+    if (!name) throw new Error("kitSprite needs a sprite sheet from window.art");
+    if (cache.has(name)) return cache.get(name);
+    const { cell: [width, height], clips } = sheets[name];
+    const image = new Image();
+    image.src = src;
+    const sprite = {
+      width, height, clips, ready: image.decode(),
+      draw(ctx, clip, time, x, y, w = width, h = height) {
+        const c = clips.find((item) => item.name === clip);
+        if (!c) throw new Error("Unknown clip on art." + name + ": " + clip);
+        if (!image.naturalWidth) return;
+        const tick = Math.floor(Math.max(0, time) / c.seconds * c.frames);
+        const frame = c.loop ? tick % c.frames : Math.min(tick, c.frames - 1);
+        ctx.drawImage(image, frame * width, c.row * height, width, height, x, y, w, h);
+      },
+    };
+    cache.set(name, sprite);
+    return sprite;
+  };
+}
+
+/** A PNG can come from anywhere. Keep only fields that fit this sheet. */
+function spriteLayout(text, width, height) {
+  let layout;
+  try { layout = JSON.parse(text); } catch { return null; }
+  if (!Array.isArray(layout?.cell) || !layout.clips || typeof layout.clips !== "object" || Array.isArray(layout.clips)) return null;
+  const [w, h] = layout.cell, entries = Object.entries(layout.clips);
+  if (![w, h, width, height].every((n) => Number.isInteger(n) && n > 0) || !entries.length || entries.length > 16 ||
+      height !== h * entries.length || width % w || width / w > 32) return null;
+  const clips = [];
+  for (const [name, c] of entries) {
+    if (!name || name.length > 128 || !Number.isInteger(c?.row) || c.row < 0 || c.row >= entries.length || clips[c.row] ||
+        !Number.isInteger(c.frames) || c.frames < 1 || c.frames * w > width ||
+        !Number.isFinite(c.seconds) || c.seconds <= 0 || c.loop !== undefined && typeof c.loop !== "boolean") return null;
+    clips[c.row] = { name, row: c.row, frames: c.frames, seconds: c.seconds, loop: c.loop !== false };
+  }
+  return { cell: [w, h], clips };
+}
+
+__x.spriteKit = spriteKit; __x.spriteLayout = spriteLayout;
+});
+__def("video-kit.mjs", function (__x, __req) {
+/**
+ * Videos in a game: runs inside the game's page, before the game's own code, and gives it
+ * window.kitVideo. In real play a <video> element shows the file. In a playtest the clock is not the
+ * real one and Chromium may lack the decoder, so still pictures taken beforehand stand in for it and
+ * fade into each other: the same moment always looks the same.
+ *
+ * It is sent to the page as text, so it can use nothing from outside this function.
+ *
+ * info: { video: { width, height, seconds, stills?: [data URL, …] }, … } by the names in window.art.
+ * With stills, they are spread evenly over the clip, the first one at 0.
+ */
+function videoKit(info) {
+  const used = new Set(), files = new Map(), nameOf = (src) => (Object.hasOwn(info, src) ? src : Object.keys(info).find((name) => window.art[name] === src));
+  const pictures = {}; for (const name in info) if (info[name].stills) pictures[name] = info[name].stills.map((src) => { const image = new Image(); image.src = src; return image; });
+  function fileOf(name) {
+    if (files.has(name)) return files.get(name);
+    const [head, data] = window.art[name].split(","), text = atob(data), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: head.slice(5).split(";")[0] })); files.set(name, url); return url;
+  }
+  /** The clip on the playtest's clock. */
+  function still(name) {
+    const { width, height, seconds } = info[name], list = pictures[name], canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+    canvas.width = list[0]?.naturalWidth || 480; canvas.height = list[0]?.naturalHeight || Math.round(480 * height / width);
+    let from = 0, since = null, loop = false;
+    const time = () => { const t = from + (since === null ? 0 : (performance.now() - since) / 1000); return loop ? t % seconds : Math.min(seconds, t); };
+    const clip = {
+      name, width, height, seconds,
+      get time() { return time(); }, get playing() { return since !== null && (loop || time() < seconds); }, get ended() { return !loop && time() >= seconds; },
+      play(how = {}) { const t = clip.ended ? 0 : time(); loop = !!how.loop; from = t; since = performance.now(); return clip; },
+      pause() { from = time(); since = null; return clip; },
+      seek(t) { from = Math.max(0, Math.min(seconds, +t || 0)); if (since !== null) since = performance.now(); return clip; },
+      get picture() {
+        used.add(name); if (window.__nanoodleQuiet?.()) return canvas;
+        const at = time() / seconds * list.length, i = Math.min(list.length - 1, Math.floor(at)), next = list[i + 1] || (loop ? list[0] : null);
+        ctx.globalAlpha = 1; if (list[i]) ctx.drawImage(list[i], 0, 0, canvas.width, canvas.height); if (next && at > i) { ctx.globalAlpha = Math.min(1, at - i); ctx.drawImage(next, 0, 0, canvas.width, canvas.height); } return canvas;
+      },
+    };
+    return clip;
+  }
+  /** The clip as a person sees and hears it. */
+  function real(name) {
+    const { width, height, seconds } = info[name], video = document.createElement("video");
+    video.playsInline = true; video.preload = "auto"; video.src = fileOf(name); video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"; (document.body || document.documentElement).append(video); // some browsers decode only what is in the page
+    // The last frame stays: a clip that has ended, or is being sought, still gives a picture.
+    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"); let wanted = false; canvas.width = width; canvas.height = height;
+    const clip = {
+      name, width, height, seconds,
+      get time() { return video.currentTime; }, get playing() { return wanted && !video.ended; }, get ended() { return video.ended; },
+      play(how = {}) {
+        wanted = true; video.loop = !!how.loop; video.muted = how.sound === false; video.volume = Math.max(0, Math.min(1, how.volume ?? 1)); if (video.ended) video.currentTime = 0;
+        // A browser refuses sound before the first key press or click. Then the picture runs without it.
+        video.play().catch(() => { if (!wanted) return; video.muted = true; video.play().catch(() => {}); }); return clip;
+      },
+      pause() { wanted = false; video.pause(); return clip; },
+      seek(t) { video.currentTime = Math.max(0, Math.min(seconds, +t || 0)); return clip; },
+      get picture() { used.add(name); if (video.readyState >= 2 && !video.seeking) ctx.drawImage(video, 0, 0, width, height); return canvas; },
+    };
+    return clip;
+  }
+  window.kitVideo = Object.assign((src) => { const name = nameOf(src); if (!name) throw new Error("kitVideo: this is not a video of window.art. Use kitVideo(art.video)"); return (pictures[name] ? still : real)(name); }, { used });
+}
+
+/** How the model reads about it. */
+const VIDEO_KIT = `VIDEO KIT
+The page already has window.kitVideo. It plays these videos. Never make a <video> element yourself.
+  const clip = kitVideo(art.video);      // { width, height, seconds, time, playing, ended }. One for each place that shows it, made once
+  clip.play({ loop: false, sound: true, volume: 1 }); clip.pause(); clip.seek(seconds);      // sound can start only after a key press or click
+  ctx.drawImage(clip.picture, x, y, w, h);      // in every frame that shows it: clip.picture is a canvas with the current picture. Keep the clip's shape
+Pick the use that the brief asks for. Without a word about it, use a video where it fits what it shows: behind the title, as a cutscene before the start or after the win, as a living background, or on a screen in the world.
+A cutscene runs once, the game waits until it has ended, and Enter or Space skips it. state().scene names it, for example "intro", and the plays get through it too. Dark or blur nothing that the player has to see: text over a video stands on a box of its own.`;
+
+__x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
+});
+__def("picture-animation.mjs", function (__x, __req) {
+/** Timing from the original file. A provider may only accept a still PNG.
+ * Step over the compressed pixels without decoding them or reading comments. */
+const tag = (bytes, at, n) => String.fromCharCode(...bytes.subarray(at, at + n));
+
+function gif(bytes, view) {
+  const durations = [];
+  const palette = (flags) => flags & 128 ? 6 << (flags & 7) : 0;
+  let at = 13 + palette(bytes[10]), frames = 0, plays = 1, delay = 0, ticks = 0;
+  while (at < bytes.length) {
+    const kind = bytes[at++];
+    if (kind === 0x3b) return frames > 1 ? { format: "GIF", frames, plays, durations, seconds: ticks / 100 } : null;
+    if (kind === 0x2c) { // image descriptor, optional local palette, LZW code size
+      at += 10 + palette(bytes[at + 8]);
+      frames++;
+      ticks += delay;
+      if (frames <= 256) durations.push(delay / 100);
+      delay = 0;
+    } else if (kind === 0x21) {
+      const type = bytes[at++];
+      if (at >= bytes.length || at + bytes[at] >= bytes.length) return null;
+      if (type === 0xf9 && bytes[at] === 4) delay = view.getUint16(at + 2, true);
+      if (type === 0xff && at + 16 < bytes.length && bytes[at] === 11 && ["NETSCAPE2.0", "ANIMEXTS1.0"].includes(tag(bytes, at + 1, 11)) &&
+          bytes[at + 12] === 3 && bytes[at + 13] === 1) {
+        const repeats = view.getUint16(at + 14, true);
+        plays = repeats ? repeats + 1 : 0;
+      }
+    } else return null;
+    // Both an image and an extension end with a zero-sized sub-block.
+    while (bytes[at]) at += bytes[at] + 1;
+    at++;
+  }
+  return null;
+}
+
+function webp(bytes, view) {
+  const durations = [];
+  const end = view.getUint32(4, true) + 8;
+  if (end > bytes.length) return null;
+  let at = 12, frames = 0, plays, ms = 0;
+  while (at + 8 <= end) {
+    const kind = tag(bytes, at, 4), size = view.getUint32(at + 4, true);
+    at += 8;
+    if (at + size > end) return null;
+    if (kind === "ANIM" && size === 6) plays = view.getUint16(at + 4, true);
+    if (kind === "ANMF") {
+      if (size < 16 || plays === undefined) return null;
+      frames++;
+      const delay = view.getUint16(at + 12, true) + bytes[at + 14] * 65536;
+      ms += delay;
+      if (frames <= 256) durations.push(delay / 1000);
+    }
+    at += size + (size & 1);
+  }
+  return at === end && frames > 1 ? { format: "WebP", frames, plays, durations, seconds: ms / 1000 } : null;
+}
+
+function pictureAnimation(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (["GIF89a", "GIF87a"].includes(tag(bytes, 0, 6))) return gif(bytes, view);
+  if (tag(bytes, 0, 4) === "RIFF" && tag(bytes, 8, 4) === "WEBP") return webp(bytes, view);
+  return null;
+}
+
+__x.pictureAnimation = pictureAnimation;
 });
 __def("animation-kit.mjs", function (__x, __req) {
 /**
@@ -31055,5 +32114,5 @@ __x.SPELLING = SPELLING;
     return new URL(root + path, window.location.href).href;
   }
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-8df8513f74f2";
+  window.NanoodleEngine.version = "src-ca4a0345d46a";
 })();

@@ -8,7 +8,7 @@
  * Runs the real editor and the real player in Chrome with canned replies. No key, no request leaves this computer.
  */
 import { readFileSync } from "node:fs";
-import { terminalNodeCheck } from "./play-engine.mjs";
+import { loadEngine, terminalNodeCheck } from "./play-engine.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 let passed = 0, failed = 0;
@@ -18,6 +18,10 @@ const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf
 
 // The step is known everywhere a step has to be known.
 const hidesNode = terminalNodeCheck(read("play.html"));
+const app = loadEngine();
+const song = app.materialize({ v: 1, nodes: [{ id: "s", type: "splitsong", fields: {} }], links: [] });
+ok(app.deriveOutputs(song).map(n => app.primaryOutputPort(n).name).join() === "vocals",
+  "an exported app ending in Split song shows a result even though its output factory takes no arguments");
 for (const type of ["splitsong", "videosound"]) {
   ok(!hidesNode({ type }), type + " keeps the terminal button");
   ok(!hidesNode({ type }, { type:"transitionvideo" }), type + " also works alongside a transition");
