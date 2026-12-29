@@ -189,13 +189,15 @@ export async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty 
       if (n.type === "animate2d") {
         const image = incoming(graph, n.id, "image"), layout = value("layout"), clip = value("clip");
         const rows = incoming(graph, n.id, "layout");
-        if (rows && image?.node === rows.node && image.port === "image" && node.get(image.node)?.type === "draw2d")
-          throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+        const source = image && node.get(image.node)?.type;
+        const maker = source === "draw2d" ? "Draw 2D" : source === "spellforge" ? "Spell Forge" : "";
+        if (rows && image?.node === rows.node && image.port === "image" && maker)
+          throw new Error("Connect the sprite sheet output of " + maker + " to the cutout or sheet input.");
         if (layout !== unknown) {
           if (readLayout(layout, clip === unknown ? "" : clip) && !image)
             throw new Error("Connect a sprite sheet with its layout.");
-          if (!String(layout).trim() && image?.port === "sheet" && node.get(image.node)?.type === "draw2d")
-            throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+          if (!String(layout).trim() && image?.port === "sheet" && maker)
+            throw new Error("Connect the layout output from " + maker + " as well as the sprite sheet.");
         } else if (!image) throw new Error("Connect a sprite sheet with its layout.");
       }
       const { media } = await loadMedia();
@@ -334,7 +336,7 @@ function animationSpec(n, inp) {
   const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
   const atlas = readLayout(layout, name);
   if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
-  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from " + (inp.drawSheet === "Spell Forge" ? "Spell Forge" : "Draw 2D") + " as well as the sprite sheet.");
   const base = standalone ? "auto" : fields.backdrop || "auto";
   return { size, standalone, layout, name, plan, particles, base, color: fields.color || "#101522" };
 }
