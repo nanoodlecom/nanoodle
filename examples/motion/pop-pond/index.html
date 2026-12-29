@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pop Pond · Sound cues in Nanoodle Game</title>
+  <meta name="description" content="Play two recordings and watch the same frog jump a second later. See the sprite preview and sound cues Game passes to the model, then try the workflow.">
+  <link rel="canonical" href="https://nanoodle.com/examples/motion/pop-pond/">
+  <meta property="og:title" content="Pop Pond · Jump on a sound cue">
+  <meta property="og:description" content="Two recordings. One frog. Switch the sound to move the jump.">
+  <meta property="og:image" content="https://nanoodle.com/updates-media/pop-pond.webp">
+  <meta property="og:url" content="https://nanoodle.com/examples/motion/pop-pond/">
+  <meta name="theme-color" content="#0d2739">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="pond.css">
+</head>
+<body>
+  <header>
+    <a href="/" aria-label="Nanoodle home"><img src="/favicon-32.png" width="30" height="30" alt=""><img src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg" width="108" height="19" alt="nanoodle"></a>
+    <a href="/guide/examples/">More examples <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="play" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">Pop Pond</h1>
+        <p>Try both sounds. The frog jumps when the bubble pops.</p>
+      </div>
+      <div class="stage">
+        <button id="catch" aria-label="Catch the firefly" aria-describedby="how" disabled>
+          <canvas width="960" height="540">A green frog jumps between lily pads to catch a firefly.</canvas>
+        </button>
+        <div class="timeline" aria-hidden="true">
+          <div class="track">
+            <div id="arc"></div>
+            <div id="marker">pop</div>
+            <div id="playhead"></div>
+          </div>
+          <span id="time">0.00 s</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="buttons" role="group" aria-label="Play a recording">
+          <button data-take="early" disabled>Early Pop <span></span></button>
+          <button data-take="late" disabled>Late Pop <span></span></button>
+        </div>
+        <p id="how">Tap the pond or press <kbd>Space</kbd> at the top of the jump to catch the firefly.</p>
+        <p id="status" role="status">Loading the frog…</p>
+        <noscript>Turn on JavaScript to play.</noscript>
+      </div>
+    </section>
+    <section class="explain" aria-labelledby="compare">
+      <h2 id="compare">One jump, two recordings</h2>
+      <p>Both recordings have a marker named <strong>pop</strong>. In Late Pop, the sound and its marker come one second later. The frog waits that extra second with the same code.</p>
+      <div class="pair">
+        <article>
+          <h3>The model gets a preview</h3>
+          <p id="preview"></p>
+          <img src="preview.jpg" width="640" height="140" alt="The actual model preview shows six idle poses and eight jump poses.">
+          <p>The <strong>pop</strong> cue is at <strong id="cue"></strong>. Patchling can use that time and the clip names <strong>idle</strong> and <strong>jump</strong> when you edit the game.</p>
+          <details>
+            <summary>Read the model’s asset notes</summary>
+            <pre id="notes"></pre>
+          </details>
+        </article>
+        <article>
+          <h3>The game keeps the files</h3>
+          <p id="originals"></p>
+          <div class="strip"><img src="frog.png" width="2048" height="448" alt="The original Draw 2D sheet with transparent space around each pose."></div>
+          <p>The game follows the audio player’s clock. At the cue, it plays all eight jump frames over <strong id="duration"></strong>.</p>
+          <div class="links"><a href="frog.png" download>Frog sheet</a> <a id="sound" href="early.wav" download>Early Pop WAV</a></div>
+        </article>
+      </div>
+      <p class="aside">File sizes are rounded. If Game can’t make a smaller preview, it can send the full picture. <a href="/guide/run-headless#game-assets">How Game reads assets</a></p>
+    </section>
+    <section class="make" aria-labelledby="make">
+      <h2 id="make">Make your own jump</h2>
+      <p>This hand-built demo plays for free. Open the workflow with your chosen sound and ask Game to add a second firefly. Running Game uses NanoGPT credit and can give you a different result.</p>
+      <div class="links">
+        <a class="primary" id="open" hidden>Open in editor <span aria-hidden="true">↗</span></a>
+        <a id="graph" href="pop-pond.noodle-graph.json" download>Download workflow</a>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="pond.js"></script>
+</body>
+</html>
