@@ -12043,30 +12043,31 @@ function mountLetteringPickers(n){
 // The still shelf stays underneath as each visible loop arrives. Browsing never loads a shader or runs a card.
 let animateFinishes = true;
 function showFinishPreviews(pop, toggle, choices){
-  if(!window.IntersectionObserver){ toggle.parentElement.remove(); return; }
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const show = (choice, visible)=>{
     const pic = choice.querySelector(".finpic");
     if(pic.firstChild){ pic.firstChild.hidden = !visible; return; }
     if(!visible) return;
     const img = new Image();
     img.alt = ""; img.decoding = "async";
+    if(!watch) img.loading = "lazy";
     img.onerror = ()=>img.remove();
     img.src = "./vendor/lettering/film/previews/"+choice.dataset.key+".webp";
     pic.append(img);
   };
-  const watch = new IntersectionObserver(entries=>{
+  const watch = window.IntersectionObserver && new IntersectionObserver(entries=>{
     if(pop.isConnected && toggle.checked) for(const entry of entries) show(entry.target, entry.isIntersecting);
   }, {root:pop, rootMargin:"-44px 0px 0px"});
   const sync = ()=>{
-    watch.disconnect();
-    for(const choice of choices) if(toggle.checked) watch.observe(choice); else show(choice, false);
+    watch?.disconnect();
+    for(const choice of choices){
+      if(watch && toggle.checked) watch.observe(choice);
+      else show(choice, toggle.checked);
+    }
   };
-  const prefer = ()=>{ toggle.checked = animateFinishes && !reduced.matches && !navigator.connection?.saveData; sync(); };
+  toggle.checked = animateFinishes;
   toggle.onchange = ()=>{ animateFinishes = toggle.checked; sync(); };
-  reduced.addEventListener("change", prefer);
-  prefer();
-  return ()=>{ watch.disconnect(); reduced.removeEventListener("change", prefer); };
+  sync();
+  return ()=>watch?.disconnect();
 }
 function openFinishes(n, button){
   const open = document.getElementById("finpop");

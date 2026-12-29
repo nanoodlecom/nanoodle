@@ -56,7 +56,8 @@ left them, so no network runs in the page. `film/shelf.webp` holds the picker's 
 **A page with neither Lettering card fetches nothing of this.** Both cards use `shelf.webp` for still previews.
 Open **Finish** on a Video lettering card to see sample letters arrive, move and leave. As each finish comes
 into view, its loop from `film/previews/` plays over the still. If a loop fails to load, the still stays selectable.
-**Animate previews** turns the loops off or on. They start off for reduced motion and data saving. Comparing
+**Animate previews** starts on in the editor and in apps, even with reduced motion or data saving enabled.
+Turn it off to compare stills. The editor remembers your choice until you reload the page. Comparing
 finishes loads no shaders, needs no WebGL and leaves the workflow alone until you choose one. Apps that
 let you change the video finish carry the Patch, Thread and Inlay loops for offline use.
 [Watch a pass through the finish picker](../../docs/media/lettering-previews.gif).

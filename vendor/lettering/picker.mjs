@@ -237,9 +237,8 @@ export function clothChoices(select, image, t, previews) {
   if (group.querySelector("img")) {
     const control = element("label", "setbool"), toggle = element("input", "");
     toggle.type = "checkbox";
-    toggle.checked = !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData;
+    toggle.checked = true;
     toggle.onchange = () => { for (const img of group.querySelectorAll("img")) img.hidden = !toggle.checked; };
-    toggle.onchange();
     control.append(toggle, t("Animate previews"));
     group.after(control);
   }

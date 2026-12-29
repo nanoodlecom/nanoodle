@@ -46,8 +46,9 @@ export async function verifyVideoLettering(browser, { origin, webgl }){
     : "✓ Video lettering: words over a clip and alone in the editor, the app and a download; a film that can't be made is refused before a paid step");
 }
 async function journey(browser, { origin, webgl, part }){
-  const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
-  const offline = await browser.newContext({ locale:"en-US", viewport:{ width:390, height:844 }, offline:true });
+  const reducedMotion = part==="card" || part==="app" ? "reduce" : "no-preference";
+  const context = await browser.newContext({ locale:"en-US", reducedMotion, viewport:{ width:1280, height:900 } });
+  const offline = await browser.newContext({ locale:"en-US", reducedMotion, viewport:{ width:390, height:844 }, offline:true });
   const dir = await mkdtemp(join(tmpdir(), "nanoodle-video-lettering-")), shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "lettering");
   const errors = [], sent = [], read = file=> readFile(new URL("../" + file, import.meta.url)), picture = (await read("demo-seed.jpg")).toString("base64");
   if(shots) await mkdir(shots, { recursive:true });
@@ -57,6 +58,7 @@ async function journey(browser, { origin, webgl, part }){
       ctx.setDefaultTimeout(120000);
       // Playwright's own way to block service workers reads navigator.serviceWorker, which throws in the app's sandboxed frame
       await ctx.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; });
+      if(part==="card" || part==="app") await ctx.addInitScript(()=>Object.defineProperty(navigator, "connection", {value:{saveData:true}}));
       // As in a browser whose settings turn WebGL off
       if(!webgl) await ctx.addInitScript(()=>{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(kind, ...more){ return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; });
       ctx.on("page", page=>page.on("pageerror", err=>errors.push(err.message)));
@@ -126,19 +128,7 @@ async function journey(browser, { origin, webgl, part }){
     // Browse without words, a run, or WebGL. Only visible previews need a download.
     const picker = page.locator("#finpop"), motion = picker.getByRole("switch", {name:"Animate previews"});
     const openPicker = ()=>card.locator(".finpick").click();
-    await page.emulateMedia({reducedMotion:"reduce"}); await openPicker();
-    assert.equal(await motion.isChecked(), false);
-    assert.equal(await picker.locator("img").count(), 0);
-    assert.equal(news(), "lettering/film/shelf.webp", "reduced motion starts with stills only");
-    for(const [width, height] of [[320, 600], [600, 320], [1280, 900]]){
-      await page.setViewportSize({width, height});
-      await page.waitForFunction(()=>{
-        const pop = document.getElementById("finpop"), box = pop.getBoundingClientRect();
-        return box.right<=innerWidth && box.bottom<=innerHeight && pop.scrollWidth===pop.clientWidth;
-      });
-    }
-    await picker.getByRole("button", {name:"Close"}).click();
-    await page.emulateMedia({reducedMotion:"no-preference"});
+    assert.equal(news(), "lettering/film/shelf.webp", "before opening, only the still shelf loads");
     const missing = "**/film/previews/neon.webp";
     await page.route(missing, r=>r.abort());
     await Promise.all([page.waitForEvent("requestfailed", r=>r.url().endsWith("/previews/neon.webp")), openPicker()]);
@@ -147,7 +137,7 @@ async function journey(browser, { origin, webgl, part }){
     assert.match(await neon.evaluate(el=>getComputedStyle(el).backgroundImage), /shelf\.webp/, "a failed loop leaves the still selectable");
     const loop = key=>picker.locator('[data-key="'+key+'"] img').evaluate(img=>img.decode());
     await loop("marquee");
-    assert.equal(await motion.isChecked(), true);
+    assert.equal(await motion.isChecked(), true, "previews start on even with reduced motion and data saving");
     assert.equal(await picker.locator('[data-key="glitch"] img').count(), 0, "the last row waits for scrolling");
     await shot(picker, "finish-previews");
     await page.keyboard.press("End"); await loop("glitch");
@@ -157,14 +147,21 @@ async function journey(browser, { origin, webgl, part }){
     assert.ok(await motion.evaluate(el=>el===document.activeElement));
     await page.keyboard.press("Space");
     assert.equal(await picker.locator("img:visible").count(), 0);
-    await page.keyboard.press("Escape"); await openPicker();
+    for(const [width, height] of [[320, 600], [600, 320], [1280, 900]]){
+      await page.setViewportSize({width, height});
+      await page.waitForFunction(()=>{
+        const pop = document.getElementById("finpop"), box = pop.getBoundingClientRect();
+        return box.right<=innerWidth && box.bottom<=innerHeight && pop.scrollWidth===pop.clientWidth;
+      });
+    }
+    await picker.getByRole("button", {name:"Close"}).click();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await openPicker();
     assert.equal(await motion.isChecked(), false, "the previews stay off when reopened");
+    assert.equal(await picker.locator("img").count(), 0);
     await motion.check(); await loop("patch");
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await picker.locator("img:visible").first().waitFor({state:"hidden"});
     await page.keyboard.press("Escape");
     assert.equal(await card.locator(".finname").innerText(), "Patch");
-    await page.emulateMedia({reducedMotion:"no-preference"});
     // The finish, chosen by its picture with the keyboard. One undo takes it back.
     await openPicker();
     for(const key of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
@@ -320,7 +317,8 @@ async function journey(browser, { origin, webgl, part }){
     for(const view of [app, copy]){
       await view.locator("details.opt > summary").click();
       const pictures = view.locator(".cloth-pic img");
-      assert.equal(await pictures.count(), 3);
+      assert.ok(await view.getByLabel("Animate previews").isChecked(), "video apps open with previews on");
+      assert.equal(await view.locator(".cloth-pic img:visible").count(), 3);
       assert.ok(await pictures.evaluateAll(async list=>{
         await Promise.all(list.map(img=>img.decode()));
         return list.every(img=>img.src.startsWith("data:image/webp;base64,"));
