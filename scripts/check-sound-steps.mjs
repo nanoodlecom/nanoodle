@@ -64,6 +64,25 @@ for (const file of ["index.html", "play.html"]) {
   ok(got.join("/") === "你好，世界/東京、大阪です。|はい/Hello, you two.|Bye", `${file}: words become lines: ${got.join("/")}`);
 }
 
+// A busy media element may never report a duration. A short WAV still has its own length.
+const shortWave = readFileSync(join(ROOT, "guide/train-cut.wav"));
+const inlineWave = "data:audio/wav;base64," + shortWave.toString("base64");
+for (const file of ["index.html", "play.html"]) {
+  const page = readFileSync(join(ROOT, file), "utf8");
+  const duration = page.match(/^( *)async function soundSeconds\(url\)\{[^]*?^\1\}/m)[0];
+  const voice = page.match(/^( *)async function voiceSampleValue\([^]*?^\1\}/m)[0];
+  const sample = vm.runInNewContext([duration, voice, "voiceSampleValue"].join("\n"), {
+    atob, URL, VOICE_SAMPLE_SECS: 30, PICTURE_ROOM: 1000000, resolveContentMedia: url => url,
+    cleanVoiceMediaSeconds: () => null, fetch: () => ({ blob: () => new Blob([shortWave]) }),
+    urlToDataUrl: url => url === "blob:cut" ? inlineWave : url,
+    trimAudioToWavUrl: () => "data:audio/wav;base64,converted",
+  });
+  for (const source of [inlineWave, "blob:cut"]) {
+    const sent = await sample({}, {}, source, "Speech");
+    ok(sent === shortWave.toString("base64"), file + " keeps the short " + source.split(":")[0] + " WAV intact without a media element");
+  }
+}
+
 // What Trim and Extract audio write for each step that takes sound. A new step that works in the browser belongs in the last row.
 for (const file of ["index.html", "play.html"]) {
   const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function withSoundUse("), use = vm.runInNewContext("(" + /[^]*?\n *\}\n/.exec(page.slice(from))[0] + ")");
