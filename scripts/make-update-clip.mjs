@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build a narrated 📣 Updates clip: the PR's real-editor usage recording + a short
-// voiceover (NanoGPT TTS), burned-in captions + WebVTT tracks. Loudness-normalized,
+// voiceover (NanoGPT TTS or a recorded performance), burned-in captions + WebVTT tracks. Loudness-normalized,
 // faststart H.264/AAC.
 //
 // Shape (Mikkel, Oct 2026): the FIRST frame is the feature itself — a still of the clip
@@ -10,7 +10,11 @@
 // (icon + wordmark) and ENDS HELD on it at full opacity — no fade-out.
 //
 //   NANOGPT_API_KEY=… node scripts/make-update-clip.mjs scripts/update-clips/decide-node.json \
-//     [--source path/to/raw.webm] [--qa] [--attach] [--dry-run]
+//     [--source path/to/raw.webm] [--voice-dir path/to/takes] [--qa] [--attach] [--dry-run]
+//
+// --voice-dir reads one pre-trimmed WAV per cue (01.wav, 02.wav, ...).
+// Keep each take aligned to its cue, including deliberate pauses. No TTS
+// requests are made. --qa still needs a key for the Whisper transcription.
 //
 // Needs ffmpeg + ffprobe (libass) on PATH, and Playwright for the logo card
 // (NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs, same as smoke-first-run.mjs).
@@ -40,12 +44,18 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const opt = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
-const specPath = args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--source"].includes(args[i - 1])));
-if (!specPath) { console.error("usage: make-update-clip.mjs <spec.json> [--source file] [--qa] [--attach] [--dry-run]"); process.exit(2); }
+const specPath = args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--source", "--voice-dir"].includes(args[i - 1])));
+if (!specPath) { console.error("usage: make-update-clip.mjs <spec.json> [--source file] [--voice-dir folder] [--qa] [--attach] [--dry-run]"); process.exit(2); }
 const spec = JSON.parse(readFileSync(specPath, "utf8"));
 const DRY = flag("--dry-run");
 const KEY = process.env.NANOGPT_API_KEY;
-if (!DRY && !KEY) { console.error("NANOGPT_API_KEY is not set (or pass --dry-run)"); process.exit(2); }
+const voiceDir = opt("--voice-dir");
+if (flag("--voice-dir") && (!voiceDir || voiceDir.startsWith("--"))) throw new Error("--voice-dir needs a folder of WAV files");
+if (!DRY && !voiceDir && spec.voice?.model === "recorded") throw new Error("Supply this character’s recorded takes with --voice-dir");
+if (!DRY && !KEY && (!voiceDir || flag("--qa"))) {
+  console.error("NANOGPT_API_KEY is required for TTS and --qa transcription. For local audio pass --voice-dir without --qa.");
+  process.exit(2);
+}
 const API = "https://nano-gpt.com";
 const LANGS = ["en", "es", "fr", "de", "pt", "ja"];
 
@@ -125,7 +135,13 @@ async function tts(text) {
 }
 const takes = [];
 let spentChars = 0;
-for (const c of spec.cues) { const t = await tts(c.text); takes.push({ ...c, ...t, d: dur(t.file) }); spentChars += t.chars; }
+for (const [i, c] of spec.cues.entries()) {
+  const t = voiceDir && !DRY
+    ? { file: resolve(voiceDir, String(i + 1).padStart(2, "0") + ".wav"), chars: 0 }
+    : await tts(c.text);
+  takes.push({ ...c, ...t, d: dur(t.file) });
+  spentChars += t.chars;
+}
 
 // ---------- 3) timing: lines must not overlap; extend the clip if the VO runs past it ----------
 takes.forEach((t, i) => {
@@ -240,8 +256,16 @@ for (const lang of LANGS) {
 const mix = join(work, "vo.wav");
 {
   const ins = takes.flatMap((t) => ["-i", t.file]);
-  const parts = takes.map((t, i) => `[${i}:a]adelay=${Math.round((LEAD + t.at) * 1000)}:all=1[a${i}]`);
-  let graph = `${parts.join(";")};${takes.map((_, i) => `[a${i}]`).join("")}amix=inputs=${takes.length}:normalize=0,apad,atrim=0:${T.toFixed(3)}[vo]`;
+  // Cues never overlap. Give each one its exact slot on the sample clock
+  // and concatenate them. Mixing many separately delayed streams can hang
+  // or truncate the narration when FFmpeg 7 reaches a short sound effect.
+  const offsets = takes.map(t => Math.round((LEAD + t.at) * 48000));
+  const parts = takes.map((_, i) => {
+    const samples = (offsets[i + 1] ?? Math.round(T * 48000)) - (i ? offsets[i] : 0);
+    const lead = i ? "" : `adelay=${offsets[0]}S:all=1,`;
+    return `[${i}:a]aresample=48000,aformat=channel_layouts=mono,asetpts=PTS-STARTPTS,${lead}apad=whole_len=${samples},atrim=end_sample=${samples}[a${i}]`;
+  });
+  let graph = `${parts.join(";")};${takes.map((_, i) => `[a${i}]`).join("")}concat=n=${takes.length}:v=0:a=1[vo]`;
   let map = "[vo]";
   if (spec.music && spec.music.file) {
     ins.push("-stream_loop", "-1", "-i", resolve(ROOT, spec.music.file));
@@ -251,6 +275,7 @@ const mix = join(work, "vo.wav");
   }
   ff([...ins, "-filter_complex", graph, "-map", map, "-ar", "48000", "-ac", "1", mix]);
 }
+if (Math.abs(dur(mix) - T) > 0.01) throw new Error("Incomplete voice track. Check the cue durations before encoding.");
 const norm = join(work, "vo-norm.wav");
 {
   // pass 1 measures (loudnorm reports on stderr), pass 2 applies linearly — no pumping
@@ -279,6 +304,8 @@ const out = join(outDir, `${spec.name}.mp4`);
       "-c:v", "libx264", "-preset", "veryslow", "-crf", String(CRF), "-tune", "animation", "-pix_fmt", "yuv420p",
       "-c:a", "aac", "-b:a", spec.music ? "96k" : "72k", "-ac", "1", "-t", T.toFixed(3), "-movflags", "+faststart", out]);
 }
+const audioSeconds = Number(probe(out, "stream=codec_type,duration").split("\n").find(s => s.startsWith("audio,"))?.split(",")[1]);
+if (!Number.isFinite(audioSeconds) || Math.abs(audioSeconds - T) > 0.1) throw new Error("The encoded audio does not span the clip");
 const poster = join(outDir, `${spec.name}.webp`);
 // poster = the first frame (feature + title), so the panel communicates it before playback
 ff(["-i", out, "-frames:v", "1", "-c:v", "libwebp", "-quality", "72", poster]);
@@ -296,7 +323,8 @@ if (!DRY && spentChars) {
     const per = m && m.pricing && m.pricing.per_thousand_chars;
     log(`TTS spend: ${spentChars} chars${per ? ` ≈ $${(spentChars / 1000 * per).toFixed(4)}` : ""} (${spec.voice.model} · ${spec.voice.voice})`);
   } catch { log(`TTS spend: ${spentChars} chars`); }
-} else log("TTS spend: $0 (all takes cached" + (DRY ? " / dry run" : "") + ")");
+} else if (voiceDir && !DRY) log("TTS spend: $0 (recorded takes)");
+else log("TTS spend: $0 (all takes cached" + (DRY ? " / dry run" : "") + ")");
 
 if (flag("--attach")) {
   const file = join(ROOT, "updates.json");

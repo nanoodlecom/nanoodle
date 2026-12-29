@@ -10,7 +10,7 @@ const fence = (type, file) => {
 
 export const replies = [fence("js", "pip.js"), "DONE", read("pip-fit.diff"), fence("html", "moon-scout.html")];
 
-export function checkMessages(workflow, chats, tts) {
+export function checkMessages(workflow, chats, tts, expected) {
   assert.equal(chats.length, 4);
   assert.equal(tts.length, 1);
   const dialogue = workflow.nodes.find((n) => n.id === "sync").fields.dialogue;
@@ -25,7 +25,7 @@ export function checkMessages(workflow, chats, tts) {
   );
   assert.ok(!game.includes(dialogue));
   const request = chats[3].messages.find((m) => m.role === "user").content;
-  const contract = read("../../examples/face/pip-speech.controls.json").trim();
+  const contract = expected ?? read("../../examples/face/pip-speech.controls.json").trim();
   assert.deepEqual(
     request.split("\n").filter((s) => s.startsWith("- art.model")),
     ["- art.model face rig: " + contract],

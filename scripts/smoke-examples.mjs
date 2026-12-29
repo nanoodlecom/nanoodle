@@ -547,7 +547,7 @@ async function exercise(browser, width) {
       article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length ||
         !!retired?.sample.inputs.some(i => i.src),
-      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'moon-scout', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
+      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
         : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];
@@ -637,6 +637,21 @@ async function exercise(browser, width) {
     assert(await playing.evaluate(v => v.paused && !v.isConnected), 'Close stops and releases playback');
     await playing.dispose();
     assert.equal(await page.evaluate(() => document.activeElement.id), more ? 'morebtn' : 'updates');
+
+    // The direct clip link opens only its own row, with no automatic media request.
+    await page.evaluate(() => { location.hash = '#updates=moon-scout'; });
+    const pip = page.locator('#updateslist details[open]');
+    const pirate = pip.locator('video[data-src="updates-media/moon-scout.mp4"]');
+    await pirate.waitFor();
+    assert.equal(await pip.count(), 1);
+    assert(await pirate.evaluate(v => !v.src && v.muted && v.paused));
+    assert.deepEqual(await pirate.locator('track').evaluateAll(tracks => tracks.map(t => t.srclang).sort()),
+      ['de', 'en', 'es', 'fr', 'ja', 'pt']);
+    assert.equal(await pip.locator('a').first().getAttribute('href'), 'https://nanoodle.com/examples/motion/moon-scout/workflow/');
+    assert.deepEqual(movies, ['/' + source]);
+    await page.keyboard.press('Escape');
+    await page.locator('#updatesmodal').waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).hash, '');
   }
 
   try {

@@ -1,6 +1,35 @@
 [
   {
     "date": "2026-12-29",
+    "kind": "feature",
+    "text": "Give a 3D space pirate a voice. Pick a hat in Build 3D and press Run all five steps. Face Rig and Lip Sync 3D bring Captain Pip to life. Find the blue moon to unlock Star Dash. The replay is free.",
+    "i18n": {
+      "es": "Dale voz a un pirata espacial en 3D. Elige un sombrero en Construir 3D y pulsa «Run all five steps». Rig facial y Sincronización labial 3D dan vida al capitán Pip. Encuentra la luna azul para desbloquear Star Dash. La demostración es gratis.",
+      "fr": "Donnez une voix à un pirate de l’espace en 3D. Choisissez un chapeau dans Construire en 3D et cliquez sur « Run all five steps ». Rig du visage et Synchronisation labiale 3D donnent vie au capitaine Pip. Trouvez la lune bleue pour débloquer Star Dash. La démo est gratuite.",
+      "de": "Gib einem 3D-Weltraumpiraten eine Stimme. Wähle in „3D bauen“ einen Hut und klicke auf „Run all five steps“. Gesichts-Rig und 3D-Lippensynchronisation erwecken Käpt’n Pip zum Leben. Finde den blauen Mond und schalte Star Dash frei. Die Demo ist kostenlos.",
+      "pt": "Dê voz a um pirata espacial em 3D. Escolha um chapéu em Construir 3D e clique em “Run all five steps”. O Rig facial e a Sincronização labial 3D dão vida ao capitão Pip. Encontre a lua azul para liberar Star Dash. A demonstração é grátis.",
+      "ja": "3Dの宇宙海賊に声をつけよう。「3Dを作る」で帽子を選び、「Run all five steps」を押すと、フェイスリグと3D リップシンクでピップ船長が話し始めます。青い月を見つけて Star Dash に挑戦。デモは無料です。"
+    },
+    "media": {
+      "src": "updates-media/moon-scout.mp4",
+      "poster": "updates-media/moon-scout.webp",
+      "w": 960,
+      "h": 640,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/moon-scout.en.vtt",
+        "es": "updates-media/moon-scout.es.vtt",
+        "fr": "updates-media/moon-scout.fr.vtt",
+        "de": "updates-media/moon-scout.de.vtt",
+        "pt": "updates-media/moon-scout.pt.vtt",
+        "ja": "updates-media/moon-scout.ja.vtt"
+      },
+      "burned": "en"
+    },
+    "workflow": "https://nanoodle.com/examples/motion/moon-scout/workflow/"
+  },
+  {
+    "date": "2026-12-29",
     "text": "Toast Flip takes off in 3D and lands in pixel art. In the demo, tap Arcade cam while the toast is in the air. Press Open workflow to see how one Animated node feeds both cameras. Film the saved flip for free, or ask for a new trick with one paid chat request. https://nanoodle.com/examples/motion/toast-flip/",
     "kind": "example",
     "workflow": "https://nanoodle.com/#example=toast-flip",
@@ -30,13 +59,16 @@
   },
   {
     "date": "2026-12-29",
-    "kind": "feature",
-    "text": "Give a 3D character a speaking part in your game. Connect Build 3D to Face Rig, then add a voice in Lip Sync 3D. Send the model and audio to Game. Try all five steps with saved replies for free. https://nanoodle.com/examples/motion/moon-scout/workflow/"
-  },
-  {
-    "date": "2026-12-29",
     "kind": "example",
-    "text": "Give Pip a worried look in Moon Scout. Choose worried under Mood, press Run and play the radio call. Watch Pip’s eyebrows and listen for the two P sounds in Pip. Try it for free. https://nanoodle.com/#example=moon-scout"
+    "text": "Write Pip’s radio call once. Edit Radio line in Moon Scout to send the same words to Speech and Lip Sync 3D. Change the outfit in Build 3D or pick a Mood. Running the editable workflow uses credit.",
+    "i18n": {
+      "es": "Escribe una sola vez el mensaje de Pip. Edita «Radio line» en Moon Scout para enviar el mismo texto a Voz y Sincronización labial 3D. Cambia el traje en Construir 3D o elige un estado de ánimo en «Mood». Ejecutar este flujo consume crédito.",
+      "fr": "Écrivez une seule fois le message de Pip. Dans Moon Scout, modifiez « Radio line » pour envoyer le texte à Voix et à Synchronisation labiale 3D. Changez la tenue dans Construire en 3D ou l’expression dans « Mood ». Exécuter ce flux utilise des crédits.",
+      "de": "Schreib Pips Funkspruch nur einmal. Ändere in Moon Scout die „Radio line“. Sprache und 3D-Lippensynchronisation verwenden denselben Text. Ändere das Kostüm in „3D bauen“ oder wähle eine Stimmung unter „Mood“. Das Ausführen kostet Guthaben.",
+      "pt": "Escreva a mensagem de Pip uma só vez. Edite “Radio line” em Moon Scout para enviar o mesmo texto para Fala e Sincronização labial 3D. Mude a roupa em Construir 3D ou escolha uma expressão em “Mood”. Executar esse fluxo consome créditos.",
+      "ja": "ピップのセリフは一度入力するだけ。Moon Scout の「Radio line」を編集すると、音声と3D リップシンクに同じ文が届きます。「3Dを作る」で衣装を変えたり、「Mood」で表情を選んだりできます。このワークフローの実行にはクレジットが必要です。"
+    },
+    "workflow": "https://nanoodle.com/#example=moon-scout"
   },
   {
     "date": "2026-12-28",
