@@ -5,7 +5,7 @@
 // generated HTML matches. This file pins the leftover router/validator
 // those pages never hit: unknown slugs (and the hub / Iron Verdict)
 // stay on the guide card, twitter:image locksteps with og:image,
-// SHARE_CARDS is only those two slugs, the holiday cards and the games, a missing / non-PNG / wrong-size
+// SHARE_CARDS includes the arenas, holiday cards, games and design briefs. A missing / non-PNG / wrong-size
 // card throws at sync time, and a short or non-IHDR buffer is not a
 // card. Offline, zero API spend. New file so it does not collide with
 // check-guide-examples / check-arena-example-edges.
@@ -64,6 +64,11 @@ vm.runInContext(
 );
 
 const ARENA = {
+  "sketch-to-svg": "/examples/gallery/sketch-to-svg/og.png",
+  "one-prompt-looping-gif": "/examples/gallery/one-prompt-looping-gif/og.png",
+  "idea-to-3d-model": "/examples/gallery/idea-to-3d-model/og.png",
+  "blockout-to-shot": "/examples/gallery/blockout-to-shot/og.png",
+  "day-to-night": "/examples/gallery/day-to-night/og.png",
   "flux3-seedream-ideogram-arena": "/examples/gallery/flux3-seedream-ideogram-arena/og.png",
   "grok-heygen-minimax-video-arena": "/examples/gallery/grok-heygen-minimax-video-arena/og.png",
   "stitched-holiday-cards": "/examples/gallery/stitched-holiday-cards/og.png",
@@ -83,7 +88,7 @@ const GUIDE = ["index", "iron-verdict", ...allSamples.map(s => s.slug)];
     fail("SHARE_CARDS paths drifted: " + JSON.stringify(ctx.SHARE_CARDS));
   else if (want.some(slug => !GUIDE.includes(slug)))
     fail("every custom share card needs an active or archived guide");
-  else ok("SHARE_CARDS keeps both arena guides, holiday cards and games");
+  else ok("SHARE_CARDS keeps the arena guides, holiday cards, games and design briefs");
 }
 
 {

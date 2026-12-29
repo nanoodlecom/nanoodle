@@ -135,11 +135,11 @@ try{
         assert.equal(await evaluate('workspacePersistence().restoreFailed'),false,'compatible higher database version restores');
         assert.equal(await evaluate('graph.nodes[0].fields.text'),'SAVED ACTIVE');
       }
-      // Open the same public example whose Night keyframe is visible in the report.
+      // Edit the night prompt in the live day-to-night example, as in the original report.
       await evaluate(`openExamples();document.querySelector('#exampleslist [data-slug="day-to-night"] button').click();true`);
-      assert.ok(await evaluate(`graph.nodes.some(n=>n.name==='Night keyframe · instruction')`),'actual Day to night example opens');
+      assert.ok(await evaluate(`graph.nodes.some(n=>n.id==='p-night'&&n.type==='text')`),'actual Day to night example opens');
       const newest='NIGHT KEYFRAME EDIT '+scenario;
-      const edit=`(()=>{const n=graph.nodes.find(n=>n.name==='Night keyframe · instruction'),field=document.querySelector('.node[data-id="'+n.id+'"] textarea');field.value=${JSON.stringify(newest)};field.dispatchEvent(new Event('input',{bubbles:true}));})();`;
+      const edit=`(()=>{const n=graph.nodes.find(n=>n.id==='p-night'&&n.type==='text'),field=document.querySelector('.node[data-id="'+n.id+'"] textarea');field.value=${JSON.stringify(newest)};field.dispatchEvent(new Event('input',{bubbles:true}));})();`;
       if(transient){
         if(scenario!=='manual')assert.equal(await evaluate('typeof __retryRestore'),'function','transient failures schedule bounded automatic recovery');
         // The automatic retry used to dismiss Undo as soon as it started
@@ -191,7 +191,7 @@ try{
         if(scenario==='manual')assert.equal(initialState.restoreError,'UnknownError');
         await evaluate('sessionStorage.setItem("recovery-test-healthy","1");true');
         for(let reload=0;reload<2;reload++){
-          await goto(origin+'/?product=off&na=0&reload='+reload);await until(`typeof workspacePersistence==='function' && !wsRestorePending && graph.nodes.some(n=>n.name==='Night keyframe · instruction')`);
+          await goto(origin+'/?product=off&na=0&reload='+reload);await until(`typeof workspacePersistence==='function' && !wsRestorePending && graph.nodes.some(n=>n.id==='p-night'&&n.type==='text')`);
           await evaluate('settleWorkspaceStorage()');
           const dump=await evaluate(`(()=>{const d=readWorkspaces();return {p:workspacePersistence(),tabs:d.tabs.length,all:d.tabs.map(t=>workspaceStorage.getItem(t.id===d.active?'noodle_graph':'noodle_ws_'+t.id)).join('\\n')};})()`);
           assert.equal(dump.p.mode,'browser');assert.match(dump.all,/SAVED ACTIVE/);assert.match(dump.all,/IDB ONLY WORKSPACE/);assert.ok(dump.all.includes(newest),'newest edit survives reload');assert.ok(dump.all.includes('iVBOR'),'uploaded input survives');assert.equal(dump.tabs,transient?4:3,'recovery/reload never duplicates or drops tabs');

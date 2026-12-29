@@ -6,12 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { imageDimensions } from './lib/image-dimensions.mjs';
+import { briefFiles } from './lib/brief-files.mjs';
 import { recordingNotes } from './lib/recording-notes.mjs';
 import { alternateEditorial, alternateEdits, editorial, mediaLabels as types, leadKind, sampleType } from './lib/gallery-editorial.mjs';
 import { modelCount, sources, tasks } from './lib/gallery-tasks.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
-import { displayedSamples as samples, cards, galleryStarters, archivedGallery, reruns } from './lib/workflow-catalog.mjs';
+import { displayedSamples as samples, cards, recordedCards, briefs, galleryStarters, archivedGallery, reruns } from './lib/workflow-catalog.mjs';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 // Preserve the generated text, including Markdown hard-break spaces, without
 // introducing trailing whitespace into generated HTML source.
@@ -42,7 +43,7 @@ function outputLabel(output) {
 function renderOutput(s, o, { square = false, portrait = false, leadCaption } = {}) {
   const src = local(o.src);
   const { title, technical } = leadCaption || outputLabel(o);
-  const name = esc(title + ' — ' + s.title);
+  const name = esc(o.alt || title + ' — ' + s.title);
   const download = `<a class="download" href="${src}" download aria-label="Download ${esc(title)}">Download <span aria-hidden="true">↓</span></a>`;
   const metadata = technical ? `<small>${esc(technical)}</small>` : '';
   const { track, notes = '' } = ['video', 'audio'].includes(o.kind) ? recordingNotes(o) : {};
@@ -141,12 +142,13 @@ function partitionOutputs(s, copy) {
 function renderStarter(slug, workflow) {
   const starter = galleryStarters.find(s => s.slug === slug);
   if (!starter) return '';
-  const { copy, graph, href } = starter;
+  const { copy, graph, href, inputs } = starter;
+  const practice = inputs.map(i => `<a href="${local(i.src)}" download>${esc(i.label)}</a> for <strong>${esc(i.name)}</strong>`);
   const steps = modelCount(graph);
   return `<aside class="task-starter" aria-labelledby="${slug}-starter">
 <p class="technical">Starter · ${steps} model step${steps === 1 ? '' : 's'} instead of ${modelCount(JSON.parse(workflow))}</p>
 <h3 id="${slug}-starter">${esc(copy.title)}</h3>
-<p>${esc(copy.edit)}</p>
+<p>${esc(copy.edit)}</p>${practice.length ? `<p>Or download the ${practice.join(' and the ')}.</p>` : ''}
 <div class="actions"><a class="button starter-open" href="https://nanoodle.com${esc(href)}">Open starter <span aria-hidden="true">↗</span></a><a class="button quiet" href="${local(slug + '/starter.json')}" download>Download starter</a></div>
 </aside>`;
 }
@@ -162,8 +164,51 @@ function renderAssets(slug, asset) {
   return asset ? link(asset, 'Download GLB') : '';
 }
 
+// A reference is an independently made target. It never borrows a price,
+// review, output or model attribution from a different set of prompts.
+function renderBrief(s, brief) {
+  const card = cards[s.slug];
+  const workflow = checkedGraph(brief.workflow, brief.workflowSha256);
+  const prompts = JSON.parse(workflow).nodes.filter(n => n.type === 'text')
+    .map(n => ({ label: n.name, text: n.fields.text }));
+  const media = brief.art.filter(o => o.kind !== 'file');
+  const sample = { title: card.title, preview: card.thumb.slice('examples/gallery/'.length) };
+  const compare = media.length > 1;
+  const billing = s.slug === 'one-prompt-looping-gif' ? 'Both GIFs are billed. The total can be unknown until the calls finish.' : 'Review the estimate before running.';
+  return `<div class="sample-top brief${compare ? ' brief-pair' : ''}">
+<header class="sample-intro">
+<div class="sample-meta">${port(sampleType(s))}<span>Design brief · ${esc(brief.name)}</span></div>
+<h2 id="${s.slug}-title">${esc(card.title)}</h2>
+<p class="sample-summary">${esc(card.task)}</p>
+<div class="actions">
+<a class="button primary" href="${openLink(workflow)}">Open workflow <span aria-hidden="true">↗</span></a>
+<a class="button secondary" href="/guide/examples/${s.slug}">Step-by-step guide</a>
+</div>
+<p class="technical sample-cost">Free to open. Run uses your NanoGPT balance. ${billing}</p>
+</header>
+<div class="brief-media">
+${compare ? renderOutputGrid(sample, media, 'comparisons') : renderOutput(sample, media[0], { square: sampleType(s) === 'model3d' })}
+<p><strong>Design reference</strong> · ${esc(brief.made)} A model run will produce its own version.</p>
+${briefFiles(brief, { root, local, esc })}
+</div>
+<div class="brief-start">
+<p class="sample-edit"><strong>First edit</strong> ${esc(card.edit)}</p>
+</div>
+</div>
+<div class="sample-notes">
+<div><h3>How it runs</h3><p>${esc(brief.how)}</p></div>
+<div><h3>What to look for</h3><p>${esc(card.check)}</p></div>
+</div>
+<details class="run-details"><summary>Read the ${prompts.length === 1 ? 'prompt' : 'prompts'}</summary>
+<div class="run-detail-body"><div class="inputs">${renderInputs(prompts)}</div></div></details>
+${renderStarter(s.slug, workflow)}
+<div class="actions sample-files"><a class="button quiet" href="${local(brief.workflow)}" download>Download workflow</a><a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
+<details class="run-details recorded" id="${s.slug}--recorded">
+<summary>Recorded run · <b>${esc(recordedCards[s.slug].title)}</b> · ${cost(s)}</summary>`;
+}
+
 const sections = samples.map(s => {
-  const copy = editorial[s.slug], card = cards[s.slug];
+  const copy = editorial[s.slug], card = recordedCards[s.slug], brief = briefs[s.slug];
   checkedGraph(s.slug + '/graph.json', s.graphSha256);
   const workflow = checkedGraph(s.workflow, s.workflowSha256);
   const [featured, supporting] = partitionOutputs(s, copy);
@@ -174,17 +219,17 @@ const sections = samples.map(s => {
     s.workflow === s.slug + '/graph.json' ? '' :
       `<a class="button quiet" href="${local(s.slug + '/graph.json')}" download>Original sampled graph</a>`,
   ].join('');
-  return `<section id="${esc(s.slug)}" class="sample" aria-labelledby="${esc(s.slug)}-title" tabindex="-1">
+  return `<section id="${esc(s.slug)}" class="sample" aria-labelledby="${esc(s.slug)}-title" tabindex="-1">${brief ? "\n" + renderBrief(s, brief) : ""}
 <div class="sample-top${featured.length > 1 ? ' sample-top-wide' : ''}">
 <header class="sample-intro">
 <div class="sample-meta">${port(sampleType(s))}<span>Saved sample</span>${date(s)}</div>
-<h2 id="${esc(s.slug)}-title"${copy.indexTitle ? ' class="long-title"' : ''}>${esc(card.title)}</h2>
+<h2 id="${esc(s.slug)}${brief ? '-recorded' : ''}-title"${copy.indexTitle ? ' class="long-title"' : ''}>${esc(card.title)}</h2>
 <p class="sample-summary">${esc(card.task)}</p>
-${renderStarter(s.slug, workflow)}
+${brief ? '' : renderStarter(s.slug, workflow)}
 <p class="sample-edit"><strong>${galleryStarters.some(t => t.slug === s.slug) ? 'First edit in the full workflow' : 'First edit'}</strong> ${esc(card.edit)}</p>
 <div class="actions">
-<a class="button primary" href="${openLink(workflow)}">Open workflow <span aria-hidden="true">↗</span></a>
-<a class="button secondary" href="/guide/examples/${esc(s.slug)}">Step-by-step guide</a>${s.evidence ? `
+<a class="button primary" href="${openLink(workflow)}">${brief ? 'Open recorded version' : 'Open workflow'} <span aria-hidden="true">↗</span></a>
+<a class="button secondary" href="/guide/examples/${esc(s.slug)}${brief ? '#result' : ''}">Step-by-step guide</a>${s.evidence ? `
 <a class="button quiet" href="${esc(s.evidence)}">Compare trials and scores</a>` : ''}
 ${renderAssets(s.slug, copy.asset)}
 </div>
@@ -200,27 +245,29 @@ ${copy.review ? `<div><h3>What to look for</h3><p>${esc(copy.review)}</p>${relat
 ${supporting.length ? `<div class="other-outputs"><h3>More from this run</h3>${renderOutputGrid(s, supporting)}</div>` : ''}${s.answer ? `
 <details class="run-details"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ''}
 ${renderRunDetails(s, 'Inputs and run details', input ? s.inputs.slice(1) : s.inputs)}${s.original ? "\n" + renderEarlier(s) : ""}
-<div class="actions sample-files">${downloads}<a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
+<div class="actions sample-files">${downloads}<a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>${brief ? '\n</details>' : ''}
 ${(s.alternates || []).map(a => renderAlternate(s, a)).join('\n')}
 </section>`;
 }).join('\n');
 
-const mesh = samples.find(s => s.slug === 'photo-to-game-ready-mesh');
+const mark = briefs['sketch-to-svg'];
+const flat = local(mark.art.find(o => o.src.endsWith('.png')).src);
+const sleeve = local(cards['sketch-to-svg'].thumb.slice('examples/gallery/'.length));
 const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
 <h1>What do you<br>want to <span>make?</span></h1>
-<p class="lead">Restore a photo, trace a sketch or add sound to a silent clip. See the result, then try your own files.</p>
-<div class="actions"><a class="button primary" href="#workflow-index">Browse ${samples.length} tasks <span aria-hidden="true">↓</span></a><a class="button secondary" href="#${esc(mesh.slug)}">Photo to 3D</a><a class="button quiet" href="/examples/gallery/ranking/?sort=utility&order=desc">See rankings</a></div>
+<p class="lead">Design a sleeve, build a prop or plan a shot. Start with a brief or inspect a saved run, then try your own edit.</p>
+<div class="actions"><a class="button primary" href="#workflow-index">Browse ${samples.length} tasks <span aria-hidden="true">↓</span></a><a class="button secondary" href="#sketch-to-svg">Design a mark</a><a class="button quiet" href="/examples/gallery/ranking/?sort=utility&order=desc">See rankings</a></div>
 <p class="billing">Open for free. Running models uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
 <figure class="hero-feature">
-<figcaption><span>${port('model3d', 'Featured sample')}</span><strong>${esc(cards[mesh.slug].title)}</strong></figcaption>
-<div class="hero-frames">
-<div class="hero-frame"><img src="${local(mesh.inputs[0].src)}" alt="Source photo of the bronze dragon" width="1600" height="1600" fetchpriority="high"><span>${port('image', 'Source photo')}</span></div>
+<figcaption><span>${port('image', 'Design reference')}</span><strong>${esc(cards['sketch-to-svg'].title)}</strong></figcaption>
+<a class="hero-frames" href="#sketch-to-svg" aria-label="Explore the Southbound record sleeve">
+<span class="hero-frame"><img src="${flat}" alt="A black swift crossing a red sun" ${imageDimensions(join(root, flat))} fetchpriority="high"><span>${port('image', 'Flat artwork')}</span></span>
 <span class="hero-connector" aria-hidden="true"></span>
-<div class="hero-frame"><img src="${local(mesh.preview)}" alt="Rendered three-quarter view of the reconstructed mesh" width="768" height="768"><span>${port('model3d', 'Textured mesh')}</span></div>
-</div>
+<span class="hero-frame"><img src="${sleeve}" alt="The mark on the Southbound sleeve and record" ${imageDimensions(join(root, sleeve))}><span>${port('image', 'Sleeve mockup')}</span></span>
+</a>
 </figure>
 </div>`;
 
@@ -237,9 +284,10 @@ const directory = `<nav class="directory" id="workflow-index" aria-label="All wo
   const copy = editorial[s.slug];
   const { goal, from, material, result, terms } = tasks[s.slug];
   const starter = galleryStarters.find(t => t.slug === s.slug);
-  const keywords = [s.slug, s.title, cards[s.slug].title, cards[s.slug].task, cards[s.slug].edit, copy?.summary, starter?.copy.title,
+  const thumb = briefs[s.slug] ? cards[s.slug].thumb.slice('examples/gallery/'.length) : s.preview;
+  const keywords = [s.slug, s.title, briefs[s.slug]?.name, recordedCards[s.slug].title, cards[s.slug].title, cards[s.slug].task, cards[s.slug].edit, copy?.summary, starter?.copy.title,
     ...from.map(input => sources[input]), types[sampleType(s)], ...s.inputs.map(i => i.label), ...s.models].filter(Boolean).join(' ');
-  return `<li data-type="${esc(sampleType(s))}" data-from="${from.join(' ')}" data-terms="${esc(terms)}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" ${imageDimensions(join(root, s.preview))} loading="lazy"><span><strong>${esc(goal)}</strong>${port(sampleType(s), material + ' → ' + result)}</span></a></li>`;
+  return `<li data-type="${esc(sampleType(s))}" data-from="${from.join(' ')}" data-terms="${esc(terms)}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}"><img src="${local(thumb)}" alt="" ${imageDimensions(join(root, thumb))} loading="lazy"><span><strong>${esc(goal)}</strong>${port(sampleType(s), material + ' → ' + result)}</span></a></li>`;
 }).join('\n')}</ul>
 <div class="actions"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button quiet" href="/examples/library/">Full library</a><a class="button quiet" href="/guide/field-notes/">Field notes</a><a class="button quiet" href="../iron-verdict/">Play Iron Verdict <span aria-hidden="true">↗</span></a></div>
 </nav>`;

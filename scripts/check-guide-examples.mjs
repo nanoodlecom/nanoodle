@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
-import { archivedGallery, archiveBySlug as archived, galleryStarters } from "./lib/workflow-catalog.mjs";
+import { archivedGallery, archiveBySlug as archived, briefs, galleryStarters } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -190,8 +190,10 @@ for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
     const { graph, copy } = starter;
     const first = graph.nodes.find(n => n.id === copy.first)?.name;
     const section = sections[0][1];
-    check(!archive && sections[0].index < page.indexOf('id="result"') &&
-      section.includes("The saved result below came from the full workflow."), sample.slug + " distinguish the shortcut from the saved run");
+    const note = briefs[sample.slug] ? "The recorded run below used a different brief." : "The saved result below came from the full workflow.";
+    check(!archive && sections[0].index < page.indexOf('id="result"') && section.includes(note), sample.slug + " distinguish the shortcut from the saved run");
+    for (const { src, name } of starter.inputs)
+      check(section.includes(`href="/examples/gallery/${src}" download`) && section.includes(esc(name)), sample.slug + " missing starter reference");
     for (const value of [copy.title, copy.task, first, copy.edit, copy.check])
       check(value && section.includes(esc(value)), sample.slug + " starter instructions drifted");
     checkExtraWorkflow(section, sample.slug + "/starter.json", sample.slug + " starter");
@@ -225,8 +227,20 @@ for (const sample of [...samples, ...archivedGallery.map(row => row.sample)]) {
   check(createHash("sha256").update(graphBytes).digest("hex") === sample.graphSha256, sample.slug + " original graph hash changed");
   check(createHash("sha256").update(workflowBytes).digest("hex") === sample.workflowSha256, sample.slug + " current workflow hash changed");
   graphIsPortable(JSON.parse(graphBytes), sample.slug + " original");
-  const { bytes, graph } = graphFromPage(page, sample.slug);
-  check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
+  const { bytes } = graphFromPage(page, sample.slug);
+  const graph = JSON.parse(workflowBytes);
+  const brief = briefs[sample.slug];
+  if (brief) {
+    const [intro, run] = page.split('id="result">');
+    check(bytes.equals(localAsset(brief.workflow)) && intro.includes('href="/examples/gallery/' + brief.workflow + '" download'),
+      sample.slug + " brief share and download disagree");
+    checkExtraWorkflow(run.split('id="previous">')[0].split('<details class="alternate"')[0], sample.workflow, sample.slug + " recorded version");
+    for (const n of JSON.parse(bytes).nodes.filter(n => n.type === "text"))
+      check(intro.includes(esc(n.fields.text)) && galleryPage.includes(esc(n.fields.text)), sample.slug + " missing prompt " + n.name);
+    check(intro.includes(`<summary>Saved result · ${esc(brief.recordedCard.title)}</summary>`) &&
+      run.includes(esc(brief.recordedCard.task)) && !intro.includes("Reported saved run:"),
+      sample.slug + " must keep the recorded price with its original brief");
+  } else check(bytes.equals(workflowBytes), sample.slug + " share link differs from Download workflow");
   check(page.includes(`href="/examples/gallery/${sample.slug}/graph.json"`), sample.slug + " must retain its original sampled graph");
   if (archive) {
     // Old links can expose a single fallback anchor with scripting disabled.

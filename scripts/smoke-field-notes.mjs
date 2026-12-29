@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { articles, samples, libraryWorkflows } from './lib/workflow-catalog.mjs';
+import { articles, samples, libraryWorkflows, openWorkflow } from './lib/workflow-catalog.mjs';
 
 const args = new Set(process.argv.slice(2));
 const playback = args.delete('--play');
@@ -22,7 +22,7 @@ const publisher = 'https://subnano.ai';
 const media = new Set([origin, 'https://media.nanoodle.com', 'https://wrjtxwhfkvunmtkpjfkz.supabase.co']);
 const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM, args: ['--mute-audio'] });
 const files = new Map(libraryWorkflows.map(w => [w.href, w.file]));
-for (const s of samples) files.set('/#example=' + s.slug, 'gallery/' + s.workflow);
+for (const s of samples) files.set('/#example=' + s.slug, 'gallery/' + openWorkflow(s).workflow);
 
 // The editor loads its own two sample files. The standalone download
 // carries them inline, so opening the JSON also works before a site deploy.

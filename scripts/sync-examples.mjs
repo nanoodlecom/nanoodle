@@ -10,7 +10,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
-import { allSamples, archivedGallery, archiveBySlug, beforeRunning, displayedSamples as samples, galleryStarters } from "./lib/workflow-catalog.mjs";
+import { allSamples, archivedGallery, archiveBySlug, beforeRunning, briefs, displayedSamples as samples,
+  galleryStarters, openWorkflow, recordedCards } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
@@ -243,16 +244,30 @@ for (const [slug, copy] of Object.entries(cards)) {
   assert(validSlug(slug) && edit, slug);
   const teaching = LOCAL_ONLY_EXAMPLE_SLUGS.has(slug);
   const sample = bySlug.get(slug);
-  const path = teaching ? join(EX, "teaching", slug + ".json") : join(EX, "gallery", sample.workflow);
+  const current = sample && openWorkflow(sample);
+  const path = teaching ? join(EX, "teaching", slug + ".json") : join(EX, "gallery", current.workflow);
   const bytes = read(path);
-  if (sample) assert.equal(sha(bytes), sample.workflowSha256, slug + " current graph hash");
+  if (sample) assert.equal(sha(bytes), current.workflowSha256, slug + " current graph hash");
   const graph = JSON.parse(bytes);
   checkGraph(slug, graph, copy);
   if (teaching) register(graph, { slug });
-  const recipe = pairedRecipe(slug, graph, copy);
+  const brief = briefs[slug];
+  if (brief) {
+    // The graph a review refers to can still be the published library
+    // recipe. Check the entire pairing before registering the new brief.
+    const saved = read(join(EX, "gallery", sample.workflow));
+    assert.equal(sha(saved), sample.workflowSha256, slug + " recorded graph hash");
+    const capture = JSON.parse(saved);
+    const archivedCopy = recordedCards[slug];
+    checkGraph(slug, capture, archivedCopy);
+    checkStartNote(slug, capture, archivedCopy);
+    if (pairedRecipe(slug, capture, archivedCopy)) shared++;
+    register(capture, { slug, ...archivedCopy });
+  }
+  const recipe = brief ? undefined : pairedRecipe(slug, graph, copy);
   if (recipe) shared++;
   if (sample) {
-    if (sample.workflow !== slug + "/graph.json") checkStartNote(slug, graph, copy);
+    if (current.workflow !== slug + "/graph.json") checkStartNote(slug, graph, copy);
     recipes.push({ slug, title, graph });
     register(graph, { slug });
     for (const alt of sample.alternates || []) {
@@ -263,10 +278,11 @@ for (const [slug, copy] of Object.entries(cards)) {
       const edit = alternateEdits[alt.id];
       assert(edit?.trim() && edit !== copy.edit, alt.id + " needs its own first edit");
       const version = JSON.parse(current);
-      checkStartNote(alt.id, version, copy);
+      checkStartNote(alt.id, version, recordedCards[slug]);
       for (const data of [JSON.parse(read(join(EX, "gallery", alt.graph))), version]) {
-        checkGraph(slug, data, copy);
-        register(data, { slug, title: alt.title, edit });
+        checkGraph(slug, data, recordedCards[slug]);
+        const variation = { slug, title: alt.title, edit };
+        register(data, brief ? { ...recordedCards[slug], ...variation, thumb: "examples/gallery/" + alt.preview } : variation);
       }
     }
   }
@@ -276,6 +292,7 @@ for (const [slug, copy] of Object.entries(cards)) {
   const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
   const { nodes, links, ...rest } = graph;
   const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
+  if (brief) props.push("brief:true");
   if (copy.demo) {
     assert(teaching && copy.demo === `examples/motion/${slug}/` && existsSync(join(ROOT, copy.demo, "index.html")),
       slug + " needs a local motion demo");
@@ -296,6 +313,10 @@ const earlier = json(join(ROOT, "scripts/fixtures/earlier-guides.json"));
 function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;
+}
+for (const [slug, { digest, ...guide }] of Object.entries(earlier.teaching)) {
+  assert(LOCAL_ONLY_EXAMPLE_SLUGS.has(slug), slug);
+  remember(digest, { slug, ...guide });
 }
 // Pasted graphs and downloaded JSON keep their original instructions. Only
 // the public workflow download can also be opened by its old #example name.

@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseExamples } from "./check-example-models.mjs";
 import { previousGallery } from "./lib/earlier-guides.mjs";
-import { archiveBySlug, json, samples } from "./lib/workflow-catalog.mjs";
+import { archiveBySlug, json, samples, openWorkflow } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const examples = parseExamples(readFileSync(join(ROOT, "index.html"), "utf8"));
@@ -62,7 +62,7 @@ function versions(slug, unlisted = false) {
   const old = previousGallery.get(slug);
   assert.equal(old.file, "gallery/" + slug + "/workflow.json");
   assert.equal(sample.workflow, slug + "/2026-12-26/workflow.json");
-  const graph = json("gallery/" + sample.workflow);
+  const graph = json("gallery/" + openWorkflow(sample).workflow);
   if (unlisted) assert(!examples.some(e => e.slug === slug), slug + " still on the shelf");
   else assert.deepEqual(structuredClone(example(slug).graph), graph, slug + " editor and download disagree");
   return [old.graph, graph];
@@ -109,7 +109,8 @@ const shortClip = { duration: "3", resolution: "480p" };
     look: ["edit", "meta/muse-image/edit", wide],
     shot: ["ivideo", "seedance-lite-video", { duration: "5", resolution: "720p" }],
   });
-  checkCalls(current, {
+  const recorded = json('gallery/blockout-to-shot/2026-12-26/workflow.json');
+  for (const graph of [recorded, current]) checkCalls(graph, {
     blockout: ["image", muse, wide],
     look: ["edit", muse, wide],
     shot: ["ivideo", mischief, shortClip],

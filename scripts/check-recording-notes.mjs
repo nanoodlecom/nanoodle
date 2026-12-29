@@ -6,14 +6,14 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { archivedGallery, root, samples, reruns } from './lib/workflow-catalog.mjs';
+import { archivedGallery, root, samples, reruns, briefRecordings } from './lib/workflow-catalog.mjs';
 import { recordings, localPreviews, readCues, recordingNotes } from './lib/recording-notes.mjs';
 
 const dir = join(root, 'gallery');
 const media = [...samples, ...Object.values(reruns), ...archivedGallery.map(a => a.sample)].flatMap(s => [s, ...(s.alternates || [])])
   .flatMap(take => take.outputs.filter(o => ['audio', 'video'].includes(o.kind)));
 assert(media.length);
-media.push(...localPreviews);
+media.push(...localPreviews, ...briefRecordings);
 assert.deepEqual(Object.keys(recordings).sort(), media.map(o => o.src).sort(), 'Match every recording to exactly one note');
 const tracks = new Set();
 const probe = spawnSync('ffprobe', ['-version']).status === 0;

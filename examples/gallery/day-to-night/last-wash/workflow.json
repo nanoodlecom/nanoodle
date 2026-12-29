@@ -1,0 +1,174 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Light a storefront at dusk\n\nMake a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.\n\nStart with Night lighting. Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "p-day",
+      "type": "text",
+      "x": 40,
+      "y": 458,
+      "w": 320,
+      "name": "Day exterior",
+      "fields": {
+        "text": "Wide 16:9 street photograph after summer rain. Face a small laundromat square on, at eye level. Teal tiles, six silver front-loading washers in one row, three red seats on the pavement, glass door at left. In the upper right window hangs an unlit round orange sign with three wavy lines. Late sun from the left. The wet road fills the lower fifth. Empty street, no words, no cars."
+      },
+      "sizes": {
+        "text": 238
+      }
+    },
+    {
+      "id": "day",
+      "type": "image",
+      "x": 460,
+      "y": 460,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Day keyframe · Muse",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p-night",
+      "type": "text",
+      "x": 40,
+      "y": 900,
+      "w": 320,
+      "name": "Night lighting",
+      "fields": {
+        "text": "Relight this exact laundromat at blue hour. Preserve the lens, crop, six washer doors, three seats, glass frames and pavement. Cool blue shadows outside. Warm white tubes illuminate the shop. Give the round wave sign an orange glow and carry the same color into its reflection on the wet asphalt. Nothing moves or changes shape."
+      },
+      "sizes": {
+        "text": 232
+      }
+    },
+    {
+      "id": "night",
+      "type": "edit",
+      "x": 860,
+      "y": 460,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Night keyframe · Muse Edit",
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "p-move",
+      "type": "text",
+      "x": 40,
+      "y": 1340,
+      "w": 320,
+      "name": "Lighting cue",
+      "fields": {
+        "text": "One locked five-second time lapse. Daylight fades across the facade. The interior tubes come on first, then the canopy lights. The wave sign lights up last and its reflection appears on the wet road. Settle on the supplied night frame. Keep all straight edges and the six machines still. No people, vehicles, camera movement or sound."
+      },
+      "sizes": {
+        "text": 202
+      }
+    },
+    {
+      "id": "clip",
+      "type": "ivideo",
+      "x": 1260,
+      "y": 400,
+      "w": 300,
+      "name": "Day → night · H3 Max (start + end frame)",
+      "fields": {
+        "model": "minimax/h3-max",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "p-day",
+        "port": "text"
+      },
+      "to": {
+        "node": "day",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "day",
+        "port": "image"
+      },
+      "to": {
+        "node": "night",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p-night",
+        "port": "text"
+      },
+      "to": {
+        "node": "night",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "day",
+        "port": "image"
+      },
+      "to": {
+        "node": "clip",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "night",
+        "port": "image"
+      },
+      "to": {
+        "node": "clip",
+        "port": "endframe"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "p-move",
+        "port": "text"
+      },
+      "to": {
+        "node": "clip",
+        "port": "prompt"
+      }
+    }
+  ]
+}

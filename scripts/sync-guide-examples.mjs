@@ -13,9 +13,10 @@ import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
+import { briefFiles } from "./lib/brief-files.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
-import { allDisplayedSamples, archivedGallery, cards, galleryStarters, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
+import { allDisplayedSamples, archivedGallery, briefs, cards, recordedCards, galleryStarters, libraryWorkflows, displayedSamples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
@@ -171,16 +172,16 @@ const IRON = {
 };
 
 const GROUPS = [
-  ["first", "Try one first", ["slice-3d", "restore-the-photo", "photo-to-video"]],
-  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "edit-with-references", "bilingual-tea-poster", "stitched-holiday-cards", "sketch-to-svg"]],
-  ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "blockout-to-shot", "same-shot-three-looks"]],
-  ["motion", "Motion and effects", ["one-prompt-looping-gif", "day-to-night", "add-snow-to-a-clip"]],
+  ["first", "Try one first", ["restore-the-photo", "one-photo-whole-campaign", "idea-to-3d-model"]],
+  ["photos", "Photos and design", ["sketch-to-svg", "edit-with-references", "photo-to-editable-layers", "bilingual-tea-poster", "stitched-holiday-cards"]],
+  ["story", "Scenes and stories", ["blockout-to-shot", "same-shot-three-looks", "storyboard-relay", "tiny-world-film"]],
+  ["motion", "Motion and effects", ["day-to-night", "one-prompt-looping-gif", "photo-to-video", "add-snow-to-a-clip"]],
   ["sound", "Voices and dialogue", ["creator-ad", "radio-play"]],
-  ["3d", "3D and games", ["build-a-3d-game", "idea-to-playable-game", "idea-to-3d-model", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict"]],
+  ["3d", "3D and games", ["slice-3d", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict", "idea-to-playable-game", "build-a-3d-game"]],
 ];
 const ORDER = GROUPS.flatMap(([, , slugs]) => slugs);
 
-// Per-page share cards composed from the saved gallery outputs (1200×630 PNG).
+// Per-page share cards show saved outputs or the guide's design reference (1200×630 PNG).
 // Other guide pages keep the site-wide og-card.
 function mediaLabel(kind) {
   if (!Object.hasOwn(mediaLabels, kind)) throw Error('Unknown workflow type ' + kind);
@@ -192,6 +193,26 @@ const DEFAULT_SHARE = {
   alt: "Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols.",
 };
 const SHARE_CARDS = {
+  "sketch-to-svg": {
+    path: "/examples/gallery/sketch-to-svg/og.png",
+    alt: "A black swift crosses a vermilion sun. The same mark appears on the sleeve and centre label of Southbound.",
+  },
+  "one-prompt-looping-gif": {
+    path: "/examples/gallery/one-prompt-looping-gif/og.png",
+    alt: "Three frames of a seven-blade iris opening and closing around a warm projector light.",
+  },
+  "idea-to-3d-model": {
+    path: "/examples/gallery/idea-to-3d-model/og.png",
+    alt: "Front and rear views of a vermilion reading lamp bent from a single strip of steel.",
+  },
+  "blockout-to-shot": {
+    path: "/examples/gallery/blockout-to-shot/og.png",
+    alt: "One frame transitions from a gray layout to a cobalt ball falling through a sunlit terracotta courtyard.",
+  },
+  "day-to-night": {
+    path: "/examples/gallery/day-to-night/og.png",
+    alt: "A laundromat after rain. The left half is in daylight, the right half lit by an orange neon wave.",
+  },
   "build-a-3d-game": {
     path: "/examples/gallery/build-a-3d-game/og.png",
     alt: "A 3D game that a model built. A small knight with a red plume fights green slimes on an island. Beside it, the knight and the windmill as single models",
@@ -326,9 +347,15 @@ function howTitle(slug) {
 function cardForSample(s) {
   const card = cards[s.slug];
   const cost = formatCost(s.costUsd, s.costExact);
+  const study = briefs[s.slug]?.art.some(o => o.open);
+  const billing = study ? "Free camera study · Paid generation" : briefs[s.slug] ? "Design reference · Paid generation"
+    : s.models.length ? `Saved run · ${esc(cost)}` : "Runs locally · No key";
   const href = `/guide/examples/${esc(s.slug)}`;
   let thumb;
-  if (s.preview) {
+  if (briefs[s.slug]) {
+    const path = local(card.thumb.slice("examples/gallery/".length));
+    thumb = `<img class="thumb" src="/examples/gallery/${esc(path)}" alt="" ${imageDimensions(join(GALLERY, path))} loading="lazy" />`;
+  } else if (s.preview) {
     thumb = `<img class="thumb" src="/examples/gallery/${esc(local(s.preview))}" alt="" ${imageDimensions(join(GALLERY, s.preview))} loading="lazy" />`;
   } else if (s.outputs.some((o) => o.kind === "image")) {
     const img = s.outputs.find((o) => o.kind === "image");
@@ -342,7 +369,7 @@ function cardForSample(s) {
           ${mediaLabel(sampleType(s))}
           <b>${esc(card.title)}</b>
           <span class="job">${esc(card.task)}</span>
-          <span class="cost">${s.models.length ? `Saved run · ${esc(cost)}` : "Runs locally · No key"}</span>
+          <span class="cost">${billing}</span>
         </span>
       </a>`;
 }
@@ -394,7 +421,9 @@ function renderMedia(s, aria = cards[s.slug]?.title || s.title) {
       const { track, notes } = recordingNotes(o);
       return `<figure><audio controls preload="none" aria-label="${esc(aria)}"><source src="${esc(src)}" type="audio/mpeg">${track}</audio><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a>${notes}</figcaption></figure>`;
     }
-    return `<figure><a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(o.label + " — " + aria)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /></a><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
+    const still = o.src.endsWith(".gif") && o.alt
+      ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="/examples/gallery/${esc(local(o.src.replace(/\.gif$/, "-still.webp")))}" />` : "";
+    return `<figure><a href="${esc(src)}">${still}<img src="${esc(src)}" alt="${esc(o.alt || o.label + " — " + aria)}" ${imageDimensions(join(ROOT, src))} loading="lazy" />${still ? "</picture>" : ""}</a><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
   }).join("\n          ");
   const note = !s.preview && shown.every((o) => o.kind === "audio" || o.kind === "text") && shown.length
     ? `<p class="no-preview">No preview image was saved for this sample. The reviewed output is the ${shown.map((o) => o.kind).join(" and ")} below.</p>`
@@ -449,17 +478,35 @@ function earlierRun({ original: old, previousTitle, previousWorkflow }, archive)
       </details>`;
 }
 
-function renderStarter({ copy, file, graph, href }) {
+function renderStarter({ copy, file, graph, href, inputs }) {
   const first = graph.nodes.find(n => n.id === copy.first)?.name;
   if (!first) throw new Error("Missing starter input for " + file);
+  const practice = inputs.map(i => `<a href="/examples/gallery/${esc(local(i.src))}" download>${esc(i.label)}</a> for <strong>${esc(i.name)}</strong>`);
+  const note = practice.length ? `To try the reference files, download the ${practice.join(" and the ")}. The recorded run below used a different brief.`
+    : "This shortcut uses your own inputs. The saved result below came from the full workflow.";
   return `
       <aside class="callout" id="starter" aria-labelledby="starter-title">
         <h3 id="starter-title">${esc(copy.title)}</h3>
         <p>${esc(copy.task)} Start with <strong>${esc(first)}</strong>. ${esc(copy.edit)}</p>
         <p>${esc(copy.check)}</p>
-        <p class="howto-note">This shortcut uses your own inputs. The saved result below came from the full workflow.</p>
+        <p class="howto-note">${note}</p>
         <p class="cta"><a class="secondary" href="https://nanoodle.com${esc(href)}">Open starter →</a><a href="/examples/${esc(file)}" download>Download starter</a></p>
       </aside>`;
+}
+
+function designStudy(brief, graph) {
+  const media = brief.art.filter(o => o.kind !== "file");
+  const inputs = graph.nodes.filter(n => n.type === "text").map(n =>
+    `<p><em>${esc(n.name)}</em></p><blockquote class="sample">${textHtml(n.fields.text)}</blockquote>`);
+  return `<h2 id="reference">${esc(brief.name)} · Design reference</h2>
+      <p>${esc(brief.made)} A model run will produce its own version.</p>
+      ${renderMedia({ outputs: media }, brief.name)}
+      ${briefFiles(brief, { root: GALLERY, local, esc, prefix: "/examples/gallery/" })}
+      <h2>How it works</h2>
+      <p>${esc(brief.how)}</p>
+      <p>${esc(brief.limit)}</p>
+      <details class="run-note"><summary>Read the ${inputs.length === 1 ? "prompt" : "prompts"}</summary>${inputs.join("\n")}</details>
+      <p><a href="/examples/gallery/${esc(local(brief.workflow))}" download>Download workflow</a></p>`;
 }
 
 function samplePage(s, prev, next, archive) {
@@ -477,13 +524,18 @@ function samplePage(s, prev, next, archive) {
   if (createHash("sha256").update(workflow).digest("hex") !== s.workflowSha256) {
     throw new Error("Workflow changed: " + s.slug);
   }
-  const open = shareLink(workflow);
+  const brief = briefs[s.slug];
+  const currentBytes = brief ? readFileSync(join(GALLERY, local(brief.workflow))) : workflow;
+  if (brief && createHash("sha256").update(currentBytes).digest("hex") !== brief.workflowSha256)
+    throw new Error("Brief changed: " + s.slug);
+  const open = shareLink(currentBytes);
   const gallery = `/examples/gallery/#${s.slug}`;
   const cost = formatCost(s.costUsd, s.costExact);
   const card = archive?.card ?? cards[s.slug];
   const copy = archive?.editorial ?? editorial[s.slug];
   const { title } = card;
-  const start = JSON.parse(workflow).nodes.find(n => n.id === card.first);
+  const graphToOpen = JSON.parse(currentBytes);
+  const start = graphToOpen.nodes.find(n => n.id === card.first);
   // Match the full name in Outline, including distinctions such as
   // "Who · character" and "Who · reference".
   const first = start.name?.trim() || (start.type === "slice-3d" ? "Slice 3D" : "");
@@ -496,7 +548,7 @@ function samplePage(s, prev, next, archive) {
     `<a href="/guide/examples/">← All examples</a>`,
     prev ? `<a href="/guide/examples/${esc(prev.slug)}">${esc(prev.title)}</a>` : "",
     next ? `<a href="/guide/examples/${esc(next.slug)}">${esc(next.title)} →</a>` : "",
-    !archive && `<a href="${esc(gallery)}">Reviewed run</a>`,
+    !archive && `<a href="${esc(gallery)}">${brief ? "In the gallery" : "Reviewed run"}</a>`,
   ].filter(Boolean).map((a) => "        " + a).join("\n");
 
   const inputImgs = s.inputs.filter((i) => i.src).map(inputPhoto).join("\n          ");
@@ -505,7 +557,7 @@ function samplePage(s, prev, next, archive) {
   const current = s.workflowNote && !s.workflowNote.startsWith("Inspired by")
     ? `<details class="run-note"><summary>How the current workflow differs</summary><p>${esc(s.workflowNote)}</p></details>` : "";
   const files = [
-    `<a href="/examples/gallery/${esc(local(s.workflow))}" download>Download workflow</a>`,
+    !brief && `<a href="/examples/gallery/${esc(local(s.workflow))}" download>Download workflow</a>`,
     s.workflow !== s.slug + "/graph.json" && `<a href="/examples/gallery/${esc(local(s.slug + "/graph.json"))}" download>Original sampled graph</a>`,
     asset, how.resources, recipe,
     s.audioReview?.src && `<a href="/examples/gallery/${esc(local(s.audioReview.src))}">Audio review notes</a>`,
@@ -518,11 +570,11 @@ function samplePage(s, prev, next, archive) {
     <p class="lede compact">${esc(card.task)}</p>
     <div class="cta">
       <a class="primary" href="${esc(open)}">Open workflow →</a>
-      <a class="secondary" href="#result">See saved result</a>
+      ${brief ? '<a class="secondary" href="#reference">See design reference</a>' : '<a class="secondary" href="#result">See saved result</a>'}
     </div>
-    <p class="howto-note">Opening is free. ${s.models.length ? "Generation uses your balance." : "All steps run on your device."} Reported saved run: ${esc(cost)} on ${esc(s.date)}.</p>
+    <p class="howto-note">Opening is free. ${s.models.length ? "Generation uses your balance." : "All steps run on your device."}${brief ? "" : ` Reported saved run: ${esc(cost)} on ${esc(s.date)}.`}</p>
 
-    <section class="walkthrough">
+    <section class="walkthrough">${brief ? "\n      " + designStudy(brief, graphToOpen) : ""}
       <h2>Make it yours</h2>
       <ol class="input-list">
         <li>Find <strong>${esc(first)}</strong> on the canvas or use the magnifier beside its name in <strong>Outline</strong>. ${esc(card.edit)}</li>
@@ -530,10 +582,15 @@ function samplePage(s, prev, next, archive) {
         <li>${run}</li>
         <li>${esc(card.check)}</li>
       </ol>
-      ${current}${starter ? renderStarter(starter) : ""}
-      <h2 id="result">Saved result</h2>
+      ${brief ? "" : current}${starter ? renderStarter(starter) : ""}
+      ${brief ? `<details class="run-note">
+      <summary>Saved result · ${esc(recordedCards[s.slug].title)}</summary>
+      <p id="result">${esc(recordedCards[s.slug].task)} Reported saved run: ${esc(cost)} on ${esc(s.date)}.</p>
+      <p>${esc(recordedCards[s.slug].edit)}</p>
+      <p class="cta"><a class="secondary" href="${esc(shareLink(workflow))}">Open recorded version →</a><a href="/examples/gallery/${esc(local(s.workflow))}" download>Download recorded version</a></p>
+      ${current}` : '<h2 id="result">Saved result</h2>'}
       <p>${esc(copy.review)}</p>
-      ${renderMedia(s, title)}${suggestion ? `
+      ${renderMedia(s, brief ? recordedCards[s.slug].title : title)}${suggestion ? `
       <p class="howto-note"><strong>Try next</strong> · <a href="/examples/gallery/#${esc(suggestion.slug)}">${esc(suggestion.label)}</a></p>` : ""}${s.answer ? `
       <details class="run-note"><summary>Which pictures passed?</summary><p>${esc(s.answer)}</p></details>` : ""}${s.evidence ? `
       <p><a href="${esc(s.evidence)}">Compare trials and scores</a></p>
@@ -560,11 +617,11 @@ function samplePage(s, prev, next, archive) {
         </details>
       </details>
       <h2>Files and links</h2>
-      <p>${files}</p>`;
+      <p>${files}</p>${brief ? "\n      </details>" : ""}`;
 
   return chrome({
     title: `${title} — nanoodle`,
-    description: `${card.task} Reported saved run: ${cost}.`,
+    description: brief ? card.task : `${card.task} Reported saved run: ${cost}.`,
     path: `/guide/examples/${s.slug}`,
     archived: !!archive,
     crumbs,
@@ -646,13 +703,13 @@ function hubPage() {
   const body = `    <div class="guide-intro">
       <h1>Workflow <span class="grad">guides</span></h1>
       <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/five-ports.svg" />
-      <p class="lede compact">Pick a project. See a saved result, change one input and check the difference.</p>
+      <p class="lede compact">Pick a project. Inspect a design reference or saved result, change one input and check the difference.</p>
     </div>
     <nav class="next topics" aria-label="Browse by project">
       ${GROUPS.map(([id, name]) => `<a href="#${esc(id)}">${esc(name)}</a>`).join("\n      ")}
     </nav>
     <section class="walkthrough">
-      <p>Viewing and opening examples is free. The fox and the Moon Scout replay with saved replies run for free in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
+      <p>Opening examples is free. Try the lamp’s camera study, the fox animation or the Moon Scout replay in your browser without a key. Generating new work with models uses your NanoGPT balance. Prices shown are from past runs.</p>
       <p>Each example opens on the whole canvas. Open <strong>Details</strong> for an edit to try and a way to check the result. In <strong>Outline</strong>, expand any box to follow its wires or choose <strong>Read text</strong> to see a full prompt.</p>
       ${GROUPS.map(([id, name, slugs]) => `<h2 id="${esc(id)}">${esc(name)}</h2>
       <ul class="howto-grid${id === "first" ? " featured" : ""}" role="list" aria-labelledby="${esc(id)}">

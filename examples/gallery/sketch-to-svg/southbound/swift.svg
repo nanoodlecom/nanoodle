@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">A swift cuts across a red sun</title>
+  <circle id="sun" fill="#ed411e" cx="274" cy="248" r="170"/>
+  <path id="swift" fill="#10131b" fill-rule="evenodd" d="M15 340 Q134 314 189 264 Q212 172 88 31 C222 80 268 130 283 218 L352 188 Q379 159 420 170 L488 167 434 190 C425 213 395 217 379 223 L322 275 C310 374 252 443 95 495 Q232 386 220 317 L65 433 144 336 Z
+    M152 104 C215 154 241 190 210 265 Q228 192 152 104Z
+    M184 420 Q238 366 252 290 Q254 353 184 420Z
+    M215 418 Q283 353 284 272 Q267 348 215 418Z"/>
+</svg>

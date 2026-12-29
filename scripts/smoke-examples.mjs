@@ -10,7 +10,7 @@ import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
-  archiveBySlug, reruns, galleryStarters, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
+  archiveBySlug, reruns, galleryStarters, openWorkflow, briefs, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
@@ -61,9 +61,17 @@ const savedFiles = unlisted.flatMap(({ slug, file, copy, sample }) => {
       kind: 'unlisted', href: '/#g=' + gzipSync(read(file)).toString('base64url') };
   });
 });
+// Test each recorded edition as an import and a portable link, including
+// any published recipe that still shares its exact bytes.
+for (const sample of samples.filter(s => briefs[s.slug])) {
+  const { slug } = sample;
+  const file = 'gallery/' + sample.workflow;
+  const copy = { ...briefs[slug].recordedCard, worked: libraryWorkflows.find(x => x.slug === slug)?.copy.worked };
+  savedFiles.push({ slug, file, copy, graph: json(file), kind: 'download', href: '/#g=' + gzipSync(read(file)).toString('base64url') });
+}
 const downloads = samples.map(s => {
   const card = cards.find(c => c.slug === s.slug);
-  return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + s.workflow)).toString('base64url') };
+  return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + openWorkflow(s).workflow)).toString('base64url') };
 });
 // The drawing guide still opens both archived workflows by name. Keep
 // testing each link, JSON download and portable share outside the active list.
@@ -118,7 +126,7 @@ const previousLinks = previous.filter(x => archiveBySlug.has(x.slug.split('--')[
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
 const files = [...savedFiles, ...galleryStarters, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
-    ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
+    ? 'gallery/' + openWorkflow(samples.find(s => s.slug === c.slug)).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...savedFiles, ...galleryStarters, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';

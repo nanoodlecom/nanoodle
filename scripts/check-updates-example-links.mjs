@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A link from Updates must resolve to its original titled result. Retired
 // results and variations move to their own guides at the same fragment.
-import { archivedGallery } from './lib/workflow-catalog.mjs';
+import { archivedGallery, briefs } from './lib/workflow-catalog.mjs';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,9 @@ const editor = read('index.html');
 const targets = new Map();
 for (const s of samples) {
   targets.set(s.slug, { title: cards[s.slug].title, kind: 'section' });
+  if (briefs[s.slug]) targets.set(s.slug + '--recorded', {
+    slug: s.slug, title: briefs[s.slug].recordedCard.title, kind: 'recorded',
+  });
   if (reruns[s.slug]) targets.set(s.slug + '--previous', { title: previous[s.slug].card.title, kind: 'previous', slug: s.slug });
   for (const a of s.alternates || []) targets.set(s.slug + '--' + a.id, { title: a.title, kind: 'alternate', slug: s.slug });
 }
@@ -85,7 +88,7 @@ updates.forEach((e, i) => {
         errs.push(where + ': archived result ' + x.id + ' missing or still listed');
       continue;
     }
-    const className = t.kind === 'previous' ? 'run-details' : 'alternate';
+    const className = t.kind === 'recorded' ? 'run-details recorded' : t.kind === 'previous' ? 'run-details' : 'alternate';
     const tag = t.kind === 'section' ? new RegExp(sectionTag(x.id))
       : new RegExp(`<details class="${className}" id="${x.id}">`);
     if (!tag.test(gallery)) errs.push(`${where}: examples/gallery/index.html has no ${t.kind} with id ${x.id} (run node scripts/sync-gallery-samples.mjs)`);
@@ -93,7 +96,7 @@ updates.forEach((e, i) => {
       const h = gallery.match(new RegExp(`${sectionTag(x.id)}(?:(?!</section>).)*?<h2[^>]*>(.*?)</h2>`, 's'));
       if (!h || decode(h[1]) !== t.title) errs.push(`${where}: gallery section ${x.id} heading does not read "${t.title}"`);
     } else {
-      const prefix = t.kind === 'previous' ? '' : 'Another run: ';
+      const prefix = t.kind === 'alternate' ? 'Another run: ' : '';
       const b = gallery.match(new RegExp(tag.source + `[^]*?<b>${prefix}(.*?)</b>`));
       if (!b || decode(b[1]) !== t.title) errs.push(`${where}: gallery ${t.kind} ${x.id} has the wrong title`);
       // An alternate must sit inside its own example's section.
@@ -110,7 +113,7 @@ const REQUIRED = [
   ['🔁 Same workflow, different input:', ['song-to-music-video--owl-lighthouse-lullaby', 'composer-watches-your-film--domino-chain-bell', 'sketch-to-svg--camp-badge']],
   ['🎤 New example: Song in, music video out.', ['song-to-music-video']],
   ['🎻 New example: A composer that watches your film.', ['composer-watches-your-film']],
-  ['🐉 New example: Prompt to an editable SVG sticker.', ['sketch-to-svg']],
+  ['🐉 New example: Prompt to an editable SVG sticker.', ['sketch-to-svg--recorded']],
   ['New gallery example: Mix the references', ['mix-the-references']],
   ['New gallery example: Same shot, three looks', ['same-shot-three-looks--previous']],
   ['New Examples card: Neon shrine duel', ['neon-shrine-duel']],

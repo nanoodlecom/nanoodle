@@ -173,8 +173,10 @@ button.button:disabled { opacity: .7; cursor: progress; }
 .hero-feature figcaption strong { font-size: clamp(1rem, 2vw, 1.35rem); }
 .hero-frames {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(12px, 2.5vw, 30px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(12px, 2.5vw, 30px) minmax(0, 1.28fr);
   align-items: center;
+  text-decoration: none;
+  color: var(--ink);
 }
 .hero-frame {
   overflow: hidden;
@@ -182,6 +184,7 @@ button.button:disabled { opacity: .7; cursor: progress; }
   border-radius: var(--nano-radius-control);
   background: var(--raised);
 }
+.hero-frames:hover .hero-frame { border-color: var(--accent); }
 .hero-frame img { width: 100%; height: auto; }
 .hero-frame > span { display: block; padding: 8px 10px; border-top: 1px solid var(--line); }
 .hero-connector { border-top: 2px solid var(--nano-color-image-port); }
@@ -317,6 +320,21 @@ summary::marker { color: var(--accent-ink); }
 .technical { color: var(--dim); }
 .sample-cost { margin-top: 12px; }
 .sample-cost strong { color: var(--ink); font-weight: 400; }
+.brief-start .sample-edit { margin: 0; }
+@media (min-width: 881px) {
+  .brief { row-gap: 20px; grid-template-rows: auto 1fr; }
+  .brief-media { grid-column: 2; grid-row: 1 / 3; }
+  .brief-pair .brief-media { grid-column: 1 / -1; grid-row: 2; }
+  .brief-pair .brief-start { align-self: center; }
+}
+.brief-media { min-width: 0; }
+.brief-media > p { margin-top: 12px; font-size: .91rem; color: var(--muted); }
+.brief-media > p strong { color: var(--ink); }
+.brief-media .actions { margin-top: 14px; }
+.brief-strip { display: block; width: 100%; height: auto; margin-top: 14px; }
+.brief-media .media-square { max-width: 460px; margin-inline: auto; }
+.recorded[open] { padding: clamp(12px, 2vw, 22px); background: var(--panel); }
+.recorded[open] > summary { padding: 0 0 18px; }
 .task-starter {
   margin-block: 18px;
   padding: 16px;
@@ -493,7 +511,8 @@ summary::marker { color: var(--accent-ink); }
   .hero { grid-template-columns: minmax(0, 1fr); padding-block: 28px 18px; }
   .hero h1 { font-size: clamp(2.6rem, 10.8vw, 4rem); }
   .hero .lead { margin-block: 14px 16px; }
-  .hero-feature { display: none; }
+  .hero-feature figcaption { margin-bottom: 8px; }
+  .hero-feature figcaption strong, .hero-frame > span { display: none; }
   .hero-copy .secondary { display: none; }
   .directory { margin-bottom: 17px; }
   .directory-list { grid-template-columns: minmax(0, 1fr); }

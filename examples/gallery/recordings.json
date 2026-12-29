@@ -21,6 +21,14 @@
     "kind": "silent",
     "description": "The red robot bends on the left ledge, crosses the gap and plants its boots on the right. Its head turns toward us."
   },
+  "blockout-to-shot/courtyard/clay.mp4": {
+    "kind": "silent",
+    "description": "The ball crosses the same courtyard in unpainted clay. The shadow meets the floor halfway through the shot."
+  },
+  "blockout-to-shot/courtyard/courtyard.mp4": {
+    "kind": "silent",
+    "description": "A blue ball rolls off a limestone ledge, falls onto a lower terrace and bounces once in front of a terracotta arch."
+  },
   "blockout-to-shot/shot.mp4": {
     "kind": "silent",
     "description": "A boxy robot rolls to the edge of a brick roof. Watch its wheels lift over the gap, land on the next roof and bounce up again as birds scatter."
@@ -88,6 +96,10 @@
     "description": "The sun drops behind a paper village. As the sky darkens, watch the windows light up and a beam sweep from the lighthouse.",
     "captions": "day-to-night/day-to-night.en.vtt"
   },
+  "day-to-night/last-wash/last-wash.mp4": {
+    "kind": "silent",
+    "description": "Daylight fades on a tiled laundromat. Interior and canopy lights come on, followed by the orange wave sign and its reflection."
+  },
   "grok-heygen-minimax-video-arena/2026-12-26/grok.mp4": {
     "kind": "silent",
     "description": "Two small balloons hover above a tiny bench. The red one rises and its long string trails behind."
@@ -114,6 +126,10 @@
     "kind": "scene",
     "description": "Look at the diagonal line above the bowl. A single stick dips through pink steam and lifts one long strand.",
     "captions": "grok-heygen-minimax-video-arena/Contender_3.en.vtt"
+  },
+  "idea-to-3d-model/fold/turntable.mp4": {
+    "kind": "silent",
+    "description": "A red reading lamp turns once. Three openings in the shade pass over a silver dial. A small charging port comes into view on the back."
   },
   "idea-to-3d-model/turntable.mp4": {
     "kind": "silent",

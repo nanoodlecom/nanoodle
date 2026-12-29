@@ -226,11 +226,11 @@
         "title": "Make it snow at the tram stop"
       },
       {
-        "id": "one-prompt-looping-gif",
+        "id": "one-prompt-looping-gif--recorded",
         "title": "Peekaboo in seven frames"
       },
       {
-        "id": "blockout-to-shot",
+        "id": "blockout-to-shot--recorded",
         "title": "Make a wind-up robot jump"
       },
       {
@@ -3757,7 +3757,7 @@
     },
     "examples": [
       {
-        "id": "sketch-to-svg",
+        "id": "sketch-to-svg--recorded",
         "title": "Make an editable SVG sticker"
       }
     ]

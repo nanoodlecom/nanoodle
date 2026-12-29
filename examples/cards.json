@@ -8,65 +8,6 @@
     "check": "Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.",
     "thumb": "examples/gallery/restore-the-photo/preview.webp"
   },
-  "slice-3d": {
-    "em": "🦊",
-    "title": "Animate a pixel fox",
-    "task": "Turn a 3D walk cycle into a pixel animation in your browser. The fox is included.",
-    "first": "slice",
-    "edit": "In Animation clip, change Walk to Run or Survey. Keep the camera fixed for comparison.",
-    "check": "Watch the paws across the last and first frames. The camera should stay still.",
-    "thumb": "examples/gallery/slice-3d/preview.png"
-  },
-  "moon-scout": {
-    "em": "🏴‍☠️",
-    "title": "Give a space pirate a voice",
-    "task": "Turn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.",
-    "first": "portrait",
-    "edit": "Change the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.",
-    "check": "Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.",
-    "thumb": "examples/motion/moon-scout/pirate.webp",
-    "demo": "examples/motion/moon-scout/"
-  },
-  "toast-flip": {
-    "em": "🍞",
-    "title": "Film a product loop",
-    "task": "A client needs a product film and a matching pixel loop. Animate a slice of toast once for both.",
-    "first": "pace",
-    "edit": "Set Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.",
-    "check": "Watch the crust clear the slot and land upright. Check the same moment in the pixel version.",
-    "thumb": "examples/motion/toast-flip/preview.webp",
-    "demo": "examples/motion/toast-flip/"
-  },
-  "photo-to-editable-layers": {
-    "em": "🥞",
-    "title": "Separate a photo into layers",
-    "task": "Turn one picture into PNG layers you can move independently.",
-    "first": "src",
-    "also": [
-      "how"
-    ],
-    "edit": "Choose a photo with separated objects. In Layer instruction, name the object you want to move.",
-    "check": "Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.",
-    "thumb": "examples/gallery/photo-to-editable-layers/preview.webp"
-  },
-  "mesh-diet": {
-    "em": "✂️",
-    "title": "Simplify a 3D mesh",
-    "task": "Build a textured 3D model from a photo and reduce its face count.",
-    "first": "src",
-    "edit": "Choose a well-lit photo of one object. In Simplify the mesh, set a target number of triangles. The example asks for 4,000.",
-    "check": "Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.",
-    "thumb": "examples/gallery/mesh-diet/preview.webp"
-  },
-  "photo-to-game-ready-mesh": {
-    "em": "🎮",
-    "title": "Make a textured 3D prop",
-    "task": "Rebuild a single object from a photo and inspect the textured GLB.",
-    "first": "src",
-    "edit": "Pick a clean view of the whole object with a plain background.",
-    "check": "Rotate the model and inspect the back, underside and thin edges. A single view leaves these areas uncertain.",
-    "thumb": "examples/gallery/photo-to-game-ready-mesh/preview.webp"
-  },
   "one-photo-whole-campaign": {
     "em": "🍊",
     "title": "Turn a product photo into three ads",
@@ -80,6 +21,99 @@
     "edit": "Choose a photo with a clear label. In Set design, describe the scene and lighting. In Props, name one or two accents. In Ad copy, type the headline on the first line and the offer on the second.",
     "check": "Read every word, price and punctuation mark. Compare the logo and package edges with your original in all three sizes.",
     "thumb": "examples/gallery/one-photo-whole-campaign/2026-12-26/post.webp"
+  },
+  "toast-flip": {
+    "em": "🍞",
+    "title": "Film a product loop",
+    "task": "A client needs a product film and a matching pixel loop. Animate a slice of toast once for both.",
+    "first": "pace",
+    "edit": "Set Seconds per flip to 1.2 for two flips in the film, or 0.8 for three. The saved preview shows one.",
+    "check": "Watch the crust clear the slot and land upright. Check the same moment in the pixel version.",
+    "thumb": "examples/motion/toast-flip/preview.webp",
+    "demo": "examples/motion/toast-flip/"
+  },
+  "sketch-to-svg": {
+    "em": "◒",
+    "title": "Draw a two-ink record label mark",
+    "task": "Give a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.",
+    "first": "concept",
+    "edit": "In Label mark, change the red sun to a blue moon. Keep the black bird and its forked tail.",
+    "check": "Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.",
+    "thumb": "examples/gallery/sketch-to-svg/southbound/preview.webp"
+  },
+  "slice-3d": {
+    "em": "🦊",
+    "title": "Animate a pixel fox",
+    "task": "Turn a 3D walk cycle into a pixel animation in your browser. The fox is included.",
+    "first": "slice",
+    "edit": "In Animation clip, change Walk to Run or Survey. Keep the camera fixed for comparison.",
+    "check": "Watch the paws across the last and first frames. The camera should stay still.",
+    "thumb": "examples/gallery/slice-3d/preview.png"
+  },
+  "idea-to-3d-model": {
+    "em": "💡",
+    "title": "Prototype a folded steel lamp in 3D",
+    "task": "Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.",
+    "first": "idea",
+    "edit": "In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.",
+    "check": "Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.",
+    "thumb": "examples/gallery/idea-to-3d-model/fold/preview.webp"
+  },
+  "day-to-night": {
+    "em": "🌘",
+    "title": "Light a storefront at dusk",
+    "task": "Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.",
+    "first": "p-night",
+    "also": [
+      "p-day",
+      "p-move"
+    ],
+    "edit": "In Night lighting, change the glow of the wave sign from orange to blue. Give its reflection the same color.",
+    "check": "Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.",
+    "thumb": "examples/gallery/day-to-night/last-wash/preview.webp"
+  },
+  "same-shot-three-looks": {
+    "em": "🎨",
+    "title": "Make a three-panel print",
+    "task": "Draw a paper scene, repaint it in watercolor and carve it as a woodcut. Save all three side by side.",
+    "first": "n1",
+    "also": [
+      "n3p",
+      "n4p"
+    ],
+    "edit": "In Paper scene, swap the lighthouse for a red windmill. In Watercolor edit or Woodcut edit, try another medium. Keep the line about the framing.",
+    "check": "Compare the moon, the tower and the little boat across the print. Which details moved or disappeared?",
+    "thumb": "examples/gallery/same-shot-three-looks/2026-12-26/thumb.webp"
+  },
+  "one-prompt-looping-gif": {
+    "em": "◉",
+    "title": "Loop a cinema ident in seven frames",
+    "task": "A cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.",
+    "first": "idea",
+    "edit": "In Aperture poses, swap the widths for frames four and five. Keep seven frames and the fixed outer circle.",
+    "check": "Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?",
+    "thumb": "examples/gallery/one-prompt-looping-gif/iris/preview.webp"
+  },
+  "blockout-to-shot": {
+    "em": "🔵",
+    "title": "Stage a single bounce",
+    "task": "Block out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.",
+    "first": "palette",
+    "edit": "In Paint the set, change the ball from cobalt rubber to yellow felt. Keep the ledge and the timing.",
+    "check": "Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.",
+    "thumb": "examples/gallery/blockout-to-shot/courtyard/preview.webp"
+  },
+  "photo-to-editable-layers": {
+    "em": "🥞",
+    "title": "Separate a photo into layers",
+    "task": "Turn one picture into PNG layers you can move independently.",
+    "first": "src",
+    "also": [
+      "how"
+    ],
+    "edit": "Choose a photo with separated objects. In Layer instruction, name the object you want to move.",
+    "check": "Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.",
+    "thumb": "examples/gallery/photo-to-editable-layers/preview.webp"
   },
   "edit-with-references": {
     "em": "🖼️",
@@ -96,6 +130,51 @@
     "check": "Check the face and pose against the portrait. Find each requested addition.",
     "thumb": "examples/gallery/edit-with-references/preview.webp"
   },
+  "creator-ad": {
+    "em": "📱",
+    "title": "Make a presenter ad",
+    "task": "Create a product and presenter, write the pitch and animate the delivery.",
+    "first": "p-product",
+    "also": [
+      "p-mix",
+      "p-brief",
+      "p-delivery"
+    ],
+    "edit": "Replace basil with mint. Update the plant in Hold the product, Product brief and Delivery. Remove the refill estimate unless you have checked it.",
+    "check": "Listen for claims the brief did not make. Watch the product and the hand holding it through the entire clip.",
+    "thumb": "examples/gallery/creator-ad/preview.webp"
+  },
+  "add-snow-to-a-clip": {
+    "em": "❄️",
+    "title": "Make it snow at the tram stop",
+    "task": "Build a snow-free clip in three seconds of screen time. Add falling snow to that same clip.",
+    "first": "p-still",
+    "also": [
+      "p-move",
+      "p-fx"
+    ],
+    "edit": "In Street scene, put a yellow fishing hut by the water. In Small movement, make a flag flutter. Keep the falling flakes in Weather edit.",
+    "check": "Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
+    "thumb": "examples/gallery/add-snow-to-a-clip/2026-12-26/snow-poster.webp"
+  },
+  "photo-to-game-ready-mesh": {
+    "em": "🎮",
+    "title": "Make a textured 3D prop",
+    "task": "Rebuild a single object from a photo and inspect the textured GLB.",
+    "first": "src",
+    "edit": "Pick a clean view of the whole object with a plain background.",
+    "check": "Rotate the model and inspect the back, underside and thin edges. A single view leaves these areas uncertain.",
+    "thumb": "examples/gallery/photo-to-game-ready-mesh/preview.webp"
+  },
+  "mesh-diet": {
+    "em": "✂️",
+    "title": "Simplify a 3D mesh",
+    "task": "Build a textured 3D model from a photo and reduce its face count.",
+    "first": "src",
+    "edit": "Choose a well-lit photo of one object. In Simplify the mesh, set a target number of triangles. The example asks for 4,000.",
+    "check": "Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.",
+    "thumb": "examples/gallery/mesh-diet/preview.webp"
+  },
   "storyboard-relay": {
     "em": "🎞️",
     "title": "Continue a storyboard",
@@ -109,6 +188,39 @@
     "check": "Compare the draft and revision. Count recurring objects and check their positions.",
     "thumb": "examples/gallery/storyboard-relay/preview.webp"
   },
+  "photo-to-video": {
+    "em": "🎬",
+    "title": "Send a toy train across a bridge",
+    "task": "Make a miniature landscape, then move the train while the camera stays still.",
+    "first": "n1",
+    "also": [
+      "n8"
+    ],
+    "edit": "Replace the snowy pines and frozen river with cacti and a turquoise creek at sunset. In Motion brief, keep the cacti and creek still.",
+    "check": "Track the front wheel against the arches. Check that the train keeps its shape and the bridge stays still.",
+    "thumb": "examples/gallery/photo-to-video/2026-12-26/train-poster.webp"
+  },
+  "bilingual-tea-poster": {
+    "em": "🀄",
+    "title": "Make a bilingual event poster",
+    "task": "Turn event details into a poster in Chinese and English.",
+    "first": "event",
+    "edit": "Give the tea festival a name and a location. Change the dates and opening hours. Keep a copy for proofreading.",
+    "check": "Check both versions of every name, date and place with someone who reads the languages.",
+    "thumb": "examples/gallery/bilingual-tea-poster/preview.webp"
+  },
+  "radio-play": {
+    "em": "📻",
+    "title": "Write a two-voice radio play",
+    "task": "Turn a story idea and casting notes into a spoken scene.",
+    "first": "p-idea",
+    "also": [
+      "p-cast"
+    ],
+    "edit": "Have Tilly and Rotor deliver a pie instead of a cake. In Cast, ask Rotor to sound excited and Tilly to speak slowly.",
+    "check": "Listen without reading the script. Check that you can tell who is speaking.",
+    "thumb": "examples/gallery/radio-play/preview.svg"
+  },
   "tiny-world-film": {
     "em": "🌱",
     "title": "Animate a miniature scene",
@@ -121,6 +233,16 @@
     "check": "Listen for the sound of the movement. Check whether the timing and scale fit.",
     "thumb": "examples/gallery/tiny-world-film/preview.webp"
   },
+  "moon-scout": {
+    "em": "🎙️",
+    "title": "Test a game character’s voice",
+    "task": "Give a 3D pilot a radio call. Use the same line for speech and lip sync, then play the scene.",
+    "first": "line",
+    "edit": "In Radio line, try “Blue moon. Two minutes of fuel.” Choose worried in Mood. Keep the same portrait.",
+    "check": "Watch the lips close on “moon” and “minutes”. Try the wrong moon and check the change of expression.",
+    "thumb": "examples/motion/moon-scout/scene.webp",
+    "demo": "examples/motion/moon-scout/"
+  },
   "character-sprites": {
     "em": "🎮",
     "title": "Make a character parts sheet",
@@ -129,59 +251,6 @@
     "edit": "Change the knight’s scarf from rust red to bright green. Keep the helmet and armor as they are.",
     "check": "Compare the parts with the full figure. Check the joints before rigging. The playable game uses additional code.",
     "thumb": "examples/gallery/character-sprites/card.webp"
-  },
-  "idea-to-3d-model": {
-    "em": "🧊",
-    "title": "Turn an idea into a 3D model",
-    "task": "Describe an object, draw a reference and turn it into a downloadable 3D model.",
-    "first": "idea",
-    "edit": "Name a single object, its material and one feature that should survive the conversion.",
-    "check": "Compare the reference with several angles of the model. Look for missing parts.",
-    "thumb": "examples/gallery/idea-to-3d-model/preview.webp"
-  },
-  "blockout-to-shot": {
-    "em": "🧱",
-    "title": "Make a wind-up robot jump",
-    "task": "Block out a crouching robot in gray, paint a tiny world around it and animate one jump across the gap.",
-    "first": "palette",
-    "edit": "In Paint the set, replace the mint rooftops and clouds with blue ice ledges and snowy mountain peaks. Keep the robot red.",
-    "check": "Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
-    "thumb": "examples/gallery/blockout-to-shot/2026-12-26/jump-poster.webp"
-  },
-  "same-shot-three-looks": {
-    "em": "🎨",
-    "title": "Make a three-panel print",
-    "task": "Draw a paper scene, repaint it in watercolor and carve it as a woodcut. Save all three side by side.",
-    "first": "n1",
-    "also": [
-      "n3p",
-      "n4p"
-    ],
-    "edit": "In Paper scene, swap the lighthouse for a red windmill. In Watercolor edit or Woodcut edit, try another medium. Keep the line about the framing.",
-    "check": "Compare the moon, the tower and the little boat across the print. Which details moved or disappeared?",
-    "thumb": "examples/gallery/same-shot-three-looks/2026-12-26/thumb.webp"
-  },
-  "day-to-night": {
-    "em": "🌗",
-    "title": "Move from daylight to night",
-    "task": "Draw two views of the same place and animate the change in light.",
-    "first": "p-day",
-    "also": [
-      "p-night",
-      "p-move"
-    ],
-    "edit": "Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.",
-    "check": "Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.",
-    "thumb": "examples/gallery/day-to-night/preview.webp"
-  },
-  "bilingual-tea-poster": {
-    "em": "🀄",
-    "title": "Make a bilingual event poster",
-    "task": "Turn event details into a poster in Chinese and English.",
-    "first": "event",
-    "edit": "Give the tea festival a name and a location. Change the dates and opening hours. Keep a copy for proofreading.",
-    "check": "Check both versions of every name, date and place with someone who reads the languages.",
-    "thumb": "examples/gallery/bilingual-tea-poster/preview.webp"
   },
   "idea-to-playable-game": {
     "em": "🎮",
@@ -213,75 +282,6 @@
     "edit": "Say who the card is for and name two or three things only they would recognize. Then press Texture on Main cloth and choose another material.",
     "check": "Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?",
     "thumb": "examples/gallery/stitched-holiday-cards/preview.webp"
-  },
-  "add-snow-to-a-clip": {
-    "em": "❄️",
-    "title": "Make it snow at the tram stop",
-    "task": "Build a snow-free clip in three seconds of screen time. Add falling snow to that same clip.",
-    "first": "p-still",
-    "also": [
-      "p-move",
-      "p-fx"
-    ],
-    "edit": "In Street scene, put a yellow fishing hut by the water. In Small movement, make a flag flutter. Keep the falling flakes in Weather edit.",
-    "check": "Compare the dark wall, the red shelter and the lamp before and after the weather edit.",
-    "thumb": "examples/gallery/add-snow-to-a-clip/2026-12-26/snow-poster.webp"
-  },
-  "radio-play": {
-    "em": "📻",
-    "title": "Write a two-voice radio play",
-    "task": "Turn a story idea and casting notes into a spoken scene.",
-    "first": "p-idea",
-    "also": [
-      "p-cast"
-    ],
-    "edit": "Have Tilly and Rotor deliver a pie instead of a cake. In Cast, ask Rotor to sound excited and Tilly to speak slowly.",
-    "check": "Listen without reading the script. Check that you can tell who is speaking.",
-    "thumb": "examples/gallery/radio-play/preview.svg"
-  },
-  "sketch-to-svg": {
-    "em": "🐉",
-    "title": "Make an editable SVG sticker",
-    "task": "Draw a sticker from text and convert the image to vector shapes.",
-    "first": "concept",
-    "edit": "Give the dragon a bright blue lantern. Update the list of four colors in the same prompt.",
-    "check": "Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.",
-    "thumb": "examples/gallery/sketch-to-svg/preview.webp"
-  },
-  "creator-ad": {
-    "em": "📱",
-    "title": "Make a presenter ad",
-    "task": "Create a product and presenter, write the pitch and animate the delivery.",
-    "first": "p-product",
-    "also": [
-      "p-mix",
-      "p-brief",
-      "p-delivery"
-    ],
-    "edit": "Replace basil with mint. Update the plant in Hold the product, Product brief and Delivery. Remove the refill estimate unless you have checked it.",
-    "check": "Listen for claims the brief did not make. Watch the product and the hand holding it through the entire clip.",
-    "thumb": "examples/gallery/creator-ad/preview.webp"
-  },
-  "one-prompt-looping-gif": {
-    "em": "🦊",
-    "title": "Peekaboo in seven frames",
-    "task": "Make two looping GIFs with the same cast and compare their timing.",
-    "first": "idea",
-    "edit": "In Peekaboo prompt, swap the fox for a striped kitten and the mug for a flowerpot. Keep the first and last poses empty.",
-    "check": "Look for a clear rise and fall, a steady container and a smooth return to the start.",
-    "thumb": "examples/gallery/one-prompt-looping-gif/2026-12-26/sunburst-still.webp"
-  },
-  "photo-to-video": {
-    "em": "🎬",
-    "title": "Send a toy train across a bridge",
-    "task": "Make a miniature landscape, then move the train while the camera stays still.",
-    "first": "n1",
-    "also": [
-      "n8"
-    ],
-    "edit": "Replace the snowy pines and frozen river with cacti and a turquoise creek at sunset. In Motion brief, keep the cacti and creek still.",
-    "check": "Track the front wheel against the arches. Check that the train keeps its shape and the bridge stays still.",
-    "thumb": "examples/gallery/photo-to-video/2026-12-26/train-poster.webp"
   },
   "custom-endpoint": {
     "em": "🔌",

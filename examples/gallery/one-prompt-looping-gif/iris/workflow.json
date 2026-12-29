@@ -1,0 +1,93 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 160,
+      "w": 340,
+      "fields": {
+        "color": "yellow",
+        "text": "Loop a cinema ident in seven frames\n\nA cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.\n\nStart with Aperture poses. Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "x": 40,
+      "y": 530,
+      "w": 340,
+      "name": "Aperture poses",
+      "fields": {
+        "text": "Seven-frame looping GIF for a cinema. A circular film iris fills three quarters of a square midnight-purple field. Seven overlapping blades grade from pale violet through plum and hot coral to apricot. Warm projector light shines through the center. The outer circle stays fixed. Only the blades pivot. Opening width by frame, as a percentage of the circle: 1 = 10%, 2 = 20%, 3 = 45%, 4 = 67%, 5 = 57%, 6 = 33%, 7 = 15%. Continue straight into frame one. Crisp graphic edges, subtle shadows, no type or numbers."
+      },
+      "sizes": {
+        "text": 325
+      }
+    },
+    {
+      "id": "flare",
+      "type": "image",
+      "x": 485,
+      "y": 40,
+      "w": 340,
+      "name": "Loop A · Flare",
+      "fields": {
+        "model": "gpt-image-2.6-flare",
+        "size": "960x960",
+        "modelOpts": {
+          "output_format": "gif",
+          "frame_count": 7,
+          "frame_duration_ms": 150,
+          "background": "opaque",
+          "quality": "medium"
+        }
+      }
+    },
+    {
+      "id": "sunburst",
+      "type": "image",
+      "x": 485,
+      "y": 510,
+      "w": 340,
+      "name": "Loop B · Sunburst",
+      "fields": {
+        "model": "gpt-image-2.6-sunburst",
+        "size": "960x960",
+        "modelOpts": {
+          "output_format": "gif",
+          "frame_count": 7,
+          "frame_duration_ms": 150,
+          "background": "opaque",
+          "quality": "medium"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "flare",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "sunburst",
+        "port": "prompt"
+      }
+    }
+  ]
+}

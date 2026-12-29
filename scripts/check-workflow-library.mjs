@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { runInNewContext } from 'node:vm';
-import { root, read, json, allAlternates, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
+import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -299,7 +299,9 @@ for (const s of samples) {
     s.slug + ' obsolete viewer directions');
   assert.equal(card.edit, cards[s.slug].edit, s.slug + ' first edit');
   assert.deepEqual(Array.from(card.also || []), cards[s.slug].also || [], s.slug + ' related steps');
-  assert.equal(JSON.stringify(card.worked), JSON.stringify(recipe?.worked), s.slug + ' earlier run');
+  assert.equal(JSON.stringify(card.worked), JSON.stringify(briefs[s.slug] ? undefined : recipe?.worked), s.slug + ' earlier run');
+  if (briefs[s.slug] && recipe)
+    assert.deepEqual(links[sha(JSON.stringify(json('gallery/' + s.workflow)))].worked, recipe.worked, s.slug + ' missing recipe review');
   for (const page of [guide, gallery]) {
     assert(unescapeCopy(page).includes(card.edit), s.slug + ' missing first edit');
     for (const a of s.alternates || []) {
@@ -312,7 +314,10 @@ for (const s of samples) {
       if (a.workflowNote) assert(instructions.includes(a.workflowNote), a.id + ' missing version note');
       for (const file of [a.graph, a.workflow]) {
         const record = links[sha(JSON.stringify(json('gallery/' + file)))];
-        assert.deepEqual(record, { slug: s.slug, title: a.title, edit: copy.edit }, file + ' wrong instruction');
+        const expected = { slug: s.slug, title: a.title, edit: copy.edit };
+        const brief = briefs[s.slug];
+        assert.deepEqual(record, brief ? { ...brief.recordedCard, ...expected, thumb: 'examples/gallery/' + a.preview } : expected,
+          file + ' wrong instruction');
       }
       assert.equal(sha(gunzipSync(Buffer.from(link, 'base64url'))), a.workflowSha256, a.id);
       assert(split.includes(a.graph) && split.includes(a.workflow), a.id + ' missing original or working file');

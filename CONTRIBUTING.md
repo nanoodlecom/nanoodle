@@ -37,6 +37,7 @@ specific limitation visible, even if a review step gives the result a passing sc
 | --- | --- |
 | Built-in example | `examples/cards.json` and the corresponding current workflow under `examples/gallery/` or `examples/teaching/` |
 | Gallery evidence | `examples/gallery/samples.json` and `scripts/lib/gallery-editorial.mjs`. Keep captured graphs and outputs intact. A revised graph gets its own workflow file and SHA-256. |
+| New art direction for an existing recipe | Use `examples/gallery/briefs.json` for a new workflow and independently made design references. Save the earlier card in `recordedCard`. Link an asset to an upload in the shorter starter with `starterInput`. |
 | Community library | Edit the graph, catalog and worked check in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
@@ -46,6 +47,9 @@ specific limitation visible, even if a review step gives the result a passing sc
 Keep input IDs stable. An older script may refer to an input by ID. When the
 same workflow also has a saved guide, keep its instructions in sync with
 the card. Avoid changing a captured run to match a newer provider catalog.
+Label references with how they were made. Keep the original prompts,
+prices, ratings and downloads together at `#<slug>--recorded`. Check that
+the editor recognizes both workflows when you import their JSON files.
 
 When a field note suggests running a workflow through hosted MCP, check
 the exact share link and named inputs with the free `price_noodle` tool.
@@ -62,8 +66,11 @@ change, omit its `--graphs` option to use the committed snapshot.
 node scripts/sync-examples.mjs --graphs ../awesome-noodles/graphs
 node scripts/sync-workflow-pages.mjs
 node scripts/sync-gallery-samples.mjs
+node scripts/sync-gallery-ranking.mjs
 node scripts/sync-guide-examples.mjs
 node scripts/gen-changelog.mjs
+node scripts/check-example-results.mjs
+node scripts/check-guide-examples.mjs
 node scripts/check-workflow-library.mjs
 node scripts/check-i18n-coverage.mjs
 node scripts/check-example-models-offline.mjs

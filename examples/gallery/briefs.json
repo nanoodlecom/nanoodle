@@ -1,0 +1,194 @@
+{
+  "sketch-to-svg": {
+    "name": "Southbound",
+    "workflow": "sketch-to-svg/southbound/workflow.json",
+    "workflowSha256": "8841b15e8cb7a97b433322b4893b3f2c7916afa252d677b0e6db9b00527db339",
+    "made": "The sleeve uses a hand-drawn SVG. The two inks are separate shapes. The lettering belongs to the mockup.",
+    "how": "FLUX draws the mark from text. Ideogram traces the image into an SVG. For an existing logo, use the shorter workflow with a PNG.",
+    "limit": "A trace can introduce dozens of nearly identical colors. Select the disc in a vector editor and check that the bird stays put when you recolor it.",
+    "art": [
+      {
+        "kind": "image",
+        "src": "sketch-to-svg/southbound/sleeve.webp",
+        "label": "Southbound · Sleeve mockup",
+        "alt": "A black swift crosses a red sun on a cream record sleeve. The mark repeats on the vinyl label.",
+        "sha256": "7bbf4c83b79b28b597e981c569b36145a04a093e0aa31412d9e5615cf1517086"
+      },
+      {
+        "kind": "file",
+        "src": "sketch-to-svg/southbound/swift.svg",
+        "label": "Editable SVG",
+        "sha256": "4b09d7599ff2ed354a88b818c69ec7aa9926cdb9f9b77d5de3e8633bc4f8e70f"
+      },
+      {
+        "kind": "file",
+        "src": "sketch-to-svg/southbound/swift.png",
+        "label": "PNG for tracing",
+        "preview": "icon",
+        "starterInput": "src",
+        "sha256": "c5dd7d28f7af85b718d8afcf02ca59597b307b1e4bc4ec62d08b2218e8bd7d7b"
+      }
+    ],
+    "recordedCard": {
+      "em": "🐉",
+      "title": "Make an editable SVG sticker",
+      "task": "Draw a sticker from text and convert the image to vector shapes.",
+      "first": "concept",
+      "edit": "Give the dragon a bright blue lantern. Update the list of four colors in the same prompt.",
+      "check": "Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.",
+      "thumb": "examples/gallery/sketch-to-svg/preview.webp"
+    }
+  },
+  "one-prompt-looping-gif": {
+    "name": "Iris",
+    "workflow": "one-prompt-looping-gif/iris/workflow.json",
+    "workflowSha256": "ed918dd18e688efea535440d1e6b5728e22c87fa48f7e61fbcb8b2665b3edb5e",
+    "made": "This timing study uses seven drawn poses at 150 ms each. The light reaches its widest point on frame four.",
+    "how": "Flare and Sunburst each receive the same list of poses. Both return a 960 × 960 GIF. Compare the rhythm first, then check the blade count.",
+    "limit": "A repeated first frame can add a hitch at the join. Step through the strip and compare the two smallest openings.",
+    "art": [
+      {
+        "kind": "image",
+        "src": "one-prompt-looping-gif/iris/iris.gif",
+        "label": "Iris · Seven frames, 1.05 s",
+        "alt": "Seven colored shutter blades open to a warm light, then close again against a dark field.",
+        "sha256": "842cbba27aa4f15ff03ba36c6044fc360762288365c649d80e58f2d48895cafb"
+      },
+      {
+        "kind": "file",
+        "src": "one-prompt-looping-gif/iris/poses.png",
+        "label": "Seven-pose strip",
+        "preview": "strip",
+        "alt": "Seven apertures in sequence. The light opens for four frames, then closes for three.",
+        "sha256": "92b3cfcf09a3ae496f7f1ac3b9697c95aff83568bb483a84913ab894227d6c7b"
+      }
+    ],
+    "recordedCard": {
+      "em": "🦊",
+      "title": "Peekaboo in seven frames",
+      "task": "Make two looping GIFs with the same cast and compare their timing.",
+      "first": "idea",
+      "edit": "In Peekaboo prompt, swap the fox for a striped kitten and the mug for a flowerpot. Keep the first and last poses empty.",
+      "check": "Look for a clear rise and fall, a steady container and a smooth return to the start.",
+      "thumb": "examples/gallery/one-prompt-looping-gif/2026-12-26/sunburst-still.webp"
+    }
+  },
+  "idea-to-3d-model": {
+    "name": "Fold",
+    "workflow": "idea-to-3d-model/fold/workflow.json",
+    "workflowSha256": "3626f2cbe4c25124795195b3e0113fb2955de01f1484eec0131a2972ebf82725",
+    "made": "The turntable and GLB use an original Blender model. Open the free camera study and choose Run to see the charging port and four screws on the back.",
+    "how": "A writer expands the lamp description. Join keeps the camera direction separate. Muse draws one product view and TRELLIS.2 builds a textured GLB from it.",
+    "limit": "A single view leaves the back and underside to the model. Check the return bend and look for vents painted onto solid metal.",
+    "art": [
+      {
+        "kind": "video",
+        "src": "idea-to-3d-model/fold/turntable.mp4",
+        "label": "Fold · Four-second turntable",
+        "sha256": "0e6cd4231c7a80b5274bd44f7321aa4bf2bdfe595b0e428e60272bbcd434e8cc"
+      },
+      {
+        "kind": "file",
+        "src": "idea-to-3d-model/fold/fold.glb",
+        "label": "Lamp GLB",
+        "sha256": "27da824123b6fdd5cb03e69794e7eac0eb653a1c479839dde6aea384224a0c5f"
+      },
+      {
+        "kind": "file",
+        "src": "idea-to-3d-model/fold/studio.webp",
+        "label": "Product still",
+        "sha256": "99541d91cef5245fa0f14c2218f7559599b864b52e002966de21b22fdcd68db7"
+      },
+      {
+        "kind": "file",
+        "src": "idea-to-3d-model/fold/two-angles.json",
+        "label": "Camera workflow",
+        "open": "Open free camera study",
+        "sha256": "08a5c106c751f2a73a26274bc7e07ef8bd84a7d1cca6aedcbcfdf87bbdff9074"
+      }
+    ],
+    "recordedCard": {
+      "em": "🧊",
+      "title": "Turn an idea into a 3D model",
+      "task": "Describe an object, draw a reference and turn it into a downloadable 3D model.",
+      "first": "idea",
+      "edit": "Name a single object, its material and one feature that should survive the conversion.",
+      "check": "Compare the reference with several angles of the model. Look for missing parts.",
+      "thumb": "examples/gallery/idea-to-3d-model/preview.webp"
+    }
+  },
+  "blockout-to-shot": {
+    "name": "Courtyard",
+    "workflow": "blockout-to-shot/courtyard/workflow.json",
+    "workflowSha256": "56a1e0ccd3ea56563159d6283e4df9e1fc10f894a0c7b72af2ca25e4ab207043",
+    "made": "These two Blender studies use the same camera and ball path. The first impact falls halfway through each three-second shot.",
+    "how": "Muse makes a gray layout, then repaints that frame using the material brief. Mischief animates the painted still. You can change the finish independently of the motion instructions.",
+    "limit": "The edit can move the ledge even with the camera specified. Compare the first painted frame with the gray blockout before animating it.",
+    "art": [
+      {
+        "kind": "video",
+        "src": "blockout-to-shot/courtyard/courtyard.mp4",
+        "label": "Courtyard · Finished shot",
+        "sha256": "e6bc691ec7920fff44c285e24ead15e468467ea4edbfa7adde0c5ae3e814eee4"
+      },
+      {
+        "kind": "video",
+        "src": "blockout-to-shot/courtyard/clay.mp4",
+        "label": "Gray blockout · Same timing",
+        "sha256": "5a3bd94b1ace84529f5441d4e6df5c386049faf90ef80e8a5312fde60f977e8d"
+      }
+    ],
+    "recordedCard": {
+      "em": "🧱",
+      "title": "Make a wind-up robot jump",
+      "task": "Block out a crouching robot in gray, paint a tiny world around it and animate one jump across the gap.",
+      "first": "palette",
+      "edit": "In Paint the set, replace the mint rooftops and clouds with blue ice ledges and snowy mountain peaks. Keep the robot red.",
+      "check": "Check the feet before takeoff, at the top of the jump and after landing. Watch the gap for camera movement.",
+      "thumb": "examples/gallery/blockout-to-shot/2026-12-26/jump-poster.webp"
+    }
+  },
+  "day-to-night": {
+    "name": "Last Wash",
+    "workflow": "day-to-night/last-wash/workflow.json",
+    "workflowSha256": "edda2eba9906055043139863d4eca8caccbb641db7d24c38b84b407e8782d37e",
+    "made": "Both end frames and the transition come from one Blender set. The sign lights up last, just before the shot settles.",
+    "how": "Muse makes the afternoon still. Muse Edit lights the same view for night. H3 Max receives both frames and the order in which the lights should come on.",
+    "limit": "Matching endpoints can hide a jump in the middle. Scrub past the moment the tubes light up. Use the vertical frame beside the bench as a fixed line.",
+    "art": [
+      {
+        "kind": "video",
+        "src": "day-to-night/last-wash/last-wash.mp4",
+        "label": "Last Wash · Five seconds",
+        "sha256": "c95298e7fa12f250540d888398048e201dc2900fcb3e36d3917a934787e61579"
+      },
+      {
+        "kind": "file",
+        "src": "day-to-night/last-wash/day.webp",
+        "label": "Day frame",
+        "starterInput": "day",
+        "sha256": "4d8efc5711518b0df89e6aad13140234f8ba37bbea81115a9fa417d0f3d2553b"
+      },
+      {
+        "kind": "file",
+        "src": "day-to-night/last-wash/night.webp",
+        "label": "Night frame",
+        "starterInput": "night",
+        "sha256": "376de41aa937bead223aa3b775d7e4b067a94cc496b86a467156fd96c3d528b9"
+      }
+    ],
+    "recordedCard": {
+      "em": "🌗",
+      "title": "Move from daylight to night",
+      "task": "Draw two views of the same place and animate the change in light.",
+      "first": "p-day",
+      "also": [
+        "p-night",
+        "p-move"
+      ],
+      "edit": "Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.",
+      "check": "Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.",
+      "thumb": "examples/gallery/day-to-night/preview.webp"
+    }
+  }
+}
