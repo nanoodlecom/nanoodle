@@ -31,6 +31,8 @@ import { fileURLToPath } from "node:url";
 import { runRules, videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const window = {};
+new Function("window", readFileSync(join(ROOT, "vendor/njs-engine.js"), "utf8"))(window);
 
 // ---- JS-string/comment/template-aware `{ ... }` matcher (house pattern; see
 //      check-share-link.mjs). Returns the index of the `}` closing `{` at openIdx.
@@ -138,7 +140,7 @@ function buildModule(src) {
 
     return { strip, toSimple, placeNew, fromSimple, sanitizeFields, validate, diff, normalizeLinks, replaceWires, severalPlaces, mendCommas };
   `;
-  return new Function(program)();
+  return new Function("window", program)(window);
 }
 
 // ---- the invariant checks: each returns a list of failure strings ----
@@ -184,6 +186,23 @@ function runInvariants(mod) {
     seen.nodes[0].fields.prompt = "jump higher";
     const kept = fromSimple(seen, prev).nodes[0].fields;
     if (kept.game !== game || kept.prompt !== "jump higher") F.push("MEDIA CARRY: lost the saved game or its prompt edit");
+  }
+
+  // A text step can include a picture inside otherwise editable instructions.
+  {
+    const data = "data:image/png;base64," + "QUJD".repeat(10000);
+    const words = 'red bike <img src="' + data + '"> at sunset';
+    const prev = { nodes: [{ id:"n1", type:"text", fields:{ text:words } }], links:[] };
+    const seen = mod.toSimple(prev), field = seen.nodes[0].fields;
+    if (!field.text?.includes("red bike") || !field.text.includes("at sunset") || !field.text.includes("NANOODLE_MEDIA_") ||
+      /QUJD|base64/i.test(JSON.stringify(seen))) F.push("MEDIA CARRY: inline image hid the surrounding text or exposed bytes");
+    field.text = field.text.replace("red bike", "green bike");
+    const result = () => fromSimple(seen, prev).nodes[0].fields.text;
+    if (result()!==words.replace("red bike", "green bike")) F.push("MEDIA CARRY: inline image or adjacent edit lost");
+    field.text += field.text;
+    if (result()!==words) F.push("MEDIA CARRY: duplicated inline image accepted");
+    field.text = "green bike";
+    if (result()!==words) F.push("MEDIA CARRY: removed inline image accepted");
   }
 
   // "model" can be a model name or the 3D input's entire GLB.
@@ -581,6 +600,9 @@ function selfTest() {
       // stop carrying the stripped-away media fields
       from: "if(!(k in seen)) carried[k] = old.fields[k];",
       to:   "if(false) carried[k] = old.fields[k];" },
+    { name: "inline-media", need: /MEDIA CARRY: inline image/,
+      from: "if(view?.note && !file.test(view.text))",
+      to:   "if(false)" },
     { name: "nested-media", need: /MEDIA CARRY: nested file/,
       from: "if(part.keep) fields[key] = part.restored;",
       to:   "if(false) fields[key] = part.restored;" },
