@@ -68,7 +68,8 @@
       </div>
     </div>
     <div class="stage">
-      <button id="zoom" aria-label="View full image" type="button" disabled>
+      <button id="zoom" type="button" disabled>
+        <span class="sr" data-copy>View full image</span>
         <img id="picture" alt="" hidden>
         <span class="size">1024 × 1024 <svg aria-hidden="true"><use href="#expand"/></svg></span>
       </button>
@@ -95,7 +96,7 @@
   <a href="/guide/" data-copy>Guide</a>
   <a href="/legal" data-copy>Privacy and terms</a>
 </footer>
-<dialog id="lightbox"><button id="close" aria-label="Close" type="button">×</button><img id="large" alt=""></dialog>
+<dialog id="lightbox" aria-labelledby="large"><button id="close" aria-label="Close" type="button">×</button><img id="large" alt=""></dialog>
 <dialog id="agent-panel" aria-labelledby="agent-title" aria-describedby="agent-help">
   <form method="dialog"><button class="dismiss" aria-label="Close">×</button></form>
   <div class="agent-title">
