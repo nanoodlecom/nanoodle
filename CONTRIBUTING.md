@@ -26,11 +26,12 @@ private window. [Try this with the greeting app](https://nanoodle.com/guide/shar
 
 ## Update an example
 
-Choose a person and a deliverable before picking nodes. Use the [art direction
-guide](https://branding.nanoodle.com/art-direction/) for visual references,
-example prompts and review criteria. Say which input to change first and what to
-look for in the result. Keep one specific limitation visible, even if a review
-step gives the result a passing score.
+Choose a person and a deliverable before picking nodes. Follow the
+[brand guide](https://branding.nanoodle.com/) and show the finished piece at
+its intended size. In [Toast Flip](https://nanoodle.com/examples/motion/toast-flip/),
+a designer can change the camera angle and keep the timing of the landing.
+Say which input to change first and what to look for in the result. Keep one
+specific limitation visible, even if a review step gives the result a passing score.
 
 | What you’re changing | Where to edit |
 | --- | --- |
@@ -714,6 +715,10 @@ node scripts/gen-llms-full.mjs --check
 
 Use `checkout suite` for just these commands, `checkout replays` to include
 the Rust CLI source, or `checkout examples` for the seven browser companions.
+Before replaying the examples, run
+`npm ci --prefix "$NANOODLE_JS" --ignore-scripts --no-audit --no-fund` in a fresh
+companion checkout. Slice 3D uses the SDK’s image decoders for JPEG textures
+such as the bread in Toast Flip.
 The Rust replay also needs `cargo +1.95.0 build --locked --bin nanoodle-rs`
 in the Rust checkout and `NANOODLE_RS` set to its `target/debug/nanoodle-rs`.
 
