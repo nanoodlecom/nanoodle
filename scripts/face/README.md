@@ -85,6 +85,24 @@ Speech frames exclude reference silence. Each onset starts a contiguous M/B/P in
 
 The [ARCTIC test](../../vendor/face/timing-test.json) also shows speaker dependence. On new prompts from five training speakers, speech agreement reached 84.3% from audio and 84.7% guided. For JMK, a speaker absent from training and development, those scores were 75.5% and 79.2%. For KSP they were 66.2% and 77.5%. KSP development prompts contributed to model selection. We split normalized prompts consistently across speakers and kept test prompts out of fitting.
 
+### How should the voice be recorded?
+
+Use one clear speaker, retain the original recording and type the exact English words, including names and repetitions. Spell out numbers. If there is background noise, check M/B/P closures and the start and end of each phrase before exporting. Raising playback volume only changes what the listener hears. It cannot restore information lost to clipping or noise.
+
+For a recording-quality check, we chose a fixed six utterances per reader from LibriSpeech **dev-clean** before scoring them. The same 240 recordings from 40 readers appear in every condition. We ran the shipped JavaScript classifier on 173,179 frames, of which 144,683 carried speech labels. The 1,083 M/B/P onsets use the same ±60 ms match as above. [Aggregate counts and intervals](../../vendor/face/recording-dev-clean.json) contain no speech or transcripts.
+
+| Condition | Speech agreement, audio | Speech agreement, with words | M/B/P onset F1, audio | M/B/P onset F1, with words |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 80.56% | 85.21% | .868 | .986 |
+| 24 dB quieter, floating point | 79.09% | 84.02% | .842 | .977 |
+| 24 dB quieter, rounded to 16-bit PCM | 79.05% | 84.02% | .840 | .976 |
+| Same 16-bit copy, known gain restored | 80.48% | 85.15% | .864 | .984 |
+| Original plus steady noise at 20 dB SNR | 65.77% | 79.60% | .666 | .971 |
+
+For the last row, we added seeded, independent, uniform noise at one tenth of each clip’s RMS amplitude. Words improved agreement by **13.83 percentage points** in that condition. A paired bootstrap resampling readers 10,000 times gave a 95% percentile interval of 12.33 to 15.41 points. For clean audio the difference was 4.65 points, with an interval of 3.93 to 5.41. This is a sensitivity check on development data with artificial noise. It does not predict performance with overlapping speakers, music, reverberation or inaccurate dialogue.
+
+In a separate browser check, Chrome opened the same Pip line as stereo 48 kHz WAV, MP3, M4A/AAC, Ogg/Opus and FLAC. The audio-only mouth category at 10 ms sample centers matched the original decoder run on 98.7% to 100% of the line across these five conversions. Each game contained the exact compressed or PCM input bytes. This measures consistency across encodings. Browser codec support varies. A mono PCM WAV is a useful fallback.
+
 ### Lip motion read back from the actual game rig
 
 In a second test we used 32 **uncut** USC-TIMIT recordings from M3 and F1, both absent from training and development. Each speaker read prompts 381–460 in 16 blocks of five. The test uses the synchronized recording in the EMA data. It does not rely on estimated sentence cuts or phone labels. We fed each recording through speech timing, gesture generation and GLB export, then sampled Game's baked weights at 100 Hz. These weights deform the center vertices of Pip's two lip strips.
@@ -227,6 +245,7 @@ do
   python "$p/score_timing.py" --split "$split"
   node "$p/measure.mjs" "$r" "$split"
 done
+python "$p/recording_quality.py" --root "$r"
 node "$p/measure-opening.mjs" "$r" dev
 node "$p/measure-opening.mjs" "$r" test
 python -m pip install ufbx==0.0.13

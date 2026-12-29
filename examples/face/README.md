@@ -37,7 +37,7 @@ For the offline studio, install esbuild as a development tool or point `ESBUILD`
 
 - Choose **Load Pip** to start with a reviewed performance. Switch **Reviewed timing** to **Automatic English** or **With dialogue** to compare against the unedited versions.
 - Choose **Load Toast Flip** for an unedited, dialogue-guided line. Use **Kickflip** to combine the body and speech animations, or **Still body** to check just the face.
-- Choose **Open GLB** and **Open voice** to use your own assets. For a solid head, open **Inspect or adjust the face rig**. Pick the head mesh and the direction it faces. Tap to place a mouth, adjust its width and choose **Apply placement**. Check both the front and side of the result.
+- Choose **Open GLB** and **Open voice** to use your own assets. For a recording with background noise, enter the exact spoken words and check the closures in the waveform. See the [recording comparison](../../scripts/face/README.md#how-should-the-voice-be-recorded). For a solid head, open **Inspect or adjust the face rig**. Pick the head mesh and the direction it faces. Tap to place a mouth, adjust its width and choose **Apply placement**. Check both the front and side of the result.
 - Pose a gesture, mix individual controls, or seek in the waveform and choose **Edit at playhead** to change the actual speech or expression track. Temporary poses affect the preview. Timing edits go into the animated GLB and exported game.
 - **Play Moon Scout** uses the current performance. **Game HTML** saves a standalone game. This embeds the voice and character, so share that file only with people allowed to have both.
 

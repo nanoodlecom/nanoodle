@@ -1,0 +1,125 @@
+{
+  "split": "dev-clean",
+  "readers": 40,
+  "utterances": 240,
+  "allFrames": 173179,
+  "speechFrames": 144683,
+  "mbpOnsets": 1083,
+  "conditions": {
+    "original": {
+      "audio": {
+        "speechAccuracy": 0.8056,
+        "contactF1": 0.86799,
+        "correct": 116556,
+        "predictedOnsets": 1129,
+        "matchedOnsets": 960
+      },
+      "guided": {
+        "speechAccuracy": 0.85211,
+        "contactF1": 0.98616,
+        "correct": 123286,
+        "predictedOnsets": 1085,
+        "matchedOnsets": 1069
+      },
+      "gain": 0.04652,
+      "CI": [
+        0.0393,
+        0.05408
+      ],
+      "audioChange": 0.0,
+      "guidedChange": 0.0
+    },
+    "float": {
+      "audio": {
+        "speechAccuracy": 0.79087,
+        "contactF1": 0.84229,
+        "correct": 114426,
+        "predictedOnsets": 1168,
+        "matchedOnsets": 948
+      },
+      "guided": {
+        "speechAccuracy": 0.84021,
+        "contactF1": 0.97741,
+        "correct": 121564,
+        "predictedOnsets": 1086,
+        "matchedOnsets": 1060
+      },
+      "gain": 0.04934,
+      "CI": [
+        0.04217,
+        0.05698
+      ],
+      "audioChange": -0.01472,
+      "guidedChange": -0.0119
+    },
+    "quiet16": {
+      "audio": {
+        "speechAccuracy": 0.79052,
+        "contactF1": 0.83982,
+        "correct": 114375,
+        "predictedOnsets": 1177,
+        "matchedOnsets": 949
+      },
+      "guided": {
+        "speechAccuracy": 0.84017,
+        "contactF1": 0.97649,
+        "correct": 121558,
+        "predictedOnsets": 1086,
+        "matchedOnsets": 1059
+      },
+      "gain": 0.04965,
+      "CI": [
+        0.04227,
+        0.0576
+      ],
+      "audioChange": -0.01507,
+      "guidedChange": -0.01194
+    },
+    "restored": {
+      "audio": {
+        "speechAccuracy": 0.80479,
+        "contactF1": 0.86448,
+        "correct": 116439,
+        "predictedOnsets": 1138,
+        "matchedOnsets": 960
+      },
+      "guided": {
+        "speechAccuracy": 0.8515,
+        "contactF1": 0.98432,
+        "correct": 123198,
+        "predictedOnsets": 1085,
+        "matchedOnsets": 1067
+      },
+      "gain": 0.04672,
+      "CI": [
+        0.03939,
+        0.05463
+      ],
+      "audioChange": -0.00081,
+      "guidedChange": -0.00061
+    },
+    "noise20": {
+      "audio": {
+        "speechAccuracy": 0.6577,
+        "contactF1": 0.66633,
+        "correct": 95158,
+        "predictedOnsets": 892,
+        "matchedOnsets": 658
+      },
+      "guided": {
+        "speechAccuracy": 0.79603,
+        "contactF1": 0.97093,
+        "correct": 115172,
+        "predictedOnsets": 1084,
+        "matchedOnsets": 1052
+      },
+      "gain": 0.13833,
+      "CI": [
+        0.12326,
+        0.15411
+      ],
+      "audioChange": -0.1479,
+      "guidedChange": -0.05608
+    }
+  }
+}
