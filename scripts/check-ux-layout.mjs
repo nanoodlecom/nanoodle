@@ -19,11 +19,13 @@
 //      handles a skip mesh requiring coordinated moves, and keeps a straight chain.
 //      scripts/check-layout-limits.mjs covers size limits, large graphs and card sizes.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { refineLayout } from "../vendor/layout/refine-layout.mjs";
+import { arrangeParticleLayout } from "../vendor/layout/particle-layout.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -95,6 +97,24 @@ async function run() {
   }
   if (runs[0] !== runs[1]) failures.push("arrange is not deterministic across runs");
 
+  // Patchling can add several long prompts before the cards have any room between them.
+  {
+    const sandbox = buildSandbox();
+    vm.runInContext(section, sandbox);
+    const arrange = await sandbox.window.loadUxLayout();
+    for (const linked of [true, false]) {
+      const g = messyChain();
+      if (!linked) g.links = [];
+      for (const n of g.nodes) Object.assign(n.el, {offsetWidth: 680, offsetHeight: 2700});
+      const label = linked ? "wide chain" : "tall stack";
+      if (!arrange(g)) failures.push(`${label}: measured card sizes should justify the expansion`);
+      assertArranged(sandbox, g, label, failures);
+    }
+    const g = messyChain(), before = JSON.stringify(g);
+    sandbox.window.UXPick.arrangePositions = () => Object.fromEntries(g.nodes.map((n, i) => [n.id, [i * 1e6, i * 1e6]]));
+    if (arrange(g) || before !== JSON.stringify(g)) failures.push("Unexplained expansion must still be rejected");
+  }
+
   // 2: stability — a second arrange of the arranged graph stays valid.
   {
     const sandbox = buildSandbox();
@@ -148,6 +168,51 @@ async function run() {
     }
     if (meshAfter.overlap_pairs || meshAfter.backward_edges || mesh.nodes.some(({id}) => meshResult[id][0] !== meshBase[id][0])) {
       failures.push("The refiner's skip-mesh changes violated layout geometry");
+    }
+
+    // Same generated runtime and weights as the original coordinated ranker (02542a01).
+    const source = readFileSync(join(ROOT, "vendor/layout/particle-layout.mjs"));
+    if (source.length > 80 * 1024 || createHash("sha256").update(source).digest("hex") !== "515b09ca89791bd6df1f26479c977027e103d0c022024433968d9aecd8f5a4bb") {
+      failures.push("The pinned ParticleGAN layout package changed");
+    }
+    // Exercise the editor's lazy imports with the real modules and measured card sizes.
+    let downloads = 0, rankedWidth;
+    const editor = buildSandbox();
+    editor.refineLayout = refineLayout;
+    editor.loadRanker = async () => {
+      downloads++;
+      return {arrangeParticleLayout(graph, ...args) {
+        rankedWidth = graph.nodes[0].w;
+        return arrangeParticleLayout(graph, ...args);
+      }};
+    };
+    vm.runInContext(section.replace('import("./vendor/layout/refine-layout.mjs")', "Promise.resolve({refineLayout})")
+      .replace('import("./vendor/layout/particle-layout.mjs")', "loadRanker()"), editor);
+    const measured = {nodes: mesh.nodes.map((n, i) => ({...n, el: {...card(n.h + (i ? 0 : 320)), offsetWidth: i ? n.w : 560}})),
+      links: mesh.links.map(({from, to}) => ({from: {node: from}, to: {node: to}}))};
+    await editor.loadUxLayout();
+    await editor.loadUxLayout({...measured, nodes: measured.nodes.slice(0, 3)});
+    await editor.loadUxLayout({...measured, links: [...measured.links, ...measured.links]});
+    editor.geoOn = () => false;
+    await editor.loadUxLayout(measured);
+    editor.geoOn = () => true;
+    if (downloads) failures.push("The editor fetched the ranker when disabled or outside its limits");
+    if (!(await editor.loadUxLayout(measured))(measured) || downloads !== 1 || rankedWidth !== 560)
+      failures.push("The editor did not pass the enlarged card to the ranker");
+    assertArranged(editor, measured, "ranked editor", failures);
+
+    // Widening one source lets the ranked order remove another crossing. Widening its neighbour
+    // instead favours the plain search. Either way the editor must keep its original safety bounds.
+    for (const wide of [0, 1]) {
+      const graph = {...mesh, nodes: mesh.nodes.map((n, i) => i === wide ? {...n, w: 560, h: n.h + 320} : n)};
+      const base = engine.arrangePositions(graph), plain = refineLayout(graph, engine, base);
+      const ranked = refineLayout(graph, engine, base, arrangeParticleLayout), result = engine.layoutMetrics(graph, ranked);
+      const crossings = engine.layoutMetrics(graph, plain).edge_crossings;
+      if (result.edge_crossings > crossings || (!wide && result.edge_crossings >= crossings)) failures.push("Missed the better order on enlarged source " + wide);
+      if (result.overlap_pairs || result.backward_edges || result.bounds_height > engine.layoutMetrics(graph, base).bounds_height + .51 ||
+          graph.nodes.some(n => ranked[n.id][0] !== base[n.id][0])) failures.push("The ranked layout broke card or wire constraints");
+      const failed = refineLayout(graph, engine, base, () => { throw Error("ranker unavailable"); });
+      if (JSON.stringify(failed) !== JSON.stringify(plain)) failures.push("A failed ranker lost the geometry fallback");
     }
   }
 
