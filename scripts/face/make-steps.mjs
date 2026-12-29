@@ -1,4 +1,4 @@
-// Build one offline HTML replay of the actual five-step graph. No generated model or game goes in.
+// Build one offline HTML replay of the actual six-step graph. No generated model or game goes in.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { replies } from "./recording.mjs";
@@ -21,7 +21,7 @@ const files = {
   "/*BROWSER_ENGINE*/": source("../../vendor/njs-engine.js"),
   "/*PATCHLING*/": source("../../vendor/patchling-app.js"),
   "/*REPLAY*/": source("steps.mjs"),
-  "/*POSES*/": read(example("pip-rig.jpg"), "base64"),
+  "/*PORTRAIT*/": read(example("scout-portrait.jpg"), "base64"),
   "/*MANROPE*/": font("manrope-latin-variable"),
   "/*PLEX*/": font("ibm-plex-mono-latin-400"),
   "/*NOTICES*/": [
@@ -42,5 +42,5 @@ for (const [marker, value] of Object.entries(files)) {
   page = page.replace(marker, () => value);
 }
 mkdirSync(out, { recursive: true });
-writeFileSync(resolve(out, "five-steps.html"), page);
-console.log("Build 3D to Game replay", Buffer.byteLength(page), "bytes");
+writeFileSync(resolve(out, "six-steps.html"), page);
+console.log("Image to Game replay", Buffer.byteLength(page), "bytes");

@@ -85,12 +85,12 @@ export async function syncSite({ check = false } = {}) {
   save("workflow/index.html", page("steps.html", "workflow", '<a href="/#updates=moon-scout">Watch 30 s ↗</a><a href="../studio/">Voice studio →</a>', {
     "data:font/woff2;base64,/*MANROPE*/": "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
     "data:font/woff2;base64,/*PLEX*/": "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
-    "data:image/jpeg;base64,/*POSES*/": "../pirate.webp",
+    "data:image/jpeg;base64,/*PORTRAIT*/": "/examples/face/pirate-portrait.jpg",
     '<script>/*BROWSER_ENGINE*/</script>': '<script src="/vendor/njs-engine.js"></script>',
     '<script>/*PATCHLING*/</script>': '<script src="/vendor/patchling-app.js"></script>',
     "/*FACE_KIT*/": text({ crew }),
-    "<title>Five steps to Game · Pip</title>": "<title>Build your moon crew · Nanoodle</title>",
-    "<h1>Five steps to Game</h1>": "<h1>Build your moon crew</h1>",
+    "<title>Six steps to Game · Pip</title>": "<title>Build your moon crew · Nanoodle</title>",
+    "<h1>Six steps to Game</h1>": "<h1>Build your moon crew</h1>",
     "/*NOTICES*/": credits.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
     '<script type="module">/*REPLAY*/</script>': script,
     'id="go"': 'id="go" disabled',
@@ -106,7 +106,7 @@ export async function syncSite({ check = false } = {}) {
   if (!check) save(bundle, code);
   // CI can check the generated page, source and bundle without a development dependency.
   const digest = [bundle, ...inputs].map((file) => sha(file === bundle ? code : read(file)) + "  " + file).join("\n");
-  save("studio/index.html", page("studio.html", "studio", '<a href="../workflow/">Run five steps →</a>', {
+  save("studio/index.html", page("studio.html", "studio", '<a href="../workflow/">Run six steps →</a>', {
     "/*STUDIO_DATA*/": text({ cues, diff: read("pip-fit.diff"), toast: { diff: read("toast-fit.diff") }, credits }),
     "<script>/*STUDIO_SCRIPT*/</script>": script + "\n<!-- SHA-256\n" + digest + "\n-->",
     'id="files"': 'id="files" inert',

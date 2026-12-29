@@ -7,7 +7,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { crewGraph, rehearsal } from "./crew.mjs";
-import { checkMessages, replies } from "./recording.mjs";
+import { checkMessages, replies, imagePath, portraitReply } from "./recording.mjs";
 
 const dir = resolve(process.argv[2] || "face-runs");
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -78,6 +78,10 @@ const setup = async (editor, recorded) => {
     }
     if (url.origin === origin) return url.pathname === "/sw.js" ? r.abort() : r.continue();
     if (request.method() === "GET" && /models$/.test(url.pathname)) {
+      if (recorded && url.pathname.endsWith("/image-models")) {
+        const { image } = JSON.parse(read("scripts/fixtures/example-catalogs.json"));
+        return r.fulfill({ json: { data: image.filter((m) => m.id === "meta/muse-image-2") } });
+      }
       if (recorded && url.pathname.endsWith("/audio-models"))
         return r.fulfill({
           json: {
@@ -105,6 +109,10 @@ const setup = async (editor, recorded) => {
     }
     if (editor && url.pathname === "/api/check-balance" && request.method() === "POST")
       return r.fulfill({ json: { usd_balance: 100 } });
+    if (recorded && url.pathname === imagePath && request.method() === "POST") {
+      recorded.images.push(request.postDataJSON());
+      return r.fulfill({ json: portraitReply(recorded.pilot ? "pirate" : "scout") });
+    }
     if (recorded && url.pathname === "/api/v1/audio/speech" && request.method() === "POST") {
       recorded.tts.push(request.postDataJSON());
       const wav = recorded.pilot ? resolve(root, "examples/face/captain.wav") : input("pip.wav");
@@ -289,6 +297,25 @@ async function editor() {
   }
 }
 
+async function startGame(page, stage) {
+  const frame = stage.locator("iframe");
+  const canvas = stage.frameLocator("iframe").locator("#game");
+  // The canvas can appear before the sandbox has loaded the model and
+  // installed the pointer listener. Wait for the title frame before tapping.
+  const ready = await canvas.evaluate(async () => {
+    for (let i = 0; i < 600 && !window.game?.state; i++) await new Promise((r) => setTimeout(r, 50));
+    return window.game?.state().scene;
+  });
+  assert.equal(ready, "title");
+  // The editor scales the iframe with the graph. The inner canvas reports
+  // unscaled dimensions, so aim at Start using the on-screen frame bounds.
+  await frame.scrollIntoViewIfNeeded();
+  const box = await frame.boundingBox();
+  assert(box);
+  await page.mouse.click(box.x + box.width * (666 / 960), box.y + box.height * (416 / 540));
+  return canvas;
+}
+
 // Exercise the published graph itself, including field-port inputs. The only
 // paid endpoints are intercepted in this isolated browser context.
 async function crew() {
@@ -299,6 +326,7 @@ async function crew() {
     model: expected.find((n) => n.id === "draw").fields.model,
     chats: [],
     tts: [],
+    images: [],
     replies: [pilot.drawing, "DONE", replies[2], pilot.game],
   };
   const ctx = await setup(true, recorded),
@@ -311,6 +339,18 @@ async function crew() {
     const text = await line.inputValue();
     assert.equal(text, expected.find((n) => n.id === "line").fields.text);
     if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    // Edit each independent input. The graph must forward the revised picture
+    // prompt to Image and the revised construction brief to Build 3D.
+    const reference = p.locator('.node[data-id="portrait"] textarea[data-f="prompt"]');
+    const instructions = p.locator('.node[data-id="instructions"] textarea[data-f="text"]');
+    const imageFields = pilot.graph.nodes.find((n) => n.id === "portrait").fields;
+    const buildFields = pilot.graph.nodes.find((n) => n.id === "draw").fields;
+    assert.equal(await reference.inputValue(), imageFields.prompt);
+    assert.equal(await instructions.inputValue(), buildFields.prompt);
+    imageFields.prompt += " Give the feather a gold tip.";
+    buildFields.prompt += " Keep the feather separate from the hat.";
+    await reference.fill(imageFields.prompt);
+    await instructions.fill(buildFields.prompt);
     await line.fill("Arrr!");
     await line.fill(text);
     await p.evaluate(() => runGroup(graph.nodes.filter((n) => n.type !== "comment").map((n) => n.id)));
@@ -324,10 +364,10 @@ async function crew() {
         ]),
     );
     console.log(info);
-    assert.equal(info.length, 7);
+    assert.equal(info.length, 9);
     assert(info.every((n) => n[1] === "done"));
     assert.match(info.find((n) => n[0] === "game")[2], /^finished/);
-    checkMessages(pilot.graph, recorded.chats, recorded.tts, pilot.contract);
+    checkMessages(pilot.graph, recorded.chats, recorded.tts, recorded.images, pilot.contract);
     const [audio, model, controls] = await p.evaluate(() => {
       const { out } = byId("sync");
       return [out.audio, out.model, out.controls];
@@ -350,8 +390,7 @@ async function crew() {
     const game = p.locator('.node[data-id="game"] .gamestage');
     await game.locator("[data-play]").click();
     assert.equal(await game.locator("iframe").getAttribute("sandbox"), "allow-scripts");
-    const canvas = game.frameLocator("iframe").locator("#game");
-    await canvas.click();
+    const canvas = await startGame(p, game);
     // Fire both guesses in the same frame, before the miss reaction ends.
     const result = await canvas.evaluate(async (el) => {
       const box = el.getBoundingClientRect();
@@ -363,7 +402,7 @@ async function crew() {
           }),
         );
       for (let i = 0; i < 150 && voice.currentTime < 0.15; i++) await new Promise((r) => setTimeout(r, 100));
-      if (voice.currentTime < 0.15 || failed || scene !== "play") throw Error("Pip did not speak");
+      if (voice.currentTime < 0.15 || failed || scene !== "play") throw Error("Pip did not speak in " + scene + " at " + voice.currentTime);
       tap(554, 159);
       tap(795, 334);
       const win = window.game.state();
@@ -396,11 +435,10 @@ async function crew() {
 }
 
 async function complete() {
-  const recorded = { chats: [], tts: [] };
+  const workflow = graph("pip-complete");
+  const recorded = { chats: [], tts: [], images: [], model: workflow.nodes.find((n) => n.id === "draw").fields.model };
   const ctx = await setup(true, recorded),
     p = await ctx.newPage();
-  const workflow = graph("pip-complete");
-  for (const n of workflow.nodes) if (n.type !== "tts" && n.fields.model) n.fields.model = model;
   const card = (id) => p.locator('.node[data-id="' + id + '"]');
   const report = () =>
     p.evaluate(() =>
@@ -411,7 +449,7 @@ async function complete() {
       ]),
     );
   try {
-    await p.setViewportSize({ width: 1740, height: 1720 });
+    await p.setViewportSize({ width: 2240, height: 1720 });
     await p.goto(link("/", workflow), { waitUntil: "domcontentloaded" });
     await p.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
     if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
@@ -425,10 +463,10 @@ async function complete() {
     });
     const info = await report();
     console.log(info);
-    assert.equal(info.length, 5);
+    assert.equal(info.length, 6);
     assert.ok(info.every((row) => row[1] === "done"));
     assert.match(info.find((row) => row[0] === "game")[2], /^finished/);
-    checkMessages(workflow, recorded.chats, recorded.tts);
+    checkMessages(workflow, recorded.chats, recorded.tts, recorded.images);
     const urls = await p.evaluate(() => ["draw", "rig", "sync"].map((id) => byId(id).out.model));
     for (const [i, name] of ["pip", "pip-rig", "pip-guided"].entries()) {
       assert.ok(Buffer.from(urls[i].split(",")[1], "base64").equals(readFileSync(input(name + ".glb"))), name);
@@ -437,9 +475,7 @@ async function complete() {
     assert.ok(Buffer.from(page.split(",")[1], "base64").equals(readFileSync(input("moon-scout-guided.html"))));
     const game = card("game");
     await game.locator(".gamestage [data-play]").click();
-    const canvas = game.frameLocator(".gamestage iframe").locator("#game");
-    await canvas.waitFor();
-    await canvas.click();
+    const canvas = await startGame(p, game.locator(".gamestage"));
     await canvas.evaluate(async () => {
       for (let i = 0; i < 150 && voice.currentTime < 0.15; i++) await new Promise((r) => setTimeout(r, 100));
       if (voice.currentTime < 0.15 || failed || scene !== "play") throw Error("Game voice did not start");
@@ -459,8 +495,9 @@ async function complete() {
         height: Math.ceil(Math.max(...boxes.map((b) => b.bottom))) + 20 - y,
       };
     });
+    assert(clip.x >= 0 && clip.x + clip.width <= p.viewportSize().width, "Keep Image and Game in the capture");
     await p.screenshot({ path: input("face-workflow.png"), clip });
-    console.log("The editor reproduced all five steps and played Moon Scout with the voice.");
+    console.log("The editor reproduced all six steps and played Moon Scout with the voice.");
   } catch (err) {
     console.log(await report().catch(() => []), recorded.chats.length, "chats", recorded.tts.length, "voices");
     await p.screenshot({ path: input("face-workflow-error.png") });
