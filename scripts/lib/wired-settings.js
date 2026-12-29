@@ -1,3 +1,36 @@
+// Known field overrides, including runtime settings in hand-authored workflows
+// that do not have an inline socket in every canvas view.
+const WIRE_INPUT_FIELDS = {
+  text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
+  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  motiondirector:"model prompt plan",
+  particles:"effect",
+  transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
+  transitionvideo:"effect duration",
+  animate2d:"plan layout clip effect",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  animated:"model prompt clip duration loop rounds reasoningEffort",
+  vision:"model q", decide:"model mode question options levels gate",
+  image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
+  edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  inpaint:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
+  model3d:"model prompt modelOpts",
+  tvideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  ivideo:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  vedit:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  lipsync:"model prompt duration aspect resolution modelOpts loras loraUrl loraStrength",
+  music:"model prompt extraJson",
+  remix:"model prompt extraJson",
+  tts:"model prompt extraJson",
+  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
+  combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
+  "slice-3d":"preset clip frames slices resolution palette outline upAxis",
+  "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
+  render3d:"mode width height azimuth elevation distance background isolate explode clipAxis clipPos animClip animTime fps duration turntable clipSweep",
+  endpoint:"url mode model prompt system size auth",
+};
+
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK(), videoMode(), leftEmpty() and optNode().

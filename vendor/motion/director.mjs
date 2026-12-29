@@ -1,6 +1,6 @@
 import { directorPlan } from "./plan.mjs";
+import { patchMotionFile } from "./patch.mjs";
 
-const motionFile = "motion.json";
 const editBrief = `Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.`;
 
 function motionBrief(target) {
@@ -21,18 +21,6 @@ effect selects particles behind the subject. Use none, fireflies (a twilight mea
 For custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].`;
 }
 
-// Check the envelope before applying. A deleted extra file would be absent
-// from the returned map. Only allow one file header followed by hunk rows.
-function motionPatch(diff) {
-  const lines = diff.trim().split(/\r?\n/);
-  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
-  if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
-  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
-      !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
-    throw new Error("Motion director needs a diff for motion.json alone.");
-  }
-}
-
 // A malformed graph or a passthrough text step must never send an inline file as a prompt.
 export function checkDirection(prompt, model) {
   if (prompt !== undefined && (typeof prompt !== "string" || !prompt.trim())) throw new Error("Describe how the subject should move.");
@@ -47,45 +35,10 @@ export function checkDirection(prompt, model) {
 export async function directMotion({ prompt, plan, target, model, chat, patchling, signal } = {}) {
   signal?.throwIfAborted();
   checkDirection(prompt ?? "", model ?? "");
-  if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
-    throw new Error("Could not load Motion director. Reopen the app and try again.");
   const original = directorPlan(target, plan), before = JSON.stringify(original, null, 2);
-  const files = { [motionFile]: before };
-  const options = { model: model.trim(), apiKey: "host", signal };
-  let called = false;
-  const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
-    ...options, prepend: motionBrief(target), temperature: 0,
-    callLlm: async ({ messages }) => {
-      signal?.throwIfAborted();
-      if (called) throw new Error("Motion director can make only one request.");
-      called = true;
-      let content = await chat(messages, options.model, { temperature: 0, signal });
-      if (typeof content !== "string" || content.length > 16384)
-        throw new Error("Motion director needs a text reply of at most 16,384 characters. Try a smaller change.");
-      // Some chat providers omit Markdown fences around a complete diff.
-      if (/^(diff --git |--- )/.test(content.trimStart()) && !content.includes("```"))
-        content = "```diff\n" + content.trim() + "\n```";
-      return { choices: [{ message: { content } }] };
-    },
-  });
-  signal?.throwIfAborted();
-  if (!diff.trim()) throw new Error("Motion director returned no diff. Ask for a specific change.");
-  motionPatch(diff);
-  let result;
-  try {
-    result = await patchling.smartapply(diff, files, {
-      ...options, anchoredContext: true,
-      callLlmForApply: async () => { throw new Error("The diff does not fit."); },
-    });
-  } catch {
-    signal?.throwIfAborted();
-    throw new Error("Motion director could not apply this edit. Try a smaller change.");
-  }
-  signal?.throwIfAborted();
-  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
-    throw new Error("Motion director must edit motion.json alone.");
+  const result = await patchMotionFile({ step: "Motion director", before, prompt, instructions: motionBrief(target), model, chat, patchling, signal });
   let changed;
-  try { changed = JSON.parse(result[motionFile]); }
+  try { changed = JSON.parse(result); }
   catch { throw new Error("Motion director returned invalid JSON. Try a smaller change."); }
   // readPlan fills missing fields on manual inputs. A patch must never lose
   // an existing setting by silently replacing it with the default.
@@ -94,7 +47,7 @@ export async function directMotion({ prompt, plan, target, model, chat, patchlin
   const after = JSON.stringify(directorPlan(target, changed), null, 2);
   // JSON.parse silently picks the last value of a repeated setting. In a
   // validated plan only the top-level key delimiters can contain a colon.
-  if (result[motionFile].match(/:/g)?.length !== Object.keys(changed).length)
+  if (result.match(/:/g)?.length !== Object.keys(changed).length)
     throw new Error("Motion director repeated a setting. Try a smaller change.");
   if (after === before) throw new Error("The motion plan did not change. Ask for a specific change.");
   return after;

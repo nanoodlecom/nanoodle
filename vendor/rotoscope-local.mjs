@@ -162,7 +162,7 @@ export async function render3d(source, fields, { decodeData, signal: outerSignal
         const t = count === 1 ? 0 : i / (count - 1);
         scene.apply({ ...base,
           azimuth: base.azimuth + turntable * t,
-          ...(base.animClip != null && base.animClip !== "" ? { animTime: seconds * t } : {}),
+          animTime: seconds * t, cycleTime: seconds * i / count,
           ...(checked(fields.clipSweep) ? { clipPos: 1.05 - 2.1 * t } : {}),
         });
         const timestamp = Math.round(i * 1e6 / fps);

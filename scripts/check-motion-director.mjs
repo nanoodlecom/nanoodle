@@ -2,10 +2,12 @@
 // Exercise the real site and saved-app Patchling implementations offline.
 // Only the host chat response is a fixture. No model or key is needed.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import * as site from "../vendor/patchling/index.js";
 import { particleScenes } from "../vendor/motion/particles.mjs";
 import { readPlan, directorPlan } from "../vendor/motion/plan.mjs";
-import { directMotion } from "../vendor/motion/director.mjs";
+import { directMotion as siteDirector } from "../vendor/motion/director.mjs";
 
 let requests = 0;
 globalThis.fetch = async () => { requests++; throw new Error("Unexpected network request"); };
@@ -23,7 +25,19 @@ const custom = pathEdit("custom") + '\n@@ -11 +11 @@\n-  "points": []\n+  "point
 const meadow = '@@ -10 +10 @@\n-  "effect": "none",\n+  "effect": "fireflies",';
 const canonical = plan => JSON.stringify(readPlan(plan), null, 2);
 
-for (const patchling of [site, packed]) {
+// Downloaded apps flatten these modules into a single plain script. Run
+// that script as well, so a dependency missing from the pack fails here.
+const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const player = read("play.html");
+const start = player.indexOf("async function loadMotionPack(");
+assert.notEqual(start, -1);
+const script = await vm.runInNewContext("(" + player.slice(start, player.indexOf("\n}", start) + 2) + ")()", {
+  loadRotoscopePlayerScript: read,
+});
+const frame = {};
+vm.runInNewContext(script, { window: frame });
+
+for (const [patchling, directMotion] of [[site, siteDirector], [packed, frame.NoodleMotion.directMotion]]) {
   const prompt = "Move in a circle.", model = "fixture/any-chat";
   const settings = { patchling, prompt, model };
   const plan = { size: 21, x: 44, y: 17, tilt: -33, cycles: 3, travel: 16, trail: 2 };

@@ -117,24 +117,26 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 // dragging FROM an output → consumers of that type
 ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
-eq(keys("out", "image"), ["animate2d", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "particles", "qr", "resize", "slice-3d", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
+ok(keys("out", "model3d").includes("animated"), "3D output offers Animated");
+ok(keys("in", "model3d").includes("animated"), "Animated provides a 3D model");
+eq(keys("out", "image"), ["animate2d", "animated", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "particles", "qr", "resize", "slice-3d", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
 eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "animated", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
-eq(keys("in", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "game", "image", "inpaint", "lettering", "mask", "qr", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
+eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "game", "image", "inpaint", "lettering", "mask", "qr", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "motiondirector", "slice-3d", "split", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["animated", "build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "motiondirector", "slice-3d", "split", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -165,6 +167,7 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
     addNode: (tk, x, y, fields) => { sctx.pushUndo(); calls.added = { tk, x, y, fields }; return fakeNew; },
     select: () => {}, redraw: () => {},
     byId: id => id === originDataset.node && { type: originDataset.sourceType, fields: originDataset.fields },
+    wiredFieldValue: (_, key) => originDataset.wired?.[key],
     connect: (fn, fp, tn, tp) => {
       sctx.pushUndo(); calls.connected = { fn, fp, tn, tp }; calls.wires.push(calls.connected); return true;
     },
@@ -180,6 +183,22 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
 }
 const freePort = (node, port) => ({ dataset: { node, port }, classList: { contains: () => false } });
 const fixed = (arr) => () => arr;
+
+for (const [type, port, from, want] of [
+  ["animated", "mesh", { sourceType:"build3d" }],
+  ["render3d", "model", { sourceType:"animated", fields:{ duration:"1.5" } }, "1.5"],
+  ["render3d", "model", { sourceType:"animated", fields:{ duration:"4" }, wired:{ duration:"2.7" } }, "2.7"],
+  ["render3d", "model", { sourceType:"animated", fields:{ duration:"15" } }, "10"],
+  ["slice-3d", "model", { sourceType:"animated", fields:{} }]
+]) {
+  const next = spawnReal(type, 500, 300, "out", "model3d", { node:"src", port:"model", dir:"out", ptype:"model3d", ...from }, fixed([freePort("new1", port)]));
+  ok(next.connected?.tp===port, from.sourceType + " model wires to " + type + "." + port);
+  if (want) {
+    const f = next.added.fields;
+    ok(f.mode==="video" && f.duration===want && f.animClip==="0" && f.turntable==="0", "Film the new clip from a fixed camera for " + want + " s");
+  }
+  if (type==="slice-3d") ok(next.added.fields.frames==="12", "Slice the motion into frames");
+}
 
 for (const port of ["sheet", "layout", "image"]) {
   const type = port === "layout" ? "text" : "image";
