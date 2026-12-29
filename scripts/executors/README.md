@@ -39,8 +39,9 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
-Python 3.11+, Pillow, Playwright, Chrome or Chromium, FFmpeg and ffprobe
-with H.264 encoding, Rust 1.95+ and a C compiler. Use a virtual environment
+Python 3.11+, Pillow, Playwright, Chrome or Chromium, FFmpeg with libx264,
+ffprobe, Rust 1.95+ and a C compiler. The framing fixtures use libx264 to
+generate lossless source clips. Use a virtual environment
 for Python. For example, with the repositories side by side, prepare once
 while online, then run the check locally.
 
@@ -123,9 +124,10 @@ Python interpreter, codecs and browser on your machine.
   It compares errors and warnings by code and node. It also compares successful
   reports for node status, input and output names, settings, gates, prompt
   trims, which outputs are null, saved frames, extra ports and total cost.
-  The comparison accounts for the optional report on a second interrupt,
-  the two ways the test proxy can reject a local URL, and a resize warning
-  that depends on whether a JPEG fits beside a video at full resolution.
+  The comparison accounts for the optional report on a second interrupt
+  and the two ways the test proxy can reject a local URL. For the JPEG sent
+  beside a video, each executor's resize warning must match the dimensions
+  of the image it actually sent.
   Totals use the kit's $0.000000001
   tolerance for floating-point sums. The structural comparison treats independent
   calls and repeated polls as a set. The case assertions still check values,

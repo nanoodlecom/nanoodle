@@ -25,7 +25,7 @@ function request(id, r) {
   };
 }
 
-export function observed(id, { exit, report, requests }) {
+export function observed(id, { exit, report, requests }, headerSize, check) {
   // record:false is how a fixture excludes incidental fetches such as downloads.
   const result = { exit, requests: distinct(requests.filter(r => r.record !== false).map(r => request(id, r))) };
   // A second interrupt permits an immediate exit with no report. If a report
@@ -38,9 +38,19 @@ export function observed(id, { exit, report, requests }) {
   result.errors = distinct((report.errors || []).map(({ code, nodeId }) => ({ code: codeOf(code), nodeId })));
   // SPEC-engine allows JPEG encoders near the byte limit to choose different
   // dimensions. Only a change of dimensions warrants this warning.
-  result.warnings = distinct((report.warnings || []).filter(w =>
-    !(id === "provider/size-limit#picture-beside-a-clip" && w.code === "image-resized"))
-    .map(({ code, nodeId }) => ({ code, nodeId })));
+  let warnings = report.warnings || [];
+  if (id === "provider/size-limit#picture-beside-a-clip") {
+    const chat = requests.find(r => r.body?.messages);
+    const parts = chat?.body.messages[0]?.content;
+    const image = Array.isArray(parts) && parts.find(p => p?.type === "image_url")?.image_url?.url;
+    const data = /^data:image\/jpeg;base64,(.+)$/.exec(image);
+    const size = data && headerSize(Buffer.from(data[1], "base64"));
+    const resize = w => w.nodeId === "n" && w.code === "image-resized";
+    check("sentJpeg", true, !!size);
+    if (size) check("resizeWarnings", size.w === 1500 && size.h === 1000 ? 0 : 1, warnings.filter(resize).length);
+    warnings = warnings.filter(w => !resize(w));
+  }
+  result.warnings = distinct(warnings.map(({ code, nodeId }) => ({ code, nodeId })));
   if (exit !== 0) return result;
   result.report = keys(report);
   if (Array.isArray(report.nodes)) {

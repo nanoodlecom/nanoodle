@@ -212,12 +212,15 @@ async function verify(options, temp) {
     log("Checking " + refusals.length + " locked and wired setting refusals per CLI");
     await checkCases("refusals", refusals);
     log("Running the full conformance kit including slow and serial tests");
+    const { headerSize } = await source("src/picture-size.mjs");
     const tick = progress("full", entries.length * cmds.length);
     const full = await runAll({ ...args, slow: true, show: "contract" }, (id, cmd, r) => {
       tick(id, cmd, r);
       // The callback receives the actual case result. Keep only the structure,
       // so the run never accumulates a whole suite of media and transcripts.
-      if (r.status === "pass" && r.detail) r.observed = observed(id, r.detail);
+      if (r.status === "pass" && r.detail) {
+        r.observed = observed(id, r.detail, headerSize, compare("full." + cmd.name + "." + id));
+      }
       delete r.detail;
     });
     state.full = full.summary;

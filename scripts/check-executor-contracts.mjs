@@ -318,6 +318,17 @@ assert.notEqual(capture(failureTrace).observed.runError, capture(otherError).obs
 const fileRecord = structuredClone(trace);
 fileRecord.report.outputs.Poster = { file: "file.png", mime: "image/png", url: null };
 assert.deepEqual(capture(fileRecord), pass);
+const besideClip = (w, h, resized) => issues(check => observed("provider/size-limit#picture-beside-a-clip", {
+  exit: 0,
+  report: { warnings: resized ? [{ code: "image-resized", nodeId: "n" }] : [] },
+  requests: [{ path: "/chat", method: "POST", body: { messages: [{ content: [
+    { type: "image_url", image_url: { url: "data:image/jpeg;base64,eA==" } },
+  ] }] } }],
+}, () => ({ w, h }), check));
+assert.deepEqual(besideClip(1500, 1000, false), []);
+assert.deepEqual(besideClip(1448, 965, true), []);
+assert.equal(besideClip(1500, 1000, true)[0].path, "resizeWarnings");
+assert.equal(besideClip(1448, 965, false)[0].path, "resizeWarnings");
 assert.ok(issues(check => checkObserved([{ id: "missing", results: { js: { status: "pass" } } }], check)).length);
 for (const mutate of [
   d => { d.requests[0].method = "PUT"; },
