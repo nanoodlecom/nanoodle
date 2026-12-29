@@ -127,6 +127,10 @@ const cases = group === 'files' ? [...previousLinks, ...files] : group === 'link
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
 assert.ok(engine === 'chromium' || (group === 'media' && ['firefox', 'webkit'].includes(engine)));
+const mediaScope = process.env.NANOODLE_TEST_MEDIA || 'all';
+assert.ok(mediaScope === 'all' ||
+  (group === 'media' && engine === 'webkit' && !companion && ['playback', 'editor'].includes(mediaScope)),
+  'Invalid WebKit media selection ' + mediaScope);
 const failures = [];
 
 async function exercise(browser, width) {
@@ -674,7 +678,7 @@ async function exercise(browser, width) {
       assert.deepEqual(errors, []);
 
       const { verifyInputPreviews } = await import('./smoke-practice.mjs');
-      await verifyInputPreviews({ width, requests, open: async (id, href) => {
+      await verifyInputPreviews({ width, requests, mediaScope, open: async (id, href) => {
         assert.deepEqual(errors, [], label);
         label = 'preview-' + id;
         console.log(width + 'px: checking input previews for ' + id);
@@ -682,14 +686,15 @@ async function exercise(browser, width) {
         return page;
       } });
       const { checkPlayerGuidance, keepAppFrame } = await import('./lib/player-guidance.mjs');
-      await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href, chatGate) => {
+      await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media',
+        greetingOnly: mediaScope === 'playback', open: async (id, href, chatGate) => {
         assert.deepEqual(errors, [], label);
         label = 'app-' + id;
         console.log(width + 'px: opening shared form for ' + id);
         return keepAppFrame(async () => { await fresh(href, chatGate); return page; });
       } });
       assert.deepEqual(errors, [], label);
-      if (group === 'media') {
+      if (group === 'media' && mediaScope !== 'playback') {
         await checkUpdates();
         assert.deepEqual(errors, [], label);
       }

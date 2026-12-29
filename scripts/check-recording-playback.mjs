@@ -19,6 +19,14 @@ async function check(mode) {
       this.paused = false;
     },
   });
+  let frame;
+  if (mode === 'audio') {
+    media.tagName = 'AUDIO';
+    media.requestVideoFrameCallback = () => assert.fail('Audio has no video frames');
+  } else if (mode.startsWith('frame-')) {
+    media.requestVideoFrameCallback = fn => { frame = fn; return 1; };
+    media.cancelVideoFrameCallback = () => { frame = undefined; };
+  }
   Object.defineProperty(media, 'currentTime', {
     get: () => time,
     set(value) {
@@ -41,15 +49,23 @@ async function check(mode) {
     setTimeout(fn, ms) {
       now += ms;
       if (!media.paused && !media.seeking && !(finishRewind && mode === 'frozen')) time += ms / 1000;
+      // The clock can advance without a picture, or present a pre-seek frame.
+      if (frame && mode !== 'frame-missing') {
+        const render = frame;
+        frame = undefined;
+        render(now, { mediaTime: mode === 'frame-stale' && time >= 3.5 ? 0.12 : time });
+      }
       queueMicrotask(fn);
     },
   });
   return run(media, mode);
 }
 
-for (const mode of ['normal', 'lead-in', 'resume']) assert.equal(await check(mode), mode);
+for (const mode of ['normal', 'lead-in', 'resume', 'audio', 'frame-ok']) assert.equal(await check(mode), mode);
 for (const mode of ['missed', 'stuck', 'pending', 'frozen']) {
   await assert.rejects(check(mode), /failed at (rewind|replay)/, mode);
 }
 await assert.rejects(check('denied'), /Playback denied/);
+await assert.rejects(check('frame-missing'), /failed at first play/);
+await assert.rejects(check('frame-stale'), /failed at seek/);
 console.log('✓ Playback requires a completed rewind, successful Play and a moving clock.');
