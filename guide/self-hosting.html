@@ -36,7 +36,7 @@
   <header>
     <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
     <div class="spacer"></div>
-    <a class="ghost" href="/editor">Open editor →</a>
+    <a class="ghost" href="/">Open editor →</a>
   </header>
 
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Self-hosting</span></nav>
@@ -57,16 +57,11 @@
       <h2>Run it yourself</h2>
 <pre><code>git clone https://github.com/nanoodlecom/nanoodle.git
 cd nanoodle
-node scripts/studio-preview.mjs 8000
-# http://localhost:8000/apps/   → creative apps
-# http://localhost:8000/editor  → workflow editor
-# http://localhost:8000/play    → app builder</code></pre>
-      <p>The local preview uses Node.js. The site itself is static and needs no build step.</p>
-      <p>On your own host, serve <code>index.html</code> at <code>/</code>, <code>/editor</code>
-      and <code>/app</code>, <code>apps/index.html</code> at <code>/apps/</code> and
-      <code>play.html</code> at <code>/play</code>. Keep the requested URL in the browser.
-      A fresh visit to <code>/</code> starts in Apps. A saved workspace or a direct link to
-      <code>/editor</code> opens the editor.</p>
+python3 -m http.server 8000
+# http://localhost:8000/           → the editor
+# http://localhost:8000/play.html  → the app builder</code></pre>
+      <p>Any static file server works — there is no build step. Edit the HTML files, refresh
+      the browser.</p>
 
       <h3>Notes</h3>
       <ul>

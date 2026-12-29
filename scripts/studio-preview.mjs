@@ -37,7 +37,9 @@ export async function localEditor(port = 0) {
   const server = createServer(async (req, res) => {
     try {
       if (!["GET","HEAD"].includes(req.method)) throw new Error();
-      const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+      const url = new URL(req.url, "http://localhost");
+      const path = decodeURIComponent(url.pathname);
+      if (path === "/apps") return res.writeHead(307, { Location:"/apps/" + url.search }).end();
       if (path === "/studio") return res.writeHead(302, { Location:demoPath }).end();
       if (path === "/draw") return res.writeHead(302, { Location:paperPath }).end();
       if (path === "/draw-on") {

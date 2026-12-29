@@ -10,7 +10,6 @@ import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { loadEngine } from './play-engine.mjs';
-import { sitePath } from './lib/site-links.mjs';
 
 // The two SVG tutorials compare actual complexity, including shading that
 // survived tracing. Count the exported paths and distinct literal colours.
@@ -249,7 +248,7 @@ for (const entry of json('../updates.json').filter(u => u.workflow)) {
 }
 for (const page of [fieldPage, libraryPage]) {
   for (const [, url] of page.matchAll(/(?:href|src)="(\/[^"]+)"/g)) {
-    const pathname = sitePath(new URL(url, site).pathname);
+    const { pathname } = new URL(url, site);
     assert(existsSync(join(base, pathname.endsWith('/') ? pathname + 'index.html' : pathname)) ||
       existsSync(join(base, pathname + '.html')), 'broken path ' + pathname);
   }

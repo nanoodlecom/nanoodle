@@ -28,7 +28,7 @@ try{
   if(/\/api\/v1\/(?:chat|image|video|audio|3d)-models$/.test(u.pathname))return route.fulfill({contentType:'application/json',body:'{"data":[]}'});
   return route.abort();
  });
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{errors.push(d.message());await d.dismiss();});await page.goto(base+'/index.html');
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{errors.push(d.message());await d.dismiss();});await page.goto(base);
  await page.waitForFunction(()=>window.__describeTest&&typeof readWorkspaces==='function'&&!wsRestorePending&&readWorkspaces());
  await page.evaluate(()=>{
   claimInitialCanvas();ensureAuth=()=>true;window.__allRuns=0;window.__plans=0;

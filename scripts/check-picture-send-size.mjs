@@ -315,7 +315,7 @@ async function browser() {
       ok(await run("window.byLibrary") > 10, where + ": the later runs used the bundled library");
     };
 
-    await open("/index.html", "typeof catalogs !== 'undefined' && ['chat','image','video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
+    await open("/", "typeof catalogs !== 'undefined' && ['chat','image','video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
     await run(`applyGraphData(graphs(${JSON.stringify([...EDITOR, ["wait", "llm", { model: "t/slow", prompt: "wait" }, {}]])})), 0`);
     await results("editor", `runGroup(${JSON.stringify(EDITOR.map((c) => c[0]))}).then(() => 0)`,
       `JSON.stringify(Object.fromEntries(${JSON.stringify(EDITOR.map((c) => c[0]))}.map((id) => { const el = byId(id).el; return [id, { notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })))`);

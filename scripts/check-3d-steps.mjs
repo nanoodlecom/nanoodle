@@ -146,7 +146,7 @@ async function browser() {
     const models = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/model3d-steps-20261225.json"), "utf8"));
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `const PIC_ = ${JSON.stringify("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")}; (${stub})(${JSON.stringify(models)});` });
-    await send("Page.navigate", { url: origin + "/index.html" });  // exercise the editor directly
+    await send("Page.navigate", { url: origin + "/" });
     await until("typeof catalogs !== 'undefined' && ['chat','image','video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
     await run("ensureModel3dCatalog(), 0"); await until("catalogs.model3d?.length > 0 && !!window.NanoodleEngine");
     const load = (cases) => run(`loadSteps(${JSON.stringify(cases)}), 0`);

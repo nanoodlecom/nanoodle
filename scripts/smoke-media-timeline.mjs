@@ -180,7 +180,7 @@ export async function verifyMediaTimeline(browser, { origin, root }) {
       return route.continue();
     });
     const page = await ctx.newPage();
-    await page.goto(origin + "/editor", { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
     await page.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
     await page.evaluate(g => applyGraphData(g), graph);
     await exercise(page, page, clip, true);

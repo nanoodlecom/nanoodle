@@ -122,7 +122,7 @@ try {
 
   await send("Runtime.enable"); await send("Page.enable");
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${inPage})()` });
-  await send("Page.navigate", { url: "http://localhost:" + server.address().port + "/index.html" });
+  await send("Page.navigate", { url: "http://localhost:" + server.address().port + "/" });
   await run(async () => { for (let i = 0; i < 1200 && !(document.readyState === "complete" && typeof appWorkspaceReady !== "undefined" && appWorkspaceReady && !wsRestorePending); i++) await new Promise((r) => setTimeout(r, 50)); });
 
   // Stop works while the layout file is still on its way.

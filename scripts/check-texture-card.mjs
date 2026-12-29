@@ -151,7 +151,7 @@ async function browser() {
 
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{ localStorage.setItem("noodle_hint_dismissed","1"); localStorage.setItem("noodle_lang","en"); }catch(e){} window.__csp=[]; document.addEventListener("securitypolicyviolation",e=>__csp.push(e.violatedDirective+" "+e.blockedURI)); window.__files=[]; { const real = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function(){ if(this.download) __files.push([this.download, this.href]); else real.call(this); }; }` });
-    await send("Page.navigate", { url: origin + "/index.html" });
+    await send("Page.navigate", { url: origin + "/" });
     await until("document.readyState==='complete' && typeof appWorkspaceReady!=='undefined' && appWorkspaceReady && !wsRestorePending");
     await run(`applyGraphData(${GRAPH})`);
     const start = await state();

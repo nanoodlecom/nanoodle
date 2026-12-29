@@ -19,7 +19,7 @@ const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javasc
 const server = createServer((req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    if (p === "/" || p === "/editor") p = "/index.html";
+    if (p === "/") p = "/index.html";
     const file = resolve(ROOT, "." + p);
     if (!file.startsWith(ROOT + sep)) { res.writeHead(403); res.end(); return; }
     const body = readFileSync(file);
@@ -36,7 +36,7 @@ async function open(context, init) {
   page.on("pageerror", e => { throw e; });
   page.on("dialog", d => d.dismiss());
   if (init) await page.addInitScript(init);
-  await page.goto(origin + "/editor");
+  await page.goto(origin + "/");
   await page.waitForFunction(() => typeof readWorkspaces === "function" && !wsRestorePending);
   await sleep(300);
   return page;

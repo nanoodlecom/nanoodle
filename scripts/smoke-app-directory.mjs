@@ -85,13 +85,38 @@ async function fits(scope) {
   const overflow = await scope.locator("html").evaluate(el => el.scrollWidth - el.clientWidth);
   assert(overflow<=1, "page spills by "+overflow+"px");
 }
-async function home(browser) {
-  const ctx = await session(browser, 390);
+async function editorHome(browser) {
+  const ctx = await session(browser, 1280);
+  const start = requests.length;
   const p = await visit(ctx, "/");
-  await p.waitForURL(origin+"/apps/");
+  const canvas = () => p.waitForFunction(() => typeof graph !== "undefined" &&
+    graph.nodes.length > 0 && appWorkspaceReady && !wsRestorePending);
+  await canvas();
+  assert.equal(p.url(), origin+"/");
+  assert(!requests.slice(start).some(path => path.startsWith("/apps/")), "the editor fetched the directory");
+  const ids = () => p.evaluate(() => graph.nodes.map(n => n.id));
+  const original = await ids();
+  const link = '#exampleslinks a[href="/apps/"]';
+  assert(!await p.locator(link).isVisible());
+  await p.locator("#examples").click();
+  const directory = await follow(p, link);
+  await directory.locator("#save[href]").waitFor();
+  assert.equal(directory.url(), origin+"/apps/");
+  assert.equal(await directory.locator("a.brand").getAttribute("href"), "/");
+  assert.equal(await directory.locator("a.editor").getAttribute("href"), "/");
+  await directory.close();
+  assert.equal(p.url(), origin+"/");
+  assert.deepEqual(await ids(), original);
+  await ctx.close();
+  console.log(kind, "fresh home opens the editor, Apps opens separately from Examples");
+}
+
+async function directory(browser) {
+  const ctx = await session(browser, 390);
+  const p = await visit(ctx, "/apps/");
   await p.locator("#save[href]").waitFor();
   await fits(p);
-  assert.equal(requests.filter(path=>path==="/apps/").length, 1, "one navigation even on a slow first load");
+  assert.equal(requests.filter(path=>path==="/apps/").length, 1, "one directory navigation");
   assert.equal(await p.evaluate(()=>localStorage.noodle_workspaces), undefined);
   assert.equal(await p.locator("#picture").evaluate(i=>i.naturalWidth), 1024);
   assert.equal(await p.locator("#cards a").count(), apps.length);
@@ -202,13 +227,14 @@ async function home(browser) {
     await frame.locator("#app-run").click();
     await frame.locator("#app-output .card:not(.nd-sample) .dl").first().waitFor({timeout:60000});
     await p.waitForFunction(()=>JSON.parse(localStorage.noodle_apps || "[]")[0]?.ranOnce);
+    assert.equal(await p.locator("#bar .brand").getAttribute("href"), "/apps/#browse");
     await p.locator("#bar .brand").click();
     await p.locator("#saved").click();
     await p.locator("#appsmenu").waitFor();
   }
   await ctx.close();
   assert.deepEqual(runs, []);
-  console.log(kind, "fresh visitor, design, download, agent, editor, return, filters, free app");
+  console.log(kind, "directory, design, download, agent, editor, return, filters, free app");
 }
 
 async function previews(browser) {
@@ -256,6 +282,7 @@ async function previews(browser) {
   const shared = share.frameLocator("#appframe");
   await shared.locator(".nd-sample img").click();
   await shared.locator("dialog[open] img").waitFor();
+  assert.equal(await share.locator("#bar .brand").getAttribute("href"), "/");
   assert.equal(await share.evaluate(()=>localStorage.noodle_apps), undefined);
   await share.close();
   assert.deepEqual(runs, []);
@@ -273,7 +300,8 @@ async function previews(browser) {
 // Reuse the installed browser in the studio checks. Also support running
 // this journey by itself when iterating on a directory or player change.
 export async function checkAppDirectory(browser) {
-  await home(browser);
+  await directory(browser);
+  await editorHome(browser);
   await previews(browser);
   assert.deepEqual(errors, []);
 }

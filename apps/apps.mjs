@@ -102,7 +102,7 @@ function change(delay = 0) {
       // The checked-in JPG is an actual first run. A visitor can save it as
       // soon as the page opens without starting a worker on their phone.
       if (fields.text === "Noodle" && fields.font === "script" && palette() === palettes[0]) {
-        image.src = "./patch.jpg";
+        image.src = "/apps/patch.jpg";
         await image.decode().catch(() => image.removeAttribute("src"));
       }
       if (!image.src) {
@@ -273,4 +273,9 @@ if (previous && performance.getEntriesByType("navigation")[0]?.type === "back_fo
   if (palettes[previous.palette]) $("colors").querySelectorAll("input")[previous.palette].checked = true;
 }
 setLanguage(initial);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(registration => registration.active?.postMessage("cache-apps"))
+    .catch(() => {});
+}

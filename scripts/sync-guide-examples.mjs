@@ -284,7 +284,7 @@ function chrome({ title, description, path, crumbs, wide, body, next, share, arc
   <header>
     <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
     <div class="spacer"></div>
-    <a class="ghost" href="/editor">Open editor →</a>
+    <a class="ghost" href="/">Open editor →</a>
   </header>
 
   <nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>

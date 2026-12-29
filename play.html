@@ -92,7 +92,7 @@
   #bar .brand{ flex:none; color:var(--ink); text-decoration:none; }
   #bar .brand:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
   #bar .brand .back{ display:none; font:700 .9rem Manrope,system-ui,sans-serif; }
-  body.recipient #bar .brand .back{ display:inline; }
+  body.recipient #bar .brand[href="/apps/#browse"] .back{ display:inline; }
   body.local-app.prerun #bar :is(#signin,#pastebtn,.sep){ display:none !important; }
   body.recipient #bar .brand>span:not(.back){ display:none; }
   body.recipient #bar .brand{ margin-right:.5rem; min-height:42px; }
@@ -401,8 +401,7 @@
   #empty:not([hidden]){ display:flex; align-items:center; justify-content:center; }
   .empty-card{ text-align:center; max-width:42ch; }
   .empty-card h2{ font-size:1.15rem; margin:0 0 .4rem; }
-  .ghost-link{ display:inline-block; margin-top:.8rem; }
-  .empty-card .browse-apps{ display:block; width:fit-content; margin:1.2rem auto .2rem; color:#111523; background:#a5b2ff;
+  .empty-card .ghost-link{ display:block; width:fit-content; margin:1.2rem auto .2rem; color:#111523; background:#a5b2ff;
     font-weight:740; border-radius:11px; padding:.85rem 1.4rem; text-decoration:none; }
 
   /* ---------- model picker (ported from the editor) ---------- */
@@ -538,7 +537,7 @@
 </head>
 <body>
 <div id="bar" role="banner">
-  <a class="brand" href="/apps/#browse" title="Browse apps" aria-label="Browse apps"><img src="/favicon-32.png" width="26" height="26" alt="Nanoodle"><span aria-hidden="true"><span class="nano">nano</span>odle</span><span class="back">Apps</span></a>
+  <a class="brand" href="/"><img src="/favicon-32.png" width="26" height="26" alt="Nanoodle"><span aria-hidden="true"><span class="nano">nano</span>odle</span><span class="back">Apps</span></a>
   <h1 class="title-wrap"><span id="bar-title">My nanoodle app</span></h1>
 
   <!-- only shown once the user has created/imported at least one app -->
@@ -704,10 +703,9 @@
   <div id="local-tools-status" hidden role="status">Loading local media tools…</div>
   <div id="empty" hidden>
     <div class="empty-card">
-      <h2>Try an app or make your own</h2>
-      <p class="dim">Pick an app to get started, or open a workflow in the editor and choose Create app.</p>
-      <a class="browse-apps" href="/apps/#browse">Browse apps</a>
-      <a class="ghost-link" href="/editor">→ Open the editor</a>
+      <h2>Open a workflow from the editor</h2>
+      <p class="dim">Build a workflow, then choose Create app to turn it into a form you can share.</p>
+      <a class="ghost-link" href="/">→ Open the editor</a>
     </div>
   </div>
 </div>
@@ -32890,8 +32888,7 @@ const ACCENT = "#7c8cff";
    as the editor + runtime) and reloads. Named tB (not t) — the module has local t vars. */
 const PLAY_I18N_B = {
   "Save these samples in the folder where you’ll run the command, or use your own files.":{es:"Guarda estas muestras en la carpeta donde ejecutarás el comando o usa tus propios archivos.",fr:"Enregistrez ces exemples dans le dossier où vous exécuterez la commande ou utilisez vos propres fichiers.",de:"Speichere diese Beispiele in dem Ordner, in dem du den Befehl ausführst, oder nutze eigene Dateien.",pt:"Salve estas amostras na pasta onde vai executar o comando ou use seus próprios arquivos.",ja:"コマンドを実行するフォルダーにサンプルを保存するか、自分のファイルを使ってください。"},
-  "Try an app or make your own":{es:"Prueba una app o crea la tuya",fr:"Essayez une appli ou créez la vôtre",de:"App ausprobieren oder selbst erstellen",pt:"Experimente um app ou crie o seu",ja:"アプリを試すか、自分で作成する"},
-  "Pick an app to get started, or open a workflow in the editor and choose Create app.":{es:"Elige una app o abre un flujo de trabajo en el editor y selecciona Crear app.",fr:"Choisissez une appli ou ouvrez un workflow dans l’éditeur et cliquez sur Créer une appli.",de:"Wähle eine App oder öffne einen Workflow im Editor und klicke auf App erstellen.",pt:"Escolha um app ou abra um fluxo de trabalho no editor e selecione Criar app.",ja:"アプリを選ぶか、エディターでワークフローを開き「アプリを作成」を選びます。"},
+  "Build a workflow, then choose Create app to turn it into a form you can share.":{es:"Crea un flujo y elige Crear app para convertirlo en un formulario que puedas compartir.",fr:"Créez un flux, puis choisissez Créer une appli pour en faire un formulaire à partager.",de:"Erstelle einen Workflow und wähle App erstellen, um ihn als Formular zu teilen.",pt:"Crie um fluxo e escolha Criar app para transformá-lo em um formulário que você pode compartilhar.",ja:"ワークフローを作成し、「アプリを作成」を選ぶと、共有できるフォームになります。"},
   "Browse apps":{es:"Explorar apps",fr:"Parcourir les applications",de:"Apps entdecken",pt:"Explorar apps",ja:"アプリを探す"},
   "Apps":{es:"Apps",fr:"Applis",de:"Apps",pt:"Apps",ja:"アプリ"},
   "Remix":{es:"Remezclar",fr:"Remixer",de:"Remix",pt:"Remixar",ja:"リミックス"},
@@ -50685,6 +50682,11 @@ function arrangeAppBar(){
   if(IN_EDITOR) return;
   const bar = $("bar"), more = $("baractions");
   const isReader = document.body.classList.contains("recipient");
+  const brand = bar.querySelector(".brand");
+  const fromDirectory = isReader && APP_STATE.directory;
+  brand.href = fromDirectory ? "/apps/#browse" : "/";
+  if (fromDirectory) brand.setAttribute("aria-label", tB("Browse apps"));
+  else brand.removeAttribute("aria-label");
   const title = bar.querySelector(".title-wrap"), lang = $("langbtn-b");
   if(!title || !lang) return;
   if(isReader && matchMedia("(max-width:640px)").matches){
@@ -52544,10 +52546,7 @@ async function boot(){
   translateTreeB(document.body);
   mountLangPickerB();
   const brand = document.querySelector("#bar .brand");
-  if(IN_EDITOR && brand){
-    brand.target = "_blank";
-    document.querySelector("#empty .browse-apps").target = "_blank";
-  }
+  if(IN_EDITOR && brand) brand.target = "_blank";
   if(!IN_EDITOR) window.matchMedia?.("(max-width:640px)").addEventListener("change", arrangeAppBar);
   // Mobile chrome: ⋯ opens the creator-actions dropdown; a click inside it (or anywhere
   // outside) closes it. #custtoggle expands the collapsed customize composer.

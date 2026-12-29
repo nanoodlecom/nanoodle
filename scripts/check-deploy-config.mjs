@@ -248,11 +248,15 @@ if (cacheRe) {
   if (hits !== 1)
     fail(`sw.js has ${hits} lines matching stamp-sw.mjs's CACHE regex ${cacheRe} (need exactly 1, or the deploy cache-stamp silently no-ops and pins users to a stale offline shell)`);
 }
-const shellBlock = (swSrc.match(/const SHELL\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
-const shellPaths = [...shellBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-if (!shellPaths.length) fail("could not parse SHELL[] from sw.js");
+const shellPaths = [];
+for (const name of ["SHELL", "APP_SHELL"]) {
+  const block = swSrc.match(new RegExp("const " + name + "\\s*=\\s*\\[([\\s\\S]*?)\\]"))?.[1] || "";
+  const paths = [...block.matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  if (!paths.length) fail("could not parse " + name + "[] from sw.js");
+  shellPaths.push(...paths);
+}
 for (const p of shellPaths)
-  if (!resolveRoute(p)) fail(`sw.js SHELL precache path "${p}" resolves to no file on disk — install would fail to cache it`);
+  if (!resolveRoute(p)) fail(`sw.js cache path "${p}" resolves to no file on disk — install would fail to cache it`);
 
 // ===========================================================================
 // 3. _redirects: /app + /editor → /index.html 200

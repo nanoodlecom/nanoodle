@@ -14,7 +14,7 @@ const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileUR
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css" };
 const server = createServer((req, res) => {
   try {
-    const p = decodeURIComponent(new URL(req.url, "http://x").pathname), file = resolve(ROOT, "." + ({ "/editor":"/index.html", "/app":"/index.html", "/play":"/play.html" }[p] || p));
+    const p = decodeURIComponent(new URL(req.url, "http://x").pathname), file = resolve(ROOT, "." + ({ "/":"/index.html", "/app":"/index.html", "/play":"/play.html" }[p] || p));
     if (!file.startsWith(ROOT + sep)) throw Error("path");
     // The sign-in test needs a blank same-origin document. Some browsers replace a bare 404 with an error page.
     if (p === "/none") { res.writeHead(200, { "Content-Type":"text/html" }); res.end("<!doctype html>"); return; }
@@ -70,7 +70,7 @@ const fence = diff => "Here is the change.\n```diff\n" + diff + "\n```\n";
 const card = (id, type, fields, x) => ({ id, type, x, y:0, fields });
 const START = { v:1, nodes:[card("n1", "text", { text:"a red fox in the snow" }, 0), card("n2", "image", { model:"offline/image", size:"3:2" }, 400), card("n3", "text", { text:"unrelated" }, 800)],
   links:[{ id:"l1", from:{ node:"n1", port:"text" }, to:{ node:"n2", port:"prompt" } }] };
-const lines = await open("/editor"), json = await open("/app");
+const lines = await open("/"), json = await open("/app");
 for (const { page } of [lines, json]) await page.waitForFunction(() => typeof readWorkspaces === "function" && !wsRestorePending && window.describeChangeBusy);
 let e = lines;
 const inJson = run => async () => { e = json; try { await run(); } finally { e = lines; } };   // the same test in the editor that uses JSON
@@ -234,7 +234,7 @@ await test("Describe (json): a plan cannot empty an uploaded picture", inJson(as
   await load({ v:1, nodes:[card("n1", "upload", { image:"data:image/gif;base64,R0lGODlhAQABAAAAACw=" }, 0)], links:[] }); const bad = field("n1", "image", "x"); await ask(bad, bad); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), failed); assert.match((await fields("n1")).image, /^data:/);
 }));
 await test("Describe: when its own files can't load, it says so and sends nothing", async () => {
-  const o = await open("/editor"); await o.page.waitForFunction(() => window.describeChangeBusy && typeof readWorkspaces === "function" && !wsRestorePending);
+  const o = await open("/"); await o.page.waitForFunction(() => window.describeChangeBusy && typeof readWorkspaces === "function" && !wsRestorePending);
   await o.page.route("**/vendor/describe/*", r => r.abort()); await o.page.fill("#describegoal", "a change"); await o.page.click("#describego"); await o.page.waitForFunction(() => /⚠/.test(document.querySelector("#describestatus").textContent));
   assert.match(await o.page.textContent("#describestatus"), /Part of the editor couldn’t load\. Check your connection and try again\./); assert.equal(o.asked.length, 0); assert.equal(await o.page.inputValue("#describegoal"), "a change"); await o.close();
 });
@@ -330,7 +330,7 @@ await test("Describe: Stop ends a plan that never finishes", async () => {
 });
 for (const { errors, close } of [lines, json]) { assert.deepEqual(errors, []); await close(); }
 await test("Describe: signed out, it asks to connect and sends nothing", async () => {
-  const o = await open("/editor", { key:"" });
+  const o = await open("/", { key:"" });
   await o.page.waitForFunction(() => window.describeChangeBusy && typeof readWorkspaces === "function" && !wsRestorePending);
   await o.page.fill("#describegoal", "a change"); await o.page.click("#describego");
   assert.match(await o.page.textContent("#describestatus"), /Connect NanoGPT/); assert.equal(o.asked.length, 0); assert.equal(await o.page.inputValue("#describegoal"), "a change"); await o.close();

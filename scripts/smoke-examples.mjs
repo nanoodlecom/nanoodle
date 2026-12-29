@@ -119,7 +119,7 @@ const previousLinks = previous.filter(x => archiveBySlug.has(x.slug.split('--')[
 const files = [...savedFiles, ...galleryStarters, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
-].map(c => ({ ...c, kind: 'file', href: '/editor' }));
+].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...savedFiles, ...galleryStarters, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
@@ -167,7 +167,6 @@ async function exercise(browser, width) {
       }
       const file = resolve(base, '.' + u.pathname + (u.pathname.endsWith('/') ? 'index.html' : ''));
       if (u.pathname === '/play') return route.fulfill({ path: file + '.html' });
-      if (u.pathname === '/editor') return route.fulfill({ path: resolve(base, 'index.html') });
       if (!file.startsWith(base + sep) || !existsSync(file)) {
         errors.push('missing local file ' + u.pathname);
         return route.fulfill({ status: 404 });
@@ -575,7 +574,7 @@ async function exercise(browser, width) {
 
   async function checkUpdates() {
     label = 'updates';
-    await fresh('/editor');
+    await fresh('/');
     const movies = [];
     page.on('request', req => {
       const path = new URL(req.url()).pathname;
@@ -1288,7 +1287,7 @@ async function exercise(browser, width) {
     label = 'greeting';
     const { link } = greetingTutorial();
     for (const fromFile of [false, true]) {
-      await fresh(fromFile ? '/editor' : '/' + new URL(link).hash);
+      await fresh(fromFile ? '/' : '/' + new URL(link).hash);
       if (fromFile) await page.locator('#loadfile').setInputFiles(resolve(base, 'guide/greeting.json'));
       await page.waitForFunction(() => byId('n3')?.name === 'Greeting');
       if (!fromFile) {
@@ -1362,7 +1361,7 @@ async function exercise(browser, width) {
     await fresh('/#example=photo-to-video');
     assert.equal(await signedInMessage('egruninfo'), signedIn);
     assert.equal(await page.locator('#egruninfo').textContent(), models);
-    await fresh('/editor');
+    await fresh('/');
     assert.equal(await signedInMessage('hintsample'), signedIn);
     assert.match(await page.locator('#hintsample').innerText(), /recorded sample for free/);
     for (const language of ['en', 'es', 'fr', 'de', 'pt', 'ja']) {
@@ -1654,7 +1653,7 @@ async function exercise(browser, width) {
     }
     assert.deepEqual(errors, []);
     label = 'late-starter';
-    await fresh('/editor');
+    await fresh('/');
     await page.waitForFunction(() => typeof window.replayFit === 'function');
     await page.locator('#loadfile').setInputFiles(resolve(root, 'library/mirror-check.json'));
     await openOutline(page);
@@ -1669,10 +1668,9 @@ async function exercise(browser, width) {
     assert.equal(viewport.covered, false, 'Undo message covered the first edit');
     await checkUpdates();
     label = 'chooser';
-    await fresh('/editor');
+    await fresh('/');
     await page.evaluate(() => openExamples());
     assert.equal(await page.locator('#exampleslist [data-slug]').count(), cards.length);
-    assert.equal(await page.locator('#exampleslist [data-slug="slice-3d"] .ex-app').getAttribute('href'), '/play#app=slice-3d');
     assert.ok(await page.evaluate(() => $('examplespanel').scrollWidth <= $('examplespanel').clientWidth + 1));
     await page.locator('#examplekind').selectOption('lesson');
     const pip = page.locator('#exampleslist [data-slug="moon-scout"]');
@@ -1743,7 +1741,7 @@ async function exercise(browser, width) {
       } finally {
         await tab.close();
       }
-      assert.equal(page.url(), origin + '/editor');
+      assert.equal(page.url(), origin + '/');
       assert.equal(await search.inputValue(), words);
     }
     await search.fill('rock & roll#? + 猫');

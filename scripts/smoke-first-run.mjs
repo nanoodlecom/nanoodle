@@ -36,14 +36,13 @@ const server = createServer(async (req, res) => {
       res.end("<!doctype html><title>Workspace storage fixture</title>");
       return;
     }
-    if (pathname === "/" || pathname === "/editor") pathname = "/index.html";
-    if (pathname === "/apps/") pathname = "/apps/index.html";
+    if (pathname === "/") pathname = "/index.html";
     if (pathname === "/play") pathname = "/play.html";
     const file = resolve(root, "." + pathname);
     if (!file.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
     const body = await readFile(file);
     const headers = { "Content-Type":mime[extname(file)] || "application/octet-stream" };
-    const csp = cspFor(pathname.startsWith("/apps/") ? "/apps/*" : pathname);
+    const csp = cspFor(pathname === "/" ? "/index.html" : pathname);
     if (csp) headers["Content-Security-Policy"] = csp;
     res.writeHead(200, headers);
     res.end(body);
@@ -115,7 +114,7 @@ const cspByPath = new Map();
 }
 const cspFor = (pathname) => cspByPath.get(pathname) || (pathname === "/" ? cspByPath.get("/index.html") : "") || "";
 async function verifyStarterFraming(page) {
-  await page.goto(origin+"/editor", {waitUntil:"domcontentloaded"});
+  await page.goto(origin, {waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
   for(const kind of ["t2i","ask","starter"]){
     await page.evaluate(async kind=>{
@@ -143,7 +142,7 @@ async function verifyStarterFraming(page) {
 }
 
 async function verifyAppLifecycle(page) {
-  await page.goto(origin+"/editor", {waitUntil:'networkidle'});
+  await page.goto(origin, {waitUntil:'networkidle'});
   const action=page.locator('#wsmakeapp');
   const dismiss=page.locator('#appmodalclose');
   const frame=page.frameLocator('#appmodalframe');
@@ -551,12 +550,7 @@ try {
     let page = await context.newPage();
     page.setDefaultTimeout(15000);
     try {
-      await page.goto(origin, {waitUntil:"domcontentloaded"});
-      await page.locator("#studio #save[href]").waitFor();
-      assert.equal(new URL(page.url()).pathname, "/apps/");
-      assert.equal(await page.evaluate(()=>localStorage.getItem("noodle_workspaces")), null);
-      await page.locator("a.editor").click();
-      await page.waitForURL(origin+"/editor", {waitUntil:"networkidle"});
+      await page.goto(origin, {waitUntil:"networkidle"});
       // The orientation banner can paint while workspace storage is still opening.
       await page.waitForFunction(() => appWorkspaceReady && !wsRestorePending);
       assert.equal(await page.locator("#hinttitle").innerText(), "A sketch becomes a story, a video and a voice track.");
@@ -937,7 +931,7 @@ try {
       };
       const settle = () => tabPage.evaluate(() => settleWorkspaceStorage());
       try {
-        await tabPage.goto(origin+"/editor", {waitUntil:"domcontentloaded"});
+        await tabPage.goto(origin, {waitUntil:"domcontentloaded"});
         if (slowStorage) {
           assert.equal(await tabPage.locator("#world .node").count(), 0, "the stored graph has not restored yet");
           await openBlank();

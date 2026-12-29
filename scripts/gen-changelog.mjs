@@ -433,7 +433,7 @@ const html = `<!doctype html>
   <header>
     <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
     <div class="spacer"></div>
-    <a class="ghost" href="/editor">Open editor →</a>
+    <a class="ghost" href="/">Open editor →</a>
   </header>
 
   <main>

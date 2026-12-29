@@ -122,8 +122,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/branch.mjs', '/vendor/next-action/branch-data.mjs',
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
   ];
-  if (upgrade) required.push('/', '/play', '/apps/', '/apps/apps.mjs', '/apps/patch.jpg',
-    '/vendor/lettering/lettering.mjs', '/vendor/next-action/schema.json',
+  if (upgrade) required.push('/', '/play', '/vendor/next-action/schema.json',
     ...['anti-slop', 'frequency-tables', 'model-suggest', 'port-suggest', 'recipes']
       .map(name => '/vendor/next-action/corpus/' + name + '.json'));
   if (pathForHash && !altered) required.push(pathForHash);
@@ -206,7 +205,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     if (texture) { if (!early) await drawTexture(); required.push(...textures); }
     // Cache writes can outlive networkidle. Poll the resolved result here.
     // waitForFunction treats the promise from an async predicate as truthy.
-    await page.evaluate(async files => {
+    const waitForCache = () => page.evaluate(async files => {
       const deadline = performance.now() + 15000;
       do {
         if (navigator.serviceWorker.controller &&
@@ -215,13 +214,25 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       } while (performance.now() < deadline);
       throw new Error('Incomplete first-install cache');
     }, required).catch(diagnose);
+    await waitForCache();
     await page.waitForLoadState('networkidle');
+    assert.deepEqual([...requests.keys()].filter(path => path.startsWith('/apps/')), [],
+      'visiting the editor must not download the directory');
     assert.ok(await page.evaluate(() => !!flushSave()));
     const before = await layout();
     const title = await page.locator('#egtitle').textContent();
     assert.ok(title);
     if (texture && !early) await downloadedQr(origin);
     if (upgrade) {
+      // A visit to Apps opts in to its separate offline assets.
+      const apps = await context.newPage();
+      await apps.goto(origin + '/apps/');
+      await apps.locator('#save[href]').waitFor();
+      required.push('/apps/', '/apps/apps.mjs', '/apps/patch.jpg', '/apps/catalog.mjs',
+        '/apps/languages.mjs', '/apps/apps.css', '/vendor/lettering/lettering.mjs',
+        '/vendor/lettering/fonts/pacifico-latin.woff2');
+      await waitForCache();
+      await apps.close();
       // Replace the controlling worker without another online visit. A copy of the old
       // engine under a new cache name is just as wrong as a missing engine.
       const old = await page.evaluateHandle(() => navigator.serviceWorker.controller);
@@ -277,8 +288,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
     if (upgrade) {
-      // First visit to Apps, with the server already shut down. Go past
-      // the saved JPG and exercise the cached Lettering worker and font.
+      // Reopen Apps after an upgrade and render new lettering offline.
       const apps = await context.newPage();
       const response = await apps.goto(origin + '/apps/?lang=es');
       assert.ok(response.fromServiceWorker(), 'missing offline app directory');

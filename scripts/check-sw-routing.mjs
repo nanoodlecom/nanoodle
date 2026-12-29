@@ -98,6 +98,7 @@ for (const path of ["/articles.json", "/updates.json", "/?code=fixture", "/video
 }
 
 const checks = [
+  { name: "offline /apps -> apps shell", url: `${ORIGIN}/apps`, expect: "APPS" },
   { name: "offline /apps/ with a language -> apps shell", url: `${ORIGIN}/apps/?lang=de`, expect: "APPS" },
   // The actual bug: offline /play navigation must NOT serve the editor.
   { name: "offline /play?code= navigation -> runner shell (not editor)", url: `${ORIGIN}/play?code=x&state=y`, expect: "RUNNER" },

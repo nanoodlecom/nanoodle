@@ -30,39 +30,6 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
-<!-- A new visit opens Apps. A saved workspace can live entirely in IndexedDB,
-     so boot makes the final decision after restoring it. Never redirect an
-     editor alias, a sign-in return, a shared link or an embedded editor. -->
-<style>html.check-visit { background:#0b0d12 } html.check-visit body { visibility:hidden }</style>
-<script>
-function newVisit(){
-  if(location.pathname!=="/" || location.hash || window.top!==window ||
-     [...new URLSearchParams(location.search).keys()].some(k=>!k.startsWith("utm_"))) return false;
-  try{
-    return !localStorage.getItem("noodle_workspaces") && !localStorage.getItem("noodle_graph")
-      && !sessionStorage.getItem("noodle_resume") && !sessionStorage.getItem("noodle_workspace_recovery");
-  }catch{ return false; }
-}
-// The fast database check and the editor restore can finish while the
-// first navigation is still in flight. A second replace cancels that load.
-let openingApps = false;
-function openAppsOnce(){
-  if(openingApps || !document.documentElement.classList.contains("check-visit")) return;
-  openingApps = true;
-  location.replace("/apps/" + location.search);
-}
-if(newVisit()){
-  document.documentElement.classList.add("check-visit");
-  // A brand-new browser can leave before the editor finishes downloading.
-  // Existing databases and browsers without this API go through the full
-  // restore at boot. Re-check for an incoming link or tab in the meantime.
-  try{
-    indexedDB.databases().then(all=>{
-      if(!all.some(db=>db.name==="nanoodle-workspaces") && newVisit()) openAppsOnce();
-    }).catch(()=>{});
-  }catch{}
-}
-</script>
 <!-- The language is chosen first, so its one file downloads beside the rest of the page. English needs none. -->
 <script>
 const I18N_LANGS = [
@@ -188,7 +155,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #top{ transition-property:none }
   #top:has(#agentpop:not([hidden]), #addpop.open, #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
   #top button{ white-space:nowrap }   /* a toolbar label must never wrap into a multi-line pill — overflow is measured & collapsed into ⋯ (layoutBar) */
-  #top .logo{ margin-right:.3rem; color:inherit; text-decoration:none; }
+  #top .logo{ margin-right:.3rem; }
   #top .logo .ui{ color:var(--dim); font-weight:700; font-size:.72rem; letter-spacing:.12em; margin-left:.3rem; vertical-align:.08em; text-transform:uppercase; }
   #top .sep{width:1px; height:24px; background:var(--line); margin:0 .2rem}
   #top .spacer{flex:1}
@@ -2115,8 +2082,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #morepop button{ min-height:44px; text-align:left; border:none; background:none; width:100%; padding:.6rem .65rem; border-radius:.45rem; font-size:.92rem }
   #top #morepop button{ white-space:normal }
   #morepop button.primary{ background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12 }
-  #morepop a{ display:flex; align-items:center; gap:.4rem; min-height:44px; padding:.6rem .7rem; color:var(--ink); font-weight:600; text-decoration:none; }
-  #morepop :is(a,button):hover{ background:var(--panel2) }
+  #morepop button:hover{ background:var(--panel2) }
   #morepop #status{ padding:.45rem .65rem; font-size:.76rem; color:var(--dim) }
   #moreaccountdivider{ height:1px; background:var(--line); margin:.25rem .2rem }
   #morepop > *{ flex:none }
@@ -2452,7 +2418,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
 <!-- END STEP SYMBOLS -->
 <header id="top">
   <h1 class="vh">nanoodle — build workflows, give your agents new abilities</h1>
-  <a class="logo" href="/apps/" title="Apps" aria-label="Apps"><img src="/favicon-32.png" alt="" width="32" height="32"><span><span class="nano">nano</span>odle</span></a>
+  <div class="logo" aria-hidden="true"><img src="/favicon-32.png" alt="" width="32" height="32"><span><span class="nano">nano</span>odle</span></div>
   <div id="agentmenu">
     <button id="agentbtn" type="button" aria-label="Use in agents" title="Use in agents" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false"><span class="lbl">Use in agents</span><span class="compact">Agents</span></button>
     <div id="agentpop" hidden role="dialog" aria-labelledby="agenttitle">
@@ -2506,7 +2472,6 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <div id="moremenu">
     <button id="morebtn" type="button" title="More actions" aria-label="More actions" aria-controls="morepop" aria-expanded="false">⋯</button>
     <div id="morepop">
-      <a href="/apps/#browse" target="_blank" rel="noopener"><span>Browse apps</span> ↗</a>
       <button id="moreapps" type="button" hidden>My apps</button>
       <div id="moreaccountdivider" aria-hidden="true"></div>
     </div>
@@ -2680,10 +2645,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     </div>
     <div id="examplecount" role="status" class="dim"></div>
     <nav id="exampleslinks" aria-label="More examples">
-      <a href="/apps/#browse" target="_blank" rel="noopener"><span>Browse apps</span> ↗</a>
       <a id="exlibrary" href="examples/library/" target="_blank" rel="noopener noreferrer"><span>Workflow library</span> ↗</a>
       <a id="exnotes" href="guide/field-notes/" target="_blank" rel="noopener noreferrer"><span>Field notes</span> ↗</a>
       <a href="guide/examples/" target="_blank" rel="noopener"><span>Guides</span> ↗</a>
+      <a href="/apps/" target="_blank" rel="noopener noreferrer"><span>Apps</span> ↗</a>
     </nav>
     <p id="examplesnone" class="dim" hidden></p>
     <div id="exampleslist"></div>
@@ -32438,20 +32403,6 @@ function openExamples(){
   const entries=[...list.children,...community];
   const exSearch=$("examplessearch"), exNone=$("examplesnone"), kind=$("examplekind");
   exSearch.value=""; kind.value="";
-  // Only reviewed, player-compatible examples have a ready-to-run app.
-  // An offline editor still has its original gallery if the index is absent.
-  import("./apps/catalog.mjs").then(({appNamed})=>{
-    for(const card of list.querySelectorAll(".ex-card")){
-      const app = appNamed(card.dataset.slug);
-      if(!app || card.querySelector(".ex-app")) continue;
-      const a = document.createElement("a");
-      a.className = "ex-app";
-      a.href = "/play#app=" + app.slug;
-      a.target = "_blank"; a.rel = "noopener";
-      a.textContent = t("Use app");
-      card.querySelector(".ex-actions").prepend(a);
-    }
-  }).catch(()=>{});
   function filterExamples(){
     const query=exSearch.value.trim();
     const words=exampleSearchText(query).split(" ").filter(Boolean);
@@ -32704,13 +32655,9 @@ $("signout").onclick = ()=> setKey(null);
    ====================================================================== */
 (async ()=>{
   buildAddMenu();
-  const checkingVisit = document.documentElement.classList.contains("check-visit");
-  if(checkingVisit && openingApps) return;
-  if(!checkingVisit){
-    try{ ensureWorkspaces({ quiet:true }); }catch(_){}
-    try{ renderWorkspaces(); }catch(_){}
-    try{ bindWorkspaceChrome(); }catch(_){}
-  }
+  try{ ensureWorkspaces({ quiet:true }); }catch(_){}
+  try{ renderWorkspaces(); }catch(_){}
+  try{ bindWorkspaceChrome(); }catch(_){}
   // Restoring the durable workspace precedes edits. Plus remains available and
   // its existing deferred choice runs once that restore has settled.
   const topWasInert = $("top").inert, editorWasInert = editor.inert;
@@ -32718,14 +32665,6 @@ $("signout").onclick = ()=> setKey(null);
   wsRestorePending = true;
   try{ await initWorkspaceStorage(); }
   finally{ wsRestorePending = false; $("top").inert = topWasInert; editor.inert = editorWasInert; }
-  // A visit to Apps must not create an empty editor workspace. Check again
-  // in case a link or a workspace arrived while opening the database.
-  if(checkingVisit && newVisit() && !wsRestoreFailed && !wsRecoveryActive &&
-      !readWorkspaces() && !wsReadKey("noodle_graph") && initialCanvasUnclaimed()){
-    openAppsOnce();
-    return;
-  }
-  document.documentElement.classList.remove("check-visit");
   // A link held mid-restore is replayed IN the boot sequence below, at the
   // shared-link step, so its import owns the initial canvas: load() and the
   // starter/seed only run if it did not land. (A detached replay raced the slow

@@ -1,8 +1,6 @@
 // French texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.fr = {
-  "Browse apps":"Parcourir les applications",
   "Apps":"Applis",
-  "Use app":"Utiliser l’appli",
   "Largest input":"Plus grande entrée",
   "Limit details":"Détail des limites",
   "Context {n} tokens total":"Contexte de {n} tokens au total",

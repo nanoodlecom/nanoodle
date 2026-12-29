@@ -182,18 +182,14 @@ try {
     await page.waitForTimeout(2000); // let deferred storage/restore work surface its banners
   };
 
-  await step("open Apps and enter the editor (fresh context)", async () => {
+  await step("load editor (fresh context)", async () => {
     // Up to 3 tries: a single slow edge response shouldn't page anyone; 3 in a row should.
     let r, lastErr;
     for (let i = 0; i < 3 && !r; i++) { try { r = await page.goto(base + "/", { waitUntil: "domcontentloaded" }); } catch (e) { lastErr = e; console.log(`  (load attempt ${i + 1} failed: ${String(e.message).split("\n")[0]})`); } }
     if (!r) throw lastErr;
     if (!r.ok()) throw new Error(`HTTP ${r.status()}`);
-    await page.locator("#studio #save[href]").waitFor({timeout:20000});
-    await page.locator('#cards a[href^="/play#app="]').first().waitFor();
-    await assertClean("in Apps");
-    await page.locator("a.editor").click();
-    await editorReady();
     const b = await assertBuild("on load");
+    await editorReady();
     await assertClean("on load");
     return `build "${b}", title "${await page.title()}"`;
   });
