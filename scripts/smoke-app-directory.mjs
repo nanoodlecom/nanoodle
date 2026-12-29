@@ -94,19 +94,27 @@ async function editorHome(browser) {
   await canvas();
   assert.equal(p.url(), origin+"/");
   assert(!requests.slice(start).some(path => path.startsWith("/apps/")), "the editor fetched the directory");
-  const ids = () => p.evaluate(() => graph.nodes.map(n => n.id));
-  const original = await ids();
+  // Visiting the optional directory must leave the user's work alone.
+  const prompt = p.locator('.node textarea[data-f="q"]').first();
+  const edit = "Describe the sketch in the voice of a moonlit storyteller.";
+  await prompt.fill(edit);
+  await prompt.blur();
+  await p.waitForFunction(value => localStorage.noodle_graph?.includes(value), edit);
   const link = '#exampleslinks a[href="/apps/"]';
   assert(!await p.locator(link).isVisible());
   await p.locator("#examples").click();
   const directory = await follow(p, link);
   await directory.locator("#save[href]").waitFor();
   assert.equal(directory.url(), origin+"/apps/");
+  assert.equal(await directory.evaluate(() => window.opener), null);
   assert.equal(await directory.locator("a.brand").getAttribute("href"), "/");
   assert.equal(await directory.locator("a.editor").getAttribute("href"), "/");
   await directory.close();
   assert.equal(p.url(), origin+"/");
-  assert.deepEqual(await ids(), original);
+  assert.equal(await prompt.inputValue(), edit);
+  await p.reload();
+  await canvas();
+  assert.equal(await prompt.inputValue(), edit);
   await ctx.close();
   console.log(kind, "fresh home opens the editor, Apps opens separately from Examples");
 }
