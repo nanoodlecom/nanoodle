@@ -144,6 +144,7 @@ I18N.fr = {
   "Model views":"Vues du modèle",
   "Values in the plan override the controls.":"Les valeurs du plan remplacent celles des commandes.",
   "Sprite layout from Draw 2D or Spell Forge":"Disposition des sprites de Dessiner en 2D ou Forge de sorts",
+  "Apps":"Applis",
   "Largest input":"Plus grande entrée",
   "Limit details":"Détail des limites",
   "Context {n} tokens total":"Contexte de {n} tokens au total",

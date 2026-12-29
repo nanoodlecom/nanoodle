@@ -144,6 +144,7 @@ I18N.ja = {
   "Model views":"モデルの各方向の画像",
   "Values in the plan override the controls.":"プランの値が設定よりも優先されます。",
   "Sprite layout from Draw 2D or Spell Forge":"「2Dを描く」または「魔法工房」のスプライト配置",
+  "Apps":"アプリ",
   "Largest input":"入力上限が大きい順",
   "Limit details":"上限の詳細",
   "Context {n} tokens total":"コンテキスト合計 {n} トークン",

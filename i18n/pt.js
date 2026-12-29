@@ -144,6 +144,7 @@ I18N.pt = {
   "Model views":"Vistas do modelo",
   "Values in the plan override the controls.":"Os valores do plano têm prioridade sobre os controles.",
   "Sprite layout from Draw 2D or Spell Forge":"Disposição dos sprites de Desenhar 2D ou Forja de feitiços",
+  "Apps":"Apps",
   "Largest input":"Maior entrada",
   "Limit details":"Detalhes dos limites",
   "Context {n} tokens total":"Contexto de {n} tokens no total",

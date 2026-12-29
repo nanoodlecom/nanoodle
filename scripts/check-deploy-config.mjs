@@ -138,7 +138,7 @@ const headerBlocks = parseHeaders(read("_headers"));
 const byPattern = Object.fromEntries(headerBlocks.map((b) => [b.pattern, b]));
 
 // Every route that MUST ship an HTML CSP, and exactly one.
-const CSP_ROUTES = ["/", "/index.html", "/app", "/editor", "/play", "/play.html",
+const CSP_ROUTES = ["/", "/index.html", "/app", "/editor", "/apps/*", "/play", "/play.html",
   "/legal", "/legal.html", "/es/*", "/fr/*", "/de/*", "/pt/*", "/ja/*"];
 const EDITOR_ROUTES = ["/", "/index.html", "/app", "/editor"];
 const PLAY_ROUTES = ["/play", "/play.html"];
@@ -248,11 +248,15 @@ if (cacheRe) {
   if (hits !== 1)
     fail(`sw.js has ${hits} lines matching stamp-sw.mjs's CACHE regex ${cacheRe} (need exactly 1, or the deploy cache-stamp silently no-ops and pins users to a stale offline shell)`);
 }
-const shellBlock = (swSrc.match(/const SHELL\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
-const shellPaths = [...shellBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-if (!shellPaths.length) fail("could not parse SHELL[] from sw.js");
+const shellPaths = [];
+for (const name of ["SHELL", "APP_SHELL"]) {
+  const block = swSrc.match(new RegExp("const " + name + "\\s*=\\s*\\[([\\s\\S]*?)\\]"))?.[1] || "";
+  const paths = [...block.matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  if (!paths.length) fail("could not parse " + name + "[] from sw.js");
+  shellPaths.push(...paths);
+}
 for (const p of shellPaths)
-  if (!resolveRoute(p)) fail(`sw.js SHELL precache path "${p}" resolves to no file on disk — install would fail to cache it`);
+  if (!resolveRoute(p)) fail(`sw.js cache path "${p}" resolves to no file on disk — install would fail to cache it`);
 
 // ===========================================================================
 // 3. _redirects: /app + /editor → /index.html 200
@@ -294,7 +298,7 @@ if (canonHost && sitemapHost && sitemapHost !== canonHost)
 const locs = [...sitemapSrc.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const locPaths = new Set(locs.map((u) => { try { return new URL(u).pathname; } catch { return u; } }));
 const nonEn = i18nNonEnLangs();
-for (const base of ["/", "/play", "/legal"])
+for (const base of ["/", "/apps/", "/play", "/legal"])
   if (!locPaths.has(base)) fail(`sitemap.xml is missing a <loc> for "${base}"`);
 for (const code of nonEn)
   if (!locPaths.has(`/${code}/`)) fail(`sitemap.xml is missing a <loc> for language "/${code}/"`);

@@ -144,6 +144,7 @@ I18N.de = {
   "Model views":"Modellansichten",
   "Values in the plan override the controls.":"Werte aus dem Plan haben Vorrang vor den Einstellungen.",
   "Sprite layout from Draw 2D or Spell Forge":"Sprite-Layout aus 2D zeichnen oder Zauberschmiede",
+  "Apps":"Apps",
   "Largest input":"Größte Eingabe",
   "Limit details":"Details zu den Grenzen",
   "Context {n} tokens total":"Kontext insgesamt {n} Token",

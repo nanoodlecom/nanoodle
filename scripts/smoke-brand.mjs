@@ -533,6 +533,13 @@ async function savedApps(width) {
       localStorage.setItem('noodle_apps', JSON.stringify(apps));
     });
     await page.goto(origin+'/play');
+    // On a shared app the small bar keeps Remix and Agent visible.
+    // Its title, saved apps and language picker are in More together.
+    if (width < 500) {
+      await page.locator('body.recipient #openeditor').waitFor();
+      await page.locator('#agentbtn').waitFor();
+      await page.locator('#barmore').click();
+    }
     await page.locator('#myapps').waitFor();
     if (width < 500) {
       await page.setViewportSize({width:320,height:680});
@@ -735,6 +742,10 @@ try {
     await restOfYear(1366,'America/Denver','en',true);
     await restOfYear(390,'Europe/Berlin','de',false);
     await yearMoves();
+  }
+  if (wants('apps')) {
+    const { checkAppDirectory } = await import('./smoke-app-directory.mjs');
+    await checkAppDirectory(browser);
   }
   if (wants('studio')) {
     await editor(1366);

@@ -686,10 +686,26 @@ To use an existing local Playwright installation:
 
 ```sh
 NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/smoke-first-run.mjs
+NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/smoke-app-directory.mjs
 ```
 
 Set `NANOODLE_CHROMIUM` to a browser executable if needed, and
 `NANOODLE_SMOKE_ARTIFACTS` to save screenshots when a journey fails.
+
+### App directory
+
+The [editor](https://nanoodle.com/) opens at `/` for everyone. **Examples**
+includes a link to the optional [app directory](https://nanoodle.com/apps/).
+Link to `/apps/#browse` for the list or `/play#app=SLUG` for a specific app.
+Keep directory assets off the editor's initial download.
+
+Select a reviewed gallery or local practice workflow in `apps/catalog.mjs`.
+Point to its existing graph, sample inputs and results. Keys in `files` are
+upload node IDs. Each preview pairs a result node ID with its saved file.
+Use `details` only for supporting prompts that already have useful defaults.
+Add translations in `apps/languages.mjs`. Run `node scripts/check-app-directory.mjs`
+to check that all paths, required files, cost labels and runner support agree
+with the source workflow. Try the result on a narrow phone and a wide screen.
 
 ### Reproduce a pull request or check current upstreams
 

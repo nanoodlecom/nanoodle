@@ -144,6 +144,7 @@ I18N.es = {
   "Model views":"Vistas del modelo",
   "Values in the plan override the controls.":"Los valores del plan prevalecen sobre los controles.",
   "Sprite layout from Draw 2D or Spell Forge":"Distribución de sprites de Dibujar 2D o Forja de hechizos",
+  "Apps":"Apps",
   "Largest input":"Mayor entrada",
   "Limit details":"Detalles de los límites",
   "Context {n} tokens total":"Contexto de {n} tokens en total",
