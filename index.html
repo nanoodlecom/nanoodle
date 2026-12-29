@@ -1951,12 +1951,40 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #finpop.cloth .fins{ grid-template-columns:repeat(3,minmax(0,1fr)) }
   #finpop.cloth button{ position:relative; display:flex; align-items:center; flex-direction:column; font-size:.83rem; padding:.2rem .2rem .35rem; border-color:var(--line); overflow-wrap:anywhere }
   #finpop.cloth button[aria-checked=true]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
-  #finpop.cloth button[aria-checked=true]::after{ content:"✓"; position:absolute; top:.2rem; right:.2rem; border-radius:50%; width:1.15rem; line-height:1.15rem; color:var(--ink); background:var(--panel) }
+  #finpop button[aria-checked=true]::after{ content:"✓"; position:absolute; top:.2rem; right:.2rem; border-radius:50%; width:1.15rem; line-height:1.15rem; color:var(--ink); background:var(--panel) }
   #finpop button{ min-width:0; padding:0 0 .25rem; overflow:hidden; border:1px solid transparent; border-radius:.45rem; background:none; color:var(--ink); font-size:.74rem }
   #finpop button:hover{ background:var(--panel2) }
   #finpop button .finpic{ width:100%; aspect-ratio:16/9; margin-bottom:.2rem; border-radius:.4rem }
   #finpop button[aria-checked=true]{ border-color:var(--accent); background:var(--panel2) }
   #finpop button:focus-visible{ outline:2px solid var(--accent); outline-offset:1px }
+  #finpop.film{ width:min(30rem, calc(100vw - 16px)); max-height:min(42rem, calc(100dvh - var(--db-h,3rem) - 16px)); padding-top:0; overscroll-behavior:contain; scroll-padding:3.25rem 0 .4rem }
+  #finpop .finhead{ position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:.5rem; background:var(--panel); border-bottom:1px solid var(--line); font-size:.95rem }
+  #finpop .finhead label{ display:flex; align-items:center; gap:.45rem; margin-left:auto; min-height:44px; font-size:.78rem; text-align:right; cursor:pointer }
+  #finpop .finhead button{ width:44px; height:44px; flex:none; margin-right:-.55rem; padding:0; font-size:1.3rem }
+  #finpop .finhead input{ appearance:none; flex:none; width:2rem; height:1.15rem; margin:0; padding:.15rem; border:none; border-radius:1rem; background:#596174; cursor:pointer }
+  #finpop .finhead input::before{ content:""; display:block; width:.85rem; height:.85rem; border-radius:50%; background:white }
+  #finpop .finhead input:checked{ background:var(--accent) }
+  #finpop .finhead input:checked::before{ transform:translateX(.85rem); background:var(--bg) }
+  #finpop .finhead input:focus-visible{ outline:2px solid var(--ink); outline-offset:3px }
+  @media (forced-colors:active){
+    #finpop .finhead input{ appearance:auto }
+    #finpop .finhead input::before{ display:none }
+  }
+  #finpop.film .grp{ display:flex; align-items:center; gap:.6rem; color:var(--muted); font-size:.8rem; font-weight:600; margin:.75rem 0 .4rem }
+  #finpop.film .grp::after{ content:""; flex:1; height:1px; background:var(--line) }
+  /* Fill short rows. Six choices sit in two rows of three. */
+  #finpop.film .fins{ display:flex; flex-wrap:wrap }
+  #finpop.film .fins button{ position:relative; flex:1 0 22%; display:flex; align-items:center; flex-direction:column; overflow-wrap:anywhere; font-size:.78rem; padding:.15rem .15rem .35rem; border-color:var(--line); background:var(--panel2) }
+  #finpop.film .fins:has(> :nth-child(6):last-child) button{ flex-basis:30% }
+  #finpop.film .fins button[aria-checked=true]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+  #finpop.film .fins button:focus-visible{ outline-color:var(--ink) }
+  #finpop.film .finpic{ position:relative; margin-bottom:.3rem }
+  #finpop .finpic img{ position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; pointer-events:none }
+  @media (hover:hover){ #finpop.film .fins button:hover{ border-color:var(--accent) } }
+  @media (max-width:420px){
+    #finpop.film .fins button{ flex-basis:30% }
+    #finpop.film .fins:has(> :nth-child(4):last-child) button, #finpop.film .fins:has(> :nth-child(7):last-child) button:nth-child(n+4){ flex-basis:44% }
+  }
   @media (max-width:420px){ #finpop .fins{ grid-template-columns:repeat(3, minmax(0,1fr)) } }
   .modelpick{ width:100%; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
               padding:.35rem .5rem; font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -11957,29 +11985,75 @@ function mountLetteringPickers(n){
   button.addEventListener("keydown", e=>{
     if(e.key==="Escape" && button.hasAttribute("aria-busy")){ e.stopPropagation(); button.blur(); }
   });
+  if(n.type==="vlettering") pick.setAttribute("aria-haspopup","dialog");
   pick.onclick = ()=> openFinishes(n, pick);
   finish.addEventListener(finish.tagName==="SELECT" ? "change" : "input", ()=>refreshLetteringCards());
+}
+// The still shelf stays underneath as each visible loop arrives. Browsing never loads a shader or runs a card.
+let animateFinishes = true;
+function showFinishPreviews(pop, toggle, choices){
+  if(!window.IntersectionObserver){ toggle.parentElement.remove(); return; }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const show = (choice, visible)=>{
+    const pic = choice.querySelector(".finpic");
+    if(pic.firstChild){ pic.firstChild.hidden = !visible; return; }
+    if(!visible) return;
+    const img = new Image();
+    img.alt = ""; img.decoding = "async";
+    img.onerror = ()=>img.remove();
+    img.src = "./vendor/lettering/film/previews/"+choice.dataset.key+".webp";
+    pic.append(img);
+  };
+  const watch = new IntersectionObserver(entries=>{
+    if(pop.isConnected && toggle.checked) for(const entry of entries) show(entry.target, entry.isIntersecting);
+  }, {root:pop, rootMargin:"-44px 0px 0px"});
+  const sync = ()=>{
+    watch.disconnect();
+    for(const choice of choices) if(toggle.checked) watch.observe(choice); else show(choice, false);
+  };
+  const prefer = ()=>{ toggle.checked = animateFinishes && !reduced.matches && !navigator.connection?.saveData; sync(); };
+  toggle.onchange = ()=>{ animateFinishes = toggle.checked; sync(); };
+  reduced.addEventListener("change", prefer);
+  prefer();
+  return ()=>{ watch.disconnect(); reduced.removeEventListener("change", prefer); };
 }
 function openFinishes(n, button){
   const open = document.getElementById("finpop");
   if(open){ open.shut(true); if(open.of===button) return; }
   const now = letteringFinish(n.fields.finish).key, pop = document.createElement("div");
-  pop.id = "finpop"; pop.setAttribute("role","radiogroup"); pop.setAttribute("aria-label", t("Finish"));
   const still = n.type==="lettering";
-  if(still) pop.className = "cloth";
+  pop.id = "finpop"; pop.className = still ? "cloth" : "film";
+  pop.setAttribute("role", still ? "radiogroup" : "dialog"); pop.setAttribute("aria-label", t("Finish"));
   button.setAttribute("aria-expanded","true");
-  pop.innerHTML = (still ? VIDEO_FINISHES.slice(0,1) : VIDEO_FINISHES).map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
+  const shelf = (still ? VIDEO_FINISHES.slice(0,1) : VIDEO_FINISHES).map(([group,list])=> `<div class="grp">${esc(t(group))}</div><div class="fins">` + list.map(([key])=>{
     const f = letteringFinish(key);
     return `<button type="button" role="radio" data-key="${key}" aria-checked="${key===now}" tabindex="${key===now?0:-1}"><span class="finpic" style="background-position:${f.at}"></span>${esc(t(f.name))}</button>`; }).join("") + "</div>").join("");
+  pop.innerHTML = still ? shelf : `<div class="finhead"><strong>${esc(t("Finish"))}</strong>
+    <label>${esc(t("Animate previews"))}<input type="checkbox" role="switch"></label>
+    <button type="button" aria-label="${esc(t("Close"))}">×</button></div>
+    <div role="radiogroup" aria-label="${esc(t("Finish"))}">${shelf}</div>`;
   document.body.appendChild(pop);
-  const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(innerWidth-box.width-8, at.right+10+box.width<innerWidth ? at.right+10 : at.left))+"px";
-  pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
-  const all = [...pop.querySelectorAll("button")], close = back=>{ pop.remove(); button.setAttribute("aria-expanded","false"); document.removeEventListener("pointerdown", outside, true); if(back) button.focus({preventScroll:true}); };
+  const place = ()=>{
+    const at = button.getBoundingClientRect(), box = pop.getBoundingClientRect();
+    const right = at.right+24, left = at.left-box.width-24, limit = innerWidth-box.width-8;
+    pop.style.left = Math.max(8, Math.min(limit, right<=limit ? right : left>=8 ? left : at.left))+"px";
+    pop.style.top = Math.max(8, Math.min(innerHeight-(document.getElementById("describebar")?.offsetHeight||0)-box.height-8, at.top-60))+"px";
+  };
+  place();
+  window.addEventListener("resize", place);
+  const all = [...pop.querySelectorAll("[data-key]")], toggle = pop.querySelector("input");
+  const stop = toggle && showFinishPreviews(pop, toggle, all);
+  const close = back=>{
+    stop?.(); pop.remove(); button.setAttribute("aria-expanded","false");
+    window.removeEventListener("resize", place);
+    document.removeEventListener("pointerdown", outside, true);
+    if(back) button.focus({preventScroll:true});
+  };
   Object.assign(pop, {of:button, shut:close});
   const outside = e=>{ if(!pop.contains(e.target) && !button.contains(e.target)) close(); };
   document.addEventListener("pointerdown", outside, true);
   pop.onclick = e=>{ const b = e.target.closest("button"); if(!b) return;
+    if(!b.dataset.key) return close(true);
     if(b.dataset.key!==(n.fields.finish||"patch")){
       const twin = n.el.querySelector('[data-f="finish"]');
       pushUndo(); twin.value = b.dataset.key;
@@ -11988,13 +12062,21 @@ function openFinishes(n, button){
     close(true); };
   pop.onkeydown = e=>{
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); return close(true); }
-    if(e.key==="Tab") return close(true);   // and on from the card's own button
     const i = all.indexOf(document.activeElement);
+    if(e.key==="Tab"){
+      if(toggle && (e.shiftKey ? e.target!==pop.querySelector("input,button") : i<0)) return; // between the header controls and the grid
+      return close(true);   // and on from the card's own button
+    }
+    if(i<0) return;
     // Up and down go to the nearest one in the next row, whatever the groups and the screen make of it.
     const row = down=>{ const at = all[i].offsetTop, next = all.filter(b=> down ? b.offsetTop>at : b.offsetTop<at), top = down ? next[0]?.offsetTop : next.at(-1)?.offsetTop;
       return next.filter(b=>b.offsetTop===top).sort((a,b)=> Math.abs(a.offsetLeft-all[i].offsetLeft)-Math.abs(b.offsetLeft-all[i].offsetLeft))[0]; };
     const to = {ArrowRight:()=>all[i+1], ArrowLeft:()=>all[i-1], ArrowDown:()=>row(true), ArrowUp:()=>row(false), Home:()=>all[0], End:()=>all.at(-1)}[e.key];
-    if(to){ e.preventDefault(); e.stopPropagation(); to()?.focus(); }
+    if(to){
+      e.preventDefault(); e.stopPropagation();
+      const next = to();
+      if(next){ all[i].tabIndex = -1; next.tabIndex = 0; next.focus(); }
+    }
   };
   const first = pop.querySelector("[aria-checked=true]") || all[0];
   pop.scrollTop = first.offsetTop - pop.clientHeight/2;

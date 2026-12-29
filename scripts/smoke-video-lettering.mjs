@@ -123,8 +123,52 @@ async function journey(browser, { origin, webgl, part }){
     await shot(card, "at-rest");
     await fold.click(); assert.deepEqual(await seen(id), ["video,background,audio,material", MORE]);
     await shot(card, "unfolded");
+    // Browse without words, a run, or WebGL. Only visible previews need a download.
+    const picker = page.locator("#finpop"), motion = picker.getByRole("switch", {name:"Animate previews"});
+    const openPicker = ()=>card.locator(".finpick").click();
+    await page.emulateMedia({reducedMotion:"reduce"}); await openPicker();
+    assert.equal(await motion.isChecked(), false);
+    assert.equal(await picker.locator("img").count(), 0);
+    assert.equal(news(), "lettering/film/shelf.webp", "reduced motion starts with stills only");
+    for(const [width, height] of [[320, 600], [600, 320], [1280, 900]]){
+      await page.setViewportSize({width, height});
+      await page.waitForFunction(()=>{
+        const pop = document.getElementById("finpop"), box = pop.getBoundingClientRect();
+        return box.right<=innerWidth && box.bottom<=innerHeight && pop.scrollWidth===pop.clientWidth;
+      });
+    }
+    await picker.getByRole("button", {name:"Close"}).click();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const missing = "**/film/previews/neon.webp";
+    await page.route(missing, r=>r.abort());
+    await Promise.all([page.waitForEvent("requestfailed", r=>r.url().endsWith("/previews/neon.webp")), openPicker()]);
+    const neon = picker.locator('[data-key="neon"] .finpic');
+    await neon.locator("img").waitFor({state:"detached"});
+    assert.match(await neon.evaluate(el=>getComputedStyle(el).backgroundImage), /shelf\.webp/, "a failed loop leaves the still selectable");
+    const loop = key=>picker.locator('[data-key="'+key+'"] img').evaluate(img=>img.decode());
+    await loop("marquee");
+    assert.equal(await motion.isChecked(), true);
+    assert.equal(await picker.locator('[data-key="glitch"] img').count(), 0, "the last row waits for scrolling");
+    await shot(picker, "finish-previews");
+    await page.keyboard.press("End"); await loop("glitch");
+    assert.ok(await picker.locator('[data-key="patch"] img').isHidden());
+    assert.ok(news().split(",").every(p=>/^lettering\/film\/previews\/[a-z]+\.webp$/.test(p)), "no renderer, shaders or fonts");
+    await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Shift+Tab");
+    assert.ok(await motion.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press("Space");
+    assert.equal(await picker.locator("img:visible").count(), 0);
+    await page.keyboard.press("Escape"); await openPicker();
+    assert.equal(await motion.isChecked(), false, "the previews stay off when reopened");
+    await motion.check(); await loop("patch");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await picker.locator("img:visible").first().waitFor({state:"hidden"});
+    await page.keyboard.press("Escape");
+    assert.equal(await card.locator(".finname").innerText(), "Patch");
+    await page.emulateMedia({reducedMotion:"no-preference"});
     // The finish, chosen by its picture with the keyboard. One undo takes it back.
-    await card.locator(".finpick").click(); for(const key of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
+    await openPicker();
+    for(const key of ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"]) await page.keyboard.press(key);
+    await page.unroute(missing);
     assert.equal(await card.locator(".finname").innerText(), "Neon"); assert.deepEqual(await seen(id), ["video,background,audio", MORE.replace(",Letter color", "")]);
     assert.ok(await card.locator(".finpick").evaluate(b=> b===document.activeElement), "the button has the focus again");
     await page.evaluate(()=>undo()); assert.equal(await card.locator(".finname").innerText(), "Patch");
@@ -261,6 +305,18 @@ async function journey(browser, { origin, webgl, part }){
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]), file = join(dir, "title.html"); await download.saveAs(file);
     const html = await readFile(file, "utf8"); assert.ok(/The Fredoka Project Authors/.test(html) && html.split("SIL OPEN FONT LICENSE Version 1.1").length===2 && !/Midwinter/.test(html.match(/window\.NoodleFilm[\s\S]*?\n<\/script>/)?.[0] ?? "Midwinter"), "the fonts in the download have their notice, and no finish file came along");
     const copy = await offline.newPage(); await copy.goto(pathToFileURL(file).href);
+    for(const view of [app, copy]){
+      await view.locator("details.opt > summary").click();
+      const pictures = view.locator(".cloth-pic img");
+      assert.equal(await pictures.count(), 3);
+      assert.ok(await pictures.evaluateAll(async list=>{
+        await Promise.all(list.map(img=>img.decode()));
+        return list.every(img=>img.src.startsWith("data:image/webp;base64,"));
+      }), "an app carries the three looping previews offline");
+      await view.getByLabel("Animate previews").uncheck();
+      assert.equal(await view.locator(".cloth-pic img:visible").count(), 0);
+      await view.locator("details.opt > summary").click();
+    }
     await copy.locator("input[type=file]").first().setInputFiles({ name:"clip.mp4", mimeType:"video/mp4", buffer:Buffer.from(clip, "base64") });
     await copy.getByLabel("Words", { exact:true }).fill("Open late"); await copy.locator("#app-run").click();
     const video = copy.locator('.card.nd-latest[data-node="title"] video').first(); await video.waitFor().catch(async ()=>{ throw new Error("the download drew nothing: " + await copy.locator("body").innerText()); });

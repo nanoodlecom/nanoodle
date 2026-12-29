@@ -1425,6 +1425,7 @@ I18N.es = {
   "Sample text":"Texto de muestra",
   "Sample until the connected words are ready":"Ejemplo hasta que llegue el texto conectado",
   "Preview unavailable":"Vista previa no disponible",
+  "Animate previews":"Animar vistas previas",
   "From another font · {letters}":"Otra fuente · {letters}",
   "Uses the finish’s font":"Usa la fuente del acabado",
   "Varsity":"Universitaria",

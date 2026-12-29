@@ -1425,6 +1425,7 @@ I18N.pt = {
   "Sample text":"Texto de exemplo",
   "Sample until the connected words are ready":"Exemplo até o texto conectado chegar",
   "Preview unavailable":"Prévia indisponível",
+  "Animate previews":"Animar prévias",
   "From another font · {letters}":"Outra fonte · {letters}",
   "Uses the finish’s font":"Usa a fonte do acabamento",
   "Varsity":"Universitária",

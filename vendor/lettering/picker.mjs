@@ -201,7 +201,7 @@ export function previewField(n, port, links, byId, sureText, result) {
 
 // The player's three cloth finishes need no additional files. The editor has a larger
 // shelf for films, and uses its first row for the still card.
-export function clothChoices(select, image, t) {
+export function clothChoices(select, image, t, previews) {
   if (!image) return;
   const group = element("div", "cloth-choices");
   group.setAttribute("role", "group");
@@ -212,6 +212,13 @@ export function clothChoices(select, image, t) {
     choice.setAttribute("aria-label", opt.textContent);
     picture.style.backgroundImage = 'url("' + image + '")';
     picture.style.backgroundPosition = (opt.index * 50) + "% 0";
+    if (previews?.[opt.value]) {
+      const loop = new Image();
+      loop.alt = "";
+      loop.onerror = () => loop.remove();
+      loop.src = previews[opt.value];
+      picture.append(loop);
+    }
     choice.append(picture, opt.textContent);
     choice.onclick = () => choose(select, opt.value);
     group.append(choice);
@@ -227,5 +234,14 @@ export function clothChoices(select, image, t) {
   select.addEventListener("change", refresh);
   select.after(group);
   select.hidden = true;
+  if (group.querySelector("img")) {
+    const control = element("label", "setbool"), toggle = element("input", "");
+    toggle.type = "checkbox";
+    toggle.checked = !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData;
+    toggle.onchange = () => { for (const img of group.querySelectorAll("img")) img.hidden = !toggle.checked; };
+    toggle.onchange();
+    control.append(toggle, t("Animate previews"));
+    group.after(control);
+  }
   refresh();
 }
