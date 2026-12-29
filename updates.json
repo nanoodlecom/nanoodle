@@ -30,6 +30,35 @@
   },
   {
     "date": "2026-12-29",
+    "text": "Toast Flip takes off in 3D and lands in pixel art. In the demo, tap Arcade cam while the toast is in the air. Press Open workflow to see how one Animated node feeds both cameras. Film the saved flip for free, or ask for a new trick with one paid chat request. https://nanoodle.com/examples/motion/toast-flip/",
+    "kind": "example",
+    "workflow": "https://nanoodle.com/#example=toast-flip",
+    "i18n": {
+      "es": "En Toast Flip, la tostada despega en 3D y aterriza en pixel art. En la demo, pulsa «Arcade cam» en pleno vuelo. Pulsa «Abrir flujo» para ver cómo un solo nodo «Animar en 3D» alimenta ambas cámaras. Filma el salto guardado gratis o pide otro truco con una consulta de chat de pago. https://nanoodle.com/examples/motion/toast-flip/",
+      "fr": "Avec Toast Flip, une tartine décolle en 3D et atterrit en pixel art. Dans la démo, cliquez sur « Arcade cam » en plein vol. « Ouvrir le workflow » montre comment un seul nœud « Animer en 3D » alimente les deux caméras. Filmez le saut enregistré gratuitement. Une nouvelle figure nécessite une requête de chat payante. https://nanoodle.com/examples/motion/toast-flip/",
+      "de": "In Toast Flip hebt eine Scheibe Toast in 3D ab und landet als Pixelgrafik. Tippe im Flug auf „Arcade cam“. Mit „Workflow öffnen“ siehst du, wie ein „3D animieren“-Knoten beide Kameras versorgt. Den gespeicherten Salto filmst du gratis. Ein neuer Trick erfordert eine kostenpflichtige Chat-Anfrage. https://nanoodle.com/examples/motion/toast-flip/",
+      "pt": "No Toast Flip, a torrada decola em 3D e pousa em pixel art. Na demonstração, toque em “Arcade cam” com a torrada no ar. Toque em “Abrir fluxo” para ver como um único nó “Animar em 3D” alimenta as duas câmeras. Filme o salto salvo de graça ou peça uma nova manobra com uma consulta paga ao chat. https://nanoodle.com/examples/motion/toast-flip/",
+      "ja": "Toast Flip ではトーストが3Dで飛び出し、ドット絵で着地します。デモでトーストが宙に浮いたら「Arcade cam」を押してみましょう。「ワークフローを開く」を押すと、1つの「3Dを動かす」ノードが両方のカメラにつながっているのがわかります。保存済みの宙返りは無料で撮影できます。新しい技を頼むと有料のチャットリクエストを1回使います。 https://nanoodle.com/examples/motion/toast-flip/"
+    },
+    "media": {
+      "src": "updates-media/toast-flip.mp4",
+      "poster": "updates-media/toast-flip.webp",
+      "w": 960,
+      "h": 768,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/toast-flip.en.vtt",
+        "es": "updates-media/toast-flip.es.vtt",
+        "fr": "updates-media/toast-flip.fr.vtt",
+        "de": "updates-media/toast-flip.de.vtt",
+        "pt": "updates-media/toast-flip.pt.vtt",
+        "ja": "updates-media/toast-flip.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2026-12-29",
     "kind": "example",
     "text": "Write Pip’s radio call once. Edit Radio line in Moon Scout to send the same words to Speech and Lip Sync 3D. Change the outfit in Build 3D or pick a Mood. Running the editable workflow uses credit.",
     "i18n": {
