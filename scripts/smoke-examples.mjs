@@ -547,7 +547,7 @@ async function exercise(browser, width) {
       article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length ||
         !!retired?.sample.inputs.some(i => i.src),
-      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
+      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'moon-scout', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
         : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];
@@ -1658,6 +1658,8 @@ async function exercise(browser, width) {
     assert.equal(await page.locator('#exampleslist [data-slug]').count(), cards.length);
     assert.ok(await page.evaluate(() => $('examplespanel').scrollWidth <= $('examplespanel').clientWidth + 1));
     await page.locator('#examplekind').selectOption('lesson');
+    const pip = page.locator('#exampleslist [data-slug="moon-scout"]');
+    assert.equal(await pip.locator('.ex-preview').getAttribute('href'), 'examples/motion/moon-scout/');
     const toast = page.locator('#exampleslist [data-slug="toast-flip"]');
     assert.ok(await toast.isVisible());
     assert.equal(await toast.locator('.ex-preview').getAttribute('href'), 'examples/motion/toast-flip/');

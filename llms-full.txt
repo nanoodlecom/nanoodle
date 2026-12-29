@@ -248,6 +248,13 @@ Watch the [loop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/moti
 [held bow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/hold-a-bow.mp4) without running a model.
 A run of this example uses one paid chat request.
 
+[Give Pip a voice](https://nanoodle.com/examples/motion/moon-scout/). Play the game,
+[change Pip’s expression](https://nanoodle.com/#example=moon-scout) or
+[run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/)
+with saved model replies for free. For your own character, use **Face Rig**
+on a GLB, connect it and a voice to **Lip Sync 3D**, then send the model and
+audio outputs to **Game**. [See the examples and interface](https://github.com/nanoodlecom/nanoodle/blob/main/examples/face/).
+
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
 can edit the plan and render the video in one workflow. You pay for model
 calls and service fees. Rendering adds no charge. Try the guide’s QR code
@@ -256,6 +263,8 @@ example without a model or a deposit.
 On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
 graphs. Version 0.17.0 adds [Animated](https://nanoodle.com/guide/run-headless#animated),
 which returns the updated GLB, a preview, a pose sheet and a motion report.
+Version 0.18.0 adds [Face Rig and Lip Sync 3D](https://nanoodle.com/guide/run-headless#face-rig).
+Hosted runs send the files to the server. The Game model gets only the face controls.
 [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)
@@ -338,7 +347,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 56 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 58 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -356,6 +365,8 @@ The editor registers 56 node types. Titles and one-line descriptions below are t
 - `sprite-stack-render` — 🎞️ Sprite stack render: Render pixel slices as a still, animated clip or turntable
 - `render3d` — 🧊 Render 3D: Render a self-contained 3D model in the browser
 - `build3d` — 🧱 Build 3D: A chat model builds an animated 3D model as code, or adds to one
+- `facerig` — 🙂 Face Rig: Fit a GLB face for speech, blinking and expressions with Patchling
+- `lipsync3d` — 🗣️ Lip Sync 3D: Animate a fitted face to a voice with local ParticleGAN gestures
 - `animated` — 🕺 Animated: Add a new motion to a 3D model and play it once or on a loop
 - `model3d` — 🧊 3D model: Image and/or text → a 3D mesh or Gaussian splat
 
@@ -605,9 +616,9 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
-| local 3D rendering | slice-3d, sprite-stack-render, render3d |
+| local 3D rendering | slice-3d, sprite-stack-render, render3d, lipsync3d |
 | local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, motiondirector (edits the plan for an animation or transition) |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
@@ -697,6 +708,14 @@ nanoodle run knight.json --input "3D model=A stout knight. Clips: idle, walk, at
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Give a character a voice
+
+1. Connect `build3d.model` or an uploaded GLB to `facerig.mesh`. Use a neutral face with named facial parts or named shape keys. For a single solid head, check the projected mouth from the front and side. Face Rig uses one chat edit with Patchling. A vision model sees four small views.
+2. Wire `facerig.model` to `lipsync3d.mesh` and a recording or `tts.audio` to `lipsync3d.audio`. Lip Sync 3D runs locally in Chromium. It accepts 0.05 to 60 seconds of audio up to 12 MiB. English works best. Set `dialogue` to the spoken line for more precise timing. Edit `cues` with the output JSON or Rhubarb mouth cues. Change `take` (1–8) for a different performance.
+3. Wire the resulting `model` and `audio` to `game.mesh` and `game.audio`. Game receives the face API in the prompt and loads the files locally. Use `speech: voice.currentTime` on the actor so its face follows pauses and seeks. Use `face: { happy: 0.8, blinkLeft: 1 }` to pose it directly.
+
+The GLB includes a `Speech` animation. The voice is separate. The `controls` text output describes the available controls, gestures and speech clock. See [Face Rig and Lip Sync 3D](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#face-rig-and-lip-sync-3d).
 
 #### Animate a 3D model
 
@@ -1053,9 +1072,9 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 
 | runs | node types |
 |---|---|
-| local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, endpoint (POST to a URL in the graph; no NanoGPT key) |
+| local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, endpoint (POST to a URL in the graph; no NanoGPT key) |
 | local media† | resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, motiondirector |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, motiondirector |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1157,6 +1176,14 @@ nanoodle-py run knight.json --input "3D model=A stout knight. Clips: idle, walk,
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Give a character a voice
+
+1. Connect `build3d.model` or an uploaded GLB to `facerig.mesh`. Use a neutral face with named facial parts or named shape keys. For a single solid head, check the projected mouth from the front and side. Face Rig uses one chat edit with Patchling. A vision model sees four small views.
+2. Wire `facerig.model` to `lipsync3d.mesh` and a recording or `tts.audio` to `lipsync3d.audio`. Lip Sync 3D runs locally in Chromium. It accepts 0.05 to 60 seconds of audio up to 12 MiB. English works best. Set `dialogue` to the spoken line for more precise timing. Edit `cues` with the output JSON or Rhubarb mouth cues. Change `take` (1–8) for a different performance.
+3. Wire the resulting `model` and `audio` to `game.mesh` and `game.audio`. Game receives the face API in the prompt and loads the files locally. Use `speech: voice.currentTime` on the actor so its face follows pauses and seeks. Use `face: { happy: 0.8, blinkLeft: 1 }` to pose it directly.
+
+The GLB includes a `Speech` animation. The voice is separate. The `controls` text output describes the available controls, gestures and speech clock. See [Face Rig and Lip Sync 3D](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#face-rig-and-lip-sync-3d).
 
 #### Animate a 3D model
 

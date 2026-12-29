@@ -1,0 +1,37 @@
+{
+  "split": "dev-clean",
+  "unit": "10 ms frames before final curve blending",
+  "reference": "MFA phone intervals on LibriSpeech, mapped to visual categories",
+  "libri": {
+    "acoustic": {
+      "utterances": 2545,
+      "frames": 1799526,
+      "accuracy": 0.82999,
+      "speechAccuracy": 0.80348,
+      "macroF1": 0.81304,
+      "mbpF1": 0.80874,
+      "mbpRecall": 0.8243,
+      "mbpOnsetF1at60ms": 0.87142,
+      "mbpOnsets": {
+        "real": 11365,
+        "predicted": 11563,
+        "matches": 9990
+      }
+    },
+    "dialogue": {
+      "utterances": 2545,
+      "frames": 1799526,
+      "accuracy": 0.87131,
+      "speechAccuracy": 0.85243,
+      "macroF1": 0.86282,
+      "mbpF1": 0.88237,
+      "mbpRecall": 0.88477,
+      "mbpOnsetF1at60ms": 0.98658,
+      "mbpOnsets": {
+        "real": 11365,
+        "predicted": 11364,
+        "matches": 11212
+      }
+    }
+  }
+}

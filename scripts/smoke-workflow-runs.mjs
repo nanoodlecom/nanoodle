@@ -104,6 +104,11 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
+    if (method === 'GET' && origin === 'https://nanoodle.com' &&
+        ['/examples/face/pip-rig.glb', '/examples/face/pip.wav'].includes(pathname)) {
+      assert.equal(slug, 'moon-scout');
+      return asset(pathname.slice('/examples/'.length));
+    }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/toaster.glb') {
       return asset('motion/toast-flip/toaster.glb');
     }
@@ -296,6 +301,14 @@ async function replay({ slug, graph }) {
     assert.equal(step.status, 'done', n.id);
     assert(Object.keys(step.out).length, n.id + ' produced no outputs');
     if (n.type === 'join') checkJoin(graph, result, n);
+  }
+  if (slug === 'moon-scout') {
+    assert.equal(calls.models.length, 0, 'Pip should speak locally');
+    const { audio, model, controls, cues } = result.nodes.sync.out;
+    assert.deepEqual(JSON.parse(controls), json('face/pip-speech.controls.json'));
+    assert(Buffer.from(audio.split(',')[1], 'base64').equals(bytes('face/pip.wav')));
+    assert(Buffer.from(model.split(',')[1], 'base64').equals(bytes('face/pip-guided.glb')));
+    assert(JSON.parse(cues).mouthCues.some(c => c.value === 'mbp'));
   }
   if (slug === 'toast-flip') {
     assert.equal(calls.models.length, 1);

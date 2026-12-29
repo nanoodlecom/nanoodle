@@ -1,0 +1,14 @@
+{
+  "epoch": 47,
+  "epochs": 50,
+  "seed": 101,
+  "batch": 32,
+  "trainSentences": 600,
+  "devSentences": 159,
+  "devPearson": 0.730034,
+  "sha256": "d7aecf78f26824d51be4bc50058cbd805972669a291c4ff54df216eaee286a97",
+  "parameters": 6409,
+  "source": "USC-TIMIT EMA, M1 and F5. Prompts 1\u2013300 for training and 301\u2013380 for development.",
+  "metric": "Mean sentence Pearson r, reference categories vs normalized sensor distance, before combining with poses.",
+  "int8DevPearson": 0.730127
+}

@@ -1,0 +1,101 @@
+{
+  "split": "test",
+  "unit": "10 ms frames before final curve blending",
+  "reference": "CMU ARCTIC phonetic labels mapped to visual categories",
+  "slt+bdl+clb+rms+awb": {
+    "acoustic": {
+      "utterances": 595,
+      "frames": 205128,
+      "accuracy": 0.85417,
+      "speechAccuracy": 0.8433,
+      "macroF1": 0.84484,
+      "mbpF1": 0.85965,
+      "mbpRecall": 0.85962,
+      "mbpOnsetF1at60ms": 0.92415,
+      "mbpOnsets": {
+        "real": 1197,
+        "predicted": 1242,
+        "matches": 1127
+      }
+    },
+    "dialogue": {
+      "utterances": 595,
+      "frames": 205128,
+      "accuracy": 0.86023,
+      "speechAccuracy": 0.84734,
+      "macroF1": 0.85059,
+      "mbpF1": 0.88409,
+      "mbpRecall": 0.87866,
+      "mbpOnsetF1at60ms": 0.98705,
+      "mbpOnsets": {
+        "real": 1197,
+        "predicted": 1196,
+        "matches": 1181
+      }
+    }
+  },
+  "jmk": {
+    "acoustic": {
+      "utterances": 118,
+      "frames": 34834,
+      "accuracy": 0.77051,
+      "speechAccuracy": 0.75487,
+      "macroF1": 0.76862,
+      "mbpF1": 0.82382,
+      "mbpRecall": 0.82643,
+      "mbpOnsetF1at60ms": 0.8998,
+      "mbpOnsets": {
+        "real": 237,
+        "predicted": 252,
+        "matches": 220
+      }
+    },
+    "dialogue": {
+      "utterances": 118,
+      "frames": 34834,
+      "accuracy": 0.80559,
+      "speechAccuracy": 0.79196,
+      "macroF1": 0.80804,
+      "mbpF1": 0.86392,
+      "mbpRecall": 0.84349,
+      "mbpOnsetF1at60ms": 0.98312,
+      "mbpOnsets": {
+        "real": 237,
+        "predicted": 237,
+        "matches": 233
+      }
+    }
+  },
+  "ksp": {
+    "acoustic": {
+      "utterances": 119,
+      "frames": 38534,
+      "accuracy": 0.66341,
+      "speechAccuracy": 0.66243,
+      "macroF1": 0.63138,
+      "mbpF1": 0.76085,
+      "mbpRecall": 0.78852,
+      "mbpOnsetF1at60ms": 0.83665,
+      "mbpOnsets": {
+        "real": 240,
+        "predicted": 262,
+        "matches": 210
+      }
+    },
+    "dialogue": {
+      "utterances": 119,
+      "frames": 38534,
+      "accuracy": 0.76862,
+      "speechAccuracy": 0.77492,
+      "macroF1": 0.76408,
+      "mbpF1": 0.85325,
+      "mbpRecall": 0.86308,
+      "mbpOnsetF1at60ms": 0.975,
+      "mbpOnsets": {
+        "real": 240,
+        "predicted": 240,
+        "matches": 234
+      }
+    }
+  }
+}

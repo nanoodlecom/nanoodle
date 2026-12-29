@@ -1,0 +1,26 @@
+{
+  "epoch": 32,
+  "trainWords": 99778,
+  "seed": 121,
+  "batch": 512,
+  "dev": {
+    "words": 12489,
+    "exact": 0.69309,
+    "empty": 0
+  },
+  "seconds": 138.58,
+  "source": "74790861f652b15e4ac49015a90074ad62a27690",
+  "dictionarySha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+  "common": 782,
+  "sha256": "b765940446efa6370f775e52b400954d568e783fb67dc61afb47fa81d82e1eed",
+  "int8Dev": {
+    "words": 12489,
+    "exact": 0.692449,
+    "empty": 0
+  },
+  "int8Test": {
+    "words": 12633,
+    "exact": 0.692314,
+    "empty": 0
+  }
+}
