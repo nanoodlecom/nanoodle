@@ -6,10 +6,24 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-28T00:00:00Z</updated>
+  <updated>2026-12-29T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-70b970fd7f44</id>
+    <title type="text">Give a 3D character a speaking part in your game. Connect Build 3D to Face Rig, then add a voice in Lip Sync 3D. Send the model and audio to Game. Try all five steps with saved replies for free. https://nanoodle.com/examples/motion/moon-scout/workflow/</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-70b970fd7f44"/>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <content type="text">Give a 3D character a speaking part in your game. Connect Build 3D to Face Rig, then add a voice in Lip Sync 3D. Send the model and audio to Game. Try all five steps with saved replies for free. https://nanoodle.com/examples/motion/moon-scout/workflow/</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-9b1ff5c2d8f1</id>
+    <title type="text">Give Pip a worried look in Moon Scout. Choose worried under Mood, press Run and play the radio call. Watch Pip’s eyebrows and listen for the two P sounds in Pip. Try it for free. https://nanoodle.com/#example=moon-scout</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-9b1ff5c2d8f1"/>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <content type="text">Give Pip a worried look in Moon Scout. Choose worried under Mood, press Run and play the radio call. Watch Pip’s eyebrows and listen for the two P sounds in Pip. Try it for free. https://nanoodle.com/#example=moon-scout</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-0fe12358db67</id>
     <title type="text">Extend a fight clip into Act 2</title>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The editor shelf is a selection with saved results, plus two teaching
+// The editor shelf is a selection with saved results, plus teaching
 // workflows. The larger community library is fetched one graph at a time.
 //   node scripts/sync-examples.mjs                       rebuild the inline cards
 //   node scripts/sync-examples.mjs --previews            refresh video stills (FFmpeg)
@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EX = join(ROOT, "examples");
 const LIB = join(EX, "library");
-const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip"]);
+const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip", "moon-scout"]);
 const check = process.argv.includes("--check");
 const arg = process.argv.indexOf("--graphs");
 const upstream = arg === -1 ? null : resolve(process.argv[arg + 1]);

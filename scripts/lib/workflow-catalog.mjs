@@ -53,7 +53,7 @@ export const allDisplayedSamples = allSamples.map(original => {
 });
 export const displayedSamples = allDisplayedSamples.filter(sample => !archiveBySlug.has(sample.slug));
 // Steps in which a model writes code run in the JavaScript executor only (nanoodle-js docs/SPEC-report.md, "Known differences").
-export const codeStep = node => ["game", "draw2d", "build3d", "animated"].includes(node.type);
+export const codeStep = node => ["game", "draw2d", "build3d", "animated", "facerig"].includes(node.type);
 export const fieldNotes = json("field-notes/catalog.json");
 export const library = json("library/catalog.json");
 

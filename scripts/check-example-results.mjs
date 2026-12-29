@@ -25,7 +25,7 @@ assert.equal(bySlug.size, allSamples.length, 'duplicate saved sample');
 const localOnlyMatch = idx.match(/const LOCAL_ONLY_EXAMPLE_SLUGS = new Set\(\[([^\]]*)\]\)/);
 assert.ok(localOnlyMatch, 'LOCAL_ONLY_EXAMPLE_SLUGS missing — teaching cards need an explicit list');
 const LOCAL_ONLY = new Set([...localOnlyMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
-assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'product-shot-to-3d', 'toast-flip'], 'teaching-only cards changed');
+assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'moon-scout', 'product-shot-to-3d', 'toast-flip'], 'teaching-only cards changed');
 // #574 had to edit both lists when culling choice-model. sync-examples.mjs
 // treats a card in only one list as extra (or refuses to sync it), so a stale
 // slug here hides See result in the editor while --check still walks it.
@@ -148,6 +148,20 @@ for (const ex of [...examples, ...archivedExamples]) {
     if (ex.slug === 'toast-flip') {
       assert.equal(result, 'examples/motion/toast-flip/');
       checkToastFlip(structuredClone(ex));
+    } else if (ex.slug === 'moon-scout') {
+      assert.equal(result, 'examples/motion/moon-scout/');
+      assert.equal(ex.thumb, result + 'preview.webp');
+      file(ex.thumb);
+      const page = file(result + 'index.html').toString();
+      assert(page.includes('href="/#example=moon-scout"'));
+      const full = page.match(/href="\/#g=([\w-]+)"/);
+      assert(full, 'missing editable five-step workflow');
+      assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(full[1], 'base64url'))),
+        { v: 1, ...JSON.parse(file('examples/face/pip-complete.json')) });
+      for (const part of ['workflow/', 'studio/']) {
+        assert(page.includes('href="' + part + '"'));
+        file(result + part + 'index.html');
+      }
     } else assert.equal(result, '', `${ex.slug}: teaching-only card must hide See result`);
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
     assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
@@ -183,6 +197,20 @@ for (const ex of [...examples, ...archivedExamples]) {
       assert.equal(modelTarget?.type, 'animated');
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.from.port === 'text' &&
         l.to.node === modelTarget.id && l.to.port === 'duration'), 'Choice must set the time for one flip');
+    } else if (ex.slug === 'moon-scout') {
+      assert.equal(models.length, 0, 'Pip must work without chat or speech requests');
+      const { nodes, links } = structuredClone(ex.graph);
+      const node = id => nodes.find(n => n.id === id);
+      assert.deepEqual(nodes.map(n => n.type), ['comment', 'choice', 'mupload', 'aupload', 'lipsync3d']);
+      assert.equal(choice.id, ex.first);
+      assert.equal(choice.fields.selected, 'neutral');
+      assert(choice.fields.options.split('\n').includes('worried'));
+      assert.equal(node('rig').fields.url, 'https://nanoodle.com/examples/face/pip-rig.glb');
+      assert.equal(node('voice').fields.url, 'https://nanoodle.com/examples/face/pip.wav');
+      assert.equal(node('sync').fields.dialogue,
+        JSON.parse(file('examples/face/pip-complete.json')).nodes.find(n => n.type === 'tts').fields.prompt);
+      assert.deepEqual(links.map(({from,to}) => from.node+'.'+from.port+'>'+to.node+'.'+to.port).sort(),
+        ['mood.text>sync.expression','rig.model>sync.mesh','voice.audio>sync.audio']);
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),
         `${ex.slug}: Choice must wire into the model field so the pick drives the paid call`);

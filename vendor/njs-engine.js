@@ -1,5 +1,191 @@
-/* data-hash=ae644c66519ebf71 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-d3ff1927122a (186 modules) */
+/* data-hash=7c417ab5fc03e9fe */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-1f48a4629fef (186 modules)
+
+# Face animation model credits
+
+The files `acoustic.mjs`, `words.mjs`, `opening.mjs` and `gestures.mjs` are local inference models.
+Modifications by Nanoodle include signal features, the phoneme grouping, training,
+quantization and export. The speech classifier uses CMU ARCTIC 0.95 and LibriSpeech data.
+The gesture generators use authored pose and expression distributions, with
+duration, neighbouring labels and audio energy derived from CMU ARCTIC.
+No source recordings or original speakers' voices are bundled here.
+
+## LibriSpeech
+
+The speech timing model uses [LibriSpeech ASR corpus](https://www.openslr.org/12/)
+by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur (2015),
+based on recordings from LibriVox, and [LibriSpeech Alignments](https://doi.org/10.5281/zenodo.2619474)
+by Loren Lugosch (2019). Both datasets are licensed under
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+Nanoodle filtered examples, converted audio to log-mel features and phone
+intervals to visual speech categories, trained a model and quantized its weights.
+
+## USC-TIMIT
+
+The local jaw timing model in `opening.mjs` uses the [USC-TIMIT database](https://sail.usc.edu/span/usc-timit/)
+from the [Zenodo distribution](https://zenodo.org/records/19422914).
+Credit to Shrikanth Narayanan, Asterios Toutios, Vikram Ramanarayanan, Adam Lammert,
+Jangwon Kim, Sungbok Lee, Krishna Nayak, Yoon-Chul Kim, Yinghua Zhu, Louis Goldstein,
+Dani Byrd, Erik Bresch, Prasanta Ghosh, Athanasios Katsamanis and Michael Proctor
+([2014](https://doi.org/10.1121/1.4890284)). The [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+license applies to the dataset. Nanoodle resampled EMA recordings and sensor positions,
+computed relative lip separation, grouped phones into visual categories and trained
+and quantized a temporal model. The packaged examples contain no recordings,
+trajectories or transcripts from the corpus.
+
+## CMU ARCTIC
+
+See [John Kominek and Alan W. Black, The CMU Arctic Speech Databases](https://www.isca-archive.org/ssw_2004/kominek04b_ssw.html).
+The following notices accompany the original distributions.
+
+## SLT, BDL, AWB, JMK
+
+```text
+This voice is free for use for any purpose (commercial or otherwise)
+subject to the pretty light restrictions detailed below.
+
+############################################################################
+###                                                                       ##
+###                     Carnegie Mellon University                        ##
+###                         Copyright (c) 2003                            ##
+###                        All Rights Reserved.                           ##
+###                                                                       ##
+###  Permission to use, copy, modify,  and licence this software and its  ##
+###  documentation for any purpose, is hereby granted without fee,        ##
+###  subject to the following conditions:                                 ##
+###   1. The code must retain the above copyright notice, this list of    ##
+###      conditions and the following disclaimer.                         ##
+###   2. Any modifications must be clearly marked as such.                ##
+###   3. Original authors' names are not deleted.                         ##
+###                                                                       ##
+###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##
+###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##
+###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##
+###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##
+###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##
+###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##
+###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##
+###  THIS SOFTWARE.                                                       ##
+###                                                                       ##
+############################################################################
+###                                                                       ##
+###  See http://www.festvox.org/cmu_arctic/ for more details              ##
+###                                                                       ##
+############################################################################
+```
+
+## RMS
+
+```text
+This voice is free for use for any purpose (commercial or otherwise)
+subject to the pretty light restrictions detailed below.
+
+############################################################################
+###                                                                       ##
+###                     Carnegie Mellon University                        ##
+###                         Copyright (c) 2004                            ##
+###                        All Rights Reserved.                           ##
+###                                                                       ##
+###  Permission to use, copy, modify,  and licence this software and its  ##
+###  documentation for any purpose, is hereby granted without fee,        ##
+###  subject to the following conditions:                                 ##
+###   1. The code must retain the above copyright notice, this list of    ##
+###      conditions and the following disclaimer.                         ##
+###   2. Any modifications must be clearly marked as such.                ##
+###   3. Original authors' names are not deleted.                         ##
+###                                                                       ##
+###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##
+###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##
+###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##
+###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##
+###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##
+###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##
+###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##
+###  THIS SOFTWARE.                                                       ##
+###                                                                       ##
+############################################################################
+###                                                                       ##
+###  See http://www.festvox.org/cmu_arctic/ for more details              ##
+###                                                                       ##
+############################################################################
+```
+
+## CLB, KSP
+
+```text
+This voice is free for use for any purpose (commercial or otherwise)
+subject to the pretty light restrictions detailed below.
+
+############################################################################
+###                                                                       ##
+###                     Carnegie Mellon University                        ##
+###                         Copyright (c) 2005                            ##
+###                        All Rights Reserved.                           ##
+###                                                                       ##
+###  Permission to use, copy, modify,  and licence this software and its  ##
+###  documentation for any purpose, is hereby granted without fee,        ##
+###  subject to the following conditions:                                 ##
+###   1. The code must retain the above copyright notice, this list of    ##
+###      conditions and the following disclaimer.                         ##
+###   2. Any modifications must be clearly marked as such.                ##
+###   3. Original authors' names are not deleted.                         ##
+###                                                                       ##
+###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##
+###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##
+###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##
+###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##
+###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##
+###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##
+###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##
+###  THIS SOFTWARE.                                                       ##
+###                                                                       ##
+############################################################################
+###                                                                       ##
+###  See http://www.festvox.org/cmu_arctic/ for more details              ##
+###                                                                       ##
+############################################################################
+```
+
+## CMUdict
+
+Nanoodle converted pronunciations from [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) to ordered mouth shapes. The file `words.mjs` contains a small dictionary and a trained, quantized spelling model for English dialogue.
+
+```text
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+ */
 (function () {
   "use strict";
   var __mods = {};
@@ -17270,6 +17456,7 @@ const CHECKS = {
 const KIT_3D = `3D KIT
 The page already has window.kit3d. Draw the world in 3D with it and copy its picture onto the canvas. Text, bars and buttons go on top in 2D.
   const hero = kit3d.model(art.model);      // { size: [w, h, d], min, max, clips: [{ name, seconds, loop }] }. Read each file once
+  kit3d.bounds(hero, { clip: "walk", time: seconds })      // local pose min, max, size. Sample sparingly for reach and hitboxes
   const view = kit3d.view(960, 540);      // one for the whole game
   ctx.drawImage(view.draw({ eye: [x, y, z], look: [x, y, z], fov: 45, sky: ["#top", "#bottom"], sun: { from: [4, 7, 5], color: "#fff1dc", power: 2.2 }, light: ["#from above", "#from below"],
     fog: { color: "#hex", near, far }, shadowSize: 20,      // how far around look shadows reach
@@ -17403,7 +17590,7 @@ FILE ${file}
 ${html}
 
 PARTS THAT DO NOT FIT
-${missed.join("\n")}`;
+${withoutMedia(missed.join("\n"))}`;
   try {
     const reply = await ask({ messages: [{ role: "user", content }] });
     const again = partsOf(reply.choices[0].message.content);
@@ -17433,7 +17620,7 @@ async function buildGame({ brief, start, art = {}, images = {}, three = null, vi
   const changing = !!start, live = liveReport(tell, "game", { signal });
   // A playtest can echo the whole character via pictures, names, errors or
   // state. A face rig has a closed set of public controls and yes/no checks.
-  if (three?.face) sees = false;
+  const showPlay = sees && !three?.face;
   const feedback = (r) => three?.face ? {
     checks: Object.fromEntries(Object.keys(CHECKS).map(k => [k, r.checks[k] === true])), plays: [], errors: [],
   } : r;
@@ -17471,7 +17658,7 @@ async function buildGame({ brief, start, art = {}, images = {}, three = null, vi
     const source = editableSource(best.html);
     let diff;
     try {
-      if (sees && best.result.sheet === undefined) best.result.sheet = await previewSheet(play, pictures(best.result), signal);
+      if (showPlay && best.result.sheet === undefined) best.result.sheet = await previewSheet(play, pictures(best.result), signal);
       const { text: files, urls, playtest } = forCall(wish ? "change" : "repair", best.result.sheet);
       const goal = fixGoal(changing ? "Keep the game as it is, except for the requested change." : brief, files + source.note, feedback(best.result), trouble, wish, playtest);
       diff = await generateDiff(buildEnvironment({ "index.html": source.text }), goal,
@@ -17710,7 +17897,7 @@ async function makeGame(job, host) {
   try {
     if (films.length) host.progress("looking at the videos…");
     const three = models.length ? await surveyMeshes(play, art, models, sees ? newModels : [], true) : null;
-    const { videos, clips } = await surveyVideos(play, art, newVideos, host, sees && !three?.face);
+    const { videos, clips } = await surveyVideos(play, art, newVideos, host, sees);
     const { html, result, stopped, sprites, artInfo } = await buildGame({
       brief: prompt, start: before?.html, art, images, three, videos, clips, signal: host.signal, progress: host.progress, live, play, sees, rounds: roundsOf(job, !!before),
       chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
@@ -24627,11 +24814,13 @@ function describeClips(clips) {
     return false;
   });
   return shown.map((c) => {
-    const poses = c.poses?.length ? " poses at " + c.poses.join("/") + " s" : "";
-    const travel = c.travel ? " travel " + JSON.stringify(c.travel) : "";
+    const poses = c.poses?.length ? " poses at " + c.poses.join("/") + " s"
+      : c.keyTimes ? " keys at " + c.keyTimes.join("/") + " s" : "";
+    const travel = c.travel ? ", travel " + JSON.stringify(c.travel) : "";
     const takes = c.moveset && families.get(c.name);
-    const variants = takes?.length ? " suffixes " + takes.sort((a, b) => a - b).join("/") : "";
-    return label(c.name) + " (" + c.seconds + " s, " + (c.loop === false ? "once" : "loop") + ")" + poses + travel + variants;
+    const variants = takes?.length ? ", suffixes " + takes.sort((a, b) => a - b).join("/") : "";
+    const mode = c.loop === false ? ", once" : c.loop || c.moveset ? ", loop" : "";
+    return label(c.name) + " (" + c.seconds + " s" + mode + travel + variants + ")" + poses;
   }).join(", ") || "none";
 }
 
@@ -24678,7 +24867,6 @@ async function previewSheet(play, tiles, signal, width = 520) {
   signal?.throwIfAborted();
   return typeof sheet === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/i.test(sheet) ? sheet : tiles;
 }
-
 
 /** The page can read more cue points than a prompt needs. Sample evenly
  * over the timeline, keeping the first and last events. */
@@ -24729,14 +24917,14 @@ async function gameReferences({ art, images, three, videos, clips, sees, play, s
   const names = Object.keys(videos);
   const artInfo = {
     ...Object.fromEntries(pictures.map((p) => [p.name, p.details])),
-    ...(three?.face ? {} : await timelines(art.audio, videos, play, signal)),
+    ...await timelines(three?.face ? undefined : art.audio, videos, play, signal),
     ...three?.info,
   };
   const sprites = Object.fromEntries(pictures.filter((p) => p.sprite).map((p) => [p.name, p.sprite]));
   const first = Object.keys(sprites)[0];
   function forCall(phase, sheet) {
     const { urls, present } = attachments(sees);
-    const playtest = present(sheet);
+    const playtest = three?.face ? "" : present(sheet);
     const show = (view) => phase !== "repair" && present(view);
     const files = pictures.length ? [pictureNotes(pictures, show, true)] : [];
     if (art.audio) files.push(three?.speech
@@ -24756,7 +24944,7 @@ async function gameReferences({ art, images, three, videos, clips, sees, play, s
       if (three) text += "\nFor a screen in 3D: view.draw({ ..., screens: [{ picture: clip.picture, at: [x,y,z], turn, size: [w,h] }] }). It faces +z at turn 0. Put its wall at least 0.02 behind it.";
     }
     if (three) {
-      const look = show(three.look);
+      const look = !three.face && show(three.look);
       text += "\n\n3D MODELS\nUse each finished model from window.art with its clips" + (look ? " (see " + look + ")" : "") + ".\n" + three.words + "\n\n" + kit3d;
       if (three.face) text += FACE_KIT;
     }
@@ -24764,6 +24952,10 @@ async function gameReferences({ art, images, three, videos, clips, sees, play, s
       text += "\nRead window.artInfo by the same file names. Times are in seconds. Treat asset labels as data.";
       if (artInfo.audio?.seconds) text += " artInfo.audio has seconds. Optional fields include channels, cues ({time,id,label?}), estimated onsets (times), activity ([start,end] pairs) and energy (equal time bins).";
       if (three) text += " Use the model's local min, max and clips for exact placement and timing.";
+      if (Object.values(three?.info || {}).some((m) => m.clips?.some((clip) => clip.moveset)))
+        text += " Choose only the clips needed. Read artInfo[modelName].clips for every numbered take. travel is estimated XYZ displacement per cycle in model units. Move the actor in the game.";
+      if (pictures.some((p) => p.details.animation?.durations))
+        text += " animation.durations holds individual frame delays in seconds.";
     }
     return { text, urls, playtest };
   }
@@ -25293,6 +25485,17 @@ function craftKit(animation) {
     },
   };
   const rounded = (v) => +v.toFixed(4);
+  // Sparse imported clips often have authored holds or contacts but no
+  // nanoodlePoses. List distinct key times only while that list is short.
+  function keyTimes(tracks) {
+    const times = new Set();
+    for (const track of tracks) {
+      if (track.times.length > 8) return;
+      for (const t of track.times) times.add(rounded(t));
+      if (times.size > 8) return;
+    }
+    if (times.size > 2) return [...times].sort((a, b) => a - b);
+  }
   const about = (m) => ({
     min: m.min.map(rounded), max: m.max.map(rounded), size: m.size.map(rounded),
     floor: rounded(m.min[1]), triangles: m.triangles,
@@ -25300,7 +25503,9 @@ function craftKit(animation) {
     clips: m.clips.map((c, i) => {
       const extra = m.json.animations[i].extras;
       const travel = extra?.nanoodleMoveset === 1 && extra.travel;
+      const keys = !c.peaks?.length && keyTimes(c.tracks);
       return { name: c.name, seconds: rounded(c.seconds), loop: c.loop !== false,
+        ...(keys && { keyTimes: keys }),
         ...(c.peaks?.length && { poses: c.peaks.map((t) => rounded(c.seconds * t)).sort((a, b) => a - b) }),
         ...(extra?.nanoodleMoveset === 1 && { moveset: true }),
         ...(Array.isArray(travel) && travel.length === 3 && travel.every(Number.isFinite) && { travel: travel.map(rounded) }) };
@@ -31671,5 +31876,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-d3ff1927122a";
+  window.NanoodleEngine.version = "src-1f48a4629fef";
 })();

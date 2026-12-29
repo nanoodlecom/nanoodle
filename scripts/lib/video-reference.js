@@ -588,7 +588,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -640,6 +640,8 @@ function linkProblem(n, it, links, byId){
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
 const STEP_NEEDS = {
+  facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
+  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
@@ -658,6 +660,28 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(n.type==="facerig" || n.type==="lipsync3d"){
+    const value = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    if(n.type==="facerig"){
+      if(["prompt","model"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Face Rig takes text here. Connect the GLB to the mesh input.");
+    }else{
+      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=value("dialogue"), cues=value("cues");
+      if(take && !(Number.isInteger(+take) && +take>=1 && +take<=8)) return t("Pick a gesture take from 1 to 8.");
+      if(strength && !(+strength>=.25 && +strength<=1.5)) return t("Set speech strength from 0.25 to 1.5.");
+      if(expression && !/^(neutral|happy|worried|surprised|focused)$/.test(expression)) return t("Use neutral, happy, worried, surprised or focused.");
+      if(blink && !/^(true|false|yes|no|on|off|1|0)$/i.test(blink)) return t("Set Blink to true or false.");
+      if(!cues && dialogue && (dialogue.length>2000 || !/[a-z]/i.test(dialogue) || /[0-9]/.test(dialogue))) return t("Use up to 2,000 characters of English dialogue. Spell out numbers.");
+      if(cues){
+        try{
+          if(cues.length>250000 || !Array.isArray(JSON.parse(cues)?.mouthCues)) return t("Use a JSON object with a mouthCues array.");
+          globalThis.NanoodleEngine?.lipSettings?.({cues});
+        }catch(error){ return t(error.code==="invalid-setting" ? error.message : "Use a JSON object with a mouthCues array."); }
+      }
+    }
+  }
   if(n.type==="animated"){
     const value = key=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
@@ -728,7 +752,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -888,7 +912,7 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    if(/^(motiondirector|animate2d|animated|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if(/^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -896,7 +920,8 @@ function invalidWireMessage(links, byId, ids){
           : source.type==="endpoint" ? (from.port==="images" ? "image" : from.port)
           : /^(decision|yes|no)$/.test(from.port) ? "text"
           : /^(images|layers|picture[1-9]\d?|frame[1-9]\d*)$/.test(from.port) ? "image" : "");
-      if(kind!==wanted && wanted==="model3d") return "Connect a GLB model to Animated.";
+      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : "Connect a GLB model to Animated.";
+      if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
     }

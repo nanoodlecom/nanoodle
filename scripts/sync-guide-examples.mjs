@@ -652,7 +652,7 @@ function hubPage() {
       ${GROUPS.map(([id, name]) => `<a href="#${esc(id)}">${esc(name)}</a>`).join("\n      ")}
     </nav>
     <section class="walkthrough">
-      <p>Viewing and opening examples is free. The fox runs in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
+      <p>Viewing and opening examples is free. The fox and the free Pip lesson run in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
       <p>Each example opens on the whole canvas. Open <strong>Details</strong> for an edit to try and a way to check the result. In <strong>Outline</strong>, expand any box to follow its wires or choose <strong>Read text</strong> to see a full prompt.</p>
       ${GROUPS.map(([id, name, slugs]) => `<h2 id="${esc(id)}">${esc(name)}</h2>
       <ul class="howto-grid${id === "first" ? " featured" : ""}" role="list" aria-labelledby="${esc(id)}">
@@ -660,6 +660,7 @@ function hubPage() {
       </ul>`).join("\n      ")}
       <h2>More ways to start</h2>
       <p>Browse the <a href="/examples/library/">full workflow library</a> or read the <a href="/guide/field-notes/">field notes</a> for more experiments and their limitations.</p>
+      <p><a href="/examples/motion/moon-scout/">Play Moon Scout</a> and listen to Pip’s radio call. <a href="/#example=moon-scout">Try Lip Sync 3D for free</a> with the same face and recording, or <a href="/examples/motion/moon-scout/workflow/">run all five steps</a> with saved model replies.</p>
       <p><a href="/examples/motion/toast-flip/">Watch Toast Flip</a> in 3D and pixel art. <a href="/#example=toast-flip">Open the six steps</a> to see how one Animated clip feeds both cameras.</p>
       <p>Two editor lessons have no saved output. <a href="/#example=custom-endpoint">Send a public test request</a> to learn how an endpoint works, or <a href="/#example=product-shot-to-3d">choose a 3D model for a teapot</a> to try a different model with the same picture.</p>`;
 

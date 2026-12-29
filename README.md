@@ -244,6 +244,13 @@ Watch the [loop](examples/motion/animate-a-knight.mp4) or the
 [held bow](examples/motion/hold-a-bow.mp4) without running a model.
 A run of this example uses one paid chat request.
 
+[Give Pip a voice](https://nanoodle.com/examples/motion/moon-scout/). Play the game,
+[change Pip’s expression](https://nanoodle.com/#example=moon-scout) or
+[run all five steps](https://nanoodle.com/examples/motion/moon-scout/workflow/)
+with saved model replies for free. For your own character, use **Face Rig**
+on a GLB, connect it and a voice to **Lip Sync 3D**, then send the model and
+audio outputs to **Game**. [See the examples and interface](examples/face/).
+
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
 can edit the plan and render the video in one workflow. You pay for model
 calls and service fees. Rendering adds no charge. Try the guide’s QR code
@@ -252,6 +259,8 @@ example without a model or a deposit.
 On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in custom
 graphs. Version 0.17.0 adds [Animated](https://nanoodle.com/guide/run-headless#animated),
 which returns the updated GLB, a preview, a pose sheet and a motion report.
+Version 0.18.0 adds [Face Rig and Lip Sync 3D](https://nanoodle.com/guide/run-headless#face-rig).
+Hosted runs send the files to the server. The Game model gets only the face controls.
 [Check a score with Split text and Compare](https://nanoodle.com/guide/run-headless#hosted-steps)
 without a model. Before sending a file or calling a service, check the
 [hosted input rules](https://nanoodle.com/guide/run-headless#hosted-inputs)

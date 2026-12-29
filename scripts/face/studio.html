@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data: blob:; img-src data: blob:; connect-src 'none'; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pip · Voice studio</title>
+<style>
+:root { color-scheme: dark; --ink:#f8f7ee; --dim:#adc0d5; --night:#081421; --panel:#101f31; --edge:#2a4056; --mint:#5ce6cd; --gold:#ffd16a; --blue:#9bc6ff; --mono:ui-monospace,Consolas,monospace }
+* { box-sizing:border-box }
+body { margin:0; font:15px/1.45 system-ui, sans-serif; background:radial-gradient(ellipse at 32% 24%,#192f4a 0,transparent 59%),var(--night); min-height:100vh; color:var(--ink) }
+body,button,input,select,textarea { -webkit-font-smoothing:antialiased }
+button,select,.button { font:inherit; color:var(--ink); background:#1c3046; border:1px solid #354c64; border-radius:11px; cursor:pointer; padding:.57rem .86rem; font-size:14px; font-weight:600; line-height:1.28; min-height:38px; display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; text-decoration:none }
+select { padding-right:6px }
+button:hover:not(:disabled),.button:hover,select:hover { background:#29425d; border-color:#52718f }
+button[aria-pressed=true],.primary,button.primary:hover:not(:disabled) { color:#071f26; background:var(--mint); border-color:var(--mint) }
+button[aria-pressed=true]:hover:not(:disabled) { background:#a2f9e5; color:#051f2a }
+button:disabled,option:disabled { cursor:default; opacity:.42 }
+:focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+input[type=range] { min-width:0; accent-color:var(--mint); cursor:pointer; margin:0 }
+input[type=checkbox] { accent-color:var(--mint); width:17px; height:17px; margin:0 }
+input[type=file] { position:absolute; opacity:0; width:1px; height:1px; overflow:hidden }
+.button:focus-within { outline:3px solid var(--gold) }
+textarea { display:block; width:100%; padding:12px; color:var(--ink); background:#071726; border:1px solid #38506a; border-radius:12px; font:13px/1.45 var(--mono); resize:vertical; margin:.85rem 0; min-height:130px }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(22px,3vw,30px); line-height:1.1; letter-spacing:-.04em }
+h2 { font-size:20px; letter-spacing:-.025em; line-height:1.2 }
+h3 { font-size:15px; font-weight:670 }
+small,.note,details p { color:var(--dim); font-size:13px }
+code,pre,output,.label { font-family:var(--mono); font-variant-numeric:tabular-nums }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:13px; max-height:300px; overflow:auto; color:#c7dcf0 }
+.label { font-size:11px; font-weight:700; letter-spacing:.125em; color:var(--mint); text-transform:uppercase }
+.container { max-width:1216px; margin:auto; padding:24px 28px 20px }
+.row { display:flex; align-items:center; flex-wrap:wrap; gap:9px }
+.split { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px }
+header { margin-bottom:19px }
+.logo { width:53px; height:53px; margin-right:4px }
+main { display:grid; grid-template-columns:minmax(340px,1fr) minmax(475px,1.08fr); gap:16px }
+.card { border:1px solid var(--edge); background:#102033ee; border-radius:23px; padding:21px; min-width:0 }
+#viewer { position:relative; isolation:isolate; overflow:hidden; display:grid; place-items:center; min-height:428px; padding:0; background:radial-gradient(ellipse at 47% 40%,#375176 0,#1c3352 51%,#112139 90%); border-color:#395572 }
+#viewer::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0c1d31bd,transparent 18%,transparent 73%,#09172dad); pointer-events:none; z-index:-1 }
+#stars { position:absolute; inset:0; width:100%; height:100%; z-index:-2; pointer-events:none }
+#stage { display:grid; place-items:center; position:absolute; inset:0; touch-action:none; cursor:grab }
+#stage:active { cursor:grabbing }
+#stage canvas { position:absolute; height:96%; max-width:100%; width:auto; aspect-ratio:1; object-fit:contain }
+#stage:focus-visible { outline-offset:-5px }
+.hud { position:absolute; left:18px; right:18px; z-index:1; pointer-events:none }
+.hud>* { pointer-events:auto }
+.top { top:16px }
+.bottom { bottom:15px }
+.tag { background:#071a2ddb; border:1px solid #42627d99; padding:7px 12px; border-radius:12px; backdrop-filter:blur(8px); display:inline-flex; align-items:center; gap:9px; max-width:80%; font-size:14px; font-weight:650; line-height:1.28 }
+#name,#filename { max-width:35ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dot { display:inline-block; width:8px; height:8px; flex-shrink:0; background:var(--mint); border-radius:50%; box-shadow:0 0 9px #5ce6cd77 }
+#indicator { color:var(--gold); min-width:63px; text-align:center; font:bold 14px var(--mono); letter-spacing:.07em; justify-content:center }
+#caption { position:absolute; bottom:15%; left:10px; right:10px; text-align:center; font-size:clamp(16px,1.75vw,22px); font-weight:700; pointer-events:none; text-shadow:0 2px 4px #000,0 0 15px #000; letter-spacing:-.02em }
+#center { background:#0e1d32be; min-height:34px; padding:6px 11px }
+#motion { padding:5px 8px; min-height:34px; font-size:13px; max-width:130px; background-color:#0e1d32be }
+#rigOrigin { max-width:21ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--dim); font-size:12px }
+#anchorEditor { margin:10px 0; padding:12px; border-radius:14px; background:var(--night); border:1px solid #38506a }
+#anchorEditor label { color:var(--dim); font-size:13px; display:grid; gap:6px; min-width:0 }
+#anchorEditor .axes { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px }
+#anchorEditor select { width:100%; max-width:100%; text-overflow:ellipsis }
+#mouthGuide { display:block; width:100%; margin:12px auto; max-width:358px; cursor:crosshair; touch-action: none; border-radius:10px }
+#anchorEditor input { width:100% }
+#anchorEditor .error { color:#ffbd91 }
+#anchorEditor output { color: var(--gold); font-size:13px }
+#controls { display:grid; gap:17px; align-content:start }
+.rule { border-top:1px solid var(--edge); padding-top:16px }
+.settings { display:grid; grid-template-columns:minmax(65px,.6fr) minmax(100px,1fr) auto; gap:12px }
+.settings label,.vertical { display:grid; gap:6px; font-size:13px; font-weight:590; color:#bbcee0 }
+.settings select { width:100% }
+.settings .box { display:flex; align-items:center; align-self:end; min-height:38px; font-size:14px; color:var(--ink) }
+.gain { display:grid; grid-template-columns:auto 1fr 58px; align-items:center; gap:13px; margin-top:12px; font-size:14px }
+.gain output { color:var(--mint); text-align:right }
+.pads { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-top:11px }
+.pads button { position:relative; display:flex; gap:3px; flex-direction:column; padding:9px 0; min-width:0; font:700 15px var(--mono); letter-spacing:.02em }
+.pads button small { font:500 12px system-ui,sans-serif; letter-spacing:0 }
+.pads button[aria-pressed=true] small { color:#1c514d }
+.pads button.current { border-color:var(--gold); color:var(--gold); background:#383b37 }
+#emotions button { font:600 12.5px system-ui,sans-serif; letter-spacing:-.02em; padding:9px 1px }
+.flat { background:transparent; min-height:29px; padding:4px 9px; font-size:13px; color:var(--dim) }
+#meters { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:12px }
+.meter { font-size:12px; color:var(--dim); font-weight:550 }
+.meter div { height:5px; border-radius:3px; overflow:hidden; background:#28415a; margin-top:5px }
+.meter span { display:block; height:100%; border-radius:3px; background:var(--mint); transform-origin:left; transform:scaleX(0) }
+.meter:nth-child(even) span { background:var(--gold) }
+#transport { margin-top:16px; padding:16px 21px 18px }
+#play { background:var(--gold); border-color:var(--gold); color:#2c2415; font-size:15px; min-width:95px; padding:11px }
+#play:hover { background:#ffe29b }
+#timing { color:var(--mint); font-variant-numeric:tabular-nums }
+#timeline { position:relative; height:91px; margin:12px 0 5px; background:#091827; border:1px solid #273c53; border-radius:12px; overflow:hidden }
+#timeline canvas,#scrub { position:absolute; width:100%; height:100%; inset:0; touch-action:none }
+#scrub { opacity:0; cursor:ew-resize }
+#timeline:focus-within { outline:3px solid var(--gold) }
+#range { position:absolute; top:0; bottom:0; background:#ffd16a1f; border-inline:1px solid #f7d06b; pointer-events:none }
+#cueBox { margin-top:8px; padding:12px; background:#0a192a; border:1px solid var(--edge); border-radius:14px }
+#cueBox .row { gap:8px }
+#cueBox label { display:flex; flex-direction:column; gap:5px; min-width:0 }
+#cueBox input { font:600 14px var(--mono); background:#1c3046; color:var(--ink); border:1px solid #354c64; border-radius:10px; width:100%; min-width:0; padding:10px 8px; font-variant-numeric:tabular-nums }
+#cueBox select, #cueBox button { font-size:13px; min-width:0; min-height:38px }
+#cueBox .fields { margin:11px 0; display:grid; grid-template-columns:1.05fr 1.25fr 1fr 1fr; gap:12px; max-width:740px }
+#cueBox .fields select { min-height:40px; text-overflow:ellipsis }
+#cueTip { font-size:13px; color:var(--dim) }
+#cueTip.error { color:#ffbe92 }
+#editCue { font-size:13px; color:var(--mint); background:none; padding:6px 10px }
+#editCue[aria-pressed=true] { background:var(--mint); color:var(--night) }
+#needle { width:2px; position:absolute; height:100%; background:#ffda87; left:0; box-shadow:0 0 8px #ffbb3f; pointer-events:none }
+#needle::before { content:""; display:block; width:10px; height:10px; margin:-4px 0 0 -4px; transform:rotate(45deg); background:var(--gold) }
+#status { font-size:13px; color:var(--dim); margin:12px 0 8px; min-height:20px }
+#guide { margin:11px 0 0; padding:9px 1px 0; border:0; border-top:1px solid var(--edge) }
+#guide summary { color:var(--dim); font-size:13px; padding:0 }
+#dialogue { font:15px/1.45 system-ui,sans-serif; min-height:64px; margin:.65rem 0 }
+#guideMessage { font-size:13px; color:var(--gold) }
+#status.error { color:#ffb799 }
+#exports { padding:16px 0; gap:14px }
+#exports button { font-size:13px }
+#game { background:var(--gold); color:var(--night); border-color:var(--gold); white-space:nowrap; font-weight:740 }
+#game:hover { background:#ffe092 }
+#preview { color:var(--ink); width:min(1010px,96vw); max-width:96vw; max-height:96vh; border-radius:20px; background:var(--panel); border:1px solid var(--edge); padding:16px; overflow:auto }
+#preview::backdrop { background:rgba(3,10,19,.9) }
+#screen { width:min(100%,124vh); aspect-ratio:16/9; margin:14px auto; background:var(--night); border-radius:12px; overflow:hidden }
+#screen iframe { display:block; width:100%; height:100%; border:0 }
+#previewHint { margin:0; color:var(--dim); font-size:13px }
+#preview .row { gap:6px }
+#preview button { padding:.6em .7em; font-size:13px }
+details { padding:15px 0; border-top:1px solid var(--edge) }
+details details { margin-top:8px; padding-bottom:2px }
+summary { cursor:pointer; font-weight:620; font-size:15px; color:#c8dcf3 }
+details[open] summary { margin-bottom:10px }
+.editors { margin-top:3px; display:grid; grid-template-columns:1fr 1fr; gap:22px }
+#manual { padding-bottom:0 }
+#sliders { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; margin:18px auto }
+#sliders label { display:grid; grid-template-columns:1fr auto; gap:7px; min-width:0; font-size:13px }
+#sliders input { grid-column:span 2; width:100% }
+#sliders output { color:var(--mint) }
+#interface { background:#0a192a; padding:18px; border-radius:12px }
+footer { padding:16px 0 6px; color:var(--dim); font-size:12px }
+@media(max-width:925px) {
+ .container { max-width:740px; padding:17px }
+ main { grid-template-columns:1fr; gap:12px }
+ #viewer { min-height:0; height:clamp(310px,66vw,462px) }
+ #transport { margin-top:0; grid-row:2; padding:16px }
+ #timeline { height:69px }
+ #controls { grid-row:3 }
+ #rigOrigin { display:none }
+ #motion { max-width:100px }
+ .editors { grid-template-columns:1fr; gap:0 }
+}
+@media(min-width:926px) { #transport { grid-column:span 2; margin:0 } }
+@media(max-width:600px) {
+ .container { padding:12px }
+ .logo { width:43px; height:43px; margin:0 }
+ #files { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px }
+ button,.button,select { font-size:13px; padding:.55rem .62rem }
+ header { margin-bottom:12px }
+ .card { padding:14px; border-radius:18px }
+ #viewer { height:clamp(310px,86vw,385px) }
+ #stage canvas { height:100% }
+ .hud { left:10px; right:10px }
+ .top { top:10px }
+ .bottom { bottom:9px }
+ .tag { font-size:12px; padding:6px 9px }
+ #name { max-width:22ch }
+ #filename { max-width:26ch; font-size:12px }
+ .pads { gap:5px; grid-template-columns:repeat(6,minmax(0,1fr)) }
+ .pads button { font-size:13px }
+ .pads button small { font-size:11px }
+ #emotions { grid-template-columns:repeat(3,1fr) }
+ .settings { gap:6px; grid-template-columns:104px minmax(90px,1fr) auto }
+ .settings select { min-width:0; padding-inline:6px }
+ .settings label { min-width:0 }
+ #meters { gap:9px }
+ #controls { gap:13px }
+ #play { min-width:83px; min-height:38px; padding:8px }
+ #exports .row { display:grid; grid-template-columns:1fr 1fr; width:100% }
+ #preview { padding:10px }
+ #cueBox .fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px }
+ #cueBox button { padding:6px 9px }
+ #seekHint { display:none }
+ #preview h2 { font-size:16px }
+ #sliders { grid-template-columns:1fr }
+ #timeline { margin-top:9px }
+ #time { font-size:13px }
+ #timing { font-size:12px; padding:5px 4px; max-width:46vw; min-height:34px }
+ #voiceInfo { width:100%; justify-content:space-between; flex-wrap:nowrap }
+}
+@media(max-width:355px) {
+ .settings { grid-template-columns:1fr 1.2fr }
+ .settings .box { min-height:29px }
+}
+@media(max-width:925px) and (min-height:560px) {
+ :root { --preview-height:clamp(220px,39svh,395px); scroll-padding-top:calc(var(--preview-height) + 15px) }
+ #viewer { align-self:start; height:var(--preview-height); position:sticky; top:6px; z-index:3; box-shadow:0 9px 14px #08142185 }
+}
+@media(min-width:926px) {
+ main:has(#manual[open]) #viewer { align-self:start; height:clamp(350px,67svh,578px); min-height:0; position:sticky; top:16px }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header class="split">
+ <div class="row">
+  <svg class="logo" viewBox="0 0 58 58" aria-hidden="true"><g fill="none" transform="rotate(-27 29 29)"><circle cx="29" cy="29" r="17" fill="#5ce6cd"/><ellipse cx="29" cy="29" rx="29" ry="9" stroke="#ffd16a" stroke-width="3"/><path d="M13 25a17 17 0 0 1 32 0" fill="#5ce6cd"/></g><circle cx="21" cy="23" r="2.4" fill="#091827"/><circle cx="33" cy="23" r="2.4" fill="#091827"/><circle cx="45" cy="9" r="3.5" fill="#ffd16a"/></svg>
+  <div><div class="label">Nanoodle / 3D</div><h1>Voice studio</h1></div>
+ </div>
+ <div id="files" class="row">
+  <label class="button"><input type="file" accept=".glb,model/gltf-binary" id="mesh">Open GLB</label>
+  <label class="button"><input type="file" accept="audio/*,.wav,.mp3,.m4a" id="voice">Open voice</label>
+  <button id="reset">Load Pip</button>
+  <button id="toast">Load Toast Flip</button>
+ </div>
+</header>
+<div id="status" role="status">Fitting Pip with the saved Patchling edit…</div>
+<main id="desk" hidden>
+ <section id="viewer" class="card" aria-label="3D preview">
+  <canvas id="stars" width="640" height="640"></canvas>
+  <div class="hud top split">
+   <div class="tag"><i class="dot"></i><span id="name">Pip</span></div>
+   <div class="tag" id="indicator">REST</div>
+  </div>
+  <div id="stage" aria-label="Drag to rotate the model. Use the arrow keys to turn, plus or minus to zoom and Home to reset." role="group" tabindex="0"></div>
+  <div id="caption"></div>
+  <div class="hud bottom split">
+   <div class="row"><select aria-label="Body animation" id="motion" title="Play a body animation with the voice"></select><span id="rigOrigin"></span></div>
+   <div class="row"><button id="out" class="flat" aria-label="Zoom out">−</button><button id="in" class="flat" aria-label="Zoom in">+</button><button id="center">Front</button></div>
+  </div>
+ </section>
+ <section id="controls" class="card" aria-label="Face controls">
+  <div class="split"><h2>Performance</h2><span id="count" class="label">ParticleGAN</span></div>
+  <div>
+   <div class="settings">
+    <label>Take<select id="take"></select></label>
+    <label>Expression<select id="mood"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="focused">Focused</option><option value="surprised">Surprised</option><option value="worried">Worried</option></select></label>
+    <label class="box"><input id="blink" type="checkbox" checked>Blink</label>
+   </div>
+   <label class="gain">Speech strength<input type="range" id="strength" min=".25" max="1.5" step=".05" value="1"><output id="gain">1.00×</output></label>
+  </div>
+  <div class="rule">
+   <div class="split"><h3>Mouth shapes</h3><button class="flat" id="release">Release pose</button></div>
+   <div id="mouths" class="pads"></div>
+  </div>
+  <div><h3>Expressions</h3><div id="emotions" class="pads"></div></div>
+  <div class="rule"><div class="split"><h3>Live controls</h3><span class="note" id="meterMode">Voice</span></div><div id="meters"></div></div>
+  <details id="manual"><summary>Pose individual controls</summary>
+   <p>Move a slider to pause on a test pose. Play or release the pose to resume the voice track. Test poses only affect the preview.</p>
+   <div id="sliders"></div>
+   <button id="clear">Release pose</button>
+  </details>
+ </section>
+ <section id="transport" class="card" aria-label="Voice timeline">
+  <div class="split">
+   <div class="row">
+    <button id="play">▶ Play</button>
+    <button id="rewind" title="Back to start" aria-label="Back to start">↺</button>
+    <output id="time">0.00 / 7.95 s</output>
+   </div>
+   <div class="row" id="voiceInfo">
+    <span id="filename"></span>
+    <select id="timing" aria-label="Timing source"><option value="review">Reviewed timing</option><option value="auto">Automatic English</option><option value="edit" disabled>Edited cues</option><option value="guided">With dialogue</option></select>
+   </div>
+  </div>
+  <div id="timeline">
+   <canvas id="wave" aria-hidden="true"></canvas>
+   <div id="range" hidden></div><div id="needle"></div>
+   <input id="scrub" type="range" aria-label="Seek voice" min="0" max="7.95" step=".001" value="0">
+  </div>
+  <div class="split note"><span id="cueCount"></span><span class="row"><span id="seekHint">Drag the waveform to seek</span><button id="editCue" aria-pressed="false" aria-controls="cueBox">Edit at playhead</button></span></div>
+  <div id="cueBox" hidden>
+   <div class="split">
+    <div class="row">
+     <button id="prevCue" aria-label="Previous mouth cue">←</button>
+     <button id="nextCue" aria-label="Next mouth cue">→</button>
+     <span id="cueIndex" class="note"></span>
+    </div>
+    <div class="row"><button id="undoCue" disabled>Undo</button><button id="endCue">Done</button></div>
+   </div>
+   <div class="fields">
+    <label>Track<select id="track"><option value="mouthCues">Mouth</option><option value="expressions">Expression</option></select></label>
+    <label>Pose<select id="cueShape"></select></label>
+    <label>Start (s)<input id="startCue" type="number" min="0" step=".001"></label>
+    <label>End (s)<input id="stopCue" type="number" min="0" step=".001"></label>
+   </div>
+   <div class="row"><button id="setCue" class="primary">Set range</button><button id="hearCue">▶ Hear section</button><span id="cueTip" role="status">Only the highlighted part of this track changes.</span></div>
+  </div>
+  <details id="guide">
+   <summary>Align to English dialogue</summary>
+   <p>Enter the exact words in the recording. Include punctuation and spell out numbers. Check the result on names, pauses and sounds that close the lips.</p>
+   <textarea id="dialogue" aria-label="English dialogue" maxlength="2000" rows="2" placeholder="Type what you hear…"></textarea>
+   <div class="row"><button id="align" class="primary">Align words</button><span role="status" id="guideMessage"></span></div>
+  </details>
+ </section>
+</main>
+<section id="exports" class="split">
+ <h2>Export</h2>
+ <div class="row"><button id="saveClip" class="primary">Animated GLB ↓</button><button id="saveRig">Face rig ↓</button><button id="saveSound">Voice ↓</button><button id="saveCues">Cues ↓</button><button id="saveAPI">Game API ↓</button><button id="game">Play Moon Scout →</button></div>
+</section>
+<div class="editors">
+ <details>
+  <summary>Edit mouth and expression timing</summary>
+  <p>Set start and end in seconds. Use one of the mouth labels above or rest. Add expressions on their own track. Paste Rhubarb JSON here to use its timing.</p>
+  <textarea id="cues" aria-label="Timing JSON" rows="11" spellcheck="false"></textarea>
+  <div class="row"><button id="apply" class="primary">Apply timing</button><button id="restore">Restore current cues</button></div>
+ </details>
+ <details>
+  <summary>Inspect or adjust the face rig</summary>
+  <p id="fitInfo"></p>
+  <div id="anchorEditor" hidden>
+   <div class="axes">
+    <label>Head mesh<select id="onHead" aria-label="Head mesh"></select></label>
+    <label>Facing<select id="axis"><option>+Z</option><option value="-Z">−Z</option><option>+X</option><option value="-X">−X</option></select></label>
+   </div>
+   <canvas id="mouthGuide" width="600" height="600" tabindex="0" role="group" aria-label="Set the centre of the mouth by tapping the face or using the arrow keys"></canvas>
+   <div class="split"><label for="span">Mouth width</label><output id="anchorPos" for="span"></output></div>
+   <input type="range" id="span" min="2" max="80" step="0.5">
+   <p class="note" id="anchorHint" role="status"></p>
+   <button class="primary" id="place">Apply placement</button>
+  </div>
+  <textarea id="placement" aria-label="Face placement JSON" rows="10" spellcheck="false"></textarea>
+  <button id="refit">Apply placement</button>
+  <details><summary>Part numbers and names</summary><pre id="parts"></pre></details>
+ </details>
+</div>
+<details>
+ <summary>Connect to Game</summary>
+ <p>Wire the fitted model and a voice to Lip Sync 3D. Connect its model and audio outputs to Game. Its chat sees the face API below. The game page loads the actual files and uses the voice’s playback position.</p>
+ <pre id="interface"></pre>
+ <pre>const actor = kit3d.model(art.model);
+const voice = new Audio(art.audio);
+// Start voice.play() on a button press. Draw this actor every frame.
+const thing = { model: actor, speech: voice.currentTime, face: { happy: .5 } };</pre>
+</details>
+<details>
+ <summary>About this example and licenses</summary>
+ <p>Pip is an original Build 3D model. Toast Flip uses Nanoodle’s existing animated toaster. Each replays its saved Patchling placement. The motion menu lets you preview a body animation with the new speech. The original clips stay in the GLB. Imported GLBs use their existing Face Rig or a local fit based on part labels, named shape keys or a projected mouth. Edit the placement if the surface needs adjustment. No files leave this page. For automatic timing, use clear English speech. The timing model learned from LibriSpeech, Loren Lugosch’s alignments and CMU ARCTIC. Dialogue guidance also uses a spelling model trained on CMUdict. Pip’s reviewed timing includes manual corrections and expressions. Toast Flip uses dialogue guidance with no manual timing edits. The gesture models learn authored control ranges, with speech timing and energy drawn from CMU ARCTIC. Take 1 also uses a jaw timing model fitted to upper and lower lip movement from USC-TIMIT. All model inference runs locally.</p>
+ <pre id="credits"></pre>
+</details>
+<footer class="split"><span>Build 3D → Face Rig → Lip Sync 3D → Game</span><span>Offline · No account or key required</span></footer>
+</div>
+<dialog id="preview" aria-labelledby="previewTitle">
+ <div class="split"><h2 id="previewTitle">Moon Scout</h2>
+  <div class="row"><button class="primary" id="saveGame">Game HTML ↓</button><button id="closeGame">Back to studio</button></div>
+ </div>
+ <div id="screen"></div>
+ <p id="previewHint">Press Enter or tap to start. Use the arrows and Space, or tap the blue moon. The download includes this face, its animation and the recording.</p>
+</dialog>
+<script id="inputs" type="application/json">/*STUDIO_DATA*/</script>
+<script>/*STUDIO_SCRIPT*/</script>
+</body>
+</html>

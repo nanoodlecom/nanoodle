@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Moon Scout · A talking 3D pilot in Nanoodle</title>
+  <meta name="description" content="Listen to Pip, find the blue moon and give a 3D face a voice. Play the game, change the acting or run the five-step Nanoodle example free in your browser.">
+  <link rel="canonical" href="https://nanoodle.com/examples/motion/moon-scout/">
+  <meta property="og:title" content="Moon Scout · Give a 3D pilot a voice">
+  <meta property="og:description" content="Play a game with Pip, animate a new line and see how a face rig reaches Game.">
+  <meta property="og:image" content="https://nanoodle.com/examples/motion/moon-scout/preview.webp">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="moon.css">
+  <script type="module" src="moon.js"></script>
+</head>
+<body>
+<header>
+  <a class="logo" href="/" aria-label="Nanoodle home"><img alt="" width="32" height="32" src="/favicon-32.png"><img alt="" width="127" height="26" src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg"></a>
+  <nav aria-label="More on Nanoodle"><a href="/guide/examples/">Examples</a><a href="studio/">Voice studio <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main>
+  <div class="hero">
+    <section aria-label="Play Moon Scout" class="console">
+      <div id="game">
+        <div id="loading" role="status">
+          <img src="preview.webp" alt="" width="128" height="128">
+          <p id="signal">Tuning in to Pip…</p>
+          <a id="fallback" href="#watch" hidden>Watch the voice demo instead</a>
+          <noscript>Enable JavaScript to play or <a href="#watch">watch the voice demo</a>.</noscript>
+        </div>
+      </div>
+      <div class="bar">
+        <span class="station"><span></span>Moon Scout</span>
+        <button id="restart" type="button" hidden>Restart</button>
+        <button id="full" type="button" hidden>Full screen <span aria-hidden="true">⛶</span></button>
+        <a id="save" download="moon-scout.html" hidden>Save game <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="hint">Tap to start, then tap a moon. On a keyboard, focus the game and press Enter. Use the arrows and Space to scan. Press R to hear Pip again.</p>
+    </section>
+    <section class="intro">
+      <p class="eyebrow">Lip Sync 3D</p>
+      <h1>Give Pip a voice</h1>
+      <p>Pip lost the map. Listen to the radio call and find the blue moon before the fuel runs out. Try a wrong scan to see Pip react.</p>
+      <a class="action gold" href="/#example=moon-scout">Open free workflow <span aria-hidden="true">↗</span></a>
+      <p class="first">Pick <strong>worried</strong> in Mood, press <strong>Run</strong>, then play the line. Watch the eyebrows and listen for both P sounds in “Pip”.</p>
+      <a href="studio/" class="quiet">Use your own voice or GLB <span aria-hidden="true">→</span></a>
+    </section>
+  </div>
+  <section id="make">
+    <div class="row">
+      <div>
+        <p class="eyebrow">Inside the game</p>
+        <h2>From a 3D model to a speaking pilot</h2>
+      </div>
+      <a href="workflow/" class="action mint">Run all five steps <span aria-hidden="true">→</span></a>
+    </div>
+    <ol>
+      <li><h3>Build 3D</h3><p>Draw Pip with separate lips, eyes and brows.</p></li>
+      <li><h3>Face Rig</h3><p>Fit the controls once with Patchling. Keep the rig for the next line.</p></li>
+      <li><h3>Speech</h3><p>Use a recorded voice or make a new radio call.</p></li>
+      <li><h3>Lip Sync 3D</h3><p>Match the mouth to the words and add an expression.</p></li>
+      <li><h3>Game</h3><p>Play the animation on the voice clock. Trigger a wink on a good scan.</p></li>
+    </ol>
+    <p>The replay uses saved model replies and a synthesized voice. It runs in a WebGL 2 browser without an account or API key. You can change the acting, inspect the files and save the game.</p>
+    <details id="edit">
+      <summary>Edit the full graph in Nanoodle</summary>
+      <p>Opening the graph is free. Running the full graph makes paid model requests for the sculpture, placement, voice and game. The fitting model can see part names and views of the face. New results can differ from Pip.</p>
+      <div class="links"><a href="/#g=H4sIAAAAAAACA7VVTW_cNhD9KxNecqhW9VfaQJfCadImqB0YcXpJERQjcSQRS3EIcrSKYPi_F6Rk7zp2EKBFL4slNXx882bm8UbtVHVcKMeaoqr-ulFGq0rpgJMqlMyeVKXq0Vh9qlWhHA5p43XACa6MV4X6oqqzo0LNqvrpqFCtIaujqm7UwJqsqlTH3Fn6saPBOLM52_RkzTioQgUeXQo9LpQPPHhRlbrELSXcAtABB9MZhxaE0AJaQw6ix4bAG8sCk5EeECK2bWAHPdmBBNBpQOgJdSQp4Rway5E2o4d6jAItNsZ18MOnEl6lrAAhEyGdz8BAsYeUpYa3hLqE382OwEi6iDwGFAKHIfAEGsP2MP6SR-kXVuR47HoIPEXgFnYUxDQUQRjYkysAQXrj4E_vKVwYn1lf8JQXBXwkkr6Aj-y6kfK3-7u7wKOPcEGtvJmpgA-m65d_aetV4pXi83ZalfAeB4I28ADSr9I9j-ApRE-NmB2VcC0YVj1TDM0UM88MZY2Pi4i6hHOtU2neaUvQWONBehSouY755NSzpUXIjpzYuYTXDI5TWcyQ-KeoIQlVqtvbYu22YLp9s7XY0LKxNttvJpeNlmZ7cfKvuu2-xRLaoRD3yra5szBILOEPIp-TPGS5Y5NJrDxF4p7jB9SGoUFrH7L8-eXTNBd-p-XxprUY-41I3PhAO0Np7JabKnVuO3KmPqT_luZi4f4M3j0f0rCUcDnDgB5qSxPghPMz-BUdzDxCa5zO6dZ2TMKzg5paDgQTQRgd8CipQ9uR7C9pKCl6dpH-bjkMmC6ccHegQZxds5cgtcbsmkNnuPaE20WD46Ojp0oluKU89bU1bqsqCSMVKkog10mfv9AXHyhGw05VytEoAZOu2qDlbqT_W4Z9ul1K6j7ddbVmeplQEjCFNd-zl__JCE8OynxlPDgiHZOt-XxNsi3cJ1DClcV5mToTSENuGmCXf-CNEwp5fvXq1WAxdLRMeXJBtBA9UdODDmZHDuoFDcfcypabbQkXtE6LxZkCRKGECoHENJaSnz1UFQd2HUgfiECbKMY1kg47krgamaVGwEgJ130yK-jR-xkm47bQcgJvOIQU402zzWcmDmFOSSEMJsbFhQIlTgUIj00PDTsJbJc7tjTXjEFn1mmCPxcq9drB-zYdq0IlU0wVSm_f_s3zHFIFlrLdFkr4IGYxprsQiv1Bs0wnjzEfxj8JuY7UNzBPH2Pe-dB6ItfrO6hrzB727DHsVzye5LpOwDe4vvge6NNUH4LeUf18-w_xIyF-mwgAAA" id="edit-all">Open all five steps <span aria-hidden="true">↗</span></a><a href="/examples/face/pip-complete.json" download>Workflow JSON ↓</a></div>
+    </details>
+  </section>
+  <section id="watch">
+    <div class="portrait">
+      <video controls playsinline preload="none" width="720" height="720" poster="preview.webp" aria-label="Pip and Toast Flip speaking">
+        <source src="voices.mp4" type="video/mp4">
+        <track kind="captions" label="English" srclang="en" src="voices.vtt" default>
+      </video>
+    </div>
+    <div>
+      <p class="eyebrow">15-second clip</p>
+      <h2>Two faces, one set of gestures</h2>
+      <p>Listen for the F in “fuel”. Pip’s lower lip comes up to the upper teeth. Then watch the toaster talk while the toast flips.</p>
+      <p>Each of the 18 ParticleGANs learned one mouth shape or expression. Other models time the sounds and jaw movement. This Blender clip uses reviewed timing for Pip and automatic alignment with the words for Toast Flip. The game above uses automatic alignment for Pip.</p>
+      <div class="links"><a href="studio/">Try the gesture controls →</a><a href="https://github.com/nanoodlecom/nanoodle/tree/main/scripts/face#readme">How we trained them ↗</a></div>
+    </div>
+  </section>
+  <section id="files">
+    <h2>What reaches Game?</h2>
+    <p>Alongside the game instructions, Patchling gets a 348-byte face description with the controls, gestures, facing direction and clip details. The game itself uses the animated GLB and recording. Both are included when you save the game. The trained models stay out of the game.</p>
+    <div class="links"><a href="/examples/face/pip-speech.controls.json">See Pip’s interface</a><a href="/examples/face/pip-rig.glb" download>Reusable rig ↓</a><a href="/examples/face/pip.wav" download>Voice ↓</a><a href="/examples/face/pip-guided.glb" download>Speaking GLB ↓</a></div>
+  </section>
+</main>
+<footer><a href="/guide/run-headless#face-rig">Run with the SDKs</a><a href="https://github.com/nanoodlecom/nanoodle/tree/main/examples/face">Example files</a><a href="https://github.com/nanoodlecom/nanoodle/blob/main/vendor/face/NOTICE.md">Model credits</a></footer>
+</body>
+</html>

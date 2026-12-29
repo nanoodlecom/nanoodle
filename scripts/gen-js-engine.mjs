@@ -233,7 +233,7 @@ const srcHash = createHash("sha256");
 for (const [name] of [...modules.entries()].sort()) srcHash.update(name).update(readFileSync(join(SRC, name)));
 const version = "src-" + srcHash.digest("hex").slice(0, 12);
 
-const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules)`,
+const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — generated from nanoodle-js@${version} (${modules.size} modules)\n\n${readFileSync(join(SRC, "page-assets", "face", "NOTICE.md"), "utf8").trim()}\n`,
   // The editor loads a script in vendor/, the player inlines it. Ignore any page <base>.
   (entry) => `  function __vendorUrl(path) {
     const root = window.location.protocol === "file:" ? "./vendor/" : "/vendor/";
