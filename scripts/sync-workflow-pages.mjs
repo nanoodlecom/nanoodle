@@ -190,7 +190,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 </head>
 <body>
 <div class="wrap wf-page" id="top">
-<header><a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a><span class="spacer"></span><a class="ghost" href="/">Open editor</a></header>
+<header><a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a><span class="spacer"></span><a class="ghost" href="/editor">Open editor</a></header>
 <nav class="wf-links" aria-label="Example resources">${out('/guide/examples/', 'Step-by-step guides')} ${out('/examples/gallery/', 'Saved runs')} ${links}</nav>
 <main>
 <div class="guide-intro">

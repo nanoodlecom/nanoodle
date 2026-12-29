@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import vm from "node:vm";
+import { sitePath } from "./lib/site-links.mjs";
 import { archivedGallery, archiveBySlug as archived, galleryStarters } from "./lib/workflow-catalog.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -142,7 +143,7 @@ function checkPageLinks(page, route) {
     check(!["javascript:", "data:"].includes(url.protocol), route + " contains an executable URL");
     if (attr !== "href") check(url.origin === "https://nanoodle.com", route + " loads remote media");
     if (url.origin !== "https://nanoodle.com") continue;
-    const target = resolve(ROOT, "." + decodeURIComponent(url.pathname));
+    const target = resolve(ROOT, "." + sitePath(url.pathname));
     check(target === ROOT || target.startsWith(ROOT + "/"), route + " links outside the site");
     const candidates = [target, target + ".html", join(target, "index.html")];
     const file = candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
