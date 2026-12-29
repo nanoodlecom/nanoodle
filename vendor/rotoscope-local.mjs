@@ -219,7 +219,7 @@ export async function indexedFrames(source, fields, options) {
   const byTime = ![fields.stride, fields.startSec, fields.endSec].some(value => value != null && value !== "");
   if (!byTime) return decodeFrames(source, fields, options, false);
   // A native seek can return a black canvas even after "seeked" and
-  // HAVE_ENOUGH_DATA. Read local H.264 samples directly when possible.
+  // HAVE_ENOUGH_DATA. Read local H.264 and opaque WebM samples directly when possible.
   // Never retry a provider URL here. Keep remote and unsupported formats
   // on the existing media-element path.
   if (!globalThis.VideoDecoder || !/^(?:data:|blob:|examples\/practice\/[a-z0-9-]+\.mp4$)/.test(source)) return null;
@@ -309,13 +309,13 @@ async function framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signa
 // uses the same selection, including edits, reverse order and variable rates.
 export function frameSelection(track) {
   const cfg = track?.codecCfg;
-  if (!cfg || !track.timescale || !track.samples.length || cfg.length < 15 ||
-    String.fromCharCode(...cfg.subarray(4, 8)) !== "avcC") {
+  const avc = cfg?.length >= 15 && String.fromCharCode(...cfg.subarray(4, 8)) === "avcC";
+  if (!track?.timescale || !track.samples.length || (!avc && !track.webmConfig)) {
     throw new Error("Exact frame extraction needs an H.264 MP4");
   }
   let dts = 0;
   const decodeOrder = track.samples.map((sample, index) => {
-    const pts = dts + sample.cts;
+    const pts = sample.timestamp ?? (dts + sample.cts);
     dts += sample.dur;
     return { ...sample, pts, index };
   });
@@ -347,7 +347,7 @@ export function frameSelection(track) {
   return { decodeOrder, timestamp, choose, seconds: sample => (sample.pts - origin) / track.timescale };
 }
 
-async function decodeFrames(source, fields, { decodeData, parseMp4, count, signal: outerSignal, progress }, byTime) {
+async function decodeFrames(source, fields, { decodeData, parseMp4, parseWebM, count, signal: outerSignal, progress }, byTime) {
   const signal = localSignal(outerSignal);
   const start = rangeValue(fields.startSec, "Range start") ?? 0;
   const end = rangeValue(fields.endSec, "Range end") ?? Infinity;
@@ -357,7 +357,8 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
   if (end < start) throw new Error("Range end must be at or after range start");
   const fromEnd = (fields.dir || "end") === "end";
   const bytes = await mediaBytes(source, signal, decodeData);
-  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3 && (!byTime || claimsAlpha(bytes))) {   // WebM
+  const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (webm && (!byTime || claimsAlpha(bytes))) {
     if (!byTime && (stride || count > 1 && !gap)) throw new Error("Only an H.264 MP4 can be counted frame by frame. For this WebM, clear the stride and set a gap in seconds.");
     const found = await framesBySeeking(bytes, { start, end, gap, fromEnd, count }, signal, progress);
     if (byTime) for (let i = 2; i <= count; i++) found["frame" + i] ??= found["frame" + (i - 1)];   // as in framesByTime
@@ -365,17 +366,24 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
   }
   if (!globalThis.VideoDecoder) throw new Error("Exact frame extraction requires browser video decoding support");
   let track;
-  try { track = parseMp4(bytes, true).tracks.find(track => track.kind === "video"); }
-  catch (error) { throw new Error("Exact frame extraction needs a supported MP4: " + error.message); }
+  if (webm) {
+    if (!parseWebM) return null;
+    track = parseWebM(bytes);
+  } else {
+    try { track = parseMp4(bytes, true).tracks.find(track => track.kind === "video"); }
+    catch (error) { throw new Error("Exact frame extraction needs a supported MP4: " + error.message); }
+  }
   const { decodeOrder, timestamp, choose } = frameSelection(track);
   const cfg = track.codecCfg;
-  const codec = "avc1." + [...cfg.subarray(9, 12)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   const requested = choose({ start, end, stride, count, gap, fromEnd, byTime });
   if (!requested) return null;
   const chosen = [...new Set(requested)];
 
-  const config = { codec, description: cfg.subarray(8), hardwareAcceleration: "prefer-software" };
-  if (!(await VideoDecoder.isConfigSupported(config)).supported) throw new Error("This browser cannot decode the selected H.264 video");
+  const config = track.webmConfig ?? {
+    codec: "avc1." + [...cfg.subarray(9, 12)].map(byte => byte.toString(16).padStart(2, "0")).join(""),
+    description: cfg.subarray(8), hardwareAcceleration: "prefer-software",
+  };
+  if (!(await VideoDecoder.isConfigSupported(config)).supported) throw new Error("This browser cannot decode the selected video");
   const wanted = new Map(chosen.map((sample, i) => [timestamp(sample.pts), i]));
   const low = Math.min(...chosen.map(sample => sample.index));
   const high = Math.max(...chosen.map(sample => sample.index));
@@ -412,7 +420,7 @@ async function decodeFrames(source, fields, { decodeData, parseMp4, count, signa
       signal.throwIfAborted();
       if (codecError) throw codecError;
       const s = decodeOrder[i];
-      if (s.size <= 0 || s.offset < 0 || s.offset + s.size > bytes.length) throw new Error("MP4 sample is outside the file");
+      if (s.size <= 0 || s.offset < 0 || s.offset + s.size > bytes.length) throw new Error("Video sample is outside the file");
       decoder.decode(new EncodedVideoChunk({ type: s.sync ? "key" : "delta", timestamp: timestamp(s.pts),
         data: bytes.subarray(s.offset, s.offset + s.size) }));
       if (decoder.decodeQueueSize >= 16) {

@@ -212,6 +212,20 @@ const tests = {
       assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /);
       const sheets = parts.filter(p => p.type === "image_url");
       assert.equal(sheets.length, 2, "one sheet of stills for each clip");
+      if (webm) {
+        // clip.webm changes color along the bottom. Compare the first and
+        // last picture without the timestamps or the borders of their tiles.
+        const movement = await page.evaluate(async src => {
+          const image = new Image(); image.src = src; await image.decode();
+          const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+          const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+          const w = c.width / 3, h = c.height / 2;
+          const first = ctx.getImageData(4, 26, w-8, h-30).data;
+          const last = ctx.getImageData(2*w+4, h+26, w-8, h-30).data;
+          return first.reduce((delta, value, i) => delta + Math.abs(value - last[i]), 0) / first.length;
+        }, sheets[0].image_url.url);
+        assert.ok(movement > 3, "Game shows the motion in the WebM clip");
+      }
       if (!mp4) return;
       // overlay-below has a binary frame number along its top edge. Read the
       // actual sheet in the model request to catch a repeated green picture.
