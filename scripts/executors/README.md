@@ -70,7 +70,10 @@ Python interpreter, codecs and browser on your machine.
   The player combines the inpaint picture and mask in one widget. Pasting
   a Game as HTML is a CLI input.
 - Checks the generated node table, copied conformance files, report schema,
-  browser assets, embedded engine, request parity, CLI versions and flags.
+  browser assets, embedded engine, request parity, CLI versions, commands,
+  flags and the arguments shown in the help for each executor.
+  Loads the engine in the editor and checks its actual runner functions,
+  public exports, client methods, model limits and image roles against the SDK.
   A change shared by **all** implementations still has to match the
   [reviewed baseline](baseline.json).
 - Sends graph batches to all three `inspect --json` commands. These cover
@@ -129,7 +132,8 @@ node scripts/executor-contracts.mjs --full --jobs 3 --json > full.json
 Progress goes to stderr. JSON includes `revisions`, `counts`, per-command
 summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage` and
 `skips`. A field change includes a path, the kind of change and the available
-before and after values. The text view limits long diffs. Use JSON to see all
+before and after values. For long diffs the terminal shows examples across
+the affected areas, up to 50 rows per list. Use JSON to see all
 entries. Use `--report FILE` to also save the JSON while reading the text
 summary. Choose a new filename for each run. The checks workflow saves
 this report as the **executor-contracts** artifact even on a mismatch.

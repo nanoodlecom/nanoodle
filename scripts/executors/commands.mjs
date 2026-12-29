@@ -107,16 +107,41 @@ export async function invoke(cmd, temp, ...args) {
   return stdout;
 }
 
-export async function flags(cmd, version, temp, check) {
+// JS and Rust have a commands section. Python's argparse lists the verbs in
+// braces. Capture the public argument declarations, not prose or examples.
+export function parseHelp(help) {
+  const section = help.match(/^commands:\n((?: +[^\n]+\n?)+)/m)?.[1] || "";
+  const verbs = Array.from(section.matchAll(/^  ([a-z][\w-]*)\b/gm), match => match[1]);
+  const choices = help.match(/^  \{([a-z][\w,-]*)\}/m)?.[1];
+  const commands = [...new Set(choices ? choices.split(",") : verbs)].sort();
+  const flags = [...new Set(help.match(/--[a-z][a-z0-9-]*/g))].filter(s => s !== "--flag").sort();
+  const parameters = {};
+  for (const row of help.split("\n")) {
+    if (!/^  --[a-z]/.test(row)) continue;
+    const declaration = row.slice(2).split(/  +/, 1)[0];
+    // argparse 3.13+ prints the shared argument only after the last alias.
+    const aliases = declaration.split(", ").map(part => part.split(" "));
+    const shared = aliases.at(-1)[1] ?? null;
+    for (const [flag, value] of aliases) {
+      if (flags.includes(flag)) parameters[flag] = value ?? shared;
+    }
+  }
+  return { commands, flags, parameters };
+}
+
+export async function commandLine(cmd, version, temp, check) {
   const text = (await invoke(cmd, temp, "--version")).trim();
   check("version", version, text.split(/\s+/).at(-1));
   let help = await invoke(cmd, temp, "--help");
   if (cmd.name === "py") for (const action of ["run", "inspect"]) help += await invoke(cmd, temp, action, "--help");
-  const names = [...new Set(help.match(/--[a-z][a-z0-9-]*/g))].filter(s => s !== "--flag").sort();
+  const surface = parseHelp(help);
+  for (const action of ["run", "inspect"]) check("commands." + action, true, surface.commands.includes(action));
   for (const flag of ["--json", "--input", "--set", "--catalog", "--save-step", "--base-url"]) {
-    check("flags." + flag, true, names.includes(flag));
+    check("flags." + flag, true, surface.flags.includes(flag));
+    const argument = surface.parameters[flag];
+    check("parameters." + flag, true, flag === "--json" ? argument === null : typeof argument === "string");
   }
-  return names;
+  return surface;
 }
 
 export async function synchronized(dirs, check, site = ROOT) {

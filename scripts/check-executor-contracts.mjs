@@ -6,14 +6,14 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { differences, format, verifySite } from "./executors/contract.mjs";
-import { manifestIndex } from "./executors/commands.mjs";
+import { differences, format, preview, verifySite } from "./executors/contract.mjs";
+import { manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
-import { checkPlayerFields } from "./executors/site.mjs";
+import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 
 const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
 const path = fromHere("./executors/baseline.json");
@@ -24,7 +24,7 @@ const { nodes, commonFields, maxFrames, editor, player, graphFormat } = saved;
 const spec = { nodes, commonFields, maxFrames };
 const graph = { v: graphFormat.v, links: graphFormat.links,
   nodes: Object.keys(editor).map(type => ({ id: type, type, fields: editor[type].saved })) };
-const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs }, player, unavailable: [] };
+const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs, engine: saved.engine }, player, unavailable: [] };
 const ports = candidates(spec);
 const issues = run => {
   const found = [];
@@ -37,6 +37,18 @@ const validate = change => {
   return issues(check => verifySite(spec, copy, ports, check));
 };
 assert.deepEqual(validate(() => {}), []);
+const active = structuredClone(site);
+active.editor.engine.runners = active.editor.engine.runners.filter(t => t !== "resize");
+assert.ok(issues(check => verifySite(spec, active, ports, check)).some(d => d.path === "engine.runners"));
+const bundle = { version: "one", NODE_TYPES: { resize: {} }, RUNNERS: { resize() {}, text: null },
+  NanoClient: class { _internal() {} image() {} }, editMedia: { save() {} }, MAX_FRAMES: 48 };
+const surface = browserContract(bundle);
+assert.deepEqual(surface.runners, ["resize"]);
+assert.deepEqual(surface.client, ["image"]);
+assert.deepEqual(surface.editMedia, ["save"]);
+assert.deepEqual(browserContract({ ...bundle, version: "two" }), surface);
+assert.deepEqual(differences("api", surface, browserContract({ ...bundle, MAX_FRAMES: 50, newFeature() {} }))
+  .map(d => d.path), ["api.exports.newFeature", "api.settings.MAX_FRAMES"]);
 for (const [mutate, expected] of [
   [cards => { cards.newFeature = cards.text; }, "editor.nodes"],
   [cards => { cards.resize.controls.dpi = [{ type: "number" }]; }, "editor.resize.controls.dpi"],
@@ -75,6 +87,15 @@ for (const [field, change] of [
   ["protocols.smoke/llm-call.requests[0].path", "changed"],
 ]) assert.ok(changes.some(d => d.path === "contract." + field && d.change === change), field);
 assert.equal(differences("setting", false, 0).length, 1);
+const locks = Array.from({ length: 260 }, (_, i) => ({ path: "player.locked.settings." + i }));
+const all = [...locks, ...changes];
+const shown = preview(all);
+assert.equal(shown.length, 50);
+assert.equal(new Set(shown).size, shown.length);
+assert.ok(changes.every(row => shown.includes(row)), "locked controls must not crowd out protocol or node changes");
+assert.deepEqual(all, [...locks, ...changes]);
+assert.deepEqual(preview(changes), changes);
+assert.deepEqual(preview(locks), locks.slice(0, 50));
 assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
 const digest = "d".repeat(64), original = digest + "  cases/still.json\n";
 const newer = original + digest + "  cases/added.json\n";
@@ -82,6 +103,16 @@ assert.equal(differences("py.manifest", manifestIndex(original), manifestIndex(n
   "py.manifest.cases/added.json");
 assert.throws(() => manifestIndex(original + original), /manifest/);
 assert.throws(() => manifestIndex(""), /manifest/);
+const help = "commands:\n  inspect   describe a graph\n  run       make things\n\nflags:\n  --save-step ID  keep a result\n  --json  JSON\n";
+const cli = parseHelp(help);
+assert.deepEqual(cli.commands, ["inspect", "run"]);
+assert.deepEqual(cli.parameters, { "--save-step": "ID", "--json": null });
+assert.deepEqual(parseHelp("  {run,inspect}\n  --catalog FILE, --video-models FILE").commands, cli.commands);
+assert.equal(parseHelp("  --catalog FILE, --video-models FILE").parameters["--video-models"], "FILE");
+assert.deepEqual(parseHelp("  --catalog, --video-models FILE"), parseHelp("  --catalog FILE, --video-models FILE"));
+assert.deepEqual(parseHelp("  --api-key, --key K"), parseHelp("  --api-key K, --key K"));
+const newHelp = help.replace("  run ", "  list      list runners\n  run ").replace("--json  JSON", "--json MODE  JSON");
+assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), ["cli.commands", "cli.parameters.--json"]);
 
 const { cases } = probes(spec, site, ports);
 const sample = { nodes: { choice: nodes.choice } };

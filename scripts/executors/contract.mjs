@@ -40,6 +40,25 @@ export function differences(path, before, after, out = []) {
   return out;
 }
 
+// A single player lock or shared-file change can produce hundreds of rows.
+// Show a sample of each area before filling the terminal with more of one kind.
+// Keep every entry in its original order in the machine-readable report.
+export function preview(rows, limit = 50) {
+  if (rows.length <= limit) return rows;
+  const groups = Map.groupBy(rows, ({ path }) => {
+    const depth = /^(contract\.fixtures|player\.(dynamic-)?locked)\./.test(path) ? 3 : 2;
+    return path.split(".", depth).join(".");
+  });
+  const result = [];
+  for (let i = 0; result.length < limit; i++) {
+    for (const group of groups.values()) {
+      if (group[i]) result.push(group[i]);
+      if (result.length === limit) break;
+    }
+  }
+  return result;
+}
+
 const sorted = xs => [...xs].sort();
 const keys = value => sorted(Object.keys(value));
 
@@ -58,6 +77,8 @@ const automatic = new Set(["endpoint.model", "lettering.x", "lettering.y", "vlet
 export function verifySite(spec, site, ports, check) {
   const { editor, player } = site;
   const types = keys(spec.nodes);
+  check("engine.types", types, editor.engine.types);
+  check("engine.runners", types.filter(t => spec.nodes[t].runs !== "never"), editor.engine.runners);
   check("editor.nodes", types.filter(t => t !== "depthshift"), keys(editor.registry));
   check("player.nodes", types.filter(t => !["depthshift", "model3d"].includes(t)), keys(player.registry));
   check("player.hiddenCLI", [], site.unavailable);

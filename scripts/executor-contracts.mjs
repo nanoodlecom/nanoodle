@@ -7,13 +7,13 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
-import { flags, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
-import { differences, format, snapshot, verifySite } from "./executors/contract.mjs";
+import { commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
+import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { candidates, inputCases, overrides, probes, settingRefusals } from "./executors/probes.mjs";
 import { checkRuns, protocols, samples } from "./executors/protocols.mjs";
-import { checkPlayer, readSite } from "./executors/site.mjs";
+import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
 const help = `Usage: node scripts/executor-contracts.mjs [options]
@@ -43,10 +43,11 @@ const brief = value => {
 function describe(items, label) {
   if (!items.length) return;
   console.log(label + " (" + items.length + ")");
-  for (const { change, path, before, after } of items.slice(0, 50)) {
+  const rows = preview(items);
+  for (const { change, path, before, after } of rows) {
     console.log("  " + change + " " + path + "   " + brief(before) + " → " + brief(after));
   }
-  if (items.length > 50) console.log("  " + (items.length - 50) + " more. Use --json for every difference.");
+  if (items.length > rows.length) console.log("  " + (items.length - rows.length) + " more. Use --json for every difference.");
 }
 function print() {
   for (const [name, r] of Object.entries(state.revisions)) {
@@ -65,7 +66,8 @@ function print() {
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
-  if (state.changes.length && !state.refreshed) console.log("Review each change before using --refresh.");
+  if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");
+  else if (state.changes.length && !state.refreshed) console.log("Review each change before using --refresh.");
   console.log(state.ok ? "Executor contracts verified." : "Executor contracts failed.");
 }
 
@@ -99,10 +101,10 @@ async function verify(options, temp) {
   for (const cmd of cmds) {
     const version = versions[cmd.name];
     state.revisions[cmd.name] = { ...revision(dirs[cmd.name]), version };
-    cli[cmd.name] = await flags(cmd, version, temp, compare(cmd.name));
+    cli[cmd.name] = await commandLine(cmd, version, temp, compare(cmd.name));
   }
-  compare("cli")("py", cli.js, cli.py);
-  compare("cli")("rs", cli.js.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs);
+  compare("cli")("py.flags", cli.js.flags, cli.py.flags);
+  compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);
   log("Checking the bundled engine, shared files and browser request parity");
   state.counts.sharedFiles = await synchronized(dirs, compare("sync"), root);
   const spec = json(join(dirs.js, "conformance/nodes.json"));
@@ -111,12 +113,19 @@ async function verify(options, temp) {
   const ports = candidates(spec);
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root);
+  const source = path => import(pathToFileURL(join(dirs.js, path)).href);
+  const sdk = await source("src/browser.mjs");
+  const engine = browserContract(sdk);
+  if (site.editor.engine.editMedia) {
+    const media = await source("src/edit-source.mjs");
+    engine.editMedia = Object.keys(media).filter(k => typeof media[k] === "function").sort();
+  }
+  compare("site")("engine", engine, site.editor.engine);
   verifySite(spec, site, ports, compare("site"));
   const { cases, counts } = probes(spec, site, ports);
   Object.assign(state.counts, counts, { inspections: 0, batches: cases.length });
   site.player.controls = await checkPlayer(root, spec, cases, compare("player"));
   state.counts.playerSettings = site.player.controls.defaults.length;
-  const source = path => import(pathToFileURL(join(dirs.js, path)).href);
   const { runAll, loadCases, reportViolations } = await source("conformance/run.mjs");
   const kit = join(dirs.js, "conformance/cases"), entries = loadCases(kit);
   const fixtures = inventory(entries, compare("fixtures"));

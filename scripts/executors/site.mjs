@@ -69,6 +69,27 @@ function offline() {
   };
 }
 
+// Compare the engine the editor actually loaded with the SDK entry point.
+// Keep exported names, client methods and model policies. Never hash function
+// source or include a package version in the compatibility baseline.
+export function browserContract(engine) {
+  if (!engine) throw new Error("The editor could not load the bundled JavaScript engine");
+  const keys = obj => Object.keys(obj).sort();
+  const methods = obj => keys(obj).filter(k => typeof obj[k] === "function");
+  const api = keys(engine).filter(k => k !== "version" && k !== "editMedia");
+  const client = engine.NanoClient?.prototype || {};
+  const settings = ["MAX_FRAMES", "MEDIA_INLINE_MAX", "CRAFT_EFFORT", "CRAFT_ROUNDS", "GAME_ROUNDS", "GAME_BUILDERS", "IMG_INPUT_ROLES"];
+  return {
+    exports: Object.fromEntries(api.map(k => [k, typeof engine[k]])),
+    client: Object.getOwnPropertyNames(client).filter(k => k !== "constructor" && !k.startsWith("_")).sort(),
+    types: keys(engine.NODE_TYPES || {}),
+    runners: methods(engine.RUNNERS || {}),
+    settings: Object.fromEntries(settings.filter(k => k in engine).map(k => [k, engine[k]])),
+    mp4: methods(engine.MP4CAT || {}),
+    ...(engine.editMedia && { editMedia: methods(engine.editMedia) }),
+  };
+}
+
 // Used verbatim for both actual registries, including the runtime inside exported HTML.
 // A function-valued output is not an empty list. Exercise it with saved options too.
 function declarations(api, candidates) {
@@ -145,7 +166,9 @@ export async function readSite(candidates, root = ROOT) {
   if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
   const editor = await withPage(offline, async ({ open, run }) => {
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
-    return run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
+    const engine = await run("loadNjsEngine().then(" + browserContract + ")");
+    const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
+    return { ...cards, engine };
   });
   const app = loadEngine(undefined, {
     prepareRuntime: code => code.replace("return { mount, runGraph,",
