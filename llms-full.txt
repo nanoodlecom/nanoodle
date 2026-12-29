@@ -677,6 +677,12 @@ nanoodle run game.json --input "Game to change=@./frog/Game.html" \
 Few models can do this. Those that did it in our test are in `GAME_BUILDERS` in
 [`src/model-rules.mjs`](https://github.com/nanoodlecom/nanoodle-js/blob/main/src/model-rules.mjs). A game costs about 0.10 to 2 USD.
 
+Wire the `sheet` output of Draw 2D into a Game picture input to use its animations.
+The game can draw any clip by name. It keeps the sheet inside the playable file.
+The model gets the clip names, frame counts and timing, plus a preview when it can
+see pictures. If a smaller preview is unavailable, it gets the whole prepared picture.
+Later repairs use the playtest and the file descriptions.
+
 Wire 3D models (GLB files) into `mesh`, `mesh2` and so on for a 3D game. It uses their
 animations. Wire videos into `vid1`, `vid2` and so on: behind the title, as a cutscene, or on a
 screen in the game's world. That needs `ffmpeg`.

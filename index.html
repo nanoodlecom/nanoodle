@@ -12635,6 +12635,7 @@ const NODE_TYPES = {
       <details><summary>Model options</summary><div class="two">
         <div><label>repairs at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6,7,8].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 3))}</select></div>
         <div data-gameeffort></div></div>
+      <div class="fhint">Connect a Draw 2D sheet to a picture input to use its animations by name. The game keeps the files. The model gets descriptions and previews when available.</div>
       <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
     run:runGameNode
@@ -33667,7 +33668,7 @@ $("signout").onclick = ()=> setKey(null);
   // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
   const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
-  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document"]);   // texture: the recipe behind an upload's picture
+  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document","game"]);   // a saved HTML game can contain all its media
 
   // Per-type field hints; structure (ports/output/modelKind) is read live from NODE_TYPES so a
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
@@ -33736,7 +33737,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a whole playable browser game: the model writes it, the step plays it in the browser and the model repairs it. It draws its own map, characters and animations, so it needs no other steps. Optional: image, image2, … and audio give it art and sound to use; mesh, mesh2, … are 3D models with their animations and make it a 3D game; vid1, vid2, … are videos it shows as cutscenes, backgrounds or on screens in its world; game takes an earlier Game step to change. Outputs: game (html), image (screenshot), map, cast (characters), report" },
+    }, note:"One step makes a playable browser game. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Optional inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",

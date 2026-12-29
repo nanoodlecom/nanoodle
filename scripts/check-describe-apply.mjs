@@ -82,9 +82,10 @@ const COPILOT_FNS = ["splitBetween", "mayShare", "strip", "toSimple", "placeNew"
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
+  const media = src.match(/const MEDIA_KEYS = new Set\(\[.*?\]\);/)[0];
   const program = `
     "use strict";
-    const MEDIA_KEYS = new Set(["image","audio","video","mask"]);
+    ${media}
     // Port-name regexes lifted verbatim from index.html — validate()'s port check reads them.
     const IMG_PORT_RE = /^img\\d+$/, EDIT_IMG_RE = /^image\\d*$/, VID_PORT_RE = /^vid\\d+$/, AUD_PORT_RE = /^audio\\d*$/, MESH_PORT_RE = /^mesh\\d*$/, REF_PORT_RE = /^ref\\d+$/;
     ${videoRules}
@@ -160,6 +161,17 @@ function runInvariants(mod) {
       if (n1.fields.prompt !== "make it dramatic")
         F.push(`MEDIA CARRY: the planner's prompt edit was lost (fields.prompt=${JSON.stringify(n1.fields.prompt)})`);
     }
+  }
+
+  // A saved game can be HTML, not just a data URL. Only the prompt is editable here.
+  {
+    const game = '<!doctype html><img src="data:image/png;base64,AAAA">';
+    const prev = { nodes: [{ id: "n1", type: "game", x: 0, y: 0, fields: { game, prompt: "jump" } }], links: [] };
+    const seen = mod.toSimple(prev);
+    if ("game" in seen.nodes[0].fields) F.push("MEDIA CARRY: the saved game was sent to the planner");
+    seen.nodes[0].fields.prompt = "jump higher";
+    const kept = fromSimple(seen, prev).nodes[0].fields;
+    if (kept.game !== game || kept.prompt !== "jump higher") F.push("MEDIA CARRY: lost the saved game or its prompt edit");
   }
 
   // 1b. ENDPOINT KEY — the Authorization value of a Custom endpoint is for its own host. It never
@@ -544,7 +556,7 @@ function selfTest() {
       to:   "!d.options.some(o=> String(o[0])===String(cur))) void 0;" },
     { name: "wire-types", need: /WIRES/,
       // stop comparing the two ends of a wire
-      from: "out.type!==inPortType(toN.type, tp))",
+      from: '!inPortType(toN.type, tp).split(" or ").includes(out.type))',
       to:   "false)" },
     { name: "ambiguous-hunk", need: /NEVER A GUESS/,
       // let a hunk that fits several cards through
