@@ -1,0 +1,6 @@
+# Only for rebuilding the training artifacts. Select the Torch wheel appropriate to the hardware.
+numpy==2.6.0
+scipy==1.18.1
+soundfile==0.14.0
+torch==2.13.0
+particlegan==0.20.1

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moon Scout · Pip's radio</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;background:#061023}
+  body{display:grid;place-items:center;overflow:hidden}
+  #game{width:min(100vw,177.777778vh);height:auto;touch-action:none;cursor:pointer;outline:none}
+</style>
+<canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Moon Scout. Press Enter to start. Select an object with arrow keys or WASD, and press Space to scan. Or tap any object. Press R to replay the voice and M to mute."></canvas>
+<script>
+"use strict";
+const canvas = document.getElementById("game");
+let c = canvas.getContext("2d");
+const pilot = kit3d.model(art.model), camera = kit3d.view(416,416);
+const center = pilot.min.map((x,i)=>x+pilot.size[i]*.5);
+const idle = pilot.clips.find(a=>a.name.toLowerCase()==="idle");
+const voice = new Audio(art.audio), length = pilot.face.seconds;
+const fuelTime = Math.max(25, length+6);
+const forward = {"+Z":0,"-Z":Math.PI,"+X":Math.PI/2,"-X":-Math.PI/2}[pilot.face.front] || 0;
+const portraitSize = Math.max(pilot.size[1],pilot.size[Math.abs(Math.sin(forward))>.5?2:0]);
+voice.preload = "auto";
+const white="#fff9e9", gold="#ffcf57", sea="#73f4d5", ice="#aecdfd";
+const PI=Math.PI, max=Math.max, min=Math.min, sin=Math.sin, cos=Math.cos;
+const slots=[[554,159],[795,159],[554,334],[795,334]];
+const worlds=[
+  ["#ffdd7d","#f68b5d","#9b3460","#521550"],
+  ["#c0fff9","#46ddc5","#2168ac","#162758"],
+  ["#ffc5da","#d079ed","#8643c0","#382365"],
+  ["#cffaff","#6bcaff","#3879ef","#172984"]
+];
+const captions=[[0,"Hey, pilot!"],[1.22,"I’m Pip."],[2.18,"My map blew away!"],[4.02,"Can you find the blue moon"],[5.77,"before we run out of fuel?"],[7.83,"Find the blue moon!"]];
+let scene="title", cursor=0, target=3, elapsed=0, tries=0, plays=0, clock=0, last=0, since=0, flash=0, wrong=-1, running=true, muted=false, failed=false, raf;
+let drawAt=-1;
+let seed=31;
+const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+const stars=Array.from({length:157},()=>[rand()*960,rand()*540,.6+rand()*1.6,rand()*9]);
+const accent=[[61,107,7],[371,56,6],[844,244,6],[920,354,7],[417,360,7],[462,86,4],[672,416,4],[90,448,5]];
+function disk(x,y,r,fill) {
+  c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=fill;c.fill();
+}
+function round(x,y,w,h,r,fill,border,width=1.5) {
+  c.beginPath();c.roundRect(x,y,w,h,r);
+  if(fill){c.fillStyle=fill;c.fill();}
+  if(border){c.strokeStyle=border;c.lineWidth=width;c.stroke();}
+}
+function words(text,x,y,size,color=white,weight=700,align="center",width=900) {
+  c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";
+  c.font=weight+" "+size+"px system-ui,sans-serif";c.fillText(text,x,y,width);
+}
+function orbit(x,y,rx,ry,angle,stroke,line=1,a=0,b=2*PI){
+  c.lineWidth=line;c.beginPath();c.ellipse(x,y,rx,ry,angle,a,b);c.strokeStyle=stroke;c.stroke();
+}
+function shine(x,y,r,fill=white){
+  c.save();c.translate(x,y);c.scale(r,r);c.beginPath();c.moveTo(0,-1);
+  for(let k=0;k<4;k++){c.quadraticCurveTo(.09,-.11,.76,0);c.rotate(PI/2);}
+  c.fillStyle=fill;c.fill();c.restore();
+}
+function halo(x,y,r,light) {
+  const a=c.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,light);a.addColorStop(1,"transparent");disk(x,y,r,a);
+}
+// Paint the distant sky once. The reticle, star glints and local planets move.
+const skyLayer = document.createElement("canvas");
+skyLayer.width=960; skyLayer.height=540;
+function makeSky() {
+  const screen=c;
+  c=skyLayer.getContext("2d");
+  const bg=c.createLinearGradient(0,0,840,650);
+  bg.addColorStop(0,"#10274a");bg.addColorStop(.58,"#101937");bg.addColorStop(1,"#221444");
+  c.fillStyle=bg;c.fillRect(0,0,960,540);
+  halo(203,228,394,"#206daaac");halo(795,401,382,"#544895aa");halo(660,-100,270,"#6816cc45");
+  for(const [x,y,r,v] of stars){c.globalAlpha=.48+.27*sin(v);disk(x,y,r*.7,ice);}
+  c.globalAlpha=1;
+
+  orbit(455,1000,866,621,-.2,"#70aaff18",82);
+  orbit(455,1027,866,621,-.2,"#4cbcff33",19);
+  orbit(465,1032,859,625,-.2,"#94e5ff55",2);
+  c=screen;
+}
+makeSky();
+function sky(t){
+  c.drawImage(skyLayer,0,0);
+  for(const [x,y,r] of accent)shine(x,y,r*(1+.18*sin(t*3+x)),x%2?gold:sea);
+}
+function planet(kind,x,y,r,t=0){
+  const [a,b,d,f]=worlds[kind];
+  c.save(); c.translate(x,y);c.scale(r/60,r/60);c.rotate(-.28+.09*sin(t+kind));
+  halo(0,0,103,b+"55");
+  if(kind===1) orbit(0,0,91,21,0,"#a1ebff",9);
+  const g=c.createRadialGradient(-30,-31,2,-15,-13,78);
+  for(const [pos,color] of [[0,a],[.31,b],[.79,d],[1,f]])g.addColorStop(pos,color);
+  disk(1,3,60,"#02063360");disk(0,0,60,g);
+  c.save(); c.clip();
+  if(kind===1 || kind===2) {
+    for(let i=-2;i<3;i++) {
+      orbit(-13,i*22-36,116,35,0,i%2?"#ffffff31":"#1c387c29",i%2?10:6);
+      orbit(-13,i*22-44,116,35,0,"#ffffff36",2);
+    }
+  } else {
+    for(const [u,v,s] of [[-9,-13,14],[23,26,9],[-29,31,7],[33,-16,10],[14,-43,6],[-43,-7,4],[-38,18,3],[8,13,3],[-30,-36,5]]){
+      disk(u-1,v+2,s+1,"#ffffff3d");disk(u,v,s,f+"53");disk(u+1,v+3,s*.79,d+"62");
+    }
+  }
+  orbit(0,0,57,57,0,"#fffce480",4,3.14,5.24);
+  orbit(0,0,52,52,0,"#0b14452f",16,.13,1.68);
+  c.restore();
+  if(kind===1) {orbit(0,0,91,21,0,"#a1ebff",9,0,PI);orbit(0,0,92,25,0,"#e7fdff",2.5,0,PI);}
+  c.restore();
+}
+function portrait(x,y,size,t,speech,face,turn=0) {
+  const distance=Math.max(...pilot.size)*2.8;
+  const angle=forward-turn*PI/180;
+  const frame=camera.draw({
+    eye:[center[0]+sin(angle)*distance,center[1]+.01*portraitSize,center[2]+cos(angle)*distance],look:center,flat:portraitSize*1.055,
+    near:distance/1000,far:distance*3,shadows:false,light:["#d5e6ff","#c2a4b0"],
+    sun:{from:[-3*cos(forward)+6*sin(forward),5,6*cos(forward)+3*sin(forward)],color:"#fff3da",power:1.88},
+    things:[{model:pilot,clip:idle?.name,time:t,speech,face}]
+  });
+  c.drawImage(frame,x-size/2,y-size/2,size,size);
+}
+function button(label,x,y,w,fill=gold){
+  round(x-w*.5,y-25+4,w,50,19,"#050d2e");
+  round(x-w*.5,y-25,w,50,19,fill,"#fff4ac9a",2);
+  words(label,x,y,21,"#151a3c",840);
+}
+function title(t){
+  orbit(229,261,217,216,0,"#75d4ff23",1.5);
+  orbit(229,261,196,196,0,"#78c6ee24",23);
+  halo(195,274,245,"#235a96");
+  portrait(221,264+6*sin(t*1.75),445,t,undefined,{happy:.87,blink:max(0,1-Math.abs((t+.9)%3.6-2.4)*10)},6+sin(t)*5);
+  planet(1,862,80,38,t);planet(2,411,460,28,t);
+  c.save();c.translate(665,231);c.transform(1,0,-.115,1,0,0);c.rotate(-.055);
+  c.shadowColor="#070c21";c.shadowBlur=4;
+  for(const [word,y,color] of [["MOON",-49,white],["SCOUT",38,gold]]){
+    words(word,0,y+8,102,"#653b7a",950);words(word,0,y,102,color,950);
+  }
+  c.restore();shine(485,100,21,sea);shine(451,122,9,gold);shine(868,306,15);
+  words("Pip lost the map. Can you help?",658,350,23,white,620);
+  button("Start mission    ↵",658,418,288,sea);
+  words("Tap to start  ·  Enter on keyboard",658,477,16,ice,540);
+}
+function radio(t) {
+  const active=t<length && !muted;
+  for(let i=0;i<13;i++){
+    const h=active ? 4+14*Math.pow(sin(17*t+i*1.98),2)*sin(.22*(i+1)):4;
+    round(158+i*6,42-h/2,3.7,h,2,sea);
+  }
+  round(24,22,238,40,20,"#0e234600","#7ccbf74d");
+  disk(49,42,5.5,sea); words("PIP",71,42,21,white,900,"left");
+  round(277,22,116,40,20,"#102848","#7ccbf74d");words(muted?"Sound off":"Sound on",335,42,17,ice,670);
+}
+function play(t){
+  const sec=failed ? min(length,elapsed):voice.currentTime;
+  const talking=sec<length;
+  const facial=flash>0 ? {worried:.97} : talking ? undefined : {focused:.24,blink:max(0,1-Math.abs(elapsed%3.5-2)*10)};
+  halo(218,240,218,"#3472a1");
+  orbit(205,233,161,161,0,"#91edff20",15);
+  portrait(205,248+3*sin(t*1.7),362,t,talking ? sec:undefined,facial,3.8+sin(t*.87)*4);
+  radio(sec);
+  round(28,433,362,82,24,"#10264f","#76dcf279",2);
+  const message=flash>0?"Try the blue moon!":captions.filter(([start])=>start<=sec).at(-1)[1];
+  words(message,209,458,22,white,730,"center",332);
+  words("Replay voice    R",209,491,16,sea,640);
+  round(416,20,519,406,30,"#08183886","#96c6ff48",1.5);
+  words("FIND THE BLUE MOON",444,55,18,white,850,"left");
+  const fuel=max(0,1-elapsed/fuelTime);
+  words("Fuel",750,56,17,ice,600);
+  round(778,49,128,14,7,"#223259");
+  round(778,49,128*fuel,14,7,fuel>.29?sea:"#ff795e");
+  orbit(673,246,196,115,.05,"#a1c7ff40",1.5);
+  orbit(673,246,212,144,-.36,"#a1c7ff24",1.5);
+  for(let i=0;i<slots.length;i++) {
+    const [x,y]=slots[i],kind=i===target?3:i===3?target:i;
+    const r=kind===1?49:i===cursor?58:52;
+    if(i===cursor) {
+      const stroke=flash && i===wrong?"#ff907b":gold;
+      halo(x,y,101,stroke+"50");
+      for(let n=0;n<4;n++)orbit(x,y,75+sin(t*4),75+sin(t*4),n*PI/2,stroke,5,.34,1.23);
+      shine(x+70,y-15,7,stroke);
+    }
+    planet(kind,x,y+4*sin(t*1.9+i),r,t);
+  }
+  words("Arrows to aim",438,461,17,ice,650,"left");
+  words(tries ? "1 scan left":"2 scans left",438,492,18,tries?"#ffb796":white,730,"left");
+  button("",789,474,243);
+  words("Scan",741,474,22,"#171e42",850);
+  round(782,458,99,32,9,"#ffdd84","#84511699",1.5);
+  words("Space",831,474,18,"#271e3a",740);
+}
+function ending(t,win) {
+  const wink=win?max(0,1-Math.abs(since%3.5-.46)*4.3):0;
+  const face=win?{happy:1,wink,blinkLeft:wink,jawOpen:.25+.12*sin(t*4)}:{worried:.9,blink:max(0,1-Math.abs(since%4-2)*10)};
+  portrait(218,266+sin(t*2)*6,433,t,undefined,face,7);
+  planet(win?3:0,669,126,68,t);
+  if(win) for(let i=0;i<35;i++) {
+    const y=(i*89+36*since)%540;
+    if(y<221||y>345&&y<382||y>451)shine(460+((i*97+20*t)%458),y,i%3?3:7,[gold,"#fffede",sea][i%3]);
+  }
+  words(win?"Moon found!":"Signal lost",666,265,56,win?gold:white,900);
+  words(win?"Pip can fly home.":"Give Pip another try.",666,324,25,white,600);
+  button("Fly again    ↵",666,416,271,sea);
+}
+function cast(){
+  sky(0);words("Pip’s expressions",38,43,25,sea,850,"left");
+  for(const [i,[name,face]] of [["Speak",{aa:.91}],["Pucker",{ou:.96}],["Wink",{wink:1}],["Worry",{worried:1}]].entries()){
+    portrait(128+i*234,184,207,0,undefined,face);words(name,128+i*234,312,20);
+    planet(i,128+i*234,415,51);words(["Rust moon","Ring world","Violet giant","Blue moon"][i],128+i*234,498,19,ice);
+  }
+}
+function map(){
+  sky(0);words("Pip’s map",41,53,31,white,840,"left");
+  orbit(480,293,350,167,-.18,"#95c7fe50",2);
+  orbit(480,293,249,141,.28,"#95c7fe40",1.5);
+  for(const [i,p] of [[192,228],[472,139],[457,398],[764,272]].entries()){
+    planet(i,...p,68);words(["Rust moon","Ring world","Violet giant","Blue moon"][i],p[0],p[1]+97,21);
+  }
+}
+function paint(){
+  sky(clock);
+  if(scene==="title")title(clock);
+  else if(scene==="play")play(clock);
+  else ending(clock,scene==="won");
+}
+function restartVoice(){
+  voice.pause(); voice.currentTime=0; voice.muted=muted;
+  voice.play().catch(()=>{failed=true;});
+}
+function start(){
+  scene="play";tries=0;elapsed=0;flash=0;cursor=0;since=0;failed=false;
+  target=[3,1,2,0][plays++%4];restartVoice();
+}
+function finish(win){
+  scene=win?"won":"lost";voice.pause();since=0;flash=0;
+}
+function scan(){
+  if(scene!=="play" || flash>0) return;
+  if(cursor===target)return finish(true);
+  if(++tries>=2)return finish(false);
+  flash=.92;wrong=cursor;
+}
+function mute(){ muted=!muted;voice.muted=muted; }
+function key(code){
+  if(code==="Enter")return start();
+  if(code==="KeyM")return mute();
+  if(scene!=="play") {if(code==="Space")start();return;}
+  if(code==="KeyR")return restartVoice();
+  if(code==="Space")return scan();
+  if(code==="ArrowLeft"||code==="KeyA")cursor&=2;
+  if(code==="ArrowRight"||code==="KeyD")cursor|=1;
+  if(code==="ArrowUp"||code==="KeyW")cursor&=1;
+  if(code==="ArrowDown"||code==="KeyS")cursor|=2;
+}
+addEventListener("keydown",e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^(Enter|Arrow\w+|Key[WASDRM]|Space)$/.test(e.code)){e.preventDefault();key(e.code);}
+});
+canvas.addEventListener("pointerdown",e=>{
+  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height;
+  if(scene!=="play"){start();return;}
+  if(x<404 && y>421)return restartVoice();
+  if(x>=265 && x<406 && y<75)return mute();
+  if(y>=430 && x>=633)return scan();
+  const i=slots.findIndex(p=>Math.hypot(x-p[0],y-p[1])<89);
+  if(i>=0){cursor=i;scan();}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(scene!=="play" || voice.ended)return;
+  if(document.hidden)voice.pause();else voice.play().catch(()=>{failed=true;});
+});
+function tick(now){
+  const dt=min(.05,max(0,(now-last)/1000));last=now;clock+=dt;since+=dt;
+  if(scene==="play"){
+    elapsed+=dt;flash=max(0,flash-dt);
+    if(elapsed>=fuelTime)finish(false);
+  }
+  if(running) {
+    if(!window.__nanoodleQuiet?.() && (now-drawAt>=1000/30-.01 || drawAt<0)) {paint();drawAt=now;}
+    raf=requestAnimationFrame(tick);
+  }
+}
+function state(){
+  const [x,y]=slots[cursor];return {scene,player:{x,y},cursor,target,tries,elapsed:+elapsed.toFixed(2)};
+}
+window.game={state,show(name){running=false;cancelAnimationFrame(raf);voice.pause();if(name==="map")map();else cast();},plays:[
+  {name:"Move the reticle",steps:[["tap","Enter"],["tap","ArrowRight"]],check:(_,s)=>s.cursor===1},
+  {name:"Stop at the edge",steps:[["tap","Enter"],["ArrowLeft",400],["KeyW",350]],check:(_,s)=>s.cursor===0},
+  {name:"Lose two scans",steps:[["tap","Enter"],["tap","Space"],["wait",1200],["tap","Space"]],check:(_,s)=>s.scene==="lost"},
+  {name:"Tap the moon",steps:[["click",657,416],["click",791,330]],check:(_,s)=>s.scene==="won"},
+  {name:"win",seconds:12,steps:s=>{
+    if(s.scene==="title")return ["Enter"];
+    if(s.scene!=="play")return null;
+    if(s.elapsed<8)return [];
+    if((s.cursor&1)!==(s.target&1))return [s.target&1?"ArrowRight":"ArrowLeft"];
+    if(s.cursor!==s.target)return [s.target&2?"ArrowDown":"ArrowUp"];
+    return ["Space"];
+  },check:(_,s)=>s.scene==="won"}
+]};
+paint();raf=requestAnimationFrame(tick);
+</script>
+</html>

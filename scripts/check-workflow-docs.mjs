@@ -70,14 +70,27 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd', 'Portable link', 'Try again']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
-// The Agent button uses one tested npm release for inspect and run.
+// The Agent button keeps existing projects on the published version. Both
+// face steps require the matching project-local build for inspect and run.
 const version = '0.30.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
 const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
-assert.equal(registered.size, 57, 'Review the command checks for any new node types');
+const faceSteps = ['facerig', 'lipsync3d'];
+const faceRunner = 'npx --offline nanoodle@0.31.0';
+const hostedTypes = 57;
+assert.equal(registered.size, hostedTypes + faceSteps.length, 'Review the command checks for any new node types');
+const faceGuide = cli.split('id="face-rig"')[1]?.split('<h3')[0];
+for (const type of faceSteps) {
+  assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
+  assert(player.includes('n.type==="' + type + '"'), 'Missing face command check for ' + type);
+}
+for (const term of [faceRunner, 'Python 0.18.0', 'Rust 0.12.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
+  assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
+assert(player.includes('const runner = face ? "' + faceRunner + '" : "' + runner + '"'));
+assert(read('../llms.txt').includes(faceRunner));
 assert(registered.has('animated'));
 for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'decide-branch']) {
   assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
@@ -125,7 +138,7 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hosted = cli.split('id="hosted-mcp"')[1].split('id="hosted-inputs"')[0];
-for (const term of ['nanoodle-mcp 0.17.0 or later', 'all ' + registered.size + ' executor',
+for (const term of ['nanoodle-mcp 0.17.0 or later', 'the ' + hostedTypes + ' executor',
   'including Animated', '0.16.0', '0.16.1']) {
   assert(hosted.includes(term), 'Missing hosted workflow guidance for ' + term);
 }

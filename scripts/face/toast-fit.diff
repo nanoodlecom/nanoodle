@@ -1,0 +1,7 @@
+```diff
+--- a/motion.json
++++ b/motion.json
+@@ -1 +1 @@
+-{"fit":null}
++{"fit":{"front":"+Z","parts":{"eyes":3,"mouth":[1,7,720]},"keys":[],"anchor":null}}
+```

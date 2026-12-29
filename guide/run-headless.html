@@ -110,7 +110,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       Select <strong>Inspect inputs and outputs</strong> to check the steps without running them.
       Select <strong>Run workflow</strong> and copy the command to try it in a terminal with Node.js.
       This greeting runs locally and prints <samp>Hello, world!</samp>.</p>
-      <p>Both commands start with <code>npx nanoodle@0.30.0</code>. This runs the JavaScript
+      <p>For the greeting, both commands start with <code>npx nanoodle@0.30.0</code>. This runs the JavaScript
       CLI on your computer. Check the <a href="#media-runner">runner requirements</a>
       before trying a game, drawing or video.</p>
       <p>The command uses the saved workflow. If you typed <code>everyone!</code>
@@ -146,7 +146,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
 
     <section>
       <h2 id="current-runner">Check your runner before you start</h2>
-      <p>Using the website? Skip this setup. To check the same release as the
+      <p>Using the website? Skip this setup. To check the release used for the greeting by the
       <strong>Agent</strong> button, run <code>npx nanoodle@0.30.0 --version</code>.
       If you already have a project, check its version with <code>npx nanoodle --version</code>
       or <code>python -m nanoodle --version</code>.</p>
@@ -405,8 +405,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
 
     <section>
       <h2 id="media-runner">Runner requirements for the Agent command</h2>
-      <p>The Agent command uses <code>npx nanoodle@0.30.0</code> for every workflow, including
-      Game and Motion Director. If needed, <code>npx</code> downloads the
+      <p>The Agent command uses <code>npx nanoodle@0.30.0</code> for workflows without
+      <a href="#face-rig">Face Rig or Lip Sync 3D</a>, including Game and Motion Director. If needed, <code>npx</code> downloads the
       <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.30.0">tested release</a> from npm.
       Use a <a href="#current-runner">supported Node.js version</a>.
       Choose <strong>Inspect inputs and outputs</strong> to read the graph without calling a model.</p>
@@ -418,7 +418,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
         <li>For <a href="#render-3d">Render 3D</a>, Lettering and styled QR codes, install
         Chrome or Chromium. Set <code>NANOODLE_CHROME</code> to the executable if needed.
         Game, Draw 2D, Build 3D and <a href="#animated">Animated</a> require the browser sandbox.
-        Build 3D, Animated and games with a mesh also need WebGL 2.</li>
+        Build 3D, Animated and games with a mesh also need WebGL 2.
+        Face Rig and Lip Sync 3D require the sandbox and WebGL 2.</li>
         <li>Motion Director makes one paid chat request to edit a plan. The plan alone
         needs no browser. Animate 2D, Transition image and Particle backdrop need
         both a browser and FFmpeg with an H.264 encoder.</li>
@@ -498,6 +499,28 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       Draw 2D supplies the artwork and Motion director (<code>motiondirector</code>) edits the flight path
       in one paid chat request. Its <code>text</code> output feeds the <code>plan</code> input of
       <a href="/guide/graph-format#animate-2d">Animate 2D</a>.</p>
+      <h3 id="face-rig">Give a 3D character a voice</h3>
+      <p><a href="/examples/face/pip-upload.json" download>Fit a face and make a game</a> starts with a neutral GLB
+      and a recording. You can replace the 3D input with Build 3D. Connect its <code>model</code> to
+      <strong>Face Rig</strong> (<code>facerig</code>) on <code>mesh</code>. The rig uses one paid Patchling edit.
+      A vision model sees four views, a placement plan and part names. Check the mouth and eyelids in the pose sheet.</p>
+      <p>To try the local step without an account, download <a href="/examples/face/pip-rig.glb" download>Pip’s rig</a>
+      and the <a href="/examples/face/pip.wav" download>voice recording</a>. <a href="/play#g=H4sIAAAAAAAAA4WQTWrDMBCFr1LeehZ2Sn_QAXqBQjchCzUaJ8KyJCQ5iTG6e5GrNKYNdDvz5mPeN-ME0RKsUxwhtjO0gkDQBxDS5BkCw-iNkwoEK4cyeNMpsXro5J5BuEA8bRrCBPHcEDrNRkWIOWeqtJPTS7Ly5G_eR92vSC-v91FxsvsbyWhfBo8r1rtn2X-z2qa58xaS7Hnp_Gm07SFSGJkQU2B7SMdlwxcfOEbtLAQsjylIg5x3hHKy8nRuQeiCGwq4OPxx511IxZ1TbJAJya0itcU1w_GIW8Xz5i_zarBeyFFp9w-1ZvIufwHE6leu5AEAAA">Open the player</a>,
+      select those files for <strong>Fitted face</strong> and <strong>Voice</strong>, then choose <strong>Run</strong>.
+      Compare the <a href="/examples/face/pip-rig.jpg">gesture sheet</a> with the speaking face.</p>
+      <p>Save your own rig and <a href="/examples/face/pip-local.json" download>animate another line locally</a>.
+      Connect the fitted GLB and a voice to <strong>Lip Sync 3D</strong> (<code>lipsync3d</code>).
+      Use clear English. Type the spoken words
+      to help with timing, or edit the <code>cues</code> output. Each gesture has its own ParticleGAN.</p>
+      <p>Wire the resulting <code>model</code> to Game’s <code>mesh</code> and <code>audio</code> to Game’s
+      <code>audio</code>. The Game model gets the <a href="/examples/face/pip-speech.controls.json">face control interface</a>
+      (<a href="/examples/face/game-interface.schema.json">schema</a>). The playable game includes the GLB
+      and voice. Making or revising the game can cost money.</p>
+      <p>Use a local build of JavaScript 0.31.0, Python 0.18.0 with <code>render3d</code> or Rust 0.12.0.
+      The face workflow’s Agent command starts with <code>npx --offline nanoodle@0.31.0</code>.
+      Install the matching package in your project first, for example with
+      <code>npm install --no-save ./nanoodle-0.31.0.tgz</code>. The offline flag applies to finding the runner.
+      Steps that use online models still contact their providers. Hosted MCP 0.17.0 does not run the two face steps.</p>
       <h3 id="hosted-mcp">Run a workflow on hosted MCP</h3>
       <p>Game, Draw 2D, Build 3D and Motion director work on
       <a href="https://near.nanoodle.com/llms.txt">hosted MCP</a> 0.14.0 or later. From 0.15.0,
@@ -519,7 +542,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
   }
 }</code></pre>
       <h3 id="hosted-steps">Check a score without calling a model</h3>
-      <p>On <strong>nanoodle-mcp 0.17.0 or later</strong>, custom workflows can use all 57 executor
+      <p>On <strong>nanoodle-mcp 0.17.0 or later</strong>, custom workflows can use the 57 executor
       node types, including Animated. Version 0.16.0 supports the other 56.
       A workflow that returns only Text, Choice or Join needs 0.16.1 or later.
       Ask <code>noodle_guide</code> about a step first. Supported models, inputs and settings still depend on the server.</p>

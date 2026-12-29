@@ -1,0 +1,5 @@
+--- a/motion.json
++++ b/motion.json
+@@ -1 +1 @@
+-{"fit":null}
++{"fit":{"front":"+Z","parts":{"head":20,"mouth":21,"upperLip":22,"lowerLip":23,"teeth":24,"tongue":25,"rightEye":28,"rightBrow":36,"leftEye":51,"leftBrow":59},"keys":[],"anchor":null}}

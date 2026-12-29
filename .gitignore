@@ -36,4 +36,6 @@ vendor/**/*.bin
 vendor/**/*.pt
 # scripts/texture: downloads, training data and checkpoints
 texture-runs/
+# scripts/face keeps voice data, cached features and checkpoints local
+face-runs/
 __pycache__/

@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "rig",
+      "type": "mupload",
+      "name": "Fitted face",
+      "x": 520,
+      "y": 60,
+      "fields": {}
+    },
+    {
+      "id": "voice",
+      "type": "aupload",
+      "name": "Voice",
+      "x": 520,
+      "y": 780,
+      "fields": {}
+    },
+    {
+      "id": "sync",
+      "type": "lipsync3d",
+      "name": "Speak",
+      "x": 1000,
+      "y": 60,
+      "fields": {
+        "take": 1,
+        "blink": true,
+        "strength": 1,
+        "expression": "neutral",
+        "dialogue": "Pop quiz! Can you spot the blue moon? I'll make the toast!"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "rig",
+        "port": "model"
+      },
+      "to": {
+        "node": "sync",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "node": "voice",
+        "port": "audio"
+      },
+      "to": {
+        "node": "sync",
+        "port": "audio"
+      }
+    }
+  ]
+}
