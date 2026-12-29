@@ -10,7 +10,11 @@ import {edits} from "./lib/practice.mjs";
 import {ROOT, loadEngine, terminalNodeCheck} from "./play-engine.mjs";
 
 const engine = loadEngine();
-const blocked = terminalNodeCheck(readFileSync(join(ROOT, "play.html"), "utf8"));
+const player = readFileSync(join(ROOT, "play.html"), "utf8");
+const blocked = terminalNodeCheck(player);
+const [runner] = player.match(/npx nanoodle@\d+\.\d+\.\d+/);
+assert(readFileSync(join(ROOT, "apps/apps.mjs"), "utf8").includes(runner + " run "),
+  "Keep the directory's local command on the same CLI release as the player");
 assert(apps.length > 0);
 assert.equal(appNamed("../index.html"), undefined);
 for (const app of apps) {

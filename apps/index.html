@@ -63,7 +63,7 @@
         <div class="actions">
           <a id="save" class="button primary" download="patch.jpg" aria-disabled="true"><svg aria-hidden="true"><use href="#download"/></svg><span data-copy>Save JPG</span></a>
           <a id="remix" class="button" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#workflow"/></svg><span data-copy>Remix</span></a>
-          <a id="agent" class="button" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#terminal"/></svg><span data-copy>Agent</span></a>
+          <button id="agent" class="button" type="button" aria-haspopup="dialog" aria-controls="agent-panel" disabled><svg aria-hidden="true"><use href="#terminal"/></svg><span data-copy>Agent</span></button>
         </div>
       </div>
     </div>
@@ -96,5 +96,23 @@
   <a href="/legal" data-copy>Privacy and terms</a>
 </footer>
 <dialog id="lightbox"><button id="close" aria-label="Close" type="button">×</button><img id="large" alt=""></dialog>
+<dialog id="agent-panel" aria-labelledby="agent-title" aria-describedby="agent-help">
+  <form method="dialog"><button class="dismiss" aria-label="Close">×</button></form>
+  <div class="agent-title">
+    <img id="agent-image" width="86" height="86" alt="">
+    <h2 id="agent-title" data-copy>Give this patch to your agent</h2>
+  </div>
+  <p id="agent-help" data-copy>Send the command to your agent or run it in a terminal. It includes your text, lettering and colors.</p>
+  <details id="review">
+    <summary data-copy>Review command</summary>
+    <textarea readonly spellcheck="false" id="command" rows="5" aria-label="Command"></textarea>
+  </details>
+  <div class="actions">
+    <button id="copy" class="button primary" autofocus><svg aria-hidden="true"><use href="#terminal"/></svg><span data-copy>Copy command</span></button>
+    <a class="button" id="graph" download="patch.json"><svg aria-hidden="true"><use href="#download"/></svg><span data-copy>Save graph</span></a>
+  </div>
+  <div id="copied" role="status"></div>
+  <p class="requires" data-copy>Requires Node.js and Chrome or Chromium. No API key needed.</p>
+</dialog>
 </body>
 </html>

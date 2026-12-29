@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {extname, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
-import {gunzipSync} from "node:zlib";
 import {apps} from "../apps/catalog.mjs";
 
 const pw = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -79,10 +78,6 @@ async function visit(ctx, path) {
   await page.goto(origin + path, {waitUntil:"domcontentloaded"});
   return page;
 }
-function decode(command) {
-  const [, packed] = command.match(/"#?[^"]*#a=([\w-]+)"/);
-  return JSON.parse(packed.startsWith("u") ? Buffer.from(packed.slice(1),"base64url") : gunzipSync(Buffer.from(packed,"base64url")));
-}
 async function follow(page, selector) {
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator(selector).click()]);
   await tab.waitForLoadState("domcontentloaded");
@@ -126,19 +121,34 @@ async function home() {
   assert(jpeg.length > 10000);
   const draft = JSON.stringify({id:"other"});
   await p.evaluate(value=>localStorage.noodle_app_state=value, draft);
-  const agent = await follow(p, "#agent");
-  await agent.locator("#agentpop:not([hidden])").waitFor();
-  await agent.waitForFunction(()=>document.querySelector("#agentraw")?.textContent);
-  const command = await agent.locator("#agentraw").textContent();
+  await p.locator("#agent").click();
+  await p.locator("#agent-panel[open]").waitFor();
+  await fits(p);
+  const command = await p.locator("#command").inputValue();
+  const url = await p.locator("#remix").evaluate(a=>a.href);
   assert.match(command, /^npx nanoodle@[\d.]+ run /);
-  const {graph} = decode(command);
+  assert(command.endsWith('"' + url + '"'));
+  const graph = JSON.parse(Buffer.from(url.split("#j=")[1], "base64url"));
+  await p.evaluate(()=>Object.defineProperty(navigator, "clipboard", {value:{
+    writeText: async text => { window.copiedText = text; }
+  }}));
+  await p.locator("#copy").click();
+  assert.equal(await p.evaluate(()=>window.copiedText), command);
+  const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#graph").click()]);
+  assert.equal(file.suggestedFilename(), "patch.json");
+  assert.deepEqual(JSON.parse(await readFile(await file.path())), graph);
+  await p.evaluate(()=>navigator.clipboard.writeText = async ()=>{ throw new Error("Clipboard unavailable"); });
+  await p.locator("#copy").click();
+  await p.locator("#review[open]").waitFor();
+  assert.equal(await p.locator("#command").evaluate(el=>el.selectionEnd - el.selectionStart), command.length);
+  assert(!requests.includes("/play"), "no second player needed to copy a design");
   const [patch] = graph.nodes;
   assert.equal(patch.type, "lettering");
   assert.equal(patch.fields.text, "Míra");
   assert.equal(patch.fields.font, "slab");
   assert.equal(patch.fields.backgroundColor, "#b93148");
   assert.equal(await p.evaluate(()=>localStorage.noodle_app_state), draft);
-  await agent.close();
+  await p.locator("#agent-panel .dismiss").click();
   const editor = await follow(p, "#remix");
   await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="patch"));
   const fields = await editor.evaluate(()=>graph.nodes.find(n=>n.id==="patch").fields);

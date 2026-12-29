@@ -53,7 +53,7 @@ const font = choices("fonts", fonts, (swatch, [family]) => {
   swatch.textContent = "Aa";
 });
 
-// Use the existing uncompressed graph/app fragment formats. No typed text is
+// Use the same graph fragment for Remix and the CLI. No typed text is
 // sent to the server or written to the browser's app library by this page.
 function encode(value) {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
@@ -61,8 +61,10 @@ function encode(value) {
 }
 function links(fields) {
   const graph = {v:1, nodes:[{id:"patch", type:"lettering", x:50, y:80, w:340, fields}], links:[]};
-  $("remix").href = "/editor#j=" + encode(graph);
-  $("agent").href = "/play?agent=1#a=u" + encode({v:1, name:t("Stitch a name patch"), graph});
+  const path = "/editor#j=" + encode(graph);
+  $("remix").href = path;
+  $("command").value = 'npx nanoodle@0.32.0 run "https://nanoodle.com' + path + '"';
+  $("graph").href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(graph, null, 2));
 }
 localize($("remix"), "Open this design in the workflow editor", "title");
 localize($("agent"), "Get a command for your agent", "title");
@@ -80,18 +82,18 @@ function change(delay = 0) {
   const fields = design();
   $("save").removeAttribute("href");
   $("save").setAttribute("aria-disabled","true");
-  $("zoom").disabled = true;
+  $("zoom").disabled = $("agent").disabled = true;
   $("message").textContent = "";
   if (!fields.text) {
     $("picture").hidden = true;
     $("message").textContent = t("Type a name to start.");
-    for (const id of ["agent","remix"]) {
-      $(id).removeAttribute("href");
-      $(id).setAttribute("aria-disabled","true");
-    }
+    $("remix").removeAttribute("href");
+    $("remix").setAttribute("aria-disabled","true");
+    $("graph").removeAttribute("href");
+    $("command").value = "";
     return;
   }
-  for (const id of ["agent","remix"]) $(id).removeAttribute("aria-disabled");
+  $("remix").removeAttribute("aria-disabled");
   links(fields);
   timer = setTimeout(async () => {
     const busy = setTimeout(() => { if (!signal.aborted) $("message").textContent = t("Stitching…"); }, 300);
@@ -131,7 +133,7 @@ function change(delay = 0) {
       $("picture").hidden = false;
       $("picture").alt = fields.text;
       $("save").removeAttribute("aria-disabled");
-      $("zoom").disabled = false;
+      $("zoom").disabled = $("agent").disabled = false;
       $("message").textContent = "";
     } catch {
       if (signal.aborted) return;
@@ -149,6 +151,24 @@ $("zoom").onclick = () => {
   $("lightbox").showModal();
 };
 $("close").onclick = () => $("lightbox").close();
+$("agent").onclick = () => {
+  $("agent-image").src = $("picture").src;
+  $("agent-image").alt = $("picture").alt;
+  $("review").open = false;
+  $("copied").textContent = "";
+  $("agent-panel").showModal();
+};
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("command").value);
+    $("copied").textContent = t("Command copied");
+  } catch {
+    $("review").open = true;
+    $("command").focus();
+    $("command").select();
+    $("copied").textContent = t("Select and copy the command above.");
+  }
+};
 $("lightbox").onclick = e => { if (e.target === $("lightbox")) $("lightbox").close(); };
 
 // A real link for every app means open-in-new-tab, bookmarking and Back
@@ -219,8 +239,7 @@ function setLanguage(code) {
     item.keywords = fold([title, t(title), kind, t(kind), slug, t(local ? "Free" : "Uses credits")].join(" "));
   }
   filter();
-  if ($("save").hasAttribute("href")) links(design());
-  else change();
+  if (!$("save").hasAttribute("href")) change();
 }
 $("language").onchange = event => {
   const code = event.target.value;

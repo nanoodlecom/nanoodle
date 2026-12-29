@@ -17,7 +17,7 @@ body,fieldset,h1,h2,p{margin:0}
 a,button,select{color:inherit;font:inherit;text-decoration:none;touch-action:manipulation;cursor:pointer}
 button,fieldset,legend{padding:0;border:none;background:none}
 button:disabled{cursor:default}
-a[aria-disabled=true]{opacity:.56;pointer-events:none}
+a[aria-disabled=true],.button:disabled{opacity:.56;pointer-events:none}
 :focus-visible{outline:3px solid var(--focus);outline-offset:4px}
 [hidden],.symbols{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -99,8 +99,18 @@ input::placeholder{color:var(--dim)}
 footer{flex-wrap:wrap;padding:22px 0 40px;border-top:1px solid var(--line);margin-top:54px;font-size:.85rem}
 dialog{background:transparent;border:0;padding:0;border-radius:14px}
 dialog::backdrop{background:#060710dd}
-dialog img{display:block;width:min(90vw,86dvh,1024px);height:auto}
-#close{position:absolute;top:12px;right:12px;background:#080e1abf;border-radius:50%;width:44px;height:44px;font-size:25px;color:#fff}
+#agent-panel{width:min(510px,94vw);max-height:90dvh;padding:clamp(18px,5vw,30px);color:var(--ink);background:#151923;border:1px solid var(--line)}
+.agent-title{display:flex;align-items:center;gap:16px;padding-right:36px}
+.agent-title h2{font-size:clamp(1.28rem,5.8vw,1.8rem);overflow-wrap:anywhere}
+#agent-image{display:block;border-radius:13px;width:clamp(60px,20vw,86px);height:auto}
+#agent-help{margin:20px 0 8px;line-height:1.55}
+#review{margin:0 0 20px;font-size:.9rem}
+#review summary{cursor:pointer;line-height:1.45;min-height:44px;padding:12px 0;color:#b9c7ff}
+#command{display:block;width:100%;resize:vertical;min-height:6rem;overflow-wrap:anywhere;padding:12px;line-height:1.45;border-radius:9px;border:1px solid var(--line);background:var(--canvas);color:var(--ink)}
+#copied:not(:empty){margin:14px 0;color:var(--mint);font-size:.88rem}
+#agent-panel .requires{margin:18px 0 0;color:var(--dim);font-size:.8rem}
+#large{display:block;width:min(90vw,86dvh,1024px);height:auto}
+#close,.dismiss{position:absolute;top:12px;right:12px;background:#080e1abf;border-radius:50%;width:44px;height:44px;font-size:25px;color:#fff}
 @media (hover:hover){
   .button:hover,#filters [aria-pressed=false]:hover,#fonts label:hover,.language:hover{background-color:#ffffff0f;border-color:#ffffff60}
   #fonts label{border-radius:9px}

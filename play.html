@@ -50613,7 +50613,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // Resolve a slug from our own index. Never take sample locations from an
   // imported app, a workflow, a query parameter or a library record.
   APP_STATE.directory = typeof directoryLookup==="function" ? directoryLookup(directorySlug) : null;
-  if(!noSave && namedAppPreview()) consumeHandoff();
+  if(!noSave && location.hash.startsWith("#app=")) consumeHandoff();
   document.body.classList.toggle("recipient", curImported);   // non-owner recipient → hide owner-only Export on mobile
   // A share-link visitor has no idea this app is built on a visual node workflow, so "Edit
   // workflow" reads as jargon and hides the biggest aha — this thing was snapped together from
@@ -51048,7 +51048,7 @@ function markRanOnce(opts){
     // The quota warning came from writeState. Let the next run retry.
     curRanOnce = false; applyDisclosure();
   }
-  if(curRanOnce && namedAppPreview()) consumeHandoff();
+  if(curRanOnce && location.hash.startsWith("#app=")) consumeHandoff();
   if(opts && opts.toast) toast(tB("✨ Like it? Make it yours — customize this app or export it."));
 }
 
@@ -51774,9 +51774,6 @@ function detachSharedModelFiles(graph){
     }
   }
 }
-function namedAppPreview(){
-  return location.hash.startsWith("#app=") || (location.hash.startsWith("#a=") && new URLSearchParams(location.search).get("agent")==="1");
-}
 async function openDirectoryApp(hash){
   try{
     const entry = directoryLookup?.(hash.slice(5));
@@ -51800,7 +51797,7 @@ async function openDirectoryApp(hash){
     showLinkError(tB("Couldn’t open this app. Choose another app or try again."));
   }
 }
-async function loadFromHash(agentPreview = false){
+async function loadFromHash(){
   const h = location.hash;
   // #a= : full app spec {v,graph,files}, gzip (or 'u'+b64 uncompressed fallback)
   if(h.startsWith("#a=")){
@@ -51827,9 +51824,7 @@ async function loadFromHash(agentPreview = false){
         files = defaultFiles(spec.graph || { nodes:[], links:[] }, spec.name.replace(/\s+/g," "));
       }
       const saved = installApp({ graph:spec.graph, files, id:newId(), imported:true, lang:spec.lang, samples:spec.samples, noSave:true });
-      // The directory's Agent link only inspects this design. Its fragment
-      // survives a reload, leaving the user's working app where it was.
-      if(saved && !agentPreview){
+      if(saved){
         // noSave skipped installApp's save, so stash the working state ourselves: a reload
         // reopens the app as an unsaved draft instead of losing it. Consume the hash only once
         // that stash landed — if storage is full, keep the link so a reload can retry.
@@ -52575,7 +52570,6 @@ async function boot(){
   // carries no hash (it never survives the redirect), so preferring the hash never steals a genuine
   // resume. Without this, the modal could reopen the previously-resumed app and ignore the new graph.
   const hasHandoff = /^#(a|ga|g|j)=/.test(location.hash);
-  const wantsAgent = location.hash.startsWith("#a=") && new URLSearchParams(location.search).get("agent")==="1";
   const wantsLibrary = location.hash==="#mine";
 
   // Pull (and clear) any OAuth resume stash up front — it's single-use, so consume it either way
@@ -52591,8 +52585,7 @@ async function boot(){
     await openDirectoryApp(location.hash);
     return;
   }
-  if(hasHandoff) loaded = await loadFromHash(wantsAgent);
-  if(loaded && wantsAgent && !$("agentbtn").hidden) setAgentPop(true);
+  if(hasHandoff) loaded = await loadFromHash();
 
   // Resume the app stashed just before an OAuth redirect — exactly what the user was on.
   if(!loaded && resumeSt && resumeSt.graph){
