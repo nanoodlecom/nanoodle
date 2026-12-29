@@ -185,7 +185,7 @@ async function verify(options, temp) {
   const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
   const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
-  const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", expected.length * cmds.length));
+  const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", selected.length * cmds.length));
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mock = result.summary;
   state.mockCoverage = Object.fromEntries(Object.entries(result.coverage).map(([name, table]) =>
