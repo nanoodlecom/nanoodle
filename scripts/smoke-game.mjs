@@ -142,6 +142,17 @@ async function win(page, frame) {
   assert.deepEqual(reach, ["no", "no", "no"], "a game reaches neither storage, the page around it, nor the network");
 }
 
+async function saveGame(page, scope) {
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    scope.getByRole("button", { name:/save game/i }).click(),
+  ]);
+  assert.match(saved.suggestedFilename(), /\.html$/);
+  assert.equal(await saved.failure(), null);
+  assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+  return saved;
+}
+
 const tests = {
   async editor() {
     const e = await open("/");
@@ -161,9 +172,7 @@ const tests = {
     await card.getByRole("button", { name:"Play" }).click();
     await win(e.page, card.frameLocator(".gamestage iframe"));
     await e.shot("editor-played");
-    const [saved] = await Promise.all([e.page.waitForEvent("download"), card.getByRole("button", { name:"save game" }).click()]);
-    assert.match(saved.suggestedFilename(), /\.html$/);
-    assert.match(readFileSync(await saved.path(), "utf8"), /default-src 'none'[\s\S]*window\.game/);
+    await saveGame(e.page, card);
     assert.deepEqual(e.errors, []); await e.close();
     return "built, repaired, won and saved in the editor";
   },
@@ -177,8 +186,10 @@ const tests = {
     await play.click();
     await win(e.page, app.frameLocator("iframe"));
     await e.shot("app-played");
+    const game = await saveGame(e.page, app);
+    assert.equal(new URL(game.url()).protocol, "blob:", "Firefox and WebKit ignore data: downloads in the sandbox");
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in an app";
+    return "built, repaired, won and saved in an app";
   },
   /** The panel and the line above it speak the visitor's language, in the editor and in an app. */
   async language() {
@@ -198,25 +209,66 @@ const tests = {
   },
   /** Two videos on wires: the model sees pictures of them, the playtest shows those, and the finished game runs the files. */
   async videos() {
-    const film = "data:video/webm;base64," + readFileSync(join(ROOT, "scripts/fixtures/clip.webm")).toString("base64");
-    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:film } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
+    const probe = await browser.newPage();
+    const [webm, mp4] = await probe.evaluate(() => ["video/webm; codecs=vp8", 'video/mp4; codecs="avc1.42E01E"'].map(type => document.createElement("video").canPlayType(type)));
+    await probe.close();
+    const clips = [webm ? "clip.webm" : "overlay-below.mp4", mp4 ? "overlay-below.mp4" : "clip.webm"].map(file => join(ROOT, "scripts/fixtures", file));
+    const films = clips.map(file => "data:video/" + extname(file).slice(1) + ";base64," + readFileSync(file).toString("base64"));
+    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:films[i] } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
     const game = [["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", "x.drawImage(back.picture, 0, 0, 960, 540); x.drawImage(screen.picture, 400, 40, 160, 90);"], ["let scene = ", "const back = kitVideo(window.art.video).play({ loop:true, sound:false }), screen = kitVideo(window.art.video2).play({ loop:true, sound:false }); let scene = "],
       ['if (name !== "audio")', 'if (!/^(audio|video)/.test(name))'], ["({ scene,", "({ film:back.time, scene,"]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
-    const told = asked => { assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900)); const parts = asked[0].messages.at(-1).content; assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /); assert.equal(parts.filter(p => p.type === "image_url").length, 2, "one sheet of stills for each clip"); };
+    const told = async ({ page, asked }) => {
+      assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900));
+      const parts = asked[0].messages.at(-1).content;
+      assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /);
+      const sheets = parts.filter(p => p.type === "image_url");
+      assert.equal(sheets.length, 2, "one sheet of stills for each clip");
+      if (webm) {
+        // clip.webm changes color along the bottom. Compare the first and
+        // last picture without the timestamps or the borders of their tiles.
+        const movement = await page.evaluate(async src => {
+          const image = new Image(); image.src = src; await image.decode();
+          const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+          const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+          const w = c.width / 3, h = c.height / 2;
+          const first = ctx.getImageData(4, 26, w-8, h-30).data;
+          const last = ctx.getImageData(2*w+4, h+26, w-8, h-30).data;
+          return first.reduce((delta, value, i) => delta + Math.abs(value - last[i]), 0) / first.length;
+        }, sheets[0].image_url.url);
+        assert.ok(movement > 3, "Game shows the motion in the WebM clip");
+      }
+      if (!mp4) return;
+      // overlay-below has a binary frame number along its top edge. Read the
+      // actual sheet in the model request to catch a repeated green picture.
+      const frames = await page.evaluate(async src => {
+        const image = new Image(); image.src = src; await image.decode();
+        const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+        return Array.from({ length:6 }, (_, i) => {
+          let number = 0;
+          for (let bit = 0; bit < 6; bit++) {
+            const x = (i % 3 + (bit + 0.5) / 8) * c.width / 3, y = (Math.floor(i / 3) + 0.2) * c.height / 2;
+            if (ctx.getImageData(x, y, 1, 1).data[0] > 127) number |= 1 << bit;
+          }
+          return number;
+        });
+      }, sheets[1].image_url.url);
+      assert.deepEqual(frames, [0, 6, 13, 20, 27, 33], "Game shows the motion in the second clip");
+    };
     const runs = async (page, frame) => { await frame.locator("canvas").waitFor(); const now = () => frame.locator("canvas").evaluate(() => window.game.state().film), all = new Set(); for (let i = 0; i < 6; i++) { all.add(await now()); await page.waitForTimeout(150); } assert.ok(all.size > 2, "the film runs: " + [...all]); };
     const e = await open("/", { graph:shown, answer:() => "```html\n" + game + "\n```" }), card = e.page.locator('.node[data-id="g"]');
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
     assert.deepEqual(await e.page.evaluate(() => [...byId("g").el.querySelectorAll('.port[data-dir="in"][data-ptype="video"]')].filter(p => p.offsetParent).map(p => p.dataset.port)), ["vid1", "vid2", "vid3"], "one free video port follows the wired ones");
     await card.locator('header [data-act="run"]').click();
     await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
-    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); told(e.asked);
+    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); await told(e);
     await e.page.evaluate(() => { const n = byId("g"); scale = 1; panX = 60 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
     await card.getByRole("button", { name:"Play" }).click(); await runs(e.page, card.frameLocator(".gamestage iframe")); await win(e.page, card.frameLocator(".gamestage iframe")); await e.shot("videos-editor");
     assert.deepEqual(e.errors, []); await e.close();
     const o = await open("/play", { graph:shown, answer:() => "```html\n" + game + "\n```" }), app = o.page.frameLocator("#appframe"), files = app.locator('input[type="file"]');
-    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(join(ROOT, "scripts/fixtures/clip.webm")); // a visitor brings the clips
+    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(clips[i]); // a visitor brings the clips
     await app.locator("#app-run").click(); await app.getByRole("button", { name:"Play" }).waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
-    told(o.asked); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
+    await told(o); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
     assert.deepEqual(o.errors, []); await o.close();
     return "two videos ran in a game in the editor and in an app";
   },
@@ -236,8 +288,9 @@ const tests = {
     await play.click();
     await win(page, page.frameLocator("iframe"));
     if (shots) await page.screenshot({ path:join(shots, "file-played.png") });
+    await saveGame(page, page);
     assert.deepEqual(e.errors, []); await e.close();
-    return "built, repaired and won in a downloaded app";
+    return "built, repaired, won and saved in a downloaded app";
   },
   async animatedEditor() {
     const e = await open("/", animated(true)), card = e.page.locator('.node[data-id="a"]');
@@ -309,28 +362,29 @@ const tests = {
     if (!video) assert.match(problems, /cannot encode Render 3D MP4|cannot encode H\.264/);
     else {
       const [movement, drift] = await e.page.evaluate(async id => {
-        const v = document.createElement("video"), c = document.createElement("canvas");
+        // A paused WebKit video can paint the same green picture after every
+        // seek. Wire the rendered MP4 into Video → frames to read exact samples.
+        const port = byId(id).el.querySelector('.port[data-dir="out"][data-ptype="video"]');
+        quickSpawn("vframes", 1450, 60, "out", "video", port, { frames:"14", dir:"start", stride:"1" });
+        const frames = graph.nodes.find(n => n.type==="vframes");
+        await runGroup([frames.id]);
+        if (!frames.out?.frame14) throw Error(frames.el.innerText);
+        const c = document.createElement("canvas");
         c.width = c.height = 128;
         const ctx = c.getContext("2d", { willReadFrequently:true });
-        const read = event => new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(Error("Video never reached " + event)), 15000);
-          v.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once:true });
-          v.onerror = () => { clearTimeout(timer); reject(Error(v.error.message)); };
-        });
-        const loaded = read("loadeddata");
-        v.src = byId(id).out.video;
-        await loaded;
-        const frame = async t => {
-          const ready = read("seeked");
-          v.currentTime = t;
-          await ready;
-          ctx.drawImage(v, 0, 0);
+        const frame = async number => {
+          const image = new Image();
+          image.src = frames.out["frame" + number];
+          await image.decode();
+          ctx.drawImage(image, 0, 0);
           return ctx.getImageData(0, 0, 128, 128).data;
         };
-        const start = await frame(.0625), end = await frame(1.0625), held = await frame(1.6875);
+        // At 8 fps, frame 9 starts at the one-second end of the bow.
+        const start = await frame(1), end = await frame(9), held = await frame(14);
         const difference = a => a.reduce((sum, v, i) => sum + Math.abs(v - end[i]), 0) / a.length;
         return [difference(start), difference(held)];
       }, ids[0]);
+      assert.equal(e.asked.length, 2, "extracting frames makes no model request");
       assert.ok(movement > 1 && drift < movement / 8, JSON.stringify({ movement, drift }));
     }
     assert.deepEqual(e.errors, []); await e.close();
