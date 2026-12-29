@@ -2646,7 +2646,7 @@ I18N.fr = {
   "Mouth cues (JSON)":"Repères de la bouche (JSON)",
   "Connect a GLB with separate face parts or named shape keys. A solid head can use a projected mouth.":"Reliez un GLB avec des éléments de visage séparés ou des clés de forme nommées. Une bouche peut être projetée sur une tête d’un seul bloc.",
   "One chat edit. Patchling sends part labels and, for a vision model, four views. Game receives the control names and timing.":"Une modification par chat. Patchling envoie les noms des éléments et, pour un modèle de vision, quatre vues. Le jeu reçoit les noms des commandes et la durée.",
-  "Use a model from Face Rig and up to 60 seconds of speech. Timing runs locally and works best with clear English.":"Utilisez un modèle du rig du visage et 60 secondes de voix au maximum. La synchronisation se fait localement et fonctionne mieux avec une voix claire en anglais.",
+  "Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.":"Reliez le rig du visage et jusqu’à 60 secondes de parole. Le dialogue aide à synchroniser les lèvres. Pour changer les mots, remplacez l’enregistrement.",
   "Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.":"Laissez vide pour la synchronisation automatique. Collez les données mouthCues modifiées ou le JSON de Rhubarb pour la remplacer.",
   "Connect model and audio to Game. Press Play to hear the voice with the face.":"Reliez le modèle et l’audio au jeu. Lancez la lecture pour voir le visage et entendre la voix.",
   "Connect a GLB model to Face Rig.":"Reliez un modèle GLB au rig du visage.",

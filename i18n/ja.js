@@ -2646,7 +2646,7 @@ I18N.ja = {
   "Mouth cues (JSON)":"口の動きのタイミング (JSON)",
   "Connect a GLB with separate face parts or named shape keys. A solid head can use a projected mouth.":"顔のパーツが分かれているか、名前付きのシェイプキーがある GLB を接続します。一体型の頭には口を投影できます。",
   "One chat edit. Patchling sends part labels and, for a vision model, four views. Game receives the control names and timing.":"チャットで 1 回編集します。Patchling はパーツ名と、画像対応モデルの場合は 4 方向の画像を送信します。ゲームにはコントロール名と再生時間が渡されます。",
-  "Use a model from Face Rig and up to 60 seconds of speech. Timing runs locally and works best with clear English.":"フェイスリグのモデルと最長 60 秒の音声を使用します。タイミングは端末上で処理され、明瞭な英語に最適です。",
+  "Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.":"顔リグと60秒以内の音声を接続します。セリフは唇の動きのタイミング調整に使います。話す内容を変えるには音声を差し替えてください。",
   "Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.":"空欄の場合は自動で同期します。編集した mouthCues または Rhubarb の JSON を貼り付けて上書きできます。",
   "Connect model and audio to Game. Press Play to hear the voice with the face.":"モデルと音声をゲームに接続します。再生ボタンを押すと、顔の動きと音声を一緒に確認できます。",
   "Connect a GLB model to Face Rig.":"GLB モデルをフェイスリグに接続します。",

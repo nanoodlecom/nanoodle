@@ -83,6 +83,12 @@ Open a JSON file in an editor with Face Rig and Lip Sync 3D support. The graphs 
 
 The last four graphs can make billable provider requests when run normally. The local replay of `pip-complete.json` uses the SDK’s loopback test server and never calls a hosted model. A fresh generation can differ from the included example.
 
+For a hosted estimate, ask `price_noodle` to check the downloaded graph with
+your inputs. Graphs with paid steps use Qwen3-VL-235B for chat. Speech
+generation in the complete graph uses Gemini TTS. A quote can include
+room for corrections. Review it before running. The free lesson and
+the browser replay make no provider calls.
+
 ## Use it from the command line
 
 The matching JavaScript, Python and Rust runners accept the same graph and flags. Use the local executable for the checkout. A local speech run uses Chrome to decode and preview the files.

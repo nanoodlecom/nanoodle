@@ -7,7 +7,7 @@
       "x": 40,
       "y": 60,
       "fields": {
-        "model": "google/gemini-4-helium",
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
         "rounds": 1,
         "prompt": "Make Pip, an original teal alien space pilot with a saffron helmet and a headset. A close-up bust facing +Z. Build a rounded head mesh named Head. Give it a separate narrow dark mesh named Mouth with enough rows of vertices to open, a thin UpperLip and LowerLip, Teeth, Tongue and separate groups LeftEye, RightEye, LeftBrow and RightBrow. Name from the pilot's perspective. Start with the eyes open and lips closed. Add an Idle clip that bobs the whole head gently. Do not animate the mouth."
       }
@@ -19,7 +19,7 @@
       "x": 520,
       "y": 60,
       "fields": {
-        "model": "google/gemini-4-helium",
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
         "prompt": "Fit the pilot's separate face parts. Keep Idle."
       }
     },
@@ -57,7 +57,7 @@
       "x": 1480,
       "y": 60,
       "fields": {
-        "model": "google/gemini-4-helium",
+        "model": "qwen/qwen3-vl-235b-a22b-instruct",
         "rounds": 2,
         "prompt": "Pip needs help finding a blue moon. Play the wired voice once on Enter and draw Pip large with facial speech driven by the audio clock. Let the player steer a reticle to the blue moon among three distinct planets and select it. Show a happy wink for a correct pick and worry on a miss. Add replay, touch controls and keyboard play."
       }

@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { replies } from "./recording.mjs";
@@ -55,6 +56,16 @@ export async function syncSite({ check = false } = {}) {
   const notice = read("../../vendor/face/NOTICE.md");
   const credits = [read(resolve(sdk, "../LICENSE")), read(resolve(sdk, "patchling/LICENSE")), notice].join("\n\n");
   const cues = example("pip-cues.json");
+  const graph = { v: 1, ...JSON.parse(example("pip-complete.json")) };
+  const landing = read(resolve(base, "index.html"));
+  const href = landing.match(/href="\/#g=([\w-]+)"/);
+  assert(href, "Give Moon Scout an edit link");
+  if (check) {
+    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(href[1], "base64url"))), graph);
+  } else {
+    const packed = gzipSync(JSON.stringify(graph)).toString("base64url");
+    save("index.html", landing.replace(href[1], packed));
+  }
   const script = '<script type="module" src="../open.js"></script>';
   save("workflow/replay.js", read("steps.mjs"));
   save("workflow/index.html", page("steps.html", "workflow", '<a href="../#edit">Edit full graph ↗</a><a href="../studio/">Voice studio →</a>', {
@@ -63,7 +74,7 @@ export async function syncSite({ check = false } = {}) {
     "data:image/jpeg;base64,/*POSES*/": "/examples/face/pip-rig.jpg",
     '<script>/*BROWSER_ENGINE*/</script>': '<script src="/vendor/njs-engine.js"></script>',
     '<script>/*PATCHLING*/</script>': '<script src="/vendor/patchling-app.js"></script>',
-    "/*FACE_KIT*/": text({ graph: { v: 1, ...JSON.parse(example("pip-complete.json")) },
+    "/*FACE_KIT*/": text({ graph,
       cues, contract: example("pip-speech.controls.json").trim(), replies }),
     "/*NOTICES*/": credits.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
     '<script type="module">/*REPLAY*/</script>': script,
