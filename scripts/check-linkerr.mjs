@@ -335,6 +335,18 @@ async function run() {
       "banner=" + bannerShown(ctx) + " current=" + appShown(ctx));
   }
 
+  // A directory link identifies one local copy. Opening a deleted app or
+  // following the link on another device must never reveal a different app.
+  for (const hash of ["#mine=app_deleted", "#mine=", "#mine=%ZZ"]) {
+    const previous = JSON.stringify({ v:1, id:"app_mine" });
+    const store = { noodle_apps:OWN_APPS, noodle_app_state:previous };
+    const ctx = await bootPlay(hash, store);
+    record(hash + " returns to Apps without opening or replacing the previous session",
+      bannerShown(ctx) && !appShown(ctx) && store.noodle_apps === OWN_APPS && store.noodle_app_state === previous &&
+        el(ctx, "linkerr-action").href === "/apps/#browse" && el(ctx, "linkerr-action").textContent === "Browse apps",
+      "banner=" + bannerShown(ctx) + " current=" + appShown(ctx));
+  }
+
   /* 2. BANNER VISIBLE (static CSS contract, the twice-broken one): the show rule must be written
      so the `hidden` attribute wins — a bare `#linkerr{display:…}` (id specificity) defeats the
      UA `[hidden]{display:none}` and pins the banner open on every load. */

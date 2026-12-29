@@ -202,8 +202,10 @@ Replace the code with your own (or delete the parameter and use bare
   [patchling](https://github.com/255BITS/patchling), share via `#a=`
   link, or export a self-contained `.html`.
 - **`apps/index.html`** — the optional [app directory](https://nanoodle.com/apps/).
-  In **Examples**, choose **Apps** to open it in a new tab. Use a
-  sample or your own input, then choose **Remix** to edit the workflow.
+  In **Examples**, choose **Apps** to open it in a new tab. Apps you’ve
+  saved in this browser appear first. Search by name or use the **My apps**
+  filter to see just your copies. For a public app, try a sample or your
+  own input, then choose **Remix** to edit the workflow.
   The links at `/play#app=SLUG` use graphs listed in `apps/catalog.mjs`.
 - **`legal.html`** — terms, privacy, FAQ (`/legal`).
 - **`changelog.html`** — release notes (`/changelog`), generated from
