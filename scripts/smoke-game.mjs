@@ -198,25 +198,52 @@ const tests = {
   },
   /** Two videos on wires: the model sees pictures of them, the playtest shows those, and the finished game runs the files. */
   async videos() {
-    const film = "data:video/webm;base64," + readFileSync(join(ROOT, "scripts/fixtures/clip.webm")).toString("base64");
-    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:film } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
+    const probe = await browser.newPage();
+    const [webm, mp4] = await probe.evaluate(() => ["video/webm; codecs=vp8", 'video/mp4; codecs="avc1.42E01E"'].map(type => document.createElement("video").canPlayType(type)));
+    await probe.close();
+    const clips = [webm ? "clip.webm" : "overlay-below.mp4", mp4 ? "overlay-below.mp4" : "clip.webm"].map(file => join(ROOT, "scripts/fixtures", file));
+    const films = clips.map(file => "data:video/" + extname(file).slice(1) + ";base64," + readFileSync(file).toString("base64"));
+    const shown = { v:1, nodes:[...["a", "b"].map((id, i) => ({ id, type:"vupload", x:40, y:40 + 400 * i, fields:{ video:films[i] } })), { ...graph.nodes[0], x:520 }], links:["a", "b"].map((id, i) => ({ id:"l" + i, from:{ node:id, port:"video" }, to:{ node:"g", port:"vid" + (i + 1) } })) };
     const game = [["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", "x.drawImage(back.picture, 0, 0, 960, 540); x.drawImage(screen.picture, 400, 40, 160, 90);"], ["let scene = ", "const back = kitVideo(window.art.video).play({ loop:true, sound:false }), screen = kitVideo(window.art.video2).play({ loop:true, sound:false }); let scene = "],
       ['if (name !== "audio")', 'if (!/^(audio|video)/.test(name))'], ["({ scene,", "({ film:back.time, scene,"]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
-    const told = asked => { assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900)); const parts = asked[0].messages.at(-1).content; assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /); assert.equal(parts.filter(p => p.type === "image_url").length, 2, "one sheet of stills for each clip"); };
+    const told = async ({ page, asked }) => {
+      assert.equal(asked.length, 1, said(asked.at(-1)).slice(-900));
+      const parts = asked[0].messages.at(-1).content;
+      assert.match(parts[0].text, /art\.video: [\s\S]*art\.video2: /);
+      const sheets = parts.filter(p => p.type === "image_url");
+      assert.equal(sheets.length, 2, "one sheet of stills for each clip");
+      if (!mp4) return;
+      // overlay-below has a binary frame number along its top edge. Read the
+      // actual sheet in the model request to catch a repeated green picture.
+      const frames = await page.evaluate(async src => {
+        const image = new Image(); image.src = src; await image.decode();
+        const c = document.createElement("canvas"); c.width = image.width; c.height = image.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(image, 0, 0);
+        return Array.from({ length:6 }, (_, i) => {
+          let number = 0;
+          for (let bit = 0; bit < 6; bit++) {
+            const x = (i % 3 + (bit + 0.5) / 8) * c.width / 3, y = (Math.floor(i / 3) + 0.2) * c.height / 2;
+            if (ctx.getImageData(x, y, 1, 1).data[0] > 127) number |= 1 << bit;
+          }
+          return number;
+        });
+      }, sheets[1].image_url.url);
+      assert.deepEqual(frames, [0, 6, 13, 20, 27, 33], "Game shows the motion in the second clip");
+    };
     const runs = async (page, frame) => { await frame.locator("canvas").waitFor(); const now = () => frame.locator("canvas").evaluate(() => window.game.state().film), all = new Set(); for (let i = 0; i < 6; i++) { all.add(await now()); await page.waitForTimeout(150); } assert.ok(all.size > 2, "the film runs: " + [...all]); };
     const e = await open("/", { graph:shown, answer:() => "```html\n" + game + "\n```" }), card = e.page.locator('.node[data-id="g"]');
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
     assert.deepEqual(await e.page.evaluate(() => [...byId("g").el.querySelectorAll('.port[data-dir="in"][data-ptype="video"]')].filter(p => p.offsetParent).map(p => p.dataset.port)), ["vid1", "vid2", "vid3"], "one free video port follows the wired ones");
     await card.locator('header [data-act="run"]').click();
     await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
-    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); told(e.asked);
+    assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText()); await told(e);
     await e.page.evaluate(() => { const n = byId("g"); scale = 1; panX = 60 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
     await card.getByRole("button", { name:"Play" }).click(); await runs(e.page, card.frameLocator(".gamestage iframe")); await win(e.page, card.frameLocator(".gamestage iframe")); await e.shot("videos-editor");
     assert.deepEqual(e.errors, []); await e.close();
     const o = await open("/play", { graph:shown, answer:() => "```html\n" + game + "\n```" }), app = o.page.frameLocator("#appframe"), files = app.locator('input[type="file"]');
-    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(join(ROOT, "scripts/fixtures/clip.webm")); // a visitor brings the clips
+    await files.nth(1).waitFor({ state:"attached" }); for (const i of [0, 1]) await files.nth(i).setInputFiles(clips[i]); // a visitor brings the clips
     await app.locator("#app-run").click(); await app.getByRole("button", { name:"Play" }).waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
-    told(o.asked); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
+    await told(o); await app.getByRole("button", { name:"Play" }).click(); await runs(o.page, app.frameLocator("iframe")); await win(o.page, app.frameLocator("iframe")); await o.shot("videos-app");
     assert.deepEqual(o.errors, []); await o.close();
     return "two videos ran in a game in the editor and in an app";
   },

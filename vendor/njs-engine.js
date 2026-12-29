@@ -1,5 +1,5 @@
-/* data-hash=b8baf48e2c5c7204 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-7cd238d7588c (158 modules) */
+/* data-hash=5494e908cf3a919e */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-96f5bea1c2d6 (158 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -5799,7 +5799,7 @@ __def("browser-media.mjs", function (__x, __req) {
 const { MAX_FRAMES } = __req("graph.mjs");
 const { dataUrlBytes } = __req("media.mjs");
 const { MP4CAT: mp4 } = __req("mp4cat.mjs");
-const { editMp4Timeline, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
+const { editMp4Timeline, gameMp4Stills, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
 
 /** An uploaded data URL is already local. fetch(data:...) can violate connect-src. */
 async function mediaArrayBuffer(url, signal) {
@@ -6027,7 +6027,15 @@ async function sampleByTime(video, fields, { count, onProgress, signal }) {
 /** Still pictures spread evenly over a clip, small, with what a page has to know of it. The twin of videoStills (video-ops.mjs). */
 async function browserStills(url, { count = 16, side = 480, signal } = {}) {
   signal?.throwIfAborted();
-  const { bytes, mime } = dataUrlBytes(url), src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
+  const { bytes, mime } = dataUrlBytes(url);
+  try {
+    const frames = await gameMp4Stills(mp4, bytes, { count, side, signal });
+    if (frames) return frames;
+  } catch {
+    // Unsupported timing, geometry or decoder. Reuse the bytes for native seeks.
+    signal?.throwIfAborted();
+  }
+  const src = URL.createObjectURL(new Blob([bytes], { type: mime || "video/mp4" })), video = document.createElement("video");
   try {
     video.muted = true; video.playsInline = true; video.preload = "auto";
     await waitForMedia(new Promise((resolve, reject) => {
@@ -13419,7 +13427,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.30.0";
+const VERSION = "0.30.1";
 
 __x.VERSION = VERSION;
 });
@@ -20385,6 +20393,69 @@ function append(buffers, chunk, dur) {
   return { bufIdx:buffers.push(bytes)-1, offset:0, size:bytes.length, dur, cts:0, sync:chunk.type === "key" };
 }
 
+// Feed samples in decode order and consume frames in presentation order.
+// A frame belongs to the callback only until it returns, including on Stop.
+async function decodePictures(clip, signal, paint, encoder) {
+  const { samples, width, height } = clip.track;
+  let shown = 0, failure;
+  const decoder = new VideoDecoder({
+    error(e) { failure = e; },
+    output(frame) {
+      try {
+        if (signal?.aborted || failure) return;
+        const index = shown++;
+        if (index < clip.drop) return;
+        if (frame.displayWidth !== width || frame.displayHeight !== height) throw new Error("Unexpected display size");
+        paint(frame, index);
+      } catch (e) { failure = e; }
+      finally { frame.close(); }
+    },
+  });
+  try {
+    decoder.configure(clip.config);
+    const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder?.encodeQueueSize > 8);
+    for (const [index,s] of samples.entries()) {
+      signal?.throwIfAborted();
+      if (full()) await waitForRoom(full, signal);
+      if (failure) throw failure;
+      const picture = index + (s.cts - samples[0].cts) / clip.ticks;
+      decoder.decode(new EncodedVideoChunk({ timestamp:Math.round(picture * 1e6 / clip.fps), type:s.sync ? "key" : "delta",
+        data:clip.bytes.subarray(s.offset, s.offset+s.size) }));
+    }
+    await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+    signal?.throwIfAborted();
+    if (failure) throw failure;
+    if (shown !== samples.length) throw new Error("Some frames did not decode");
+  } finally { if (decoder.state !== "closed") decoder.close(); }
+}
+
+// Some paused WebKit video surfaces give Game the same green picture after
+// every seek. For short H.264 clips, read the original samples in one pass.
+async function gameMp4Stills(mp4, bytes, { count, side, signal }) {
+  signal?.throwIfAborted();
+  if (!globalThis.VideoDecoder || bytes.length > 64 * 1024 * 1024) return null;
+  const clip = indexClip(mp4, bytes, false);
+  const { width, height } = clip.track, duration = clip.count / clip.fps;
+  if (duration > 60) return null;
+  const scale = Math.min(1, side / Math.max(width, height));
+  const canvas = document.createElement("canvas"), stills = [];
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  // Match native seeks at i * duration / count. A short clip can use a
+  // picture more than once, without retaining decoded frames or resizing twice.
+  const wanted = () => Math.floor(stills.length * clip.count / count);
+  await decodePictures(clip, signal, (frame, index) => {
+    if (index !== wanted()) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error("Could not draw the decoded picture");
+    const picture = canvas.toDataURL("image/jpeg", 0.8);
+    do { stills.push(picture); } while (stills.length < count && index === wanted());
+  });
+  return { width, height, seconds:Math.round(duration * 100) / 100, stills };
+}
+
 async function encodeShots(clips, buffers, writer, signal, progress) {
   const { fps, ticks, track:{width, height, timescale} } = clips[0];
   const settings = { codec:"avc1.42E034", width, height, framerate:fps,
@@ -20408,42 +20479,20 @@ async function encodeShots(clips, buffers, writer, signal, progress) {
     for (const [i,clip] of clips.entries()) {
       signal?.throwIfAborted();
       progress?.(`combining clip ${i+1}/${clips.length}…`);
-      const { samples } = clip.track;
-      let shown = 0;
-      const decoder = new VideoDecoder({ error, output(frame) {
-        try {
-          if (signal?.aborted || failure || shown++ < clip.drop) return;
-          const w = frame.displayWidth, h = frame.displayHeight;
-          if (w !== clip.track.width || h !== clip.track.height) throw new Error("Unexpected display size");
-          if (w !== width || h !== height) {
-            const scale = Math.min(width / w, height / h);
-            ctx.fillRect(0,0,width,height);
-            ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
-          }
-          const source = w === width && h === height ? frame : canvas;
-          const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
-          try { encoder.encode(next, { keyFrame:shown === clip.drop + 1 }); }
-          finally { next.close(); }
-          frames++;
-        } catch (e) { error(e); }
-        finally { frame.close(); }
-      }});
-      try {
-        decoder.configure(clip.config);
-        const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8);
-        for (const [index,s] of samples.entries()) {
-          signal?.throwIfAborted();
-          // Limit memory on long shots. Never keep decoded frames in JS.
-          if (full()) await waitForRoom(full, signal);
-          if (failure) throw failure;
-          const ts = time(index + (s.cts - samples[0].cts) / ticks);
-          decoder.decode(new EncodedVideoChunk({timestamp:ts, type:s.sync ? "key" : "delta",
-            data:clip.bytes.subarray(s.offset, s.offset+s.size)}));
-        }
-        await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
+      await decodePictures(clip, signal, (frame, index) => {
         if (failure) throw failure;
-        if (shown !== samples.length) throw new Error("Some frames did not decode");
-      } finally { if (decoder.state !== "closed") decoder.close(); }
+        const w = frame.displayWidth, h = frame.displayHeight;
+        if (w !== width || h !== height) {
+          const scale = Math.min(width / w, height / h);
+          ctx.fillRect(0,0,width,height);
+          ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+        }
+        const source = w === width && h === height ? frame : canvas;
+        const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
+        try { encoder.encode(next, { keyFrame:index === clip.drop }); }
+        finally { next.close(); }
+        frames++;
+      }, encoder);
     }
     await waitForMedia(encoder.flush(), signal, STALL_MS, () => output.length);
   } finally { if (encoder.state !== "closed") encoder.close(); }
@@ -20545,7 +20594,7 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   return mp4.writer.writeMp4(buffers, tracks);
 }
 
-__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
+__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.gameMp4Stills = gameMp4Stills; __x.editMp4Timeline = editMp4Timeline;
 });
 __def("quiet-wires.mjs", function (__x, __req) {
 const { answersYesNo } = __req("branches.mjs");
@@ -28239,5 +28288,5 @@ __x.drawMorphButterfly = drawMorphButterfly;
     return new URL(root + path, window.location.href).href;
   }
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-7cd238d7588c";
+  window.NanoodleEngine.version = "src-96f5bea1c2d6";
 })();
