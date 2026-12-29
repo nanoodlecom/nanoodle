@@ -64,6 +64,18 @@ function stub(lists) {
   window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || [p.model, p.upscale_factor].join(" ").trim(), await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
   // A request, with a picture named after the one it carries.
   window.sent = () => JSON.stringify(posts.splice(0), (k, v) => typeof v === "string" && /^data:/.test(v) ? Object.keys(P).find((n) => P[n] === v) || v.slice(0, 22) : v);
+  // The editor ignores a second start while the first group is still active.
+  // Never drain a partial request list or start another round on a timeout.
+  window.captureRound = async (start, label) => {
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = later(() => reject(new Error(label + " timed out after " + posts.length + " requests")), 240000);
+    });
+    try {
+      await Promise.race([start(), deadline]);
+      return sent();
+    } finally { clearTimeout(timer); }
+  };
 }
 
 // id = the prompt, so a request can be told from the others; a step without a prompt is found by its model.
@@ -194,7 +206,12 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const graph = CASES.map((c) => ({ ...c, name: c.id, fields: { ...(c.silent ? {} : { prompt: c.id }), ...c.fields } }));
   const rounds = async (where, start) => {
     const seen = [];
-    for (let i = 0; i < 4; i++) { if (i === 2) await until("!!window.NanoodleEngine"); await run(`useLibrary(${i > 1}), 0`); await run(`Promise.race([${start}, new Promise((r) => setTimeout(r, 90000))]).then(() => 0)`); seen.push(JSON.parse(await run("sent()"))); }
+    for (let i = 0; i < 4; i++) {
+      if (i === 2) await until("!!window.NanoodleEngine");
+      await run(`useLibrary(${i > 1}), 0`);
+      const label = JSON.stringify(where + " round " + (i + 1));
+      seen.push(JSON.parse(await run(`captureRound(() => ${start}, ${label})`)));
+    }
     ok(await run("byLibrary") > 0, where + ": the later runs used the bundled library");
     for (const c of CASES) {
       const mine = seen.map((posts) => posts.filter((p) => c.silent ? p.model === (c.pick || c.fields.model) : p.prompt === c.id));
