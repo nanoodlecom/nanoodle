@@ -1,7 +1,14 @@
 [
   {
     "date": "2026-12-30",
-    "text": "New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K."
+    "text": "New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: Qwen Image 3.5 — genera imágenes a partir de texto o edítalas con hasta 10 imágenes de referencia, en 1K o 2K y con 15 relaciones de aspecto. Fondos transparentes nativos en PNG y edición coherente en varios turnos; $0.012 por imagen en 1K, $0.024 en 2K.",
+      "fr": "Nouveau modèle d’image : Qwen Image 3.5 — générez des images à partir de texte ou modifiez-les avec jusqu’à 10 images de référence, en 1K ou 2K et dans 15 formats d’image. Fonds transparents PNG natifs et retouches successives cohérentes ; $0.012 par image en 1K, $0.024 en 2K.",
+      "de": "Neues Bildmodell: Qwen Image 3.5 — generiere Bilder aus Text oder bearbeite sie mit bis zu 10 Referenzbildern, in 1K oder 2K und mit 15 Seitenverhältnissen. Native Unterstützung für transparente PNG-Hintergründe und konsistente Bearbeitung über mehrere Schritte hinweg; $0.012 pro Bild in 1K, $0.024 in 2K.",
+      "pt": "Novo modelo de imagem: Qwen Image 3.5 — gere imagens a partir de texto ou edite com até 10 imagens de referência, em 1K ou 2K e 15 proporções. Fundos transparentes nativos em PNG e edição consistente em várias etapas; $0.012 por imagem em 1K, $0.024 em 2K.",
+      "ja": "新しい画像モデル：Qwen Image 3.5 — テキストからの生成や、最大10枚の参照画像を使った編集に対応。1Kまたは2K、15種類のアスペクト比で出力できます。透過背景のPNGをネイティブにサポートし、複数ターンの編集でも一貫性を維持。1枚あたり1Kで$0.012、2Kで$0.024。"
+    }
   },
   {
     "date": "2026-12-30",
