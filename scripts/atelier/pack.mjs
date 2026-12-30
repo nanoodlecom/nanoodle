@@ -13,7 +13,7 @@ const json = path => JSON.parse(read(path + ".json"));
 const out = resolve(process.argv[2] || "foxglove-workshop.html");
 const scratch = mkdtempSync(join(tmpdir(),"foxglove-"));
 const saved = json("helium");
-const kit = { saved, lesson:json("../teaching/foxglove"), localLesson:json("foxglove-local"), trio:json("trio-local"), graphs:{} };
+const kit = { saved, fox:json("apricot"), code:read("apricot.js"), graphs:{} };
 try {
   const name = join(scratch,"game.html");
   execFileSync(process.execPath,[join(root,"foxglove/pack.mjs"), name, "--compact"]);
@@ -23,8 +23,8 @@ try {
   rmSync(scratch, { recursive:true, force:true });
 }
 for (const id of Object.keys(saved)) {
-  kit.graphs[id] = { original:json(id), local:json(id+"-local") };
-  const node = kit.graphs[id].original.nodes.find(n => n.type === "artdirector");
+  kit.graphs[id] = json(id);
+  const node = kit.graphs[id].nodes.find(n => n.type === "artdirector");
   assert.deepEqual(node.fields, saved[id].fields);
 }
 const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -38,7 +38,7 @@ const page = read("index.html")
   .replace('<meta charset="utf-8">', tag => tag+'\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
   .replace('<link rel="stylesheet" href="workshop.css">', () => "<style>"+css+"</style>")
   .replace('href="foxglove/"', 'href="#game"')
-  .replace(/<a [^>]*href="\/#example=foxglove"[^>]*>.*?<\/a>/g, tag => tag.includes('id="open"') ? '<span id="open" hidden></span>' : "")
+  .replaceAll('href="/#example=foxglove"', 'href="https://nanoodle.com/#example=foxglove"')
   .replace(/<div id="credits">.*?<\/div>/,()=>'<pre id="credits">'+credits+'</pre>')
   .replace(/src="(samples\/[^"]+\.webp)"/g,(_,path) => 'src="data:image/webp;base64,'+read(path,"base64")+'"')
   .replace(/<script src="([^"]+)"><\/script>/g, (_,path) => {

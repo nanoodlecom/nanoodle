@@ -2460,7 +2460,6 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
-  <path id="step-drawing-creaturebreeder" data-kind="model3d" d="M4 12Q2 9 3 3L9 7Q12 6 15 7L21 3Q22 9 20 12Q22 17 12 21Q2 17 4 12ZM8 11V13M16 11V13M11 16H13L12 17Z"/>
   <path id="step-drawing-spellforge" data-kind="image" d="M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"/>
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
   <path id="step-drawing-artdirector" data-kind="text" d="M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"/>
@@ -7789,7 +7788,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|creaturebreeder|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7862,7 +7861,9 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
-  if(/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(n.type)){
+  if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
+    // A saved target might be unsupported even while the engine is loading.
+    if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
     // Validate typed settings and unambiguous Text or Choice wires before starting
     // a paid edit. A generated plan gets its full check when it arrives.
     const fields = { ...n.fields }, waiting = new Set();
@@ -7874,7 +7875,7 @@ function missingInput(n, links, byId){
       else if(value!==null) fields[key] = value;
     }
     const complete = n.type!=="artdirector" && designWires(n, links, byId).complete;
-    const known = key=> !waiting.has(key) && (!complete || key==="parentA" || key==="parentB");
+    const known = key=> !complete && !waiting.has(key);
     try{ globalThis.NanoodleEngine?.designSettings?.(n.type, fields, known); }
     catch(error){ return t(error.message); }
   }
@@ -8117,7 +8118,7 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
     if(ids && !ids.has(to.node) || to.port==="runIf") continue;
     const source = byId(from.node), target = byId(to.node);
     if(!source || !target) continue;
-    if(!/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(target.type) && from.port!=="plan") continue;
+    if(!/^(spellforge|livingworlds|artdirector)$/.test(target.type) && from.port!=="plan") continue;
     const problem = check(source, from.port, target, to.port);
     if(!problem) continue;
     if(beforeRun && to.port==="plan" && (from.port==="plan" || source.type==="motiondirector")){
@@ -8152,7 +8153,7 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    const design = /^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(target.type);
+    const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
     if((design || /^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
@@ -8307,7 +8308,6 @@ const WIRE_INPUT_FIELDS = {
   join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
   motiondirector:"model prompt plan",
   artdirector:"model prompt plan",
-  creaturebreeder:"family seed parentA parentB blend mutation ears color plan",
   spellforge:"spell blendWith blend intensity seed duration frames color plan",
   livingworlds:"biome seed relief forest village river color plan",
   particles:"effect",
@@ -8343,7 +8343,7 @@ const WIRE_INPUT_FIELDS = {
 function designWires(n, links, byId){
   const from = name=> links.filter(l=> l.to.node===n.id && l.to.port===name);
   const plans = from("plan"), pictures = from("image");
-  const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
+  const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
     // Only a picture upload can leave this wire empty through the optional checkbox.
@@ -12321,14 +12321,7 @@ function designBody(n){
   const seed = number("seed","Seed",1,0,9999,`<button type="button" class="ubtn" data-design-seed title="${reroll}" aria-label="${reroll}">↻</button>`);
   const color = field("color","Accent color",`<input id="${id("color")}" data-f="color" type="text" spellcheck="false" placeholder="${esc(t("Auto"))}" value="${esc(fields.color||"")}"/><input type="color" data-design-color aria-label="${esc(t("Accent color"))}"/>`);
   let controls, example, hint;
-  if(n.type==="creaturebreeder"){
-    controls = pair(choice("family","Family",["grove","reef","ember","frost","dusk","storm"]), seed)
-      + pair(json("parentA","Parent A DNA",t("Optional")),json("parentB","Parent B DNA",t("Optional")))
-      + pair(number("blend","Parent B (%)",50),number("mutation","Mutation (%)",20))
-      + pair(number("ears","Ear length (%)",50),color);
-    example = '{"family":"reef","ears":85}';
-    hint = t("Start with a seed or connect DNA from two creatures. Save the 3D model or breed another generation.");
-  }else if(n.type==="spellforge"){
+  if(n.type==="spellforge"){
     const spells = ["portal","fireball","lightning","bloom","frost","nova","void","tide"];
     controls = pair(choice("spell","Spell",spells), choice("blendWith","Second spell",spells,"void"))
       + pair(number("blend","Second spell (%)",0), number("intensity","Intensity (%)",65))
@@ -12369,7 +12362,7 @@ function refreshDesignCard(n){
   for(const row of n.el.querySelectorAll("[data-design-field]")){
     const key = row.dataset.designField;
     const badge = row.querySelector("[data-override]"), value = overrides?.[key];
-    const shown = key!=="plan" && key!=="parentA" && key!=="parentB" && (typeof value==="number" || typeof value==="string");
+    const shown = key!=="plan" && (typeof value==="number" || typeof value==="string");
     if(shown){
       const control = row.querySelector("[data-f]");
       const choice = control.options && [...control.options].find(option=>option.value===value);
@@ -12378,7 +12371,7 @@ function refreshDesignCard(n){
     }else badge.textContent = "";
     badge.hidden = !shown;
     // Keep any connected sockets reachable for disconnecting or changing a wire.
-    row.hidden = !wired(key) && key!=="plan" && key!=="parentA" && key!=="parentB" && (complete || key==="color" && sample);
+    row.hidden = !wired(key) && key!=="plan" && (complete || key==="color" && sample);
   }
   const note = n.el.querySelector("[data-design-note]");
   note.textContent = [
@@ -12388,7 +12381,7 @@ function refreshDesignCard(n){
   note.hidden = !note.textContent;
   const slot = n.el.querySelector("[data-design-preview]");
   if(slot){
-    const choice = n.el.querySelector('select[data-f="family"],select[data-f="spell"],select[data-f="biome"]');
+    const choice = n.el.querySelector('select[data-f="spell"],select[data-f="biome"]');
     const key = choice?.dataset.f;
     const name = key && String(overrides?.[key] ?? wiredFieldValue(n,key) ?? choice.value).trim().toLowerCase();
     const option = choice && [...choice.options].find(o=>!o.disabled && o.value===name);
@@ -12428,7 +12421,7 @@ function mountDesignCard(n){
     control.addEventListener("input",()=>{ slider.value = control.value || slider.dataset.default; });
   }
   color.addEventListener("input",()=>refreshDesignCard(n));
-  (input("family") || input("spell") || input("biome"))?.addEventListener("change",()=>refreshDesignCard(n));
+  (input("spell") || input("biome"))?.addEventListener("change",()=>refreshDesignCard(n));
   plan.addEventListener("input",()=>refreshDesignCard(n));
   n.el.querySelector("[data-design-color]").oninput = e=>set(color,e.target.value);
   n.el.querySelector("[data-design-seed]").onclick = ()=>{
@@ -12902,7 +12895,7 @@ const NODE_TYPES = {
   },
   build3d: {
     em:"🧱", title:"Build 3D", desc:"A chat model builds an animated 3D model as code, or adds to one", group:"3D",
-    kw:"build 3d model glb mesh character animation rig walk idle low poly game asset prop sculpt add change patchling llm code",
+    kw:"draw3d draw 3d build 3d model glb mesh character animation rig walk idle low poly game asset prop sculpt add change patchling llm code",
     modelKind:"chat",
     inputs:[{name:"mesh",type:"model3d",label:"3D model to change"}],
     imageInputs:{multi:true},   // what it should look like: image, image2, …
@@ -12916,14 +12909,6 @@ const NODE_TYPES = {
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
-  },
-  creaturebreeder: {
-    em:"🐾", title:"Creature Breeder", desc:"Grow a 3D creature from a seed or mix two parents’ DNA", group:"Game assets",
-    kw:"pet evolution creature breeder animal breed critter offspring genetics family DNA crossover character animated model mesh glb 3d local free particlegan particle gan",
-    textPorts:["family","seed","parentA","parentB","blend","mutation","ears","color","plan"],
-    inputs:[{name:"image",type:"image",label:"Palette image"}],
-    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"dna",type:"text",label:"DNA"},{name:"plan",type:"text",label:"Design plan"},{name:"report",type:"text"}], preview:"craft",
-    body:n=>designBody(n), mount(n){ mountDesignCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
   spellforge: {
     em:"✨", title:"Spell Forge", desc:"Mix two spells into an animated sprite sheet", group:"Game assets",
@@ -12942,21 +12927,23 @@ const NODE_TYPES = {
     body:n=>designBody(n), mount(n){ mountDesignCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
   artdirector: {
-    em:"🎨", title:"Art Director", desc:"Turn a brief into a creature, spell or world design plan with Patchling", group:"Game assets",
-    kw:"art director design brief change settings chat model plan json prompt patchling helium gemini creature spell world particlegan particle gan",
+    em:"🎨", title:"Art Director", desc:"Turn a brief into a spell or world design plan with Patchling", group:"Game assets",
+    kw:"art director design brief change settings chat model plan json prompt patchling helium gemini spell world particlegan particle gan",
     modelKind:"chat", textPorts:["prompt","plan"], inputs:[], outputs:[{name:"plan",type:"text",label:"Design plan"}], preview:"text",
     body:n=>`
       ${modelFieldHTML(n)}
-      <div><label for="design-${esc(n.id)}-target">Design for</label><select id="design-${esc(n.id)}-target" data-f="target">${optsHTML([["creaturebreeder","Creature Breeder"],["spellforge","Spell Forge"],["livingworlds","Living Worlds"]],n.fields.target||"creaturebreeder")}</select></div>
+      <div><label for="design-${esc(n.id)}-target">Design for</label><select id="design-${esc(n.id)}-target" data-f="target">
+        ${n.fields.target===undefined || ["spellforge","livingworlds"].includes(n.fields.target) ? "" : `<option value="" disabled selected>${esc(t("Choose Spell Forge or Living Worlds."))}</option>`}
+        ${optsHTML([["spellforge","Spell Forge"],["livingworlds","Living Worlds"]],n.fields.target===undefined ? "spellforge" : n.fields.target)}</select></div>
       <div><label for="design-${esc(n.id)}-prompt">Design brief</label><textarea id="design-${esc(n.id)}-prompt" data-f="prompt" rows="6">${esc(n.fields.prompt||"")}</textarea></div>
       <div><label for="design-${esc(n.id)}-plan">Starting plan</label><textarea id="design-${esc(n.id)}-plan" data-f="plan" style="min-height:44px" spellcheck="false">${esc(n.fields.plan||"")}</textarea></div>
-      <div class="fhint">One paid chat edit. Connect the plan to the matching asset. Palette images and parent DNA stay local.</div>`,
+      <div class="fhint">One paid chat edit. Connect the plan to the matching asset. Palette images stay local.</div>`,
     mount(n){
       const target = n.el.querySelector('[data-f="target"]');
       const help = ()=>{
         const [brief,plan] = target.value==="spellforge" ? [t("Mix a golden fireball with a little lightning."),'{"spell":"fireball"}']
           : target.value==="livingworlds" ? [t("Give the village a wide river and a cherry forest."),'{"biome":"sakura"}']
-          : [t("Give my reef creature longer ears and a mint accent."),'{"family":"reef"}'];
+          : ["",""];
         n.el.querySelector('[data-f="prompt"]').placeholder = brief;
         n.el.querySelector('[data-f="plan"]').placeholder = plan;
       };
@@ -13013,7 +13000,7 @@ const NODE_TYPES = {
   },
   animated: {
     em:"🕺", title:"Animated", desc:"Add a new motion to a 3D model and play it once or on a loop", group:"3D",
-    kw:"animate animation animated 3d animate3d draw3d build glb mesh clip keyframes pose bones skeleton joints rig walk idle jump dance loop patchling",
+    kw:"animate animation animated 3d animate3d build glb mesh clip keyframes pose bones skeleton joints rig walk idle jump dance loop patchling",
     textPorts:["prompt","clip","duration","loop"],
     modelKind:"chat",
     inputs:[{name:"mesh",type:"model3d",label:"3D model to animate"}],
@@ -14195,7 +14182,7 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
-  if((type==="draw2d" || type==="build3d" || type==="animated" || type==="facerig" || type==="lipsync3d" || type==="creaturebreeder" || type==="spellforge" || type==="livingworlds") && !(n.w>0)) n.w = 400;
+  if((type==="draw2d" || type==="build3d" || type==="animated" || type==="facerig" || type==="lipsync3d" || type==="spellforge" || type==="livingworlds") && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -14352,7 +14339,7 @@ function promptExample(text){
   return t("e.g. {example}").replace("{example}",()=>t(text));
 }
 function buildNodeEl(n){
-  if(/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(n.type)){
+  if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     n.fields ||= {};
     if(n.fields.plan && typeof n.fields.plan==="object") n.fields = { ...n.fields, plan:JSON.stringify(n.fields.plan) };
     const target = n.type==="artdirector" && typeof n.fields.target==="string" && n.fields.target.trim().toLowerCase();
@@ -14382,7 +14369,7 @@ function buildNodeEl(n){
     ${isNote || !takesRunIf(n.type) ? "" : `<div class="ifrow"></div>`}
     ${isNote ? "" : `<div class="ports">
 
-      <div class="col in">${inRows}${/^(creaturebreeder|spellforge|livingworlds)$/.test(n.type) ? '<div data-design-preview hidden></div>' : ""}</div>
+      <div class="col in">${inRows}${/^(spellforge|livingworlds)$/.test(n.type) ? '<div data-design-preview hidden></div>' : ""}</div>
       <div class="col out" data-ports="${esc(portsKey(ports))}">${outRows}</div>
     </div>`}
     <div class="body">${t.body(n)}${isNote ? "" : `<div class="result"></div>`}</div>
@@ -15212,7 +15199,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
-      + (/^(creaturebreeder|spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
+      + (/^(spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
       + (n.type==="lipsync3d" ? ', input[data-f="take"], input[data-f="strength"], input[data-f="blink"], select[data-f="expression"]' : "")
       + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
@@ -17542,7 +17529,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="facerig" || src?.type==="lipsync3d" || src?.type==="creaturebreeder" || src?.type==="livingworlds" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="facerig" || src?.type==="lipsync3d" || src?.type==="livingworlds" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -18623,7 +18610,7 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // Local asset generators and chat-assisted makers share a clip viewer.
-    const is3d = ["build3d","animated","facerig","lipsync3d","creaturebreeder","livingworlds"].includes(n.type), sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
+    const is3d = ["build3d","animated","facerig","lipsync3d","livingworlds"].includes(n.type), sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
     const finished = !!n.out?.controls || !!n.out?.plan || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
@@ -18641,7 +18628,7 @@ function showResult(n){
       image.onclick = ()=>downloadUrl(n.out.image, `noodle-${n.id}.${/^data:image\/jpeg/i.test(n.out.image) ? "jpg" : "png"}`);
       r.querySelector(".acts").append(image);
     }
-    for(const [key,label] of [["controls","Save controls"],["cues","Save cues"],["dna","Save DNA"],["plan","Save plan"],["map","Save map"]]) if(n.out?.[key]){
+    for(const [key,label] of [["controls","Save controls"],["cues","Save cues"],["plan","Save plan"],["map","Save map"]]) if(n.out?.[key]){
       const button = document.createElement("button");
       button.textContent = "⬇ "+t(label);
       if(n.out.plan) button.dataset.designSave = key;
@@ -18719,7 +18706,7 @@ function showResult(n){
     };
     // A standalone copy can be tweaked and rerolled without another chat call.
     if(n.type==="artdirector" && text){
-      const local = document.createElement("button"), type = n.fields.target || "creaturebreeder";
+      const local = document.createElement("button"), type = n.fields.target || "spellforge";
       local.textContent = t("Edit locally");
       local.onclick = async ()=>{
         const engine = await loadNjsEngine();
@@ -18971,7 +18958,7 @@ function refreshPortFills(){
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
   if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
-  if(typeof refreshDesignCard==="function") for(const n of graph.nodes) if(/^(creaturebreeder|spellforge|livingworlds)$/.test(n.type)) refreshDesignCard(n);
+  if(typeof refreshDesignCard==="function") for(const n of graph.nodes) if(/^(spellforge|livingworlds)$/.test(n.type)) refreshDesignCard(n);
   if(typeof refreshMotionCard==="function") for(const n of graph.nodes) if(n.type==="animate2d" || n.type==="particles" || n.type==="transitionimage") refreshMotionCard(n);
   try{ syncRunFailPort(); }catch(_){}
 }
@@ -19598,21 +19585,18 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     cands = cands.filter(([k])=> k!=="motiondirector");
   if(originPort && type==="text"){
     const node = byId(originPort.dataset.node), port = originPort.dataset.port;
-    const local = key=>/^(creaturebreeder|spellforge|livingworlds)$/.test(key);
-    const target = node?.type==="artdirector" ? node.fields.target || "creaturebreeder" : node?.type;
+    const local = key=>/^(spellforge|livingworlds)$/.test(key);
+    const target = node?.type==="artdirector" ? node.fields.target || "spellforge" : node?.type;
     const motion = key=>/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(key);
     if(motion(node?.type) && (dir==="in" ? port==="plan" : node.type==="motiondirector"))
       cands = cands.filter(([key])=>!local(key) && key!=="artdirector");
     if(local(target)){
-      // Only matching plans and creature DNA have a meaningful destination
-      // inside this family of nodes. Ordinary text sources and sinks still fit.
+      // Plans only connect to the matching asset or director. Ordinary text still fits.
       cands = cands.filter(([key])=>{
         if(key==="artdirector") return port==="plan";
         if(port==="plan" && (dir==="out" ? motion(key) : key==="motiondirector")) return false;
         if(!local(key)) return true;
-        if(port==="plan") return key===target;
-        if(dir==="out" ? port==="dna" : /^parent[AB]$/.test(port)) return key==="creaturebreeder";
-        return false;
+        return port==="plan" && key===target;
       });
     }
   }
@@ -19846,7 +19830,7 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
     }
     const asset = typeKey==="artdirector" && originPort?.dataset.port==="plan" && byId(originPort.dataset.node);
     const target = asset?.type==="artdirector" ? asset.fields.target : asset?.type;
-    const design = /^(creaturebreeder|spellforge|livingworlds)$/.test(target) && { target };
+    const design = /^(spellforge|livingworlds)$/.test(target) && { target };
     const fields = preset || motion || design || (transition ? typeKey==="transitionimage" ? {effect:direct, morphFit:"auto"} : {target:direct} : null) || (typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined);
     const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
     if(name){ n.name = name; const label = n.el.querySelector(".node-name"); if(label) label.value = name; }
@@ -19890,11 +19874,10 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
       // still land on Motion plan, the first text input.
       let scene;
       if(dir==="out" && receiver?.type==="motiondirector") scene = ports.find(p=>p.dataset.port==="plan");
-      if(dir==="in" && typeKey==="creaturebreeder" && /^parent[AB]$/.test(start.port)) scene = ports.find(p=>p.dataset.port==="dna");
-      if(dir==="out" && type==="text" && /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(typeKey)){
+      if(dir==="out" && type==="text" && /^(artdirector|spellforge|livingworlds)$/.test(typeKey)){
         const src = byId(start.node), value = src?.type==="choice" ? src.fields.selected || src.fields.options : src?.type==="text" ? src.fields.text : "";
         const key = start.port==="plan" || /^\s*\x7b/.test(value) ? "plan" : typeKey==="artdirector" ? "prompt" :
-          start.port==="dna" ? "parentA" : /^\s*#[0-9a-f]{6}/i.test(value) ? "color" : /^\s*\d+/.test(value) ? "seed" : "";
+          /^\s*#[0-9a-f]{6}/i.test(value) ? "color" : /^\s*\d+/.test(value) ? "seed" : "";
         scene = ports.find(p=>p.dataset.port===key);
       }
       if(dir==="out" && typeKey==="animate2d" && type==="text"){
@@ -22308,7 +22291,7 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   updateRunButtons();
   try{
-    if(graph.nodes?.some(n=> /^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(n.type) && ids.has(n.id))){
+    if(graph.nodes?.some(n=> /^(spellforge|livingworlds|artdirector)$/.test(n.type) && ids.has(n.id))){
       // Scripts are lazy. Check the first run too, before a chat upstream can be paid for.
       const engine = await loadNjsEngine();
       if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
@@ -26000,9 +25983,12 @@ function renderAddList(q){
   let map = addHintMap();
   let html = "";
   const category = $("addgroup")?.value || "";
+  // The workshop uses Build 3D for characters. It also lives in the 3D
+  // group, where it appears just once when browsing the entire catalog.
+  const inGroup = ([key,node])=> !category || node.group===category || category==="Game assets" && key==="build3d";
   if(!q && category){
     hint.hidden = true;
-    html = Object.entries(NODE_TYPES).filter(([,node])=>node.group===category)
+    html = Object.entries(NODE_TYPES).filter(inGroup)
       .map(([key,node])=>nodeRow(key,node,map?.byType[key])).join("");
     if(category==="Game assets") html += `<a class="workshop-link" href="/examples/atelier/" target="_blank" rel="noopener">Try Foxglove Workshop ↗</a>`;
   } else if(!q){
@@ -26035,7 +26021,7 @@ function renderAddList(q){
   } else {
     hint.hidden = false;
     let hits = Object.entries(NODE_TYPES)
-      .filter(([,node])=>!category || node.group===category)
+      .filter(inGroup)
       .map(([k,t])=>[k,t,addMatchRank(t,q)])
       .filter(([,,r])=>r>=0)
       .sort((a,b)=>a[2]-b[2] || add3dTie(a[0], q)-add3dTie(b[0], q) || (map ? ((map.byType[a[0]]?0:1)-(map.byType[b[0]]?0:1)) : 0));
@@ -26626,7 +26612,7 @@ function stripInjectedMedia(n){
   // may stay; an https sample would fetch on open and beacon the viewer.
   if(n.type==="game" && n.fields.sample && !GAME_SAMPLE_RE.test(String(n.fields.sample))) delete n.fields.sample;
   if(n.type==="draw2d" || n.type==="spellforge") delete n.fields.sample;
-  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated" || n.type==="facerig" || n.type==="lipsync3d" || n.type==="creaturebreeder" || n.type==="livingworlds") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
+  if((n.type==="model3d" || n.type==="build3d" || n.type==="animated" || n.type==="facerig" || n.type==="lipsync3d" || n.type==="livingworlds") && n.fields.sample && !(typeof n.fields.sample==="string" && SAMPLE_GLB_RE.test(n.fields.sample) && n.fields.sample.indexOf("..")<0))
     delete n.fields.sample;
 }
 function applyGraphData(d, opts){
@@ -30789,7 +30775,6 @@ const EXAMPLE_STEP_TIPS = {
   "facerig": "Check the closed mouth, blinks and rig poses before wiring a voice.",
   "lipsync3d": "Listen with the animation. Check mouth closure on M, B and P.",
   "artdirector": "Read the design plan. Choose Edit locally to try variations without more chat calls.",
-  "creaturebreeder": "Turn the model and play its clips. Try another seed or pass the DNA to a new creature.",
   "spellforge": "Watch the loop. Mix in a second spell or change its intensity.",
   "livingworlds": "Turn the landscape. Change the river, village or forest and compare the same seed.",
   "animated": "Watch the joints and feet. Check the loop seam or the final pose.",
@@ -31952,18 +31937,18 @@ const EXAMPLES = [
       {"id":"render","type":"sprite-stack-render","x":860,"y":80,"w":340,"fields":{"yaw":70,"pitch":28,"scale":2,"turntable":false,"spacing":1}} ],links:[
       {"id":"l1","from":{"node":"fox","port":"model"},"to":{"node":"slice","port":"model"}},
       {"id":"l2","from":{"node":"slice","port":"sheet"},"to":{"node":"render","port":"sheet"}} ] } },
- { em:"🦊", slug:"foxglove", title:"One spell, three game assets", desc:"Give a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.", demo:"examples/atelier/",
-   thumb:"examples/atelier/samples/thunder-gate.webp", first:"family", edit:"Pick a family. Ask for a golden portal instead of turquoise, or keep the original brief.", check:"Look for the portal color on the coat and rooftops. The two palette wires use the same picture locally.", photos:{},
+ { em:"🦊", slug:"foxglove", title:"One spell, three game assets", desc:"Use a portal to color a fox’s scarf and an island. Art Director and Build 3D use paid Google Helium calls.", demo:"examples/atelier/",
+   thumb:"examples/atelier/samples/thunder-gate.webp", first:"biome", edit:"Try an alpine island. Ask for a golden portal instead of turquoise.", check:"Compare the scarf and rooftops with the portal. Build 3D uses the picture as a reference. Living Worlds samples it locally.", photos:{},
    graph:{"v":1,"lid":"foxglove",nodes:[
-      {"id":"note","type":"comment","name":"Start here","x":25,"y":35,"w":388,"fields":{"text":"One spell, three game assets\n\nGive a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.\n\nLook for the portal color on the coat and rooftops. The two palette wires use the same picture locally.","color":"yellow"}},
-      {"id":"family","type":"choice","name":"Family","x":518,"y":30,"w":385,"fields":{"selected":"storm","options":"storm\nfrost\ngrove\nreef\nember\ndusk"}},
-      {"id":"design","type":"artdirector","name":"Design the portal","x":25,"y":435,"w":385,"fields":{"model":"google/gemini-4-helium","prompt":"Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.","target":"spellforge"}},
-      {"id":"spell","type":"spellforge","name":"Thunder Gate","x":518,"y":455,"w":385,"fields":{}},
-      {"id":"pet","type":"creaturebreeder","name":"Companion","x":1010,"y":30,"w":385,"fields":{"seed":23,"ears":75}},
-      {"id":"world","type":"livingworlds","name":"Blossom Island","x":1010,"y":1170,"w":385,"fields":{"biome":"sakura","seed":31,"relief":55,"forest":80,"village":30,"river":80}} ],links:[
-      {"id":"family-text-pet-family","from":{"node":"family","port":"text"},"to":{"node":"pet","port":"family"}},
+      {"id":"note","type":"comment","name":"Start here","x":25,"y":35,"w":388,"fields":{"text":"One spell, three game assets\n\nUse a portal to color a fox’s scarf and an island. Art Director and Build 3D use paid Google Helium calls.\n\nCompare the scarf and rooftops with the portal. Build 3D uses the picture as a reference. Living Worlds samples it locally.","color":"yellow"}},
+      {"id":"biome","type":"choice","name":"Island biome","x":518,"y":1150,"w":385,"fields":{"selected":"sakura","options":"sakura\nalpine\nmeadow\nlagoon\nfrost\nember"}},
+      {"id":"design","type":"artdirector","name":"Design the portal","x":25,"y":338,"w":385,"fields":{"model":"google/gemini-4-helium","prompt":"Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.","target":"spellforge"}},
+      {"id":"spell","type":"spellforge","name":"Thunder Gate","x":518,"y":338,"w":385,"fields":{}},
+      {"id":"fox","type":"build3d","name":"Apricot the fox","x":1010,"y":30,"w":385,"fields":{"model":"google/gemini-4-helium","prompt":"Build Apricot, a small red fox on four paws facing +Z. Give the fox a warm orange coat, a cream bib and muzzle, dark stockings, large pointed ears and a bushy white-tipped tail. Tie a scarf with a tiny gold clasp around the neck. Match the scarf to the brightest color of the portal in the reference image. Use a playful low-poly style. Animate three clips named Idle, Run and Jump.","rounds":0},"sizes":{"prompt":220}},
+      {"id":"world","type":"livingworlds","name":"Portal Island","x":1010,"y":965,"w":385,"fields":{"seed":31,"relief":55,"forest":80,"village":30,"river":80}} ],links:[
+      {"id":"biome-text-world-biome","from":{"node":"biome","port":"text"},"to":{"node":"world","port":"biome"}},
       {"id":"design-plan-spell-plan","from":{"node":"design","port":"plan"},"to":{"node":"spell","port":"plan"}},
-      {"id":"spell-image-pet-image","from":{"node":"spell","port":"image"},"to":{"node":"pet","port":"image"}},
+      {"id":"spell-image-fox-image","from":{"node":"spell","port":"image"},"to":{"node":"fox","port":"image"}},
       {"id":"spell-image-world-image","from":{"node":"spell","port":"image"},"to":{"node":"world","port":"image"}} ] } },
  { em:"💡", slug:"idea-to-3d-model", title:"Prototype a folded steel lamp in 3D", desc:"Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.", brief:"Fold", sourceKey:"1fd57cc0d804c1de80c4560a41256e7b4d49044f1321d355875a0272cc4179d8", previousKey:"79d85bd6ec8ea1c405e9b8de054f9414e7f6a76ee9269ebb1100164ae59b874d",
    thumb:"examples/gallery/idea-to-3d-model/fold/preview.webp", first:"idea", edit:"In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.", check:"Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.", photos:{},
@@ -32603,7 +32588,7 @@ const EXAMPLE_LINKS = {
   "ea3a98f361eb0556718a12c3931608004b6fd41d399f14090a64bacad9684c42":{"em":"🐉","title":"A round CAMP badge","task":"Draw a sticker from text and convert the image to vector shapes.","first":"concept","edit":"Change CAMP to TRAIL. Keep the lettering on the same curve and leave the three colors alone.","check":"Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.","thumb":"examples/gallery/sketch-to-svg/alternates/camp-badge/preview.webp","slug":"sketch-to-svg"},
   "d1c86c0e62582e90e1729d67ec7ab5fabfd01231cd00dc506c1058dcf4f8d0a1":{"em":"🐉","title":"A round CAMP badge","task":"Draw a sticker from text and convert the image to vector shapes.","first":"concept","edit":"Change CAMP to TRAIL. Keep the lettering on the same curve and leave the three colors alone.","check":"Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.","thumb":"examples/gallery/sketch-to-svg/alternates/camp-badge/preview.webp","slug":"sketch-to-svg"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
-  "709fa353164c8e375cc78057572621d8bf7824a5d138acb87e5a9f00305e94cc":{"slug":"foxglove"},
+  "ebf57c10580b739d846631c276d25d6eedd3f53c5d8dc0d535a936c070ba1f1f":{"slug":"foxglove"},
   "1fd57cc0d804c1de80c4560a41256e7b4d49044f1321d355875a0272cc4179d8":{"slug":"idea-to-3d-model"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night","em":"🌗","title":"Move from daylight to night","task":"Draw two views of the same place and animate the change in light.","first":"p-day","also":["p-night","p-move"],"edit":"Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.","check":"Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.","thumb":"examples/gallery/day-to-night/preview.webp"},
   "5fffc96a6f077ed9ab3858995426bd1b5f6a243ed18dbfd0816719e49f331c37":{"slug":"day-to-night"},
@@ -34371,7 +34356,7 @@ $("signout").onclick = ()=> setKey(null);
   // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
   const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
-  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document","game","parentA","parentB"]);   // character DNA, uploads and embedded game art stay local
+  const MEDIA_KEYS = new Set(["image","audio","video","mask","texture","document","game"]);   // uploads and embedded game art stay local
 
   // Per-type field hints; structure (ports/output/modelKind) is read live from NODE_TYPES so a
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
@@ -34396,13 +34381,9 @@ $("signout").onclick = ()=> setKey(null);
       showThinking:"true/false — include chain-of-thought in the text output",
     }, note:"vision models grow wired image ports (img1…); audio_input models grow an audio port; pdf_upload models grow a document port; model is a wirable field port — a Choice option like anthropic/claude-fable-5.1 sets the paid model id" },
     artdirector:{ main:"prompt", fields:{
-      model:"chat model id (default "+RECOMMENDED_DEFAULTS.artdirector[0]+")", target:"creaturebreeder (default)|spellforge|livingworlds",
+      model:"chat model id (default "+RECOMMENDED_DEFAULTS.artdirector[0]+")", target:"spellforge (default)|livingworlds",
       prompt:"required design brief", plan:"optional starting plan as a JSON string for this target"
-    }, note:"One paid Patchling edit. Wire plan to plan of the matching local asset or another Art Director for the same target. Never wire parent DNA or files to Art Director." },
-    creaturebreeder:{ fields:{
-      family:"grove (default)|reef|ember|frost|dusk|storm", seed:"integer 0–9999", color:"optional #RRGGBB",
-      blend:"Parent B percent 0–100", mutation:"percent 0–100", ears:"length percent 0–100", plan:"optional JSON string overriding settings except parents"
-    }, note:"Free local animated 3D creature. No input required. Wire optional creaturebreeder.dna outputs to parentA or parentB, never write DNA into fields. Connect one optional palette image to image. Connect model to Game.mesh or Render 3D.model." },
+    }, note:"One paid Patchling edit. Wire plan to plan of the matching local asset or another Art Director for the same target. Never wire files to Art Director." },
     spellforge:{ fields:{
       spell:"portal (default)|fireball|lightning|bloom|frost|nova|void|tide", blendWith:"second spell from the same list, default void", blend:"second spell percent 0–100 (default 0)", intensity:"percent 0–100",
       seed:"integer 0–9999", duration:"0.5–8 seconds", frames:"integer 4–32", color:"optional #RRGGBB", plan:"optional JSON string overriding settings"
@@ -34460,7 +34441,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
-    }, note:"A chat model builds a low-poly 3D model as code, with named parts and animations, as a GLB file. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    }, note:"Use Build 3D for Draw 3D requests or animated 3D characters. A chat model builds a low-poly GLB with named parts and animations. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
     game:{ main:"prompt", fields:{
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
@@ -34608,9 +34589,6 @@ $("signout").onclick = ()=> setKey(null);
   // Options can contain lists or records. Keep the position of each file
   // private and stable while allowing edits to the other settings.
   function fieldView(value, edit){
-    // A Text or Choice card can carry the same DNA as a parent socket.
-    if(value?.kind==="creature" || typeof value==="string" && /"kind"\s*:\s*"creature"/i.test(value))
-      return { shown:"[local file]", keep:true, restored:value };
     if(typeof value==="string"){
       const file = /(?:^\s*data:|data:(?:image|video|audio|model|font|application)\/[\w.+-]+[;,])/i;
       if(!file.test(value)) return { shown:value };
@@ -34892,7 +34870,7 @@ $("signout").onclick = ()=> setKey(null);
         errs.push(`a wire ends at a port “${t}.${tp}” that a ${toN.type} node doesn't have`);
       else if(out && toN && NODE_TYPES[toN.type] && !inPortType(toN.type, tp).split(" or ").includes(out.type))
         errs.push(`a wire carries ${out.type} from “${l.from}” into “${l.to}”, which takes ${inPortType(toN.type, tp)}`);
-      else if(out && toN && (fp==="plan" || /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(toN.type))){
+      else if(out && toN && (fp==="plan" || /^(artdirector|spellforge|livingworlds)$/.test(toN.type))){
         const problem = globalThis.NanoodleEngine?.checkDesignLink?.(fromN,fp,toN,tp);
         if(problem) errs.push(problem);
       }
@@ -35576,6 +35554,9 @@ RULES for the diff:
     // paid results would vanish and the rest of the run would fire on the rebuilt nodes.
     const liveRun = ()=> typeof runningNodes!=="undefined" && runningNodes.size > 0;
     if(liveRun()){ setStatus(esc(t("can’t change the workflow while running — Stop first")), "err"); return; }
+    // Unknown cards stay intact and out of the paid planner's request.
+    const unsupported = graph.nodes.find(n=>n._unsupportedNode);
+    if(unsupported){ setStatus(esc(unsupportedNodeMessage(unsupported)), "err"); return; }
     if(!ensureAuth()){
       setStatus(esc(t("Connect NanoGPT above to apply your change. The planning cost appears here during the run.")));
       return;

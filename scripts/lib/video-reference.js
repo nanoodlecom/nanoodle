@@ -588,7 +588,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|creaturebreeder|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -661,7 +661,9 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
-  if(/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(n.type)){
+  if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
+    // A saved target might be unsupported even while the engine is loading.
+    if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
     // Validate typed settings and unambiguous Text or Choice wires before starting
     // a paid edit. A generated plan gets its full check when it arrives.
     const fields = { ...n.fields }, waiting = new Set();
@@ -673,7 +675,7 @@ function missingInput(n, links, byId){
       else if(value!==null) fields[key] = value;
     }
     const complete = n.type!=="artdirector" && designWires(n, links, byId).complete;
-    const known = key=> !waiting.has(key) && (!complete || key==="parentA" || key==="parentB");
+    const known = key=> !complete && !waiting.has(key);
     try{ globalThis.NanoodleEngine?.designSettings?.(n.type, fields, known); }
     catch(error){ return t(error.message); }
   }
@@ -916,7 +918,7 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
     if(ids && !ids.has(to.node) || to.port==="runIf") continue;
     const source = byId(from.node), target = byId(to.node);
     if(!source || !target) continue;
-    if(!/^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(target.type) && from.port!=="plan") continue;
+    if(!/^(spellforge|livingworlds|artdirector)$/.test(target.type) && from.port!=="plan") continue;
     const problem = check(source, from.port, target, to.port);
     if(!problem) continue;
     if(beforeRun && to.port==="plan" && (from.port==="plan" || source.type==="motiondirector")){
@@ -951,7 +953,7 @@ function invalidWireMessage(links, byId, ids){
     }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
-    const design = /^(creaturebreeder|spellforge|livingworlds|artdirector)$/.test(target.type);
+    const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
     if((design || /^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;

@@ -2,56 +2,26 @@
   "v": 1,
   "nodes": [
     {
-      "id": "hare",
-      "type": "creaturebreeder",
-      "name": "A · Snow hare",
+      "id": "fox",
+      "type": "build3d",
+      "name": "Apricot the fox",
       "x": 30,
       "y": 20,
       "w": 385,
       "fields": {
-        "family": "frost",
-        "seed": 5
-      }
-    },
-    {
-      "id": "fox",
-      "type": "creaturebreeder",
-      "name": "B · Storm fox",
-      "x": 30,
-      "y": 1080,
-      "w": 385,
-      "fields": {
-        "family": "storm",
-        "seed": 7
-      }
-    },
-    {
-      "id": "direct-child",
-      "type": "artdirector",
-      "name": "Design the child",
-      "x": 530,
-      "y": 1300,
-      "w": 378,
-      "fields": {
         "model": "google/gemini-4-helium",
-        "prompt": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
-        "target": "creaturebreeder"
+        "prompt": "Build Apricot, a small red fox on four paws facing +Z. Give the fox a warm orange coat, a cream bib and muzzle, dark stockings, large pointed ears and a bushy white-tipped tail. Tie a turquoise scarf with a tiny gold clasp around the neck. Use a playful low-poly style. Animate three clips named Idle, Run and Jump.",
+        "rounds": 0
+      },
+      "sizes": {
+        "prompt": 220
       }
-    },
-    {
-      "id": "child",
-      "type": "creaturebreeder",
-      "name": "Apricot the fox",
-      "x": 1040,
-      "y": 420,
-      "w": 410,
-      "fields": {}
     },
     {
       "id": "direct-portal",
       "type": "artdirector",
       "name": "Design the portal",
-      "x": 1490,
+      "x": 530,
       "y": 20,
       "w": 378,
       "fields": {
@@ -64,7 +34,7 @@
       "id": "portal",
       "type": "spellforge",
       "name": "Thunder Gate",
-      "x": 1970,
+      "x": 1020,
       "y": 20,
       "w": 410,
       "fields": {}
@@ -73,7 +43,7 @@
       "id": "direct-island",
       "type": "artdirector",
       "name": "Design the island",
-      "x": 1490,
+      "x": 530,
       "y": 1170,
       "w": 378,
       "fields": {
@@ -86,46 +56,13 @@
       "id": "island",
       "type": "livingworlds",
       "name": "Blossom Island",
-      "x": 1970,
+      "x": 1020,
       "y": 1170,
       "w": 410,
       "fields": {}
     }
   ],
   "links": [
-    {
-      "id": "design-plan-child-plan",
-      "from": {
-        "node": "direct-child",
-        "port": "plan"
-      },
-      "to": {
-        "node": "child",
-        "port": "plan"
-      }
-    },
-    {
-      "id": "hare-dna-child-parentA",
-      "from": {
-        "node": "hare",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentA"
-      }
-    },
-    {
-      "id": "fox-dna-child-parentB",
-      "from": {
-        "node": "fox",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentB"
-      }
-    },
     {
       "id": "design-plan-portal-plan",
       "from": {

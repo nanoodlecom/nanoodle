@@ -2,85 +2,21 @@
   "v": 1,
   "nodes": [
     {
-      "id": "hare",
-      "type": "creaturebreeder",
-      "name": "A · Snow hare",
-      "x": 30,
-      "y": 20,
-      "w": 385,
-      "fields": {
-        "family": "frost",
-        "seed": 5
-      }
-    },
-    {
       "id": "fox",
-      "type": "creaturebreeder",
-      "name": "B · Storm fox",
-      "x": 30,
-      "y": 1080,
+      "type": "build3d",
+      "name": "Apricot the fox",
+      "x": 35,
+      "y": 40,
       "w": 385,
-      "fields": {
-        "family": "storm",
-        "seed": 7
-      }
-    },
-    {
-      "id": "design",
-      "type": "artdirector",
-      "name": "Design the child",
-      "x": 530,
-      "y": 1300,
-      "w": 378,
       "fields": {
         "model": "google/gemini-4-helium",
-        "prompt": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
-        "target": "creaturebreeder"
+        "prompt": "Build Apricot, a small red fox on four paws facing +Z. Give the fox a warm orange coat, a cream bib and muzzle, dark stockings, large pointed ears and a bushy white-tipped tail. Tie a turquoise scarf with a tiny gold clasp around the neck. Use a playful low-poly style. Animate three clips named Idle, Run and Jump.",
+        "rounds": 0
+      },
+      "sizes": {
+        "prompt": 220
       }
-    },
-    {
-      "id": "child",
-      "type": "creaturebreeder",
-      "name": "Apricot the fox",
-      "x": 1040,
-      "y": 420,
-      "w": 410,
-      "fields": {}
     }
   ],
-  "links": [
-    {
-      "id": "design-plan-child-plan",
-      "from": {
-        "node": "design",
-        "port": "plan"
-      },
-      "to": {
-        "node": "child",
-        "port": "plan"
-      }
-    },
-    {
-      "id": "hare-dna-child-parentA",
-      "from": {
-        "node": "hare",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentA"
-      }
-    },
-    {
-      "id": "fox-dna-child-parentB",
-      "from": {
-        "node": "fox",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentB"
-      }
-    }
-  ]
+  "links": []
 }
