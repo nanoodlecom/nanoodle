@@ -697,6 +697,9 @@ Set `NANOODLE_CHROMIUM` to a browser executable if needed, and
 The [editor](https://nanoodle.com/) opens at `/` for everyone. **Examples**
 includes a link to the optional [app directory](https://nanoodle.com/apps/).
 Link to `/apps/#browse` for the list or `/play#app=SLUG` for a specific app.
+The directory also lists apps saved in this browser. Their `/play#mine=ID`
+links reopen local copies. Use **Share** in the player for a link that
+works in another browser.
 Keep directory assets off the editor's initial download.
 
 Select a reviewed gallery or local practice workflow in `apps/catalog.mjs`.

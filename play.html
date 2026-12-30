@@ -92,9 +92,9 @@
   #bar .brand{ flex:none; color:var(--ink); text-decoration:none; }
   #bar .brand:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
   #bar .brand .back{ display:none; font:700 .9rem Manrope,system-ui,sans-serif; }
-  body.recipient #bar .brand[href="/apps/#browse"] .back{ display:inline; }
+  #bar .brand[href="/apps/#browse"] .back{ display:inline; }
   body.local-app.prerun #bar :is(#signin,#pastebtn,.sep){ display:none !important; }
-  body.recipient #bar .brand>span:not(.back){ display:none; }
+  body.recipient #bar .brand>span:not(.back), #bar .brand[href="/apps/#browse"]>span:not(.back){ display:none; }
   body.recipient #bar .brand{ margin-right:.5rem; min-height:42px; }
   body.recipient #bar>button:is(#openeditor,#agentbtn){ min-height:42px; font-weight:680; }
   body.recipient #bar>button:is(#openeditor,#agentbtn) svg{ color:#b7c3ff; }
@@ -37523,6 +37523,7 @@ const PLAY_I18N_B = {
   "Save these samples in the folder where you’ll run the command, or use your own files.":{es:"Guarda estas muestras en la carpeta donde ejecutarás el comando o usa tus propios archivos.",fr:"Enregistrez ces exemples dans le dossier où vous exécuterez la commande ou utilisez vos propres fichiers.",de:"Speichere diese Beispiele in dem Ordner, in dem du den Befehl ausführst, oder nutze eigene Dateien.",pt:"Salve estas amostras na pasta onde vai executar o comando ou use seus próprios arquivos.",ja:"コマンドを実行するフォルダーにサンプルを保存するか、自分のファイルを使ってください。"},
   "Build a workflow, then choose Create app to turn it into a form you can share.":{es:"Crea un flujo y elige Crear app para convertirlo en un formulario que puedas compartir.",fr:"Créez un flux, puis choisissez Créer une appli pour en faire un formulaire à partager.",de:"Erstelle einen Workflow und wähle App erstellen, um ihn als Formular zu teilen.",pt:"Crie um fluxo e escolha Criar app para transformá-lo em um formulário que você pode compartilhar.",ja:"ワークフローを作成し、「アプリを作成」を選ぶと、共有できるフォームになります。"},
   "Browse apps":{es:"Explorar apps",fr:"Parcourir les applications",de:"Apps entdecken",pt:"Explorar apps",ja:"アプリを探す"},
+  "This saved app isn’t available in this browser.":{es:"Esta app guardada no está disponible en este navegador.",fr:"Cette appli enregistrée est indisponible dans ce navigateur.",de:"Diese gespeicherte App ist in diesem Browser nicht verfügbar.",pt:"Este app salvo não está disponível neste navegador.",ja:"このブラウザでは保存済みのアプリを開けません。"},
   "Apps":{es:"Apps",fr:"Applis",de:"Apps",pt:"Apps",ja:"アプリ"},
   "Remix":{es:"Remezclar",fr:"Remixer",de:"Remix",pt:"Remixar",ja:"リミックス"},
   "Animate a pixel fox":{es:"Anima un zorro de píxeles",fr:"Animer un renard en pixels",de:"Einen Pixelfuchs animieren",pt:"Anime uma raposa em pixels",ja:"ドット絵のキツネを動かす"},
@@ -55330,6 +55331,7 @@ function wireTitle(){
    binds to it, so re-creates update in place instead of stacking duplicates.
    ====================================================================== */
 let directoryLookup;   // populated only for named apps and libraries containing them
+let fromSavedApps = false;   // keep a way back to Apps after consuming a local link
 let APP_STATE = { v:1, graph:{ nodes:[], links:[] }, files:{}, versions:[], curVer:0, uiSig:null, lang:"", samples:null };
 let CUR_ID = null;          // library id of the open app, or null for a draft
 let curImported = false;    // open app came in via a share link (#a=)
@@ -55621,7 +55623,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // Resolve a slug from our own index. Never take sample locations from an
   // imported app, a workflow, a query parameter or a library record.
   APP_STATE.directory = typeof directoryLookup==="function" ? directoryLookup(directorySlug) : null;
-  if(!noSave && location.hash.startsWith("#app=")) consumeHandoff();
+  if(!noSave && /^#(app|mine)=/.test(location.hash)) consumeHandoff();
   document.body.classList.toggle("recipient", curImported);   // non-owner recipient → hide owner-only Export on mobile
   // A share-link visitor has no idea this app is built on a visual node workflow, so "Edit
   // workflow" reads as jargon and hides the biggest aha — this thing was snapped together from
@@ -55683,7 +55685,7 @@ function arrangeAppBar(){
   const bar = $("bar"), more = $("baractions");
   const isReader = document.body.classList.contains("recipient");
   const brand = bar.querySelector(".brand");
-  const fromDirectory = isReader && APP_STATE.directory;
+  const fromDirectory = fromSavedApps || (isReader && APP_STATE.directory);
   brand.href = fromDirectory ? "/apps/#browse" : "/";
   if (fromDirectory) brand.setAttribute("aria-label", tB("Browse apps"));
   else brand.removeAttribute("aria-label");
@@ -55947,7 +55949,7 @@ function chipHtml(types){
   }).join(" ");
 }
 function renderAppsMenu(){
-  const apps = loadApps().slice().sort((a,b)=> (b.updated||0)-(a.updated||0));
+  const apps = loadApps().filter(a=>a?.id).sort((a,b)=> (b.updated||0)-(a.updated||0));
   const list = $("am-list"); list.innerHTML = "";
   if(!apps.length){ list.innerHTML = '<div class="am-empty">No saved apps yet.</div>'; return; }
   for(const a of apps){
@@ -55998,7 +56000,7 @@ $("am-close").onclick = closeAppsMenu;
 $("am-create-workflow").onclick = ()=> parent.postMessage({type:"__createappfromlibrary__"}, "*");
 function toggleAppsMenu(){ $("appsmenu").hidden ? openAppsMenu() : closeAppsMenu(); }
 function openApp(id){
-  const a = loadApps().find(x=>x.id===id); if(!a) return false;
+  const a = loadApps().find(x=>x?.id===id); if(!Array.isArray(a?.graph?.nodes)) return false;
   try{ assertGraphNodes(a.graph, true); }
   catch(error){ setAppTransition(error.message, true); return false; }
   closeAppsMenu();
@@ -56765,7 +56767,7 @@ function rememberRejectedGraph(error){
   rejectedGraphMessage = error.message;
   return true;
 }
-function showLinkError(message, nextLink){
+function showLinkError(message, nextLink, actionLabel){
   const box = $("linkerr"); if(!box) return;
   const msg = $("linkerr-msg");
   // Only overwrite with a non-empty translation — never blank the baked-in fallback copy.
@@ -56774,7 +56776,7 @@ function showLinkError(message, nextLink){
   const action = $("linkerr-action");
   if(action){
     action.href = nextLink || "/guide/share-links#missing-example";
-    action.textContent = nextLink ? tB("Open the new link in another tab") : tB("Get help with this link");
+    action.textContent = actionLabel || (nextLink ? tB("Open the new link in another tab") : tB("Get help with this link"));
   }
   box.hidden = false;
 }
@@ -57565,7 +57567,7 @@ async function boot(){
   renderAppsBtn();
 
   if(EMBEDDED_EDITOR){
-    if(loadApps().some(a=>a.directorySlug)){
+    if(loadApps().some(a=>a?.directorySlug)){
       try{ directoryLookup = (await import("./apps/catalog.mjs")).appNamed; }catch(_){}
     }
     const previousAppId = history.state?.editorAppId;
@@ -57587,8 +57589,20 @@ async function boot(){
   let resumeSt = null;
   try{ const rs = sessionStorage.getItem(RESUME_KEY); if(rs){ sessionStorage.removeItem(RESUME_KEY); resumeSt = JSON.parse(rs); } }catch(_){}
 
-  if(location.hash.startsWith("#app=") || resumeSt?.directorySlug || loadApps().some(a=>a.directorySlug)){
+  if(location.hash.startsWith("#app=") || resumeSt?.directorySlug || loadApps().some(a=>a?.directorySlug)){
     try{ directoryLookup = (await import("./apps/catalog.mjs")).appNamed; }catch(_){}
+  }
+  // #mine opens the whole library. #mine= selects one existing slot in
+  // this browser only. Never substitute a public app or the last session.
+  if(location.hash.startsWith("#mine=")){
+    fromSavedApps = true;
+    try{
+      const id = decodeURIComponent(location.hash.slice(6));
+      if(id && openApp(id)) return;
+    }catch(_){}
+    showEmpty();
+    showLinkError(tB("This saved app isn’t available in this browser."), "/apps/#browse", tB("Browse apps"));
+    return;
   }
   // A broken public app link must never silently show the last private app.
   if(location.hash.startsWith("#app=")){
@@ -57642,7 +57656,7 @@ async function boot(){
 // fresh document so a previous app's preview, gestures and run consent never
 // carry over. Leave an active workspace or a user's edits in place.
 if(!IN_EDITOR) window.addEventListener("hashchange", event=>{
-  if(event.newURL!==location.href || !/^#(a|app|g|j)=/.test(location.hash)) return;
+  if(event.newURL!==location.href || !/^#(a|app|mine|g|j)=/.test(location.hash)) return;
   // The empty state shows no app and no draft, so there is no work to keep here.
   const showingApp = !document.body.classList.contains("empty");
   if(busy || (showingApp && (appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()))){
