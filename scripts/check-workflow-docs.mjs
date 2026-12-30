@@ -71,20 +71,27 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button, examples and installation snippets use one tested release.
-const version = '0.32.0';
+const version = '0.33.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
 const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d'];
-const hostedTypes = 59;
+const hostedTypes = 63;
 assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
+const makers = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
+for (const type of ['creaturebreeder','spellforge','livingworlds','artdirector']) {
+  assert(registered.has(type) && makers?.includes('<code>' + type + '</code>'), 'Missing maker guidance for ' + type);
+}
+for (const term of ['JavaScript 0.33.0+', 'Python 0.20.0+', 'Rust 0.14.0+', 'three paid steps', runner + ' run trio-local.json']) {
+  assert(makers.includes(term), 'Missing game asset runner guidance for ' + term);
+}
 const faceGuide = cli.split('id="face-rig"')[1]?.split('<h3')[0];
 for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
 }
-for (const term of [runner, 'moon-scout/workflow/', 'Python 0.19.0', 'Rust 0.13.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
+for (const term of [runner, 'moon-scout/workflow/', 'Python 0.20.0', 'Rust 0.14.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
 assert(player.includes('const runner = "' + runner + '"'));
 assert(read('../llms.txt').includes(runner));
@@ -107,9 +114,9 @@ const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.19.0"',
+  'python -m pip install "nanoodle[render3d]==0.20.0"',
 ]);
-assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.19.0">Python 0.19.0</a>'));
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.20.0">Python 0.20.0</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
 for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
   'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
@@ -140,7 +147,7 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hosted = cli.split('id="hosted-mcp"')[1].split('id="hosted-inputs"')[0];
-for (const term of ['href="#game-assets"', '0.18.1 or later', 'nanoodle-mcp 0.18.0 or later', 'the ' + hostedTypes + ' executor',
+for (const term of ['href="#game-assets"', '0.18.1 or later', 'href="#asset-makers"', 'nanoodle-mcp 0.19.0 or later', 'the ' + hostedTypes + ' executor',
   'including Animated, Face Rig and Lip Sync 3D', '0.17.0', '0.16.0', '0.16.1']) {
   assert(hosted.includes(term), 'Missing hosted workflow guidance for ' + term);
 }

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161629">
+<meta name="description" content="Cross a storm fox with a snow hare, charge a portal and grow a cherry island. Replay three Google Helium edits with Patchling, change the designs locally and keep the game assets.">
+<title>Foxglove Workshop · Nanoodle</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+  <symbol id="petals" viewBox="0 0 48 48">
+    <path id="petal" d="M24 23C13 15 14 7 20 3L24 7L28 3C34 7 35 15 24 23" fill="currentColor"/>
+    <use href="#petal" transform="rotate(72 24 24)"/><use href="#petal" transform="rotate(144 24 24)"/>
+    <use href="#petal" transform="rotate(216 24 24)"/><use href="#petal" transform="rotate(288 24 24)"/>
+    <circle cx="24" cy="24" r="5" fill="#ffd885"/>
+  </symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(13 12 12)" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="15" cy="16" r="1.4"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3V16M7 11L12 16L17 11M4 16V20H20V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main>
+  <nav aria-label="Workshop">
+    <div class="mark"><svg aria-hidden="true"><use href="#petals"/></svg><span>Nanoodle</span><i></i><span>Game assets</span></div>
+    <a class="play" href="foxglove/"><span>▶</span> Play Foxglove Crossing</a>
+  </nav>
+  <header>
+    <div>
+      <h1>Foxglove Workshop</h1>
+      <p>Remix the fox, the portal and the island. Play your version or save the files.</p>
+    </div>
+    <span class="status"><i></i> Local replay · No key</span>
+  </header>
+  <div class="tabs" role="group" aria-label="Choose a design">
+    <button data-design="apricot" aria-pressed="true"><img src="samples/apricot.webp" alt=""><span>Apricot<small>Creature Breeder</small></span></button>
+    <button data-design="thunder-gate" aria-pressed="false"><img src="samples/thunder-gate.webp" alt=""><span>Thunder Gate<small>Spell Forge</small></span></button>
+    <button data-design="sakura" aria-pressed="false"><img src="samples/sakura.webp" alt=""><span>Blossom Island<small>Living Worlds</small></span></button>
+  </div>
+  <section id="bench" aria-label="Design studio">
+    <div class="show">
+      <div class="window">
+        <div id="stage"><img class="poster" src="samples/apricot.webp" alt="A tiny apricot fox with the long ears of a snow hare"></div>
+        <div id="tag"></div>
+        <span id="hint"></span>
+      </div>
+      <div class="saves">
+        <button class="primary" id="download"><svg aria-hidden="true"><use href="#save"/></svg><span id="mainfile">Save GLB</span></button>
+        <button id="meta">DNA</button>
+        <button id="still">PNG</button>
+        <button id="poses">Views</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row"><h2 id="title">Creature Breeder</h2><button id="reset" title="Apply the saved edit with Patchling again">↺ Reset</button></div>
+      <div id="settings"></div>
+      <div class="row seed-row">
+        <label>Seed <input type="number" inputmode="numeric" id="seed" min="0" max="9999" step="1" value="23"></label>
+        <button class="reroll" id="reroll"><svg aria-hidden="true"><use href="#dice"/></svg> Another seed</button>
+      </div>
+      <div class="row actions">
+        <button id="local"><svg aria-hidden="true"><use href="#save"/></svg> Local workflow</button>
+        <button id="plan">Plan JSON</button>
+      </div>
+    </div>
+  </section>
+  <output id="notice" role="status"></output>
+  <section class="process">
+    <div class="model">
+      <span class="eyebrow">Art Director <b>→</b> Patchling <b>→</b> <span id="maker">Creature Breeder</span></span>
+      <h2>What Helium changed</h2>
+      <p class="quote" id="quote"></p>
+      <div class="row"><span class="price" id="price"></span><button id="replay">Replay edit</button></div>
+    </div>
+    <div class="edit">
+      <div class="row"><code>design.json</code><button id="diff" aria-expanded="false" aria-controls="delta">Show diff</button></div>
+      <div id="delta"></div>
+    </div>
+  </section>
+  <section class="use">
+    <div>
+      <h2>Make it your own</h2>
+      <p id="explain">Save all three designs together. Open the JSON here to keep playing or load it in Nanoodle to see the five local nodes.</p>
+      <button id="remix">Save all three</button>
+      <button id="restore">Open remix</button>
+      <input hidden type="file" id="pick" accept=".json,application/json">
+      <p id="remix-message" role="status"></p>
+      <p>The original workflow includes a Google Gemini 4 Helium brief. A new run in Nanoodle uses one paid chat and can produce a different edit. This replay uses the recorded reply for free.</p>
+      <button id="live"><svg aria-hidden="true"><use href="#save"/></svg> Original workflow</button>
+      <a id="open" class="action" href="/#example=foxglove">Open original in Nanoodle ↗</a>
+    </div>
+    <aside>
+      <svg aria-hidden="true"><use href="#petals"/></svg>
+      <h2>One spell, three assets</h2>
+      <p>Wire the same portal picture to two Palette image inputs. The creature and the village will share a color. Try the local version for free or let Helium edit the spell in the original lesson.</p>
+      <a class="action" href="/#example=foxglove">Open the lesson ↗</a>
+      <button id="free-lesson">Local lesson</button>
+      <button id="lesson">Helium lesson</button>
+    </aside>
+  </section>
+  <footer>
+    <p>Small ParticleGAN models choose traits, motion and terrain. Local drawing code turns them into GLBs and sprite sheets.</p>
+    <details><summary>About the files and credits</summary>
+      <p>The GLBs include animation clips. Creature DNA and the island map also travel inside each GLB. Spell Forge stores its timing inside the PNG sheet. Send the sheet and layout to Animate 2D to make a movie.</p>
+      <p>Helium edited three settings files on 29 December 2026. Prices shown are the reported charges for those requests. The model received text alone.</p>
+      <div id="credits"><a href="./README.md">Read the workflow notes</a></div>
+    </details>
+  </footer>
+</main>
+<script src="../../vendor/njs-engine.js"></script>
+<script src="../../vendor/patchling-app.js"></script>
+<script src="workshop.js"></script>
+</body>
+</html>

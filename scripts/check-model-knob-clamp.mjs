@@ -589,6 +589,7 @@ vm.runInContext([
   frameCapDeclaration,
   ...effects,
   block(playerCode, "function transitionSettings("),
+  block(playerCode, "function designControls("),
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",
 ].join("\n"), __specsCtx);

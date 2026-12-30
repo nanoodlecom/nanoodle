@@ -1,0 +1,70 @@
+{
+  "particlegan": "0.20.1",
+  "torch": "2.13.0+cu130",
+  "numpy": "2.6.0",
+  "recipe": "unified_v22",
+  "steps": 9000,
+  "batch": 384,
+  "seed": 0,
+  "profiles": 65536,
+  "data_sha256": "b10dbf31c7fabc67a111217bdd69917bf70a137f091cc487a1cea5e7c884d718",
+  "particles": 2048,
+  "prior_rows": 20000,
+  "z": 16,
+  "outputs": 35,
+  "payload_bytes": 57168,
+  "payload_sha256": "a306d78c6a21b8d0e663418650ab132ca5a1c03950762a86a115e773af4affec",
+  "javascript_bytes": 81159,
+  "javascript_sha256": "8e33469608e03fef51753c4c9a22db03afd765eaa3659596a93865aea07dd644",
+  "profile_sha256": "5cdd337b808cae6368143c78c305a0408ef8724b19b64cd53dd09800997f7aeb",
+  "terrain_sha256": "dfcf1974dd99071adf2607e66501d88c1519f02debbce003964492a8f0778826",
+  "worlds_sha256": "b7fbe6a31209f1b8c103d4b1a421cf6a4e80d85d7d8c7fcbcf9f7358e4699643",
+  "decoder_max_abs_error": 5.958223587843037e-07,
+  "all_seeds_max_abs_error": 9.054453029566645e-07,
+  "int8_mean_abs_error": 0.004195575136691332,
+  "int8_max_abs_error": 0.02992832660675049,
+  "range_calibration": {
+    "min_gain": 1.224914789199829,
+    "max_gain": 1.8118741512298584,
+    "clamped_fraction": 0.026688058035714286
+  },
+  "evaluation_profiles": 2048,
+  "held_out": {
+    "independent_draw": {
+      "mean_error": 0.015963522717356682,
+      "std_error": 0.005665247794240713,
+      "cov_rms": 0.009953082706923659,
+      "sliced_wasserstein_1": 0.022405131340417474
+    },
+    "zero_profile": {
+      "mean_error": 0.011594492472275826,
+      "std_error": 0.5891748104776655,
+      "cov_rms": 0.10919702529555303,
+      "sliced_wasserstein_1": 0.47326927988856626
+    },
+    "shuffled_attributes": {
+      "mean_error": 0.011885175046697274,
+      "std_error": 0.005904926799788541,
+      "cov_rms": 0.09248518876149313,
+      "sliced_wasserstein_1": 0.07037841000247219
+    },
+    "raw_int8": {
+      "mean_error": 0.01682708696955485,
+      "std_error": 0.15974652445773257,
+      "cov_rms": 0.03467094532424575,
+      "sliced_wasserstein_1": 0.13325470902581124
+    },
+    "terrain": {
+      "mean_error": 0.011885175046697274,
+      "std_error": 0.005904926799788563,
+      "cov_rms": 0.06926593398219004,
+      "sliced_wasserstein_1": 0.05946129441393736
+    },
+    "mixed_seeds": {
+      "mean_error": 0.01547275229248878,
+      "std_error": 0.007853739848770327,
+      "cov_rms": 0.0751988086769191,
+      "sliced_wasserstein_1": 0.0632958849376326
+    }
+  }
+}

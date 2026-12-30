@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "name": "Start here",
+      "x": 25,
+      "y": 1530,
+      "w": 388,
+      "fields": {
+        "text": "One spell, three game assets\n\nPick a family and mix two spells. Run the workflow to give the creature and the village new colors. Both palette wires use the portal image on your device. No chat or account is needed.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "family",
+      "type": "choice",
+      "name": "Family",
+      "x": 25,
+      "y": 30,
+      "w": 385,
+      "fields": {
+        "selected": "storm",
+        "options": "storm\nfrost\ngrove\nreef\nember\ndusk"
+      }
+    },
+    {
+      "id": "spell",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 25,
+      "y": 455,
+      "w": 385,
+      "fields": {
+        "spell": "portal",
+        "blendWith": "lightning",
+        "blend": 20,
+        "intensity": 82,
+        "seed": 17,
+        "duration": 2,
+        "frames": 24,
+        "color": "#2ee6d6"
+      }
+    },
+    {
+      "id": "pet",
+      "type": "creaturebreeder",
+      "name": "Companion",
+      "x": 525,
+      "y": 30,
+      "w": 385,
+      "fields": {
+        "seed": 23,
+        "ears": 75
+      }
+    },
+    {
+      "id": "world",
+      "type": "livingworlds",
+      "name": "Blossom Island",
+      "x": 525,
+      "y": 1170,
+      "w": 385,
+      "fields": {
+        "biome": "sakura",
+        "seed": 31,
+        "relief": 55,
+        "forest": 80,
+        "village": 30,
+        "river": 80
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "family-text-pet-family",
+      "from": {
+        "node": "family",
+        "port": "text"
+      },
+      "to": {
+        "node": "pet",
+        "port": "family"
+      }
+    },
+    {
+      "id": "spell-image-pet-image",
+      "from": {
+        "node": "spell",
+        "port": "image"
+      },
+      "to": {
+        "node": "pet",
+        "port": "image"
+      }
+    },
+    {
+      "id": "spell-image-world-image",
+      "from": {
+        "node": "spell",
+        "port": "image"
+      },
+      "to": {
+        "node": "world",
+        "port": "image"
+      }
+    }
+  ]
+}

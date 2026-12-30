@@ -33,6 +33,7 @@ globalThis.fetch = async () => {
 const js = resolve(process.env.NANOODLE_JS || resolve(root, '../../nanoodle-js'));
 const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 const catalog = json('../scripts/fixtures/example-catalogs.json');
+const portal = json('atelier/helium.json')['thunder-gate'];
 const catalogPaths = new Map(Object.entries(ENDPOINTS).map(([kind, url]) => [url.split('?')[0], kind]));
 const api = 'https://models.invalid';
 const media = 'https://assets.invalid';
@@ -155,6 +156,12 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       case '/api/v1/chat/completions':
         assert(body.messages?.length);
         if (checkBrief) checkBrief(body.messages);
+        if (slug === 'foxglove') {
+          // Replay the one recorded edit through Patchling in all three runners.
+          assert.equal(body.model, portal.fields.model);
+          assert(body.messages.some(m => m.role === 'user' && m.content.includes(portal.fields.prompt)));
+          return ok({ choices: [{ message: { content: portal.reply } }] });
+        }
         for (const { content } of body.messages) {
           if (!Array.isArray(content)) continue;
           for (const part of content.filter(p => p.type === 'input_audio')) {
@@ -331,6 +338,14 @@ async function replay({ slug, graph }) {
     assert(Buffer.from(audio.split(',')[1], 'base64').equals(bytes('face/captain.wav')));
     assert(Buffer.from(model.split(',')[1], 'base64').equals(bytes('face/captain-speech.glb')));
     assert(JSON.parse(cues).mouthCues.some(c => c.value === 'mbp'));
+  }
+  if (slug === 'foxglove') {
+    assert.equal(calls.models.length, 1);
+    assert.deepEqual(JSON.parse(result.nodes.design.out.plan), portal.plan);
+    assert.deepEqual(JSON.parse(result.nodes.spell.out.plan), portal.plan);
+    const accent = id => JSON.parse(result.nodes[id].out.plan).color;
+    assert.match(accent('pet'), /^#[0-9a-f]{6}$/i);
+    assert.equal(accent('world'), accent('pet'), 'Both makers should sample the same spell');
   }
   if (slug === 'toast-flip') {
     assert.equal(calls.models.length, 1);
