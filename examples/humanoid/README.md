@@ -1,5 +1,7 @@
 # Bracken, from a standing GLB to a game
 
+You can start with **Build 3D**. Ask for a single standing humanoid with its feet apart, hands clear of the waist, no ground and `clips: {}`. Connect **Build 3D → Local Skeleton → Moveset → Game**. Save the standing GLB if you want to refit without paying for another Build 3D run. A normal Game run also uses a chat model.
+
 For an unrigged character, add **Local Skeleton**, click **Load a standing goblin** and connect its **model** output to **mesh** on **Moveset**. Run the graph. Both steps work in the browser without a key. Check the front and side joint views. Replace the 3D input to fit your own standing character.
 
 A small model writes one Patchling edit from the measurements on each fit. Keep notes short and in English. Try `lower wrists 2 points` or `reverse facing`. For exact values, try `wrists=41, reach=21.5`. You can also set `hips`, `shoulders`, `neck` and `facing` (one of +Z, -Z, +X or -X). Leave at least one field for the model. Heights and reach are percentages of character height. Review the resulting numbers and joint sheet.

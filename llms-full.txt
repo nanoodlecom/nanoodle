@@ -1167,6 +1167,8 @@ its depth map with FFmpeg.
   `wrists=41`. Check the joint sheet before animating. For a chat or vision model, choose
   **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
   locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
+  For a **build3d** input, ask for a standing character with separate feet, hands clear
+  of the waist, no ground and `clips: {}`. Pass the model to **localskeleton**, then **moveset**.
   Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
