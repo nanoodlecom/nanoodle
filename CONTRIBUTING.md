@@ -339,7 +339,10 @@ hundreds of megabytes. It needs no login and makes no generation calls.
 Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
 servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
 sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
-interfaces and execute the free tutorial. With FFmpeg and ffprobe installed it
+interfaces and execute the free tutorial. Set `NANOODLE_RS` to the Rust CLI
+to include its `inspect --json` results for every workflow. This checks settings,
+defaults, conditions, locks and output ports even for code-writing examples.
+With FFmpeg and ffprobe installed it
 also replays all five local video edits and checks the resulting files. Keep
 practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the

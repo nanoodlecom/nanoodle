@@ -380,6 +380,14 @@ executors on pull requests and current upstreams on pushes to `main` and
 when starting the workflow manually to include slow tests with a release
 build of Rust. The replay job runs the basic check by default.
 
+The same CI job also runs `node scripts/smoke-workflow-cli.mjs` with
+`NANOODLE_RS` set to the Rust CLI. It compares the JavaScript and Python
+workflow interfaces with Rust's `inspect --json` for every example, including
+original downloads and examples that write code. It compares every named
+input, output port, setting, default, condition and lock. A difference names
+the workflow and field. Inspecting these files never runs their steps.
+The script also runs the free tutorial and checks local edits.
+
 ### Test the comparison itself
 
 Run `node scripts/check-executor-contracts.mjs` with Node alone. The site
