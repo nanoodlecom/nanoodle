@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-d23fe025b2a9</id>
+    <title type="text">New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-d23fe025b2a9"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-a3d3c4e62672</id>
     <title type="text">Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-a3d3c4e62672"/>
