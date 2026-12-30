@@ -85,6 +85,13 @@ async function fits(scope) {
   const overflow = await scope.locator("html").evaluate(el => el.scrollWidth - el.clientWidth);
   assert(overflow<=1, "page spills by "+overflow+"px");
 }
+// The canvas paints before the editor finishes fetching suggestion files.
+// Closing or navigating the tab mid-fetch can surface as access errors in
+// WebKit. The editor publishes branches.ready after the last corpus fetch.
+async function finishEditorLoad(page) {
+  await page.waitForFunction(()=>!!window.__nextAction?.branches?.ready);
+  assert(await page.evaluate(()=>window.__nextAction.hasPortPriors()), "editor loaded port suggestions");
+}
 async function editorHome(browser) {
   const ctx = await session(browser, 1280);
   const start = requests.length;
@@ -112,9 +119,11 @@ async function editorHome(browser) {
   await directory.close();
   assert.equal(p.url(), origin+"/");
   assert.equal(await prompt.inputValue(), edit);
+  await finishEditorLoad(p);
   await p.reload();
   await canvas();
   assert.equal(await prompt.inputValue(), edit);
+  await finishEditorLoad(p);
   await ctx.close();
   console.log(kind, "fresh home opens the editor, Apps opens separately from Examples");
 }
@@ -186,9 +195,11 @@ async function directory(browser) {
   const fields = await editor.evaluate(()=>graph.nodes.find(n=>n.id==="patch").fields);
   for (const key of ["text","font","finish","color","backgroundColor"]) assert.equal(fields[key], patch.fields[key], key);
   await editor.waitForFunction(()=>localStorage.noodle_workspaces);
+  await finishEditorLoad(editor);
   await editor.goto(origin+"/");
   await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="patch"));
   assert.equal(new URL(editor.url()).pathname, "/");
+  await finishEditorLoad(editor);
   await editor.close();
   await p.locator(".browse").click();
   await p.locator('#filters [value="Free on device"]').click();
@@ -271,6 +282,7 @@ async function previews(browser) {
   await editor.waitForFunction(()=>typeof graph!=="undefined" && graph.nodes.some(n=>n.id==="edit3"));
   const campaign = JSON.parse(await site("."+apps.find(a=>a.slug==="one-photo-whole-campaign").graph));
   assert.equal(await editor.evaluate(()=>graph.nodes.length), campaign.nodes.length);
+  await finishEditorLoad(editor);
   await editor.close();
   await p.close();
   const restore = await visit(ctx, "/play#app=restore-the-photo");
