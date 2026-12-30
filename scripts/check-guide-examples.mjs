@@ -148,7 +148,8 @@ function checkPageLinks(page, route) {
     const file = candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
     check(file, route + " has a broken local link: " + url.pathname);
     if (attr === "src" && /\.(mp4|mp3)$/.test(url.pathname)) {
-      check(url.pathname.startsWith("/examples/gallery/") && statSync(file).size <= 16 * 1024 * 1024, route + " has an unsupported recording");
+      const starter = route === "/guide/last-crossing" && ["/demo-sample.mp4", "/demo-narration.mp3"].includes(url.pathname);
+      check((starter || url.pathname.startsWith("/examples/gallery/")) && statSync(file).size <= 16 * 1024 * 1024, route + " has an unsupported recording");
     }
     if (url.pathname === "/examples/gallery/" && url.hash) {
       check(readFileSync(file, "utf8").includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), route + " links a missing gallery result");
@@ -160,6 +161,25 @@ checkPageLinks(hub, "/guide/examples/");
 checkPageLinks(read("guide/index.html"), "/guide/");
 checkPageLinks(read("guide/run-headless.html"), "/guide/run-headless");
 checkPageLinks(read("guide/local-edits.html"), "/guide/local-edits");
+const crossing = read("guide/last-crossing.html");
+checkPageLinks(crossing, "/guide/last-crossing");
+check(read("guide/index.html").includes('href="/guide/last-crossing"'), "guide must link the recorded starter");
+const capture = JSON.parse(read("scripts/evidence/2026-12-30/last-crossing.json"));
+for (const [id, step] of Object.entries(capture.steps)) {
+  if (step.asset) {
+    const attr = step.asset === "demo-sample.jpg" ? "poster" : "src";
+    check(crossing.includes(`${attr}="/${step.asset}"`), "missing starter recording " + step.asset);
+  } else {
+    const name = { n3:"description", n4:"transcript" }[id];
+    const text = crossing.match(new RegExp(`id="${name}">([^<]+)<`))?.[1];
+    check(text && createHash("sha256").update(decode(text)).digest("hex") === step.captureSha256,
+      "the guide's " + name + " must match the recording");
+  }
+}
+const speech = capture.voiceEstimate;
+const estimate = capture.reportedUsd + speech.characters * speech.usdPerThousand / 1000;
+check(crossing.includes("$" + estimate.toFixed(2)) && crossing.includes('href="/noodle-graph.json" download'),
+  "link the starter and show the price of the original run");
 const drawing = read("guide/check-a-drawing.html");
 checkPageLinks(drawing, "/guide/check-a-drawing");
 check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide must link the drawing exercise");
