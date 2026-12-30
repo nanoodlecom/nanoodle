@@ -83,7 +83,11 @@ const semanticGraph = graph => ({
 // poster and a duck parade can share a slug and even the same first node.
 const editorCopy = editorLookup(idx);
 const { gallery: earlier, teaching } = JSON.parse(file('scripts/fixtures/earlier-guides.json'));
-for (const [slug, entry] of Object.entries(teaching)) checkArchiveCopy(slug, entry.digest, entry);
+for (const [slug, entry] of Object.entries(teaching)) {
+  const card = examples.find(ex => ex.slug === slug);
+  assert.equal(card.previousKey, checkArchiveCopy(slug, entry.digest, entry), slug + ' previous tab');
+  assert.equal(card.sourceKey, checkArchiveCopy(slug, card.graph, card), slug + ' new tab');
+}
 function checkArchiveCopy(slug, graphOrKey, expected, path) {
   // Only the digest remains here for files from the earliest release.
   const graph = typeof graphOrKey === 'string' ? undefined : graphOrKey;
@@ -96,6 +100,7 @@ function checkArchiveCopy(slug, graphOrKey, expected, path) {
   const controls = [copy.first, ...(copy.also || [])];
   assert.deepEqual(controls, [expected.first, ...(expected.also || [])], slug + ' incorrect controls');
   if (graph) for (const id of controls) assert(graph.nodes.some(n => n.id === id), slug + ' missing control ' + id);
+  return key;
 }
 
 // Unlisted workflows still open from their guides. Exercise the actual published
@@ -342,8 +347,8 @@ for (const ex of [...examples, ...archivedExamples]) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), brief.workflowSha256, ex.slug + ' brief hash');
     const graph = JSON.parse(bytes);
     assert.deepEqual(structuredClone(ex.graph), graph, ex.slug + ' brief download differs from Open workflow');
-    checkArchiveCopy(ex.slug, graph, ex);
-    checkArchiveCopy(ex.slug, currentGraph, brief.recordedCard);
+    assert.equal(ex.sourceKey, checkArchiveCopy(ex.slug, graph, ex), ex.slug + ' new tab');
+    assert.equal(ex.previousKey, checkArchiveCopy(ex.slug, currentGraph, brief.recordedCard), ex.slug + ' previous tab');
     // This revision changes the direction while keeping every input ID,
     // wire, paid model and request setting from the recorded workflow.
     const settings = g => g.nodes.map(({ id, type, fields }) => {

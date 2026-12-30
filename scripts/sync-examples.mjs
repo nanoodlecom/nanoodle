@@ -95,6 +95,7 @@ function register(graph, record) {
   const prior = exampleLinks[key];
   if (prior) assert.equal(prior.slug, record.slug, "Ambiguous example " + record.slug);
   if (!prior?.kind) exampleLinks[key] = record;
+  return key;
 }
 function registerGuide(graph, slug, copy, kind) {
   const { title, task, first, also, edit, check, worked } = copy;
@@ -238,6 +239,7 @@ function pairedRecipe(slug, graph, copy) {
   }
   return recipe;
 }
+const earlier = json(join(ROOT, "scripts/fixtures/earlier-guides.json"));
 let shared = 0;
 for (const [slug, copy] of Object.entries(cards)) {
   const { em, title, task, first, thumb, edit, check: inspect } = copy;
@@ -252,6 +254,7 @@ for (const [slug, copy] of Object.entries(cards)) {
   checkGraph(slug, graph, copy);
   if (teaching) register(graph, { slug });
   const brief = briefs[slug];
+  let previousKey = earlier.teaching[slug]?.digest;
   if (brief) {
     // The graph a review refers to can still be the published library
     // recipe. Check the entire pairing before registering the new brief.
@@ -262,7 +265,7 @@ for (const [slug, copy] of Object.entries(cards)) {
     checkGraph(slug, capture, archivedCopy);
     checkStartNote(slug, capture, archivedCopy);
     if (pairedRecipe(slug, capture, archivedCopy)) shared++;
-    register(capture, { slug, ...archivedCopy });
+    previousKey = register(capture, { slug, ...archivedCopy });
   }
   const recipe = brief ? undefined : pairedRecipe(slug, graph, copy);
   if (recipe) shared++;
@@ -293,6 +296,13 @@ for (const [slug, copy] of Object.entries(cards)) {
   const { nodes, links, ...rest } = graph;
   const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
   if (brief) props.push("brief:" + j(brief.name));
+  // A tab opened from the old chooser stores just the slug, even after
+  // edits. Give the replacement the same identity as its portable file.
+  if (previousKey) {
+    const sourceKey = sha(JSON.stringify(graph));
+    assert.notEqual(sourceKey, previousKey, slug + " needs distinct example versions");
+    props.push("sourceKey:" + j(sourceKey), "previousKey:" + j(previousKey));
+  }
   if (copy.demo) {
     assert(teaching && copy.demo === (slug === "foxglove" ? "examples/atelier/" : `examples/motion/${slug}/`) && existsSync(join(ROOT, copy.demo, "index.html")),
       slug + " needs a local demo");
@@ -309,7 +319,6 @@ for (const [slug, copy] of Object.entries(cards)) {
 // File and #g links from the previous public build still contain their
 // original prompts. Recognize only the exact graphs. Never add an earlier
 // digest to the set accepted by the current named download route.
-const earlier = json(join(ROOT, "scripts/fixtures/earlier-guides.json"));
 function remember(key, record) {
   assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
   exampleLinks[key] = record;

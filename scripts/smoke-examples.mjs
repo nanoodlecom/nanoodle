@@ -850,6 +850,42 @@ async function exercise(browser, width) {
         assert((await input.innerText()).includes(copy.edit), slug + ' archived tab lost its edit hint');
       }
       assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring a tab fetched another graph');
+
+      // The chooser used to save just a slug. Keep edits and instructions
+      // together when a different brief takes its place on the shelf.
+      const replaced = savedFiles.filter(x => x.kind === 'download' && briefs[x.slug]);
+      for (const [slug, copy] of Object.entries(json('../scripts/fixtures/earlier-guides.json').teaching)) {
+        // Only the opening note changed for this lesson.
+        replaced.push({ slug, copy, graph: json('teaching/' + slug + '.json') });
+      }
+      const edited = replaced.map(({ slug, graph, copy }) => {
+        const draft = structuredClone(graph);
+        draft.nodes.find(n => n.id === copy.first).name = 'My ' + slug;
+        return { slug, graph: draft };
+      });
+      label = 'reopen-replaced-tabs';
+      await fresh('/', null, null, catalogs, edited);
+      for (const [i, { slug, copy }] of replaced.entries()) {
+        const older = 'w' + (i + 1);
+        const latest = cards.find(x => x.slug === slug).copy;
+        const choose = () => page.evaluate(slug => {
+          loadExample(EXAMPLES.findIndex(e => e.slug === slug));
+          return readWorkspaces().active;
+        }, slug);
+        label = 'reopen-replaced-' + slug;
+        await page.evaluate(id => switchWorkspace(id), older);
+        assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+        assert.equal(await page.evaluate(() => exampleGuide.copy.edit), copy.edit);
+        const created = await choose();
+        assert.notEqual(created, older, slug + ' reused the edited tab');
+        assert.equal(await page.locator('#egtitle').textContent(), latest.title);
+        await page.evaluate(id => switchWorkspace(id), older);
+        assert.equal(await page.evaluate(id => byId(id).name, copy.first), 'My ' + slug);
+        assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+        assert.equal(await choose(), created, slug + ' duplicated the new tab');
+      }
+      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), 2 * replaced.length);
+      assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring an earlier brief fetched another graph');
     }
     // Older bookmarks, portable links and local files still open with the
     // archived walkthrough. They should never reappear on the example shelf.

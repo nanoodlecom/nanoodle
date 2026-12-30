@@ -29001,18 +29001,18 @@ function openWorkspaceWithGraph(data, name, opts){
   invalidateWorkspaceCloseHistory();
   return true;
 }
-function openExampleWorkspace(graphData, name, slug){
+function openExampleWorkspace(graphData, name, source){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return false;
   if(workspaceBusy()){ flash("can’t change the workflow while running — Stop first"); return false; }
   let d = readWorkspaces();
   if(!d){ try{ d = ensureWorkspaces(); }catch(_){ wsStorageError("open"); return false; } }
-  const existing = slug && d.tabs.find(t => t.example===slug);
+  const existing = source && d.tabs.find(t => t.example===source);
   if(existing){
     if(d.active!==existing.id) switchWorkspace(existing.id);
     return "switch";
   }
   const had = !!(graph.nodes && graph.nodes.length);
-  const ok = openWorkspaceWithGraph(graphData, name, { fit:true, example:slug });
+  const ok = openWorkspaceWithGraph(graphData, name, { fit:true, example:source });
   if(!ok) return false;
   return had ? "open" : "absorb";
 }
@@ -30618,8 +30618,12 @@ function reopenExampleOutline(id){
   if(typeof source!=="string") return;
   // Look up only trusted local entries. Never fetch a saved URL or infer
   // provenance from a filename, a node label or a similar private workflow.
-  const copy=Object.hasOwn(EXAMPLE_LINKS,source) ? exampleCopy(source,graph) :
-    EXAMPLES.find(card=>card.slug===source) ||
+  // A saved slug predates the card's replacement. Resolve its original
+  // instructions even if the visitor has changed the graph since then.
+  const card=EXAMPLES.find(card=>card.slug===source);
+  const key=card?.previousKey || source;
+  const copy=Object.hasOwn(EXAMPLE_LINKS,key) ? exampleCopy(key,graph) :
+    card ||
     Object.values(EXAMPLE_LINKS).find(record=>record.unlisted && record.slug===source);
   if(!copy || !byId(copy.earlierFirst || copy.first)) return;
   startExampleGuide(copy,false,{fit:tab.exampleFit===true});
@@ -31884,7 +31888,7 @@ const EXAMPLES = [
       {"id":"movie","from":{"node":"flip","port":"model"},"to":{"node":"film","port":"model"}},
       {"id":"sample","from":{"node":"flip","port":"model"},"to":{"node":"poses","port":"model"}},
       {"id":"pixel","from":{"node":"poses","port":"sheet"},"to":{"node":"pixels","port":"sheet"}} ] } },
- { em:"◒", slug:"sketch-to-svg", title:"Draw a two-ink record label mark", desc:"Give a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.", brief:"Southbound",
+ { em:"◒", slug:"sketch-to-svg", title:"Draw a two-ink record label mark", desc:"Give a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.", brief:"Southbound", sourceKey:"1db9f3d2f3030f0f649de9a221fece7bec4f41928518d955ad9af396f5223fad", previousKey:"9d06aac655d73bf042487b266dfcee4e4d6c48ba238ce583c61cfa1bc9f6fad7",
    thumb:"examples/gallery/sketch-to-svg/southbound/preview.webp", first:"concept", edit:"In Label mark, change the red sun to a blue moon. Keep the black bird and its forked tail.", check:"Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":40,"w":340,"fields":{"text":"Draw a two-ink record label mark\n\nGive a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.\n\nStart with Label mark. Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.","color":"yellow"},"name":"Start here"},
@@ -31914,7 +31918,7 @@ const EXAMPLES = [
       {"id":"design-plan-spell-plan","from":{"node":"design","port":"plan"},"to":{"node":"spell","port":"plan"}},
       {"id":"spell-image-pet-image","from":{"node":"spell","port":"image"},"to":{"node":"pet","port":"image"}},
       {"id":"spell-image-world-image","from":{"node":"spell","port":"image"},"to":{"node":"world","port":"image"}} ] } },
- { em:"💡", slug:"idea-to-3d-model", title:"Prototype a folded steel lamp in 3D", desc:"Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.", brief:"Fold",
+ { em:"💡", slug:"idea-to-3d-model", title:"Prototype a folded steel lamp in 3D", desc:"Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.", brief:"Fold", sourceKey:"1fd57cc0d804c1de80c4560a41256e7b4d49044f1321d355875a0272cc4179d8", previousKey:"79d85bd6ec8ea1c405e9b8de054f9414e7f6a76ee9269ebb1100164ae59b874d",
    thumb:"examples/gallery/idea-to-3d-model/fold/preview.webp", first:"idea", edit:"In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.", check:"Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.", photos:{},
    graph:{"v":1,"nid":8,"lid":6,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":80,"w":340,"fields":{"text":"Prototype a folded steel lamp in 3D\n\nPitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.\n\nStart with Lamp design. Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.","color":"yellow"},"name":"Start here"},
@@ -31929,7 +31933,7 @@ const EXAMPLES = [
       {"id":"l3","from":{"node":"style","port":"text"},"to":{"node":"j-prompt","port":"b"}},
       {"id":"l4","from":{"node":"j-prompt","port":"text"},"to":{"node":"concept","port":"prompt"}},
       {"id":"l5","from":{"node":"concept","port":"image"},"to":{"node":"mesh","port":"image"}} ] } },
- { em:"🌘", slug:"day-to-night", title:"Light a storefront at dusk", desc:"Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.", brief:"Last Wash", also:["p-day","p-move"],
+ { em:"🌘", slug:"day-to-night", title:"Light a storefront at dusk", desc:"Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.", brief:"Last Wash", sourceKey:"5fffc96a6f077ed9ab3858995426bd1b5f6a243ed18dbfd0816719e49f331c37", previousKey:"fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb", also:["p-day","p-move"],
    thumb:"examples/gallery/day-to-night/last-wash/preview.webp", first:"p-night", edit:"In Night lighting, change the glow of the wave sign from orange to blue. Give its reflection the same color.", check:"Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":40,"w":320,"fields":{"text":"Light a storefront at dusk\n\nMake a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.\n\nStart with Night lighting. Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.","color":"yellow"},"name":"Start here"},
@@ -31964,7 +31968,7 @@ const EXAMPLES = [
       {"id":"l6","from":{"node":"n2","port":"image"},"to":{"node":"n5","port":"image"}},
       {"id":"l7","from":{"node":"n3","port":"image"},"to":{"node":"n5","port":"image2"}},
       {"id":"l8","from":{"node":"n4","port":"image"},"to":{"node":"n5","port":"image3"}} ] } },
- { em:"◉", slug:"one-prompt-looping-gif", title:"Loop a cinema ident in seven frames", desc:"A cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.", brief:"Iris",
+ { em:"◉", slug:"one-prompt-looping-gif", title:"Loop a cinema ident in seven frames", desc:"A cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.", brief:"Iris", sourceKey:"470d980080f473bddda1a4abc3765bdc39dcc3b8b24374a07cd00587cce81ebf", previousKey:"6bb8d366f0970381b2ef6af9538d48c363ea4e6e9a6b3b0dc30ca63c367cd403",
    thumb:"examples/gallery/one-prompt-looping-gif/iris/preview.webp", first:"idea", edit:"In Aperture poses, swap the widths for frames four and five. Keep seven frames and the fixed outer circle.", check:"Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":40,"y":160,"w":340,"fields":{"color":"yellow","text":"Loop a cinema ident in seven frames\n\nA cinema needs a short loop for its listings. Send one shutter animation to two models and compare the timing.\n\nStart with Aperture poses. Watch the cut from frame seven to one. Does the light pulse once per loop while the outer rim stays still?"},"name":"Start here"},
@@ -31973,7 +31977,7 @@ const EXAMPLES = [
       {"id":"sunburst","type":"image","x":485,"y":510,"w":340,"name":"Loop B · Sunburst","fields":{"model":"gpt-image-2.6-sunburst","size":"960x960","modelOpts":{"output_format":"gif","frame_count":7,"frame_duration_ms":150,"background":"opaque","quality":"medium"}}} ],links:[
       {"id":"l1","from":{"node":"idea","port":"text"},"to":{"node":"flare","port":"prompt"}},
       {"id":"l2","from":{"node":"idea","port":"text"},"to":{"node":"sunburst","port":"prompt"}} ] } },
- { em:"🔵", slug:"blockout-to-shot", title:"Stage a single bounce", desc:"Block out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.", brief:"Courtyard",
+ { em:"🔵", slug:"blockout-to-shot", title:"Stage a single bounce", desc:"Block out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.", brief:"Courtyard", sourceKey:"5970a241d4b340947c2266926f6b1a099b364e3e23112117afe2803aef03b62c", previousKey:"ac3a3cb02989353ce3f2953fa47de3aa250f38787b6d26eaf515d46d370518e7",
    thumb:"examples/gallery/blockout-to-shot/courtyard/preview.webp", first:"palette", edit:"In Paint the set, change the ball from cobalt rubber to yellow felt. Keep the ledge and the timing.", check:"Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"c-intent","type":"comment","x":28,"y":40,"w":306,"name":"Start here","fields":{"text":"Stage a single bounce\n\nBlock out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.\n\nStart with Paint the set. Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.","color":"yellow"}},
@@ -32180,7 +32184,7 @@ const EXAMPLES = [
       {"id":"l3","from":{"node":"n2","port":"text"},"to":{"node":"n4","port":"prompt"}},
       {"id":"l4","from":{"node":"n4","port":"video"},"to":{"node":"n5","port":"video"}},
       {"id":"l5","from":{"node":"n3","port":"image"},"to":{"node":"n6","port":"image"}} ] } },
- { em:"🎙️", slug:"moon-scout", title:"Test a game character’s voice", desc:"Give a 3D pilot a radio call. Use the same line for speech and lip sync, then play the scene.", demo:"examples/motion/moon-scout/",
+ { em:"🎙️", slug:"moon-scout", title:"Test a game character’s voice", desc:"Give a 3D pilot a radio call. Use the same line for speech and lip sync, then play the scene.", sourceKey:"1d2f6ff32bfed3e6de2810ff01450329d0aa81b72a3335dc6f57947fe3f6be62", previousKey:"5652ed438cd2c9743bef1b3640459b1068c0cc0dfe8f8f6fbfe49f5bfdb95af5", demo:"examples/motion/moon-scout/",
    thumb:"examples/motion/moon-scout/scene.webp", first:"line", edit:"In Radio line, try “Blue moon. Two minutes of fuel.” Choose worried in Mood. Keep the same portrait.", check:"Watch the lips close on “moon” and “minutes”. Try the wrong moon and check the change of expression.", photos:{},
    graph:{"v":1,nodes:[
       {"id":"start","type":"comment","name":"Start here","x":36,"y":30,"w":390,"fields":{"color":"yellow","text":"Test a game character’s voice\n\nGive a 3D pilot a radio call. Use the same line for speech and lip sync, then play the scene.\n\nIn Radio line, try “Blue moon. Two minutes of fuel.” Choose worried in Mood. Keep the same portrait.\n\nRun uses paid models. Try the free replay at nanoodle.com/examples/motion/moon-scout/workflow/\n\nWatch the lips close on “moon” and “minutes”. Try the wrong moon and check the change of expression."}},
@@ -32938,10 +32942,11 @@ function loadExample(i){
   const had = graph.nodes.length > 0;
   if(typeof openExampleWorkspace==="function"){
     const name = t(ex.title);
-    const how = openExampleWorkspace(JSON.parse(JSON.stringify(ex.graph)), name, ex.slug);
+    const source = ex.sourceKey || ex.slug;
+    const how = openExampleWorkspace(JSON.parse(JSON.stringify(ex.graph)), name, source);
     if(!how) return;
     dismissHint();
-    if(typeof startExampleGuide==="function" && (how!=="switch" || exampleGuide?.copy.slug!==ex.slug)) startExampleGuide(ex,how!=="switch");
+    if(typeof startExampleGuide==="function" && (how!=="switch" || currentExampleSource().source!==source)) startExampleGuide(ex,how!=="switch");
     if(how==="open") toast(t("Opened “{name}” in a new workspace.").replace("{name}", name));
     else if(how==="switch") toast(t("“{name}” is already open.").replace("{name}", name));
     else if(how==="absorb") toast(t("✓ loaded example")+": "+name);

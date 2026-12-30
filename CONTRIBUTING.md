@@ -217,6 +217,12 @@ warnings intact. Check the steps and wires before reusing example notes.
 An edited file should open without those notes. Named links always
 require the current digest.
 
+When a new brief replaces a built-in example, existing tabs can still
+identify the first version by its slug alone. Keep the original workflow
+and card available. The chooser uses the new file’s digest so a visitor can
+open both versions side by side. Test an edited tab from the previous
+release as well as a fresh import.
+
 For the greeting, fox view and three writers, keep the links in the guides
 and their JSON downloads together. Run `node scripts/check-workflow-docs.mjs`
 to compare them. The three-writer download includes test cases and an old
