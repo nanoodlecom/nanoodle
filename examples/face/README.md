@@ -16,6 +16,14 @@ Speech or uploaded recording ─────────────────
 
 **Face Rig** asks Patchling to edit a placement plan. Inspect the pose sheet for a wide mouth, a small round mouth, a closed M/B/P and each blink. **Lip Sync 3D** works locally. It uses the recording for timing and ParticleGAN for gestures. The result is a regular GLB with a one-shot morph animation plus the original audio file.
 
+## Pip in Orbit
+
+[Watch the 29-second film](https://nanoodle.com/examples/face/pip-in-orbit/) · [Play the 15-second cut in Updates](https://nanoodle.com/#updates=pip-in-orbit)
+
+Connect the rig’s **model** output to **Face rig** and the recording’s **audio** output to **Voice** on **Lip Sync 3D**. Play **Speech** and watch Pip close both lips on the P in “peanut butter.” The film uses that same GLB animation in Blender with the recording aligned to the first frame. The rocket, planets and music are part of the film.
+
+**Try Lip Sync 3D** opens the [radio example](pip-radio.json) with Pip’s rig and a different recording. Change **Mood** and press **Run**. The animation runs locally.
+
 ## Try the examples
 
 **Run the complete example on one device.** From a matching website checkout, use `node scripts/face/make-steps.mjs face-runs` with Node 24.24. This command only reads local files. Open `face-runs/six-steps.html` in a recent WebGL 2 browser and choose **Run all six steps**. It uses the production browser engine with the supplied portrait, sculpture, voice, face placement and game code. No network model runs. The browser builds new GLBs, applies the saved Patchling edit, animates speech, builds a game and runs its play tests.

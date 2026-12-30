@@ -71,14 +71,16 @@ export async function syncSite({ check = false } = {}) {
   }
   save("../../teaching/moon-scout.json", JSON.stringify(graph, null, 2) + "\n");
   const quick = JSON.parse(example("pip-radio.json"));
-  const landing = read(resolve(base, "index.html"));
-  const href = landing.match(/href="\/#g=([\w-]+)"/);
-  assert(href, "Give Moon Scout a voice-only shortcut");
-  if (check) {
-    assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(href[1], "base64url"))), quick);
-  } else {
-    const packed = gzipSync(JSON.stringify(quick)).toString("base64url");
-    save("index.html", landing.replace(href[1], packed));
+  for (const file of ["index.html", "../../face/pip-in-orbit/index.html"]) {
+    const landing = read(resolve(base, file));
+    const href = landing.match(/href="\/#g=([\w-]+)"/);
+    assert(href, "Missing voice-only shortcut in " + file);
+    if (check) {
+      assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(href[1], "base64url"))), quick, file);
+    } else {
+      const packed = gzipSync(JSON.stringify(quick)).toString("base64url");
+      save(file, landing.replace(href[1], packed));
+    }
   }
   const script = '<script type="module" src="../open.js"></script>';
   save("workflow/replay.js", read("steps.mjs"));

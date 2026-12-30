@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-29T00:00:00Z</updated>
+  <updated>2026-12-30T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-a3d3c4e62672</id>
+    <title type="text">Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-a3d3c4e62672"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="html">Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/face/pip-in-orbit/&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-f122a5a1a1f8</id>
     <title type="text">Breed a creature, mix a spell and grow an island. Choose Add node → Game assets to make all three for free. Connect two parents’ DNA or share a picture to match colors. Art Director can edit a design from a brief for one paid chat. Try the saved edits for free in Foxglove Workshop.</title>
