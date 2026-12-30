@@ -6,6 +6,7 @@ import { checkUploads } from "./probes.mjs";
 export const samples = [
   "smoke/branch", "smoke/gate-closed", "smoke/failure", "smoke/no-key", "smoke/llm-call",
   "smoke/text-only", "smoke/video-job", "smoke/inspect", "interface/inspect-damaged-wires", "interface/choice-wires",
+  "interface/api-key#file-missing", "interface/api-key#file-is-a-folder",
   "interface/override-options", "media/framing", "media/composite-positions",
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
@@ -32,13 +33,22 @@ const basicTypes = new Set([
   "tts", "tvideo", "upload", "vedit", "videosound", "vision", "vupload",
 ]);
 
+// Keep these two launcher checks in basic mode. Neither path can point
+// at a real environment file. Do not allow other command-line overrides.
+const fileErrors = new Map([
+  ["interface/api-key#file-missing", "{{files}}/gone.env"],
+  ["interface/api-key#file-is-a-folder", "{{files}}"],
+]);
+
 export function basicCases(entries) {
   const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
   for (const { id, case: fixture } of selected) {
     // The kit can replace the inline graph or even the inspect command.
     // Only run the graph whose node types we can see here.
+    const path = fileErrors.get(id);
     if (!Array.isArray(fixture?.graph?.nodes) ||
-        ["argv", "args", "graphArg", "graphFile", "graphText"].some(key => key in fixture)) {
+        ["argv", "graphArg", "graphFile", "graphText"].some(key => key in fixture) ||
+        (path ? JSON.stringify(fixture.args) !== JSON.stringify(["--env-file", path]) : "args" in fixture)) {
       throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
     }
     if (fixture.command === "inspect") continue;

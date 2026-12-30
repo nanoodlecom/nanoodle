@@ -203,7 +203,9 @@ export function parseHelp(help) {
       if (flags.includes(flag)) parameters[flag] = value ?? shared;
     }
   }
-  return { commands, flags, parameters };
+  const surface = { commands, flags, parameters };
+  if (help.includes("nanoodle -- run") && help.includes("nanoodle -- inspect")) surface.launcherSeparator = "--";
+  return surface;
 }
 
 async function cliVersion(cmd, temp) {
@@ -234,6 +236,10 @@ export async function commandLine(cmd, version, temp, check) {
   let help = await invoke(cmd, temp, "--help");
   if (cmd.name === "py") for (const action of ["run", "inspect"]) help += await invoke(cmd, temp, action, "--help");
   const surface = parseHelp(help);
+  if (cmd.name === "js" && surface.launcherSeparator) {
+    const separated = { ...cmd, argv: [...cmd.argv, surface.launcherSeparator] };
+    check("launcherSeparator", reported, await cliVersion(separated, temp));
+  }
   for (const action of ["run", "inspect"]) check("commands." + action, true, surface.commands.includes(action));
   for (const flag of ["--json", "--input", "--set", "--catalog", "--save-step", "--base-url"]) {
     check("flags." + flag, true, surface.flags.includes(flag));

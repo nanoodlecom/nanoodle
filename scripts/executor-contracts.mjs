@@ -152,7 +152,15 @@ async function verify(options, temp) {
     state.revisions[cmd.name] = { ...revision(dirs[cmd.name], options.report), version };
     const { surface, reported } = await commandLine(cmd, version, temp, compare(cmd.name));
     cli[cmd.name] = surface;
-    if (options.installed) state.revisions[cmd.name].installed = { command: cmd.argv[0], version: reported };
+    if (options.installed) {
+      // Like `node -- bin/nanoodle.mjs`, this stops Node from reading
+      // --env-file itself. Test older packages with their original syntax.
+      if (cmd.name === "js" && surface.launcherSeparator) {
+        cmd.argv.push(surface.launcherSeparator);
+        cmd.text = cmd.argv.join(" ");
+      }
+      state.revisions[cmd.name].installed = { command: cmd.text, version: reported };
+    }
   }
   compare("cli")("py.flags", cli.js.flags, cli.py.flags);
   compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);

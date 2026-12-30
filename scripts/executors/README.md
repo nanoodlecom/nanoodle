@@ -100,6 +100,13 @@ command is a setup error. A version that differs from its source fails the
 check even if the behavioral tests pass. Each `revisions` entry in the JSON
 includes the installed command and its reported version.
 
+Node.js also handles `--env-file`. Without a separator it can exit 9 before
+the CLI prints a JSON report. When the installed JavaScript CLI advertises
+`nanoodle -- run` and `nanoodle -- inspect`, the checker verifies the separator
+and records the invocation as `nanoodle --`. Older packages use `nanoodle`.
+The basic check tests a missing file and a directory and requires the same
+JSON error codes from all three CLIs.
+
 To see what users of the installed packages encounter with the live site,
 run the first command. The second uses the latest site source, including
 changes that may still be deploying.
@@ -240,6 +247,8 @@ the four commit IDs before attributing a difference to packaging.
   The basic run executes selected local and simulated HTTP cases. A new node
   type in a selected run needs review before the test can execute it.
   The basic selection must use inline graphs and the usual CLI arguments.
+  The only extra arguments accepted are the two exact `--env-file` error
+  fixtures. Both refer to the test's temporary files.
   An Image input can store a texture recipe beside a picture or in place of it.
   Basic mode allows inspection of those graphs and rejects them before any
   execution, including validation probes. Use `--full` to render a recipe.

@@ -84,7 +84,12 @@ export function verifySite(spec, site, ports, check) {
   check("editor.nodes", types.filter(t => t !== "depthshift"), keys(editor.registry));
   check("player.nodes", types.filter(t => !["depthshift", "model3d"].includes(t)), keys(player.registry));
   check("player.hiddenCLI", [], site.unavailable);
-  if (ports.design) check("editor.designControls", ports.design.editable, editor.designControls);
+  if (ports.design) {
+    const targets = spec.nodes.artdirector.settings.find(s => s.field === "target")?.options || [];
+    check("artdirector.hasTargets", true, targets.length > 0);
+    check("artdirector.unknownTargets", [], targets.filter(type => !Object.hasOwn(spec.nodes, type)));
+    check("editor.designControls", ports.design.editable, editor.designControls);
+  }
   check("editor.maxFrames", spec.maxFrames, editor.maxFrames);
   check("editor.saved.nodes", keys(editor.registry), sorted(editor.graph.nodes.map(n => n.type)));
   check("editor.saved.links", [{ id: "saved", from: { node: "text", port: "text" }, to: { node: "join", port: "a" } }], editor.graph.links);

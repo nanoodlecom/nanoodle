@@ -222,7 +222,7 @@ for (const [mutate, expected] of [
   [cards => { cards.split.widgets.names[0].value = "other"; }, "editor.split.names"],
   [cards => { cards.qr.widgets.qrTexture[0].options.splice(1, 1); }, "editor.qr.textures"],
   [cards => { cards.game.controls.reasoningEffort[0].options.pop(); }, "editor.game.reasoningEffort.choices"],
-  [cards => { cards.creaturebreeder.controls.blend.find(c => c.type === "range").value = "51"; }, "editor.creaturebreeder.blend.default"],
+  [cards => { cards.spellforge.controls.intensity.find(c => c.type === "range").value = "51"; }, "editor.spellforge.intensity.default"],
   [cards => { cards.resize.accepts = []; }, "editor.resize.missingInputs"],
   [cards => { cards.resize.outputs = []; }, "editor.resize.outputs"],
   [(_, app) => { app.settings.resize.find(s => s.field === "focusX").max = 200; }, "player.resize.settings.focusX.max"],
@@ -385,6 +385,8 @@ assert.throws(() => manifestIndex(""), /manifest/);
 const help = "commands:\n  inspect   describe a graph\n  run       make things\n\nflags:\n  --save-step ID  keep a result\n  --json  JSON\n";
 const cli = parseHelp(help);
 assert.deepEqual(cli.commands, ["inspect", "run"]);
+assert.equal(cli.launcherSeparator, undefined);
+assert.equal(parseHelp(help + "Use nanoodle -- run or nanoodle -- inspect").launcherSeparator, "--");
 assert.deepEqual(cli.parameters, { "--save-step": "ID", "--json": null });
 assert.deepEqual(parseHelp("  {run,inspect}\n  --catalog FILE, --video-models FILE").commands, cli.commands);
 assert.equal(parseHelp("  --catalog FILE, --video-models FILE").parameters["--video-models"], "FILE");
@@ -395,8 +397,19 @@ assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), [
 
 const { cases } = probes(spec, site, ports);
 const design = cases.find(c => c.name === "design-settings");
-assert.equal(Object.keys(design.editable).length, 18);
-assert.deepEqual(design.editable["creaturebreeder-directed"], ["parentA", "parentB"]);
+const targets = nodes.artdirector.settings.find(s => s.field === "target").options;
+assert.equal(Object.keys(design.editable).length, targets.length * 6);
+for (const type of targets) {
+  const parents = nodes[type].settings.map(s => s.field).filter(f => f === "parentA" || f === "parentB");
+  assert.deepEqual(design.editable[type + "-directed"], parents);
+}
+// A new target needs all six design contexts even when the test predates it.
+const expanded = structuredClone(spec);
+expanded.nodes.newmaker = structuredClone(nodes.spellforge);
+expanded.nodes.artdirector.settings.find(s => s.field === "target").options.push("newmaker");
+const expandedDesign = candidates(expanded).design.editable;
+assert.equal(Object.keys(expandedDesign).length, (targets.length + 1) * 6);
+assert.deepEqual(expandedDesign["newmaker-optional"], design.editable["spellforge-optional"]);
 assert.deepEqual(design.editable["spellforge-derived"], []);
 assert.ok(!design.editable["spellforge-partial"].includes("plan"));
 assert.ok(design.editable["spellforge-partial"].includes("seed"));
@@ -412,6 +425,13 @@ const designInspection = { id: "interface/atelier#new", case: { command: "inspec
 assert.deepEqual(basicCases([designInspection]), [designInspection]);
 assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.graph } }]), /embedded model/);
 const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
+for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-folder", "{{files}}"]]) {
+  const c = { id: "interface/api-key#" + id, case: { graph: { nodes: [] }, args: ["--env-file", path] } };
+  assert.deepEqual(basicCases([c]), [c]);
+  for (const args of [[], ["--env-file", ".env"], [...c.case.args, "other.json"]]) {
+    assert.throws(() => basicCases([{ ...c, case: { ...c.case, args } }]), /arguments/);
+  }
+}
 assert.throws(() => basicCases([newStep]), /new-maker/);
 assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
 // Both forms can make a nominally plain upload run the embedded texture

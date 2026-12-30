@@ -50,8 +50,9 @@ const link = (source, output, target, input) => ({
 function designSettings(nodes) {
   if (!nodes.artdirector) return;
   const steps = [], links = [], editable = {};
-  for (const type of ["creaturebreeder", "spellforge", "livingworlds"]) {
-    if (!nodes[type]) continue;
+  const targets = nodes.artdirector.settings.find(s => s.field === "target")?.options || [];
+  for (const type of targets) {
+    if (!Object.hasOwn(nodes, type)) continue;
     const fields = nodes[type].settings.map(s => s.field);
     for (const [mode, from, output, input, saved] of [
       ["directed", "artdirector", "plan", "plan", { target: type }],
