@@ -1,6 +1,35 @@
 [
   {
     "date": "2026-12-30",
+    "kind": "example",
+    "text": "Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free.",
+    "i18n": {
+      "es": "Pip pasa de probar el micrófono con Lip Sync 3D a despegar en un cohete. Pulsa Abrir flujo para ver el corto de 29 segundos. Elige Try Lip Sync 3D para animar la misma cara con un mensaje de radio. Cambia Mood y pulsa Ejecutar gratis.",
+      "fr": "Pip passe d’un essai micro avec Lip Sync 3D au décollage de sa fusée. Cliquez sur Ouvrir le workflow pour voir le film de 29 secondes. Choisissez Try Lip Sync 3D pour animer le même visage avec un message radio. Modifiez Mood et cliquez sur Exécuter. C’est gratuit.",
+      "de": "Vom Mikrofontest mit Lip Sync 3D bis zum Raketenstart mit Pip. Wähle Workflow öffnen für den ganzen Film (29 Sekunden). Über Try Lip Sync 3D kannst du dasselbe Gesicht mit einem Funkspruch animieren. Ändere Mood und klicke kostenlos auf Ausführen.",
+      "pt": "Pip testa o microfone com Lip Sync 3D e decola em um foguete. Selecione Abrir fluxo para ver o curta de 29 segundos. Escolha Try Lip Sync 3D para animar o mesmo rosto com uma mensagem de rádio. Mude Mood e clique em Executar. É grátis.",
+      "ja": "Lip Sync 3Dのマイクテストからロケットの打ち上げまで、ピップの冒険を見てみよう。「ワークフローを開く」で29秒の短編を再生できます。「Try Lip Sync 3D」を選ぶと、同じ顔のリグに無線の音声を合わせられます。「Mood」を変えて「実行」を押してみましょう。無料です。"
+    },
+    "workflow": "https://nanoodle.com/examples/face/pip-in-orbit/",
+    "media": {
+      "src": "updates-media/pip-in-orbit.mp4",
+      "poster": "updates-media/pip-in-orbit.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/pip-in-orbit.en.vtt",
+        "es": "updates-media/pip-in-orbit.es.vtt",
+        "fr": "updates-media/pip-in-orbit.fr.vtt",
+        "de": "updates-media/pip-in-orbit.de.vtt",
+        "pt": "updates-media/pip-in-orbit.pt.vtt",
+        "ja": "updates-media/pip-in-orbit.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2026-12-30",
     "kind": "feature",
     "text": "Open a game asset straight from Foxglove Workshop. Pick Apricot, Thunder Gate or Blossom Island and press Open Nanoodle workflow. Your edits go with you. Preview all three for free. Build 3D and Art Director use paid model calls when you run them.",
     "i18n": {
