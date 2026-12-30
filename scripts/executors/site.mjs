@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "../play-engine.mjs";
-import { directoryProbes } from "./apps.mjs";
+import { directoryProbes, starterProbe } from "./apps.mjs";
 import { video } from "./catalog.mjs";
 import { editableControls, wireEffects } from "./inspect.mjs";
 import { inspectLibrary, libraryPages } from "./library.mjs";
@@ -275,11 +275,13 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     }
   }
   const { programs, cases: apps } = await directoryProbes(root, app, checkApps);
+  const starter = starterProbe(root, app, checkApps);
+  if (starter) player.starter = starter.surface;
   player.apps = programs;
   if (directory) {
     checkApps("links", Object.keys(programs).map(slug => "/play#app=" + slug), directory.links);
     player.directory = directory;
   }
   // Bring VM objects into this realm and drop undefined properties as the wire format does.
-  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps }));
+  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps, starter: starter?.probe }));
 }

@@ -27,8 +27,8 @@ node scripts/executor-contracts.mjs --live --latest --report live.json
 The check reads the public editor and service worker build IDs. They must
 agree. It finds that commit even if a more recent one is waiting to deploy,
 then checks the bytes of the editor, service worker, exported player, browser
-engine, Apps directory, catalog and listed graph files. It accounts for the two build
-stamps. The JSON report records the build and public file hashes under
+engine, starter workflow, Apps directory, catalog and listed graph files.
+It accounts for the two build stamps. The JSON report records the build and public file hashes under
 `deployment`. The browser tests run locally on the matching repository files.
 No live workflow is submitted. If a rollout serves two builds, retry when
 they agree and use a new report filename.
@@ -84,9 +84,11 @@ Python interpreter, codecs and browser on your machine.
 
 ### Check an installed release
 
-Put `nanoodle`, `nanoodle-py` and `nanoodle-rs` on PATH, including the
-Python package's dependencies in its virtual environment. For example, to
-test local packages against the exact revisions selected for review, run
+Put `nanoodle`, `nanoodle-py` and `nanoodle-rs` on PATH. The Python command
+needs the `render3d` extra (`nanoodle[render3d]`) for browser-based media
+cases, even on the basic run. If testing a wheel, install Playwright in the
+same virtual environment as the wheel. To test local packages against the
+exact revisions selected for review, run
 
 ```sh
 node scripts/executor-contracts.mjs --pinned --installed
@@ -145,13 +147,21 @@ the four commit IDs before attributing a difference to packaging.
   setting with `--set`. It stops before any asset generation. The Art Director
   runs use recorded replies for all three targets. The full check also
   generates the assets locally.
+- Loads the signed-out starter from `noodle-graph.json` and compares the
+  player's actual inputs, settings and terminal outputs with each CLI.
+  `contract.player.starter` tracks the workflow version, step names, wires,
+  input and output ports and saved options such as the image size, video
+  duration and voice. The same comparison covers public directory graphs.
+  Replacing a sample picture, rewriting a prompt or moving a card leaves
+  this record unchanged. The CLIs still have to read the current inputs.
+  These inspections never run the starter or submit a directory workflow.
 - If the site has an Apps directory, reads each listed workflow and compares
   its player form with all three CLI inspections. Checks named inputs,
   saved settings, editability, primary outputs, which samples are available,
   and whether the graph needs a model. A review may display an intermediate
   picture alongside a final answer. It must still have the same terminal
   outputs as the CLI. Directory additions and removals appear under
-  `contract.player.apps`. Inspection never submits a directory workflow.
+  `contract.player.apps`.
 - Checks the directory's filters and links, the names of saved app fields
   and the URL format under `contract.player.directory`. Sends a local graph
   through the player's JSON link, makes a different app the last session
@@ -313,7 +323,7 @@ and its values. The summary leaves out request bodies and command output.
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
-If the build ID still matches, it rechecks the directory and all listed
+If the build ID still matches, it rechecks the starter, directory and all listed
 graphs too. See `checkedAtEnd` for the last observations. A branch move,
 deleted branch, live rollout or change in a checked registry during the
 run fails under `freshness` and cannot

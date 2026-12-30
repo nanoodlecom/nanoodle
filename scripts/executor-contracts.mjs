@@ -87,6 +87,7 @@ function print() {
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values including " + c.choices +
     " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
   if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.editorControls + " card controls, " + c.playerSettings + " player settings, " +
@@ -182,6 +183,10 @@ async function verify(options, temp) {
   compare("site")("engine", engine, site.editor.engine);
   verifySite(spec, site, ports, compare("site"));
   const { cases, counts } = probes(spec, site, ports);
+  if (site.starter) {
+    cases.push(site.starter);
+    state.counts.starterSteps = site.starter.graph.nodes.length;
+  }
   cases.push(...site.apps);
   state.counts.apps = site.apps.length;
   state.counts.localApps = Object.values(site.player.apps).filter(a => a.local).length;

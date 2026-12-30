@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
-import { inspectApp } from "./executors/apps.mjs";
+import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
@@ -359,6 +359,9 @@ const additions = differences("contract.player.directory", { filters: ["All apps
 const librarySummary = markdown({ ...reviewedRun, ok: false, changes: additions });
 assert.match(librarySummary, /Directory apps \| 2 \| 0 \| 0/);
 assert.ok(librarySummary.includes("My apps") && librarySummary.includes("/play#mine={id}"));
+const starterSummary = markdown({ ...reviewedRun, ok: false,
+  changes: [{ path: "contract.player.starter.defaults.n5.size", change: "changed", before: "3:2", after: "16:9" }] });
+assert.match(starterSummary, /Starter workflow \| 0 \| 0 \| 1/);
 const summary = markdown({ ...reviewedRun, ok: false, changes, failures: [
   { path: "inspect.js.example\n| <tag> ` @account", change: "changed", after: "private CLI output" },
   { path: "mock.py.example", change: "added", after: { body: "private body" } },
@@ -442,6 +445,36 @@ const inspected = {
   outputs: [{ nodeId: "review", type: "vision", ports: [{ name: "text", type: "text" }] }],
 };
 assert.deepEqual(issues(check => inspectApp(spec, directory, inspected, check)), []);
+const program = {
+  v: 1, nodes: [
+    { id: "source", type: "upload", name: "Art", fields: { image: "data:image/jpeg;base64,AAAA" } },
+    { id: "paint", type: "composite", name: "Layers", fields: { z3: 2, modelOpts: { quality: "high" } } },
+    { id: "review", type: "vision", fields: { q: "Compare", model: "example", maxTokens: 77 } },
+  ],
+  links: [{ from: { node: "source", port: "image" }, to: { node: "paint", port: "image3" } }],
+};
+const controls = { ...directory, settings: [...directory.settings,
+  { key: "review.q", kind: "textarea" }, { key: "review.model", kind: "model" }] };
+const firstSurface = graphSurface(program, controls);
+assert.equal(firstSurface.defaults["review.maxTokens"], 77);
+assert.doesNotMatch(JSON.stringify(firstSurface), /base64|Compare/);
+for (const [path, change] of [
+  ["names.paint", p => { p.nodes[1].name = "Photo"; }],
+  ["defaults.paint.z3", p => { p.nodes[1].fields.z3 = 1; }],
+  ["defaults.paint.modelOpts.quality", p => { p.nodes[1].fields.modelOpts.quality = "low"; }],
+  ["defaults.review.model", p => { p.nodes[2].fields.model = "different"; }],
+  ["links", p => { p.links[0].to.port = "image2"; }],
+]) {
+  const draft = structuredClone(program);
+  change(draft);
+  const found = differences("example", firstSurface, graphSurface(draft, controls));
+  assert.ok(found.some(r => r.path.startsWith("example." + path)), path);
+}
+const rearranged = structuredClone(program);
+rearranged.nodes[0].fields.image = "data:image/jpeg;base64,BBBB";
+rearranged.nodes[1].x = 200;
+rearranged.nodes[2].fields.q = "Describe";
+assert.deepEqual(graphSurface(rearranged, controls), firstSurface);
 for (const mutate of [
   r => { r.inputs[0].optional = true; },
   r => { r.inputs[0].field = "file"; },
@@ -794,7 +827,7 @@ const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
   const files = {
     "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
-    "play.html": "player", "vendor/njs-engine.js": "engine",
+    "play.html": "player", "vendor/njs-engine.js": "engine", "noodle-graph.json": "{}",
     "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
     "apps/index.html": "app list", "apps/apps.mjs": "library", "apps/languages.mjs": "labels",
   };
@@ -816,6 +849,9 @@ try {
     return changes.map(d => d.path);
   };
   assert.deepEqual(await compareLive(), []);
+  liveFiles["noodle-graph.json"] = '{"nodes":[]}';
+  assert.deepEqual(await compareLive(), ["noodle-graph.json"]);
+  liveFiles["noodle-graph.json"] = files["noodle-graph.json"];
   const start = await deployment(request);
   await readDirectory(start, scratch, programs, request);
   liveFiles["apps/"] += " old";

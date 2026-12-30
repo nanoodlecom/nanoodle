@@ -18,6 +18,7 @@ function source(name, revision) {
 }
 
 function area(path) {
+  if (/^(contract\.player\.starter|apps\.starter|inspect\.\w+\.starter)\b/.test(path)) return "Starter workflow";
   if (/^contract\.player\.(apps|directory)\b/.test(path)) return "Directory apps";
   if (/^contract\.nodes\.[^.]+$/.test(path)) return "Node types";
   if (/^contract\.nodes\./.test(path)) {
