@@ -1,0 +1,1409 @@
+[
+ {
+  "id": "02_01",
+  "description": "walk",
+  "path": "skeleton/02_01-walk/02_01-walk_skeleton.glb",
+  "sha256": "251ecb267245635d2c5ead8f51049a7ee0f6c3f926a223db0f71bbdab8947890",
+  "frames": 172
+ },
+ {
+  "id": "02_02",
+  "description": "walk",
+  "path": "skeleton/02_02-walk/02_02-walk_skeleton.glb",
+  "sha256": "fe7e2a75cf66ddcb98da5fae248c7cbc31fe91ac6578ddaa5d82966ecb38f109",
+  "frames": 149
+ },
+ {
+  "id": "02_03",
+  "description": "run/jog",
+  "path": "skeleton/02_03-run-jog/02_03-run-jog_skeleton.glb",
+  "sha256": "4f9151f92800bb38f3c2ed64f3aad82f49e9b0eb5ce86e3240c1722ad8b8d1cb",
+  "frames": 87
+ },
+ {
+  "id": "02_04",
+  "description": "jump, balance",
+  "path": "skeleton/02_04-jump-balance/02_04-jump-balance_skeleton.glb",
+  "sha256": "f827b32ca4dac89979e9c0aa824d498075b0db81af7b33d02ebb368d54b9b5b9",
+  "frames": 242
+ },
+ {
+  "id": "02_05",
+  "description": "punch/strike",
+  "path": "skeleton/02_05-punch-strike/02_05-punch-strike_skeleton.glb",
+  "sha256": "2c6963f81efae1b1c0935853460166734da8025856a11b01e0432f393d97f3ca",
+  "frames": 927
+ },
+ {
+  "id": "02_07",
+  "description": "swordplay",
+  "path": "skeleton/02_07-swordplay/02_07-swordplay_skeleton.glb",
+  "sha256": "c763084a264fe75f940bdda5148f1b0bb25f758ac546963893708c94630b65ab",
+  "frames": 1126
+ },
+ {
+  "id": "02_08",
+  "description": "swordplay",
+  "path": "skeleton/02_08-swordplay/02_08-swordplay_skeleton.glb",
+  "sha256": "c09d76adf083f9649e76f88fcf1e6a99ec448176355c984f25231c4407f6b9d0",
+  "frames": 750
+ },
+ {
+  "id": "07_01",
+  "description": "walk",
+  "path": "skeleton/07_01-walk/07_01-walk_skeleton.glb",
+  "sha256": "4893dbc7ef5fc1efb7912e62b27d22dabd3dacbf4bdb11c0c209e3fdc65fd4fa",
+  "frames": 158
+ },
+ {
+  "id": "07_02",
+  "description": "walk",
+  "path": "skeleton/07_02-walk/07_02-walk_skeleton.glb",
+  "sha256": "cd5e9f015644c9b571377417ea9cf57ebea2ec1f269c7393e660b991c2cf08f6",
+  "frames": 165
+ },
+ {
+  "id": "07_03",
+  "description": "walk",
+  "path": "skeleton/07_03-walk/07_03-walk_skeleton.glb",
+  "sha256": "4ee557d8d455b20dc51e90dbf9867611c4bd69349b44a9e6759bbae4ca739a34",
+  "frames": 208
+ },
+ {
+  "id": "07_04",
+  "description": "slow walk",
+  "path": "skeleton/07_04-slow-walk/07_04-slow-walk_skeleton.glb",
+  "sha256": "c564c03bded0c51d1f1b67ef2ae82b3d79610ff387f62f1c068a8ac554dc07fc",
+  "frames": 225
+ },
+ {
+  "id": "07_05",
+  "description": "slow walk",
+  "path": "skeleton/07_05-slow-walk/07_05-slow-walk_skeleton.glb",
+  "sha256": "2609e346f24266105cb3e96dc15d5ffc51955540ba5ef942a11589d5c8d48812",
+  "frames": 259
+ },
+ {
+  "id": "07_06",
+  "description": "walk",
+  "path": "skeleton/07_06-walk/07_06-walk_skeleton.glb",
+  "sha256": "f31dfe487a3dfafa31f5d9d2864eb9647326f6bb822aa55df46a4b9db1dcdea8",
+  "frames": 209
+ },
+ {
+  "id": "07_07",
+  "description": "walk",
+  "path": "skeleton/07_07-walk/07_07-walk_skeleton.glb",
+  "sha256": "6de00dad75fd4cb72343ed25417fbaf7b45f54840932a13b7f3e26a91302b499",
+  "frames": 190
+ },
+ {
+  "id": "07_08",
+  "description": "walk",
+  "path": "skeleton/07_08-walk/07_08-walk_skeleton.glb",
+  "sha256": "15bd5165374b1215948d6fb9bede4b89811cb5abb39143a870404cc3f9f479f6",
+  "frames": 181
+ },
+ {
+  "id": "07_09",
+  "description": "walk",
+  "path": "skeleton/07_09-walk/07_09-walk_skeleton.glb",
+  "sha256": "d0f675aa6aad5ddf8685d7b786c46fae24631269ba7d40e0d73490f47198aad8",
+  "frames": 153
+ },
+ {
+  "id": "07_10",
+  "description": "walk",
+  "path": "skeleton/07_10-walk/07_10-walk_skeleton.glb",
+  "sha256": "f195f7fd5d2f86877fe12cc86180dcd91ebb02439b7a0f3ac9488c18e50e9c7b",
+  "frames": 151
+ },
+ {
+  "id": "07_11",
+  "description": "walk",
+  "path": "skeleton/07_11-walk/07_11-walk_skeleton.glb",
+  "sha256": "d5bd6d364f5d2f613e649d72d6b2a5fdd9118dc84f5ae3155fa33441593130dc",
+  "frames": 158
+ },
+ {
+  "id": "07_12",
+  "description": "brisk walk",
+  "path": "skeleton/07_12-brisk-walk/07_12-brisk-walk_skeleton.glb",
+  "sha256": "f454b2231410eac03ffe0de24526504ec56b80c85b5da8f9fdba046d6413cfef",
+  "frames": 132
+ },
+ {
+  "id": "08_01",
+  "description": "walk",
+  "path": "skeleton/08_01-walk/08_01-walk_skeleton.glb",
+  "sha256": "1b6c45a03c568fbc53a581fe3399df60db31c918d532bfae9d5276229ff77566",
+  "frames": 139
+ },
+ {
+  "id": "08_02",
+  "description": "walk",
+  "path": "skeleton/08_02-walk/08_02-walk_skeleton.glb",
+  "sha256": "129f5b4f2a6720af21ab2a12c0e1fa947dfbcdfa6fe4b3eb704ba629515dfae6",
+  "frames": 155
+ },
+ {
+  "id": "08_03",
+  "description": "walk",
+  "path": "skeleton/08_03-walk/08_03-walk_skeleton.glb",
+  "sha256": "f8f4554538491db73421c4492ff045ba5e164141ca084946bc06af5100727ca7",
+  "frames": 177
+ },
+ {
+  "id": "08_04",
+  "description": "slow walk",
+  "path": "skeleton/08_04-slow-walk/08_04-slow-walk_skeleton.glb",
+  "sha256": "45182e4699c4d43ff5aa97c0ae919a0bd3ed3c0ecea108126297d2d8a32569dd",
+  "frames": 242
+ },
+ {
+  "id": "08_05",
+  "description": "walk/stride",
+  "path": "skeleton/08_05-walk-stride/08_05-walk-stride_skeleton.glb",
+  "sha256": "78461308535136547afee1d08b6995e6cbbd1998134abd026e5c1cac631046ba",
+  "frames": 149
+ },
+ {
+  "id": "08_06",
+  "description": "walk",
+  "path": "skeleton/08_06-walk/08_06-walk_skeleton.glb",
+  "sha256": "7d794a0db0bc43cf253aa7a31657b52f7275225cb2fc2e5819584ceac77d8eb4",
+  "frames": 148
+ },
+ {
+  "id": "08_07",
+  "description": "walk, exaggerated stride",
+  "path": "skeleton/08_07-walk-exaggerated-stride/08_07-walk-exaggerated-stride_skeleton.glb",
+  "sha256": "4f8f5812710d8a17ecb857a367b4a4a4aa2d61f00a774a6b1ecca26cfa3580ae",
+  "frames": 151
+ },
+ {
+  "id": "08_11",
+  "description": "slow walk/stride",
+  "path": "skeleton/08_11-slow-walk-stride/08_11-slow-walk-stride_skeleton.glb",
+  "sha256": "9f68589d46bded05eb664422bbe53fab728662408ff440c155f4e3a47637ea7a",
+  "frames": 188
+ },
+ {
+  "id": "09_01",
+  "description": "run",
+  "path": "skeleton/09_01-run/09_01-run_skeleton.glb",
+  "sha256": "86e14f09bce3daea5bcca9a6a1bace69c0e50d1a2938cbfd6f48407d93604146",
+  "frames": 74
+ },
+ {
+  "id": "09_02",
+  "description": "run",
+  "path": "skeleton/09_02-run/09_02-run_skeleton.glb",
+  "sha256": "99ffdb77bdc2b4426830cc1d522971ad9bae5090bc5cc903f7e30418fe7b3cb0",
+  "frames": 65
+ },
+ {
+  "id": "09_03",
+  "description": "run",
+  "path": "skeleton/09_03-run/09_03-run_skeleton.glb",
+  "sha256": "dfe9c5a15501277a0ca2e4a46aa4b2479be77d44575cf01feae327aacadb84ac",
+  "frames": 64
+ },
+ {
+  "id": "09_04",
+  "description": "run",
+  "path": "skeleton/09_04-run/09_04-run_skeleton.glb",
+  "sha256": "49cd37ee9fd1d3d252ed3fcca97a91fb40cafd208888d9b768dba0ebc0d88678",
+  "frames": 69
+ },
+ {
+  "id": "09_05",
+  "description": "run",
+  "path": "skeleton/09_05-run/09_05-run_skeleton.glb",
+  "sha256": "5f7bae79cdec3663e4663603cf5762ad74a95d92d5906ff28d4e1d8f2b05fb52",
+  "frames": 72
+ },
+ {
+  "id": "09_06",
+  "description": "run",
+  "path": "skeleton/09_06-run/09_06-run_skeleton.glb",
+  "sha256": "c033cd43534eab773ff695e6e101441908bdf37bf31ef07453b3fcbcf2a17351",
+  "frames": 71
+ },
+ {
+  "id": "09_07",
+  "description": "run",
+  "path": "skeleton/09_07-run/09_07-run_skeleton.glb",
+  "sha256": "0691dc8a2d76eb9444bccfbc613753aca13b6566f13aef79c3ef6ef14865b179",
+  "frames": 69
+ },
+ {
+  "id": "09_09",
+  "description": "run",
+  "path": "skeleton/09_09-run/09_09-run_skeleton.glb",
+  "sha256": "b038374c05c3a77d25c2c0c859d5612a8b290b15398ca20ea905110aa6463da9",
+  "frames": 76
+ },
+ {
+  "id": "09_10",
+  "description": "run",
+  "path": "skeleton/09_10-run/09_10-run_skeleton.glb",
+  "sha256": "c3e14b2bac703ee4304e894c4d2226019dcf32820d52a1e71f946bf4b052699c",
+  "frames": 66
+ },
+ {
+  "id": "09_11",
+  "description": "run",
+  "path": "skeleton/09_11-run/09_11-run_skeleton.glb",
+  "sha256": "e65c07dd7dc9a0f632d914bbfa04a66a6d3fe34d4684ea6a998295d462ee81c4",
+  "frames": 83
+ },
+ {
+  "id": "104_13",
+  "description": "StumbleWalk",
+  "path": "skeleton/104_13-stumblewalk/104_13-stumblewalk_skeleton.glb",
+  "sha256": "a6887f4d264e2df849744a32a8edd0c1dcae8966880d31e345dc82e5648b68e8",
+  "frames": 275
+ },
+ {
+  "id": "105_24",
+  "description": "HurtLegWalk",
+  "path": "skeleton/105_24-hurtlegwalk/105_24-hurtlegwalk_skeleton.glb",
+  "sha256": "85341e1f5311bdac69b4607661c80836006dfdc33f208d26687c96454876c911",
+  "frames": 1902
+ },
+ {
+  "id": "111_01",
+  "description": "Walk backwards",
+  "path": "skeleton/111_01-walk-backwards/111_01-walk-backwards_skeleton.glb",
+  "sha256": "5af2ad411356768ad5758a0c74f6c476154179bb0f88c484b704addbb68ef429",
+  "frames": 500
+ },
+ {
+  "id": "111_02",
+  "description": "Bow",
+  "path": "skeleton/111_02-bow/111_02-bow_skeleton.glb",
+  "sha256": "f8e11a9d90883d104ea3fa68253465f4877a308555e5ddb9658d4ec492a81851",
+  "frames": 212
+ },
+ {
+  "id": "111_33",
+  "description": "Throwing",
+  "path": "skeleton/111_33-throwing/111_33-throwing_skeleton.glb",
+  "sha256": "95f731cd87af810e99ca232e783383df541db6497798538ca103d7148c9bd29d",
+  "frames": 1035
+ },
+ {
+  "id": "111_37",
+  "description": "Wave",
+  "path": "skeleton/111_37-wave/111_37-wave_skeleton.glb",
+  "sha256": "b145e1b6a0e6e881795ba5ed0eb45663df1521b4b74c8112c6d179b972f8c7a8",
+  "frames": 162
+ },
+ {
+  "id": "113_01",
+  "description": "Walk backwards",
+  "path": "skeleton/113_01-walk-backwards/113_01-walk-backwards_skeleton.glb",
+  "sha256": "9d79f0be36c34bfa9c07b702489a6ba53eec27d340ce2776f4c010d30e9e4a95",
+  "frames": 418
+ },
+ {
+  "id": "113_02",
+  "description": "Bow",
+  "path": "skeleton/113_02-bow/113_02-bow_skeleton.glb",
+  "sha256": "a52ca3f6c58d56c88eb5d71c3be0aa6614d11362e0932ced9ba4a2d573047735",
+  "frames": 265
+ },
+ {
+  "id": "113_24",
+  "description": "Throw",
+  "path": "skeleton/113_24-throw/113_24-throw_skeleton.glb",
+  "sha256": "48256c345d9ad16a5c11a766a41cdb830b21883e779c1f9ebd78bf64e8e6b7f9",
+  "frames": 553
+ },
+ {
+  "id": "113_27",
+  "description": "Wave",
+  "path": "skeleton/113_27-wave/113_27-wave_skeleton.glb",
+  "sha256": "cd0b2336e8ea5ff6b99be4c2315ed2c91b85a292a22b732bdfd443881c4578c7",
+  "frames": 179
+ },
+ {
+  "id": "118_01",
+  "description": "Jump",
+  "path": "skeleton/118_01-jump/118_01-jump_skeleton.glb",
+  "sha256": "7c24ea8df1c857e532f93d0a9f368a40c3527853198884ebcf1bc322c9540afe",
+  "frames": 357
+ },
+ {
+  "id": "118_02",
+  "description": "Jump",
+  "path": "skeleton/118_02-jump/118_02-jump_skeleton.glb",
+  "sha256": "a15385aa03692596797aa032ff22cf31fa62272bc6a0b3b9a4a8fe41c4bc3043",
+  "frames": 343
+ },
+ {
+  "id": "118_03",
+  "description": "Jump",
+  "path": "skeleton/118_03-jump/118_03-jump_skeleton.glb",
+  "sha256": "cb0798a41c5d92194f0b4ce20a4985b4f8b9391f7b745d747c73d0fa1efe67bf",
+  "frames": 249
+ },
+ {
+  "id": "118_04",
+  "description": "Jump",
+  "path": "skeleton/118_04-jump/118_04-jump_skeleton.glb",
+  "sha256": "d97620ed6c67d50be7888646967c70fe4ac3ff1798231127ba9e78dd5b2eff9f",
+  "frames": 323
+ },
+ {
+  "id": "118_05",
+  "description": "Jump",
+  "path": "skeleton/118_05-jump/118_05-jump_skeleton.glb",
+  "sha256": "78689c051f3c9fae458d488afafd9fc8cb547def6e11607f7f46d05d7f82fbce",
+  "frames": 354
+ },
+ {
+  "id": "118_06",
+  "description": "Jump",
+  "path": "skeleton/118_06-jump/118_06-jump_skeleton.glb",
+  "sha256": "ba441cf22cb773cb8fd66d79a3826d63a35764dbceac3ac9f48e36a6e22ef696",
+  "frames": 272
+ },
+ {
+  "id": "118_07",
+  "description": "Jump",
+  "path": "skeleton/118_07-jump/118_07-jump_skeleton.glb",
+  "sha256": "92bf572f32279360266592a368f3113a1c80d5d9426bf0d473188b0bef4e0e6c",
+  "frames": 348
+ },
+ {
+  "id": "118_08",
+  "description": "Jump",
+  "path": "skeleton/118_08-jump/118_08-jump_skeleton.glb",
+  "sha256": "ead94ae4c103e37ac499f2b57e9a1d9fec13e1868e1628a3451bad48993d8053",
+  "frames": 322
+ },
+ {
+  "id": "118_09",
+  "description": "Jump",
+  "path": "skeleton/118_09-jump/118_09-jump_skeleton.glb",
+  "sha256": "01c2a73f9105f73b91daa93440a1c9f440746124fe2db1aa57ce1747a5b188ea",
+  "frames": 240
+ },
+ {
+  "id": "118_10",
+  "description": "Jump",
+  "path": "skeleton/118_10-jump/118_10-jump_skeleton.glb",
+  "sha256": "189dccfcb05bb93d98b9f6fe5f574b5498f62c16148dfd395661059babcd4c21",
+  "frames": 262
+ },
+ {
+  "id": "118_11",
+  "description": "Jump",
+  "path": "skeleton/118_11-jump/118_11-jump_skeleton.glb",
+  "sha256": "b863f82c139a7ccf0699718aeea9602cc105b4646a649f40e68ce0c4e7076d20",
+  "frames": 346
+ },
+ {
+  "id": "118_12",
+  "description": "Jump",
+  "path": "skeleton/118_12-jump/118_12-jump_skeleton.glb",
+  "sha256": "99e3dc3ac1ff6a1805ea3c5c7e99fd402ca9c6a34bd3c0539040a3318fed9d83",
+  "frames": 354
+ },
+ {
+  "id": "118_13",
+  "description": "Jump",
+  "path": "skeleton/118_13-jump/118_13-jump_skeleton.glb",
+  "sha256": "b610d9bd420baac6a2071b3269bce7275ca6d44ca8db639b01c0a28c511524fe",
+  "frames": 341
+ },
+ {
+  "id": "118_14",
+  "description": "Jump",
+  "path": "skeleton/118_14-jump/118_14-jump_skeleton.glb",
+  "sha256": "ddcfbeb6ca5273f7950028931fa600d19b9012e3696f36a8e87a44401a5d75fa",
+  "frames": 383
+ },
+ {
+  "id": "118_15",
+  "description": "Jump",
+  "path": "skeleton/118_15-jump/118_15-jump_skeleton.glb",
+  "sha256": "24b03e013a60d5cf0e7a2c9e8922deac9bac64d211f6bd59eabe9bddccb17bba",
+  "frames": 320
+ },
+ {
+  "id": "118_16",
+  "description": "Jump",
+  "path": "skeleton/118_16-jump/118_16-jump_skeleton.glb",
+  "sha256": "882ec25790d1743874009cf62d42c0d9d736dc7d58a043c16d965844aa06e9e7",
+  "frames": 331
+ },
+ {
+  "id": "118_17",
+  "description": "Jump",
+  "path": "skeleton/118_17-jump/118_17-jump_skeleton.glb",
+  "sha256": "85944b3addb3b580c169bfd74aef67ee5c3bdb66b5505b709744e738ffd09124",
+  "frames": 323
+ },
+ {
+  "id": "118_18",
+  "description": "Jump",
+  "path": "skeleton/118_18-jump/118_18-jump_skeleton.glb",
+  "sha256": "431145e8c1a3ceac741f4a1a5fd9308fba840c776ca188679e4d5d8b0b401993",
+  "frames": 296
+ },
+ {
+  "id": "118_19",
+  "description": "Jump",
+  "path": "skeleton/118_19-jump/118_19-jump_skeleton.glb",
+  "sha256": "719aaab5352e91659bf15949a54de29ad4b8efbc5582ce2dc6b5a429e751c9d4",
+  "frames": 306
+ },
+ {
+  "id": "118_20",
+  "description": "Jump",
+  "path": "skeleton/118_20-jump/118_20-jump_skeleton.glb",
+  "sha256": "2edb064a727cd20db67989fe02cd5059b51bce6af47771d189718c2e4e2f9d34",
+  "frames": 279
+ },
+ {
+  "id": "118_21",
+  "description": "Jump",
+  "path": "skeleton/118_21-jump/118_21-jump_skeleton.glb",
+  "sha256": "13696335d1366a7b490b1ec0b2afc3a8a0835ac09e86d9946d33d6c9aac2b2c6",
+  "frames": 377
+ },
+ {
+  "id": "118_22",
+  "description": "Jump",
+  "path": "skeleton/118_22-jump/118_22-jump_skeleton.glb",
+  "sha256": "bf8d0355d4a5145b9eff074e808d191af2335769e4bea90e0d90473fc7690868",
+  "frames": 324
+ },
+ {
+  "id": "118_23",
+  "description": "Jump",
+  "path": "skeleton/118_23-jump/118_23-jump_skeleton.glb",
+  "sha256": "26f36eedf14bf9acfcf60c2a23c26e845ed791c2fe39a1efe61358da9e4d423c",
+  "frames": 327
+ },
+ {
+  "id": "118_24",
+  "description": "Jump",
+  "path": "skeleton/118_24-jump/118_24-jump_skeleton.glb",
+  "sha256": "42288eabcda3700d0b68333bbe91531cc1085a08a205cdef34d176073a9cc0b1",
+  "frames": 355
+ },
+ {
+  "id": "118_25",
+  "description": "Jump",
+  "path": "skeleton/118_25-jump/118_25-jump_skeleton.glb",
+  "sha256": "38806ba27dfe916701738ab4f559f0582b4a579861c1705af4555c654d11223a",
+  "frames": 293
+ },
+ {
+  "id": "118_26",
+  "description": "Jump",
+  "path": "skeleton/118_26-jump/118_26-jump_skeleton.glb",
+  "sha256": "f74913b3cd846d28c3318920bb30dcc1a25b44582bc3690a43a9c9088dddd0c9",
+  "frames": 326
+ },
+ {
+  "id": "118_27",
+  "description": "Jump",
+  "path": "skeleton/118_27-jump/118_27-jump_skeleton.glb",
+  "sha256": "1d6ff121f0d2ab5ac6fb8146fc4a410e1c5be03fadaa97e73b74e3ba98db5cfc",
+  "frames": 327
+ },
+ {
+  "id": "118_28",
+  "description": "Jump",
+  "path": "skeleton/118_28-jump/118_28-jump_skeleton.glb",
+  "sha256": "0c1c11701edee00ad1d9f180bc5680b7cc00387554ca095b0d07241bb636b1f2",
+  "frames": 349
+ },
+ {
+  "id": "118_29",
+  "description": "Jump",
+  "path": "skeleton/118_29-jump/118_29-jump_skeleton.glb",
+  "sha256": "f0ca47bba742b875abd58aa3abbc28611383b6a3bc3e788b552e0e08b586e9c8",
+  "frames": 292
+ },
+ {
+  "id": "124_01",
+  "description": "Baseball Pitch",
+  "path": "skeleton/124_01-baseball-pitch/124_01-baseball-pitch_skeleton.glb",
+  "sha256": "009e98c3d2aecaed57d71b072fb16c013d19b135e681c84da24b3c831d19eb77",
+  "frames": 322
+ },
+ {
+  "id": "124_02",
+  "description": "Baseball Pitch",
+  "path": "skeleton/124_02-baseball-pitch/124_02-baseball-pitch_skeleton.glb",
+  "sha256": "8c32da6d6964e6f5d3e24fc2de37fc50ac71c63633f1c64c324f37ddea85375a",
+  "frames": 660
+ },
+ {
+  "id": "135_04",
+  "description": "Front Kick",
+  "path": "skeleton/135_04-front-kick/135_04-front-kick_skeleton.glb",
+  "sha256": "f7b456d026f56802c6b1ec923653cf96800dca99278b91cfe6270c3668eb53bf",
+  "frames": 658
+ },
+ {
+  "id": "136_09",
+  "description": "Walk Crouched",
+  "path": "skeleton/136_09-walk-crouched/136_09-walk-crouched_skeleton.glb",
+  "sha256": "2843a55ba84efd70ac7adcaf7d13b3357c6dea56d54217eec7b82b762f5556de",
+  "frames": 565
+ },
+ {
+  "id": "136_10",
+  "description": "Walk Crouched",
+  "path": "skeleton/136_10-walk-crouched/136_10-walk-crouched_skeleton.glb",
+  "sha256": "7b18032abf9aac2dc3708bb3109e2e8b1dc279be7e1418f33331b2f89a2c839c",
+  "frames": 669
+ },
+ {
+  "id": "136_25",
+  "description": "Normal Walk Backwards",
+  "path": "skeleton/136_25-normal-walk-backwards/136_25-normal-walk-backwards_skeleton.glb",
+  "sha256": "9f818920bb7b12ebfbdc17d30053c2394817e91824e6ab8294ac79aa28681880",
+  "frames": 895
+ },
+ {
+  "id": "136_26",
+  "description": "Normal Walk Backwards",
+  "path": "skeleton/136_26-normal-walk-backwards/136_26-normal-walk-backwards_skeleton.glb",
+  "sha256": "6136dea957a863a2627fe1ce6e5687991f278a880105129d1c313334a029365c",
+  "frames": 711
+ },
+ {
+  "id": "137_28",
+  "description": "Normal Wait",
+  "path": "skeleton/137_28-normal-wait/137_28-normal-wait_skeleton.glb",
+  "sha256": "93866bbb52b23174e93dc5b2d0ba0b641cdef5148af697a586f3d6adec39427f",
+  "frames": 1861
+ },
+ {
+  "id": "139_01",
+  "description": "Looking Around",
+  "path": "skeleton/139_01-looking-around/139_01-looking-around_skeleton.glb",
+  "sha256": "cf989f871b802ee34f39aebaaa2e99f25500c460f8fa3e088d7db8b2b9492036",
+  "frames": 545
+ },
+ {
+  "id": "139_02",
+  "description": "Shifting Weight",
+  "path": "skeleton/139_02-shifting-weight/139_02-shifting-weight_skeleton.glb",
+  "sha256": "d3b98c336b4e72a3956d7062e76a87fbe92d38d2348ded41db1b69432eabd83b",
+  "frames": 469
+ },
+ {
+  "id": "139_03",
+  "description": "Looking Around",
+  "path": "skeleton/139_03-looking-around/139_03-looking-around_skeleton.glb",
+  "sha256": "2834d5a84f0e143a2d97857a7d5e17e67a9f1f5ae0b08516e8fe23e7f812c3c5",
+  "frames": 492
+ },
+ {
+  "id": "139_04",
+  "description": "Looking Around",
+  "path": "skeleton/139_04-looking-around/139_04-looking-around_skeleton.glb",
+  "sha256": "70703bbe8ec846b8472f093a34fadc4b8ca0fa823c69c302afc570edfd490876",
+  "frames": 442
+ },
+ {
+  "id": "139_09",
+  "description": "Ducking",
+  "path": "skeleton/139_09-ducking/139_09-ducking_skeleton.glb",
+  "sha256": "f0807aaaa03285ed5093e452148e3228ada831568967d2db29c44d7c29b6b909",
+  "frames": 494
+ },
+ {
+  "id": "139_10",
+  "description": "Run",
+  "path": "skeleton/139_10-run/139_10-run_skeleton.glb",
+  "sha256": "4c3e34f4905a185f85ac5cc7c9f2bff9854aa813e054c90e40e48c50ab019b42",
+  "frames": 345
+ },
+ {
+  "id": "139_14",
+  "description": "Sneak Sideways",
+  "path": "skeleton/139_14-sneak-sideways/139_14-sneak-sideways_skeleton.glb",
+  "sha256": "facd9fff5b9611955901ac4446be8732845627eeca41cfec7e25def77c0c1482",
+  "frames": 495
+ },
+ {
+  "id": "139_15",
+  "description": "Sneak Sideways",
+  "path": "skeleton/139_15-sneak-sideways/139_15-sneak-sideways_skeleton.glb",
+  "sha256": "f95ea490102672cc45346f33427909af1e7356ec70a55055f02c8a5de96b48b3",
+  "frames": 539
+ },
+ {
+  "id": "139_19",
+  "description": "Walk Wounded Leg",
+  "path": "skeleton/139_19-walk-wounded-leg/139_19-walk-wounded-leg_skeleton.glb",
+  "sha256": "f19ad9a4c487457672f9a93174c37ceab5d562ef99816f079f2cf675bd5671e4",
+  "frames": 500
+ },
+ {
+  "id": "139_20",
+  "description": "Walk Wounded Leg",
+  "path": "skeleton/139_20-walk-wounded-leg/139_20-walk-wounded-leg_skeleton.glb",
+  "sha256": "847cc7a2b9af8140671b4cbacc930ec8f41ac733a16e29ae7ec74c1b50bbb66b",
+  "frames": 785
+ },
+ {
+  "id": "139_22",
+  "description": "Walk Wounded Leg",
+  "path": "skeleton/139_22-walk-wounded-leg/139_22-walk-wounded-leg_skeleton.glb",
+  "sha256": "8b4c42fdcc04a3c041215c46f19adc4dac5939c2949220f4f4f0c1d9eac493bd",
+  "frames": 713
+ },
+ {
+  "id": "139_23",
+  "description": "Walk Wounded Leg",
+  "path": "skeleton/139_23-walk-wounded-leg/139_23-walk-wounded-leg_skeleton.glb",
+  "sha256": "89bc7b249a4151068107b82994dee93edeb1de73523a49773e5516033890cca9",
+  "frames": 796
+ },
+ {
+  "id": "139_24",
+  "description": "Walk Wounded Leg",
+  "path": "skeleton/139_24-walk-wounded-leg/139_24-walk-wounded-leg_skeleton.glb",
+  "sha256": "c4824c9093b43124b77536886c510c7797262d530156bc453ce27645b070842e",
+  "frames": 358
+ },
+ {
+  "id": "139_28",
+  "description": "Walking",
+  "path": "skeleton/139_28-walking/139_28-walking_skeleton.glb",
+  "sha256": "64216897c38ed11fdd7279a4558d9cdb2ac5e9a3ae57e2eee71314edb03fd901",
+  "frames": 1485
+ },
+ {
+  "id": "139_29",
+  "description": "Sneaking",
+  "path": "skeleton/139_29-sneaking/139_29-sneaking_skeleton.glb",
+  "sha256": "1dce24b8f65e3cf0291b9b0bbb9a1a6d350e6ab5521b1625a37121c48aba71c0",
+  "frames": 1052
+ },
+ {
+  "id": "139_30",
+  "description": "Walking",
+  "path": "skeleton/139_30-walking/139_30-walking_skeleton.glb",
+  "sha256": "a99f48e28d54f9937abdce7ccc4290353fe1266f72389d255af0f6b41da7feac",
+  "frames": 631
+ },
+ {
+  "id": "139_31",
+  "description": "Sneaking",
+  "path": "skeleton/139_31-sneaking/139_31-sneaking_skeleton.glb",
+  "sha256": "483b5b42787f309812cde3ecbc7ae8e4d3222acb660724dc4cb3c16b58a9b8e6",
+  "frames": 1053
+ },
+ {
+  "id": "139_32",
+  "description": "Sneaking",
+  "path": "skeleton/139_32-sneaking/139_32-sneaking_skeleton.glb",
+  "sha256": "7f7b58ffb601cb2a75c25d04befa6ddb722da8ea4bf39502226f741e0ad8f511",
+  "frames": 947
+ },
+ {
+  "id": "139_33",
+  "description": "Sneaking",
+  "path": "skeleton/139_33-sneaking/139_33-sneaking_skeleton.glb",
+  "sha256": "6bd10ae4f970914cbd34cb19295ea07e43e851e9b0d88e480e7f899f7c16c78a",
+  "frames": 1499
+ },
+ {
+  "id": "139_34",
+  "description": "Sneaking",
+  "path": "skeleton/139_34-sneaking/139_34-sneaking_skeleton.glb",
+  "sha256": "f4440e63de2f6593aeda40f63beeb623e23c75a0214bb543759141b65b88a652",
+  "frames": 561
+ },
+ {
+  "id": "13_14",
+  "description": "laugh",
+  "path": "skeleton/13_14-laugh/13_14-laugh_skeleton.glb",
+  "sha256": "62fcb7841e0b05343fb21d863adf4dd86e92699e529095c0581ff28e6fdd2694",
+  "frames": 1212
+ },
+ {
+  "id": "13_15",
+  "description": "laugh",
+  "path": "skeleton/13_15-laugh/13_15-laugh_skeleton.glb",
+  "sha256": "52c64f7f6e7c4219f41981dd34994f0d655068dea8864b6d586726ebe8bff3d0",
+  "frames": 1191
+ },
+ {
+  "id": "13_16",
+  "description": "laugh",
+  "path": "skeleton/13_16-laugh/13_16-laugh_skeleton.glb",
+  "sha256": "a3ec822f58ceb89aefb30d17a49c0497bce7d23f8178e1c6a366a5473cd3ff5a",
+  "frames": 1138
+ },
+ {
+  "id": "140_06",
+  "description": "Idle",
+  "path": "skeleton/140_06-idle/140_06-idle_skeleton.glb",
+  "sha256": "5aa6b0baedd402cb1db5a15bcad91fdbeb237ca1f68fce533ae04523224493d5",
+  "frames": 1781
+ },
+ {
+  "id": "140_07",
+  "description": "Idle",
+  "path": "skeleton/140_07-idle/140_07-idle_skeleton.glb",
+  "sha256": "95fca01d1587b5a96f9d5b4968cf360999b489567881a603e3ea3cd4774de97e",
+  "frames": 618
+ },
+ {
+  "id": "141_11",
+  "description": "Throw and Catch",
+  "path": "skeleton/141_11-throw-and-catch/141_11-throw-and-catch_skeleton.glb",
+  "sha256": "86f5ba217fdc9535f1111f31949a45529ac18e4502764731a346bca57e1512ba",
+  "frames": 343
+ },
+ {
+  "id": "141_16",
+  "description": "Wave Hello",
+  "path": "skeleton/141_16-wave-hello/141_16-wave-hello_skeleton.glb",
+  "sha256": "0677c43e4be32b431912cc158e7d36f2776ac996426a66ee36afe6bd292ab04a",
+  "frames": 150
+ },
+ {
+  "id": "142_16",
+  "description": "Scared",
+  "path": "skeleton/142_16-scared/142_16-scared_skeleton.glb",
+  "sha256": "5e61eb5c959c025be2e79e755dcf3d3b0318f3d7b3f0a75e9caef4ad6ae96f56",
+  "frames": 2909
+ },
+ {
+  "id": "143_05",
+  "description": "Jumping Distances",
+  "path": "skeleton/143_05-jumping-distances/143_05-jumping-distances_skeleton.glb",
+  "sha256": "8503497955ff10c22449853f480d67b3b85cca8fd39cd13ba9191942a7c5088a",
+  "frames": 169
+ },
+ {
+  "id": "143_06",
+  "description": "Jumping Heights",
+  "path": "skeleton/143_06-jumping-heights/143_06-jumping-heights_skeleton.glb",
+  "sha256": "e8182291178eaecf9ef50b0093cbf7d3c9d699632726eddc47a6b9e5ba530da3",
+  "frames": 197
+ },
+ {
+  "id": "143_23",
+  "description": "Punching",
+  "path": "skeleton/143_23-punching/143_23-punching_skeleton.glb",
+  "sha256": "87f5c3869803d96933369516541ed2890eedd7f94427509f22f3d285643e5679",
+  "frames": 407
+ },
+ {
+  "id": "143_24",
+  "description": "Kicking",
+  "path": "skeleton/143_24-kicking/143_24-kicking_skeleton.glb",
+  "sha256": "a335381b12bb4fb36365b189b019ce1ae36bd563cf2c275f05eb9ad2aa27cd61",
+  "frames": 503
+ },
+ {
+  "id": "143_25",
+  "description": "Waving",
+  "path": "skeleton/143_25-waving/143_25-waving_skeleton.glb",
+  "sha256": "e6de004839dc83df9099b77a90b39524c2a590fde1317c292cb7c4b4bf18d3b2",
+  "frames": 329
+ },
+ {
+  "id": "143_32",
+  "description": "Walk",
+  "path": "skeleton/143_32-walk/143_32-walk_skeleton.glb",
+  "sha256": "49dafcbe4b216eba21e4586f49acd75d22a3393a2f4e0d33344e57963603dcae",
+  "frames": 390
+ },
+ {
+  "id": "143_39",
+  "description": "Walk Backwards",
+  "path": "skeleton/143_39-walk-backwards/143_39-walk-backwards_skeleton.glb",
+  "sha256": "2a8f7692238c8382971703ef7daca14513bd2b917ee3f81e8cd144266fbe38a0",
+  "frames": 542
+ },
+ {
+  "id": "143_40",
+  "description": "Walk Sideways",
+  "path": "skeleton/143_40-walk-sideways/143_40-walk-sideways_skeleton.glb",
+  "sha256": "466cfa93d1176da05cf8d3839b6155e6861d815bc4c535a5c77641baec3563ea",
+  "frames": 483
+ },
+ {
+  "id": "143_42",
+  "description": "Run",
+  "path": "skeleton/143_42-run/143_42-run_skeleton.glb",
+  "sha256": "b9c19da6d50d09386e181b3bedf6eeda362ab6924f2bc1578d45831181fee1c3",
+  "frames": 269
+ },
+ {
+  "id": "144_05",
+  "description": "Front_Kicking",
+  "path": "skeleton/144_05-front-kicking/144_05-front-kicking_skeleton.glb",
+  "sha256": "dfd3d96e40934fa48a3a2b0ff47efe3d3094364130be8aba7ebfa4a4997cd3ad",
+  "frames": 1393
+ },
+ {
+  "id": "144_06",
+  "description": "Front_Kicking001",
+  "path": "skeleton/144_06-front-kicking001/144_06-front-kicking001_skeleton.glb",
+  "sha256": "3a95a518f8a226b004e59aa991ffcd7199844fd5c4676b356e675fae32e8c704",
+  "frames": 1817
+ },
+ {
+  "id": "144_07",
+  "description": "Left_Blocks",
+  "path": "skeleton/144_07-left-blocks/144_07-left-blocks_skeleton.glb",
+  "sha256": "151e405841f66b365d1e8e88eb0f2ace4b97cc1c191291d5abcdac2a6c5c5c86",
+  "frames": 1224
+ },
+ {
+  "id": "144_08",
+  "description": "Left_Blocks001",
+  "path": "skeleton/144_08-left-blocks001/144_08-left-blocks001_skeleton.glb",
+  "sha256": "205fe2a21139b92d0e4f5aba08d389cfab1f5ea3274e5157afc9312c2cdcbaa0",
+  "frames": 1501
+ },
+ {
+  "id": "144_09",
+  "description": "Left_Front_Kicking",
+  "path": "skeleton/144_09-left-front-kicking/144_09-left-front-kicking_skeleton.glb",
+  "sha256": "b44a171f346e63ab8c321a989770fb42435bd280937f77d5773f48ee92d01d96",
+  "frames": 1691
+ },
+ {
+  "id": "144_10",
+  "description": "Left_Front_Kicking001",
+  "path": "skeleton/144_10-left-front-kicking001/144_10-left-front-kicking001_skeleton.glb",
+  "sha256": "27286e400d492a7da5dcd6554cffa25021fc8414811602090b9e1fd2ee3b04dc",
+  "frames": 1749
+ },
+ {
+  "id": "144_13",
+  "description": "Left_Punch_Sequence001",
+  "path": "skeleton/144_13-left-punch-sequence001/144_13-left-punch-sequence001_skeleton.glb",
+  "sha256": "4f8bc8ea3efdc87b792c3a66943b11da037ee47a5ab5b6cd03a008d1c5cb9f9a",
+  "frames": 973
+ },
+ {
+  "id": "144_14",
+  "description": "Left_Punch_Sequence002",
+  "path": "skeleton/144_14-left-punch-sequence002/144_14-left-punch-sequence002_skeleton.glb",
+  "sha256": "216801238d759e5a9b87dc434a402385797caff8e8468a7987ea9ffa140f4666",
+  "frames": 1028
+ },
+ {
+  "id": "144_20",
+  "description": "Punch_Sequence",
+  "path": "skeleton/144_20-punch-sequence/144_20-punch-sequence_skeleton.glb",
+  "sha256": "a67669ed68e599e542a852265a2399e50c978f5c96573168c2f300f31ad3f456",
+  "frames": 1135
+ },
+ {
+  "id": "144_21",
+  "description": "Punch_Sequence001",
+  "path": "skeleton/144_21-punch-sequence001/144_21-punch-sequence001_skeleton.glb",
+  "sha256": "e6fdb0992819379be20203e61c260089a38f192754d6deb7dd8eceb21ad4059d",
+  "frames": 965
+ },
+ {
+  "id": "144_26",
+  "description": "Right_Blocks",
+  "path": "skeleton/144_26-right-blocks/144_26-right-blocks_skeleton.glb",
+  "sha256": "3d777bfb1c4d89b155db25867c2d457fc9ad96b0ea9b37f16dd52620fab410bb",
+  "frames": 1674
+ },
+ {
+  "id": "144_27",
+  "description": "Right_Blocks001",
+  "path": "skeleton/144_27-right-blocks001/144_27-right-blocks001_skeleton.glb",
+  "sha256": "ffd187381bd33427b1123d0de90dc136d5a0edd961329c593fa225691cfeef36",
+  "frames": 1328
+ },
+ {
+  "id": "16_01",
+  "description": "jump",
+  "path": "skeleton/16_01-jump/16_01-jump_skeleton.glb",
+  "sha256": "c11486a9bb73d93c42113fcdd03ed67dd3b1fe8887ea58cf062ac662830d9b3b",
+  "frames": 161
+ },
+ {
+  "id": "16_02",
+  "description": "jump",
+  "path": "skeleton/16_02-jump/16_02-jump_skeleton.glb",
+  "sha256": "42f32191c7f93b0e0257ac4ab951ae032b6ac41ea45a117c3d3199da657d87de",
+  "frames": 233
+ },
+ {
+  "id": "16_03",
+  "description": "high jump",
+  "path": "skeleton/16_03-high-jump/16_03-high-jump_skeleton.glb",
+  "sha256": "333311286f3e16263ce479a61a0f385181521bbca57d08a61cca1336af017b07",
+  "frames": 205
+ },
+ {
+  "id": "16_04",
+  "description": "high jump",
+  "path": "skeleton/16_04-high-jump/16_04-high-jump_skeleton.glb",
+  "sha256": "a98eb95067fc7cef42b2b0e1b640051328495d67320c76034f7def605db6a697",
+  "frames": 190
+ },
+ {
+  "id": "16_05",
+  "description": "forward jump",
+  "path": "skeleton/16_05-forward-jump/16_05-forward-jump_skeleton.glb",
+  "sha256": "5b35bd2921f562d65fefd5b50fbcd014abe1cfa0a4a5a5dfed0df1c29d9d8854",
+  "frames": 148
+ },
+ {
+  "id": "16_06",
+  "description": "forward jump",
+  "path": "skeleton/16_06-forward-jump/16_06-forward-jump_skeleton.glb",
+  "sha256": "c01f51334c71496a85a033b7f16ac60f47f94abb26dad8b723ddd0e135d1f352",
+  "frames": 204
+ },
+ {
+  "id": "16_07",
+  "description": "forward jump",
+  "path": "skeleton/16_07-forward-jump/16_07-forward-jump_skeleton.glb",
+  "sha256": "bb6768b23585cf25455e1ff1deb1abb3a27a8f9691e4163b665545739d47c0b6",
+  "frames": 211
+ },
+ {
+  "id": "16_15",
+  "description": "walk",
+  "path": "skeleton/16_15-walk/16_15-walk_skeleton.glb",
+  "sha256": "94554f29927bc8c06154c0a81cc67206068e4a7e704035fd1647e44595af70a4",
+  "frames": 236
+ },
+ {
+  "id": "16_16",
+  "description": "walk",
+  "path": "skeleton/16_16-walk/16_16-walk_skeleton.glb",
+  "sha256": "bcbec3a98f0bf7a053ba27b21b47537db44d74f28eeb60713a27cef2d9dab772",
+  "frames": 255
+ },
+ {
+  "id": "16_21",
+  "description": "walk",
+  "path": "skeleton/16_21-walk/16_21-walk_skeleton.glb",
+  "sha256": "aa61f50032e90d1931320b685d4cf94f18de555f7e00bc06f0599e1009934fbc",
+  "frames": 156
+ },
+ {
+  "id": "16_22",
+  "description": "walk",
+  "path": "skeleton/16_22-walk/16_22-walk_skeleton.glb",
+  "sha256": "a8c81c0bb0b8a3eb3670b1ded4723b8273ad8136965f675081cc5120f4ff5f12",
+  "frames": 154
+ },
+ {
+  "id": "16_31",
+  "description": "walk",
+  "path": "skeleton/16_31-walk/16_31-walk_skeleton.glb",
+  "sha256": "724ce04e603fed0e214e036d7520336af4572f29ce5be7e9657f8bf7c3ae50b7",
+  "frames": 212
+ },
+ {
+  "id": "16_32",
+  "description": "walk",
+  "path": "skeleton/16_32-walk/16_32-walk_skeleton.glb",
+  "sha256": "ffa395aef924c9f67a0848e87aa5caf5813606802cb8f6b68776a7f2a94fa737",
+  "frames": 290
+ },
+ {
+  "id": "16_35",
+  "description": "run/jog",
+  "path": "skeleton/16_35-run-jog/16_35-run-jog_skeleton.glb",
+  "sha256": "157fe5f6dbae37c5853f768363e0a7b4c253d7b69117443aed1da2a638f3db77",
+  "frames": 81
+ },
+ {
+  "id": "16_36",
+  "description": "run/jog",
+  "path": "skeleton/16_36-run-jog/16_36-run-jog_skeleton.glb",
+  "sha256": "d04202efa30e696e43c715900bf3dae0d64e3980c439fabb136d2027646f98c5",
+  "frames": 95
+ },
+ {
+  "id": "16_45",
+  "description": "run/jog",
+  "path": "skeleton/16_45-run-jog/16_45-run-jog_skeleton.glb",
+  "sha256": "04623da9d00364d7b387f5addf077ede384aca8ee86817ef3f5f6003a2b7bd1c",
+  "frames": 68
+ },
+ {
+  "id": "16_46",
+  "description": "run/jog",
+  "path": "skeleton/16_46-run-jog/16_46-run-jog_skeleton.glb",
+  "sha256": "987d3b25956fcc0b8d4a976cc62a421abe8ba44aa7f020e5fce242ae6da2a92e",
+  "frames": 68
+ },
+ {
+  "id": "16_55",
+  "description": "run",
+  "path": "skeleton/16_55-run/16_55-run_skeleton.glb",
+  "sha256": "a051d77a55f38ef54a7dec9a2c2b5b9b6f231aaf6e8a9408bd01e81dbfea83f4",
+  "frames": 91
+ },
+ {
+  "id": "16_56",
+  "description": "run/jog",
+  "path": "skeleton/16_56-run-jog/16_56-run-jog_skeleton.glb",
+  "sha256": "f52a63a25f8ab77c0465a09fb0fbe2e83594cf7ea83567750f51e764d9247a75",
+  "frames": 85
+ },
+ {
+  "id": "17_03",
+  "description": "walk stealthily",
+  "path": "skeleton/17_03-walk-stealthily/17_03-walk-stealthily_skeleton.glb",
+  "sha256": "5b1c3dd91c53a8b9ffc5c912e873400d2fc552deea8cb7c682fb2796d8f48973",
+  "frames": 3177
+ },
+ {
+  "id": "17_04",
+  "description": "walk stealthily",
+  "path": "skeleton/17_04-walk-stealthily/17_04-walk-stealthily_skeleton.glb",
+  "sha256": "dfed3eadf8660f247dab8b65d1a5872fcccf6db545c132763b6c97a8861956b1",
+  "frames": 3192
+ },
+ {
+  "id": "17_10",
+  "description": "boxing",
+  "path": "skeleton/17_10-boxing/17_10-boxing_skeleton.glb",
+  "sha256": "369aac615e4d4bafa00a3b88830c0f5f0b7bd3421e0568dd04809f6c966ba043",
+  "frames": 1392
+ },
+ {
+  "id": "18_10",
+  "description": "quarrel - angry hand gestures (2 subjects - subject A)",
+  "path": "skeleton/18_10-quarrel-angry-hand-gestures-2-subjects-subject-a/18_10-quarrel-angry-hand-gestures-2-subjects-subject-a_skeleton.glb",
+  "sha256": "46e5e14cd8fc77783bda61efded94edbbd43203492f7844d356b3f50a680a5f1",
+  "frames": 903
+ },
+ {
+  "id": "19_10",
+  "description": "quarrel - angry hand gestures (2 subjects - subject B)",
+  "path": "skeleton/19_10-quarrel-angry-hand-gestures-2-subjects-subject-b/19_10-quarrel-angry-hand-gestures-2-subjects-subject-b_skeleton.glb",
+  "sha256": "18cdfb15c527ed0eac75994c87e35bbebe464244c43d7e5227ab169592d7015b",
+  "frames": 903
+ },
+ {
+  "id": "33_01",
+  "description": "football - throw, catch (2 subjects - subject A)",
+  "path": "skeleton/33_01-football-throw-catch-2-subjects-subject-a/33_01-football-throw-catch-2-subjects-subject-a_skeleton.glb",
+  "sha256": "ed76bbf5e587365db5d1edd1dd44883fbd65c34b33ba449de052170d3a01fde5",
+  "frames": 2704
+ },
+ {
+  "id": "34_01",
+  "description": "football - throw, catch (2 subjects - subject B)",
+  "path": "skeleton/34_01-football-throw-catch-2-subjects-subject-b/34_01-football-throw-catch-2-subjects-subject-b_skeleton.glb",
+  "sha256": "c4488197eef297906b7e1956e496b6f0b2146abd626e4bbfc488da9c2bd55d4f",
+  "frames": 2704
+ },
+ {
+  "id": "35_01",
+  "description": "walk",
+  "path": "skeleton/35_01-walk/35_01-walk_skeleton.glb",
+  "sha256": "11ffc459d02a58fd751d3cad98fd531d9faee3e2abfe86fc67cadc3a4fc6f71b",
+  "frames": 179
+ },
+ {
+  "id": "35_02",
+  "description": "walk",
+  "path": "skeleton/35_02-walk/35_02-walk_skeleton.glb",
+  "sha256": "2cc4713ee96c0f241bf3c7a4bc1bdc3f3b7bce778267ea9e8561b66e903e9802",
+  "frames": 203
+ },
+ {
+  "id": "35_03",
+  "description": "walk",
+  "path": "skeleton/35_03-walk/35_03-walk_skeleton.glb",
+  "sha256": "cbe6077dd2bf58f1540e24e3c326705ce7d53da8c23f94b23662359ae011a013",
+  "frames": 214
+ },
+ {
+  "id": "35_04",
+  "description": "walk",
+  "path": "skeleton/35_04-walk/35_04-walk_skeleton.glb",
+  "sha256": "d1f9d02c98287ac90e740e528d1282b04736c5f947aead61f0fc8b87d4ab7f22",
+  "frames": 217
+ },
+ {
+  "id": "35_05",
+  "description": "walk",
+  "path": "skeleton/35_05-walk/35_05-walk_skeleton.glb",
+  "sha256": "d864bf4e642aba328550d86756dbd3401c269d5f8e00347ed5a6ba812aeb5256",
+  "frames": 214
+ },
+ {
+  "id": "35_06",
+  "description": "walk",
+  "path": "skeleton/35_06-walk/35_06-walk_skeleton.glb",
+  "sha256": "86add246c692d2948dee7f11bb6efab3fbb60696e8e2fabeb0302415a8c4ca5d",
+  "frames": 219
+ },
+ {
+  "id": "35_07",
+  "description": "walk",
+  "path": "skeleton/35_07-walk/35_07-walk_skeleton.glb",
+  "sha256": "40dbead7116b71642788a2467c794ce800053e3bc8bce20d2832d5037fad17d2",
+  "frames": 180
+ },
+ {
+  "id": "35_08",
+  "description": "walk",
+  "path": "skeleton/35_08-walk/35_08-walk_skeleton.glb",
+  "sha256": "6dfe8b4ea6e150871cd8dd3dd546d2de465c941819942ff53970e2da2f5b702a",
+  "frames": 228
+ },
+ {
+  "id": "35_09",
+  "description": "walk",
+  "path": "skeleton/35_09-walk/35_09-walk_skeleton.glb",
+  "sha256": "393341e3bb66c01c809faeee7d88af6490a1d319abe4f68f86b49035174799b1",
+  "frames": 192
+ },
+ {
+  "id": "35_10",
+  "description": "walk",
+  "path": "skeleton/35_10-walk/35_10-walk_skeleton.glb",
+  "sha256": "c2c0424e35dd1357a247312cb135d05ccc447e3a76c12963fda9894a2d0d39fa",
+  "frames": 216
+ },
+ {
+  "id": "35_11",
+  "description": "walk",
+  "path": "skeleton/35_11-walk/35_11-walk_skeleton.glb",
+  "sha256": "e751dba512d7b1fb6ff271a9b4683640de45903e04685be2979a288a8a689e7d",
+  "frames": 193
+ },
+ {
+  "id": "35_12",
+  "description": "walk",
+  "path": "skeleton/35_12-walk/35_12-walk_skeleton.glb",
+  "sha256": "1921e4812b9b37642aef79778fd6f107bda8993f78baa667827b0ea287d7f98c",
+  "frames": 199
+ },
+ {
+  "id": "35_13",
+  "description": "walk",
+  "path": "skeleton/35_13-walk/35_13-walk_skeleton.glb",
+  "sha256": "c10c8f8ce25faa59d65c306e5763bff19691a6bdc23b0b2451e4a0443ec2c15b",
+  "frames": 227
+ },
+ {
+  "id": "35_14",
+  "description": "walk",
+  "path": "skeleton/35_14-walk/35_14-walk_skeleton.glb",
+  "sha256": "b014d4356d552d5f91314ebc36573ae8b9796b5f6262f79ebc2e77c52de45baa",
+  "frames": 206
+ },
+ {
+  "id": "35_15",
+  "description": "walk",
+  "path": "skeleton/35_15-walk/35_15-walk_skeleton.glb",
+  "sha256": "15eeb6847789acd3a405148a90bff4a03c12a77a666cc9bfdb3733b0be4403b5",
+  "frames": 203
+ },
+ {
+  "id": "35_16",
+  "description": "walk",
+  "path": "skeleton/35_16-walk/35_16-walk_skeleton.glb",
+  "sha256": "029134b934a03e0cfc31bb45a80d3211c7b0bb1dd7dde53c5089d72e53e94590",
+  "frames": 222
+ },
+ {
+  "id": "35_17",
+  "description": "run/jog",
+  "path": "skeleton/35_17-run-jog/35_17-run-jog_skeleton.glb",
+  "sha256": "0cbcf8ab66442a4917ddd97a87316ca756b06f2141aff7ffd27133c0447b7338",
+  "frames": 84
+ },
+ {
+  "id": "35_18",
+  "description": "run/jog",
+  "path": "skeleton/35_18-run-jog/35_18-run-jog_skeleton.glb",
+  "sha256": "5564ba2f15a7fdaffb2c22091a6351ec00dc93b74fc87cde64169adb3f5f9131",
+  "frames": 88
+ },
+ {
+  "id": "35_19",
+  "description": "run/jog",
+  "path": "skeleton/35_19-run-jog/35_19-run-jog_skeleton.glb",
+  "sha256": "d6c76fb9ce49d8f74c91e38beea789e344eb2f2fe1c7d0ab4653a52b88be7c9e",
+  "frames": 80
+ },
+ {
+  "id": "35_20",
+  "description": "run/jog",
+  "path": "skeleton/35_20-run-jog/35_20-run-jog_skeleton.glb",
+  "sha256": "30ab3f5ff20114d804bb14961a0d86e01a413781086062247ab9b5b820784e29",
+  "frames": 82
+ },
+ {
+  "id": "35_21",
+  "description": "run/jog",
+  "path": "skeleton/35_21-run-jog/35_21-run-jog_skeleton.glb",
+  "sha256": "a472da1fd95175e7d00c377d7960cc2f4ed386f3552ab7e9bf93bfc95d1b2fab",
+  "frames": 81
+ },
+ {
+  "id": "35_22",
+  "description": "run/jog",
+  "path": "skeleton/35_22-run-jog/35_22-run-jog_skeleton.glb",
+  "sha256": "aea981115eb6525aa504a49bf899524ea759ea458ddcc2ba3ccf4562c0112c70",
+  "frames": 84
+ },
+ {
+  "id": "35_23",
+  "description": "run/jog",
+  "path": "skeleton/35_23-run-jog/35_23-run-jog_skeleton.glb",
+  "sha256": "03b4ef20285cc39a8213ce49b670fd0ba674937f45e42d46a71cd79e53cb4b20",
+  "frames": 81
+ },
+ {
+  "id": "35_24",
+  "description": "run/jog",
+  "path": "skeleton/35_24-run-jog/35_24-run-jog_skeleton.glb",
+  "sha256": "b4a50e74f38883333862a589608644409da7146d8bc734753a91b2a15f3354fa",
+  "frames": 75
+ },
+ {
+  "id": "35_25",
+  "description": "run/jog",
+  "path": "skeleton/35_25-run-jog/35_25-run-jog_skeleton.glb",
+  "sha256": "0b5a49fde571ee3ee75b94fd41484c05d91741241b08587f38acdf8c94e3a588",
+  "frames": 83
+ },
+ {
+  "id": "35_26",
+  "description": "run/jog",
+  "path": "skeleton/35_26-run-jog/35_26-run-jog_skeleton.glb",
+  "sha256": "ee8a23a361bb34cce53b76c3f16ed5aa40d4606fd8d7dd0ff71b768f57219462",
+  "frames": 69
+ },
+ {
+  "id": "76_03",
+  "description": "avoid attacker",
+  "path": "skeleton/76_03-avoid-attacker/76_03-avoid-attacker_skeleton.glb",
+  "sha256": "3fc918d78d3d2fb4be285aa118311cccb51312fa8eeeb3f7ffba21d70f19ca26",
+  "frames": 541
+ },
+ {
+  "id": "76_04",
+  "description": "defensive guard pose",
+  "path": "skeleton/76_04-defensive-guard-pose/76_04-defensive-guard-pose_skeleton.glb",
+  "sha256": "5dedaf23cb9e4794293a5fea2549786d044589acc92762dc0d3340fdb86a53e0",
+  "frames": 209
+ },
+ {
+  "id": "76_09",
+  "description": "walking backwards",
+  "path": "skeleton/76_09-walking-backwards/76_09-walking-backwards_skeleton.glb",
+  "sha256": "c8627e43871c36ff563aeaa3ed921c6e0abf42754a003b5cf1ab432831780357",
+  "frames": 794
+ },
+ {
+  "id": "76_11",
+  "description": "quick large steps backwards",
+  "path": "skeleton/76_11-quick-large-steps-backwards/76_11-quick-large-steps-backwards_skeleton.glb",
+  "sha256": "68b9844994195160089bf3bc48cad9863cbf6aa1330843b9a88bfefa3fbb38b6",
+  "frames": 257
+ },
+ {
+  "id": "77_09",
+  "description": "duck to avoid flying object",
+  "path": "skeleton/77_09-duck-to-avoid-flying-object/77_09-duck-to-avoid-flying-object_skeleton.glb",
+  "sha256": "1fc81acd27b40174909b272b3c732cb3099ce7942d94430163f7559792a5cabd",
+  "frames": 988
+ },
+ {
+  "id": "77_19",
+  "description": "limping, hurt right leg",
+  "path": "skeleton/77_19-limping-hurt-right-leg/77_19-limping-hurt-right-leg_skeleton.glb",
+  "sha256": "77f9a75f9a2ad274d2dfdf762ae73939b3bd727bcf70f1c4070e8eb0ff79a8c0",
+  "frames": 1000
+ },
+ {
+  "id": "77_20",
+  "description": "limping, hurt right leg",
+  "path": "skeleton/77_20-limping-hurt-right-leg/77_20-limping-hurt-right-leg_skeleton.glb",
+  "sha256": "ac21be21a329dcfdf1750fc40a21ec8f209456f4fce056e96181dffff7237287",
+  "frames": 1570
+ },
+ {
+  "id": "79_08",
+  "description": "boxing",
+  "path": "skeleton/79_08-boxing/79_08-boxing_skeleton.glb",
+  "sha256": "a001d90a608696e4dafe85779e75ecdaac006517ef7d9a142929fd9f07b2064a",
+  "frames": 442
+ },
+ {
+  "id": "79_70",
+  "description": "laughing",
+  "path": "skeleton/79_70-laughing/79_70-laughing_skeleton.glb",
+  "sha256": "9a40c568cb95c0ccf77437a8be935dd2b74b06b8cf861223cebb3044e80c7a67",
+  "frames": 763
+ },
+ {
+  "id": "79_73",
+  "description": "scared",
+  "path": "skeleton/79_73-scared/79_73-scared_skeleton.glb",
+  "sha256": "c1b6d037824a6e169d820a6f3977938c75bb6d37852d12d36d60e26b6559c273",
+  "frames": 887
+ },
+ {
+  "id": "80_10",
+  "description": "boxing",
+  "path": "skeleton/80_10-boxing/80_10-boxing_skeleton.glb",
+  "sha256": "4a5877dab72793156e4525baecade8194ea91bcae9978e7038cd45f7dad808e4",
+  "frames": 773
+ },
+ {
+  "id": "80_44",
+  "description": "laughing",
+  "path": "skeleton/80_44-laughing/80_44-laughing_skeleton.glb",
+  "sha256": "83ef4dca942f515fe2f4727c099dcffa37b249a0637618d8dc99d68cc697bfcc",
+  "frames": 932
+ },
+ {
+  "id": "80_48",
+  "description": "arguing",
+  "path": "skeleton/80_48-arguing/80_48-arguing_skeleton.glb",
+  "sha256": "e4ac07dd01a008bfe62788f312b02fa6b670fc423ebdd0fb1d0cf3e627a5fa6a",
+  "frames": 1150
+ },
+ {
+  "id": "82_08",
+  "description": "stand still; casual walk forward",
+  "path": "skeleton/82_08-stand-still-casual-walk-forward/82_08-stand-still-casual-walk-forward_skeleton.glb",
+  "sha256": "75f86ec163cf51c5cc6d90e8b7d40306799421a9dcdc390affb0c8f1768d4da2",
+  "frames": 850
+ },
+ {
+  "id": "90_17",
+  "description": "BannanaPeelSlip",
+  "path": "skeleton/90_17-bannanapeelslip/90_17-bannanapeelslip_skeleton.glb",
+  "sha256": "65fc702ca441bca85e7d755d2578ae6feb839ad89997b022d02a8607a49ac0ce",
+  "frames": 303
+ },
+ {
+  "id": "90_18",
+  "description": "RugPullFall",
+  "path": "skeleton/90_18-rugpullfall/90_18-rugpullfall_skeleton.glb",
+  "sha256": "228a5b164670bb37a3385b020ae9c914ab3d1db4242f176eb90dd247c87f48e6",
+  "frames": 197
+ }
+]

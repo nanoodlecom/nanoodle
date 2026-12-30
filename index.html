@@ -1589,6 +1589,23 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .partnote{ font-size:.72rem; line-height:1.35; opacity:.75; padding:0 .6rem .3rem }
   .partnote.over{ opacity:1; color:#ffb454 }
   .clearlost{ font-size:.72rem; line-height:1.35; color:#ffb454; padding:0 .6rem .3rem }
+  .body .movechoices{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:.45rem 0 }
+  .body .movechoices button{ border-radius:7px; padding:.4rem .12rem; background:var(--bg); border:1px solid var(--line); color:var(--muted); cursor:pointer; font:inherit; font-size:.76rem; overflow:hidden; text-overflow:ellipsis }
+  .body .movechoices button[aria-pressed=true]{ color:var(--ink); border-color:color-mix(in srgb,var(--good) 46%,transparent); background:color-mix(in srgb,var(--good) 12%,var(--panel)) }
+  .body .movechoices button:hover,.body .movechoices button:focus-visible{ border-color:var(--accent) }
+  .node:has(.port.filled[data-dir="in"][data-port="mesh"]) [data-bracken]{ display:none }
+  .body:has(.movecatalog input.wired) :is([data-movepack],.movetakes),.movecatalog:has(input.wired) .movechoices{ display:none }
+  .body :is(.movecatalog,.movetakes) summary{ cursor:pointer; font-size:.76rem; color:var(--ink); padding:.27rem 0 }
+  .body :is(.movecatalog,.movetakes) output{ float:right; font-variant-numeric:tabular-nums; color:var(--good) }
+  .body .movetakes .two{ margin:.25rem 0 .4rem; min-width:0 }
+  .body .movetakes .two > *{ min-width:0; flex:1 }
+  .body .movetakes .takepins,.body .movetakes .takeactions{ display:flex; flex-wrap:wrap; gap:.28rem }
+  .body .movetakes .takepins button{ font-size:.72rem; color:var(--ink); border:1px solid var(--line); background:var(--bg); padding:.26rem .42rem; border-radius:7px; cursor:pointer }
+  .body .movetakes .takepins button:hover,.body .movetakes .takepins button:focus-visible{ border-color:var(--accent) }
+  .body .movetakes .takeactions{ margin:.36rem 0 }
+  .body .movetakes .takeactions .ubtn{ width:auto; flex:1 1 auto; font-size:.72rem; white-space:normal }
+  .body .movetakes [hidden]{ display:none }
+  .body .movetakes [role=alert]{ color:var(--bad); font-size:.74rem }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
   .body [data-slice-hint]:empty, .body [data-slice-source-hint]:empty{ display:none }
   .body .two > [data-slice-clip]{ flex:2 }
@@ -2459,6 +2476,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-animate2d" data-kind="video" d="M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15"/>
   <path id="step-drawing-motiondirector" data-kind="text" d="M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
+  <path id="step-drawing-skeleton" data-kind="model3d" d="M15 4.5A3 3 0 1 1 9 4.5A3 3 0 1 1 15 4.5ZM12 8V15M3 13L6 9L12 10L18 9L21 13M6 22L8 17L12 15L16 17L18 22M10 12H14"/>
+  <path id="step-drawing-localskeleton" data-kind="model3d" d="M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6"/>
+  <path id="step-drawing-moveset" data-kind="model3d" d="M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
   <path id="step-drawing-spellforge" data-kind="image" d="M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"/>
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
@@ -3985,6 +4005,7 @@ const RECOMMENDED_DEFAULTS = {
   motiondirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   artdirector:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  skeleton:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   facerig:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
@@ -7785,7 +7806,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -7836,11 +7857,41 @@ function linkProblem(n, it, links, byId){
 }
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+// Same names and order as nanoodle-js/src/humanoid/catalog.mjs. The editor
+// and a downloaded player can check wired choices before any chat request.
+const CHARACTER_PACKS = {
+  All:"Idle Walk Run Jump Punch Kick Slash Block Dodge Flinch Jab Duck Sneak Limp Backpedal Sidestep Look Wave Recoil Stagger Throw Taunt Laugh Bow",
+  Starter:"Idle Walk Run Jump Punch Kick Slash Block Dodge Flinch",
+  Travel:"Idle Walk Run Sneak Backpedal Sidestep Limp Look",
+  Combat:"Punch Jab Kick Slash Block Dodge Duck Flinch Throw",
+  Reactions:"Block Dodge Duck Flinch Limp Recoil Stagger",
+  Gestures:"Look Wave Taunt Laugh Bow",
+};
+const CHARACTER_CLIPS = CHARACTER_PACKS.All.split(" ");
+const CHARACTER_CHOICES = Object.keys(CHARACTER_PACKS).concat(CHARACTER_CLIPS);
+function characterSelection(text,take,picks=new Map()){
+  const selected = new Set();
+  for(const item of (String(text ?? "").trim() || "All").split(",")){
+    const part=item.trim().toLowerCase(), pin=part.match(/^([a-z]+)@([1-8])$/);
+    const key = CHARACTER_CHOICES.find(name=>name.toLowerCase()===(pin ? pin[1] : part));
+    if(!key) return null;
+    if(pin){
+      if(!CHARACTER_CLIPS.includes(key) || (String(take ?? "").trim() && +take===0)) return null;
+      if(picks.has(key) && picks.get(key)!==pin[2]) return null;
+      picks.set(key,pin[2]);
+    }
+    for(const name of (CHARACTER_PACKS[key] || key).split(" ")) selected.add(name);
+  }
+  return selected;
+}
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
   lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
+  localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
+  skeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
+  moveset:[[/^mesh$/, 1, "Connect the model from Skeleton to Moveset."]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
@@ -7911,6 +7962,20 @@ function missingInput(n, links, byId){
     if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
     if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
   }
+  if(n.type==="skeleton" || n.type==="localskeleton" || n.type==="moveset"){
+    const known = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+    };
+    if(n.type==="skeleton" || n.type==="localskeleton"){
+      if(["prompt","model"].some(key=> /\b(?:data:[^\s,]*,|blob:)|^\s*data:/i.test(known(key)))) return t("Use text for Skeleton’s model and fitting notes.");
+    }else{
+      const take = known("take"), speed = known("speed");
+      if(!characterSelection(known("moves"),take)) return t("Choose a pack or list clips. Use Walk@3 for a single take. Clear individual takes before choosing all 8.");
+      if(take && !(Number.isInteger(+take) && +take>=0 && +take<=8)) return t("Choose a take from 1 to 8 or select all takes.");
+      if(speed && !(+speed>=.25 && +speed<=3)) return t("Choose a speed from 0.25 to 3.");
+    }
+  }
   if(n.type==="transitionvideo"){
     const field = name=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===name);
@@ -7968,7 +8033,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -8151,7 +8216,7 @@ function invalidWireMessage(links, byId, ids){
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -8163,7 +8228,7 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
-      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : "Connect a GLB model to Animated.";
+      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";
@@ -8312,6 +8377,9 @@ const WIRE_INPUT_FIELDS = {
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  skeleton:"model prompt",
+  localskeleton:"prompt",
+  moveset:"moves take speed",
   animated:"model prompt clip duration loop rounds reasoningEffort",
   facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
   vision:"model q", decide:"model mode question options levels gate",
@@ -9963,6 +10031,7 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
+  if(n.type==="skeleton") return chatUnitUsd(it, 1000+Math.round(String(fields?.prompt??"").length/4), 150);
   if(n.type==="facerig") return chatUnitUsd(it, EST.craftLookIn, EST.craftLookOut);
   if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
     const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
@@ -12459,6 +12528,124 @@ async function runGameNode(n, inp, ctx){
   delete card.fields.sample;   // the paid result replaces the saved one
   return out;
 }
+// The sample is an ordinary 3D input. It never replaces a wire or starts
+// a paid step, even if a connection changes while the file is being read.
+function mountBracken(n){
+  const b = n.el.querySelector("[data-bracken]");
+  if(!b) return;
+  const open = ()=> b.isConnected && byId(n.id)===n && !graph.links.some(l=>l.to.node===n.id && l.to.port==="mesh");
+  b.addEventListener("pointerdown",e=>e.stopPropagation());
+  b.onclick = async e=>{
+    e.stopPropagation();
+    if(!open()) return;
+    b.disabled = true;
+    const name = n.type==="moveset" ? "bracken-skeleton.glb" : "bracken.glb";
+    try{
+      const r = await fetch("/examples/humanoid/"+name);
+      if(!r.ok) throw new Error();
+      const bytes = await r.arrayBuffer();
+      if(!open()) return;
+      if(bytes.byteLength<28 || new DataView(bytes).getUint32(0,true)!==0x46546c67) throw new Error();
+      const wasMuted = undoMuted;
+      pushUndo(); undoMuted = true;
+      try{
+        const source = addNode("mupload",n.x-420,n.y);
+        putGlbBytes(source,bytes,name);
+        connect(source.id,"model",n.id,"mesh");
+        if(geoOn()) geoSettleNew(source,{ dir:"in", anchor:n, wire:()=>true });
+        else separateOnAdd(source);
+        redraw();
+        revealAddedNode(n,source);
+      }finally{ undoMuted = wasMuted; }
+    }catch(_){ toast(t("Could not load the example. Try a local GLB."),"warn"); }
+    finally{ b.disabled = false; }
+  };
+}
+// A pack can be refined clip by clip. Keep a single ordinary text setting
+// in the graph so the same selection can travel on a wire.
+function mountMoveset(n){
+  mountBracken(n);
+  const field = n.el.querySelector('[data-f="moves"]'), packs = n.el.querySelector("[data-movepack]");
+  const choices = n.el.querySelectorAll("[data-moveclip]"), count = n.el.querySelector("[data-movecount]");
+  const take = n.el.querySelector('[data-f="take"]'), panel = n.el.querySelector(".movetakes");
+  const clip = panel.querySelector("[data-pickclip]"), variation = panel.querySelector("[data-picktake]");
+  const clear = panel.querySelector("[data-clear-picks]"), preset = panel.querySelector("[data-orchard]");
+  const buttons = panel.querySelector(".takepins"), alert = panel.querySelector("[role=alert]");
+  const read = ()=>{
+    const pins = new Map(), set = characterSelection(field.value,undefined,pins);
+    return {set,pins};
+  };
+  // Only the regular Moveset settings are saved. Compact a complete pack
+  // when that also preserves the user's chosen clip order.
+  const change = (set,pins,defaultTake)=>{
+    if(field.disabled || field.classList.contains("wired")) return;
+    const names = [...set], order=names.join(" ");
+    const pack=Object.keys(CHARACTER_PACKS).find(key=>CHARACTER_PACKS[key]===order);
+    const items = pack ? [pack,...names.filter(k=>pins.has(k)).map(k=>k+"@"+pins.get(k))]
+                       : names.map(k=>pins.has(k) ? k+"@"+pins.get(k) : k);
+    pushUndo();
+    if(defaultTake && take.value!==defaultTake){
+      take.value=defaultTake;
+      take.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    field.value=items.join(", ") || "All";
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  const refresh = ()=>{
+    const {set,pins}=read(), name = field.value.trim() || "All";
+    packs.value = Object.keys(CHARACTER_PACKS).find(k=>k.toLowerCase()===name.toLowerCase()) || "";
+    count.textContent = (set?.size ?? 0)+" / "+CHARACTER_CLIPS.length;
+    choices.forEach(b=>b.setAttribute("aria-pressed", String(!!set?.has(b.dataset.moveclip))));
+    const allTakes=take.value==="0" && !take.classList.contains("wired");
+    const pinned=!!set && pins.size>0;
+    panel.querySelector("output").textContent=pinned ? String(pins.size) : "";
+    alert.hidden=!!set && !(pinned && allTakes);
+    if(!alert.hidden) panel.open=true;
+    clip.disabled=variation.disabled=!set || allTakes;
+    preset.disabled=take.disabled || take.classList.contains("wired");
+    clear.hidden=!pinned;
+    const last=clip.value;
+    clip.replaceChildren(...Array.from(set || [],k=>new Option(k,k)));
+    if(set?.has(last)) clip.value=last;
+    variation.value=pins.get(clip.value) || "";
+    buttons.replaceChildren();
+    for(const k of set||[]) if(pins.has(k)){
+      const b=document.createElement("button");
+      b.type="button"; b.dataset.unpin=k; b.textContent=k+"@"+pins.get(k)+" ×";
+      b.onclick=()=>{ pins.delete(k); change(set,pins); };
+      buttons.append(b);
+    }
+  };
+  packs.addEventListener("change", ()=>{
+    if(packs.value) change(characterSelection(packs.value),new Map());
+    else { field.closest("details").open=true; field.focus(); field.select(); }
+  });
+  choices.forEach(b=> b.onclick=()=>{
+    const current=read(), set=current.set || new Set(), name = b.dataset.moveclip;
+    if(set.size===CHARACTER_CLIPS.length && !current.pins.size) set.clear();
+    if(set.has(name)) set.delete(name); else set.add(name);
+    change(set,current.set ? current.pins : new Map());
+  });
+  clip.onchange=()=>{ variation.value=read().pins.get(clip.value) || ""; };
+  variation.onchange=()=>{
+    const {set,pins}=read();
+    if(!set?.has(clip.value)) return;
+    if(variation.value) pins.set(clip.value,variation.value); else pins.delete(clip.value);
+    change(set,pins);
+  };
+  clear.onclick=()=>{ const {set}=read(); if(set) change(set,new Map()); };
+  preset.onclick=()=>{
+    if(take.disabled || take.classList.contains("wired")) return;
+    change(new Set(CHARACTER_CLIPS),new Map([["Idle","5"],["Walk","3"],["Jump","7"],["Punch","4"],["Kick","7"]]),"1");
+  };
+  field.addEventListener("input",refresh);
+  take.addEventListener("change",refresh);
+  // Port changes can lock and unlock the default take without a change event.
+  panel.refreshWires=()=>{
+    if(take.disabled!==preset.disabled) refresh();
+  };
+  refresh();
+}
 function refreshGameOpts(n){
   if(!/^(game|draw2d|build3d|animated|facerig)$/.test(n.type) || !n.el) return;
   const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh" }[n.type];
@@ -12888,6 +13075,81 @@ const NODE_TYPES = {
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
     mount(n){ refreshGameOpts(n); },
     run:runGameNode
+  },
+  localskeleton: {
+    em:"🦴", title:"Local Skeleton", desc:"Fit a standing humanoid in this browser with Patchling", group:"3D",
+    kw:"skeleton rig skin bones humanoid autorig standing character goblin patchling glb game 3d local compact offline",
+    inputs:[{name:"mesh",type:"model3d",label:"standing character"}],
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"joint fit"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      <div class="fhint">The included model uses measurements. Stand with feet apart and hands clear of the waist.</div>
+      <div><label>Fitting notes</label><textarea data-f="prompt" style="min-height:58px" placeholder="lower wrists 2 points or neck=77">${esc(n.fields.prompt||"")}</textarea></div>
+      <div class="fhint">Check the joints below, then connect the model to Moveset.</div>
+      <button class="ubtn" type="button" data-bracken>Load a standing goblin</button>`,
+    mount(n){ mountBracken(n); },
+    async run(n,inp,ctx){
+      const E = await loadNjsEngine();
+      if(!E?.RUNNERS.localskeleton) throw new Error(t("Reload the editor to use Local Skeleton."));
+      const card = byId(n.id) || n;
+      return E.RUNNERS.localskeleton(n,inp,{fetchMedia:urlToDataUrl,patchling:loadFitPatchling,
+        signal:card._runCtl?.signal || runSignal(),progress:msg=>setNodeProgress(card,msg)});
+    }
+  },
+  skeleton: {
+    em:"🦴", title:"Skeleton", desc:"Fit a standing humanoid with Patchling and check its joints", group:"3D",
+    kw:"skeleton rig skin bones humanoid automatic autorig standing character goblin patchling glb game 3d",
+    modelKind:"chat", inputs:[{name:"mesh",type:"model3d",label:"standing character"}],
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"joint fit"},{name:"report",type:"text"}], preview:"craft",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint">One Patchling call per fit. Start with a standing GLB, feet apart and arms clear of the body.</div>
+      <div><label>Fitting notes</label><textarea data-f="prompt" style="min-height:58px" placeholder="Optional. Point out the facing direction or unusual proportions.">${esc(n.fields.prompt||"")}</textarea></div>
+      <div class="fhint">Check the joints below, then connect the model to Moveset.</div>
+      <button class="ubtn" type="button" data-bracken>Load a standing goblin</button>`,
+    mount(n){ mountBracken(n); },
+    run:runGameNode
+  },
+  moveset: {
+    em:"🏃", title:"Moveset", desc:"Generate a local ParticleGAN motion library for a rigged character", group:"3D",
+    kw:"moveset motion animations particlegan mocap catalog humanoid idle walk run jump attacks combat reactions rig character goblin glb game 3d local",
+    inputs:[{name:"mesh",type:"model3d",label:"model from Skeleton"}],
+    outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"report",type:"text"}], preview:"craft",
+    fresh:{moves:"All",take:"1",speed:"1"},
+    body:(n)=>`
+      <div><label>Motion pack</label><select data-movepack aria-label="Motion pack">${optsHTML([...Object.entries(CHARACTER_PACKS).map(([key,list])=>[key,key+"  ·  "+list.split(" ").length]),["",t("Custom clips")]],n.fields.moves||"All")}</select></div>
+      <details class="movecatalog" ${Object.hasOwn(CHARACTER_PACKS,n.fields.moves || "All") || String(n.fields.moves).includes("@") ? "" : "open"}>
+        <summary><output data-movecount></output>Choose clips</summary>
+        <div class="movechoices" data-no-i18n>${CHARACTER_CLIPS.map(k=>`<button type="button" data-moveclip="${k}">${k}</button>`).join("")}</div>
+        <input data-f="moves" aria-label="Clips" value="${esc(n.fields.moves ?? "All")}" spellcheck="false" autocomplete="off">
+        <div class="fhint">Choose a pack or enter clip names separated by commas.</div>
+      </details>
+      <div class="two">
+        <div><label>Take</label><select data-f="take">${optsHTML([...Array.from({length:8},(_,i)=>[String(i+1),String(i+1)]),["0",t("All 8 takes")]],String(n.fields.take??1))}</select></div>
+        <div><label>Playback speed</label><input type="number" data-f="speed" min=".25" max="3" step=".05" value="${esc(n.fields.speed??1)}"></div>
+      </div>
+      <details class="movetakes" ${String(n.fields.moves).includes("@") ? "open" : ""}>
+        <summary><output></output>Individual takes</summary>
+        <div class="two">
+          <select data-pickclip data-no-i18n aria-label="Clips"></select>
+          <select data-picktake aria-label="Take">${optsHTML([["",t("Card take")],...Array.from({length:8},(_,i)=>[String(i+1),String(i+1)])],"")}</select>
+        </div>
+        <div class="takepins" data-no-i18n></div>
+        <div class="takeactions">
+          <button class="ubtn" type="button" data-orchard>Orchard · 24</button>
+          <button class="ubtn" type="button" data-clear-picks>Clear takes</button>
+        </div>
+        <div role="alert" hidden>Choose a pack or list clips. Use Walk@3 for a single take. Clear individual takes before choosing all 8.</div>
+        <div class="fhint">Orchard starts with take 1 and picks five variations for the goblin.</div>
+      </details>
+      <div class="fhint">Choose one variation per move or all 8 takes for up to 192 clips. Runs locally.</div>
+      <button class="ubtn" type="button" data-bracken>Load a rigged goblin</button>`,
+    mount(n){ mountMoveset(n); },
+    async run(n,inp,ctx){
+      const E = await loadNjsEngine();
+      if(!E?.RUNNERS.moveset) throw new Error(t("Reload the editor to use Moveset."));
+      const card = byId(n.id) || n;
+      return E.RUNNERS.moveset(n,inp,{fetchMedia:urlToDataUrl,signal:card._runCtl?.signal || runSignal(),progress:msg=>setNodeProgress(card,msg)});
+    }
   },
   build3d: {
     em:"🧱", title:"Build 3D", desc:"A chat model builds an animated 3D model as code, or adds to one", group:"3D",
@@ -14178,7 +14440,7 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
-  if((type==="draw2d" || type==="build3d" || type==="animated" || type==="facerig" || type==="lipsync3d" || type==="spellforge" || type==="livingworlds") && !(n.w>0)) n.w = 400;
+  if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds"].includes(type) && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -16571,6 +16833,18 @@ function loadMotion(){
   return import("./vendor/motion/card.mjs").catch(()=>{ throw new Error("Couldn’t load the animation tools. Check your connection and run it again."); });
 }
 function loadMotionPatchling(){ return import("./vendor/patchling/index.js"); }
+// A partial editor cache can be missing a module from Patchling's import
+// tree. The self-contained app bundle contains the same patch engine.
+async function loadFitPatchling(){
+  try{ return await loadMotionPatchling(); }
+  catch{
+    try{
+      await import("./vendor/patchling-app.js");
+      if(window.NoodlePatchling?.generateDiff && window.NoodlePatchling.smartapply) return window.NoodlePatchling;
+    }catch{}
+    throw new Error(t("Local Skeleton could not load Patchling. Reload the editor and try again."));
+  }
+}
 async function motionMedia(){
   const [media, engine] = await Promise.all([loadMediaTools(), loadNjsEngine()]);
   if(!engine?.MP4CAT) throw new Error("Couldn’t load the media tools. Check your connection and run it again.");
@@ -17525,7 +17799,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> src?.type==="build3d" || src?.type==="animated" || src?.type==="facerig" || src?.type==="lipsync3d" || src?.type==="livingworlds" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> ["build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","livingworlds"].includes(src?.type) || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -18606,14 +18880,14 @@ function showResult(n){
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="craft"){
     // Local asset generators and chat-assisted makers share a clip viewer.
-    const is3d = ["build3d","animated","facerig","lipsync3d","livingworlds"].includes(n.type), sample = is3d && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
+    const is3d = ["build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","livingworlds"].includes(n.type), sample = is3d && !["skeleton","localskeleton","moveset"].includes(n.type) && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
-    const finished = !!n.out?.controls || !!n.out?.plan || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
+    const finished = ["skeleton","localskeleton","moveset"].includes(n.type) || !!n.out?.controls || !!n.out?.plan || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
     r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
       ${sample ? `<div class="fhint">${esc(t(n.type==="animated" ? "Sample · Run to animate your model" : "sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
-      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t(n.type==="livingworlds" ? "Save sheet" : is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
-      ${sample ? "" : `<details class="gamemore"><summary>${esc(t("Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
+      <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t((n.type==="skeleton" || n.type==="localskeleton") ? "Save joint fit" : n.type==="livingworlds" ? "Save sheet" : is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
+      ${sample ? "" : `<details class="gamemore" ${(n.type==="skeleton" || n.type==="localskeleton") ? "open" : ""}><summary>${esc(t((n.type==="skeleton" || n.type==="localskeleton") ? "Joint fit" : "Sheet and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sprite sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`}`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(main, `noodle-${n.id}.${is3d ? "glb" : "png"}`);
     const sheet = r.querySelector("[data-sheet]"), layout = r.querySelector("[data-layout]"), stage = r.querySelector(".craftstage");
     if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-sheet.${/^data:image\/jpeg/i.test(n.out.sheet) ? "jpg" : "png"}`);
@@ -18954,6 +19228,7 @@ function refreshPortFills(){
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
   if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
+  for(const n of graph.nodes) if(n.type==="moveset") n.el?.querySelector(".movetakes")?.refreshWires?.();
   if(typeof refreshDesignCard==="function") for(const n of graph.nodes) if(/^(spellforge|livingworlds)$/.test(n.type)) refreshDesignCard(n);
   if(typeof refreshMotionCard==="function") for(const n of graph.nodes) if(n.type==="animate2d" || n.type==="particles" || n.type==="transitionimage") refreshMotionCard(n);
   try{ syncRunFailPort(); }catch(_){}
@@ -19945,6 +20220,7 @@ function branchReady(id){
   if(type==="text") return typed("text");
   if(type==="choice") return typed("options");
   if(type==="join") return wired("a") || wired("b");
+  if(type==="skeleton" || type==="localskeleton" || type==="moveset") return wired("mesh");
   if(type==="lipsync3d" && !wired("audio")) return false;
   if(["animated","facerig","lipsync3d"].includes(type) && !wired("mesh")) return false;   // not in the branch training set
   if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
@@ -21707,7 +21983,7 @@ function stepsToBuy(seen = new Map()){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { llm:1, game:1, artdirector:1, draw2d:1, build3d:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { skeleton:1, llm:1, game:1, artdirector:1, draw2d:1, build3d:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -22145,7 +22421,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(llm|game|draw2d|build3d|animated|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(skeleton|llm|game|draw2d|build3d|animated|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -30767,6 +31043,9 @@ const EXAMPLE_STEP_TIPS = {
   "mupload": "Inspect the supplied model. Choose a different file here to try another character.",
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
   "draw2d": "Play every clip. Watch the feet, and the moment where a clip starts again.",
+  "skeleton": "Check the fitted joints on both sides of the character.",
+  "localskeleton": "Check the fitted joints on both sides of the character.",
+  "moveset": "Preview the clips, then use their names in Game.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
   "facerig": "Check the closed mouth, blinks and rig poses before wiring a voice.",
   "lipsync3d": "Listen with the animation. Check mouth closure on M, B and P.",
@@ -34433,6 +34712,17 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"describe the motion, poses and timing", clip:"new clip name (default Motion)", duration:"0.25–30 seconds (default 2)", loop:"true to return to the start (default), false to play once and hold",
       rounds:"0–6 repairs only if a check fails (default 2)", reasoningEffort:"default|low|medium|high"
     }, note:"Connect one GLB to mesh from Build 3D, a 3D model, another Animated or a 3D input. A chat model edits keyframes with Patchling. Moves joints, parts or the whole model. Optional pose references on image, image2, … require a vision model. The model output keeps the original geometry and clips and adds the new clip first. Also outputs image, sheet and report. Wire model to Render 3D in video mode with turntable 0 to film the motion." },
+    localskeleton:{ main:"prompt", fields:{
+      prompt:"optional short fitting notes, such as lower wrists 2 points or neck=77",
+    }, note:"Connect a standing static humanoid GLB to mesh. The included compact model writes one Patchling diff locally. Check the fitted joints and send model to Moveset. No key needed." },
+    skeleton:{ main:"prompt", fields:{
+      model:"chat model id, default "+RECOMMENDED_DEFAULTS.skeleton[0],
+      prompt:"optional fitting notes about the facing direction, proportions or standing pose",
+    }, note:"Connect one static humanoid GLB to mesh. Each run uses one Patchling edit to fit a 19-joint skin. Check sheet and send model to Moveset." },
+    moveset:{ main:"moves", fields:{
+      moves:"All (default), Starter, Travel, Combat, Reactions, Gestures or comma-separated clips. Choose individual takes with All, Walk@3, Kick@7. Clips include "+CHARACTER_CLIPS.join(", "),
+      take:"1 to 8, default 1, or 0 for all 8 takes", speed:"0.25 to 3, default 1",
+    }, note:"Connect a Skeleton model to mesh. Generates locally with ParticleGAN. Send model to a Game mesh input and play clips by name." },
     build3d:{ main:"prompt", fields:{
       model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.build3d[0]+")",
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",

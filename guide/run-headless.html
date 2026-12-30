@@ -405,8 +405,9 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
 
     <section>
       <h2 id="media-runner">Runner requirements for the Agent command</h2>
-      <p>The Agent command uses <code>npx nanoodle@0.34.0</code> for all workflows,
-      including <a href="#face-rig">Face Rig and Lip Sync 3D</a>, Game and Motion Director. If needed, <code>npx</code> downloads the
+      <p>The Agent command for a workflow with <a href="#humanoid">Local Skeleton, Skeleton or Moveset</a>
+      uses the installed preview runner. Other workflows, including <a href="#face-rig">Face Rig and Lip Sync 3D</a>, Game and Motion Director,
+      use <code>npx nanoodle@0.34.0</code>. If needed, <code>npx</code> downloads the
       <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.34.0">tested release</a> from npm.
       Use a <a href="#current-runner">supported Node.js version</a>.
       Choose <strong>Inspect inputs and outputs</strong> to read the graph without calling a model.</p>
@@ -450,6 +451,35 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <a href="https://github.com/nanoodlecom/nanoodle-rs#watch-a-fox-walk">Rust</a>.</p>
 
       <h2 id="what-runs-where">What runs where</h2>
+      <h3 id="humanoid">Local Skeleton, Skeleton and Moveset</h3>
+      <p>These preview steps require JavaScript 0.35.0, Python 0.22.0 or Rust 0.16.0.
+      For the command copied by <strong>Agent</strong>, install the JavaScript preview
+      and put <code>nanoodle</code> on your <code>PATH</code>. Check <code>nanoodle --version</code>
+      before running. Use Chrome or Chromium with the sandbox enabled.</p>
+      <p>Try <a href="/examples/humanoid/moveset.noodle-graph.json" download>the local workflow</a>
+      with <a href="/examples/humanoid/bracken-skeleton.glb" download>Bracken’s fitted GLB</a>.
+      Supply it to the 3D input named <code>body</code>. Moveset runs its three small ParticleGANs in the browser or
+      on your machine. The command-line executors use a local Chromium with WebGL 2 for the preview.
+      No model key is needed for the local workflow.</p>
+      <p>For an unrigged GLB, download <a href="/examples/humanoid/fit-locally.noodle-graph.json" download>Local Skeleton and Moveset</a>.
+      Load <a href="/examples/humanoid/bracken.glb" download>standing Bracken</a> in <code>body</code>.
+      Each <code>localskeleton</code> run measures the character. A small model writes one Patchling edit on your device.
+      Check the joint views. Try <code>lower wrists 2 points</code> or <code>wrists=41</code> in the fitting notes.
+      Use short English directions or pin individual measurements. Leave one or more fields free.</p>
+      <p>For a chat or vision model, use <a href="/examples/humanoid/fit-and-move.noodle-graph.json" download>the fitting workflow</a>
+      with <a href="/examples/humanoid/bracken.glb" download>the original mesh</a> or a similar
+      <a href="/guide/graph-format#humanoid">standing humanoid</a>. Skeleton uses one model request per fit.
+      To keep an existing rig, use a saved Skeleton file directly in Moveset. An unrelated skin cannot be retargeted.</p>
+      <p>Set <code>moves</code> to All, Starter, Travel, Combat, Reactions or Gestures, or list clips separated by commas.
+      Choose a <code>take</code> from 1 through 8 and a <code>speed</code> from 0.25 through 3.
+      Set <code>take</code> to 0 to include every take of the selected moves. With All this gives 192 clips.
+      The eight loops are Idle, Walk, Run, Sneak, Backpedal, Sidestep, Limp and Look.
+      The one-shots are Jump, Punch, Jab, Kick, Slash, Block, Dodge, Duck, Flinch, Wave, Recoil, Stagger, Throw, Taunt, Laugh and Bow.
+      Existing clips survive, with a number on a new clip when the name is already taken.</p>
+      <p>The <a href="/examples/humanoid/goblin-game.noodle-graph.json" download>Game workflow</a>
+      also asks a model to make a game. Use the model’s named clips, play one-shots once, and move the character in the game.
+      A travelling clip stores displacement per cycle in <code>travel</code>. Divide by its duration and multiply by the player’s
+      scale and playback rate for the corresponding speed. The GLB faces +Z.</p>
       <h3 id="patchling">Games, drawings and animation</h3>
       <p>For Game, Draw 2D, Build 3D and Motion director, use JavaScript 0.27.0+,
       Python 0.16.0+ or <a href="https://docs.rs/crate/nanoodle/0.10.0">Rust 0.10.0+</a>.
@@ -612,7 +642,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <h3 id="hosted-steps">Check a score without calling a model</h3>
       <p>On <strong>nanoodle-mcp 0.20.0 or later</strong>, custom workflows can use the 62 executor
       node types. Version 0.18.0 supports 59, including Animated, Face Rig and Lip Sync 3D.
-      Version 0.17.0 supports 57 types and 0.16.0 supports 56.
+      Version 0.17.0 supports 57 types and 0.16.0 supports 56. Use the local preview for Local Skeleton, Skeleton and Moveset.
       A workflow that returns only Text, Choice or Join needs 0.16.1 or later.
       Ask <code>noodle_guide</code> about a step first. Supported models, inputs and settings still depend on the server.</p>
       <p>Try this request with <code>price_noodle</code>. When <code>structuredContent.free</code>

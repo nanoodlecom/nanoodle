@@ -357,7 +357,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 61 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 64 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -374,6 +374,9 @@ The editor registers 61 node types. Titles and one-line descriptions below are t
 - `slice-3d` — 🧩 Slice 3D: Turn a 3D model into still or animated pixel slices
 - `sprite-stack-render` — 🎞️ Sprite stack render: Render pixel slices as a still, animated clip or turntable
 - `render3d` — 🧊 Render 3D: Render a self-contained 3D model in the browser
+- `localskeleton` — 🦴 Local Skeleton: Fit a standing humanoid in this browser with Patchling
+- `skeleton` — 🦴 Skeleton: Fit a standing humanoid with Patchling and check its joints
+- `moveset` — 🏃 Moveset: Generate a local ParticleGAN motion library for a rigged character
 - `build3d` — 🧱 Build 3D: A chat model builds an animated 3D model as code, or adds to one
 - `facerig` — 🙂 Face Rig: Fit a GLB face for speech, blinking and expressions with Patchling
 - `lipsync3d` — 🗣️ Lip Sync 3D: Animate a fitted face to a voice with local ParticleGAN gestures
@@ -639,8 +642,8 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
 | local 3D rendering and game assets | slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds |
-| local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
+| local media† | localskeleton, moveset, resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
@@ -667,6 +670,12 @@ for that answer.
   have [ports for those](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#what-a-3d-job-returns).
 - § **cleanvoice**, **splitsong** (a song into voice, drums, bass and more) and **videosound** (a clip
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
+- **localskeleton** fits a static standing humanoid GLB in the browser. A bundled model writes
+  a Patchling edit from the measurements and short notes such as `lower wrists 2 points` or
+  `wrists=41`. Check the joint sheet before animating. For a chat or vision model, choose
+  **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
+  locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
+  Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. See below.
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
@@ -1126,8 +1135,8 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, endpoint (POST to a URL in the graph; no NanoGPT key) |
-| local media† | resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, motiondirector, artdirector¶ |
+| local media† | localskeleton, moveset, resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1153,6 +1162,12 @@ its depth map with FFmpeg.
   have [ports for those](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#what-a-3d-job-returns).
 - § **cleanvoice**, **splitsong** (a song into voice, drums, bass and more) and **videosound** (a clip
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
+- **localskeleton** fits a static standing humanoid GLB in the browser. A bundled model writes
+  a Patchling edit from the measurements and short notes such as `lower wrists 2 points` or
+  `wrists=41`. Check the joint sheet before animating. For a chat or vision model, choose
+  **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
+  locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
+  Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.

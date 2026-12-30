@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+// Compare the real price paths and selection logic. No catalog or API request.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import vm from "node:vm";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+
+const js = process.env.NANOODLE_JS ?? fileURLToPath(new URL("../../nanoodle-js", import.meta.url));
+const catalog = resolve(js, "src/humanoid/catalog.mjs");
+const packs = existsSync(catalog) ? (await import(pathToFileURL(catalog))).MOVE_PACKS : null;
+
+for (const play of [false, true]) {
+  const page = play ? "play.html" : "index.html";
+  const src = readFileSync(new URL("../" + page, import.meta.url), "utf8");
+  const lift = (name) => {
+    const match = new RegExp("^([ \\t]*)(?:async )?function " + name + "\\([^\\n]*\\{[\\s\\S]*?^\\1\\}", "m").exec(src);
+    assert.ok(match, page + " " + name);
+    return match[0];
+  };
+  const ctx = vm.createContext({
+    _num: Number,
+    applyVideoQuotePricing: (_, pricing) => pricing,
+    rawCatItem: async () => ({ pricing: { prompt: 2, completion: 7 } }),
+    catItem: () => ({ promptUsd1M: 2, completionUsd1M: 7 }),
+    effectiveModelFields: (n) => n.fields,
+    effectiveModelFieldsPlay: (n) => n.fields,
+    NODE_TYPES: { skeleton: { modelKind: "chat" }, localskeleton: {}, moveset: {} },
+  });
+  if (play) vm.runInContext(src.match(/^\s*const SETTING_MODEL_KIND = \{[\s\S]*?^  \};/m)[0], ctx);
+  if (!play) {
+    // Recover a missing editor module with the same packaged Patchling.
+    // Neither failure may turn into a provider request or an API key hint.
+    assert.match(src, /RUNNERS\.localskeleton\(n,inp,\{[^}]*patchling:loadFitPatchling/);
+    const load = lift("loadFitPatchling").replace('import("./vendor/patchling-app.js")', "loadBundle()");
+    const direct = {}, packed = { generateDiff() {}, smartapply() {} };
+    let loads = 0;
+    const host = {
+      loadMotionPatchling: async () => direct,
+      loadBundle: async () => { loads++; host.window.NoodlePatchling = packed; },
+      window: {},
+      t: (message) => message,
+    };
+    const fetchPatchling = vm.runInNewContext("(" + load + ")", host);
+    assert.equal(await fetchPatchling(), direct);
+    assert.equal(loads, 0);
+    host.loadMotionPatchling = async () => { throw new TypeError("Failed to fetch dynamically imported module"); };
+    assert.equal(await fetchPatchling(), packed);
+    assert.equal(loads, 1);
+    host.window = {};
+    host.loadBundle = host.loadMotionPatchling;
+    await assert.rejects(fetchPatchling(), (error) => {
+      assert.match(error.message, /Local Skeleton.+Patchling.+Reload/);
+      assert.ok(inAllLanguages(error.message), "translate the offline fitter error");
+      return true;
+    });
+  }
+  const estimate = play ? "nodeUnitUsdPlay" : "nodeUnitUsd";
+  vm.runInContext(
+    [
+      lift("chatUnitUsd"),
+      lift(estimate),
+      lift("isPaidNanoType"),
+      src.slice(
+        src.indexOf("const CHARACTER_PACKS ="),
+        src.indexOf("const STEP_NEEDS =", src.indexOf("const CHARACTER_PACKS =")),
+      ),
+    ].join("\n"),
+    ctx,
+  );
+  assert.equal(ctx.isPaidNanoType("skeleton"), true);
+  assert.equal(ctx.isPaidNanoType("localskeleton"), false);
+  assert.equal(ctx.isPaidNanoType("moveset"), false);
+  const quote = (type, prompt) => ctx[estimate]({ type, fields: { model: "fit", prompt } });
+  assert.equal(await quote("skeleton", ""), (1000 * 2 + 150 * 7) / 1e6);
+  assert.equal(await quote("skeleton", "Face +Z."), (1002 * 2 + 150 * 7) / 1e6);
+  assert.equal(await quote("localskeleton", ""), null);
+  assert.equal(await quote("moveset", ""), null);
+  assert.equal(ctx.characterSelection("").size, 24);
+  assert.equal(ctx.characterSelection("Walk, missing"), null);
+  assert.deepEqual([...ctx.characterSelection("walk, Jump, WALK")], ["Walk", "Jump"]);
+  const picks = new Map();
+  assert.equal(ctx.characterSelection("All, Kick@7, Walk@3, walk@3", 1, picks).size, 24);
+  assert.deepEqual([...picks], [["Kick","7"], ["Walk","3"]]);
+  assert.deepEqual([...ctx.characterSelection("Kick@7, Jump, Kick", "")], ["Kick","Jump"]);
+  for (const bad of ["Walk@0","Walk@1.0","Travel@2","Kick@2, kick@4","Kick @3","Kick@ 3","Kick@@3"]) {
+    assert.equal(ctx.characterSelection(bad, 1), null);
+  }
+  assert.equal(ctx.characterSelection("All, Walk@3", "0"), null);
+  for (const [name, members] of Object.entries(packs ?? {})) {
+    assert.deepEqual([...ctx.characterSelection(name)], members, page + " " + name);
+  }
+  console.log(page + " · one Skeleton estimate, local Moveset and 24 named clips" + (packs ? " in JS catalog order" : ""));
+}
+
+// The two playable graph examples should agree, including the score that
+// reaches the canvas. The Game playtest only inspects the state object.
+function gamePrompt(name) {
+  const url = new URL("../examples/humanoid/" + name + ".noodle-graph.json", import.meta.url);
+  return JSON.parse(readFileSync(url, "utf8")).nodes.find((n) => n.type === "game").fields.prompt;
+}
+const idea = gamePrompt("goblin-game");
+assert.equal(gamePrompt("generate-goblin"), idea);
+assert.match(idea, /from:p\.previous,blend:Math\.min\(1,\(p\.fade\|\|0\)\/\.13\)/);
+// The overview camera sits beyond the forest's fog limit. A distant
+// map with the default fog renders a blank canvas in the Game inspector.
+const views = [];
+const map = idea.slice(idea.indexOf("ctx.drawImage", idea.indexOf('In show("map")')), idea.indexOf('In show("cast")'));
+vm.runInNewContext(map, {
+  ctx: { drawImage(image) { views.push(image); } },
+  view: { draw: (scene) => scene },
+  air: { fog: { near: 6, far: 14 } },
+  land: "land",
+  pod: "pod",
+});
+assert.equal(views[0].fog, null);
+assert.equal(views[0].things.length, 4);
+const text = [];
+const clips = ["Idle", "Run", "Walk", "Flinch", "Jump", "Punch", "Kick"].map((name) => ({ name, seconds: 0.6, travel: [0, 0, name === "Run" ? 0.8 : 0.6] }));
+const pad = vm.runInNewContext(
+  [
+    idea.slice(idea.indexOf("const s={"), idea.indexOf("let prev=null;")),
+    idea.slice(idea.indexOf("const duration="), idea.indexOf("\nAfter drawWorld")),
+    idea.match(/^function drawHUD\(\)\{[\s\S]*?^\}/m)[0],
+    "({s,keys,start,update,drawHUD,speed,canvas:ctx.canvas,tests:" + idea.slice(idea.indexOf("\n[\n {name:"), idea.lastIndexOf("\n]") + 2) + "})",
+  ].join("\n"),
+  {
+    hero: { clips, size: [1, 1.7, 1] },
+    window: { addEventListener() {} },
+    ctx: { canvas: { width: 960, height: 540 }, save() {}, beginPath() {}, roundRect() {}, fill() {}, restore() {}, fillText(t) { text.push(t); } },
+  },
+);
+assert.ok(Math.abs(pad.speed("Run") - 2) < 1e-6);
+assert.ok(Math.abs(pad.speed("Walk") - 1.15) < 1e-6);
+pad.start();
+const player = pad.s.player;
+pad.keys.ArrowRight = true;
+pad.update(0.05);
+assert.equal(player.clip, "Run");
+assert.equal(player.previous.clip, "Idle");
+const time = player.previous.time;
+pad.update(0.05);
+assert.equal(player.previous.time, time);
+pad.update(0.05);
+pad.update(0.05);
+assert.equal(player.previous, null);
+assert.ok(Math.abs(player.x - 0.4) < 1e-6);
+pad.keys.Space = true;
+const steps = new Set();
+const scores = new Set();
+for (let frame = 0; frame < 750 && pad.s.scene === "play"; frame++) {
+  pad.drawHUD();
+  assert.equal(text.at(-1), "Seeds " + player.seeds + " / 3");
+  scores.add(player.seeds);
+  const previousX = player.x;
+  pad.update(0.02);
+  steps.add(player.clip);
+  if (player.clip === "Punch" || player.clip === "Kick") assert.equal(player.x, previousX);
+}
+assert.equal(pad.s.scene, "won");
+assert.deepEqual([...scores], [0, 1, 2, 3]);
+assert.deepEqual([...steps], ["Run", "Punch", "Kick"]);
+pad.start();
+pad.drawHUD();
+assert.equal(text.at(-1), "Seeds 0 / 3");
+assert.equal(player.previous, null);
+pad.keys.Space = false;
+for (let frame = 0; frame < 80 && player.clip !== "Flinch"; frame++) pad.update(0.02);
+assert.equal(player.clip, "Flinch");
+pad.keys.ArrowRight = false;
+for (let frame = 0; frame < 800 && pad.s.scene === "play"; frame++) pad.update(0.02);
+assert.equal(pad.s.scene, "lost");
+console.log("Moss Gate · stride, transitions, planted attacks, reaction, score, win, restart and timeout");
+
+// Exercise the exact six checks sent to Game. A release advances one
+// extra frame. A run can already have wrapped once by that time.
+for (const test of pad.tests) {
+  pad.start();
+  pad.s.scene = "title";
+  const state = () => structuredClone(pad.s);
+  const before = state();
+  function tick(held, frames = 1) {
+    for (const k of Object.keys(pad.keys)) delete pad.keys[k];
+    for (const k of held) pad.keys[k] = true;
+    if (held.includes("Enter") && pad.s.scene !== "play") pad.start();
+    for (let i = 0; i < frames && pad.s.scene === "play"; i++) pad.update(1/60);
+  }
+  if (typeof test.steps === "function") {
+    for (let i = 0; i < 10 * test.seconds; i++) {
+      const keys = test.steps(state(), i);
+      if (!keys) break;
+      tick(keys, 6);
+    }
+  } else for (const [keys, ms] of test.steps) {
+    if (keys === "tap") tick([ms]);
+    else tick(keys === "wait" ? [] : keys.split("+"), Math.round(ms * 0.06));
+    tick([]);
+  }
+  assert.equal(test.check(before, state()), true, test.name);
+}
+// A bare canvas defaults to 300 × 150. A movement test can still
+// win there while the character and touch buttons are off screen.
+assert.ok(idea.includes('<canvas id="game" width="960" height="540"></canvas>'));
+assert.ok(idea.includes("width:min(100vw,177.7777vh)"));
+pad.canvas.width = 300;
+pad.canvas.height = 150;
+assert.match(pad.tests[0].check({}, pad.s), /width=960/);
+console.log("Moss Gate · all six game checks");

@@ -577,6 +577,8 @@ const effects = playerCode.match(/^[ \t]*const (?:IMAGE|VIDEO)_TRANSITIONS = \[.
 if (effects?.length !== 2) throw new Error("player transition options missing after NJS-ENGINE:END");
 const frameCapDeclaration = playerCode.match(/^[ 	]*const MAX_FRAMES = \d+;$/m)?.[0];
 if (!frameCapDeclaration) throw new Error("player runtime MAX_FRAMES not found after NJS-ENGINE:END");
+const movesetDeclaration = playerCode.match(/const CHARACTER_PACKS = \{[\s\S]*?const CHARACTER_CHOICES = [^;]+;/)?.[0];
+if (!movesetDeclaration) throw new Error("player Moveset catalog missing after NJS-ENGINE:END");
 const __specsCtx = { console, Math };
 vm.createContext(__specsCtx);
 vm.runInContext([
@@ -587,6 +589,7 @@ vm.runInContext([
   "var SIZES = [['1024x1024','1024x1024']];",
   "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
+  movesetDeclaration,
   ...effects,
   block(playerCode, "function transitionSettings("),
   block(playerCode, "function designControls("),
@@ -595,6 +598,9 @@ vm.runInContext([
 ].join("\n"), __specsCtx);
 {
   const specs = __specsCtx.__specs;
+  const choices = specs.moveset?.find(s => s.f === "moves")?.options || [];
+  if (!choices.some(([value]) => value === "All") || !choices.some(([value]) => value === "Kick"))
+    fail("play: Moveset needs both packs and individual clips");
   for (const t of ["vedit", "lipsync"]) {
     const row = (specs[t] || []).find((s) => s.f === "duration");
     if (!row) fail(`play: builder SETTING_SPECS.${t} has no duration row (exported apps cannot set the length)`);

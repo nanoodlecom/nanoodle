@@ -70,7 +70,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd', 'Portable link', 'Try again']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
-// The Agent button, examples and installation snippets use one tested release.
+// Released nodes retain their pinned npm runner. The humanoid nodes use the installed CLI.
 const version = '0.34.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
@@ -79,7 +79,7 @@ const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d'];
 const hostedTypes = 62;
-assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
+assert.equal(registered.size, hostedTypes + 3, 'Review the command checks for any new node types');
 const makers = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
 // The deploy excludes README files. Link to the published guide from the workshop.
 assert(read('atelier/index.html').includes('href="/guide/run-headless#asset-makers"'));
@@ -95,9 +95,14 @@ for (const type of faceSteps) {
 }
 for (const term of [runner, 'moon-scout/workflow/', 'Python 0.21.0', 'Rust 0.15.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
-assert(player.includes('const runner = "' + runner + '"'));
+assert(player.includes('const runner = humanoid ? "nanoodle" : "' + runner + '"'));
 assert(read('../llms.txt').includes(runner));
 assert(registered.has('animated'));
+for (const type of ['skeleton', 'localskeleton', 'moveset']) assert(registered.has(type));
+const humanoid = cli.split('id="humanoid"')[1].split('</h3>')[1].split('<h3')[0];
+for (const term of ['0.35.0', '0.22.0', '0.16.0', '192', '<code>localskeleton</code>', 'fit-locally.noodle-graph.json', 'Agent', 'sandbox']) {
+  assert(humanoid.includes(term), 'Missing humanoid guidance for ' + term);
+}
 for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'decide-branch']) {
   assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
 }
@@ -149,7 +154,7 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hosted = cli.split('id="hosted-mcp"')[1].split('id="hosted-inputs"')[0];
-for (const term of ['href="#game-assets"', '0.18.1 or later', 'href="#asset-makers"', 'nanoodle-mcp 0.20.0 or later', 'the ' + hostedTypes + ' executor',
+for (const term of ['href="#game-assets"', '0.18.1 or later', 'href="#asset-makers"', 'nanoodle-mcp 0.20.0 or later', 'the ' + hostedTypes + ' executor', 'local preview for Local Skeleton, Skeleton and Moveset',
   'including Animated, Face Rig and Lip Sync 3D', '0.17.0', '0.16.0', '0.16.1']) {
   assert(hosted.includes(term), 'Missing hosted workflow guidance for ' + term);
 }
