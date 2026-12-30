@@ -81,6 +81,8 @@ const faceSteps = ['facerig', 'lipsync3d'];
 const hostedTypes = 62;
 assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
 const makers = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
+// The deploy excludes README files. Link to the published guide from the workshop.
+assert(read('atelier/index.html').includes('href="/guide/run-headless#asset-makers"'));
 for (const type of ['build3d','spellforge','livingworlds','artdirector']) {
   assert(registered.has(type) && makers?.includes('<code>' + type + '</code>'), 'Missing maker guidance for ' + type);
 }
