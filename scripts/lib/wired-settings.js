@@ -44,7 +44,8 @@ function designWires(n, links, byId){
   const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
-    return source && !optNode(source);
+    // Only a picture upload can leave this wire empty through the optional checkbox.
+    return source && !(source.type==="upload" && optNode(source));
   });
   return { complete, palette };
 }

@@ -158,7 +158,10 @@ before attributing a difference to packaging.
   Loads the engine in the editor and checks its actual runner functions,
   public exports, client methods, model limits and image roles against the SDK.
   Regenerates the shared maker page in memory to catch stale copies even
-  when all three SDKs still agree on the file.
+  when all three SDKs still agree on the file. The editor and player must
+  also match the shared source for wiring, images, audio and video. After
+  editing the shared helpers in `scripts/lib`, run
+  `node scripts/sync-video-reference.mjs` to update both pages.
   A change shared by **all** implementations still has to match the
   [reviewed baseline](baseline.json).
 - Sends graph batches to all three `inspect --json` commands. These cover

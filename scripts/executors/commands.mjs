@@ -210,6 +210,7 @@ export async function synchronized(dirs, check, site = ROOT) {
     [js, "conformance/sync.mjs", "--check", "--to", py, "--to", rs],
     [js, "scripts/page-assets.mjs", "--check", site],
     [js, "scripts/browser-assets.mjs", "--check", site],
+    [site, "scripts/sync-video-reference.mjs", "--check"],
     [site, "scripts/gen-js-engine.mjs", "--check"],
     [site, "scripts/check-js-parity.mjs"],
     [site, "scripts/check-njs-delegation.mjs"],
