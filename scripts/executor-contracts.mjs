@@ -15,6 +15,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, checkRuns, comparableTraces, protocols, samples } from "./executors/protocols.mjs";
+import { checkReleases, readReleases } from "./executors/releases.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -31,6 +32,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --check-heads     require selected SDK commits to match upstream at the end (included with --latest)
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
+  --check-releases  require current npm, PyPI and crates.io versions, including the site's npx commands
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -75,6 +77,10 @@ function print() {
     const installed = r.installed && "installed " + r.installed.command + " " + r.installed.version;
     console.log([name, r.version, r.commit?.slice(0, 12) || "local", r.dirty ? "(modified)" : "", installed].filter(Boolean).join("  "));
   }
+  if (state.advertised) console.log("Site commands  player @" + state.advertised.player +
+    "  directory @" + (state.advertised.directory || "(missing)"));
+  if (state.releases) console.log("Published  npm " + state.releases.js + "  PyPI " + state.releases.py +
+    "  crates.io " + state.releases.rs);
   const c = state.counts;
   if (c.types) console.log(c.types + " node types, " + c.settings + " settings, " + c.dynamicSettings + " conditional examples, " + c.variants +
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
@@ -127,6 +133,10 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
 
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
+  if (options["check-releases"]) {
+    log("Reading current executor versions from npm, PyPI and crates.io");
+    state.releases = await readReleases();
+  }
   if (options.live) {
     log("Reading the editor, service worker, player and engine served by nanoodle.com");
     state.deployment = await deployment();
@@ -153,6 +163,8 @@ async function verify(options, temp) {
   const ports = candidates(spec);
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
+  state.advertised = site.workflow.advertised;
+  if (state.releases) checkReleases(state.releases, state.revisions, state.advertised, compare("releases"));
   if (state.deployment) {
     log("Comparing public files and directory workflows with the deployed commit");
     await verifyDeployment(state.deployment, root, site.player.apps, compare("deployment"));
@@ -208,7 +220,7 @@ async function verify(options, temp) {
   }
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
   else {
-    log("Running the editor's saved and shared workflows with and without overrides");
+    log("Checking the editor, player and directory links, saved files and overrides");
     const files = workflowCases(site.workflow, !!site.editor.runControls.reuse, compare("workflow"));
     state.counts.workflowCases = files.length;
     await checkCases("workflow", files);
@@ -290,9 +302,9 @@ async function verify(options, temp) {
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
     compare("full")("complete", true, full.ok);
   }
-  if (options.latest || options["check-heads"] || options["site-ref"] || options.live) {
+  if (options.latest || options["check-heads"] || options["site-ref"] || options.live || state.releases) {
     const check = compare("freshness");
-    log("Checking whether the selected branches or live build changed during verification");
+    log("Checking whether the selected versions changed during verification");
     state.checkedAtEnd = await checkHeads(options, state.revisions, check);
     for (const name of Object.keys(state.checkedAtEnd)) {
       const dir = name === "site" ? root : dirs[name];
@@ -304,6 +316,10 @@ async function verify(options, temp) {
       check("live", state.deployment.build, end.build);
       if (end.build === state.deployment.build) await readDirectory(end, root, site.player.apps);
       for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
+    }
+    if (state.releases) {
+      state.checkedAtEnd.releases = await readReleases();
+      check("releases", state.releases, state.checkedAtEnd.releases);
     }
   }
   compare("freshness")("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
@@ -322,7 +338,7 @@ async function verify(options, temp) {
 
 const options = { jobs: { type: "string", default: "3" } };
 for (const key of ["site", "site-ref", "companions", "report"]) options[key] = { type: "string" };
-for (const key of ["live", "latest", "check-heads", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) {
+for (const key of ["live", "latest", "check-heads", "check-releases", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) {
   options[key] = { type: "boolean" };
 }
 let args, temp, report;

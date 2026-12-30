@@ -789,7 +789,9 @@ to compare all four current upstreams. Use `--pinned --installed` to check
 the CLI packages on PATH against the versions selected for review.
 To compare the build currently served by nanoodle.com with the latest SDKs,
 run `node scripts/executor-contracts.mjs --live --latest`. Add `--installed`
-to exercise the releases on PATH.
+to exercise the releases on PATH and `--check-releases` to require the current
+npm, PyPI and crates.io versions. The basic check also verifies the links
+and commands offered by the editor, the player and the Apps directory.
 
 The [executor check](scripts/executors/README.md) explains setup, reviewing
 changed fields and updating the baseline. The replay job runs it on pull

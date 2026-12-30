@@ -37,7 +37,7 @@ function area(path) {
     editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
     engine: "Browser engine", graphFormat: "Saved workflows", report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    sync: "Generated and shared files", freshness: "Revisions", deployment: "Deployed files",
+    sync: "Generated and shared files", freshness: "Revisions", deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
     overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
     mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
@@ -80,6 +80,10 @@ export function markdown(report) {
     Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
   if (deployment) lines.push("Live build " + code(deployment.build) + " · " +
     Object.keys(deployment.sha256).length + " public files read", "");
+  if (report.advertised) lines.push("Site commands · player " + code(report.advertised.player) +
+    " · directory " + code(report.advertised.directory || "missing"), "");
+  if (report.releases) lines.push("Published · npm " + code(report.releases.js) +
+    " · PyPI " + code(report.releases.py) + " · crates.io " + code(report.releases.rs), "");
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
   if (report.workflow || report.overrides) {

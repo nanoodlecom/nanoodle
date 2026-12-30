@@ -56,6 +56,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--latest` | Fresh copies of the three upstream heads at fetch time. Leaves the sibling repositories alone. |
 | `--check-heads` | Require the selected SDK checkouts to be clean and match upstream at the end. Included in `--latest`. |
 | `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
+| `--check-releases` | Require the tested versions and the site's copyable commands to match the current published releases. Reads public package metadata online. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
@@ -102,14 +103,21 @@ run the first command. The second uses the latest site source, including
 changes that may still be deploying.
 
 ```sh
-node scripts/executor-contracts.mjs --live --latest --installed --report live-installed.json
+node scripts/executor-contracts.mjs --live --latest --installed --check-releases --report live-installed.json
 node scripts/executor-contracts.mjs --site-ref HEAD --latest --installed --report installed.json
 ```
 
-This leaves the installed packages untouched. To distinguish an SDK fix
-awaiting release from a problem still present in the source, rerun without
-`--installed` and use a new report filename. Compare the four commit IDs
-before attributing a difference to packaging.
+This leaves the installed packages untouched. The first command checks
+the npm latest tag, PyPI release and latest stable crate at the beginning
+and end of the run. The JSON contains `releases`, `checkedAtEnd.releases`
+and the JavaScript versions offered in the site's `advertised` commands.
+A release during the check, an old pin or a version mismatch fails the run.
+This compares version numbers. The behavioral tests exercise the actual
+commands on PATH. To check an unpublished candidate, omit `--check-releases`.
+
+To distinguish an SDK fix awaiting release from a problem still present in
+the source, rerun with `--live --latest` and a new report filename. Compare
+the four commit IDs before attributing a difference to packaging.
 
 ## What the check verifies
 
@@ -160,6 +168,14 @@ before attributing a difference to packaging.
   comparison. The player and all three CLIs run the actual saved and shared
   graphs. Each CLI also repeats the example with a different input and
   separator. The results must be exact and all requests must stay at zero.
+- Builds actual compressed (`#g=`) and fallback JSON (`#j=`) editor links
+  and reads the player's **Agent** command (`#a=`). First decodes each
+  locally and verifies its graph. Then every CLI runs all three fragments
+  and must refuse the internal `#ga=` handoff. Also checks the Apps
+  directory's **Remix** link, JSON download and CLI command against each
+  other. All three CLIs inspect that link and must find the expected text
+  input and image output. The two offered npm versions must agree. These
+  checks never execute shell text or download the suggested package.
 - Checks the generated node table, copied conformance files, report schema,
   browser assets, embedded engine, request parity, CLI versions, commands,
   flags and the arguments shown in the help for each executor.
@@ -297,9 +313,10 @@ and its values. The summary leaves out request bodies and command output.
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
-If the build ID still matches, it rechecks the directory and all listed graphs too. See
-`checkedAtEnd` for the last observations. If a branch moved or disappeared,
-or the live build changed, the run fails under `freshness` and cannot
+If the build ID still matches, it rechecks the directory and all listed
+graphs too. See `checkedAtEnd` for the last observations. A branch move,
+deleted branch, live rollout or change in a checked registry during the
+run fails under `freshness` and cannot
 refresh the baseline. Rerun to verify the new revision. Plain local and
 pinned comparisons have no end-of-run network check.
 

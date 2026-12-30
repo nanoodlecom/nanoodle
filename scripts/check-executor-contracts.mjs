@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { gzipSync } from "node:zlib";
 import { inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
@@ -17,6 +18,8 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
+import { checkReleases, readReleases } from "./executors/releases.mjs";
+import { checkEditorLinks, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
@@ -65,6 +68,34 @@ const issues = run => {
   run((path, before, after) => differences(path, before, after, found));
   return found;
 };
+const published = { js: "1.2.3", py: "2.0.0", rs: "3.4.5" };
+const advertised = { player: published.js, directory: published.js };
+const registries = new Map([
+  ["https://registry.npmjs.org/nanoodle/latest", { name: "nanoodle", version: published.js }],
+  ["https://pypi.org/pypi/nanoodle/json", { info: { name: "nanoodle", version: published.py } }],
+  ["https://crates.io/api/v1/crates/nanoodle", { crate: { name: "nanoodle", max_version: "4.0.0-beta", max_stable_version: published.rs } }],
+]);
+const registry = async (url, opts) => {
+  assert.equal(opts.redirect, "error");
+  assert.ok(opts.signal instanceof AbortSignal);
+  return Response.json(registries.get(url));
+};
+assert.deepEqual(await readReleases(registry), published);
+await assert.rejects(readReleases(async () => new Response(null, { status: 429 })), /HTTP 429/);
+for (const bad of [{ name: "another", version: "1.2.3" }, { name: "nanoodle", version: "latest" }]) {
+  await assert.rejects(readReleases(async () => Response.json(bad)), /stable nanoodle/);
+}
+const packages = Object.fromEntries(Object.entries(published).map(([key, version]) => [key, { version }]));
+assert.deepEqual(issues(check => checkReleases(published, packages, advertised, check)), []);
+for (const name of Object.keys(packages)) {
+  for (const changed of [{ version: "0.0.1" }, { ...packages[name], installed: { version: "0.0.1" } }]) {
+    const found = issues(check => checkReleases(published, { ...packages, [name]: changed }, advertised, check));
+    assert.deepEqual(found.map(r => r.path), [name]);
+  }
+}
+const stalePins = { player: "0.0.1", directory: "0.0.1" };
+assert.deepEqual(issues(check => checkReleases(published, packages, stalePins, check)).map(r => r.path),
+  ["advertised.player", "advertised.directory"]);
 const validate = change => {
   const copy = structuredClone(site);
   change(copy.editor.registry, copy.player, copy.editor.graph);
@@ -103,6 +134,48 @@ for (const field of ["values", "results"]) for (const index of [0, 1]) {
   assert.ok(problems.some(row => row.path.startsWith("library.")));
 }
 const unexpected = { ...localFile, nodes: [...localFile.nodes, { id: "maker", type: "spellforge" }] };
+const link = (kind, file) => {
+  const data = Buffer.from(JSON.stringify(file));
+  return "#" + kind + "=" + (kind === "j" ? data : gzipSync(data)).toString("base64url");
+};
+const links = { g: link("g", localFile), j: link("j", localFile), a: link("a", { v: 1, graph: localFile }) };
+checkEditorLinks({ links, edited: localFile });
+for (const kind of ["g", "j"]) {
+  for (const bad of ["", links[kind] + "!", link(kind, unexpected)]) {
+    assert.throws(() => checkEditorLinks({ links: { ...links, [kind]: bad }, edited: localFile }));
+  }
+}
+const origin = "http://localhost:12345";
+const command = url => 'npx nanoodle@' + published.js + ' run "' + url + '"';
+const playerCommand = command(origin + "/play" + links.a);
+assert.deepEqual(playerLink(playerCommand, origin, { ...localFile, view: {} }), { version: published.js, fragment: links.a });
+for (const bad of [playerCommand + " --pay", playerCommand.replace(origin, "https://example.org"),
+  playerCommand.replace("1.2.3", "latest"), playerCommand.replace(links.a, links.g),
+  playerCommand.replace(links.a, link("a", { v: 2, graph: localFile })),
+  playerCommand.replace(links.a, link("a", { v: 1, graph: unexpected }))]) {
+  assert.throws(() => playerLink(bad, origin, localFile));
+}
+const patch = { v: 1, nodes: [{ id: "patch", type: "lettering", fields: { text: "Noodle" } }], links: [] };
+const designLinks = graph => {
+  const remix = "/editor" + link("j", graph);
+  return { remix, text: command("https://nanoodle.com" + remix),
+    download: "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(graph)) };
+};
+const example = designLinks(patch);
+links.patch = directoryLink(example);
+assert.equal(links.patch.words, "Noodle");
+for (const key of ["text", "remix", "download"]) {
+  assert.throws(() => directoryLink({ ...example, [key]: designLinks(unexpected)[key] }));
+}
+assert.throws(() => directoryLink(designLinks(unexpected)), /Lettering/);
+const linked = { ...restored, links, advertised };
+const sharedCases = workflowCases(linked, true, compareCommit).slice(3);
+assert.deepEqual(sharedCases.map(c => c.graphArg), [links.g, links.j, links.a, links.patch.fragment, links.g.replace("#g", "#ga")]);
+assert.ok(sharedCases.every(c => c.apiKey === null && !c.expect.requests.length && !c.graph));
+assert.equal(sharedCases[3].command, "inspect");
+assert.equal(sharedCases[4].expect.refused, true);
+const different = { ...linked, advertised: { ...advertised, player: "1.2.2" } };
+assert.deepEqual(issues(check => workflowCases(different, true, check)).map(i => i.path), ["directory.version"]);
 for (const target of ["saved", "shared", "edited"]) {
   const data = structuredClone(restored);
   if (target === "edited") data.edited = unexpected;
@@ -272,6 +345,11 @@ const reviewedRun = {
   full: { js: { pass: 7, fail: 0, skip: 1 } },
 };
 const passed = markdown(reviewedRun);
+const releaseNotes = markdown({ ...reviewedRun, advertised, releases: published, ok: false,
+  failures: [{ path: "releases.advertised.player", change: "changed" }] });
+for (const label of ["Published versions", "Site commands", "npm", "PyPI", "crates.io", ...Object.values(published)]) {
+  assert.ok(releaseNotes.includes(label));
+}
 assert.match(passed, /compatibility verified/);
 assert.ok(passed.includes("nanoodlecom/nanoodle-js/commit/" + commits.js));
 assert.ok(passed.includes("| JavaScript | 10 | 0 | 1 |"));

@@ -11,7 +11,7 @@ export function checkLocalFiles({ before, edited }) {
 
 // Run in the actual editor. The split outputs have names chosen by the user,
 // and are deliberately connected in reverse order. All three steps are local.
-export async function editorWorkflow({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph }) {
+export async function editorWorkflow({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph, buildShareUrl }) {
   const node = (id, type, x, fields) => ({ id, type, name: id, x, y: 50, fields });
   const wire = (id, from, port, to, input) => ({ id, from: { node: from, port }, to: { node: to, port: input } });
   applyGraphData({
@@ -58,7 +58,16 @@ export async function editorWorkflow({ applyGraphData, byId, runningNodes, NODE_
     text.dispatchEvent(new Event("input", { bubbles: true }));
     text.dispatchEvent(new Event("change", { bubbles: true }));
     await run();
-    return { before, after, edited: shareableGraph(), steps };
+    const edited = shareableGraph();
+    const share = async () => new URL(await buildShareUrl("workflow")).hash;
+    const g = await share(), compression = window.CompressionStream;
+    try {
+      // Exercise the browser fallback using the same editor and graph.
+      window.CompressionStream = undefined;
+      return { before, after, edited, steps, links: { g, j: await share() } };
+    } finally {
+      window.CompressionStream = compression;
+    }
   } finally {
     NODE_TYPES.split.run = split;
   }
@@ -76,7 +85,7 @@ export async function playWorkflow(app, { before, edited }) {
   return values;
 }
 
-export function workflowCases({ before, after, steps, edited: shared, player, library }, hasReuse, check) {
+export function workflowCases({ before, after, steps, edited: shared, player, library, links, advertised }, hasReuse, check) {
   const first = "blue / amber", edited = "blue / gold", overridden = "green + gold";
   // Earlier versions have no switch. On newer editors the default is fresh,
   // reuse is explicit and a real edit must invalidate the kept intermediate.
@@ -95,13 +104,29 @@ export function workflowCases({ before, after, steps, edited: shared, player, li
     check("library.runs", [edited, overridden], library.results);
   }
   const test = (name, graph, finish) => ({
-    name, graph, apiKey: null,
+    name, ...(typeof graph === "string" ? { graphArg: graph } : { graph }), apiKey: null,
     expect: { statuses: { source: "done", parts: "done", finish: "done" }, outputs: { finish }, costUsd: 0,
       requests: [], warnings: [] },
   });
-  return [
+  const cases = [
     test("saved", before.saved, first), test("shared", shared, edited),
     { ...test("overridden", shared, overridden),
       inputs: { "source.text": replacement.text }, settings: { "finish.sep": replacement.sep } },
   ];
+  if (links) {
+    for (const kind of ["g", "j"]) cases.push(test("editor-" + kind, links[kind], edited));
+    if (links.a) cases.push(test("player-a", links.a, edited));
+    if (links.patch) {
+      check("directory.version", advertised.player, advertised.directory);
+      cases.push({ name: "directory-j", command: "inspect", graphArg: links.patch.fragment, apiKey: null,
+        expect: { warnings: 0, requests: [], report: {
+          inputs: [{ nodeId: "patch", field: "text", def: links.patch.words }],
+          outputs: [{ nodeId: "patch", ports: [{ name: "image", type: "image" }] }],
+        } } });
+    }
+    // The editor-to-player handoff is private to the browser.
+    cases.push({ name: "internal-link", graphArg: links.g.replace("#g=", "#ga="), apiKey: null,
+      expect: { exit: 1, runError: "invalid-graph", refused: true, requests: [] } });
+  }
+  return cases;
 }

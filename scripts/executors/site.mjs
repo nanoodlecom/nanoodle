@@ -7,6 +7,7 @@ import { directoryProbes } from "./apps.mjs";
 import { video } from "./catalog.mjs";
 import { editableControls, wireEffects } from "./inspect.mjs";
 import { inspectLibrary, libraryPages } from "./library.mjs";
+import { checkEditorLinks } from "./shares.mjs";
 import { checkLocalFiles, editorWorkflow, playWorkflow } from "./workflow.mjs";
 
 // The runtime reads several setting tables from the preceding script. Load
@@ -236,8 +237,9 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     let workflow, directory;
     try {
       workflow = await run("(" + editorWorkflow +
-        ")({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph })");
+        ")({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph, buildShareUrl })");
       checkLocalFiles(workflow);
+      checkEditorLinks(workflow);
     } catch (error) {
       return { editor, workflow: { error: "editor: " + error.message } };
     }

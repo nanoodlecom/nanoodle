@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { directoryLink, playerLink } from "./shares.mjs";
 import { replacement } from "./workflow.mjs";
 
 // The helper serves files by name. Map the two public URLs the directory and
@@ -15,8 +16,14 @@ export function libraryPages(root) {
 // entry and make that the last session. Opening the first link must select
 // the specified app, with its own defaults. No stored ID belongs in the baseline.
 export async function inspectLibrary({ run, open, until, framed }, workflow, check) {
-  const link = "/play#j=" + Buffer.from(JSON.stringify(workflow.edited)).toString("base64url");
+  const link = "/play" + workflow.links.j;
   await open(link, 'document.querySelector("#appframe") && localStorage.noodle_apps');
+  await run('document.getElementById("agentbtn").click()');
+  await until('document.getElementById("agentcopy")?.disabled === false && document.getElementById("agentraw").textContent');
+  const player = playerLink(await run('document.getElementById("agentraw").textContent'),
+    await run("location.origin"), workflow.edited);
+  workflow.links.a = player.fragment;
+  workflow.advertised = { player: player.version };
   const slot = await run(`(() => {
     const [app] = JSON.parse(localStorage.noodle_apps);
     const other = { id: "app_other", title: "Earlier", graph: ${JSON.stringify(workflow.before.shared)} };
@@ -29,6 +36,13 @@ export async function inspectLibrary({ run, open, until, framed }, workflow, che
   }
   const browse = () => open("/apps/#browse", 'document.querySelector("#cards a")');
   await browse();
+  await until('document.getElementById("command")?.value');
+  const patch = directoryLink(await run(`({
+    text: document.getElementById("command").value, remix: document.getElementById("remix").getAttribute("href"),
+    download: document.getElementById("graph").getAttribute("href")
+  })`));
+  workflow.links.patch = { fragment: patch.fragment, words: patch.words };
+  workflow.advertised.directory = patch.version;
   const menu = await run(`({
     filters: Array.from(document.querySelectorAll("#filters button"), b => b.value),
     library: document.getElementById("saved")?.getAttribute("href"),
