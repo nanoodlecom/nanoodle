@@ -1123,6 +1123,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     body:has(#exampleguide:not([hidden])) #sitelinks{display:none}
     body:has(#exampleguide:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .4rem)}
     body:has(#egpanel:not([hidden])){--eg-left:clamp(240px,42vw,314px)}
+    /* With the outline folded, Fit and the estimate share a row with the
+       corner links. Leave those links their own space, even in translation. */
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #cornerpills{left:.5rem; gap:.3rem}
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #githublink{font-size:0; gap:0; padding-inline:.65rem; min-height:40px; box-sizing:border-box}
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #controlbar{max-width:calc(100vw - 15rem); flex-wrap:nowrap}
+    #runcontrols{min-width:0}
   }
   @media(max-height:610px){
     /* Keep the workflow heading available to screen readers above the group headings. */
