@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { earlierNotice, previousGallery } from './earlier-guides.mjs';
-import { archiveBySlug, cards, json, libraryWorkflows, samples } from './workflow-catalog.mjs';
+import { archiveBySlug, recordedCards as cards, json, libraryWorkflows, samples } from './workflow-catalog.mjs';
 
 const dir = '../scripts/fixtures/mcp/';
 const files = readdirSync(new URL('../fixtures/mcp/', import.meta.url)).filter(f => f.endsWith('.json')).sort();

@@ -1,0 +1,165 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 80,
+      "w": 340,
+      "fields": {
+        "text": "Prototype a folded steel lamp in 3D\n\nPitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.\n\nStart with Lamp design. Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "x": 40,
+      "y": 470,
+      "w": 320,
+      "name": "Lamp design",
+      "fields": {
+        "text": "A compact rechargeable reading lamp made from a single band of steel bent into a tall open C. Soft vermilion enamel wraps the flat base, two broad curved corners, upright back and overhanging shade. Three parallel ventilation slots cut through the top near the bend. One knurled silver dimmer on the front right of the base. A thin ivory diffuser sits under the shade. No cable."
+      },
+      "sizes": {
+        "text": 232
+      }
+    },
+    {
+      "id": "concept-writer",
+      "type": "llm",
+      "x": 460,
+      "y": 210,
+      "w": 320,
+      "sizes": {
+        "system": 120
+      },
+      "name": "Describe the form",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "400",
+        "system": "Turn the product brief into a concise description of one object for an image model. Preserve the silhouette, material, finish, exact counts and relative positions. Describe solid connected parts only. Leave all decisions about lighting, composition and background to the separate camera brief. Output only the product description."
+      }
+    },
+    {
+      "id": "style",
+      "type": "text",
+      "x": 40,
+      "y": 887,
+      "w": 320,
+      "name": "Product view",
+      "fields": {
+        "text": "One product on a warm light gray seamless background. Show the open side and the top together, from a slightly elevated three-quarter angle. Keep the entire silhouette in frame with clear space around it. A large softbox on the left makes one unbroken highlight along the curved edge. No props, graphics, lettering or reflections in the floor."
+      },
+      "sizes": {
+        "text": 206
+      }
+    },
+    {
+      "id": "j-prompt",
+      "type": "join",
+      "x": 880,
+      "y": 440,
+      "w": 240,
+      "name": "Concept prompt",
+      "fields": {
+        "sep": "\\n\\n"
+      }
+    },
+    {
+      "id": "concept",
+      "type": "image",
+      "x": 1220,
+      "y": 360,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Studio view",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "mesh",
+      "type": "model3d",
+      "x": 1620,
+      "y": 40,
+      "w": 440,
+      "name": "Lamp model · GLB",
+      "fields": {
+        "model": "wavespeed-ai/trellis-2/image-to-3d",
+        "prompt": "",
+        "modelOpts": {
+          "resolution": "1024",
+          "texture_size": "1024",
+          "target_face_count": 80000
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept-writer",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "concept-writer",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-prompt",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "style",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-prompt",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "j-prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "mesh",
+        "port": "image"
+      }
+    }
+  ],
+  "nid": 8,
+  "lid": 6
+}

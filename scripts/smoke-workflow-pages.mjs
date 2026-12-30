@@ -750,8 +750,13 @@ async function browse(width, scripts) {
       assert(await ranked.first().locator('.sample-title').isVisible());
       await page.locator('#query').fill('wind-up robot');
       assert.equal(await ranked.count(), 1);
-      await page.locator('#blockout-to-shot a[href="/examples/gallery/#blockout-to-shot"]').click();
-      await page.waitForFunction(() => document.activeElement.id === 'blockout-to-shot');
+      await page.locator('#blockout-to-shot a[href="/examples/gallery/#blockout-to-shot--recorded"]').click();
+      await page.locator('#blockout-to-shot--recorded[open] .sample-top').waitFor();
+      assert.match(await page.locator('#blockout-to-shot--recorded h2').innerText(), /wind-up robot/);
+      await fit();
+      await page.locator('#blockout-to-shot--recorded a[href$="#result"]').click();
+      await page.locator('details[open] #result').waitFor();
+      assert(await page.getByRole('link', { name: 'Open recorded version', exact: false }).isVisible());
       await fit();
     }
     await page.goto(site + rankings + '#image-model-arena', { waitUntil: 'commit' });

@@ -1,4 +1,15 @@
 {
+  "teaching": {
+    "moon-scout": {
+      "digest": "5652ed438cd2c9743bef1b3640459b1068c0cc0dfe8f8f6fbfe49f5bfdb95af5",
+      "title": "Give a space pirate a voice",
+      "task": "Turn a portrait of Captain Pip into a talking 3D pilot. Find the blue moon and catch eight stars.",
+      "first": "portrait",
+      "edit": "Change the hat in Image. Build 3D sends the portrait and Build instructions to Gemini 4 Helium. Write one Radio line for Speech and Lip Sync 3D, then pick a Mood.",
+      "check": "Play the voice in Game. Try a wrong moon, then the blue moon. Tap Grab the loot to catch eight stars.",
+      "thumb": "examples/motion/moon-scout/pirate.webp"
+    }
+  },
   "library": {
     "abacus-check": {"digest":"093ad7dc17df25abf1d7f20cb8af5247a8bdcc704848e22f5f6c747c9c837e9c","first":"setting","revision":"edit"},
     "adetailer-finisher": {"digest":"f7916591a49efd0f57d297c6ee24182794fdd0b1d5753b5e42ce933155c6991d","first":"src"},

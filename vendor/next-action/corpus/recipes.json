@@ -40,7 +40,7 @@
     {
       "id": "blockout-to-shot",
       "slug": "blockout-to-shot",
-      "title": "Make a wind-up robot jump",
+      "title": "Stage a single bounce",
       "sequence": [
         "text",
         "text",
@@ -118,7 +118,7 @@
     {
       "id": "day-to-night",
       "slug": "day-to-night",
-      "title": "Move from daylight to night",
+      "title": "Light a storefront at dusk",
       "sequence": [
         "text",
         "image",
@@ -163,7 +163,7 @@
     {
       "id": "idea-to-3d-model",
       "slug": "idea-to-3d-model",
-      "title": "Turn an idea into a 3D model",
+      "title": "Prototype a folded steel lamp in 3D",
       "sequence": [
         "text",
         "llm",
@@ -242,7 +242,7 @@
     {
       "id": "one-prompt-looping-gif",
       "slug": "one-prompt-looping-gif",
-      "title": "Peekaboo in seven frames",
+      "title": "Loop a cinema ident in seven frames",
       "sequence": [
         "text",
         "image",
@@ -365,7 +365,7 @@
     {
       "id": "sketch-to-svg",
       "slug": "sketch-to-svg",
-      "title": "Make an editable SVG sticker",
+      "title": "Draw a two-ink record label mark",
       "sequence": [
         "text",
         "image",

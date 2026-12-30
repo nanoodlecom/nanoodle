@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 340,
+      "fields": {
+        "text": "Draw a two-ink record label mark\n\nGive a record sleeve and a 32 px player icon the same swift in flight. Turn the drawing into editable SVG paths.\n\nStart with Label mark. Shrink the mark to 32 px. Can you still see the fork in the tail? Count the fills before sending it to print.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "concept",
+      "type": "text",
+      "x": 40,
+      "y": 410,
+      "w": 340,
+      "name": "Label mark",
+      "fields": {
+        "text": "Square artwork for an independent record label. A single black swift banks up and to the right across a vermilion sun on white paper. The wings form a long, swept crescent. Keep the fork in the tail wide. Cut three tapered grooves into the wings, one above and two below, so the disc shows through. Two solid inks, hard edges, generous margin. Draw only the mark. No type, texture, gradients or mockup."
+      },
+      "sizes": {
+        "text": 266
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 480,
+      "y": 150,
+      "w": 300,
+      "name": "Flat artwork",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "vec",
+      "type": "edit",
+      "x": 880,
+      "y": 140,
+      "w": 300,
+      "name": "Vectorize (SVG)",
+      "fields": {
+        "model": "ideogram/vector",
+        "size": "auto",
+        "prompt": "",
+        "modelOpts": {
+          "vector_operation": "convert",
+          "mode": "default"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "concept",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "vec",
+        "port": "image"
+      }
+    }
+  ]
+}

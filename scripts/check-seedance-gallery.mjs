@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { allSamples } from './lib/workflow-catalog.mjs';
+import { allSamples, openWorkflow } from './lib/workflow-catalog.mjs';
 import { createHash } from 'node:crypto';
 import { parseExamples } from './check-example-models.mjs';
 import { previousGallery } from './lib/earlier-guides.mjs';
@@ -90,7 +90,11 @@ for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-
     continue;
   }
 
-  assert.deepEqual(structuredClone(editor.graph), graph, slug + ' editor and download disagree');
+  const active = openWorkflow(sample);
+  const bytes = read('examples/gallery/' + active.workflow);
+  assert.equal(sha(bytes), active.workflowSha256);
+  const editable = JSON.parse(bytes);
+  assert.deepEqual(structuredClone(editor.graph), editable, slug + ' editor and download disagree');
   // Keep the sampled Pro clip and each retired Lite download intact.
   const clip = sample.outputs.find(o => o.kind === 'video');
   assert.equal(clip.src, slug + (slug === looks ? '/ambient.mp4' : '/shot.mp4'));
@@ -104,6 +108,7 @@ for (const slug of ['blockout-to-shot', 'same-shot-three-looks', 'product-photo-
     assert.equal(sample.workflow, slug + '/2026-12-26/workflow.json');
     assert.doesNotMatch(sample.workflowNote, /replacement has not been sampled/);
     checkBlockout(graph);
+    checkBlockout(editable);
   }
 }
 console.log('✓ Three original Pro runs, two archived Lite workflows, one unlisted Lite download, the print and the new blockout shot');
