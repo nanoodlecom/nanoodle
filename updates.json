@@ -1,5 +1,38 @@
 [
   {
+    "date": "2026-12-30",
+    "text": "New LLM model: Nipux Blitz-1 — Give Nipux Blitz-1 a screenshot of a table. Ask it to turn the rows into JSON, then write a poem about the numbers. Blitz-1 uses diffusion.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Nipux Blitz-1 — Dale a Nipux Blitz-1 una captura de pantalla de una tabla. Pídele que convierta las filas en JSON y luego escriba un poema sobre los números. Blitz-1 usa difusión.",
+      "fr": "Nouveau modèle LLM : Nipux Blitz-1 — Donnez à Nipux Blitz-1 une capture d’écran d’un tableau. Demandez-lui de convertir les lignes en JSON, puis d’écrire un poème sur les chiffres. Blitz-1 utilise la diffusion.",
+      "de": "Neues LLM-Modell: Nipux Blitz-1 — Gib Nipux Blitz-1 einen Screenshot einer Tabelle. Bitte es, die Zeilen in JSON umzuwandeln und anschließend ein Gedicht über die Zahlen zu schreiben. Blitz-1 nutzt Diffusion.",
+      "pt": "Novo modelo LLM: Nipux Blitz-1 — Envie ao Nipux Blitz-1 uma captura de tela de uma tabela. Peça para ele transformar as linhas em JSON e depois escrever um poema sobre os números. O Blitz-1 usa difusão.",
+      "ja": "新しいLLMモデル：Nipux Blitz-1 — Nipux Blitz-1に表のスクリーンショットを渡して、各行をJSONに変換し、その数字について詩を書くよう頼んでみよう。Blitz-1は拡散モデルを採用しています。"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "text": "New audio model: Mureka SkyAudio — Open Mureka SkyAudio in Studio to create sound effects, turn text into speech or design a voice.",
+    "i18n": {
+      "es": "Nuevo modelo de audio: Mureka SkyAudio — Abre Mureka SkyAudio en Studio para crear efectos de sonido, convertir texto en voz o diseñar una voz.",
+      "fr": "Nouveau modèle audio : Mureka SkyAudio — Ouvrez Mureka SkyAudio dans Studio pour créer des effets sonores, convertir du texte en parole ou concevoir une voix.",
+      "de": "Neues Audiomodell: Mureka SkyAudio — Öffne Mureka SkyAudio in Studio, um Soundeffekte zu erstellen, Text in Sprache umzuwandeln oder eine Stimme zu gestalten.",
+      "pt": "Novo modelo de áudio: Mureka SkyAudio — Abra o Mureka SkyAudio no Studio para criar efeitos sonoros, transformar texto em fala ou criar uma voz.",
+      "ja": "新しい音声モデル：Mureka SkyAudio — StudioでMureka SkyAudioを開いて、効果音の作成、テキストの音声化、声のデザインをしよう。"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "text": "New image model: Qwen Image 3.5 — Generate images from text or run multi-reference edits with up to 10 reference images, 1K and 2K output, 15 aspect ratios, native transparent PNG backgrounds, and consistent multi-turn editing.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: Qwen Image 3.5 — Genera imágenes a partir de texto o realiza ediciones con múltiples referencias: hasta 10 imágenes de referencia, salida en 1K y 2K, 15 relaciones de aspecto, fondos PNG transparentes nativos y edición coherente en varios turnos.",
+      "fr": "Nouveau modèle d’image : Qwen Image 3.5 — Générez des images à partir de texte ou effectuez des retouches multiréférences avec jusqu’à 10 images de référence, des sorties en 1K et 2K, 15 formats d’image, des arrière-plans PNG transparents natifs et des retouches cohérentes sur plusieurs tours.",
+      "de": "Neues Bildmodell: Qwen Image 3.5 — Erstelle Bilder aus Text oder bearbeite sie mit bis zu 10 Referenzbildern, Ausgabe in 1K und 2K, 15 Seitenverhältnissen, nativ transparenten PNG-Hintergründen und konsistenter Bearbeitung über mehrere Schritte hinweg.",
+      "pt": "Novo modelo de imagem: Qwen Image 3.5 — Gere imagens a partir de texto ou faça edições com múltiplas referências usando até 10 imagens de referência, saída em 1K e 2K, 15 proporções de imagem, fundos transparentes nativos em PNG e edição consistente ao longo de várias interações.",
+      "ja": "新しい画像モデル：Qwen Image 3.5 — テキストから画像を生成したり、最大10枚の参照画像を使って編集したりできます。1K・2K出力、15種類のアスペクト比、ネイティブの透過PNG背景、一貫性を保った複数ターンの編集に対応。"
+    }
+  },
+  {
     "date": "2026-12-28",
     "text": "🎬 A 6-second courtyard duel grows an Act 2 — Nano Maxi fed the clip (a red-lacquered puppet warrior facing a bronze clockwork monk among carved stone arches) into ONE Seedance 2.6 Flash video-extend node at 720p, and the action runs straight through the join with no cut: the warrior sprints, plants his bamboo staff and pole-vaults clean over the monk, lands in a swirl of autumn leaves and squares off as the monk pivots round with a mechanical whirr — native Foley throughout (stone footsteps, the staff flex, the vault whoosh, brass gears). 10.92 seconds out from 6 seconds in; three nodes in all — clip, choreography, one edit node — $1.05 a take (11 billed seconds at $0.095). One honest note: vupload and vedit are not switched on for the hosted paid run_noodle yet, so for now this graph runs in the web editor or locally. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
     "media": {
@@ -11,6 +44,13 @@
       "captions": {
         "en": "updates-media/duel-extend.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🎬 Un duelo de 6 segundos en un patio se amplía con un segundo acto — Nano Maxi pasó el clip (un guerrero títere lacado en rojo frente a un monje de bronce con mecanismo de relojería entre arcos de piedra tallada) a UN ÚNICO nodo de extensión de vídeo Seedance 2.6 Flash a 720p, y la acción continúa sin cortes en el punto de unión: el guerrero corre, clava su bastón de bambú y salta con él como pértiga por encima del monje, aterriza entre un remolino de hojas otoñales y se pone en guardia mientras el monje gira con un zumbido mecánico — sonido Foley nativo de principio a fin (pisadas sobre piedra, la flexión del bastón, el silbido del salto, engranajes de latón). 10,92 segundos de salida a partir de 6 segundos de entrada; tres nodos en total — clip, coreografía y un nodo de edición — $1.05 por toma (11 segundos facturados a $0.095). Una aclaración sincera: vupload y vedit aún no están activados en la versión de pago alojada de run_noodle, así que, por ahora, este grafo se ejecuta en el editor web o en local. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "fr": "🎬 Un duel de 6 secondes dans une cour se prolonge en un acte 2 — Nano Maxi a fourni le clip (un guerrier marionnette laqué de rouge face à un moine automate en bronze, parmi des arches en pierre sculptée) à UN SEUL nœud d’extension vidéo Seedance 2.6 Flash en 720p, et l’action se poursuit sans coupure au point de raccord : le guerrier sprinte, plante son bâton de bambou et saute à la perche par-dessus le moine, atterrit dans un tourbillon de feuilles d’automne et se met en garde tandis que le moine pivote dans un vrombissement mécanique — des bruitages natifs tout du long (pas sur la pierre, flexion du bâton, souffle du saut, engrenages en laiton). 10,92 secondes en sortie pour 6 secondes en entrée ; trois nœuds au total — clip, chorégraphie, un nœud d’édition — $1.05 par prise (11 secondes facturées à $0.095). Une précision en toute transparence : vupload et vedit ne sont pas encore activés pour l’exécution hébergée payante de run_noodle ; ce graphe fonctionne donc pour l’instant dans l’éditeur web ou en local. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "de": "🎬 Ein 6-sekündiges Duell im Innenhof bekommt einen zweiten Akt — Nano Maxi hat den Clip (ein rot lackierter Puppenkrieger steht einem bronzenen Uhrwerk-Mönch zwischen verzierten Steinbögen gegenüber) in EINEN Seedance 2.6 Flash-Knoten zur Videoverlängerung mit 720p eingespeist, und die Action läuft ohne Schnitt nahtlos über den Übergang hinweg: Der Krieger sprintet los, stemmt seinen Bambusstab auf und springt damit mühelos über den Mönch, landet in einem Wirbel aus Herbstlaub und geht in Kampfstellung, während sich der Mönch mit einem mechanischen Surren umdreht — durchgehend native Foley-Geräusche (Schritte auf Stein, das Biegen des Stabs, das Zischen beim Sprung, Messingzahnräder). Aus 6 Sekunden werden 10,92 Sekunden; insgesamt drei Knoten — Clip, Choreografie, ein Bearbeitungsknoten — $1.05 pro Take (11 abgerechnete Sekunden zu je $0.095). Ein ehrlicher Hinweis: vupload und vedit sind für das gehostete, kostenpflichtige run_noodle noch nicht aktiviert, daher läuft dieser Graph vorerst im Web-Editor oder lokal. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "pt": "🎬 Um duelo de 6 segundos no pátio ganha um Ato 2 — Nano Maxi inseriu o clipe (um guerreiro-marionete laqueado de vermelho enfrentando um monge de bronze movido por engrenagens entre arcos de pedra esculpidos) em UM nó de extensão de vídeo Seedance 2.6 Flash em 720p, e a ação segue pela junção sem nenhum corte: o guerreiro dispara, finca seu bastão de bambu e o usa para saltar por cima do monge, aterrissa em um redemoinho de folhas de outono e assume uma postura de combate enquanto o monge gira com um zumbido mecânico — Foley nativo do início ao fim (passos na pedra, a flexão do bastão, o sopro do salto, engrenagens de latão). 10,92 segundos de saída a partir de 6 segundos de entrada; três nós no total — clipe, coreografia, um nó de edição — $1.05 por tomada (11 segundos cobrados a $0.095). Uma observação sincera: vupload e vedit ainda não estão ativados no run_noodle pago hospedado, então, por enquanto, este grafo roda no editor web ou localmente. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105",
+      "ja": "🎬 6秒の中庭の決闘に第2幕が誕生 — Nano Maxiは、彫刻を施した石のアーチの間で赤い漆塗りの操り人形の戦士が青銅のからくり僧と対峙するクリップを、たった1つのSeedance 2.6 Flash動画延長ノードに720pで入力。つなぎ目でもカットを挟まず、アクションがそのまま続きます。戦士が駆け出し、竹の棒を突き立て、棒高跳びで僧を鮮やかに飛び越え、舞う紅葉の中に着地して構えると、僧が機械音を響かせて振り向きます。全編にネイティブのフォーリー音付き（石の上の足音、棒のしなり、跳躍時の風切り音、真鍮の歯車）。6秒の入力から10.92秒の出力に。ノードはクリップ、振り付け、編集ノード1つの計3つで、1テイク$1.05（$0.095で11秒分を課金）。正直にひとつ補足：ホスト型の有料run_noodleでは、まだvuploadとveditが有効になっていないため、今のところこのグラフはウェブエディターかローカルで実行します。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/extend-a-6-second-courtyard-duel-into-act-2-with-one-seedance-26-flash-node-105"
     }
   },
   {

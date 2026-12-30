@@ -6,10 +6,31 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-28T00:00:00Z</updated>
+  <updated>2026-12-30T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-259cfb4596ee</id>
+    <title type="text">New LLM model: Nipux Blitz-1 — Give Nipux Blitz-1 a screenshot of a table. Ask it to turn the rows into JSON, then write a poem about the numbers. Blitz-1 uses diffusion.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-259cfb4596ee"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New LLM model: Nipux Blitz-1 — Give Nipux Blitz-1 a screenshot of a table. Ask it to turn the rows into JSON, then write a poem about the numbers. Blitz-1 uses diffusion.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-cf8099c8071e</id>
+    <title type="text">New audio model: Mureka SkyAudio — Open Mureka SkyAudio in Studio to create sound effects, turn text into speech or design a voice.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-cf8099c8071e"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New audio model: Mureka SkyAudio — Open Mureka SkyAudio in Studio to create sound effects, turn text into speech or design a voice.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-961643d70020</id>
+    <title type="text">New image model: Qwen Image 3.5 — Generate images from text or run multi-reference edits with up to 10 reference images, 1K and 2K output, 15 aspect ratios, native transparent PNG backgrounds, and consistent multi-turn editing.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-961643d70020"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New image model: Qwen Image 3.5 — Generate images from text or run multi-reference edits with up to 10 reference images, 1K and 2K output, 15 aspect ratios, native transparent PNG backgrounds, and consistent multi-turn editing.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-0fe12358db67</id>
     <title type="text">Extend a fight clip into Act 2</title>
