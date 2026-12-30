@@ -97,6 +97,7 @@ function buildModule(src) {
     // not these shapes). bodies use single quotes so their attr quotes survive this template literal.
     const P = (name)=> '<textarea data-f="' + name + '"></textarea>';   // one wirable field port
     const NODE_TYPES = {
+      game:{}, mupload:{},
       text:{ outputs:[{name:"text",type:"text"}], body:()=> P("text") },
       choice:{ outputs:[{name:"text",type:"text"}], body:()=> "" },
       transitionimage:{ textPorts:["word","plan","effect"], outputs:[{name:"video",type:"video"}], body:()=> "" },

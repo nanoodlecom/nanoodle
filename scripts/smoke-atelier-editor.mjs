@@ -414,17 +414,14 @@ async function imports(){
   await page.waitForFunction(()=>!!catItem("chat",byId("desk").fields.model));
   const saved = await page.evaluate(async()=>{
     await runGroup(["desk"]);
-    document.getElementById("describegoal").value = "Change my spell";
-    document.getElementById("describego").click();
+    await runAll();
     const { nodes,links } = serializeGraph();
-    return { card:nodes.find(n=>n.id==="old"), links, warning:byId("old").el.textContent,
-      edit:document.getElementById("describestatus").textContent };
+    return { card:nodes.find(n=>n.id==="old"), links, warning:byId("old").el.textContent };
   });
   assert.equal(saved.card.type,unknown.type);
   assert.deepEqual(saved.card.fields,unknown.fields);
   assert.deepEqual(saved.links,[link]);
   assert.match(saved.warning,/Unsupported node type/);
-  assert.match(saved.edit,/Unsupported node type/);
   const stale = await page.evaluate(async desk=>{
     applyGraphData({v:1,nodes:[desk],links:[]});
     await runGroup(["desk"]);
@@ -542,7 +539,7 @@ try{
   }
   if(names.includes("imports")){
     await imports();
-    console.log("✓ Unsupported cards and retired targets survive import without a paid edit");
+    console.log("✓ Unsupported cards and retired targets survive import and block paid runs");
   }
   const ids = local.filter(({id})=>names.includes(id)).map(({id})=>id);
   if(ids.length){

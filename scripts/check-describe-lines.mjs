@@ -6,10 +6,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyLinesDiff, isJson, toLines } from '../vendor/describe/graph-lines.mjs';
+import { loadEngine } from './play-engine.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), read = (p) => readFileSync(join(root, p), 'utf8');
 const html = read('index.html'), from = html.indexOf('  function strip(fields, type){'), to = html.indexOf('  // Canvas coords for the NEW nodes', from);
-const toSimple = new Function('MEDIA_KEYS', html.slice(from, to) + '; return toSimple;')(new Set(['image', 'audio', 'video', 'mask', 'texture']));
+const toSimple = new Function('MEDIA_KEYS', 'NODE_TYPES', html.slice(from, to) + '; return toSimple;')(new Set(['image', 'audio', 'video', 'mask', 'texture']), loadEngine().NODE_TYPES);
 const part = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, a); return html.slice(i, j); };
 const TYPES = { text: { outputs: [{ name: 'text', type: 'text' }] }, image: { outputs: [{ name: 'image', type: 'image' }] }, vframes: { outputs: (n) => [{ name: 'frame' + n.fields.frames, type: 'image' }] }, mesh: { outputs: [{ name: 'model', type: 'model3d' }] }, split: { outputs: () => [{ name: 'scenes.0.prompt', type: 'text' }] }, endpoint: {}, model3d: {} };
 const settingFaults = new Function('MEDIA_KEYS', 'NODE_TYPES', part('  function outPort(', '  // ---- validation') + part('  function settingFaults(', '  // ---- semantic diff') + 'return settingFaults;')(new Set(['image', 'audio', 'video', 'mask', 'texture']), TYPES);

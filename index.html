@@ -34576,6 +34576,8 @@ $("signout").onclick = ()=> setKey(null);
   // ---- simplified <-> internal graph (strip layout noise + uploaded media) ----
   function strip(fields, type){
     const o = {};
+    // A saved card we can't interpret can have private files under any field name.
+    if(type!=="decide-branch" && !Object.hasOwn(NODE_TYPES,type)) return o;
     for(const [k,v] of Object.entries(fields||{})){
       if(v==="" || v==null) continue;
       if(MEDIA_KEYS.has(k) || type==="mupload" && k==="model") continue;                                  // don't ship the user's photo/song to the planner
@@ -34659,12 +34661,13 @@ $("signout").onclick = ()=> setKey(null);
     }
     return pos;
   }
-  function fromSimple(simple, prev, notes){
+  function fromSimple(simple, prev, notes, unsupported){
     const prevById = Object.fromEntries((prev.nodes||[]).map(n=>[n.id,n]));
     const num = s=> parseInt(String(s).replace(/\D/g,""),10) || 0;
     const pos = placeNew(simple, prev);
     const nodes = (simple.nodes||[]).map(sn=>{
       const old = prevById[sn.id];
+      if(unsupported?.has(String(sn.id))) return { ...old };
       // The planner only ever sees the SIMPLIFIED fields (strip() omits the user's media + inline
       // data:), so a key it leaves OUT is an intentional deletion only when that key was visible to
       // it. Carry back just the stripped-away keys (media/binary) — those absences aren't edits.
@@ -34690,7 +34693,13 @@ $("signout").onclick = ()=> setKey(null);
     });
     let lid = Math.max(prev.lid||0, 0, ...(prev.links||[]).map(l=>num(l.id)));
     const links = (simple.links||[]).map(l=>{
-      return { id:"l"+(++lid), ...wireEnds(l) };
+      const ends = wireEnds(l);
+      if(unsupported?.has(ends.from.node) || unsupported?.has(ends.to.node)){
+        const old = prev.links.find(w=>w.from.node===ends.from.node && w.from.port===ends.from.port &&
+                                      w.to.node===ends.to.node && w.to.port===ends.to.port);
+        if(old) return old;
+      }
+      return { id:"l"+(++lid), ...ends };
     });
     const nid = Math.max(prev.nid||0, 0, ...nodes.map(n=>num(n.id))) + 1;
     return { v:1, nodes, links, nid, lid:lid+1, view:prev.view };
@@ -35554,9 +35563,6 @@ RULES for the diff:
     // paid results would vanish and the rest of the run would fire on the rebuilt nodes.
     const liveRun = ()=> typeof runningNodes!=="undefined" && runningNodes.size > 0;
     if(liveRun()){ setStatus(esc(t("can’t change the workflow while running — Stop first")), "err"); return; }
-    // Unknown cards stay intact and out of the paid planner's request.
-    const unsupported = graph.nodes.find(n=>n._unsupportedNode);
-    if(unsupported){ setStatus(esc(unsupportedNodeMessage(unsupported)), "err"); return; }
     if(!ensureAuth()){
       setStatus(esc(t("Connect NanoGPT above to apply your change. The planning cost appears here during the run.")));
       return;
@@ -35565,6 +35571,7 @@ RULES for the diff:
     const targetWorkspace = typeof readWorkspaces==="function" ? readWorkspaces()?.active : null;
     const prevInternal = clone(serializeGraph());
     const prevSimple = toSimple(prevInternal);
+    const unsupported = new Set(graph.nodes.filter(n=>n._unsupportedNode).map(n=>n.id));
     // Moving or resizing a card while the model plans is not a change to the workflow.
     const beforeContent = contentOf(prevInternal);
     const ownsTarget = ()=>graph===targetGraph &&
@@ -35592,6 +35599,13 @@ RULES for the diff:
           if(contentOf(serializeGraph())!==beforeContent){ changed(); return; }
           const known = faults.slice(), errs = validate(plan.next).errs.filter(e=>{ const i = known.indexOf(e); if(i>=0) known.splice(i,1); return i<0; });
           errs.push(...settingFaults(prevSimple, plan.next));
+          // Leave unfamiliar cards and their connections alone. The rest is still editable.
+          if(unsupported.size){
+            const d = diff(prevSimple, plan.next);
+            if([...d.removed,...d.changed].some(n=>unsupported.has(String(n.id))) ||
+               [...d.linksAdded,...d.linksRemoved].map(wireEnds).some(w=>unsupported.has(w.from.node) || unsupported.has(w.to.node)))
+              errs.push("Keep unsupported nodes and their wires unchanged.");
+          }
           if(errs.length) throw unusable(errs.join("; "));
           next = plan.next;
         }catch(e){
@@ -35604,7 +35618,7 @@ RULES for the diff:
       // Diff against the graph we'll ACTUALLY apply, not the raw model output: fromSimple→sanitizeFields
       // brings out-of-range options back to what is offered (e.g. "make it 60s" on a 5/10s model), so a request
       // that nets to nothing must read as a no-op, with the limit it met — not a green ✓ + a duplicate version.
-      const notes = [], appliedInternal = fromSimple(next, prevInternal, notes);   // pure → safe to compute once and reuse
+      const notes = [], appliedInternal = fromSimple(next, prevInternal, notes, unsupported);   // pure → safe to compute once and reuse
       const dif = diff(prevSimple, toSimple(appliedInternal));
       const unchanged = d=> setStatus(notes.length ? `<span class="done">${esc(t("Nothing changed."))}</span> ${esc(resultLine(d, notes, prevInternal, prevInternal))} ${usageMeter()}`
         : `<span class="done">✓ Done — no change was needed.</span> Try being more specific. ${usageMeter()}`);
@@ -35639,7 +35653,7 @@ RULES for the diff:
         // Compare before rebuilding. A new card type can have a different default width.
         if(c.w!==n.w || JSON.stringify(c.sizes)!==JSON.stringify(n.sizes)) supplied.delete(n.id);
         n.x = c.x; n.y = c.y; n.w = c.w; n.sizes = c.sizes;
-        if(n.fields.texture && c.fields.image) n.fields.image = c.fields.image;
+        if(n.fields?.texture && c.fields?.image) n.fields.image = c.fields.image;
       }
       delete appliedInternal.view;
       const heights = new Map(graph.nodes.map(n=>[n.id+" "+n.type, n.el?.offsetHeight]));
