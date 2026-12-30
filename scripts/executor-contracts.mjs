@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
-import { checkHeads, checkLocal, commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
+import { checkHeads, checkLocal, commandLine, fixtureMedia, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
@@ -214,6 +214,12 @@ async function verify(options, temp) {
   const { settingKit } = await source("src/setting-kit.mjs");
   verifyMenus(site, settingKit, compare("site"));
   compare("sync")("report schema checker", "function", typeof reportViolations);
+  const selected = basicCases(entries);
+  state.media = await fixtureMedia(options.full ? entries : selected, temp);
+  if (state.media.missing.length) {
+    const needs = state.media.missing.map(m => m.name + " for " + m.case);
+    throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
+  }
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
@@ -254,7 +260,6 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
-  const selected = basicCases(entries);
   const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", selected.length * cmds.length));
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mock = result.summary;

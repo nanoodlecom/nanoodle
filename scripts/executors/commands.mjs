@@ -21,6 +21,32 @@ export async function execute(argv, cwd, env = process.env, timeout = 120_000) {
   }
 }
 
+// Inspect output codecs in the selected fixture recipes. Input decoder
+// options, stream copies and the kit's optional H.264 fallback are separate.
+export async function fixtureMedia(entries, cwd, run = execute) {
+  const needed = new Map();
+  for (const { id, case: fixture } of entries) {
+    const requireEncoder = name => {
+      if (name && name !== "copy" && !needed.has(name)) needed.set(name, id);
+    };
+    for (const asset of Object.values(fixture?.assets || {})) {
+      if (asset?.mp4?.audio) requireEncoder("aac");
+      const args = asset?.ffmpeg;
+      if (!Array.isArray(args)) continue;
+      for (let i = args.lastIndexOf("-i") + 1; i < args.length - 1; i++) {
+        if (/^-(?:[av]codec|(?:c|codec)(?::[av](?::\d+)?)?)$/.test(args[i])) requireEncoder(args[i + 1]);
+      }
+    }
+  }
+  const encoders = [...needed.keys()].sort();
+  if (!encoders.length) return { encoders, missing: [] };
+  await run(["ffprobe", "-version"], cwd);
+  const { stdout } = await run(["ffmpeg", "-hide_banner", "-encoders"], cwd);
+  const available = new Set([...stdout.matchAll(/^\s*[AV]\S*\s+(\S+)/gm)].map(match => match[1]));
+  const missing = encoders.filter(name => !available.has(name)).map(name => ({ name, case: needed.get(name) }));
+  return { encoders, missing };
+}
+
 // Git reports the same status if a developer edits an already modified
 // source a second time. Include its size and change time without copying
 // local filenames or file contents into the public report.

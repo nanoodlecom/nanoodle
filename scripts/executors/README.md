@@ -60,10 +60,10 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
-Python 3.11+, Pillow, Playwright, Chrome or Chromium, FFmpeg with libx264,
-ffprobe, Rust 1.95+ and a C compiler. The framing fixtures use libx264 to
-generate lossless source clips. Use a virtual environment
-for Python. For example, with the repositories side by side, prepare once
+Python 3.11+, Pillow, Playwright, Chrome or Chromium, FFmpeg with libx264
+and AAC, ffprobe, Rust 1.95+ and a C compiler. The framing fixtures use
+libx264 to generate lossless source clips. Use a virtual environment for
+Python. For example, with the repositories side by side, prepare once
 while online, then run the check locally.
 
 ```sh
@@ -81,6 +81,13 @@ the binary is outside the usual `target/debug` or `target/release` directory.
 Explicit source selections override these variables. The two fetch modes do
 the npm install and Rust build in temporary directories. They still use the
 Python interpreter, codecs and browser on your machine.
+
+The checker reads the selected fixtures and compares their output codecs
+with `ffmpeg -encoders` before starting the CLI batches. The full suite also
+uses libvpx, libvpx-vp9, libopus, libvorbis and libwebp. A missing encoder
+stops the check with exit 2 and names a fixture that needs it. The JSON
+lists the requested encoders and any missing ones under `media`. The
+optional second H.264 encoder is checked separately during execution.
 
 ### Check an installed release
 

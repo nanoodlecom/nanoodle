@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
-import { checkHeads, checkLocal, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
+import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
@@ -405,6 +405,28 @@ for (const expected of ["compatibility failed", "| Model catalog | 0 | 0 | 6 |",
 }
 assert.doesNotMatch(summary, /private|<tag>|@account|\n\| <tag/);
 assert.match(markdown({ ...reviewedRun, ok: false, error: "failure" }), /compatibility incomplete/);
+const mediaCases = [
+  { id: "local", case: { assets: { video: { mp4: { audio: true } },
+    file: { ffmpeg: ["-c:v", "decoder", "-i", "file", "-c:a", "copy", "-c:v", "libx264"] } } } },
+  { id: "webm", case: { assets: { file: { ffmpeg: ["-c:v:0", "libvpx-vp9", "-acodec", "libvorbis"] } } } },
+];
+const listMedia = async (argv, cwd) => {
+  assert.equal(cwd, "/test");
+  if (argv[0] === "ffprobe") {
+    assert.deepEqual(argv, ["ffprobe", "-version"]);
+    return { stdout: "" };
+  }
+  assert.deepEqual(argv, ["ffmpeg", "-hide_banner", "-encoders"]);
+  return { stdout: " V....D libx264 H.264\n A..... aac AAC\n V....D libvpx VP8\n A..X.D vorbis Vorbis\n" };
+};
+assert.deepEqual(await fixtureMedia([], "/test", () => assert.fail()), { encoders: [], missing: [] });
+assert.deepEqual(await fixtureMedia(mediaCases.slice(0, 1), "/test", listMedia),
+  { encoders: ["aac", "libx264"], missing: [] });
+const media = await fixtureMedia(mediaCases, "/test", listMedia);
+assert.deepEqual(media.missing, [{ name: "libvorbis", case: "webm" }, { name: "libvpx-vp9", case: "webm" }]);
+const missingCodec = markdown({ ...reviewedRun, ok: false, error: "setup", media });
+assert.match(missingCodec, /compatibility incomplete/);
+assert.match(missingCodec, /FFmpeg needs `libvorbis` for `webm`/);
 assert.throws(() => markdown({}), /JSON report/);
 assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
 const digest = "d".repeat(64), original = digest + "  cases/still.json\n";

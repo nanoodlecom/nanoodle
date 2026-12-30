@@ -97,6 +97,9 @@ export function markdown(report) {
     }
     lines.push("");
   }
+  if (report.media?.missing?.length) {
+    lines.push("FFmpeg needs " + report.media.missing.map(m => code(m.name) + " for " + code(m.case)).join(", ") + ".", "");
+  }
   if (report.progress) {
     const { phase, completed, total, failed, skipped } = report.progress;
     const counts = [completed, total, failed, skipped].every(Number.isSafeInteger) ?
