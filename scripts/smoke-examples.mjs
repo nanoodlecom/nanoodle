@@ -1751,30 +1751,6 @@ async function exercise(browser, width) {
       const [width, height] = await arcade.evaluate(v => [v.videoWidth, v.videoHeight]);
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
     }
-    // Let the audio clock pass the catch window between two rendered frames.
-    await demo.emulateMedia({ reducedMotion: 'no-preference' });
-    await demo.goto(origin + '/examples/motion/pop-pond/');
-    await demo.locator('[data-take="early"]:enabled').waitFor();
-    const prompts = await demo.evaluate(async () => {
-      let clock;
-      HTMLMediaElement.prototype.play = async function () {
-        Object.defineProperty(this, 'currentTime', { get: () => clock });
-      };
-      const status = document.querySelector('#status');
-      async function tap(take, paintedAt, tappedAt) {
-        clock = paintedAt;
-        document.querySelector(`[data-take="${take}"]`).click();
-        await new Promise(requestAnimationFrame);
-        const before = status.textContent;
-        clock = tappedAt;
-        document.querySelector('#catch').click();
-        await new Promise(requestAnimationFrame);
-        return [before, status.textContent];
-      }
-      return [await tap('early', 1.2, 1.55), await tap('late', 2.55, 2.55)];
-    });
-    assert.deepEqual(prompts[0], ['Catch it now!', 'You caught the firefly!']);
-    assert.match(prompts[1][1], /Just missed/);
     await demo.close();
     await page.locator('#examplekind').selectOption('local');
     assert.ok(await page.locator('[data-slug="slice-3d"]').isVisible());

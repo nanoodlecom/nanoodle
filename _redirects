@@ -11,3 +11,11 @@
 
 # Keep direct links to the first camera working.
 /examples/motion/toast-flip/diner.mp4   /examples/motion/toast-flip/studio.mp4   301
+
+# Retired demo links open the gallery. Saved workflows still load their original inputs.
+/examples/motion/pop-pond             /examples/gallery/             301
+/examples/motion/pop-pond/            /examples/gallery/             301
+/examples/motion/pop-pond/index.html  /examples/gallery/             301
+/examples/motion/pop-pond/frog.png    /media/game-inputs/frog.png    200
+/examples/motion/pop-pond/early.wav   /media/game-inputs/early.wav   200
+/examples/motion/pop-pond/late.wav    /media/game-inputs/late.wav    200
