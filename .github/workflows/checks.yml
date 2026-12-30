@@ -82,6 +82,13 @@ jobs:
           node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
           ${{ github.event_name != 'pull_request' && '--check-heads' || '' }}
 
+      - name: Summarize executor checks and changes by area
+        if: ${{ !cancelled() && matrix.part == 'replays' }}
+        run: |
+          if [ -s "$RUNNER_TEMP/executors.json" ]; then
+            node scripts/executors/summary.mjs "$RUNNER_TEMP/executors.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Keep the complete executor report, including differences on failure
         if: ${{ !cancelled() && matrix.part == 'replays' }}
         uses: actions/upload-artifact@v4

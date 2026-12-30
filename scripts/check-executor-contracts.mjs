@@ -18,6 +18,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, checkRuns, payload, resultShape } from "./executors/protocols.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
+import { markdown } from "./executors/summary.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
@@ -225,6 +226,30 @@ assert.ok(changes.every(row => shown.includes(row)), "locked controls must not c
 assert.deepEqual(all, [...locks, ...changes]);
 assert.deepEqual(preview(changes), changes);
 assert.deepEqual(preview(locks), locks.slice(0, 50));
+
+const reviewedRun = {
+  ok: true, revisions, counts: {}, failures: [], changes: [],
+  workflow: { js: { pass: 3, fail: 0, skip: 0 } },
+  full: { js: { pass: 7, fail: 0, skip: 1 } },
+};
+const passed = markdown(reviewedRun);
+assert.match(passed, /compatibility verified/);
+assert.ok(passed.includes("nanoodlecom/nanoodle-js/commit/" + commits.js));
+assert.ok(passed.includes("| JavaScript | 10 | 0 | 1 |"));
+assert.match(markdown({ ...reviewedRun, ok: false, changes }), /compatibility needs review/);
+const summary = markdown({ ...reviewedRun, ok: false, changes, failures: [
+  { path: "inspect.js.example\n| <tag> ` @account", change: "changed", after: "private CLI output" },
+  { path: "mock.py.example", change: "added", after: { body: "private body" } },
+  ...["js", "rs", "py"].flatMap(c => ["vedit", "lipsync"].map(type =>
+    ({ path: "catalog." + c + ".cases#" + type + "-override-0", change: "changed" }))),
+] });
+for (const expected of ["compatibility failed", "| Model catalog | 0 | 0 | 6 |", "vedit-override", "lipsync-override",
+  "| Node types | 1 | 1 |", "nodes.newCard", "stretch", "Recorded requests", "Outputs", "Report schema"]) {
+  assert.ok(summary.includes(expected), expected);
+}
+assert.doesNotMatch(summary, /private|<tag>|@account|\n\| <tag/);
+assert.match(markdown({ ...reviewedRun, ok: false, error: "failure" }), /compatibility incomplete/);
+assert.throws(() => markdown({}), /JSON report/);
 assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
 const digest = "d".repeat(64), original = digest + "  cases/still.json\n";
 const newer = original + digest + "  cases/added.json\n";

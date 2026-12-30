@@ -261,8 +261,22 @@ summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `cove
 the available before and after values. For long diffs the terminal shows
 examples across the affected areas, up to 50 rows per list. Use JSON to see
 all entries. Use `--report FILE` to also save the JSON while reading the text
-summary. Choose a new filename for each run. The checks workflow saves
-this report as the **executor-contracts** artifact even on a mismatch.
+summary. Choose a new filename for each run.
+
+The checks workflow puts the revisions, pass counts and a table of affected
+areas in the **job summary**. It saves the complete JSON as the
+**executor-contracts** artifact even on a mismatch. You can also turn any
+existing report into Markdown without rerunning the tests.
+
+```sh
+node scripts/executors/summary.mjs live.json > live.md
+```
+
+The first table counts executed cases, including any failures and skips.
+The other tables count individual fields. A single change can affect many
+fields, such as all settings on a locked card. See the JSON for every path
+and its values. The summary leaves out request bodies and command output.
+
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the editor, player and engine hashes. See

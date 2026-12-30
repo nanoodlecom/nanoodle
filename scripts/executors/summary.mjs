@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// Render an existing JSON report for review. Never copy request bodies,
+// credentials, local file paths or child process output into a job summary.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
+const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]!?=,-]/gu, " ").slice(0, 100) + "`";
+
+function source(name, revision) {
+  const { commit, dirty, version, installed } = revision;
+  const repo = "nanoodle" + (name === "site" ? "" : "-" + name);
+  const ref = /^[\da-f]{40}$/.test(commit) ?
+    "[" + code(commit.slice(0, 10)) + "](https://github.com/nanoodlecom/" + repo + "/commit/" + commit + ")" : "local";
+  const cli = installed ? installed.version === version ? " (installed)" : " · installed " + code(installed.version) : "";
+  return sources[name] + " " + ref + (dirty ? " (modified)" : "") + (version ? " " + code(version) : "") + cli;
+}
+
+function area(path) {
+  if (/^contract\.nodes\.[^.]+$/.test(path)) return "Node types";
+  if (/^contract\.nodes\./.test(path)) {
+    if (/^contract\.nodes\.[^.]+\.(output\w*|extraOutputPorts)\b/.test(path)) return "Outputs";
+    if (/^contract\.nodes\.[^.]+\.(input\w*|wireable\w*|portAliases)\b/.test(path)) return "Inputs and wires";
+    if (/\.(settings|conditionalSettings)\b/.test(path)) return "Settings and options";
+    return "Node definitions";
+  }
+  if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
+  if (/^contract\.protocols\./.test(path)) {
+    return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
+  }
+  if (/^player\.(dynamic-)?locked\./.test(path)) return "Locked player controls";
+  if (/^site\.player\./.test(path)) return "Player";
+  const key = path.replace(/^contract\./, "").split(".")[0];
+  const groups = {
+    editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
+    engine: "Browser engine", graphFormat: "Saved workflows", report: "Report schema", cli: "CLI interface",
+    imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
+    sync: "Generated and shared files", freshness: "Revisions", deployment: "Deployed files",
+    site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
+    overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
+    mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
+  };
+  return Object.hasOwn(groups, key) ? groups[key] : "Other";
+}
+
+function table(rows, title) {
+  if (!rows.length) return [];
+  const lines = ["### " + title + " (" + rows.length + ")", "",
+    "| Area | Added | Removed | Changed | Examples |", "| --- | ---: | ---: | ---: | --- |"];
+  for (const [group, items] of Map.groupBy(rows, row => area(row.path))) {
+    const counts = ["added", "removed", "changed"].map(kind => items.filter(i => i.change === kind).length);
+    const examples = new Set();
+    for (const { path, change, before, after } of items) {
+      // Show both kinds of catalog issue even when all three CLIs fail
+      // each of several numbered variants. Keep exact paths in the JSON.
+      let example = path.replace(/^contract\./, "")
+        .replace(/^catalog\.(?:js|py|rs)\.cases#([\w-]+)-\d+$/, "$1");
+      const entry = change === "added" ? after : before;
+      if (change !== "changed" && typeof entry === "string" &&
+          /^(nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs))$/.test(example)) {
+        example += " " + entry;
+      }
+      examples.add(code(example));
+      if (examples.size === (group === "Node types" ? 24 : 4)) break;
+    }
+    lines.push("| " + [group, ...counts, [...examples].join(", ")].join(" | ") + " |");
+  }
+  return [...lines, ""];
+}
+
+export function markdown(report) {
+  const { ok, revisions, counts, failures, changes, deployment, refreshed, error } = report;
+  if (typeof ok !== "boolean" || !revisions || !counts || !Array.isArray(failures) || !Array.isArray(changes)) {
+    throw new Error("Expected a JSON report from scripts/executor-contracts.mjs");
+  }
+  const status = error ? "incomplete" : ok ? "verified" : failures.length ? "failed" : "needs review";
+  const lines = ["## Executor compatibility " + status, "",
+    Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
+  if (deployment) lines.push("Live build " + code(deployment.build) + " · " +
+    Object.keys(deployment.sha256).length + " public files read", "");
+  if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
+    counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
+  if (report.workflow || report.overrides) {
+    lines.push("| CLI | Passed | Failed | Skipped |", "| --- | ---: | ---: | ---: |");
+    for (const name of ["js", "py", "rs"]) {
+      const runs = ["workflow", "overrides", "inputs", "catalog", "mock", "replay", "refusals", "pictures", "full"]
+        .map(key => report[key]?.[name]).filter(Boolean);
+      const totals = ["pass", "fail", "skip"].map(key => runs.reduce((n, r) => n + r[key], 0));
+      lines.push("| " + [sources[name], ...totals].join(" | ") + " |");
+    }
+    lines.push("");
+  }
+  if (error) lines.push("Verification stopped early. Check the log for the setup or execution error.", "");
+  if (failures.some(f => f.path.startsWith("freshness."))) lines.push("Recheck the selected revisions before accepting this result.", "");
+  lines.push(...table(failures, "Compatibility differences"), ...table(changes, refreshed ? "Baseline updates" : "Changes since review"));
+  if (failures.length || changes.length || report.skips?.length) {
+    lines.push("One issue can affect many fields. The JSON report lists every difference and any skipped cases.", "");
+  }
+  return lines.join("\n");
+}
+
+if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
+  if (process.argv.length !== 3) throw new Error("Usage: node scripts/executors/summary.mjs REPORT.json");
+  process.stdout.write(markdown(JSON.parse(readFileSync(process.argv[2], "utf8"))));
+}
