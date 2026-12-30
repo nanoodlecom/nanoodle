@@ -136,8 +136,8 @@ assert(snippets(app).includes(runner + ' inspect "$link"'));
 assert.deepEqual([...new Set(player.match(/npx nanoodle\b(?:@[\w.-]+)?/g))], [runner], 'Keep the app and guide in sync');
 // The browser smoke scripts copy real Agent commands. Check their release
 // pins here too, before a slower video journey encounters a stale assertion.
-for (const test of ['player-guidance', 'transition-smoke']) {
-  const pins = read('../scripts/lib/' + test + '.mjs').match(/npx nanoodle@[\w.-]+/g);
+for (const test of ['lib/player-guidance', 'lib/transition-smoke', 'face/browser']) {
+  const pins = read('../scripts/' + test + '.mjs').match(/npx nanoodle@[\w.-]+/g);
   assert.deepEqual([...new Set(pins)], [runner], 'Keep ' + test + ' in sync with the Agent command');
 }
 assert(player.includes('href="/guide/run-headless#media-runner"'));
