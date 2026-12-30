@@ -1,0 +1,47 @@
+{
+  "title": "The last crossing",
+  "captured": "2026-12-30",
+  "runner": "nanoodle-js",
+  "recipeSha256": "30546d671ed16f32adef22da3d44ed61aa54fe9254755113bed2e622cac54dc4",
+  "reportedUsd": 0.1321172225,
+  "voiceEstimate": {
+    "characters": 198,
+    "usdPerThousand": 0.068
+  },
+  "steps": {
+    "n2": {
+      "captureSha256": "190ecaebc2ab4e39cd40a292c67c0e8ebb280bffd437e4dce6690238df44d7c8",
+      "asset": "demo-seed.jpg"
+    },
+    "n3": {
+      "model": "google/gemini-3.8-flash",
+      "reportedUsd": 0.00105375,
+      "captureSha256": "e399cb226856616a634cd3201e635fe806f8b405fc8cdebf313a6ee46223bfc7"
+    },
+    "n4": {
+      "model": "z-ai/glm-5.3-flash",
+      "reportedUsd": 0.00006347250000000001,
+      "captureSha256": "5ccaa1c84427d16e54d5563616c4652724a0044ce4d442c5e03a5f29cee49dfb"
+    },
+    "n5": {
+      "model": "meta/muse-image/text-to-image",
+      "reportedUsd": 0.011,
+      "captureSha256": "2873635985354892d0362c63141ac6f59aecee1cb09155ce77d79e87d4cc52ca",
+      "asset": "demo-sample.jpg",
+      "assetSha256": "eca710190755afcc34214e87bcb36dfcb54f21578e9f15b70fa8d0b17b82cac4"
+    },
+    "n6": {
+      "model": "bytedance-seedance-v1-pro-fast",
+      "reportedUsd": 0.12,
+      "captureSha256": "700b4515d5404d160911a0df6f8e1e591a4b2439cf59666ab9f0bc0a9f1a809b",
+      "asset": "demo-sample.mp4",
+      "assetSha256": "c1843ed0379086950d7e681aedca8cd53c2f9dde390db564d4ea298b51ba51e5"
+    },
+    "n7": {
+      "model": "elevenlabs/eleven-v4-turbo",
+      "reportedUsd": null,
+      "captureSha256": "715b29fe382323963336ba32537666ea38aa969ec0695689e90049c8b7173e14",
+      "asset": "demo-narration.mp3"
+    }
+  }
+}

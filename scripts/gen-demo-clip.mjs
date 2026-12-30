@@ -2,52 +2,22 @@
 /**
  * gen-demo-clip.mjs — render the signed-out sample clip (demo-sample.mp4).
  *
- * WHY THIS EXISTS
- * ---------------
- * A signed-out visitor can Run the starter graph and see real canned results (DEMO_VISION_TEXT,
- * DEMO_LLM_TEXT, demo-sample.jpg, demo-narration.mp3). The starter's own 📽️ Image→Video node
- * serves demo-sample.mp4; index.html also covers ONE extension of a starter without a video
- * node: an 📽️ Image→Video node hung off the image output serves the same clip.
- *
- * The clip has to be an HONEST sample. It is a real image→video generation from the SHIPPED
- * demo-sample.jpg, not a pan-and-scan of the still. This script is how it was made, so the asset
- * is reproducible and its provenance lives in the repo.
- *
- * THIS SCRIPT SPENDS REAL MONEY. It is hand-run only. No hook, no CI job calls it.
- * At the defaults below the generation costs about 0.12 USD.
- *
- * NOTE: the committed clip below was NOT made by this script — it is the video leg of the
- * 2026-11-07 live starter run whose other outputs are the shipped still and narration
- * (one run, one story). It was re-encoded with this script's exact FFMPEG_ARGS. Use this
- * script to regenerate an equivalent clip standalone from the shipped still.
- *
- * USAGE
- *   NANOGPT_API_KEY=... node scripts/gen-demo-clip.mjs            # dry run: prints the plan + price
- *   NANOGPT_API_KEY=... node scripts/gen-demo-clip.mjs --yes      # generate, encode, write the file
- *
- * OPTIONS (env)
- *   MODEL       video model id            (default below)
- *   RESOLUTION  480p | 720p | 1080p       (default below)
- *   DURATION    seconds, 2..12            (default below)
- *   KEEP_RAW=1  also keep the provider's original download next to the encoded file
+ * The last crossing, 2026-12-30. Captured in one Nanoodle JS run of
+ * noodle-graph.json. The video step received the full-resolution print.
+ * demo-sample.jpg is a smaller copy of that print for web playback.
  *
  * PROVENANCE OF THE COMMITTED FILE
- *   model       bytedance-seedance-v1-pro-fast (SeeDance V1 Pro Fast)
- *   source      demo-sample.jpg (the shipped still, unmodified — frame 0 of the clip IS that still)
- *   settings    720p, 5s, 16:9
- *   cost        0.12 USD, metered by NanoGPT on 2026-11-07 as the video leg of a full live
- *               run of the shipped starter graph (chain total 0.1362 USD)
- *   encode      H.264 High, no audio track, faststart (see FFMPEG_ARGS)
- *   result      640x360, 24 fps, 5.17 s, 148 KB (1849 KB before the encode)
+ *   model       bytedance-seedance-v1-pro-fast, 720p, 5s, 16:9
+ *   cost        0.12 USD reported for this step
+ *   encode      FFMPEG_ARGS below, H.264 High, faststart, silent
+ *   result      960x528, 24 fps, 5.17 s, 317081 bytes
  *
- * Previous sample (travel postcard starter, replaced 2026-11-07): same model/settings,
- * 0.12 USD metered 2026-07-28 (runId vid_ms5jr1es67cfaa050a06), 640x360, 5.04 s, 223 KB.
+ * For a separate take from the web JPEG, set NANOGPT_API_KEY and run
+ *   node scripts/gen-demo-clip.mjs          # show settings and price
+ *   node scripts/gen-demo-clip.mjs --yes    # spend credit and replace the clip
  *
- * OUTPUT SIZE
- *   Signed-out visitors fetch this file, so keep it well under 2 MB. The ffmpeg step below
- *   re-encodes to 640px wide at CRF 30 and the script REFUSES to write a file over SIZE_CAP.
- *   If a future model returns something bigger, lower the width or raise the CRF — do not raise
- *   the cap.
+ * MODEL, RESOLUTION and DURATION override the starter settings. KEEP_RAW=1
+ * saves the original download too. Keep the web encode under 2 MB.
  */
 
 import { execFileSync } from "node:child_process";
@@ -61,27 +31,22 @@ const SRC_IMAGE = path.join(ROOT, "demo-sample.jpg");
 const OUT_CLIP = path.join(ROOT, "demo-sample.mp4");
 
 const NANOGPT = "https://nano-gpt.com";
-const MODEL = process.env.MODEL || "bytedance-seedance-v1-pro-fast";
-const RESOLUTION = process.env.RESOLUTION || "720p";
-const DURATION = process.env.DURATION || "5";
-const ASPECT = "16:9";
+const graph = JSON.parse(fs.readFileSync(path.join(ROOT, "noodle-graph.json"), "utf8"));
+const film = graph.nodes.find(n => n.type === "ivideo").fields;
+const MODEL = process.env.MODEL || film.model;
+const RESOLUTION = process.env.RESOLUTION || film.resolution;
+const DURATION = process.env.DURATION || film.duration;
+const ASPECT = film.aspect;
+const PROMPT = film.prompt;
 const SIZE_CAP = 2 * 1024 * 1024;          // 2 MB — the honest ceiling for an asset every visitor may fetch
 const POLL_MS = 5000;
 const POLL_LIMIT = 180;                    // 15 minutes, then give up rather than poll forever
 
-// The motion the still cannot show. Deliberately gentle: the sample must read as "the shop is
-// alive", not as a different scene, because the visitor sees the still one node upstream.
-const PROMPT = "Gentle cinematic push-in on the ramen shop window. Steam rises and curls from the "
-  + "bowl. Rain streaks down the glass and ripples the puddles. The lanterns and neon signs flicker "
-  + "softly. Subtle handheld drift, no cuts, no camera whip.";
-
-// 640px wide keeps the node preview crisp and the file small. No audio track: the sample models
-// used here render silent clips, and a silent track would only add bytes.
 const FFMPEG_ARGS = (input, output) => ([
-  "-y", "-i", input,
+  "-y", "-threads", "3", "-i", input, "-map_metadata", "-1",
   "-an",
-  "-vf", "scale=640:-2:flags=lanczos",
-  "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "30",
+  "-vf", "scale=960:-2:flags=lanczos",
+  "-c:v", "libx264", "-profile:v", "high", "-threads", "3", "-preset", "slow", "-crf", "23",
   "-pix_fmt", "yuv420p", "-movflags", "+faststart",
   output,
 ]);

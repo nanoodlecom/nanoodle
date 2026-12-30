@@ -103,7 +103,12 @@ function stub() {
   window.dataUrl = (blob) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
   window.sounds = async () => {
     const mp3 = await (await real("/demo-narration.mp3")).blob();
-    window.P = { talk: talk(130, 16000), brief: talk(5, 16000), mp3: await dataUrl(new Blob([mp3], { type: "audio/mpeg" })), hour: await dataUrl(new Blob(Array(24).fill(mp3), { type: "audio/mpeg" })) };   // the same MP3 over and over: a long one
+    // Measure the current demo independently of the engine. The late trim
+    // needs at least 1,020 seconds, even with a short narration.
+    const seconds = (await samples(mp3)).duration;
+    const long = new Blob(Array(Math.ceil(1025 / seconds)).fill(mp3), { type: "audio/mpeg" });
+    window.P = { talk: talk(130, 16000), brief: talk(5, 16000), mp3: await dataUrl(new Blob([mp3], { type: "audio/mpeg" })), hour: await dataUrl(long) };
+    return seconds;
   };
   window.graphOf = (cases) => {
     const nodes = Object.keys(P).map((id, i) => ({ id, type: "aupload", x: 0, y: 400 * i, fields: { audio: P[id] } })), links = [];
@@ -145,7 +150,6 @@ async function browser({ run, open, until }) {
     // Speech: one request for each part, with the same voice, and one sound.
     const said = (id) => sends.filter((s) => s.model === "say/" + id && s.voice === "bob"), told = (id) => ` (${where}, run ${round}: ${JSON.stringify(said(id))} ${JSON.stringify(view["say" + id])})`;
     const spoken = (id, seconds) => ok(JSON.stringify(said(id).map((s) => s.input)) === JSON.stringify(PARTS) && Math.abs(view["say" + id].seconds - seconds) < .2 && view["say" + id].heard > .1, `Speech, ${id}: three parts, ${seconds} seconds in all` + told(id));
-    const tale = 42.86;
     ok(odd ? said("broken").length === 2 && /Part 2 of 3 failed/.test(view.saybroken.error) : said("broken").map((s) => s.input).join("|") === PARTS.slice(1).join("|") && Math.abs(view.saybroken.seconds - 15) < .1, "a part that is paid for is not bought again" + told("broken"));
     spoken("wav", 15); spoken("mp3", 3 * tale); spoken("mixed", tale + 10);
     ok(said("link").length === 1 && view.saylink.audio === "https://far.example.test/1.mp3" && (where === "player" || /only the first 27 of 84 characters/.test(view.saylink.notes)), "sounds that can’t be read here are not joined, and no more of them are bought" + told("link"));
@@ -164,7 +168,8 @@ async function browser({ run, open, until }) {
   };
 
   // ---- a piece of a file is the same sound as in the whole file
-  await open("/play.html", "!!window.NoodleApp?.runGraph && !!window.NanoodleEngine"); await run("sounds()");
+  await open("/play.html", "!!window.NoodleApp?.runGraph && !!window.NanoodleEngine");
+  const tale = await run("sounds()");
   const slices = await run(`(async () => {
     const M = await import("/vendor/media-tools/media-tools.mjs"), mp4 = NanoodleEngine.MP4CAT, out = [];
     for (const [file, at] of [["/demo-narration.mp3", 11.3], ["/examples/gallery/local-edits/seasons.mp4", 7.7], [URL.createObjectURL(new Blob([NanoodleEngine.dataUrlBytes(P.talk).bytes])), 63.21]]) {
