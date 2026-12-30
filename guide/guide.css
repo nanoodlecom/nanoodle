@@ -175,6 +175,12 @@ footer .spacer{flex:1}
 .media.comparison figure{ margin:0; }
 .media.comparison:not(.proof) img{ aspect-ratio:1; }
 .media.comparison.proof img{ max-height:420px; }
+/* Match the height of the 3:2 sketch and the 1140 × 640 print without
+   cropping either sky. Keep the frame steady when the film starts. */
+.media.comparison.crossing video{ aspect-ratio:1140/640; }
+@media (min-width:601px){
+  .media.comparison.crossing{ grid-template-columns:minmax(0,16fr) minmax(0,19fr); }
+}
 .media.sequence{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
 .media.sequence figure{ margin:0; min-width:0; }
 .media .sequence-text{ grid-column:1/-1; }
