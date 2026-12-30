@@ -410,6 +410,12 @@ expanded.nodes.artdirector.settings.find(s => s.field === "target").options.push
 const expandedDesign = candidates(expanded).design.editable;
 assert.equal(Object.keys(expandedDesign).length, (targets.length + 1) * 6);
 assert.deepEqual(expandedDesign["newmaker-optional"], design.editable["spellforge-optional"]);
+for (const [options, field] of [[[], "hasTargets"], [[...targets, "absent"], "unknownTargets"]]) {
+  const broken = structuredClone(spec);
+  broken.nodes.artdirector.settings.find(s => s.field === "target").options = options;
+  const mismatches = issues(check => verifySite(broken, site, candidates(broken), check));
+  assert.ok(mismatches.some(d => d.path === "artdirector." + field));
+}
 assert.deepEqual(design.editable["spellforge-derived"], []);
 assert.ok(!design.editable["spellforge-partial"].includes("plan"));
 assert.ok(design.editable["spellforge-partial"].includes("seed"));
