@@ -76,7 +76,7 @@ export function markdown(report) {
   if (typeof ok !== "boolean" || !revisions || !counts || !Array.isArray(failures) || !Array.isArray(changes)) {
     throw new Error("Expected a JSON report from scripts/executor-contracts.mjs");
   }
-  const status = error ? "incomplete" : ok ? "verified" : failures.length ? "failed" : "needs review";
+  const status = error || report.progress ? "incomplete" : ok ? "verified" : failures.length ? "failed" : "needs review";
   const lines = ["## Executor compatibility " + status, "",
     Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
   if (deployment) lines.push("Live build " + code(deployment.build) + " · " +
@@ -97,7 +97,13 @@ export function markdown(report) {
     }
     lines.push("");
   }
-  if (error) lines.push("Verification stopped early. Check the log for the setup or execution error.", "");
+  if (report.progress) {
+    const { phase, completed, total, failed, skipped } = report.progress;
+    const counts = [completed, total, failed, skipped].every(Number.isSafeInteger) ?
+      " · " + completed + "/" + total + " completed · " + failed + " failed · " + skipped + " skipped" : "";
+    lines.push("Last checkpoint · " + code(phase) + counts, "",
+      "There is no final verdict. The table only includes finished stages.", "");
+  } else if (error) lines.push("Verification stopped early. Check the log for the setup or execution error.", "");
   if (failures.some(f => f.path.startsWith("freshness."))) lines.push("Recheck the selected revisions before accepting this result.", "");
   lines.push(...table(failures, "Compatibility differences"), ...table(changes, refreshed ? "Baseline updates" : "Changes since review"));
   if (failures.length || changes.length || report.skips?.length) {

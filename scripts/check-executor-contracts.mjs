@@ -2,7 +2,7 @@
 // Exercise the guard itself without a browser, SDK checkout or provider.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
 import { checkReleases, readReleases } from "./executors/releases.mjs";
+import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 import { markdown } from "./executors/summary.mjs";
@@ -891,6 +892,42 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
 }
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
+  // A progress file is useful after a long run is interrupted. It must
+  // never look verified and must leave no stale bytes in the final report.
+  const partial = join(scratch, "partial.json");
+  const fd = openSync(partial, "wx", 0o600);
+  try {
+    let time = 0;
+    const record = () => JSON.parse(readFileSync(partial, "utf8"));
+    const save = stage => writeReport(fd, reviewedRun, stage);
+    const update = trackCases("full", 251, save, () => {}, () => time);
+    const emit = (status, name = "js") => update("media/π", { name }, { status, detail: "private request" });
+    assert.equal(record().progress.completed, 0);
+    emit("pass");
+    assert.equal(record().progress.completed, 0);
+    emit("fail", "py");
+    assert.equal(record().progress.failed, 1);
+    assert.equal(record().progress.last.command, "py");
+    time += 60_000;
+    emit("skip", "rs");
+    const stopped = record();
+    assert.equal(stopped.ok, false);
+    assert.equal(stopped.progress.skipped, 1);
+    assert.equal(stopped.progress.last.id, "media/π");
+    assert.doesNotMatch(JSON.stringify(stopped), /private request/);
+    assert.match(markdown(stopped), /compatibility incomplete/);
+    assert.match(markdown(stopped), /3\/251 completed · 1 failed · 1 skipped/);
+    for (let i = 4; i <= 250; i++) emit("pass");
+    assert.equal(record().progress.completed, 250);
+    emit("pass");
+    assert.equal(record().progress.completed, 251);
+    assert.equal(record().ok, false);
+    writeReport(fd, reviewedRun);
+    assert.deepEqual(record(), reviewedRun);
+    assert.equal(markdown(record()), passed);
+  } finally {
+    closeSync(fd);
+  }
   const drift = [];
   const installed = await checkLocal({ site: join(scratch, "missing-checkout") },
     { site: revisions.site, js: { installed: { version: "v0.0.0" } } },

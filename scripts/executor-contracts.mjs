@@ -16,6 +16,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, checkRuns, comparableTraces, protocols, samples } from "./executors/protocols.mjs";
 import { checkReleases, readReleases } from "./executors/releases.mjs";
+import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -36,7 +37,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
-  --report FILE     also save the complete JSON report to a new file
+  --report FILE     save progress and the final JSON report to a new file
   --refresh         update the reviewed baseline only after successful verification
   --help            show these options
 
@@ -59,17 +60,8 @@ function describe(items, label) {
   }
   if (items.length > rows.length) console.log("  " + (items.length - rows.length) + " more. Use --json for every difference.");
 }
-function progress(label, total) {
-  let count = 0, last = Date.now();
-  return (id, cmd, result) => {
-    count++;
-    const now = Date.now();
-    if (result.status === "pass" && count % 250 && now - last < 60_000) return;
-    const detail = result.reason || result.failures?.[0]?.at;
-    log([label, count + "/" + total, cmd.name, id, result.status, detail].filter(Boolean).join(" "));
-    last = now;
-  };
-}
+const checkpoint = progress => writeReport(report, state, progress);
+const progress = (phase, total) => trackCases(phase, total, checkpoint, log);
 function print() {
   if (state.deployment) console.log("nanoodle.com  " + state.deployment.build + "  " +
     Object.keys(state.deployment.sha256).length + " public files read");
@@ -111,12 +103,14 @@ function print() {
 }
 
 async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
+  const tick = progress("inspect", cases.length * cmds.length);
   for (const probe of cases) {
     const file = join(temp, probe.name + ".json");
     writeFileSync(file, JSON.stringify(probe.graph));
     let reference;
     for (const cmd of cmds) {
       const check = compare("inspect." + cmd.name + "." + probe.name);
+      const before = state.failures.length;
       try {
         const report = JSON.parse(await invoke(cmd, temp, "inspect", file, "--json"));
         if (reportViolations) check("schema", [], reportViolations(report, "inspect"));
@@ -128,6 +122,7 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
       } catch (error) {
         check("result", "valid inspection", error.message);
       }
+      tick(probe.name, cmd, { status: state.failures.length === before ? "pass" : "fail" });
     }
   }
 }
@@ -144,6 +139,7 @@ async function verify(options, temp) {
   }
   const root = await siteCheckout(options, temp, log, state.deployment?.build);
   state.revisions.site = revision(root, options.report);
+  checkpoint({ phase: "executors" });
   const { dirs, cmds, versions } = await prepare(options, temp, log);
   if (options.installed) log("Checking the three installed executors on PATH against the selected revisions");
   const cli = {};
@@ -169,6 +165,7 @@ async function verify(options, temp) {
   const spec = json(join(dirs.js, "conformance/nodes.json"));
   const schema = json(join(dirs.js, "docs/report.schema.json"));
   const { settings: imageOptions } = json(join(dirs.js, "src/page-assets/image-settings.json"));
+  checkpoint({ phase: "browser" });
   const ports = candidates(spec);
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
@@ -315,6 +312,7 @@ async function verify(options, temp) {
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
     compare("full")("complete", true, full.ok);
   }
+  checkpoint({ phase: "freshness" });
   const check = compare("freshness");
   if (options.latest || options["check-heads"] || options["site-ref"] || options.live || state.releases) {
     log("Checking whether the selected versions changed during verification");
@@ -368,6 +366,7 @@ try {
     args.jobs = Number(args.jobs);
     if (!Number.isInteger(args.jobs) || args.jobs < 1 || args.jobs > 16) throw new Error("--jobs must be an integer from 1 to 16.");
     if (args.report !== undefined) report = openSync(args.report, "wx", 0o600);
+    checkpoint({ phase: "setup" });
     temp = mkdtempSync(join(tmpdir(), "noodle-contract-"));
     await verify(args, temp);
     process.exitCode = state.ok ? 0 : 1;
@@ -379,7 +378,7 @@ try {
   if (temp) rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   if (report !== undefined) {
     try {
-      writeFileSync(report, JSON.stringify(state) + "\n");
+      writeReport(report, state);
     } catch (error) {
       state.ok = false;
       state.error = "Could not write the report. " + error.message;

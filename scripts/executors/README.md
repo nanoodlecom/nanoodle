@@ -333,6 +333,16 @@ examples across the affected areas, up to 50 rows per list. Use JSON to see
 all entries. Use `--report FILE` to also save the JSON while reading the text
 summary. Choose a new filename for each run.
 
+For long runs, `--report` also saves the last checkpoint. It records the
+current `progress.phase`, completed stages and any differences found so far.
+During a batch it includes the last completed case and counts at the first
+failure, every 250 results, at the first result after a minute and at the end
+of the batch. A checkpoint always has `ok: false` and an incomplete verdict,
+even after the last test, until version and checkout checks finish. If the
+run is interrupted, use the report to see where it stopped and rerun from
+the beginning. A normal finish replaces the checkpoint with the same JSON
+as `--json`.
+
 The checks workflow puts the revisions, pass counts and a table of affected
 areas in the **job summary**. It saves the complete JSON as the
 **executor-contracts** artifact even on a mismatch. You can also turn any

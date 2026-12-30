@@ -40,7 +40,7 @@ export function revision(cwd, report) {
     { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trimEnd();
   let commit;
   try { commit = git("rev-parse", "HEAD"); } catch { return { commit: null }; }
-  // --report reserves an empty file with exclusive create before checking.
+  // --report reserves a new file with exclusive create before checking.
   // Ignore exactly that path. Brackets and stars in a filename are literal.
   const path = report && relative(cwd, resolve(report));
   const exclude = path && path !== ".." && !path.startsWith(".." + sep) ?
