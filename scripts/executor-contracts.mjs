@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
-import { checkHeads, commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
+import { checkHeads, checkLocal, commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
@@ -143,13 +143,13 @@ async function verify(options, temp) {
     state.deployment = await deployment();
   }
   const root = await siteCheckout(options, temp, log, state.deployment?.build);
-  state.revisions.site = revision(root);
+  state.revisions.site = revision(root, options.report);
   const { dirs, cmds, versions } = await prepare(options, temp, log);
   if (options.installed) log("Checking the three installed executors on PATH against the selected revisions");
   const cli = {};
   for (const cmd of cmds) {
     const version = versions[cmd.name];
-    state.revisions[cmd.name] = { ...revision(dirs[cmd.name]), version };
+    state.revisions[cmd.name] = { ...revision(dirs[cmd.name], options.report), version };
     const { surface, reported } = await commandLine(cmd, version, temp, compare(cmd.name));
     cli[cmd.name] = surface;
     if (options.installed) state.revisions[cmd.name].installed = { command: cmd.argv[0], version: reported };
@@ -307,14 +307,10 @@ async function verify(options, temp) {
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
     compare("full")("complete", true, full.ok);
   }
+  const check = compare("freshness");
   if (options.latest || options["check-heads"] || options["site-ref"] || options.live || state.releases) {
-    const check = compare("freshness");
     log("Checking whether the selected versions changed during verification");
     state.checkedAtEnd = await checkHeads(options, state.revisions, check);
-    for (const name of Object.keys(state.checkedAtEnd)) {
-      const dir = name === "site" ? root : dirs[name];
-      check(name + ".checkout", { commit: state.revisions[name].commit, dirty: false }, revision(dir));
-    }
     if (state.deployment) {
       const end = await deployment();
       state.checkedAtEnd.live = end.build;
@@ -327,7 +323,9 @@ async function verify(options, temp) {
       check("releases", state.releases, state.checkedAtEnd.releases);
     }
   }
-  compare("freshness")("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
+  const installed = await checkLocal({ site: root, ...dirs }, state.revisions, cmds, temp, options.report, check);
+  if (options.installed) (state.checkedAtEnd ??= {}).installed = installed;
+  check("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
   if (options.refresh && !state.failures.length) {
     const file = reference + "." + process.pid + ".tmp";
     try {

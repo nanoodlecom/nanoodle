@@ -1,6 +1,7 @@
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { ROOT } from "../play-engine.mjs";
 
@@ -20,13 +21,32 @@ export async function execute(argv, cwd, env = process.env, timeout = 120_000) {
   }
 }
 
-export function revision(cwd) {
-  const git = (...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  try {
-    return { commit: git("rev-parse", "HEAD"), dirty: !!git("status", "--porcelain") };
-  } catch {
-    return { commit: null };
+// Git reports the same status if a developer edits an already modified
+// source a second time. Include its size and change time without copying
+// local filenames or file contents into the public report.
+function localEdits(root, status) {
+  const hash = createHash("sha256").update(status);
+  for (const row of status.split("\0")) {
+    const file = row.slice(3);
+    if (!/\.(?:html|css|[cm]?js|json|py|rs|toml|lock|wasm)$/i.test(file)) continue;
+    const info = lstatSync(join(root, file), { bigint: true, throwIfNoEntry: false });
+    if (info) hash.update(info.size + "/" + info.ctimeNs + "\0");
   }
+  return hash.digest("hex");
+}
+
+export function revision(cwd, report) {
+  const git = (...args) => execFileSync("git", ["--no-optional-locks", "-C", cwd, ...args],
+    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trimEnd();
+  let commit;
+  try { commit = git("rev-parse", "HEAD"); } catch { return { commit: null }; }
+  // --report reserves an empty file with exclusive create before checking.
+  // Ignore exactly that path. Brackets and stars in a filename are literal.
+  const path = report && relative(cwd, resolve(report));
+  const exclude = path && path !== ".." && !path.startsWith(".." + sep) ?
+    [":(exclude,literal)" + path.split(sep).join("/")] : [];
+  const status = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ".", ...exclude);
+  return { commit, dirty: !!status, ...(status && { edits: localEdits(git("rev-parse", "--show-toplevel"), status) }) };
 }
 
 async function remoteHead(repo, ref) {
@@ -186,9 +206,30 @@ export function parseHelp(help) {
   return { commands, flags, parameters };
 }
 
-export async function commandLine(cmd, version, temp, check) {
+async function cliVersion(cmd, temp) {
   const text = (await invoke(cmd, temp, "--version")).trim();
-  const reported = text.split(/\s+/).at(-1);
+  return text.split(/\s+/).at(-1);
+}
+
+// A developer can switch branches, edit a clean checkout or upgrade a
+// package while the media tests are running. Recheck before accepting it.
+export async function checkLocal(dirs, revisions, cmds, temp, report, check) {
+  const installed = {};
+  for (const cmd of cmds) {
+    const { name } = cmd;
+    if (!revisions[name].installed) continue;
+    installed[name] = await cliVersion(cmd, temp);
+    check("installed." + name, revisions[name].installed.version, installed[name]);
+  }
+  for (const [name, dir] of Object.entries(dirs)) {
+    const { commit, dirty, edits } = revisions[name];
+    if (commit) check(name + ".checkout", { commit, dirty, ...(edits && { edits }) }, revision(dir, report));
+  }
+  return installed;
+}
+
+export async function commandLine(cmd, version, temp, check) {
+  const reported = await cliVersion(cmd, temp);
   check("version", version, reported);
   let help = await invoke(cmd, temp, "--help");
   if (cmd.name === "py") for (const action of ["run", "inspect"]) help += await invoke(cmd, temp, action, "--help");

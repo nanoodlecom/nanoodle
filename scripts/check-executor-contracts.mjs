@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
-import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
+import { checkHeads, checkLocal, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
@@ -825,6 +825,16 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
 }
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
+  const drift = [];
+  const installed = await checkLocal({ site: join(scratch, "missing-checkout") },
+    { site: revisions.site, js: { installed: { version: "v0.0.0" } } },
+    [{ name: "js", argv: [process.execPath] }], scratch, undefined,
+    (path, before, after) => differences(path, before, after, drift));
+  assert.equal(installed.js, process.version);
+  assert.deepEqual(drift.map(d => d.path), ["installed.js", "site.checkout.commit", "site.checkout.dirty"]);
+  const stable = await checkLocal({}, { js: { installed: { version: process.version } } },
+    [{ name: "js", argv: [process.execPath] }], scratch, undefined, compareCommit);
+  assert.deepEqual(stable, installed);
   const files = {
     "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
     "play.html": "player", "vendor/njs-engine.js": "engine", "noodle-graph.json": "{}",

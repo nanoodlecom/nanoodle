@@ -320,6 +320,15 @@ The other tables count individual fields. A single change can affect many
 fields, such as all settings on a locked card. See the JSON for every path
 and its values. The summary leaves out request bodies and command output.
 
+Before accepting a result, the checker rereads each available Git commit
+and the Git status of each checkout. The checker excludes the new file it
+reserves for `--report`. On a modified checkout, `edits` also reflects file
+sizes and change times of modified and untracked sources so that a second
+edit to the same source can be detected. Keep local files still during a
+run. Git ignores, generated binaries and files outside a Git checkout are
+outside that check. With `--installed`, the versions on PATH are checked
+again and recorded in `checkedAtEnd.installed`.
+
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
