@@ -32,13 +32,6 @@
     <content type="html">Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the portal or the island and play again. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/atelier/foxglove/&quot;&gt;Open workflow&lt;/a&gt;</content>
   </entry>
   <entry>
-    <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-61e058291954</id>
-    <title type="text">Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free.</title>
-    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-61e058291954"/>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <content type="html">Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/motion/pop-pond/&quot;&gt;Open workflow&lt;/a&gt;</content>
-  </entry>
-  <entry>
     <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-d81b99586bbf</id>
     <title type="text">Give a 3D space pirate a voice. Pick a portrait and press Run all six steps. See how Build 3D uses the picture and instructions to sculpt Captain Pip. Find the blue moon to unlock Star Dash. The replay is free.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-d81b99586bbf"/>
