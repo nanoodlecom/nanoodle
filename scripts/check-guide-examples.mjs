@@ -180,6 +180,20 @@ const speech = capture.voiceEstimate;
 const estimate = capture.reportedUsd + speech.characters * speech.usdPerThousand / 1000;
 check(crossing.includes("$" + estimate.toFixed(2)) && crossing.includes('href="/noodle-graph.json" download'),
   "link the starter and show the price of the original run");
+const crop = graphFromPage(crossing, "ferry cover");
+check(crop.bytes.equals(readFileSync(join(ROOT, "guide/crossing-cover.json"))) &&
+  crossing.includes('href="/guide/crossing-cover.json" download'), "open and download the same crop workflow");
+const print = crop.graph.nodes.find(n => n.id === "print");
+check(print?.type === "upload" && print.fields.url === "https://nanoodle.com/demo-sample.jpg" &&
+  crop.graph.nodes.every(n => ["comment", "upload", "resize"].includes(n.type)),
+  "crop the saved print without any paid steps");
+for (const [id, width, height] of [["cover", 640, 640], ["press", 840, 630]]) {
+  const node = crop.graph.nodes.find(n => n.id === id);
+  check(node?.type === "resize" && node.fields.mode === "fill" && node.fields.width === width &&
+    node.fields.height === height && (node.fields.focusX ?? 50) === 50 &&
+    crop.graph.links.some(l => l.from.node === print.id && l.from.port === "image" &&
+      l.to.node === id && l.to.port === "image"), "start " + id + " with a centered crop of the print");
+}
 const drawing = read("guide/check-a-drawing.html");
 checkPageLinks(drawing, "/guide/check-a-drawing");
 check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide must link the drawing exercise");

@@ -45,8 +45,8 @@
 
   <main>
     <h1>The last <span class="grad">crossing</span></h1>
-    <p class="lede compact">Compare the sketch with the travel print. Count the birds, then find the sun.
-    Play the film and narration here for free.</p>
+    <p class="lede compact">The sun sets behind the ferry in the sketch and ahead of its bow in the travel print.
+    Play the film, hear the brief and <a href="#cover">frame a square cover</a> for free.</p>
 
     <div class="media comparison proof crossing">
       <figure>
@@ -75,9 +75,9 @@
         <figcaption>Sarah · 15s · <a href="/demo-narration.mp3" download>Save voice track</a></figcaption>
       </figure>
       <h2 id="sun">Why did the sun move?</h2>
-      <p>Only the vision model saw the sketch. It counted three birds and spotted the striped sun,
-      but left out which side it was on. The writer kept the count. The image model put the sun
-      on the right. That print became the first frame of the film.</p>
+      <p>Only the vision model saw the sketch. Its description kept the ferry’s heading
+      and the stripes on the sun, but left out the sun’s position. The image model worked
+      from the written brief and placed the sun on the right. The print became the first frame of the film.</p>
       <details>
         <summary>Read the vision model’s description</summary>
         <p id="description">In this scenic travel sketch, the main subject is a vibrant red and white ferry boat cruising to the right across calm waters. Illuminated by the warm glow of a large, striped setting sun, the vessel navigates past forested, mountainous shores while three birds fly in the sky overhead.</p>
@@ -85,9 +85,38 @@
     </section>
 
     <section class="walkthrough">
+      <h2 id="cover">Frame a square cover</h2>
+      <p>A film festival needs a square cover and a 4:3 press still. Centering the square cuts through
+      the sun and crowds the bow. Shift the frame right to give the ferry room to move.</p>
+      <div class="media covers">
+        <figure>
+          <img src="/demo-sample.jpg" alt="The bow almost touches the right edge and part of the sun falls outside the frame." width="640" height="640">
+          <figcaption><strong>Centered</strong> · 50%</figcaption>
+        </figure>
+        <figure>
+          <img src="/demo-sample.jpg" alt="The full sun hangs above the open water ahead of the ferry." width="640" height="640">
+          <figcaption><strong>Reframed</strong> · 78%</figcaption>
+        </figure>
+      </div>
+      <ol class="steps">
+        <li>Open the crop workflow. On a phone, pinch to zoom in.
+        In <strong>Travel print</strong>, choose
+        <strong>Show the file from nanoodle.com</strong> to see both crop frames.</li>
+        <li>In <strong>Square cover</strong>, change <strong>Left to right (%)</strong> from 50 to 78.
+        The sun fits inside the square. The frame in <strong>Press still</strong> stays put.</li>
+        <li>Choose <strong>Run</strong>. Your browser makes a 640 × 640 cover and an 840 × 630 still
+        from the saved print. Both crops are free and need no key.</li>
+      </ol>
+      <div class="cta">
+        <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA7VUsW7bMBDd9RUPBAq0gC03leu6GrsF6FA03poOrHWy2FA8laStuIG_q3u_rCCT2JIdO-6QhdQ7Cu_u3TvyLgHESuS4GIQvwwU5keNbAgB3cQWEKkQO8cMqKsXgMejXDYXwnOuajN8d3Ioc2WQL1wG-28I2wvdbXCrSRcj5mC1Q060P1LOKoKXzmFt2TpkF_v7BrGWUbGvp3bW5NpcGMytXpNFYZfwA84rZEa4qbuErQqk0obRcw0jDXGhK51ynuDS4-rWUljDnFdkBHHl8ptLDM6xaVB6vX70J4MM0rDdETSRsK9YEtzQpvi5NqAUSrkMFaQpIjPMMjSXn4LzSOsUn9lWQ0jiEf0tLlG7bhtBJzTboXpPW3IqHk03cN4OnPImaDz1ZNpplsYsbWcd4t1OnDcuy_3JsaXXgr7xvXD4adTs9KqjmoZN1oyn92SzOkRXbeCjLklO_6VBW18e-rPHk4vQgTk_KqrmICUqlddepVhW-Ejkm47edaEVhau7DZ3lHzp0v8stulPoapx9fVOP0iMZsT2MCfI-PiFbm5ugjEkdvuOdUuJ39osxDUf1JBUTDNj4NqpYL2o7Sron8NE8_4VGe527acM-zly-8n_CZwoMFySb5B80QB0vVBQAA">Open crop workflow</a>
+        <a class="secondary" href="/guide/crossing-cover.json" download>Download crop workflow</a>
+      </div>
+    </section>
+
+    <section class="walkthrough">
       <h2 id="camera">Try a closer shot</h2>
-      <p>A change to <strong>Print brief and script</strong> can affect both the artwork and Sarah’s lines.
-      To direct just the camera, edit the film step.</p>
+      <p>To change the camera move, edit <strong>Five-second film</strong> in the original workflow.
+      Leave <strong>Print brief and script</strong> alone so the direction stays out of Sarah’s lines.</p>
       <ol class="steps">
         <li><a href="/">Open the editor</a>. If another project is open, choose
         <strong>+</strong> and then <strong>Sketch → story</strong>.</li>
@@ -97,10 +126,10 @@
         Does the cabin grow in the frame while the horizon stays level?</li>
       </ol>
       <p><strong>Signed out</strong>, Run replays the original recording even after an edit.
-      <strong>With a NanoGPT key</strong>, Run uses your balance to generate new results.
+      <strong>With a NanoGPT key</strong>, generating a new take uses your balance.
       The original workflow cost about $0.15 including estimated speech.</p>
       <div class="cta">
-        <a class="secondary" href="/noodle-graph.json" download>Download workflow</a>
+        <a class="secondary" href="/noodle-graph.json" download>Download film workflow</a>
         <a class="secondary" href="/guide/examples/day-to-night#reference">Try a lighting change</a>
       </div>
     </section>
