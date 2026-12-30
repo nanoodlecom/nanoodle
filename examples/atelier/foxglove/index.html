@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#261d42">
+<meta name="description" content="Guide Apricot across Blossom Island and leap through three lightning gates in a tiny 3D game made with Nanoodle.">
+<title>Foxglove Crossing · Nanoodle</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="crossing.css">
+</head>
+<body data-scene="loading">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <path id="petal" d="M0 2C-8-1-14-15-7-21L0-17 7-21C14-15 8-1 0 2"/>
+    <symbol id="flower" viewBox="-25 -25 50 50">
+      <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+      <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+      <circle r="5" fill="#ffe073"/>
+    </symbol>
+    <symbol id="spark" viewBox="-12 -16 24 32">
+      <path d="M0-16Q2-2 12 0 2 2 0 16-2 2-12 0-2-2 0-16"/>
+    </symbol>
+  </defs>
+</svg>
+<main id="game">
+  <div id="stage" aria-hidden="true"></div>
+  <canvas id="petals" aria-hidden="true"></canvas>
+  <section id="welcome" class="screen">
+    <div class="copy">
+      <h1>
+        <span>Foxglove</span>
+        <span>Crossing</span>
+        <svg class="bloom" aria-hidden="true" viewBox="0 0 90 76">
+          <use href="#flower" x="18" y="21" width="49" height="49"/>
+          <use href="#spark" x="0" y="10" width="16" height="24"/>
+          <use href="#spark" x="63" y="1" width="22" height="32"/>
+        </svg>
+      </h1>
+      <p id="goal">Guide Apricot across Blossom Island.<br>Leap through three lightning gates.</p>
+      <button id="play" class="action" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/></svg>
+        <span>Loading…</span>
+      </button>
+      <a class="making" href="../">How it was made <span aria-hidden="true">↗</span></a>
+      <noscript>Enable JavaScript to play Foxglove Crossing.</noscript>
+    </div>
+  </section>
+  <section id="hud" aria-label="Game controls" hidden>
+    <div id="score" class="dark">
+      <span id="count" aria-live="polite">0 / 3 gates</span>
+      <svg aria-hidden="true"><use href="#flower"/></svg>
+      <svg aria-hidden="true"><use href="#flower"/></svg>
+      <svg aria-hidden="true"><use href="#flower"/></svg>
+    </div>
+    <button id="pause" class="dark" aria-label="Pause game">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></svg>
+    </button>
+    <p id="hint" class="dark" role="status"></p>
+    <button id="jump" class="action">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 21Q5 8 15 8H21M16 3L21 8 16 13"/>
+      </svg>
+      Jump <kbd>Space</kbd>
+    </button>
+    <button id="guide" class="dark" aria-label="Walk to the next gate" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2L30 28L16 22 2 28Z"/></svg>
+    </button>
+  </section>
+  <section id="rest" class="screen" aria-label="Paused" hidden>
+    <div class="copy">
+      <svg class="seal" aria-hidden="true"><use href="#flower"/></svg>
+      <h2>Paused</h2>
+      <p><span class="keys">Use the arrow keys or WASD to move.<br>Click the ground to walk there.<br>Press Space at a gate to jump.</span>
+        <span class="touch">Tap the ground or a gate to walk there.<br>Tap Jump when you reach the gate.</span></p>
+      <button class="action" id="resume">Resume</button>
+      <button class="quiet" id="restart">Start over</button>
+    </div>
+  </section>
+  <section id="finish" class="screen" aria-label="Game complete" hidden>
+    <div class="copy">
+      <svg class="seal" aria-hidden="true"><use href="#flower"/></svg>
+      <h2>Home free!</h2>
+      <p id="result" role="status"></p>
+      <button class="action" id="replay">Play again</button>
+      <a class="making" href="../" hidden>Back to workshop</a>
+    </div>
+  </section>
+</main>
+<!-- Local inputs from apricot-local, thunder-gate-local and sakura-local.
+     The three child asset plans are the recorded Google Gemini 4 Helium edits. -->
+<script type="application/json" id="recipes">
+{
+  "hare": { "family": "frost", "seed": 5 },
+  "fox": { "family": "storm", "seed": 7 },
+  "child": { "family": "storm", "seed": 23, "blend": 50, "mutation": 20, "ears": 85, "color": "#f4a261" },
+  "portal": { "spell": "portal", "blendWith": "lightning", "blend": 20, "intensity": 82, "seed": 17, "duration": 2, "frames": 24, "color": "#2ee6d6" },
+  "island": { "biome": "sakura", "seed": 31, "relief": 55, "forest": 80, "village": 30, "river": 80, "color": "#c85a32" }
+}
+</script>
+<script src="../../../vendor/njs-engine.js"></script>
+<script src="trails.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

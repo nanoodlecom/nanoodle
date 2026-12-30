@@ -36,7 +36,7 @@ export function candidates({ nodes, maxFrames }) {
       for (const mode of s.options || []) shapes[mode] = { mode };
     }
   }
-  return { inputs, outputs, variants };
+  return { inputs, outputs, variants, design: designSettings(nodes) };
 }
 
 const graph = (nodes, links = []) => ({ v: 1, nodes, links });
@@ -44,6 +44,35 @@ const node = (id, type, fields = {}) => ({ id, type, fields });
 const link = (source, output, target, input) => ({
   id: "wire-" + source + "-" + target, from: { node: source, port: output }, to: { node: target, port: input },
 });
+
+// A complete plan owns most controls. A partial plan leaves the others
+// editable. A missing optional palette still needs a fallback color.
+function designSettings(nodes) {
+  if (!nodes.artdirector) return;
+  const steps = [], links = [], editable = {};
+  for (const type of ["creaturebreeder", "spellforge", "livingworlds"]) {
+    if (!nodes[type]) continue;
+    const fields = nodes[type].settings.map(s => s.field);
+    for (const [mode, from, output, input, saved] of [
+      ["directed", "artdirector", "plan", "plan", { target: type }],
+      ["derived", type, "plan", "plan"],
+      ["partial", "text", "text", "plan", { text: '{"seed":2}' }],
+      ["palette", "upload", "image", "image"],
+      ["optional", "upload", "image", "image", { optional: true }],
+      ["generated", type, "image", "image", { optional: "true" }],
+    ]) {
+      const id = type + "-" + mode, source = id + "-source";
+      steps.push(node(source, from, saved), node(id, type));
+      links.push(link(source, output, id, input));
+      editable[id] = fields.filter(field => {
+        if (output === "plan") return field === "parentA" || field === "parentB";
+        if (input === "image" && mode !== "optional" && field === "color") return false;
+        return field !== input;
+      }).sort();
+    }
+  }
+  return { name: "design-settings", graph: graph(steps, links), warnings: [], editable };
+}
 
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
@@ -119,6 +148,7 @@ export function probes(spec, site, ports) {
   const add = (name, data, warnings = []) => cases.push({ name, graph: data, warnings });
   add("defaults", graph(types.map(type => node(type, type))));
   add("editor-save", site.editor.graph);
+  if (ports.design) cases.push(ports.design);
   add("locked", graph(types.map(type => node(type, type, { locked: true }))));
   add("optional", graph(types.map(type => node(type, type, { optional: true }))));
   add("aliases", graph(Object.values(nodes).flatMap(t => t.aliases.map(a => node(a.type, a.type)))));
@@ -235,7 +265,75 @@ export function overrides(spec, cases) {
         settings: { ["test." + s.field]: String(value) }, expect: refused("test") });
     }
   }
+  // Exercise all settings in each design context. Leave the bad final
+  // setting in every graph so a newly accepted key cannot start a maker.
+  const design = cases.find(c => c.name === "design-settings");
+  if (design) {
+    const graph = structuredClone(design.graph);
+    graph.nodes.push(node("zz-control", "animate2d"));
+    const settings = {}, stop = { "zz-control.size": "not-a-number" };
+    for (const { id, type } of graph.nodes) {
+      const editable = design.editable[id];
+      if (!editable) continue;
+      for (const s of spec.nodes[type].settings) {
+        const key = id + "." + s.field;
+        const value = s.field === "color" ? "#336699" : s.field === "plan" ? "{}" : String(s.default ?? "");
+        if (editable.includes(s.field)) {
+          settings[key] = value;
+          continue;
+        }
+        const wired = graph.links.some(l => l.to.node === id && l.to.port === s.field);
+        invalid.push({ name: "hidden-" + key, graph, apiKey: null, settings: { [key]: value, ...stop },
+          expect: { exit: 1, runError: wired ? "wired" : "unknown-setting", refused: wired ? id : true, requests: [] } });
+      }
+    }
+    values += Object.keys(settings).length;
+    valid.push({ name: "design-editable", graph, apiKey: null, settings: { ...settings, ...stop }, expect: refused("zz-control") });
+  }
   return { valid, invalid, values };
+}
+
+// These fixtures must be rejected before execution. If validation regresses,
+// an empty optional input still closes each worker's runIf gate. A second
+// invalid setting would erase the node ID from a multiple-error report.
+export function guardProbes(spec, cases) {
+  return cases.map(c => {
+    const { nodes, links } = c.graph;
+    const gates = nodes.filter(n => spec.nodes[n.type].runIf).map(n => link("zz-empty", "text", n.id, "runIf"));
+    if (!gates.length) return c;
+    const empty = node("zz-empty", "text", { optional: true, text: "" });
+    return { ...c, graph: { ...c.graph, nodes: [...nodes, empty], links: [...links, ...gates] } };
+  });
+}
+
+// Check what actually reached the test cases independently of the variant
+// generator. A passing subset must not silently drop an option or a bound.
+export function overrideCoverage(spec, cases, valid, check) {
+  const seen = new Map();
+  for (const { graph, settings } of valid) {
+    const types = new Map(graph.nodes.map(n => [n.id, n.type]));
+    for (const [key, value] of Object.entries(settings)) {
+      const dot = key.indexOf("."), id = key.slice(0, dot);
+      if (id === "zz-control") continue;
+      const address = types.get(id) + key.slice(dot);
+      if (!seen.has(address)) seen.set(address, new Set());
+      seen.get(address).add(value);
+    }
+  }
+  const required = new Set();
+  let choices = 0, bounds = 0;
+  for (const [type, node] of Object.entries(spec.nodes)) for (const s of node.settings) {
+    const key = type + "." + s.field;
+    required.add(key);
+    const options = s.options?.length ? s.options : s.kind === "boolean" ? [false, true] : [];
+    const ends = s.kind === "number" ? [...new Set([s.min, s.max].filter(n => n != null))] : [];
+    choices += options.length;
+    bounds += ends.length;
+    for (const value of [...options, ...ends]) check(key + "." + value, true, seen.get(key)?.has(String(value)) ?? false);
+  }
+  for (const setting of cases.find(c => c.name === "dynamic-settings").settings) required.add(setting.key);
+  check("addresses", [...required].sort(), [...seen.keys()].sort());
+  return { choices, bounds };
 }
 
 // The full run tries each address separately, so an early refusal cannot hide

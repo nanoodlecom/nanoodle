@@ -63,6 +63,7 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
       - name: Set up the Python renderer and local Chromium
+        id: runtimes
         run: |
           python3 -m pip install 'Pillow>=11.3.0' 'playwright>=1.56'
           if ! chrome=$(command -v google-chrome || command -v chromium); then
@@ -72,12 +73,14 @@ jobs:
           "$chrome" --version
           echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
 
-      - name: Verify the editor, exported player and all three executor contracts without inference
+      - name: Verify the editor, exported player and all three executors with local fixtures
         if: matrix.part == 'replays'
         env:
           NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
           NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
-        run: node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
+        run: >-
+          node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
+          ${{ github.event_name != 'pull_request' && '--check-heads' || '' }}
 
       - name: Keep the complete executor report, including differences on failure
         if: ${{ !cancelled() && matrix.part == 'replays' }}
@@ -87,8 +90,9 @@ jobs:
           path: ${{ runner.temp }}/executors.json
           if-no-files-found: ignore
 
+      # Preserve independent example coverage when a new contract fails.
       - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
-        if: matrix.part == 'replays'
+        if: ${{ !cancelled() && matrix.part == 'replays' && steps.runtimes.outcome == 'success' }}
         env:
           NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
           NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py

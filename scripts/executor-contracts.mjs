@@ -1,30 +1,34 @@
 #!/usr/bin/env node
 // Compare the editing surface and exported player in this checkout to real CLI behavior.
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
-import { commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
+import { checkHeads, commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
+import { deployment, verifyDeployment } from "./executors/deployment.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
-import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { checkRuns, protocols, samples } from "./executors/protocols.mjs";
+import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
+import { basicCases, checkRuns, protocols, samples } from "./executors/protocols.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
+const reviewed = () => existsSync(reference) ? readFileSync(reference, "utf8") : null;
 const help = `Usage: node scripts/executor-contracts.mjs [options]
 
   --basic           use this site and sibling JS, Python and Rust checkouts, offline (default)
   --site DIR        read another local Nanoodle site, including uncommitted edits
-  --site-ref NAME   fetch a Nanoodle site branch or HEAD in a temporary directory
+  --site-ref NAME   fetch a Nanoodle site branch, full commit ID or HEAD in a temporary directory
+  --live            check the build served by nanoodle.com and verify its public files
   --companions DIR  use nanoodle-{js,py,rs} in DIR instead of siblings or environment
   --latest          fetch the three upstream HEADs in temporary directories
+  --check-heads     require selected SDK commits to match upstream at the end (included with --latest)
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --full            also run the entire kit, including slow cases and execution coverage
@@ -34,7 +38,8 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --refresh         update the reviewed baseline only after successful verification
   --help            show these options
 
-No API key or inference. See scripts/executors/README.md for dependencies and coverage.`;
+No API key or live provider. Only --full runs embedded models.
+See scripts/executors/README.md for dependencies and coverage.`;
 
 const state = { ok: false, revisions: {}, counts: {}, failures: [], changes: [] };
 const log = text => console.error(text);
@@ -64,6 +69,8 @@ function progress(label, total) {
   };
 }
 function print() {
+  if (state.deployment) console.log("nanoodle.com  " + state.deployment.build + "  " +
+    Object.keys(state.deployment.sha256).length + " public files read");
   for (const [name, r] of Object.entries(state.revisions)) {
     const installed = r.installed && "installed " + r.installed.command + " " + r.installed.version;
     console.log([name, r.version, r.commit?.slice(0, 12) || "local", r.dirty ? "(modified)" : "", installed].filter(Boolean).join("  "));
@@ -71,7 +78,8 @@ function print() {
   const c = state.counts;
   if (c.types) console.log(c.types + " node types, " + c.settings + " settings, " + c.dynamicSettings + " conditional examples, " + c.variants +
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
-  if (c.overrideValues) console.log(c.overrideValues + " valid --set values, " + c.invalidValues + " invalid ones");
+  if (c.overrideValues) console.log(c.overrideValues + " valid --set values including " + c.choices +
+    " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
@@ -87,6 +95,9 @@ function print() {
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
+  if (state.failures.some(d => d.path.startsWith("freshness."))) {
+    console.log("The selected revisions are no longer current or have local edits. Recheck the latest revisions.");
+  }
   if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");
   else if (state.changes.length && !state.refreshed) console.log("Review each change before using --refresh.");
   console.log(state.ok ? "Executor contracts verified." : "Executor contracts failed.");
@@ -115,7 +126,12 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
 }
 
 async function verify(options, temp) {
-  const root = await siteCheckout(options, temp, log);
+  const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
+  if (options.live) {
+    log("Reading the editor, service worker, player and engine served by nanoodle.com");
+    state.deployment = await deployment();
+  }
+  const root = await siteCheckout(options, temp, log, state.deployment?.build);
   state.revisions.site = revision(root);
   const { dirs, cmds, versions } = await prepare(options, temp, log);
   if (options.installed) log("Checking the three installed executors on PATH against the selected revisions");
@@ -137,6 +153,10 @@ async function verify(options, temp) {
   const ports = candidates(spec);
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
+  if (state.deployment) {
+    log("Comparing public files and directory workflows with the deployed commit");
+    await verifyDeployment(state.deployment, root, site.player.apps, compare("deployment"));
+  }
   state.counts.editorControls = Object.values(site.editor.registry).reduce((count, card) =>
     count + Object.values(card.controls).flat().length + Object.values(card.widgets || {}).flat().length, 0);
   state.counts.runControls = Object.keys(site.editor.runControls).length;
@@ -162,6 +182,13 @@ async function verify(options, temp) {
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
   state.counts.httpGroups = Object.keys(fixtures.http).length;
+  // Surface changed declarations as soon as they are available. Retain them
+  // in the report even if a later CLI or provider fixture fails to start.
+  const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures };
+  if (baseline) differences("contract", { ...baseline, protocols: undefined }, current, state.changes);
+  else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
+  if (state.changes.length) log(state.changes.length + " changes before execution, including " +
+    preview(state.changes, 6).map(c => c.path).join(", "));
   const { settingKit } = await source("src/setting-kit.mjs");
   verifyMenus(site, settingKit, compare("site"));
   compare("sync")("report schema checker", "function", typeof reportViolations);
@@ -187,14 +214,15 @@ async function verify(options, temp) {
     await checkCases("workflow", files);
   }
   const { valid, invalid, values } = overrides(spec, cases);
+  Object.assign(state.counts, overrideCoverage(spec, cases, valid, compare("overrides.coverage")));
   log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
   Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length });
-  await checkCases("overrides", [...valid, ...invalid]);
+  await checkCases("overrides", guardProbes(spec, [...valid, ...invalid]));
 
   const input = inputCases(spec);
   log("Checking --input access, locks and wires for " + input.count + " fields in each CLI");
   state.counts.inputFields = input.count;
-  await checkCases("inputs", input.cases);
+  await checkCases("inputs", guardProbes(spec, input.cases));
 
   log("Checking saved, wired and overridden video choices against a fixed catalog");
   const videoCases = catalogCases();
@@ -204,7 +232,7 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
-  const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
+  const selected = basicCases(entries);
   const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", selected.length * cmds.length));
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mock = result.summary;
@@ -222,9 +250,8 @@ async function verify(options, temp) {
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
   for (const { name } of replay.cases) compare("replay")("saved." + name, traces[name], repeated[name]);
 
-  const current = { ...snapshot(spec, site, schema, traces), cli, imageOptions, fixtures };
-  if (existsSync(reference)) differences("contract", json(reference), current, state.changes);
-  else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
+  current.protocols = traces;
+  if (baseline) differences("contract.protocols", baseline.protocols, traces, state.changes);
 
   if (options.full) {
     const refusals = settingRefusals(valid, ports);
@@ -261,6 +288,22 @@ async function verify(options, temp) {
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
     compare("full")("complete", true, full.ok);
   }
+  if (options.latest || options["check-heads"] || options["site-ref"] || options.live) {
+    const check = compare("freshness");
+    log("Checking whether the selected branches or live build changed during verification");
+    state.checkedAtEnd = await checkHeads(options, state.revisions, check);
+    for (const name of Object.keys(state.checkedAtEnd)) {
+      const dir = name === "site" ? root : dirs[name];
+      check(name + ".checkout", { commit: state.revisions[name].commit, dirty: false }, revision(dir));
+    }
+    if (state.deployment) {
+      const end = await deployment();
+      state.checkedAtEnd.live = end.build;
+      check("live", state.deployment.build, end.build);
+      for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
+    }
+  }
+  compare("freshness")("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
   if (options.refresh && !state.failures.length) {
     const file = reference + "." + process.pid + ".tmp";
     try {
@@ -276,7 +319,9 @@ async function verify(options, temp) {
 
 const options = { jobs: { type: "string", default: "3" } };
 for (const key of ["site", "site-ref", "companions", "report"]) options[key] = { type: "string" };
-for (const key of ["latest", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) options[key] = { type: "boolean" };
+for (const key of ["live", "latest", "check-heads", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) {
+  options[key] = { type: "boolean" };
+}
 let args, temp, report;
 try {
   args = parseArgs({ options }).values;
@@ -287,8 +332,8 @@ try {
       throw new Error("Choose one of --latest, --pinned or --companions DIR.");
     }
     if (args.basic && args.full) throw new Error("Choose one of --basic or --full.");
-    if (args.site === "" || args["site-ref"] === "" || (args.site && args["site-ref"])) {
-      throw new Error("Choose one of --site DIR or --site-ref NAME.");
+    if (args.site === "" || args["site-ref"] === "" || [args.site, args["site-ref"], args.live].filter(Boolean).length > 1) {
+      throw new Error("Choose one of --site DIR, --site-ref NAME or --live.");
     }
     args.jobs = Number(args.jobs);
     if (!Number.isInteger(args.jobs) || args.jobs < 1 || args.jobs > 16) throw new Error("--jobs must be an integer from 1 to 16.");

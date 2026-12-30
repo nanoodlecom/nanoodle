@@ -1,0 +1,126 @@
+{
+  "v": 1,
+  "lid": "foxglove",
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "name": "Start here",
+      "x": 25,
+      "y": 35,
+      "w": 388,
+      "fields": {
+        "text": "One spell, three game assets\n\nGive a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.\n\nLook for the portal color on the coat and rooftops. The two palette wires use the same picture locally.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "family",
+      "type": "choice",
+      "name": "Family",
+      "x": 518,
+      "y": 30,
+      "w": 385,
+      "fields": {
+        "selected": "storm",
+        "options": "storm\nfrost\ngrove\nreef\nember\ndusk"
+      }
+    },
+    {
+      "id": "design",
+      "type": "artdirector",
+      "name": "Design the portal",
+      "x": 25,
+      "y": 435,
+      "w": 385,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.",
+        "target": "spellforge"
+      }
+    },
+    {
+      "id": "spell",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 518,
+      "y": 455,
+      "w": 385,
+      "fields": {}
+    },
+    {
+      "id": "pet",
+      "type": "creaturebreeder",
+      "name": "Companion",
+      "x": 1010,
+      "y": 30,
+      "w": 385,
+      "fields": {
+        "seed": 23,
+        "ears": 75
+      }
+    },
+    {
+      "id": "world",
+      "type": "livingworlds",
+      "name": "Blossom Island",
+      "x": 1010,
+      "y": 1170,
+      "w": 385,
+      "fields": {
+        "biome": "sakura",
+        "seed": 31,
+        "relief": 55,
+        "forest": 80,
+        "village": 30,
+        "river": 80
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "family-text-pet-family",
+      "from": {
+        "node": "family",
+        "port": "text"
+      },
+      "to": {
+        "node": "pet",
+        "port": "family"
+      }
+    },
+    {
+      "id": "design-plan-spell-plan",
+      "from": {
+        "node": "design",
+        "port": "plan"
+      },
+      "to": {
+        "node": "spell",
+        "port": "plan"
+      }
+    },
+    {
+      "id": "spell-image-pet-image",
+      "from": {
+        "node": "spell",
+        "port": "image"
+      },
+      "to": {
+        "node": "pet",
+        "port": "image"
+      }
+    },
+    {
+      "id": "spell-image-world-image",
+      "from": {
+        "node": "spell",
+        "port": "image"
+      },
+      "to": {
+        "node": "world",
+        "port": "image"
+      }
+    }
+  ]
+}

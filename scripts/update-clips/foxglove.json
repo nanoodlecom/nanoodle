@@ -1,0 +1,52 @@
+{
+  "name": "foxglove",
+  "entry": "Breed a creature, mix a spell and grow an island.",
+  "source": "foxglove-runs/take.mp4",
+  "sourceNote": "Capture Foxglove Workshop at 1152 × 720 and 20 fps with the design tabs at the top. Switch Apricot from Idle to Run after one second. Select Thunder Gate at 2.70 s, Blossom Island at 4.55 s and cut to Foxglove Crossing at 6.60 s. Tap the first gate and jump when it lights up.",
+  "width": 960,
+  "fps": 20,
+  "crf": 25,
+  "title": "Game assets",
+  "subtitle": "Make a creature, a spell and an island in Foxglove Workshop",
+  "titleFrameAt": 0.45,
+  "titleZoom": { "cy": 322 },
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "Sarah"
+  },
+  "cues": [
+    {
+      "at": 0.5,
+      "text": "Cross a fox with a snow hare.",
+      "i18n": {
+        "es": "Cruza un zorro con una liebre blanca.",
+        "fr": "Croisez un renard avec un lièvre blanc.",
+        "de": "Kreuze einen Fuchs mit einem Schneehasen.",
+        "pt": "Cruze uma raposa com uma lebre branca.",
+        "ja": "キツネとユキウサギを掛け合わせます。"
+      }
+    },
+    {
+      "at": 3.1,
+      "text": "Add a lightning portal and an island full of cherry blossoms.",
+      "i18n": {
+        "es": "Añade un portal de rayos y una isla llena de cerezos en flor.",
+        "fr": "Ajoutez un portail électrique et une île couverte de cerisiers en fleurs.",
+        "de": "Füge ein Blitztor und eine Insel voller Kirschblüten hinzu.",
+        "pt": "Adicione um portal de raios e uma ilha cheia de cerejeiras em flor.",
+        "ja": "雷のゲートと桜が咲き誇る島を加えます。"
+      }
+    },
+    {
+      "at": 10.35,
+      "text": "When the gate lights up, jump!",
+      "i18n": {
+        "es": "¡Salta cuando se ilumine el portal!",
+        "fr": "Quand le portail s’illumine, sautez !",
+        "de": "Spring, sobald das Tor aufleuchtet!",
+        "pt": "Quando o portal acender, pule!",
+        "ja": "ゲートが光ったらジャンプ！"
+      }
+    }
+  ]
+}

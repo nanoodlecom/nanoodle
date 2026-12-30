@@ -763,12 +763,17 @@ offline drift test.
 Run `node scripts/executor-contracts.mjs` after changing a card, a saved
 graph, the player, a request, or a CLI. It reads this checkout alongside
 the JS, Python and Rust repositories. It uses a local browser and mock
-servers. No provider key or inference is needed. Pass `--latest` to fetch
-the current executor upstreams or `--full` to include every conformance case.
+servers. The basic check needs no provider key or inference. Pass `--latest`
+to fetch the current executor upstreams or `--full` to include every
+conformance case, including the embedded models. Both modes use recorded
+provider replies.
 Add `--site DIR` for a local worktree or `--site-ref BRANCH` to test a remote
 site branch without switching your checkout. Use `--site-ref HEAD --latest`
 to compare all four current upstreams. Use `--pinned --installed` to check
 the CLI packages on PATH against the versions selected for review.
+To compare the build currently served by nanoodle.com with the latest SDKs,
+run `node scripts/executor-contracts.mjs --live --latest`. Add `--installed`
+to exercise the releases on PATH.
 
 The [executor check](scripts/executors/README.md) explains setup, reviewing
 changed fields and updating the baseline. The replay job runs it on pull

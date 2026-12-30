@@ -25,7 +25,7 @@ assert.equal(bySlug.size, allSamples.length, 'duplicate saved sample');
 const localOnlyMatch = idx.match(/const LOCAL_ONLY_EXAMPLE_SLUGS = new Set\(\[([^\]]*)\]\)/);
 assert.ok(localOnlyMatch, 'LOCAL_ONLY_EXAMPLE_SLUGS missing — teaching cards need an explicit list');
 const LOCAL_ONLY = new Set([...localOnlyMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1]));
-assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'moon-scout', 'product-shot-to-3d', 'toast-flip'], 'teaching-only cards changed');
+assert.deepEqual([...LOCAL_ONLY].sort(), ['custom-endpoint', 'foxglove', 'moon-scout', 'product-shot-to-3d', 'toast-flip'], 'teaching-only cards changed');
 // #574 had to edit both lists when culling choice-model. sync-examples.mjs
 // treats a card in only one list as extra (or refuses to sync it), so a stale
 // slug here hides See result in the editor while --check still walks it.
@@ -156,6 +156,14 @@ for (const ex of [...examples, ...archivedExamples]) {
     if (ex.slug === 'toast-flip') {
       assert.equal(result, 'examples/motion/toast-flip/');
       checkToastFlip(structuredClone(ex));
+    } else if (ex.slug === 'foxglove') {
+      assert.equal(result, 'examples/atelier/');
+      assert.equal(ex.thumb, result + 'samples/thunder-gate.webp');
+      file(ex.thumb);
+      const page = file(result + 'index.html').toString();
+      assert(page.includes('href="/#example=foxglove"'));
+      assert(page.includes('href="foxglove/"'));
+      file(result + 'foxglove/index.html');
     } else if (ex.slug === 'moon-scout') {
       assert.equal(result, 'examples/motion/moon-scout/');
       assert.equal(ex.thumb, result + 'pirate.webp');
@@ -228,6 +236,14 @@ for (const ex of [...examples, ...archivedExamples]) {
         ['draw.model>rig.mesh', 'instructions.text>draw.prompt', 'line.text>sync.dialogue', 'line.text>voice.prompt',
           'mood.text>sync.expression', 'portrait.image>draw.image',
           'rig.model>sync.mesh', 'sync.audio>game.audio', 'sync.model>game.mesh', 'voice.audio>sync.audio']);
+    } else if (ex.slug === 'foxglove') {
+      const graph = structuredClone(ex.graph);
+      assert.deepEqual(graph, JSON.parse(file('examples/teaching/foxglove.json')));
+      assert.deepEqual(graph.nodes.map(n=>n.type), ['comment','choice','artdirector','spellforge','creaturebreeder','livingworlds']);
+      assert.equal(choice.fields.selected, 'storm');
+      assert.equal(graph.nodes.find(n=>n.type==='artdirector').fields.model, 'google/gemini-4-helium');
+      assert.deepEqual(graph.links.map(({from,to})=>from.node+'.'+from.port+'>'+to.node+'.'+to.port).sort(),
+        ['design.plan>spell.plan', 'family.text>pet.family', 'spell.image>pet.image', 'spell.image>world.image']);
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),
         `${ex.slug}: Choice must wire into the model field so the pick drives the paid call`);

@@ -2,19 +2,20 @@
 // Exercise the guard itself without a browser, SDK checkout or provider.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
-import { commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
-import { inspectContract, wireEffects } from "./executors/inspect.mjs";
+import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
+import { deployment, verifyDeployment } from "./executors/deployment.mjs";
+import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
-import { candidates, inputCases, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
+import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { checkRuns, payload, resultShape } from "./executors/protocols.mjs";
+import { basicCases, checkRuns, payload, resultShape } from "./executors/protocols.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -33,9 +34,29 @@ const local = commands(checkouts, "/example/rs", false);
 assert.deepEqual(installed.map(c => c.lacks), local.map(c => c.lacks));
 assert.equal(local[1].env.PYTHONPATH, join(checkouts.py, "src"));
 assert.deepEqual(local[2].argv, ["/example/rs"]);
+const commits = { site: "a".repeat(40), js: "b".repeat(40), py: "c".repeat(40), rs: "d".repeat(40) };
+const revisions = Object.fromEntries(Object.entries(commits).map(([name, commit]) => [name, { commit, dirty: false }]));
+const remote = async (repository, ref) => {
+  assert.equal(ref, repository === "nanoodle" ? "develop" : "HEAD");
+  return commits[repository === "nanoodle" ? "site" : repository.slice(-2)];
+};
+const compareCommit = (key, before, after) => assert.deepEqual(after, before, key);
+const moving = { latest: true, "site-ref": "develop" };
+assert.deepEqual(await checkHeads(moving, revisions, compareCommit, remote), commits);
+assert.deepEqual(await checkHeads({ "check-heads": true }, revisions, compareCommit, remote),
+  { js: commits.js, py: commits.py, rs: commits.rs });
+for (const fixed of [{}, { pinned: true }, { "site-ref": commits.site }]) {
+  assert.deepEqual(await checkHeads(fixed, revisions, compareCommit, () => assert.fail("immutable selection")), {});
+}
+const stale = [];
+await checkHeads(moving, { ...revisions, rs: { ...revisions.rs, dirty: true } },
+  (k, a, b) => differences(k, a, b, stale), (repo, ref) =>
+    repo === "nanoodle" ? null : repo === "nanoodle-py" ? "e".repeat(40) : remote(repo, ref));
+assert.deepEqual(stale.map(d => d.path), ["site.commit", "py.commit", "rs.clean"]);
 const graph = { v: graphFormat.v, links: graphFormat.links,
   nodes: Object.keys(editor).map(type => ({ id: type, type, fields: editor[type].saved })) };
-const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs, engine: saved.engine }, player, unavailable: [] };
+const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs, engine: saved.engine,
+  designControls: saved.designControls }, player, unavailable: [] };
 const ports = candidates(spec);
 const issues = run => {
   const found = [];
@@ -103,6 +124,7 @@ for (const [mutate, expected] of [
   [cards => { cards.split.widgets.names[0].value = "other"; }, "editor.split.names"],
   [cards => { cards.qr.widgets.qrTexture[0].options.splice(1, 1); }, "editor.qr.textures"],
   [cards => { cards.game.controls.reasoningEffort[0].options.pop(); }, "editor.game.reasoningEffort.choices"],
+  [cards => { cards.creaturebreeder.controls.blend.find(c => c.type === "range").value = "51"; }, "editor.creaturebreeder.blend.default"],
   [cards => { cards.resize.accepts = []; }, "editor.resize.missingInputs"],
   [cards => { cards.resize.outputs = []; }, "editor.resize.outputs"],
   [(_, app) => { app.settings.resize.find(s => s.field === "focusX").max = 200; }, "player.resize.settings.focusX.max"],
@@ -166,6 +188,27 @@ const newHelp = help.replace("  run ", "  list      list runners\n  run ").repla
 assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), ["cli.commands", "cli.parameters.--json"]);
 
 const { cases } = probes(spec, site, ports);
+const design = cases.find(c => c.name === "design-settings");
+assert.equal(Object.keys(design.editable).length, 18);
+assert.deepEqual(design.editable["creaturebreeder-directed"], ["parentA", "parentB"]);
+assert.deepEqual(design.editable["spellforge-derived"], []);
+assert.ok(!design.editable["spellforge-partial"].includes("plan"));
+assert.ok(design.editable["spellforge-partial"].includes("seed"));
+assert.ok(design.editable["livingworlds-optional"].includes("color"));
+assert.ok(!design.editable["livingworlds-palette"].includes("color"));
+assert.ok(!design.editable["livingworlds-generated"].includes("color"));
+assert.deepEqual(design.editable, player.controls["design-settings"]);
+const rendered = Object.entries(design.editable).flatMap(([nodeId, row]) => row.map(field => ({ nodeId, field })));
+assert.deepEqual(editableControls(design, rendered), design.editable);
+rendered[0].locked = true;
+assert.notDeepEqual(editableControls(design, rendered), design.editable);
+const designInspection = { id: "interface/atelier#new", case: { command: "inspect", graph: design.graph } };
+assert.deepEqual(basicCases([designInspection]), [designInspection]);
+assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.graph } }]), /embedded model/);
+const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
+assert.throws(() => basicCases([newStep]), /new-maker/);
+assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
+assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
 const sample = { nodes: { choice: nodes.choice } };
 const choice = [{ nodeId: "choice", field: "selected", kind: "choice", optional: false }];
 const results = [{ nodeId: "choice" }];
@@ -202,6 +245,17 @@ for (const mutate of [
   assert.ok(issues(check => inspectApp(spec, directory, changed, check)).length);
 }
 const { valid, invalid } = overrides(spec, cases);
+assert.deepEqual(issues(check => overrideCoverage(spec, cases, valid, check)), []);
+const reduced = structuredClone(valid);
+for (const fixture of reduced) {
+  for (const { id, type } of fixture.graph.nodes) {
+    if (type === "resize" && fixture.settings[id + ".mode"] === "fill") delete fixture.settings[id + ".mode"];
+    if (type === "resize" && fixture.settings[id + ".focusX"] === "0") delete fixture.settings[id + ".focusX"];
+  }
+}
+const gaps = issues(check => overrideCoverage(spec, cases, reduced, check));
+assert.ok(gaps.some(d => d.path === "resize.mode.fill"));
+assert.ok(gaps.some(d => d.path === "resize.focusX.0"));
 const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
 for (const fixture of valid) {
   assert.equal(fixture.apiKey, null);
@@ -211,10 +265,21 @@ for (const fixture of valid) {
   }
 }
 assert.deepEqual([...untested], [], "every setting needs a --set check");
+const offered = valid.find(c => c.name === "design-editable").settings;
+for (const { id, type } of design.graph.nodes) if (design.editable[id]) {
+  for (const { field } of nodes[type].settings) {
+    const key = id + "." + field;
+    const available = design.editable[id].includes(field);
+    assert.equal(Object.hasOwn(offered, key), available, key);
+    assert.equal(invalid.some(c => c.name === "hidden-" + key && Object.hasOwn(c.settings, key)), !available, key);
+  }
+}
 for (const fixture of invalid) {
   assert.equal(fixture.apiKey, null);
   assert.deepEqual(fixture.expect.requests, []);
-  assert.ok(fixture.graph.nodes.some(n => n.id === fixture.expect.refused));
+  assert.notEqual(fixture.expect.refused, "zz-control");
+  if (fixture.expect.runError === "unknown-setting") assert.equal(fixture.expect.refused, true);
+  else assert.ok(fixture.graph.nodes.some(n => n.id === fixture.expect.refused));
 }
 const dynamic = cases.find(c => c.name === "dynamic-settings");
 const fixed = cases.find(c => c.name === "dynamic-locked");
@@ -262,6 +327,11 @@ for (const fixture of inputs.cases) {
 }
 for (const key of keys) for (const reason of ["locked", "wired"]) {
   assert.ok(inputs.cases.some(c => c.name === reason + "-" + key), key);
+}
+for (const { graph } of guardProbes(spec, [...valid, ...invalid, ...inputs.cases])) {
+  const gated = graph.nodes.filter(n => nodes[n.type].runIf).map(n => n.id);
+  if (gated.length) assert.deepEqual(graph.nodes.find(n => n.id === "zz-empty")?.fields, { optional: true, text: "" });
+  assert.deepEqual(graph.links.filter(l => l.from.node === "zz-empty" && l.to.port === "runIf").map(l => l.to.node), gated);
 }
 const flagSource = { graph: { nodes: [
   { id: "p", type: "upload", fields: { image: "{{data:picture}}" } },
@@ -466,7 +536,8 @@ for (const mutate of [
 }
 
 for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--full"], ["--companions", path], ["--report", path],
-  ["--site", path], ["--site", path, "--site-ref", "main"], ["--site-ref", "bad..ref"]]) {
+  ["--site", path], ["--site", path, "--site-ref", "main"], ["--site-ref", "bad..ref"],
+  ["--live", "--site", path], ["--live", "--site-ref", "HEAD"]]) {
   const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--refresh", ...args], { encoding: "utf8" });
   assert.equal(run.status, 2);
   assert.equal(JSON.parse(run.stdout).ok, false);
@@ -474,6 +545,39 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
 }
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
+  const files = {
+    "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
+    "play.html": "player", "vendor/njs-engine.js": "engine",
+    "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
+  };
+  for (const directory of ["vendor", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(scratch, name), content);
+  const liveFiles = { ...files, "/": files["index.html"].replace("dev", "123abcd"),
+    "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"] };
+  const request = async (url, options) => {
+    const u = new URL(url);
+    assert.equal(u.origin, "https://nanoodle.com");
+    assert.equal(options.redirect, "error");
+    const key = u.pathname.slice(1) || "/";
+    return Object.hasOwn(liveFiles, key) ? new Response(liveFiles[key]) : new Response("", { status: 404 });
+  };
+  const programs = { app: { path: "/examples/example/graph.json" } };
+  const compareLive = async () => {
+    const changes = [], live = await deployment(request);
+    await verifyDeployment(live, scratch, programs, (k, a, b) => differences(k, a, b, changes), request);
+    return changes.map(d => d.path);
+  };
+  assert.deepEqual(await compareLive(), []);
+  liveFiles["vendor/njs-engine.js"] += " old";
+  liveFiles["examples/example/graph.json"] = '{"v":2}';
+  assert.deepEqual(await compareLive(), ["vendor/njs-engine.js", "examples/example/graph.json"]);
+  delete liveFiles["examples/example/graph.json"];
+  await assert.rejects(compareLive, /HTTP 404/);
+  liveFiles["sw.js"] = liveFiles["sw.js"].replace("123abcd", "123abce");
+  await assert.rejects(compareLive, /must agree/);
+  liveFiles["/"] = "Missing build stamp";
+  await assert.rejects(compareLive, /missing/);
+
   const file = join(scratch, "report.json");
   const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--site", path, "--report", file],
     { encoding: "utf8" });

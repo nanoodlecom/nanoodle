@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "island",
+      "type": "livingworlds",
+      "name": "Blossom Island",
+      "x": 30,
+      "y": 40,
+      "w": 410,
+      "fields": {
+        "biome": "sakura",
+        "seed": 31,
+        "relief": 55,
+        "forest": 80,
+        "village": 30,
+        "river": 80,
+        "color": "#c85a32"
+      }
+    }
+  ],
+  "links": []
+}

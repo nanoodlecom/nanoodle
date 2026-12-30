@@ -12,9 +12,26 @@ heads of [JavaScript](https://github.com/nanoodlecom/nanoodle-js),
 [Python](https://github.com/nanoodlecom/nanoodle-py) and
 [Rust](https://github.com/nanoodlecom/nanoodle-rs). It prints the four
 revisions and exits nonzero on a mismatch. Uncommitted site edits are included.
-Fetching sources and build dependencies needs a network connection. **No API
-key, model, GPU, paid request or inference is needed.** The provider replies
-are fixtures served on loopback. The browser, image codecs and CLIs are real.
+Fetching sources and build dependencies needs a network connection. **The
+basic check needs no API key, GPU or inference.** The provider replies are
+fixtures served on loopback. The browser, image codecs and CLIs are real.
+Only `--full` runs the embedded models. Both modes work without a provider account.
+
+To compare the build **currently served by [nanoodle.com](https://nanoodle.com/)**
+with the latest executor sources, run
+
+```sh
+node scripts/executor-contracts.mjs --live --latest --report live.json
+```
+
+The check reads the public editor and service worker build IDs. They must
+agree. It finds that commit even if a more recent one is waiting to deploy,
+then checks the bytes of the editor, service worker, exported player, browser
+engine, Apps catalog and listed graph files. It accounts for the two build
+stamps. The JSON report records the build and public file hashes under
+`deployment`. The browser tests run locally on the matching repository files.
+No live workflow is submitted. If a rollout serves two builds, retry when
+they agree and use a new report filename.
 
 To compare **all four current upstreams**, use
 
@@ -23,7 +40,8 @@ node scripts/executor-contracts.mjs --site-ref HEAD --latest
 ```
 
 To check a particular development branch, replace `HEAD` with its name,
-for example `--site-ref develop` if that branch exists. Use `--site DIR`
+for example `--site-ref develop` if that branch exists. To replay a specific
+site version, pass the full commit ID from the report. Use `--site DIR`
 to test another local worktree without switching branches. Both options keep
 the baseline, companion selection and PR pins from the checkout of this
 script. The target site can predate the checker. Only use trusted checkouts.
@@ -36,6 +54,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--companions DIR` | The three directories `nanoodle-js`, `nanoodle-py` and `nanoodle-rs` inside DIR. |
 | `--pinned` | Fresh copies of the three commits in [ci-companions.json](../ci-companions.json). Reproduces PR inputs. |
 | `--latest` | Fresh copies of the three upstream heads at fetch time. Leaves the sibling repositories alone. |
+| `--check-heads` | Require the selected SDK checkouts to be clean and match upstream at the end. Included in `--latest`. |
 | `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
@@ -78,10 +97,12 @@ command is a setup error. A version that differs from its source fails the
 check even if the behavioral tests pass. Each `revisions` entry in the JSON
 includes the installed command and its reported version.
 
-To see what users of the installed packages encounter with the latest site
-and SDK sources, run
+To see what users of the installed packages encounter with the live site,
+run the first command. The second uses the latest site source, including
+changes that may still be deploying.
 
 ```sh
+node scripts/executor-contracts.mjs --live --latest --installed --report live-installed.json
 node scripts/executor-contracts.mjs --site-ref HEAD --latest --installed --report installed.json
 ```
 
@@ -100,11 +121,22 @@ before attributing a difference to packaging.
   Records the Run button and workflow settings in the control bar separately.
   For example, a new checkbox outside the cards appears under
   `contract.runControls`, with its initial value. Canvas navigation is excluded.
-  Reads the player runtime, including dynamic outputs and the primary output.
+  Loads the exported player's embedded engine before its runtime, including
+  the settings it imports for 3D and design tools. Reads dynamic outputs and
+  the primary output.
   Checks each generated wire against the app form and each CLI. A lock must
   leave the output available without offering an editable input or setting.
   The player combines the inpaint picture and mask in one widget. Pasting
   a Game as HTML is a CLI input.
+- Compares the editable controls in the editor, player and every CLI for
+  Creature Breeder, Spell Forge and Living Worlds. Tests complete plans from
+  Art Director and another maker, partial plans, and required and optional
+  palette images. A complete plan still leaves the two parents editable in
+  Creature Breeder. Only an optional upload can leave a palette blank.
+  The basic check inspects the graphs and tests every exposed and hidden
+  setting with `--set`. It stops before any asset generation. The Art Director
+  runs use recorded replies for all three targets. The full check also
+  generates the assets locally.
 - If the site has an Apps directory, reads each listed workflow and compares
   its player form with all three CLI inspections. Checks named inputs,
   saved settings, editability, primary outputs, which samples are available,
@@ -125,6 +157,8 @@ before attributing a difference to packaging.
   flags and the arguments shown in the help for each executor.
   Loads the engine in the editor and checks its actual runner functions,
   public exports, client methods, model limits and image roles against the SDK.
+  Regenerates the shared maker page in memory to catch stale copies even
+  when all three SDKs still agree on the file.
   A change shared by **all** implementations still has to match the
   [reviewed baseline](baseline.json).
 - Sends graph batches to all three `inspect --json` commands. These cover
@@ -135,7 +169,12 @@ before attributing a difference to packaging.
   representative and boundary values.
 - Exercises real `run --set` validation. Every valid batch ends with one
   deliberately invalid control. The CLI must reject that control before
-  running anything. Separate invalid values must fail at their own node.
+  running anything. The checker counts finite choices and numeric bounds
+  independently and fails if a generated batch misses one. Separate invalid
+  values must fail at their own node. In these validation tests an empty
+  optional input also closes each available `runIf` gate. This keeps model
+  nodes from running if a validator accepts a bad value. Wired controls must report `wired`
+  and controls hidden by a complete plan must report `unknown-setting`.
   This includes model-specific fields, mix volumes, offsets, layer controls
   and keyframe times that only appear when a matching input is present.
 - Renders tiny composites with different sizes, positions and stack orders.
@@ -158,7 +197,9 @@ before attributing a difference to packaging.
   catches a changed value or dropped assertion even when the same field is
   still used elsewhere. A change under `contract.fixtures.cases.group/file#name`
   points to case `name` in `conformance/cases/group/file.json` in nanoodle-js.
-  The basic run executes selected local and simulated HTTP cases. It requires
+  The basic run executes selected local and simulated HTTP cases. A new node
+  type in a selected run needs review before the test can execute it. This
+  keeps new embedded models out of the basic check. The test requires
   an executed example of **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
   Traces keep the request content type, authorization scheme and custom header
@@ -219,6 +260,14 @@ examples across the affected areas, up to 50 rows per list. Use JSON to see
 all entries. Use `--report FILE` to also save the JSON while reading the text
 summary. Choose a new filename for each run. The checks workflow saves
 this report as the **executor-contracts** artifact even on a mismatch.
+Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
+selected remote heads again at the end. With `--live`, the checker rereads
+the deployment stamps and the editor, player and engine hashes. See
+`checkedAtEnd` for the last observations. If a branch moved or disappeared,
+or the live build changed, the run fails under `freshness` and cannot
+refresh the baseline. Rerun to verify the new revision. Plain local and
+pinned comparisons have no end-of-run network check.
+
 Exit 0 means verified, 1 means a failed check or unreviewed change,
 and 2 means a usage, setup or execution error. Use `--jobs 1` to reproduce
 a timing failure on a busy machine.
@@ -226,8 +275,10 @@ a timing failure on a busy machine.
 1. If the pinned run passes and latest fails, compare the reported revisions
    and the first differing field. If both fail, also check the site edits and
    the bundled engine. Fix the implementation or add a precise regression case.
-2. For a new node, update the JS source and shared kit, sync it to Python and
-   Rust, and implement the behavior in each runner. Add a loopback case and
+2. For a new node, update the JS source and shared kit. Run
+   `node scripts/makers-page.mjs` in nanoodle-js when the generated page
+   changes. Sync the shared files to Python and Rust and implement the
+   behavior in each runner. Add a loopback case and
    [select it for the basic check](protocols.mjs) for
    any provider or endpoint. Regenerate the site engine with
    `node scripts/gen-js-engine.mjs` against the matching JS checkout.

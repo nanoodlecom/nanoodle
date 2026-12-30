@@ -49,6 +49,12 @@ function defaults(nodes, name) {
   return wire({ inputs, outputs, settings });
 }
 
+// Only inspect the target nodes here. The sources have their own controls.
+export function editableControls(probe, settings) {
+  return Object.fromEntries(Object.keys(probe.editable).map(id => [id,
+    settings.filter(s => s.nodeId === id && !s.locked).map(s => s.field).sort()]));
+}
+
 export function inspectContract(spec, site, probe, report, check) {
   const { name, graph } = probe;
   const alias = new Map(Object.entries(spec.nodes).flatMap(([type, n]) => n.aliases.map(a => [a.type, type])));
@@ -60,6 +66,7 @@ export function inspectContract(spec, site, probe, report, check) {
   const keys = report.settings.map(s => s.key);
   check("uniqueSettings", [...new Set(keys)], keys);
   if (probe.app) inspectApp(spec, probe.app, report, check);
+  if (probe.editable) check("editable", probe.editable, editableControls(probe, report.settings));
   if (probe.settings) {
     if (name === "dynamic-locked") {
       check("locked.inputs", [], report.inputs);

@@ -82,6 +82,7 @@ export function verifySite(spec, site, ports, check) {
   check("editor.nodes", types.filter(t => t !== "depthshift"), keys(editor.registry));
   check("player.nodes", types.filter(t => !["depthshift", "model3d"].includes(t)), keys(player.registry));
   check("player.hiddenCLI", [], site.unavailable);
+  if (ports.design) check("editor.designControls", ports.design.editable, editor.designControls);
   check("editor.maxFrames", spec.maxFrames, editor.maxFrames);
   check("editor.saved.nodes", keys(editor.registry), sorted(editor.graph.nodes.map(n => n.type)));
   check("editor.saved.links", [{ id: "saved", from: { node: "text", port: "text" }, to: { node: "join", port: "a" } }], editor.graph.links);

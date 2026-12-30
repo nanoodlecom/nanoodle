@@ -5,21 +5,35 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "../play-engine.mjs";
 import { directoryProbes } from "./apps.mjs";
 import { video } from "./catalog.mjs";
-import { wireEffects } from "./inspect.mjs";
+import { editableControls, wireEffects } from "./inspect.mjs";
 import { editorWorkflow, playWorkflow } from "./workflow.mjs";
+
+// The runtime reads several setting tables from the preceding script. Load
+// that exact bundle first in the same offline VM, as a saved player does.
+function exportedPlayer(root, loadEngine, prepare = code => code) {
+  const source = readFileSync(join(root, "play.html"), "utf8");
+  const engine = /<script id="njs-engine"[^>]*>([\s\S]*?)<\/script>/.exec(source);
+  if (!engine) throw new Error("Cannot check the player without its embedded engine.");
+  return loadEngine(undefined, { prepareRuntime: code => engine[1] + "\n;" + prepare(code) });
+}
 
 export async function checkPlayer(root, spec, cases, check) {
   const { loadEngine } = await import(pathToFileURL(join(root, "scripts/play-engine.mjs")).href);
-  const app = loadEngine();
+  const app = exportedPlayer(root, loadEngine);
   const controls = {};
   for (const probe of cases) {
     const { name } = probe;
     const wires = /^(incoming|outgoing|refused)-/.test(name);
-    if (!wires && !["defaults", "optional", "locked", "aliases", "dynamic-settings", "dynamic-locked"].includes(name)) continue;
+    if (!wires && !probe.editable && !["defaults", "optional", "locked", "aliases", "dynamic-settings", "dynamic-locked"].includes(name)) continue;
     const graph = app.materialize(structuredClone(probe.graph));
     // Convert the arrays from the player's VM before strict comparisons.
     const inputs = Array.from(app.deriveInputs(graph)), settings = Array.from(app.deriveSettings(graph));
     const outputs = Array.from(app.deriveOutputs(graph), node => ({ nodeId: node.id }));
+    if (probe.editable) {
+      controls[name] = editableControls(probe, settings);
+      check(name + ".editable", probe.editable, controls[name]);
+      continue;
+    }
     if (wires) {
       wireEffects(spec, probe, { inputs, settings, outputs }, (path, before, after) => check(name + "." + path, before, after));
       continue;
@@ -183,7 +197,19 @@ function inspectEditor(declarations, candidates, video) {
     videoOptions[type] = Object.fromEntries(dimDefs(type, video.row.id, video.fields).map(d =>
       [d.f, { wire: d.wire, choices: d.options.map(o => o[0]), start: d.def }]));
   }
-  return { registry, graph: saved, runControls, videoOptions, maxFrames: MAX_FRAMES, modelOutputs: MODEL3D_OUTS,
+  const design = candidates.design;
+  let designControls;
+  if (design && design.graph.nodes.every(n => NODE_TYPES[n.type])) {
+    applyGraphData(design.graph);
+    designControls = {};
+    for (const id of Object.keys(design.editable)) {
+      // A wired row may stay visible to keep its socket accessible.
+      const rows = byId(id).el.querySelectorAll("[data-design-field]:not([hidden])");
+      const wired = new Set(design.graph.links.filter(l => l.to.node === id).map(l => l.to.port));
+      designControls[id] = Array.from(rows, r => r.dataset.designField).filter(f => !wired.has(f)).sort();
+    }
+  }
+  return { registry, graph: saved, runControls, videoOptions, designControls, maxFrames: MAX_FRAMES, modelOutputs: MODEL3D_OUTS,
     videoInputs: Object.fromEntries(Object.entries(VIDEO_EXTRA_PORTS).map(([k, v]) => [k, v.source])) };
 }
 
@@ -212,10 +238,8 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
       return { editor, workflow: { error: "editor: " + error.message } };
     }
   });
-  const app = loadEngine(undefined, {
-    prepareRuntime: code => code.replace("return { mount, runGraph,",
-      "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"),
-  });
+  const app = exportedPlayer(root, loadEngine, code => code.replace("return { mount, runGraph,",
+    "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
   if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
   const player = { registry: declarations(app, candidates), settings: settings(app.SETTING_SPECS), inputs: settings(app.INPUT_SPECS) };
   player.videoOptions = Object.fromEntries(video.types.map(type => [type, app.dimOptionsFromItem(type, video.row, video.fields)]));

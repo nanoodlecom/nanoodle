@@ -1,24 +1,23 @@
-const motionFile = "motion.json";
-
 // Check the envelope before applying. A deleted extra file would be absent
 // from the returned map. Only allow one file header followed by hunk rows.
-function motionPatch(diff, step) {
+function checkPatch(diff, step, file) {
   const lines = diff.trim().split(/\r?\n/);
-  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
+  if (lines[0] === "diff --git a/" + file + " b/" + file) lines.shift();
   if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
-  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
+  if (!["--- " + file, "--- a/" + file].includes(lines.shift()) || !["+++ " + file, "+++ b/" + file].includes(lines.shift()) ||
       !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
-    throw new Error(`${step} needs a diff for motion.json alone.`);
+    throw new Error(`${step} needs a diff for ${file} alone.`);
   }
 }
 
-/** One in-memory edit for Motion director or Animated. Only the host may send a request.
+/** One in-memory edit for a director, a face fit or an animation. Only the host may send a request.
  * Reject a bad patch locally. A caller can then decide whether to ask for a new edit. */
-export async function patchMotionFile({ step, before, prompt, instructions, model, chat, patchling, signal, images, limit = 16384 }) {
+export async function patchMotionFile({ step, before, prompt, instructions, model, chat, patchling, signal, images, limit = 16384, design = false }) {
+  const file = design ? "design.json" : "motion.json";
   signal?.throwIfAborted();
   if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
     throw new Error(`Could not load ${step}. Reopen the app and try again.`);
-  const files = { [motionFile]: before };
+  const files = { [file]: before };
   const options = { model: model.trim(), apiKey: "host", signal };
   let called = false;
   const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
@@ -38,7 +37,7 @@ export async function patchMotionFile({ step, before, prompt, instructions, mode
   });
   signal?.throwIfAborted();
   if (!diff.trim()) throw new Error(`${step} returned no diff. Ask for a specific change.`);
-  motionPatch(diff, step);
+  checkPatch(diff, step, file);
   let result;
   try {
     result = await patchling.smartapply(diff, files, {
@@ -50,7 +49,7 @@ export async function patchMotionFile({ step, before, prompt, instructions, mode
     throw new Error(`${step} could not apply this edit. Try a smaller change.`);
   }
   signal?.throwIfAborted();
-  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
-    throw new Error(`${step} must edit motion.json alone.`);
-  return result[motionFile];
+  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, file))
+    throw new Error(`${step} must edit ${file} alone.`);
+  return result[file];
 }

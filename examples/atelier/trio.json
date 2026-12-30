@@ -1,0 +1,152 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "hare",
+      "type": "creaturebreeder",
+      "name": "A · Snow hare",
+      "x": 30,
+      "y": 20,
+      "w": 385,
+      "fields": {
+        "family": "frost",
+        "seed": 5
+      }
+    },
+    {
+      "id": "fox",
+      "type": "creaturebreeder",
+      "name": "B · Storm fox",
+      "x": 30,
+      "y": 1080,
+      "w": 385,
+      "fields": {
+        "family": "storm",
+        "seed": 7
+      }
+    },
+    {
+      "id": "direct-child",
+      "type": "artdirector",
+      "name": "Design the child",
+      "x": 530,
+      "y": 1300,
+      "w": 378,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
+        "target": "creaturebreeder"
+      }
+    },
+    {
+      "id": "child",
+      "type": "creaturebreeder",
+      "name": "Apricot the fox",
+      "x": 1040,
+      "y": 420,
+      "w": 410,
+      "fields": {}
+    },
+    {
+      "id": "direct-portal",
+      "type": "artdirector",
+      "name": "Design the portal",
+      "x": 1490,
+      "y": 20,
+      "w": 378,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.",
+        "target": "spellforge"
+      }
+    },
+    {
+      "id": "portal",
+      "type": "spellforge",
+      "name": "Thunder Gate",
+      "x": 1970,
+      "y": 20,
+      "w": 410,
+      "fields": {}
+    },
+    {
+      "id": "direct-island",
+      "type": "artdirector",
+      "name": "Design the island",
+      "x": 1490,
+      "y": 1170,
+      "w": 378,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Design a lush Japanese cherry blossom island for the fox to explore. A prominent river should run from the hills past a small village. Make the forest denser than the village. Give the roofs a warm terracotta accent. Use seed 31.",
+        "target": "livingworlds"
+      }
+    },
+    {
+      "id": "island",
+      "type": "livingworlds",
+      "name": "Blossom Island",
+      "x": 1970,
+      "y": 1170,
+      "w": 410,
+      "fields": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "design-plan-child-plan",
+      "from": {
+        "node": "direct-child",
+        "port": "plan"
+      },
+      "to": {
+        "node": "child",
+        "port": "plan"
+      }
+    },
+    {
+      "id": "hare-dna-child-parentA",
+      "from": {
+        "node": "hare",
+        "port": "dna"
+      },
+      "to": {
+        "node": "child",
+        "port": "parentA"
+      }
+    },
+    {
+      "id": "fox-dna-child-parentB",
+      "from": {
+        "node": "fox",
+        "port": "dna"
+      },
+      "to": {
+        "node": "child",
+        "port": "parentB"
+      }
+    },
+    {
+      "id": "design-plan-portal-plan",
+      "from": {
+        "node": "direct-portal",
+        "port": "plan"
+      },
+      "to": {
+        "node": "portal",
+        "port": "plan"
+      }
+    },
+    {
+      "id": "design-plan-island-plan",
+      "from": {
+        "node": "direct-island",
+        "port": "plan"
+      },
+      "to": {
+        "node": "island",
+        "port": "plan"
+      }
+    }
+  ]
+}

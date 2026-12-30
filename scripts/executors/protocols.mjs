@@ -9,6 +9,7 @@ export const samples = [
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
   "provider/vision#default-question", "provider/transition-director#particlemorph",
+  "interface/atelier", "provider/atelier",
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
@@ -19,6 +20,27 @@ export const samples = [
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/setting-wires#speech", "run/setting-wires#shape-under-another-name", "run/setting-wires#quiet-text",
 ];
+
+// Filters match substrings. A new case in one of these files could run a
+// new embedded model. Require review before executing a new type in basic
+// mode, even if it has not yet appeared in the published node table.
+const basicTypes = new Set([
+  "animated", "artdirector", "aupload", "build3d", "choice", "cleanvoice", "composite", "decide", "draw2d",
+  "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lipsync", "llm", "model3d",
+  "motiondirector", "mupload", "music", "overlayvideo", "remix", "resize", "splitsong", "text", "transcribe",
+  "tts", "tvideo", "upload", "vedit", "videosound", "vision", "vupload",
+]);
+
+export function basicCases(entries) {
+  const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
+  for (const { id, case: fixture } of selected) {
+    if (fixture?.command === "inspect") continue;
+    if (!Array.isArray(fixture?.graph?.nodes)) throw new Error("Review the graph for " + id + " before running it in basic mode.");
+    const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
+    if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
+  }
+  return selected;
+}
 
 const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);
 const refusedOutputs = new Map([

@@ -1,6 +1,7 @@
 // A public link preview contains the shape of the graph and its step labels.
 // Never render prompts, notes, field values, output media or the long URL.
 const labels = {
+  artdirector:'Art Director', creaturebreeder:'Creature Breeder', spellforge:'Spell Forge', livingworlds:'Living Worlds',
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
   join:'Join', split:'Split text', compare:'Compare', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
@@ -21,7 +22,8 @@ const portSymbols = {
 };
 // END PORT SYMBOLS
 const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model', game:'Game', document:'Document' };
-function output(port) {
+function output(port, type) {
+  if (port === 'map' && type === 'livingworlds') return 'text';
   if (port === 'model') return 'model3d';
   if (port === 'sheet' || port === 'map' || port === 'cast' || /^frame\d+$/.test(port)) return 'image';
   return Object.hasOwn(kinds,port) ? port : 'text';
@@ -34,12 +36,12 @@ function terminal(type) {
   if (type === 'decide') return ['text','image'];
   if (type === 'slice-3d') return ['image','text'];
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
-  if (['model3d','mupload'].includes(type)) return ['model3d'];
+  if (['model3d','mupload','creaturebreeder','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
   if (type === 'dupload') return ['document','text'];
   if (type === 'build3d' || type === 'animated' || type === 'facerig') return ['model3d'];
   if (type === 'lipsync3d') return ['model3d','audio'];
-  if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d'].includes(type)) return ['image'];
+  if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d','spellforge'].includes(type)) return ['image'];
   if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','overlayvideo','animate2d','particles','transitionimage','transitionvideo','vlettering','lipsync','videosound'].includes(type)) return ['video'];
   if (['music','aupload','remix','tts','mixaudio','trim','extractaudio','cleanvoice','splitsong'].includes(type)) return ['audio'];
   return ['text'];
@@ -61,7 +63,7 @@ export function cardLayout(graph) {
   for (const l of Array.isArray(graph.links) ? graph.links : []) {
     const from = steps.get(l?.from?.node), to = steps.get(l?.to?.node);
     if (!from || !to || from === to) continue;
-    const kind = from.key === 'split' ? 'text' : from.key === 'splitsong' ? 'audio' : output(l.from.port);   // ports with names of their own
+    const kind = from.key === 'split' ? 'text' : from.key === 'splitsong' ? 'audio' : output(l.from.port,from.key);   // ports with names of their own
     from.next.push(to);
     to.parents++;
     from.outputs.add(kind);

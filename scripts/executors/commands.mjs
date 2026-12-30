@@ -29,6 +29,33 @@ export function revision(cwd) {
   }
 }
 
+async function remoteHead(repo, ref) {
+  const refs = ref === "HEAD" ? [ref] : ["refs/heads/" + ref, "refs/tags/" + ref + "^{}", "refs/tags/" + ref];
+  const url = "https://github.com/nanoodlecom/" + repo + ".git";
+  const { stdout } = await execute(["git", "ls-remote", url, ...refs], ROOT, { ...process.env, GIT_TERMINAL_PROMPT: "0" });
+  const rows = new Map(stdout.trim().split("\n").map(line => line.split(/\s+/).reverse()));
+  for (const name of refs) if (rows.has(name)) return rows.get(name);
+  return null; // A deleted branch must not pass as current.
+}
+
+// A long green run on yesterday's revisions is useful for reproducing a
+// result, but a check against a moving branch must catch intervening merges.
+export async function checkHeads(options, revisions, check, lookup = remoteHead) {
+  const watch = {};
+  const ref = options["site-ref"];
+  if (ref && !/^[0-9a-f]{40}$/.test(ref)) watch.site = ["nanoodle", ref];
+  if (options.latest || options["check-heads"]) {
+    for (const name of ["js", "py", "rs"]) watch[name] = ["nanoodle-" + name, "HEAD"];
+  }
+  const current = {};
+  for (const [name, target] of Object.entries(watch)) {
+    current[name] = await lookup(...target);
+    check(name + ".commit", revisions[name].commit, current[name]);
+    check(name + ".clean", true, revisions[name].dirty === false && !!revisions[name].commit);
+  }
+  return current;
+}
+
 export function manifestIndex(text) {
   const files = {};
   for (const line of text.trimEnd().split("\n")) {
@@ -41,12 +68,13 @@ export function manifestIndex(text) {
 
 // The checker and reviewed baseline stay in this checkout even if the branch
 // being tested predates the checker. Never switch, reset or stash another tree.
-export async function siteCheckout(options, temp, log) {
-  const ref = options["site-ref"];
+export async function siteCheckout(options, temp, log, build) {
+  const ref = build ? "HEAD" : options["site-ref"];
   const site = ref ? join(temp, "site") : options.site ? resolve(options.site) : ROOT;
   if (ref) {
-    log("Checking out the Nanoodle site at " + ref);
-    const branch = ref === "HEAD" ? [] : ["--branch", ref];
+    log("Checking out the Nanoodle site at " + (build || ref));
+    const commit = /^[0-9a-f]{40}$/.test(ref) && ref;
+    const branch = ref === "HEAD" || commit ? [] : ["--branch", ref];
     if (branch.length) await execute(["git", "check-ref-format", "--branch", ref], ROOT);
     const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
     // Skip unrelated example videos and release media when checking a remote site.
@@ -56,6 +84,20 @@ export async function siteCheckout(options, temp, log) {
     // Directory apps need their graph files, without the large recordings next to them.
     await execute(["git", "sparse-checkout", "set", "--no-cone", "/*", "!/*/", "/scripts/", "/vendor/",
       "/i18n/", "/media/", "/apps/", "/examples/**/*.json"], site, gitEnv, 900_000);
+    const git = async (...args) => (await execute(["git", ...args], site, gitEnv, 900_000)).stdout.trim();
+    if (commit && await git("rev-parse", "HEAD") !== commit) {
+      await git("fetch", "--quiet", "--depth=1", "--no-tags", "--filter=blob:none", "origin", commit);
+      await git("checkout", "--quiet", "--detach", commit);
+    }
+    // During a rollout HEAD can be newer than the site visitors get.
+    // Resolve the short public stamp against the upstream history alone.
+    if (build && !(await git("rev-parse", "HEAD")).startsWith(build)) {
+      await git("fetch", "--quiet", "--unshallow", "--no-tags", "--filter=tree:0", "origin", "HEAD");
+      const history = await git("rev-list", "FETCH_HEAD");
+      const choices = history.split("\n").filter(sha => sha.startsWith(build));
+      if (choices.length !== 1) throw new Error("Could not uniquely identify deployed commit " + build + " in Nanoodle history");
+      await git("checkout", "--quiet", "--detach", choices[0]);
+    }
   }
   for (const file of ["index.html", "play.html", "scripts/play-engine.mjs", "scripts/lib/chrome-page.mjs"]) {
     if (!existsSync(join(site, file))) throw new Error("Missing Nanoodle site file " + join(site, file));
@@ -164,6 +206,7 @@ export async function synchronized(dirs, check, site = ROOT) {
   const { js, py, rs } = dirs;
   const checks = [
     [js, "conformance/gen-nodes.mjs", "--check"],
+    [js, "scripts/makers-page.mjs", "--check"],
     [js, "conformance/sync.mjs", "--check", "--to", py, "--to", rs],
     [js, "scripts/page-assets.mjs", "--check", site],
     [js, "scripts/browser-assets.mjs", "--check", site],

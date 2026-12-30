@@ -1,5 +1,5 @@
-/* data-hash=ad314beb0235c8b5 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-327ff24e0cae (187 modules)
+/* data-hash=43df63861e154a6a */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-b87aab8628e5 (214 modules)
 
 # Face animation model credits
 
@@ -219,7 +219,12 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("nodes.mjs"); __x.RUNNERS = __m.RUNNERS; __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; } // per-node executors — the play delegation shim drives these directly
 { const __m = __req("model-rules.mjs"); __x.CRAFT_EFFORT = __m.CRAFT_EFFORT; __x.CRAFT_ROUNDS = __m.CRAFT_ROUNDS; __x.GAME_BUILDERS = __m.GAME_BUILDERS; __x.GAME_ROUNDS = __m.GAME_ROUNDS; } // the model picker marks these
 { const __m = __req("live-panel.mjs"); __x.liveLine = __m.liveLine; __x.livePanel = __m.livePanel; } // how one of these steps is coming along
+{ const __m = __req("atelier/settings.mjs"); __x.designSettings = __m.designSettings; __x.checkDesignLink = __m.checkDesignLink; }
 { const __m = __req("face/settings.mjs"); __x.lipSettings = __m.lipSettings; }
+{ const __m = __req("stage-kit.mjs"); __x.stageKit = __m.stageKit; }
+{ const __m = __req("atelier/creature/index.mjs"); __x.generateCreature = __m.generate; __x.buildCreature = __m.build; }
+{ const __m = __req("atelier/spell/index.mjs"); __x.generateSpell = __m.generate; __x.drawSpell = __m.draw; }
+{ const __m = __req("atelier/world/index.mjs"); __x.generateWorld = __m.generate; }
 { const __m = __req("craft-view.mjs"); __x.modelStage = __m.modelStage; __x.sheetStage = __m.sheetStage; } // moving previews of Build 3D and Draw 2D
 { const __m = __req("catalog.mjs"); __x.catItem = __m.catItem; __x.chatModelCan = __m.chatModelCan; }
 { const __m = __req("io.mjs"); __x.deriveInputs = __m.deriveInputs; __x.deriveOutputs = __m.deriveOutputs; __x.deriveSettings = __m.deriveSettings; __x.INPUT_SPECS = __m.INPUT_SPECS; __x.SETTING_SPECS = __m.SETTING_SPECS; }
@@ -246,6 +251,7 @@ const { inBrowserPage } = __req("browser-host.mjs");
 const { missingTool, neededTools } = __req("tools.mjs");
 const { headless } = __req("ffmpeg.mjs");
 const { MOTION_STEPS } = __req("io-specs.mjs");
+const { DESIGN_STEPS } = __req("atelier/settings.mjs");
 const { hasTimes } = __req("lettering.mjs");
 const { isLocalLink } = __req("local-link.mjs");
 const { sureLinks } = __req("link-only.mjs");
@@ -756,7 +762,7 @@ class Workflow {
     // the other fields for a film, which may stand behind steps that cost money. The other steps named here are free, and
     // what they cannot do is certain. So is a blank text for every step.
     const bringsEarly = (n) => {
-      const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
+      const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, ...DESIGN_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
       const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port) || broughtTo(port, wires, textOf)?.trim() === "");
       const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
       return Object.hasOwn(brought, "frames") ? withWiredFrames(n, brought, outbound.get(n.id)) : brought; // a "0" beside a wire from frame5 is 5
@@ -2704,7 +2710,7 @@ __x.MOST_PARTS = MOST_PARTS; __x.PaidParts = PaidParts; __x.inParts = inParts; _
 });
 __def("graph.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
-const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
+const { ASSET_STEPS, INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
 const { RUN_IF, planBranches, takesRunIf } = __req("branches.mjs");
 const { modelId } = __req("catalog.mjs");
 const { COMPETING_INPUT_WIRES, competingInputIssues } = __req("input-wires.mjs");
@@ -2831,6 +2837,10 @@ const NODE_TYPES = {
   game:    { title: "Game",            inputs: ["game", "audio"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE), mesh, mesh2, … 3D models (MESH_PORT_RE), vid1, vid2, … videos (VID_PORT_RE)
   draw2d:  { title: "Draw 2D",         inputs: ["drawing"], outputs: [{ name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "layout", type: "text" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
   build3d: { title: "Build 3D",        inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
+  artdirector: { title: "Art Director", inputs: [], outputs: [{ name: "plan", type: "text" }], network: true },
+  creaturebreeder: { title: "Creature Breeder", inputs: ["image"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "dna", type: "text" }, { name: "plan", type: "text" }, { name: "report", type: "text" }], local: true },
+  spellforge: { title: "Spell Forge", inputs: ["image"], outputs: [{ name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "layout", type: "text" }, { name: "plan", type: "text" }, { name: "report", type: "text" }], local: true },
+  livingworlds: { title: "Living Worlds", inputs: ["image"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "map", type: "text" }, { name: "plan", type: "text" }, { name: "report", type: "text" }], local: true },
   facerig: { title: "Face Rig",        inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "controls", type: "text" }, { name: "report", type: "text" }], network: true },
   lipsync3d: { title: "Lip Sync 3D",    inputs: ["mesh", "audio"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "controls", type: "text" }, { name: "report", type: "text" }, { name: "audio", type: "audio" }, { name: "cues", type: "text" }], local: true },
   animated: { title: "Animated",       inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true },
@@ -2941,9 +2951,11 @@ function sourcesOf(links, port, stepOf, fieldsOf, isCertain = () => true) {
   return links.filter(({ to }) => to.port === port).map(({ from }) => {
     const step = stepOf(from.node);
     const source = { ...from, type: step.type };
-    if (step.type === "motiondirector") {
+    if (step.type === "motiondirector" || step.type === "artdirector") {
       if (isCertain(step)) source.target = fieldsOf(from.node).target;
       else source.conditional = true;
+    } else if (ASSET_STEPS.includes(step.type) && !isCertain(step)) {
+      source.conditional = true;
     }
     return source;
   });
@@ -2970,7 +2982,7 @@ function wireIssue({ from, to }, byId) {
   }
   // Planning needs these settings before any wire has delivered.
   if (!target.unknown && (to.port === "onError" || (to.port === "branch" && target.type === "decide") ||
-    (to.port === "target" && target.type === "motiondirector"))) {
+    (to.port === "target" && (target.type === "motiondirector" || target.type === "artdirector")))) {
     return { code: "unsupported-target-port", message: `${wire} uses unsupported target port "${to.port}" — it has to be fixed in the graph and cannot come from a wire` };
   }
   if (!target.unknown && !isTargetPort(target, to.port)) {
@@ -3225,6 +3237,8 @@ const { withVoiceSample } = __req("voice-sample.mjs");
 const { browserLocal } = __req("browser-host.mjs");
 const { canPlayInFrame, framePlayer } = __req("game-frame.mjs");
 const { GAME_REPAIR_MODEL } = __req("game.mjs");
+const { SETTING_SPECS } = __req("io-specs.mjs");
+const { DESIGN_STEPS } = __req("atelier/settings.mjs");
 const { make } = __req("makers.mjs");
 const { runDirector } = __req("motion-director.mjs");
 const { browserStills } = __req("browser-media.mjs");
@@ -3455,7 +3469,7 @@ const MAKER_PORTS = /^(?:image|mesh|vid)\d*$|^(?:audio|game|drawing)$/;
 
 /** One step of makers.mjs: what it has to make, and the host that answers its questions. */
 function makerJob(type, n, inp, ctx) {
-  const model = mdl(n), opts = chatOpts(n, ctx), files = { ...inp };
+  const model = mdl(n), opts = type === "artdirector" ? { temperature: 0 } : chatOpts(n, ctx), files = { ...inp };
   const inline = async (url, page = false) => (isDataUrl(url) ? url : ctx.fetchMedia(url, { page }));
   // The game to change is wired in, or kept in the step: as a data URL, or as the text of a saved page.
   if (type === "game" && !files.game && filledText(n.fields.game)) files.game = String(n.fields.game);
@@ -3463,6 +3477,7 @@ function makerJob(type, n, inp, ctx) {
   return {
     job: {
       type, model, prompt: promptOf(n, inp), rounds: jsNumber(n.fields.rounds), effort: n.fields.reasoningEffort, sees: chatModelCan(ctx.catalog, model, "vision"),
+      ...(DESIGN_STEPS.includes(type) && Object.fromEntries(SETTING_SPECS[type].filter(({ f }) => f !== "model").map(({ f }) => [f, n.fields[f]]))),
       ...(type === "lipsync3d" && { take: n.fields.take, strength: n.fields.strength, expression: n.fields.expression, blink: n.fields.blink, dialogue: n.fields.dialogue, cues: n.fields.cues }),
       ...(type === "animated" && { clip: n.fields.clip, duration: n.fields.duration, loop: n.fields.loop }),
       ports: Object.keys(files).filter((port) => files[port] && MAKER_PORTS.test(port)),
@@ -3834,6 +3849,10 @@ const STEPS = {
   /** A model builds an animated 3D model as code, or adds to a wired one, sees it, and improves it. */
   build3d: (n, inp, ctx) => runMaker("build3d", n, inp, ctx),
   /** A model edits keyframes for a GLB. Chromium checks the exported clip. */
+  artdirector: (n, inp, ctx) => runMaker("artdirector", n, inp, ctx),
+  creaturebreeder: (n, inp, ctx) => runMaker("creaturebreeder", n, inp, ctx),
+  spellforge: (n, inp, ctx) => runMaker("spellforge", n, inp, ctx),
+  livingworlds: (n, inp, ctx) => runMaker("livingworlds", n, inp, ctx),
   facerig: (n, inp, ctx) => runMaker("facerig", n, inp, ctx),
   lipsync3d: (n, inp, ctx) => runMaker("lipsync3d", n, inp, ctx),
   animated: (n, inp, ctx) => runMaker("animated", n, inp, ctx),
@@ -4089,6 +4108,13 @@ const STEPS = {
  * Every runner checks its requirements first, so callers that drive one directly are covered too.
  */
 const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [type, async (n, inp = {}, ctx) => {
+  // A browser host can supply settings on input wires without running the graph scheduler.
+  if (DESIGN_STEPS.includes(type)) {
+    const fields = { ...n.fields };
+    for (const { f } of SETTING_SPECS[type]) if (f !== "target" && inp[f] != null) fields[f] = inp[f];
+    if (type === "artdirector" && inp.prompt != null) fields.prompt = inp.prompt;
+    n = { ...n, fields };
+  }
   // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
   if (type === "model3d" && ctx?.resume) return run(n, inp, ctx);
   const hosted = ctx?.hostMedia ? new Set() : null;
@@ -4409,6 +4435,125 @@ function livePanel(host, { type = "game", t = (text) => text, since = Date.now()
 
 __x.liveLine = liveLine; __x.livePanel = livePanel;
 });
+__def("atelier/settings.mjs", function (__x, __req) {
+/** The three local generators and Art Director speak the same small design language.
+ * Files and parent DNA stay on their own wires, outside the editable JSON. */
+const { NanoodleError } = __req("errors.mjs");
+const { ASSET_STEPS, MOTION_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
+const { readParent } = __req("atelier/creature/parent.mjs");
+
+const refuse = (message, code = "invalid-setting") => { throw new NanoodleError(message, { code }); };
+const DESIGN_STEPS = ["artdirector", ...ASSET_STEPS];
+const parents = ["parentA", "parentB"];
+const nonPlan = new Set(["plan", ...parents]);
+const targetProblem = "Choose Creature Breeder, Spell Forge or Living Worlds.";
+const wrongPlan = "Use a JSON design plan for the selected asset.";
+const missingBrief = "Describe the design change for Art Director.";
+const rawAsset = /data:[^:,\s]*,|blob:|"kind"\s*:\s*"creature"/i;
+
+function designTarget(value = "creaturebreeder", nodeId) {
+  const target = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!ASSET_STEPS.includes(target)) throw new NanoodleError(nodeId == null ? targetProblem : `${targetProblem} (node ${nodeId})`, { code: "invalid-setting", nodeId });
+  return target;
+}
+
+function designFields(type) {
+  return SETTING_SPECS[designTarget(type)].filter(({ f }) => !nonPlan.has(f));
+}
+
+function readPlan(text, specs) {
+  if (text == null || text === "") return {};
+  if (typeof text !== "string" || text.length > 16384) refuse(wrongPlan);
+  if (!text.trim()) return {};
+  let input;
+  try { input = JSON.parse(text); } catch { refuse(wrongPlan); }
+  // Only flat, scalar plans are legal. None of the legal keys or values can contain
+  // a colon, so the count also catches a duplicate key, including escaped spellings.
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+    Object.keys(input).some((key) => !specs.some(({ f }) => f === key)) ||
+    (text.match(/:/g) || []).length !== Object.keys(input).length) refuse(wrongPlan);
+  return input;
+}
+
+function setting(spec, value, fromPlan) {
+  const { f, kind, options, min, max, def } = spec;
+  if (!fromPlan && (value == null || (typeof value === "string" && !value.trim()))) value = def;
+  if (kind === "number") {
+    const n = !fromPlan && typeof value === "string" ? Number(value) : value;
+    const whole = f !== "duration";
+    if (!Number.isFinite(n) || n < min || n > max || (whole && !Number.isInteger(n)))
+      refuse("Set " + f + " to a " + (whole ? "whole " : "") + "number from " + min + " to " + max + ".");
+    return n;
+  }
+  if (typeof value === "string" && !fromPlan) value = value.trim().toLowerCase();
+  if (kind === "select") {
+    if (!options.includes(value)) refuse("Choose " + f + " from " + options.join(", ") + ".");
+    return value;
+  }
+  if (typeof value !== "string" || (value !== "" && !/^#[0-9a-f]{6}$/i.test(value)))
+    refuse("Use an accent color such as #48c4ab or leave it blank.");
+  return value.toLowerCase();
+}
+
+/** Read only known fields in preflight. Return a complete plan, never the prompt, model or parents. */
+function designSettings(type, fields = {}, known = () => true) {
+  const director = type === "artdirector";
+  const specs = designFields(director ? fields.target : type);
+  if (director) {
+    if (known("prompt") && (typeof fields.prompt !== "string" || !fields.prompt.trim())) refuse(missingBrief, "missing-input");
+    if (known("model") && (typeof fields.model !== "string" || !fields.model.trim())) refuse("Choose a chat model for Art Director.", "no-model");
+    if (["prompt", "model"].some((key) => known(key) && rawAsset.test(fields[key])))
+      refuse("Art Director takes a text brief and a design plan. Connect artwork and DNA to the asset.", "invalid-input");
+  }
+  if (type === "creaturebreeder") {
+    for (const key of parents) {
+      if (!known(key) || fields[key] == null || (typeof fields[key] === "string" && !fields[key].trim())) continue;
+      try { readParent(fields[key]); } catch (e) { refuse(e.message); }
+    }
+  }
+  const edits = readPlan(known("plan") ? fields.plan : undefined, specs);
+  return Object.fromEntries(specs.map((spec) => {
+    const key = spec.f, edited = Object.hasOwn(edits, key);
+    const value = edited ? edits[key] : !director && known(key) ? fields[key] : undefined;
+    return [key, setting(spec, value, edited)];
+  }));
+}
+
+const targetOf = (node) => node.type === "artdirector" ? designTarget(node.fields?.target) : node.type;
+
+/** A plan may be edited or replayed on the same kind of asset. */
+function checkDesignLink(source, from, target, to) {
+  if (to === "runIf") return;
+  const designFrom = DESIGN_STEPS.includes(source.type), designTo = DESIGN_STEPS.includes(target.type);
+  if (to === "plan" && ((source.type === "motiondirector" && designTo) ||
+    (designFrom && from === "plan" && MOTION_STEPS.includes(target.type))))
+    return "Connect the design plan to a matching asset or Art Director target.";
+  if (!designFrom || !designTo) return;
+  if (source.type === "creaturebreeder" && from === "dna" && target.type === "creaturebreeder" && parents.includes(to)) return;
+  if (from === "plan" && to === "plan") {
+    try {
+      if (targetOf(source) !== targetOf(target)) return "Connect the design plan to a matching asset or Art Director target.";
+    } catch { return targetProblem; }
+    return;
+  }
+  if (from === "plan") return "Connect the design plan to the plan input.";
+  if (from === "dna" || parents.includes(to)) return "Connect the DNA output of a Creature Breeder to each parent, or leave it blank.";
+  if (to === "plan") return "Connect a design plan to this input.";
+}
+
+/** Read the effective target after overrides. An inactive branch cannot veto the run. */
+function checkDesignSources(type, fields, sources) {
+  for (const { f: to } of [...SETTING_SPECS[type], ...(type === "artdirector" ? [{ f: "prompt" }] : [])]) {
+    for (const source of sources(to)) {
+      if (source.conditional) continue;
+      const issue = checkDesignLink({ type: source.type, fields: { target: source.target } }, source.port, { type, fields }, to);
+      if (issue) refuse(issue, to === "plan" && (source.port === "plan" || source.type === "motiondirector") ? "invalid-setting" : "invalid-input");
+    }
+  }
+}
+
+__x.DESIGN_STEPS = DESIGN_STEPS; __x.targetProblem = targetProblem; __x.designTarget = designTarget; __x.designFields = designFields; __x.designSettings = designSettings; __x.checkDesignLink = checkDesignLink; __x.checkDesignSources = checkDesignSources;
+});
 __def("face/settings.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
 const { MOODS, MOUTHS } = __req("face/fit.mjs");
@@ -4501,9 +4646,914 @@ function faceSettings(f, known = () => true) {
 
 __x.cueList = cueList; __x.lipSettings = lipSettings; __x.faceSettings = faceSettings;
 });
+__def("stage-kit.mjs", function (__x, __req) {
+/**
+ * The 3D kit: runs inside a page that a model wrote (Game, Build 3D) and in the editor's own preview.
+ * It reads GLB files with their skeletons and clips, draws them with one sun and its shadow, builds
+ * new models out of simple solids, and writes them as GLB files with named, animated parts.
+ *
+ * It is sent to a page as text, so it can use nothing from outside this function. It sets window.kit3d.
+ * A caller building geometry without a DOM passes a private object in place of window.
+ */
+function stageKit(window = globalThis.window) {
+  const { PI, sin, cos, hypot, max, min, abs, floor, round, sqrt, acos } = Math;
+  const RAD = PI / 180;
+
+  /* ---- vectors and matrices, column by column as in glTF ---- */
+  const unit = (v) => { const l = hypot(...v) || 1; return v.map((x) => x / l); };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  function mul(a, b) {
+    const o = new Array(16);
+    for (let c = 0; c < 16; c += 4) for (let r = 0; r < 4; r++) o[c + r] = a[r] * b[c] + a[4 + r] * b[c + 1] + a[8 + r] * b[c + 2] + a[12 + r] * b[c + 3];
+    return o;
+  }
+  const at = (m, p) => [0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+  function trs([x, y, z], [a, b, c, w], [sx, sy, sz]) {
+    return [(1 - 2 * (b * b + c * c)) * sx, 2 * (a * b + c * w) * sx, 2 * (a * c - b * w) * sx, 0,
+      2 * (a * b - c * w) * sy, (1 - 2 * (a * a + c * c)) * sy, 2 * (b * c + a * w) * sy, 0,
+      2 * (a * c + b * w) * sz, 2 * (b * c - a * w) * sz, (1 - 2 * (a * a + b * b)) * sz, 0, x, y, z, 1];
+  }
+  const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  /** Degrees to a quaternion: first about x, then y, then z. One number turns about y, the way a character faces. */
+  function quat(turn) {
+    const [x, y, z] = (typeof turn === "number" ? [0, turn, 0] : turn || [0, 0, 0]).map((d) => (+d || 0) * RAD / 2);
+    return qmul([0, 0, sin(z), cos(z)], qmul([0, sin(y), 0, cos(y)], [sin(x), 0, 0, cos(x)]));
+  }
+  function slerp(a, b, u) {
+    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (d < 0) { b = b.map((v) => -v); d = -d; }
+    const t = acos(min(1, d)), [p, q] = t < 1e-4 ? [1 - u, u] : [sin((1 - u) * t) / sin(t), sin(u * t) / sin(t)];
+    return unit(a.map((v, i) => p * v + q * b[i]));
+  }
+  const scaleOf = (s) => (typeof s === "number" ? [s, s, s] : s || [1, 1, 1]);
+  function invert(m) { // affine, which every node and camera here is
+    const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = 1 / (a * A + b * B + c * C || 1e-12);
+    const r = [A * D, (c * h - b * i) * D, (b * f - c * e) * D, B * D, (a * i - c * g) * D, (c * d - a * f) * D, C * D, (b * g - a * h) * D, (a * e - b * d) * D];
+    return [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, -(r[0] * x + r[3] * y + r[6] * z), -(r[1] * x + r[4] * y + r[7] * z), -(r[2] * x + r[5] * y + r[8] * z), 1];
+  }
+
+  /* ---- colors: #hex in, linear light inside, as glTF wants ---- */
+  const linear = (v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  function rgb(color, otherwise = [1, 1, 1]) {
+    if (Array.isArray(color)) return color.slice(0, 3).map((v) => linear(min(1, max(0, +v || 0))));
+    let h = /^#([0-9a-f]{3,8})$/i.exec(String(color ?? "").trim())?.[1];
+    if (!h) { if (color != null && color !== "") throw new Error("kit3d: a color must be #rrggbb, not " + color); return otherwise; }
+    if (h.length < 6) h = [...h].map((x) => x + x).join("");
+    return [0, 2, 4].map((i) => linear(parseInt(h.slice(i, i + 2), 16) / 255));
+  }
+
+  /* ---- reading a GLB ---- */
+  const KINDS = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
+  const WIDTHS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const bytesOf = (url) => {
+    if (typeof url !== "string") return new Uint8Array(url);
+    const text = atob(url.slice(url.indexOf(",") + 1)), out = new Uint8Array(text.length);
+    for (let i = 0; i < out.length; i++) out[i] = text.charCodeAt(i);
+    return out;
+  };
+  function unpack(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 20 || v.getUint32(0, true) !== 0x46546c67) throw new Error("kit3d: this is not a GLB file");
+    let json, bin = new Uint8Array(0);
+    for (let p = 12; p + 8 <= bytes.length;) {
+      const size = v.getUint32(p, true), kind = v.getUint32(p + 4, true), part = bytes.subarray(p + 8, p + 8 + size);
+      if (kind === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(part)); else if (kind === 0x004e4942) bin = part;
+      p += 8 + size;
+    }
+    const needs = (json.extensionsRequired || []).filter((x) => !/^(EXT_texture_webp|KHR_materials_\w+|KHR_texture_transform|KHR_mesh_quantization)$/.test(x));
+    if (needs.length) throw new Error("kit3d: this model is packed in a way the kit cannot read (" + needs.join(", ") + ")");
+    return { json, bin };
+  }
+  function numbers({ json, bin }, index) {
+    const a = json.accessors[index], [Type, full] = KINDS[a.componentType], w = WIDTHS[a.type], n = a.count * w, size = Type.BYTES_PER_ELEMENT;
+    const out = a.componentType === 5125 || (!a.normalized && full > 1 && w === 1) ? new Uint32Array(n) : new Float32Array(n);
+    const fill = (acc, view, count, put) => {
+      const bv = json.bufferViews[view], start = (bv.byteOffset || 0) + (acc.byteOffset || 0), stride = bv.byteStride || size * put.width, dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+      const get = { 1: put.T === Int8Array ? "getInt8" : "getUint8", 2: put.T === Int16Array ? "getInt16" : "getUint16", 4: put.T === Float32Array ? "getFloat32" : "getUint32" }[put.T.BYTES_PER_ELEMENT];
+      for (let i = 0; i < count; i++) for (let k = 0; k < put.width; k++) put.set(i, k, dv[get](start + i * stride + k * put.T.BYTES_PER_ELEMENT, true));
+    };
+    const scale = a.normalized ? 1 / full : 1;
+    if (a.bufferView != null) fill(a, a.bufferView, a.count, { T: Type, width: w, set: (i, k, v) => { out[i * w + k] = v * scale; } });
+    if (a.sparse) {
+      const { count, indices, values } = a.sparse, where = new Uint32Array(count);
+      fill(indices, indices.bufferView, count, { T: KINDS[indices.componentType][0], width: 1, set: (i, _, v) => { where[i] = v; } });
+      fill(values, values.bufferView, count, { T: Type, width: w, set: (i, k, v) => { out[where[i] * w + k] = v * scale; } });
+    }
+    return out;
+  }
+  function smooth(pos, idx) { // normals for a file that has none
+    const n = new Float32Array(pos.length), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], f = cross(sub(p(b), p(a)), sub(p(c), p(a))); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) n[v * 3 + k] += f[k]; }
+    for (let i = 0; i < n.length; i += 3) { const l = hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+    return n;
+  }
+
+  const files = new Map(), drawn = new Set(); // read once, however often it is asked for; and which files a view has shown
+  let sight = () => null; // for the playtest: see standing()
+  /** Read a GLB (a data URL or bytes). Its shape is ready at once; pictures on it appear when they are decoded. */
+  function model(source) {
+    if (source && source.parts && source.nodes) return source; if (typeof source === "string" && files.has(source)) return files.get(source);
+    const file = unpack(bytesOf(source)), { json } = file, read = (i) => numbers(file, i), pictures = [];
+    const picture = (texture) => {
+      const t = json.textures?.[texture?.index], image = json.images?.[t?.extensions?.EXT_texture_webp?.source ?? t?.source];
+      if (!image) return null;
+      const which = json.images.indexOf(image);
+      if (pictures[which]) return pictures[which];
+      const bv = json.bufferViews[image.bufferView] || {}, bits = file.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + (bv.byteLength || 0));
+      let text = ""; for (let i = 0; i < bits.length; i += 8192) text += String.fromCharCode(...bits.subarray(i, i + 8192));
+      const el = new Image(); el.src = image.uri?.startsWith("data:") ? image.uri : `data:${image.mimeType || "image/png"};base64,${btoa(text)}`;
+      return pictures[which] = el;
+    };
+    const nodes = (json.nodes || []).map((n) => ({ name: n.name || "", matrix: n.matrix, t: n.translation || [0, 0, 0], r: n.rotation || [0, 0, 0, 1], s: n.scale || [1, 1, 1], parent: -1, mesh: n.mesh, skin: n.skin }));
+    (json.nodes || []).forEach((n, i) => (n.children || []).forEach((c) => { nodes[c].parent = i; }));
+    const order = [], visit = (i) => { order.push(i); (json.nodes[i].children || []).forEach(visit); };
+    (json.scenes?.[json.scene || 0]?.nodes || nodes.map((_, i) => i).filter((i) => nodes[i].parent < 0)).forEach(visit);
+    let morphSize = 0;
+    function morphs(p, count, i) {
+      const targets = p.targets || [];
+      if (!targets.length) return null;
+      if (targets.length > 128 || (morphSize += targets.length * count * 3) > 24000000)
+        throw new Error("kit3d: too many morph targets");
+      const n = nodes[i], w = json.nodes[i].weights ?? json.meshes[n.mesh].weights ?? Array(targets.length).fill(0);
+      if (w.length !== targets.length || !w.every(Number.isFinite) || n.morph && n.morph.length !== w.length)
+        throw new Error("kit3d: invalid morph weights");
+      n.morph = w;
+      const delta = id => {
+        if (id == null) return null;
+        const a = json.accessors[id];
+        if (a.type !== "VEC3" || a.count !== count) throw new Error("kit3d: invalid morph data");
+        return read(id);
+      };
+      return targets.map(t => ({ pos: delta(t.POSITION), nor: delta(t.NORMAL) }));
+    }
+    const parts = [];
+    for (const i of order) for (const p of json.meshes?.[nodes[i].mesh]?.primitives || []) {
+      if ((p.mode ?? 4) !== 4 || p.attributes.POSITION == null) continue;
+      const pos = Float32Array.from(read(p.attributes.POSITION)), count = pos.length / 3, idx = p.indices != null ? Uint32Array.from(read(p.indices)) : Uint32Array.from({ length: count }, (_, k) => k);
+      const m = json.materials?.[p.material] || {}, pbr = m.pbrMetallicRoughness || {}, map = pbr.baseColorTexture || m.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture, a = p.attributes;
+      let color = a.COLOR_0 != null ? read(a.COLOR_0) : null;
+      if (color && json.accessors[a.COLOR_0].type === "VEC3") color = Float32Array.from({ length: count * 4 }, (_, k) => (k % 4 === 3 ? 1 : color[floor(k / 4) * 3 + k % 4]));
+      parts.push({ node: i, pos, idx, morphs: morphs(p, count, i), nor: a.NORMAL != null ? read(a.NORMAL) : smooth(pos, idx), uv: map && a["TEXCOORD_" + (map.texCoord || 0)] != null ? read(a["TEXCOORD_" + (map.texCoord || 0)]) : null, color,
+        joints: nodes[i].skin != null && a.JOINTS_0 != null ? Float32Array.from(read(a.JOINTS_0)) : null, weights: a.WEIGHTS_0 != null ? read(a.WEIGHTS_0) : null,
+        look: { color: pbr.baseColorFactor || [1, 1, 1, 1], metal: pbr.metallicFactor ?? (pbr.metallicRoughnessTexture ? 0 : 1), rough: pbr.roughnessFactor ?? 1, glow: (m.emissiveFactor || [0, 0, 0]).map((v) => v * (m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1)),
+          picture: picture(map), alpha: m.alphaMode || "OPAQUE", cut: m.alphaCutoff ?? .5, both: !!m.doubleSided } });
+    }
+    const skins = (json.skins || []).map((s) => { const inv = s.inverseBindMatrices != null ? read(s.inverseBindMatrices) : null; return { joints: s.joints, inverse: s.joints.map((_, i) => (inv ? Array.from(inv.subarray(i * 16, i * 16 + 16)) : IDENT)) }; });
+    const clipNames = new Set();
+    const clips = (json.animations || []).map((a, i) => {
+      let seconds = 0;
+      const tracks = a.channels.filter((c) => c.target.node != null && /^(translation|rotation|scale|weights)$/.test(c.target.path)).map((c) => {
+        const s = a.samplers[c.sampler], times = read(s.input), values = read(s.output), w = c.target.path === "weights" ? nodes[c.target.node]?.morph?.length : c.target.path === "rotation" ? 4 : 3;
+        if (!w || c.target.path === "weights" && values.length !== w * times.length * (s.interpolation === "CUBICSPLINE" ? 3 : 1)) throw new Error("kit3d: invalid animation weights");
+        seconds = max(seconds, times[times.length - 1] || 0);
+        return { node: c.target.node, path: c.target.path, times, w, step: s.interpolation === "STEP", cubic: c.target.path === "weights" && s.interpolation === "CUBICSPLINE", values: c.target.path !== "weights" && s.interpolation === "CUBICSPLINE" ? Float32Array.from({ length: times.length * w }, (_, k) => values[(floor(k / w) * 3 + 1) * w + k % w]) : values };
+      });
+      // The selector and pose() use labels. Distinguish an unnamed or repeated
+      // clip without changing any of the original animation records.
+      const label = a.name || "clip" + (i + 1);
+      let name = label;
+      for (let suffix = 2; clipNames.has(name); suffix++) name = label + " " + suffix;
+      clipNames.add(name);
+      const poses = a.extras?.nanoodlePoses;
+      const peaks = Array.isArray(poses) ? poses.slice(0, 8).filter((t) => Number.isFinite(t) && t > 0 && t < 1) : [];
+      return { name, seconds: seconds || 1, loop: a.extras?.loop !== false, tracks, peaks };
+    });
+    const made = { nodes, order, parts: joined(nodes, order, parts, clips), skins, clips, json, bin: file.bin, triangles: parts.reduce((n, p) => n + p.idx.length / 3, 0), names: nodes.map((n) => n.name).filter(Boolean) };
+    const rig = json.asset?.extras?.nanoodleFace;
+    if (rig?.version === 1 && Array.isArray(rig.bindings)) {
+      const keys = new Set();
+      for (const [id, labels] of rig.bindings) {
+        if (!Array.isArray(labels) || labels.length !== nodes[id]?.morph?.length) throw new Error("kit3d: invalid face controls");
+        nodes[id].controls = labels;
+        for (const key of labels) if (typeof key === "string") keys.add(key);
+      }
+      const line = clips.find(c => c.name === rig.clip && c.tracks.some(t => t.path === "weights"));
+      made.face = { version: 1, front: rig.front, controls: [...keys], gestures: Object.keys(rig.poses || {}),
+        ...(line && { clip: line.name, seconds: line.seconds }) };
+    }
+    Object.assign(made, bounds(made)); if (typeof source === "string") { files.set(source, made); made.source = source; } return made;
+  }
+
+  /** Fewer, larger pieces to draw: everything that no clip moves on its own is laid into what carries it. */
+  function joined(nodes, order, parts, clips) {
+    const moves = new Set(clips.flatMap((c) => c.tracks.map((t) => t.node))), world = new Array(nodes.length).fill(IDENT), carrier = [], here = [];
+    for (const i of order) { const n = nodes[i], local = n.matrix || trs(n.t, n.r, n.s); world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local; carrier[i] = moves.has(i) ? i : n.parent >= 0 ? carrier[n.parent] : -1; here[i] = moves.has(i) ? IDENT : n.parent >= 0 ? mul(here[n.parent], local) : local; }
+    let root = -1; const out = [], groups = new Map();
+    for (const p of parts) {
+      if (p.joints || p.morphs) { out.push(p); continue; }
+      const c = carrier[p.node], { picture, ...plain } = p.look, key = [c, picture ? parts.findIndex((q) => q.look.picture === picture) : "", !!p.uv, !!p.color, JSON.stringify(plain)].join("|"), blend = p.look.alpha === "BLEND"; // see-through parts are sorted one by one
+      if (!groups.has(key) || blend) { const g = []; groups.set(key, g); out.push(g); g.carrier = c; } groups.get(key).push(p);
+    }
+    return out.map((g) => {
+      if (!Array.isArray(g)) return g; if (g.carrier < 0 && root < 0) { root = nodes.length; nodes.push({ name: "", t: [0, 0, 0], r: [0, 0, 0, 1], s: [1, 1, 1], parent: -1 }); order.push(root); }
+      const total = (k) => g.reduce((n, p) => n + p[k].length, 0), pos = new Float32Array(total("pos")), nor = new Float32Array(pos.length), idx = new Uint32Array(total("idx")), uv = g[0].uv && new Float32Array(total("uv")), color = g[0].color && new Float32Array(total("color")); let v = 0, f = 0;
+      for (const p of g) {
+        const m = here[p.node], side = [cross(m.slice(4, 7), m.slice(8, 11)), cross(m.slice(8, 11), m.slice(0, 3)), cross(m.slice(0, 3), m.slice(4, 7))], flip = dot(m.slice(0, 3), side[0]) < 0, n = p.pos.length / 3;
+        for (let i = 0; i < n; i++) { const q = at(m, p.pos.subarray(i * 3, i * 3 + 3)), a = p.nor.subarray(i * 3, i * 3 + 3), e = unit([0, 1, 2].map((r) => (side[0][r] * a[0] + side[1][r] * a[1] + side[2][r] * a[2]) * (flip ? -1 : 1))); pos.set(q, (v + i) * 3); nor.set(e, (v + i) * 3); }
+        if (uv) uv.set(p.uv, v * 2); if (color) color.set(p.color, v * 4); for (let i = 0; i < p.idx.length; i++) idx[f + i] = v + p.idx[flip ? i - i % 3 + [0, 2, 1][i % 3] : i]; v += n; f += p.idx.length;
+      }
+      return { ...g[0], node: g.carrier < 0 ? root : g.carrier, pos, nor, idx, uv, color };
+    });
+  }
+
+  // Pose data is per actor. A second actor can use the same model at another
+  // time, or wink while the first actor speaks.
+  function facial(m, face) {
+    if (!face || !m.face) return null;
+    const manual = new Map(), poses = m.json.asset.extras.nanoodleFace.poses;
+    const clamp = v => Number.isFinite(v) ? min(1, max(0, v)) : 0;
+    const active = m.face.gestures.filter(name => Object.hasOwn(face, name) && poses[name] && typeof poses[name] === "object");
+    const mouth = name => /^(aa|ee|ih|oh|ou|mbp|fv|ss|sh|l|dd|rr)$/.test(name);
+    const total = names => names.reduce((s, name) => s + clamp(face[name]), 0);
+    const seal = active.includes("mbp") ? clamp(face.mbp) : 0;
+    const lips = total(active.filter(name => mouth(name) && name !== "mbp"));
+    const mood = total(active.filter(name => !mouth(name) && name !== "blink"));
+    // Cross-fade competing shapes. A full M/B/P must close even if an
+    // open vowel was left active. The last layer can close either eye.
+    for (const name of active) {
+      if (name === "blink") continue;
+      const gain = clamp(face[name]) * (name === "mbp" ? 1 : mouth(name)
+        ? min(1, (1 - seal) / max(1e-8, lips)) : 1 / max(1, mood));
+      for (const [key, v] of Object.entries(poses[name]))
+        manual.set(key, clamp((manual.get(key) || 0) + gain * clamp(v)));
+    }
+    if (active.includes("blink")) for (const [key, v] of Object.entries(poses.blink))
+      manual.set(key, max(manual.get(key) || 0, clamp(face.blink) * clamp(v)));
+    for (const key of m.face.controls) if (Object.hasOwn(face, key) && !active.includes(key)) manual.set(key, clamp(face[key]));
+    return manual;
+  }
+  function sample(k,t) {
+    let lo = 0, hi = k.times.length;
+    while (lo < hi) { const at = (lo + hi) >>> 1; if (k.times[at] <= t) lo = at + 1; else hi = at; }
+    const a = max(0, lo - 1), b = min(k.times.length - 1, lo), span = k.times[b] - k.times[a];
+    const u = k.step || span <= 0 ? 0 : min(1, max(0, (t - k.times[a]) / span));
+    const row = (i, part = 1) => { const j = (k.cubic ? i * 3 + part : i) * k.w; return Array.from(k.values.subarray(j, j+k.w)); };
+    const left = row(a);
+    if (!u) return left;
+    const right = row(b);
+    if (k.path === "rotation") return slerp(left, right, u);
+    if (!k.cubic) return left.map((x,i) => x + u * (right[i] - x));
+    const out = row(a,2), into = row(b,0), q = u*u, r = q*u;
+    return left.map((x,i) => (2*r-3*q+1)*x + (r-2*q+u)*span*out[i] + (3*q-2*r)*right[i] + (r-q)*span*into[i]);
+  }
+  /** Where every node is at one moment of a clip. Two clips can be blended. */
+  function pose(m, { clip, time = 0, loop: asked, from, blend = 1, face, speech } = {}) {
+    const moved = (name, t, once = false) => {
+      const c = name == null ? null : m.clips.find((x) => x.name === name) || null, out = new Map(); if (!c) return out; const loop = once ? false : asked ?? c.loop;
+      t = loop ? ((t % c.seconds) + c.seconds) % c.seconds : min(max(0, t), c.seconds);
+      for (const k of c.tracks) {
+        if (!out.has(k.node)) out.set(k.node, {}); out.get(k.node)[k.path] = sample(k,t);
+      }
+      return out;
+    };
+    const now = moved(clip, time), before = from && blend < 1 ? moved(from.clip, from.time || 0) : null, world = new Array(m.nodes.length).fill(IDENT);
+    const speaking = m.face?.clip && Number.isFinite(speech) ? moved(m.face.clip, speech, true) : null;
+    const manual = facial(m, face);
+    for (const i of m.order) {
+      const n = m.nodes[i], a = now.get(i), b = before?.get(i); let local;
+      if (n.morph) {
+        let values = a?.weights || n.morph;
+        if (before) values = (b?.weights || n.morph).map((v,j) => v + blend * (values[j] - v));
+        const voice = speaking?.get(i)?.weights;
+        if (voice && n.controls) values = values.map((v,j) => n.controls[j] ? voice[j] : v);
+        if (manual && n.controls) values = values.map((v,j) => manual.get(n.controls[j]) ?? v);
+        (world.morph ??= new Map()).set(i, values);
+      }
+      if (n.matrix) local = n.matrix; else {
+        let [t, r, s] = [a?.translation || n.t, a?.rotation || n.r, a?.scale || n.s];
+        if (before) { const [t0, r0, s0] = [b?.translation || n.t, b?.rotation || n.r, b?.scale || n.s], mix = (x, y) => x.map((v, k) => v + blend * (y[k] - v)); t = mix(t0, t); s = mix(s0, s); r = slerp(r0, r, blend); }
+        local = trs(t, r, s);
+      }
+      world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local;
+    }
+    return world;
+  }
+  const bones = (m, world, skin) => m.skins[skin].joints.map((j, i) => mul(world[j], m.skins[skin].inverse[i]));
+  // Morph in mesh space, before the skin. Cache just one pose per primitive,
+  // including for the depth pass. Do not allocate a GL buffer on each frame.
+  const morphCache = new WeakMap();
+  function shape(p, weights) {
+    if (!p.morphs || !weights) return p;
+    let pose = morphCache.get(p);
+    if (pose && weights.every((x,i) => x === pose.last[i])) return pose;
+    if (!pose) {
+      pose = { pos: new Float32Array(p.pos.length), nor: new Float32Array(p.nor.length), revision: 0 };
+      morphCache.set(p, pose);
+    }
+    pose.last = [...weights]; pose.revision++;
+    pose.pos.set(p.pos); pose.nor.set(p.nor);
+    for (let i=0;i<weights.length;i++) {
+      const v = weights[i], t = p.morphs[i];
+      if (!v) continue;
+      if (t.pos) for (let j=0;j<t.pos.length;j++) pose.pos[j] += v * t.pos[j];
+      if (t.nor) for (let j=0;j<t.nor.length;j++) pose.nor[j] += v * t.nor[j];
+    }
+    return pose;
+  }
+  function* points(m, world, samples = Infinity) { // every corner as it stands in this pose
+    for (const p of m.parts) {
+      const b = p.joints && bones(m, world, m.nodes[p.node].skin);
+      const pos = shape(p, world.morph?.get(p.node)).pos;
+      const stride = max(1, floor(pos.length / 3 / samples));
+      for (let i = 0; i < p.pos.length / 3; i += stride) {
+        const v = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+        if (!b) { yield at(world[p.node], v); continue; }
+        const o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (w) { const q = at(b[p.joints[i * 4 + k]], v); for (let r = 0; r < 3; r++) o[r] += w * q[r]; } } yield o;
+      }
+    }
+  }
+  function bounds(m, how) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of points(m, pose(m, how))) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+    return lo[0] === Infinity ? { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] } : { min: lo, max: hi, size: sub(hi, lo) };
+  }
+
+  /* ---- drawing ---- */
+  const VERTEX = `#version 300 es
+precision highp float; in vec3 aPos, aNor; in vec2 aUv; in vec4 aCol, aJoint, aWeight; uniform mat4 uModel, uView, uSun; uniform bool uSkin; uniform highp sampler2D uBones; out vec3 vPos, vNor; out vec2 vUv; out vec4 vCol, vSun;
+mat4 bone(float j) { int r = int(j + .5); return mat4(texelFetch(uBones, ivec2(0, r), 0), texelFetch(uBones, ivec2(1, r), 0), texelFetch(uBones, ivec2(2, r), 0), texelFetch(uBones, ivec2(3, r), 0)); }
+void main() { mat4 m = uSkin ? uModel * (bone(aJoint.x) * aWeight.x + bone(aJoint.y) * aWeight.y + bone(aJoint.z) * aWeight.z + bone(aJoint.w) * aWeight.w) : uModel;
+  vec4 p = m * vec4(aPos, 1.); vPos = p.xyz; vNor = transpose(inverse(mat3(m))) * aNor; vUv = aUv; vCol = aCol; vSun = uSun * p; gl_Position = uView * p; }`;
+  const FRAGMENT = `#version 300 es
+precision highp float; in vec3 vPos, vNor; in vec2 vUv; in vec4 vCol, vSun; out vec4 color; uniform bool uShade, uHasMap, uShadows, uShine; uniform vec4 uColor; uniform vec3 uGlow, uEye, uToSun, uSunColor, uSkyLight, uGroundLight, uFog, uTint; uniform vec2 uFogRange; uniform float uMetal, uRough, uCut, uSolid; uniform sampler2D uMap; uniform highp sampler2DShadow uShadow;
+void main() { vec4 base = uColor * vCol; if (uHasMap) { vec4 t = texture(uMap, vUv); base *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (uCut > 0. && base.a < uCut) discard; if (!uShade) { color = vec4(1.); return; } if (uShine) { color = vec4(pow(base.rgb * uTint, vec3(1. / 2.2)) * mix(1., base.a, uSolid), mix(1., base.a, uSolid)); return; }
+  vec3 n = normalize(vNor), v = normalize(uEye - vPos); if (!gl_FrontFacing) n = -n; vec3 l = uToSun, h = normalize(l + v); float nl = max(dot(n, l), 0.), lit = 1.;
+  if (uShadows && nl > 0.) { vec3 s = vSun.xyz / vSun.w * .5 + .5; if (all(greaterThan(s, vec3(0.))) && all(lessThan(s, vec3(1.)))) { lit = 0.; float px = 1. / float(textureSize(uShadow, 0).x); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += texture(uShadow, vec3(s.xy + vec2(i, j) * px, s.z - max(.0035 * (1. - nl), .0008))); lit /= 9.; } }
+  vec3 albedo = base.rgb * uTint, f0 = mix(vec3(.04), albedo, uMetal); float a = max(uRough * uRough, .02), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., spec = a * a / (4. * d * d * max(max(dot(l, h), 0.) * max(dot(l, h), 0.), .1) * (a + .5));
+  vec3 around = mix(uGroundLight, uSkyLight, n.y * .5 + .5), c = albedo * (1. - uMetal * .85) * (around + uSunColor * nl * lit) + f0 * (uSunColor * nl * lit * min(spec, 8.) + around * (.25 + .75 * uMetal) * (1. - uRough * .6)) + uSkyLight * .12 * pow(1. - max(dot(n, v), 0.), 3.) + uGlow;
+  if (uFogRange.y > 0.) c = mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, distance(uEye, vPos)));
+  c = c / (1. + max(max(c.r, max(c.g, c.b)) - .8, 0.) * .6); float alpha = mix(1., base.a, uSolid); color = vec4(pow(max(c, 0.), vec3(1. / 2.2)) * alpha, alpha); }`;
+  const LIGHT = { from: [4, 7, 5], color: "#fff1dc", power: 2.2 };
+
+  /** A flat square that faces +z, for the screens of a scene. */
+  const PANE = { pos: [-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], nor: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], uv: [0, 1, 1, 1, 1, 0, 0, 0], idx: new Uint32Array([0, 1, 2, 0, 2, 3]), look: { color: [1, 1, 1, 1], glow: [0, 0, 0], metal: 0, rough: 1, alpha: "OPAQUE" } };
+  /** A canvas to draw 3D scenes on. A game copies it with drawImage. */
+  function view(width = 960, height = 540) {
+    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+    const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!gl) throw new Error("kit3d: this browser cannot draw 3D (no WebGL 2)");
+    const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+    const program = gl.createProgram(); gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+    ["aPos", "aNor", "aUv", "aCol", "aJoint", "aWeight"].forEach((n, i) => gl.bindAttribLocation(program, i, n)); gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("kit3d: " + (gl.getProgramInfoLog(program) || "the shader does not link"));
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(program, i); u[name] = gl.getUniformLocation(program, name); }
+    const SIDE = 1024, depth = gl.createTexture(), frame = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, depth); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SIDE, SIDE);
+    for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const boneMap = gl.createTexture(), ready = new WeakMap(), maps = new WeakMap();
+    function upload(part, weights) {
+      const known = ready.get(part), geometry = shape(part, weights);
+      if (known) {
+        if (known.revision !== geometry.revision) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, known.buffers[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, geometry.pos);
+          gl.bindBuffer(gl.ARRAY_BUFFER, known.buffers[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, geometry.nor);
+          known.revision = geometry.revision;
+        }
+        return known.vao;
+      }
+      const buffers = [];
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const put = (slot, data, size, otherwise) => { if (!data) { gl.disableVertexAttribArray(slot); gl.vertexAttrib4f(slot, ...otherwise); return; } gl.bindBuffer(gl.ARRAY_BUFFER, buffers[slot] = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : Float32Array.from(data), gl.STATIC_DRAW); gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 0, 0); };
+      put(0, geometry.pos, 3); put(1, geometry.nor, 3); put(2, part.uv, 2, [0, 0, 0, 0]); put(3, part.color, 4, [1, 1, 1, 1]); put(4, part.joints, 4, [0, 0, 0, 0]); put(5, part.weights, 4, [1, 0, 0, 0]);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.idx, gl.STATIC_DRAW); ready.set(part, { vao, buffers, revision: geometry.revision }); return vao;
+    }
+    function pictureOf(image) {
+      if (image?.getContext) { // a canvas: its picture changes from frame to frame
+        if (!image.width || !image.height) return null; const known = maps.get(image), t = known || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        if (!known) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); maps.set(image, t); } return t;
+      }
+      if (!image || !image.complete || !image.naturalWidth) return null;
+      if (maps.has(image)) return maps.get(image);
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); maps.set(image, t); return t;
+    }
+    const cube = (r) => [1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / (r * 4), 0, 0, 0, 0, 1];
+    function camera(eye, look) { const z = unit(sub(eye, look)), x = unit(cross(abs(z[1]) > .999 ? [0, 0, 1] : [0, 1, 0], z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]; }
+    let last = IDENT;
+    /**
+     * scene: { eye, look, fov, flat (a flat view this many units tall), sky: "#hex" | [top, bottom] | null, sun: { from, color, power }, light: "#hex" | [above, below],
+     *   fog: { color, near, far }, shadows, shadowSize, screens: [{ picture, at, turn, scale, size: [w, h], tint, alpha, hide }], things: [{ model, at, turn, scale, clip, time, loop, from, blend, face, speech, tint, alpha, hide }] }
+     */
+    function draw(scene = {}) {
+      for (const thing of scene.things || []) if (thing?.model?.source && !thing.hide) drawn.add(thing.model.source);
+      const eye = scene.eye || [4, 3, 6], look = scene.look || [0, 1, 0], aspect = canvas.width / canvas.height, far = scene.far || 400, near = scene.near || .05, f = 1 / Math.tan((scene.fov || 45) * RAD / 2);
+      const lens = scene.flat ? [2 / (scene.flat * aspect), 0, 0, 0, 0, 2 / scene.flat, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1] : [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+      last = mul(lens, camera(eye, look)); sight = (spot, behind) => standing(scene.things || [], spot, eye, behind);
+      if (window.__nanoodleQuiet?.()) return canvas; // nobody looks at this frame of a playtest
+      const sun = { ...LIGHT, ...scene.sun }, toSun = unit(sun.from), reach = scene.shadowSize || max(3, min(60, hypot(...sub(eye, look)) * 1.1));
+      const sunView = mul(cube(reach), camera(look.map((v, i) => v + toSun[i] * reach * 2), look)); // looks at the same spot, from the sun
+      const [above, below] = Array.isArray(scene.light) ? scene.light : scene.light ? [scene.light, scene.light] : ["#a9b9d6", "#6b5d50"], shadows = scene.shadows !== false;
+      const jobs = []; for (const thing of scene.things || []) {
+        if (!thing || thing.hide || !thing.model) continue; const m = thing.model, place = trs(thing.at || [0, 0, 0], quat(thing.turn), scaleOf(thing.scale)), world = pose(m, thing), skins = new Map();
+        for (const part of m.parts) { const skin = part.joints ? m.nodes[part.node].skin : null; if (skin != null && !skins.has(skin)) skins.set(skin, Float32Array.from(bones(m, world, skin).flat())); const clear = part.look.alpha === "BLEND" || (thing.alpha ?? 1) < 1, where = skin == null ? mul(place, world[part.node]) : place;
+          jobs.push({ part, thing, where, weights: world.morph?.get(part.node), bones: skins.get(skin), clear, away: clear ? hypot(...sub([where[12], where[13], where[14]], eye)) : 0 }); }
+      }
+      for (const s of scene.screens || []) if (s && !s.hide && s.picture) {
+        const [w, h] = s.size || [1.6, .9], where = mul(trs(s.at || [0, 0, 0], quat(s.turn), scaleOf(s.scale)), [w, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), clear = (s.alpha ?? 1) < 1;
+        jobs.push({ part: PANE, thing: s, where, picture: s.picture, clear, away: clear ? hypot(...sub([where[12], where[13], where[14]], eye)) : 0 });
+      }
+      jobs.sort((a, b) => a.clear - b.clear || b.away - a.away); gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uShadow, 1); gl.uniform1i(u.uBones, 2); gl.uniformMatrix4fv(u.uSun, false, sunView);
+      const pass = (shade) => { for (const { part, thing, where, bones: b, clear, picture, weights } of jobs) {
+        if (!shade && clear) continue; const k = part.look; gl.bindVertexArray(upload(part, weights)); gl.uniformMatrix4fv(u.uModel, false, where); gl.uniform1i(u.uSkin, b ? 1 : 0);
+        if (b) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, boneMap); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, b.length / 16, 0, gl.RGBA, gl.FLOAT, b); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+        gl.activeTexture(gl.TEXTURE0); const map = pictureOf(picture || k.picture); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(u.uHasMap, map ? 1 : 0); gl.uniform1i(u.uShine, picture ? 1 : 0); gl.uniform4f(u.uColor, k.color[0], k.color[1], k.color[2], k.color[3] * (thing.alpha ?? 1)); gl.uniform3fv(u.uTint, rgb(thing.tint)); gl.uniform3fv(u.uGlow, k.glow); gl.uniform1f(u.uMetal, k.metal); gl.uniform1f(u.uRough, k.rough); gl.uniform1f(u.uCut, k.alpha === "MASK" ? k.cut : 0); gl.uniform1f(u.uSolid, clear ? 1 : 0);
+        if (k.both || !shade) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); const d = where[0] * (where[5] * where[10] - where[6] * where[9]) - where[4] * (where[1] * where[10] - where[2] * where[9]) + where[8] * (where[1] * where[6] - where[2] * where[5]); gl.frontFace(d < 0 ? gl.CW : gl.CCW); }
+        if (clear) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } gl.drawElements(gl.TRIANGLES, part.idx.length, gl.UNSIGNED_INT, 0); if (clear) { gl.disable(gl.BLEND); gl.depthMask(true); }
+      } };
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.uniform1i(u.uShade, 0);
+      if (shadows) { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.viewport(0, 0, SIDE, SIDE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.uView, false, sunView); pass(false); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (scene.sky) { const tones = [].concat(scene.sky), rows = 48; gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < rows; i++) { const y0 = floor(i * canvas.height / rows), y1 = floor((i + 1) * canvas.height / rows), a = rgb(tones[tones.length - 1]), b = rgb(tones[0]), t = i / (rows - 1), c = a.map((v, k) => (v + (b[k] - v) * t) ** (1 / 2.2)); gl.scissor(0, y0, canvas.width, y1 - y0); gl.clearColor(...c, 1); gl.clear(gl.COLOR_BUFFER_BIT); } gl.disable(gl.SCISSOR_TEST); }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depth); gl.uniform1i(u.uShade, 1); gl.uniform1i(u.uShadows, shadows ? 1 : 0); gl.uniformMatrix4fv(u.uView, false, last); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uToSun, toSun); gl.uniform3fv(u.uSunColor, rgb(sun.color).map((v) => v * sun.power)); gl.uniform3fv(u.uSkyLight, rgb(above)); gl.uniform3fv(u.uGroundLight, rgb(below).map((v) => v * .8));
+      gl.uniform3fv(u.uFog, rgb(scene.fog?.color)); gl.uniform2f(u.uFogRange, scene.fog?.near ?? 0, scene.fog ? scene.fog.far ?? 60 : 0); pass(true); gl.bindVertexArray(null); return canvas;
+    }
+    /** Where a point of the world is on the canvas: [x, y, true when it is in front of the camera]. */
+    const project = ([x, y, z]) => { const w = last[3] * x + last[7] * y + last[11] * z + last[15], p = at(last, [x, y, z]); return [(p[0] / w * .5 + .5) * canvas.width, (.5 - p[1] / w * .5) * canvas.height, w > 0]; };
+    /** Can the hero be seen? Looks for the thing that stands at this point of the world → null when nothing does, "outside" the picture, "behind" something, or "". */
+    function standing(things, spot, eye, behind) {
+      const there = things.filter((t) => t?.model && !t.hide && t.at && hypot(t.at[0] - spot[0], t.at[2] - spot[2]) < .05), hero = there.find((t) => t.model.source) || there.sort((a, b) => hypot(...(a.model.size || [0])) - hypot(...(b.model.size || [0])))[0]; if (!hero) return null;
+      const tall = (hero.model.size?.[1] || 0) * scaleOf(hero.scale)[1], [middle, head] = [.5, .85].map((up) => [hero.at[0], (hero.at[1] || 0) + tall * up, hero.at[2]]), [x, y, front] = project(middle);
+      if (!(front && x >= 0 && y >= 0 && x <= canvas.width && y <= canvas.height)) return "outside";
+      const others = behind ? things.filter((t) => t?.model && t !== hero && !t.hide && (t.alpha ?? 1) > .6) : []; return behind && covered(others, eye, middle) && covered(others, eye, head) ? "behind" : "";
+    }
+    /** Is there a surface between two points? Characters with a skin and see-through parts do not count. */
+    const covered = (things, from, to) => things.some((thing) => {
+      const m = thing.model, place = trs(thing.at || [0, 0, 0], quat(thing.turn), scaleOf(thing.scale)), world = pose(m, thing);
+      return m.parts.some((part) => {
+        if (part.joints || part.look.alpha === "BLEND") return false; const { pos, idx } = part;
+        if (!part.box) { const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { const k = i % 3; low[k] = min(low[k], pos[i]); high[k] = max(high[k], pos[i]); } part.box = [low, high]; }
+        // The line in the part's own space, where its corners need no turning.
+        const w = mul(place, world[part.node]), c = [0, 4, 8].map((k) => [w[k], w[k + 1], w[k + 2]]), n = [cross(c[1], c[2]), cross(c[2], c[0]), cross(c[0], c[1])], size = dot(c[0], n[0]); if (!size) return false;
+        const back = (p) => n.map((v) => dot(v, sub(p, [w[12], w[13], w[14]])) / size), o = back(from), d = sub(back(to), o); let near = 0, far = 1;
+        for (let k = 0; k < 3; k++) { if (abs(d[k]) < 1e-9) { if (o[k] < part.box[0][k] || o[k] > part.box[1][k]) return false; continue; } const a = (part.box[0][k] - o[k]) / d[k], b = (part.box[1][k] - o[k]) / d[k]; near = max(near, min(a, b)); far = min(far, max(a, b)); if (near > far) return false; }
+        for (let i = 0; i < idx.length; i += 3) {
+          const a = idx[i] * 3, b = idx[i + 1] * 3, e = idx[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[e] - pos[a], vy = pos[e + 1] - pos[a + 1], vz = pos[e + 2] - pos[a + 2];
+          const px = d[1] * vz - d[2] * vy, py = d[2] * vx - d[0] * vz, pz = d[0] * vy - d[1] * vx, det = ux * px + uy * py + uz * pz; if (part.look.both ? !det : det <= 0) continue; // the back of a surface is not drawn
+          const sx = o[0] - pos[a], sy = o[1] - pos[a + 1], sz = o[2] - pos[a + 2], g = (sx * px + sy * py + sz * pz) / det; if (g < 0 || g > 1) continue;
+          const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, h = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if (h < 0 || g + h > 1) continue;
+          const t = (vx * qx + vy * qy + vz * qz) / det; if (t > .001 && t < .97) return true;
+        }
+        return false;
+      });
+    });
+    return { canvas, draw, project, close() { gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+  }
+
+  /* ---- building ---- */
+  const turned = (idx, flip) => idx.map((_, i) => idx[flip(i / 3 | 0) ? i - i % 3 + [0, 2, 1][i % 3] : i]);
+  /** Six times the volume inside these triangles. Below zero when they face inward. */
+  const inside = (pos, idx, tris) => tris.reduce((sum, t) => { const [a, b, c] = [0, 1, 2].map((k) => { const v = idx[t * 3 + k] * 3; return [pos[v], pos[v + 1], pos[v + 2]]; }); return sum + dot(a, cross(b, c)); }, 0);
+  const solid = (geo, mat, how = {}) => { const { pos, idx } = geo, out = inside(pos, idx, Array.from({ length: idx.length / 3 }, (_, i) => i)) >= 0; return { ...how, geo: out ? geo : { ...geo, idx: turned(idx, () => true) }, mat: mat || {}, kids: [] }; };
+  /** Triangles written by hand often face both ways. Neighbours are turned alike, closed shapes outward. → open: some edge has no neighbour */
+  function sorted(pos, idx) {
+    const ids = new Map(), corner = Array.from(idx, (v) => { const k = [0, 1, 2].map((i) => round(pos[v * 3 + i] * 1e4)).join(); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); }), edges = new Map(), n = idx.length / 3, flip = new Uint8Array(n), seen = new Uint8Array(n); let open = false;
+    const sides = (t) => [0, 1, 2].map((k) => { const a = corner[t * 3 + k], b = corner[t * 3 + (k + 1) % 3]; return [a < b ? a + "|" + b : b + "|" + a, a < b]; });
+    for (let t = 0; t < n; t++) for (const [e, way] of sides(t)) { if (!edges.has(e)) edges.set(e, []); edges.get(e).push([t, way]); }
+    for (let first = 0; first < n; first++) {
+      if (seen[first]) continue; const piece = [first]; seen[first] = 1; let closed = true;
+      for (let i = 0; i < piece.length; i++) for (const [e, way] of sides(piece[i])) { const pair = edges.get(e); if (pair.length !== 2) { closed = false; continue; } const [t, other] = pair[0][0] === piece[i] ? pair[1] : pair[0]; if (!seen[t]) { seen[t] = 1; flip[t] = +((way === other) !== !!flip[piece[i]]); piece.push(t); } }
+      if (!closed) open = true; const wrong = closed ? inside(pos, turned(idx, (t) => flip[t]), piece) < 0 : piece.reduce((sum, t) => sum + flip[t], 0) * 2 > piece.length; if (wrong) for (const t of piece) flip[t] ^= 1;
+    }
+    return { idx: turned(idx, (t) => flip[t]), open };
+  }
+  /** A grid of rows × cols points, joined into a skin. */
+  function sheet(rows, cols, point, wrap) {
+    const pos = [], idx = [], w = wrap ? cols : cols - 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) pos.push(...point(r, c));
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < w; c++) { const a = r * cols + c, b = r * cols + (c + 1) % cols, d = a + cols, e = b + cols; idx.push(a, d, b, b, d, e); }
+    return { pos, idx };
+  }
+  const join = (...all) => { const pos = [], idx = []; for (const g of all) { const n = pos.length / 3; for (const v of g.pos) pos.push(v); for (const i of g.idx) idx.push(i + n); } return { pos, idx }; };
+  function flatEnd(ring, up) { // a lid over a ring of points
+    const mid = [0, 1, 2].map((k) => ring.reduce((n, p) => n + p[k], 0) / ring.length), pos = [...mid, ...ring.flat()], idx = [];
+    for (let i = 0; i < ring.length; i++) { const a = 1 + i, b = 1 + (i + 1) % ring.length; idx.push(0, ...(up ? [b, a] : [a, b])); } return { pos, idx };
+  }
+  function lathed(profile, sides) {
+    const ring = (r, y) => Array.from({ length: sides }, (_, i) => [r * cos(i / sides * 2 * PI), y, r * sin(i / sides * 2 * PI)]), all = [sheet(profile.length, sides, (r, c) => ring(...profile[r])[c], true)];
+    const [r0, y0] = profile[0], [r1, y1] = profile[profile.length - 1]; if (r0 > 1e-6) all.push(flatEnd(ring(r0, y0), false)); if (r1 > 1e-6) all.push(flatEnd(ring(r1, y1), true));
+    return join(...all);
+  }
+  function ears(points) { // cuts a flat outline into triangles
+    const left = points.map((_, i) => i), out = [], area = points.reduce((n, p, i) => { const q = points[(i + 1) % points.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0); if (area < 0) left.reverse();
+    const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let guard = 0; left.length > 3 && guard < 9999; guard++) { let cut = false;
+      for (let i = 0; i < left.length; i++) { const [ia, ib, ic] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]], [a, b, c] = [points[ia], points[ib], points[ic]]; if (turn(a, b, c) <= 1e-12) continue;
+        if (left.some((j) => j !== ia && j !== ib && j !== ic && turn(a, b, points[j]) >= 0 && turn(b, c, points[j]) >= 0 && turn(c, a, points[j]) >= 0)) continue; out.push(ia, ib, ic); left.splice(i, 1); cut = true; break; }
+      if (!cut) break; }
+    if (left.length === 3) out.push(...left); return { tris: out, order: area < 0 ? points.map((_, i) => points.length - 1 - i) : points.map((_, i) => i) };
+  }
+  const build = {
+    /** Parts that move together. how: { name, at, turn (degrees), scale }. */
+    group: (how, ...kids) => ({ ...(how || {}), kids: kids.flat(9).filter(Boolean) }),
+    /** A box, its edges rounded by `round`. */
+    box([w, h, d], mat, how = {}) {
+      const r = min(how.round ?? min(w, h, d) * .08, min(w, h, d) / 2), half = [w / 2 - r, h / 2 - r, d / 2 - r], faces = [];
+      // Along each side of a face: which end, and how far the surface has bent toward the next face there.
+      const line = r > 0 ? [[-1, 1], [-1, .5], [-1, 0], [1, 0], [1, .5], [1, 1]] : [[-1, 0], [1, 0]], n = line.length;
+      for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [1, -1]) faces.push(sheet(n, n, (i, j) => {
+        const [su, u] = line[i], [sv, v] = line[s > 0 ? j : n - 1 - j], p = [0, 0, 0], way = [0, 0, 0]; way[a] = s; way[b] = su * u; way[c] = sv * v;
+        const e = unit(way); p[a] = s * half[a] + e[a] * r; p[b] = su * half[b] + e[b] * r; p[c] = sv * half[c] + e[c] * r; return p;
+      }));
+      return solid({ ...join(...faces), crease: r > 0 ? 50 : 20 }, mat, how);
+    },
+    /** A ball, or an egg with three radii. */
+    ball(r, mat, how = {}) { const [x, y, z] = scaleOf(r), n = how.detail || 20; return solid({ ...sheet(floor(n * .7) + 1, n, (i, j) => { const a = i / floor(n * .7) * PI, b = j / n * 2 * PI; return [x * sin(a) * cos(b), -y * cos(a), z * sin(a) * sin(b)]; }, true), crease: 180 }, mat, how); },
+    /** A round post along y, centred: top radius, bottom radius, height. A radius of 0 makes a cone, `round: true` a capsule. */
+    tube(top, bottom, height, mat, how = {}) {
+      const n = how.detail || 20, h = height / 2, cap = (r, y, s) => Array.from({ length: 6 }, (_, i) => { const a = i / 5 * PI / 2; return s < 0 ? [r * sin(a), y - r * cos(a)] : [r * cos(a), y + r * sin(a)]; });
+      return solid({ ...lathed(how.round === true ? [...cap(bottom, -h, -1), ...cap(top, h, 1)] : [[bottom, -h], [top, h]], n), crease: 50 }, mat, how);
+    },
+    /** An outline [[radius, y], …] from bottom to top, turned about the y axis: vases, wheels, hats, tree trunks. */
+    lathe: (profile, mat, how = {}) => solid({ ...lathed(profile, how.detail || 28), crease: how.crease ?? 40 }, mat, how),
+    /** A flat outline [[x, y], …] with thickness: stars, wings, signs, roofs. */
+    extrude(outline, depth, mat, how = {}) {
+      const { tris, order } = ears(outline), z = depth / 2, n = outline.length, face = (s) => ({ pos: outline.flatMap(([x, y]) => [x, y, s * z]), idx: s > 0 ? tris : tris.map((_, i) => tris[i - i % 3 + [0, 2, 1][i % 3]]) }), side = { pos: [], idx: [] };
+      for (let i = 0; i < n; i++) { const [a, b] = [outline[order[i]], outline[order[(i + 1) % n]]], k = side.pos.length / 3; side.pos.push(...a, -z, ...b, -z, ...b, z, ...a, z); side.idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+      return solid({ ...join(face(1), face(-1), side), crease: how.crease ?? 30 }, mat, how);
+    },
+    /** A hose along points [[x, y, z], …]. radius: one number, or one for each point. Tails, branches, arms, cables. */
+    pipe(path, radius, mat, how = {}) {
+      const steps = max(2, (path.length - 1) * 6 + 1), sides = how.detail || 12, spot = (t) => { const f = t * (path.length - 1), i = min(path.length - 2, floor(f)), v = f - i, g = (k) => path[max(0, min(path.length - 1, k))]; return [0, 1, 2].map((k) => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return .5 * (2 * b + (c - a) * v + (2 * a - 5 * b + 4 * c - d) * v * v + (3 * b - a - 3 * c + d) * v * v * v); }); };
+      const wide = (t) => { if (!Array.isArray(radius)) return radius; const f = t * (radius.length - 1), i = min(radius.length - 2, floor(f)); return radius[i] + (radius[i + 1] - radius[i]) * (f - i); }, rings = []; let side = null;
+      for (let i = 0; i < steps; i++) { const t = i / (steps - 1), p = spot(t), way = unit(sub(spot(min(1, t + .01)), spot(max(0, t - .01)))); side = unit(cross(side ? cross(way, side) : abs(way[1]) > .9 ? [1, 0, 0] : [0, 1, 0], way)); const up = cross(way, side), r = wide(t); rings.push(Array.from({ length: sides }, (_, j) => { const a = j / sides * 2 * PI; return [0, 1, 2].map((k) => p[k] + r * (cos(a) * side[k] + sin(a) * up[k])); })); }
+      return solid({ ...join(sheet(steps, sides, (r, c) => rings[r][sides - 1 - c], true), flatEnd(rings[0].slice().reverse(), false), flatEnd(rings[steps - 1].slice().reverse(), true)), crease: 60 }, mat, how);
+    },
+    /** A ring lying flat: outer radius to the middle of the hose, and the hose's own radius. */
+    ring(r, hose, mat, how = {}) { const n = how.detail || 28, k = 12; return solid({ ...sheet(k + 1, n, (i, j) => { const a = i / k * 2 * PI, b = j / n * 2 * PI, d = r + hose * cos(a); return [d * cos(b), hose * sin(a), d * sin(b)]; }, true), crease: 180 }, mat, how); },
+    /** Your own triangles: { pos: [x, y, z, …], idx: [a, b, c, …], colors?: ["#hex" for each point] }. */
+    mesh(data, mat, how = {}) {
+      const pos = [...data.pos].flat(), count = pos.length / 3, { idx, open } = sorted(pos, data.idx ? [...data.idx].flat() : Array.from({ length: count }, (_, i) => i)); if (count % 1 || idx.length % 3 || idx.some((i) => !(i >= 0 && i < count))) throw new Error("kit3d: a mesh needs three numbers for each point, and three points that exist for each triangle");
+      return { ...how, geo: { pos, idx, colors: data.colors, crease: how.crease ?? 40 }, mat: { ...mat, both: mat?.both ?? open }, kids: [] };
+    },
+    /** The wired model, to stand among new parts. */
+    base: (how = {}) => ({ ...how, base: true, kids: [] }),
+  };
+  /** Gives every corner its normal. Faces that meet at more than `crease` degrees keep a hard edge. */
+  function finish({ pos, idx, colors, crease }) {
+    const face = [], spots = new Map(), id = (i) => [0, 1, 2].map((k) => round(pos[i * 3 + k] * 1e4)).join(), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], use = [];
+    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], n = cross(sub(p(b), p(a)), sub(p(c), p(a))); if (!(hypot(...n) > 1e-14)) continue; face.push(n); const f = face.length - 1; use.push([a, b, c]); for (const v of [a, b, c]) { const k = id(v); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(f); } }
+    const edge = cos(min(179.9, crease ?? 40) * RAD), out = { pos: [], nor: [], idx: [], colors: colors ? [] : null }, seen = new Map(), units = face.map(unit);
+    use.forEach((tri, f) => { for (const v of tri) { const n = [0, 0, 0]; for (const g of new Set(spots.get(id(v)))) if (dot(units[f], units[g]) >= edge) for (let k = 0; k < 3; k++) n[k] += face[g][k]; const e = unit(n), key = id(v) + "|" + e.map((x) => round(x * 200)).join() + (colors ? "|" + colors[v] : ""); let at = seen.get(key); if (at === undefined) { at = out.pos.length / 3; seen.set(key, at); out.pos.push(...p(v)); out.nor.push(...e); if (colors) out.colors.push(...rgb(colors[v]), 1); } out.idx.push(at); } });
+    return out;
+  }
+
+  // A foot tap, lunge or jump can fall between every regular camera sample.
+  // Keep a few peak times for the reload check, the preview and Render 3D.
+  function notePeaks(peaks, path, times, data) {
+    const rotation = path === "rotation", w = rotation ? 4 : 3;
+    const remember = (i, amount) => {
+      const u = times[i] / times[times.length - 1];
+      if (u > 0 && u < 1 && amount > (peaks.get(u) || 0)) peaks.set(u, amount);
+    };
+    if (rotation) {
+      let best = 0, far = 0;
+      for (let i = 1; i < times.length; i++) {
+        let d = 0;
+        for (let j = 0; j < w; j++) d += data[j] * data[i * w + j];
+        if (1 - abs(d) > far) { far = 1 - abs(d); best = i; }
+      }
+      remember(best, far);
+    } else for (let j = 0; j < w; j++) {
+      let lo = 0, hi = 0;
+      for (let i = 1; i < times.length; i++) {
+        if (data[i * w + j] < data[lo * w + j]) lo = i;
+        if (data[i * w + j] > data[hi * w + j]) hi = i;
+      }
+      for (const i of [lo, hi]) remember(i, abs(data[i * w + j] - data[j]));
+    }
+  }
+  /**
+   * Write a model as a GLB file. root is a group or a solid. clips: { walk: { seconds, move: { partName: keys or a function } } }.
+   * keys: { turn: [[when, [x, y, z]], …], at: …, scale: … }, `when` from 0 to 1. A function gets `when` and returns { turn, at, scale }.
+   * Everything a clip says is added to how the part stands at rest. Scale is multiplied.
+   */
+  function write(root, { clips = {}, base = null, extras, motionOnly = false } = {}) {
+    if (!motionOnly && (!root || typeof root !== "object")) throw new Error("kit3d: there is no model. Return { root: group(…), clips: { … } }");
+    const old = base && model(base), json = old ? JSON.parse(JSON.stringify(old.json)) : { asset: { version: "2.0" } }, chunks = old ? [old.bin.slice(0, old.json.buffers?.[0]?.byteLength ?? old.bin.length)] : []; let size = 0; const looks = new Map();
+    for (const k of ["nodes", "meshes", "materials", "accessors", "bufferViews", "animations"]) json[k] ??= [];
+    const pad = () => { const n = (4 - size % 4) % 4; if (n) { chunks.push(new Uint8Array(n)); size += n; } }; if (old) { size = chunks[0].length; pad(); }
+    if (!motionOnly) json.asset = { ...json.asset, generator: "nanoodle", ...(extras && { extras: { ...json.asset.extras, ...extras } }) };
+    const store = (data, type, kind, target, span) => { const bits = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); pad(); json.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: bits.length, ...(target && { target }) }); chunks.push(bits); size += bits.length; json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: kind, count: data.length / WIDTHS[type], type, ...span }); return json.accessors.length - 1; };
+    const material = (m) => {
+      const key = JSON.stringify(m); if (looks.has(key)) return looks.get(key); const glow = m.glow ? rgb(m.glow) : [0, 0, 0], alpha = m.alpha ?? 1;
+      json.materials.push({ name: m.name || "look" + (json.materials.length + 1), pbrMetallicRoughness: { baseColorFactor: [...rgb(m.color, [.6, .6, .6]), alpha], metallicFactor: m.metal ?? 0, roughnessFactor: m.rough ?? .75 }, emissiveFactor: glow, ...(alpha < 1 && { alphaMode: "BLEND" }), ...(m.both && { doubleSided: true }) }); looks.set(key, json.materials.length - 1); return json.materials.length - 1;
+    };
+    const rest = new Map(), twice = new Set();
+    if (old) old.nodes.forEach((n, i) => {
+      const key = motionOnly ? "n" + i : n.name;
+      if (key && json.nodes[i]) rest.set(key, { node: i, t: n.t, r: n.r, s: n.s, fixed: !!n.matrix });
+    });
+    let count = 0, carried = null;
+    function add(part, depth = 0) {
+      if (Array.isArray(part)) part = build.group({}, part); if (!part || typeof part !== "object" || (!part.kids && !part.geo)) throw new Error("kit3d: a part must come from group, box, ball, tube, lathe, extrude, pipe, ring, mesh or base");
+      if (depth > 40 || ++count > 4000) throw new Error("kit3d: the model has too many parts (more than 4000) or contains itself");
+      const node = json.nodes.length, t = (part.at || [0, 0, 0]).map(Number), r = quat(part.turn), s = scaleOf(part.scale).map(Number); if (![...t, ...r, ...s].every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a place, turn or scale that is not a number");
+      json.nodes.push({ ...(part.name && { name: String(part.name) }), translation: t, rotation: r, scale: s });
+      if (part.name) { if (rest.has(part.name)) twice.add(part.name); rest.set(String(part.name), { node, t, r, s }); }
+      let holder = null;
+      if (part.on) { // stands where it says in the wired model at rest, and then follows that part
+        const to = old ? old.nodes.findIndex((n) => n.name === part.on) : -1; if (to < 0) throw new Error("kit3d: the wired model has no part called " + part.on);
+        if (!depth) throw new Error("kit3d: put a part with `on` inside the group that also holds base()"); carried ??= pose(old); holder = json.nodes.push({ matrix: invert(carried[to]), children: [node] }) - 1; (json.nodes[to].children ??= []).push(holder);
+      }
+      if (part.geo) {
+        const g = finish(part.geo); if (!g.idx.length) throw new Error("kit3d: part " + (part.name || node) + " has no surface"); if (!g.pos.every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a corner that is not a number");
+        const lo = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? min(m, v) : m), Infinity)), hi = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? max(m, v) : m), -Infinity)), f = Float32Array.from(g.pos); // the file holds 32-bit numbers, and so must the span
+        json.meshes.push({ ...(part.name && { name: String(part.name) }), primitives: [{ attributes: { POSITION: store(f, "VEC3", 5126, 34962, { min: lo.map(Math.fround), max: hi.map(Math.fround) }), NORMAL: store(Float32Array.from(g.nor), "VEC3", 5126, 34962), ...(g.colors && { COLOR_0: store(Float32Array.from(g.colors), "VEC4", 5126, 34962) }) }, indices: store(Uint32Array.from(g.idx), "SCALAR", 5125, 34963), material: material(part.mat || {}) }] });
+        json.nodes[node].mesh = json.meshes.length - 1;
+      }
+      const kids = (part.kids || []).map((k) => add(k, depth + 1)).filter((k) => k !== null); if (part.base) { if (!old) throw new Error("kit3d: base() needs a model wired into the step"); kids.push(...(old.json.scenes?.[old.json.scene || 0]?.nodes || [])); } if (kids.length) json.nodes[node].children = kids; return holder === null ? node : null;
+    }
+    if (!motionOnly) {
+      json.scenes = [{ nodes: [add(root)] }]; json.scene = 0;
+    } else if (Object.values(clips).some((clip) => Object.hasOwn(clip.move, "whole"))) {
+      // Rotate and scale around the model's footprint even for an off-centre upload.
+      // The two translations cancel at rest. Keep the original nodes, skins and other scenes.
+      const scene = json.scenes[json.scene ?? 0], pivot = old.min.map((v, i) => i === 1 ? v : v + old.size[i] / 2);
+      // A scene can only reference roots. Group together just the roots
+      // shared by the same scenes, so a second scene keeps its own contents.
+      // A skinned mesh follows its skeleton. Leave it at scene level when
+      // it has no children of its own, and move the roots of its joints.
+      const moving = scene.nodes.filter((i) => json.nodes[i].skin == null || json.nodes[i].children?.length);
+      const inScenes = new Map(moving.map((i) => [i, []]));
+      json.scenes.forEach((s, j) => { for (const i of s.nodes || []) inScenes.get(i)?.push(j); });
+      const groups = new Map(), roots = new Map();
+      for (const [i, scenes] of inScenes) {
+        const key = scenes.join(",");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(i);
+      }
+      for (const children of groups.values()) {
+        const offset = json.nodes.push({ translation: pivot.map((v) => -v), children }) - 1;
+        const node = json.nodes.push({ translation: pivot, children: [offset] }) - 1;
+        for (const i of children) roots.set(i, node);
+      }
+      for (const s of json.scenes) if (s.nodes) s.nodes = [...new Set(s.nodes.map((i) => roots.get(i) ?? i))];
+      rest.set("whole", { targets: [...new Set(roots.values())], t: pivot, r: [0, 0, 0, 1], s: [1, 1, 1] });
+    }
+    const missing = new Set();
+    for (const [name, clip] of Object.entries(clips || {})) {
+      const seconds = max(.05, +clip?.seconds || 1), n = motionOnly ? max(25, round(seconds * 30) + 1) : max(2, min(240, round(seconds * 24) + 1));
+      const animation = { name, samplers: [], channels: [] };
+      const peaks = new Map();
+      if (motionOnly) animation.extras = { nanoodleAnimated: true, loop: clip.loop };
+      else if (clip?.loop === false) animation.extras = { loop: false };
+      // glTF times are single-precision and strictly increasing. Merge keys
+      // that round to the same time while retaining exact endpoint poses.
+      let times = Float32Array.from({ length: n }, (_, i) => i / (n - 1) * seconds);
+      if (motionOnly) {
+        const stamps = new Set(times);
+        for (const u of clip.samples) stamps.add(Math.fround(u * seconds));
+        times = Float32Array.from(stamps).sort();
+      }
+      let input;
+      for (const [part, keys] of Object.entries(clip?.move || {})) {
+        const from = rest.get(part); if (!from) { missing.add(part); continue; } if (from.fixed) throw new Error("kit3d: " + part + " in the wired model cannot move on its own. Move a group around base() instead");
+        const soft = (list, u, zero) => { // through the keys in a smooth line, and around the end when the clip closes
+          if (!list?.length) return zero; const k = list.map(([w, v]) => [min(1, max(0, +w)), typeof v === "number" ? [v, v, v] : v.map(Number)]).sort((a, b) => a[0] - b[0]), m = k.length; if (m === 1) return k[0][1]; let i = 0; while (i < m - 2 && u >= k[i + 1][0]) i++;
+          const closed = k[0][1].every((v, j) => abs(v - k[m - 1][1][j]) < 1e-6), get = (j) => (j < 0 ? (closed ? k[m - 2] : k[0]) : j >= m ? (closed ? k[1] : k[m - 1]) : k[j])[1], [a, b] = [k[i], k[i + 1]], v = min(1, max(0, (u - a[0]) / (b[0] - a[0] || 1))); return a[1].map((_, j) => { const [p, q, r, s] = [get(i - 1)[j], a[1][j], b[1][j], get(i + 2)[j]], x = .5 * (2 * q + (r - p) * v + (2 * p - 5 * q + 4 * r - s) * v * v + (3 * q - p - 3 * r + s) * v * v * v), slack = abs(r - q) * .15; return min(max(q, r) + slack, max(min(q, r) - slack, x)); }); };
+        const poses = Array.from(times, (t, i) => { const u = motionOnly ? t / times[times.length - 1] : i / (n - 1), p = typeof keys === "function" ? keys(u) || {} : { turn: keys.turn && soft(keys.turn, u, [0, 0, 0]), at: keys.at && soft(keys.at, u, [0, 0, 0]), scale: keys.scale && soft(keys.scale, u, [1, 1, 1]) }; return p; });
+        const track = (path, type, used, value) => {
+          if (!poses.some(used)) return;
+          const data = Float32Array.from(poses.flatMap(value));
+          if (!data.every(Number.isFinite)) throw new Error("kit3d: clip " + name + " moves " + part + " by something that is not a number");
+          if (motionOnly) notePeaks(peaks, path, times, data);
+          input ??= store(times, "SCALAR", 5126, 0, { min: [0], max: [times[times.length - 1]] });
+          animation.samplers.push({ input, output: store(data, type, 5126), interpolation: "LINEAR" });
+          for (const node of from.targets || [from.node]) animation.channels.push({ sampler: animation.samplers.length - 1, target: { node, path } });
+        };
+        track("rotation", "VEC4", (p) => p.turn != null, (p) => qmul(from.r, quat(p.turn))); track("translation", "VEC3", (p) => p.at != null, (p) => from.t.map((v, k) => v + (+(p.at || [0, 0, 0])[k] || 0))); track("scale", "VEC3", (p) => p.scale != null, (p) => scaleOf(p.scale ?? 1).map((v, k) => v * from.s[k]));
+      }
+      if (!animation.channels.length) continue;
+      if (motionOnly) {
+        if (peaks.size) animation.extras.nanoodlePoses = [...peaks].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u]) => u);
+        json.animations.unshift(animation);
+      }
+      else { json.animations = json.animations.filter((a) => a.name !== name); json.animations.push(animation); }
+    }
+    pad(); json.buffers = [{ ...(motionOnly && json.buffers[0]), byteLength: size }]; for (const k of ["meshes", "materials", "accessors", "bufferViews", "animations"]) if (!json[k].length) delete json[k];
+    const text = new TextEncoder().encode(JSON.stringify(json)), head = text.length + (4 - text.length % 4) % 4, out = new Uint8Array(28 + head + size), v = new DataView(out.buffer);
+    [0x46546c67, 2, out.length, head, 0x4e4f534a].forEach((n, i) => v.setUint32(i * 4, n, true)); out.fill(32, 20, 20 + head); out.set(text, 20); v.setUint32(20 + head, size, true); v.setUint32(24 + head, 0x004e4942, true); let p = 28 + head; for (const c of chunks) { out.set(c, p); p += c.length; }
+    return { bytes: out, missing: [...missing], twice: [...twice] };
+  }
+
+  window.kit3d = {
+    build, model, view, bounds, pose, points, write, drawn, sight: (spot, behind) => sight(spot, behind),
+    /** A model made in the page, ready to draw: make(root, clips). */
+    make: (root, clips) => { const { bytes, missing } = write(root, { clips }); if (missing.length) throw new Error("kit3d: a clip moves parts that do not exist: " + missing.join(", ")); return model(bytes); },
+  };
+}
+
+/** What kit3d.build offers. The Game step shows it as well. */
+const SOLIDS = `Sizes are in metres. y is up, the ground is y = 0, and a figure faces +z. Turns are degrees [x, y, z]; one number turns about y.
+  Two surfaces at the same height flicker: let water, a path or a carpet end at least 0.02 above what it lies on.
+  group({ name, at: [x, y, z], turn, scale }, ...parts)      parts that move together, turning about \`at\`: put a leg's group at the hip
+  box([w, h, d], look, how)      how = { name, at, turn, scale }, and round: how far the edges are rounded
+  ball(radius or [rx, ry, rz], look, how)
+  tube(topRadius, bottomRadius, height, look, how)      centred, along y. Radius 0 makes a cone, how.round: true a capsule
+  lathe([[radius, y], ...], look, how)      an outline from bottom to top, turned about y
+  extrude([[x, y], ...], depth, look, how)      a flat outline with thickness along z
+  pipe([[x, y, z], ...], radius or [r, r, ...], look, how)      a smooth hose through the points
+  ring(radius, hoseRadius, look, how)      lies flat
+  mesh({ pos: [x, y, z, ...], idx: [a, b, c, ...], colors: ["#hex" for each point] }, look, how)
+  look = { color: "#rrggbb", rough: 0..1, metal: 0..1, glow: "#rrggbb", alpha: 0..1 }`;
+/** How a clip is written. */
+const CLIPS = `clips = { walk: { seconds: 1, move: { partName: { turn: [[0, [30, 0, 0]], [0.5, [-30, 0, 0]], [1, [30, 0, 0]]], at: [[when, [x, y, z]], ...], scale: [[when, 1.1], ...] } } } }
+  \`when\` runs from 0 to 1. The motion is smooth through the keys, is added to how the part stands at rest, and scale is multiplied.
+  Instead of keys a part can have a function: (when) => ({ turn, at, scale }). A clip repeats, so its end must meet its start. Set loop: false on a clip that plays once.`;
+
+__x.stageKit = stageKit; __x.SOLIDS = SOLIDS; __x.CLIPS = CLIPS;
+});
+__def("atelier/creature/index.mjs", function (__x, __req) {
+const { color, tint } = __req("atelier/creature/color.mjs");
+const { particle } = __req("atelier/creature/infer.mjs");
+const { FAMILIES, ROWS } = __req("atelier/creature/net.mjs");
+const { readParent } = __req("atelier/creature/parent.mjs");
+const { playNotes } = __req("atelier/creature/motion.mjs");
+const { proportions } = __req("atelier/creature/paint.mjs");
+{ const __m = __req("atelier/creature/sculpt.mjs"); __x.build = __m.build; }
+{ const __m = __req("atelier/creature/parent.mjs"); __x.readParent = __m.readParent; }
+
+const names = ["Grove fawn", "Reef dragon", "Ember drake", "Frost hare", "Dusk bat-cat", "Storm fox"];
+
+// Stable avalanche for choosing rows and distributing traits between parents.
+function hash(x) {
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+// JSON writes negative zero as 0. Keep the in-memory DNA identical.
+const gene = (value) => Math.round(value) + 0;
+
+function draw(family, row) {
+  const x = particle(FAMILIES.indexOf(family) * ROWS + row);
+  const traits = Array.from(x.slice(2, 26), (v) => gene(10000 * Math.min(1, Math.max(-1, v / 1.5))));
+  const coat = color(Math.atan2(x[1], x[0]) * 180 / Math.PI, 0.62 + 0.26 * traits[1] / 10000,
+    0.83 + 0.16 * traits[2] / 10000);
+  return { kind: "creature", v: 1, family, crown: family, ears: family, tail: family, color: coat, traits };
+}
+
+// Inherit continuous characteristics together. Whole motifs, like the ears or
+// tail, come from a parent. A 50/50 split always takes two motifs from each.
+function cross(a, b, t, seed) {
+  if (t === 0) return a;
+  if (t === 1) return b;
+  const child = { ...a, color: tint(a.color, b.color, t) };
+  child.traits = a.traits.map((v, i) => gene(v + t * (b.traits[i] - v)));
+  const keys = ["family", "crown", "ears", "tail"];
+  keys.sort((x, y) => hash(seed ^ x.charCodeAt(0)) - hash(seed ^ y.charCodeAt(0)));
+  for (let i = 0; i < keys.length; i++) if (t >= 0.21 + 0.19 * i) child[keys[i]] = b[keys[i]];
+  return child;
+}
+
+// Seeds 1..256 expose the selected rows directly with mutation off. For the
+// rest of the seed range, use a second row of the same family for variation.
+// The donor has its own permutation and never starts on the original row.
+function birth(family, seed, donor = false) {
+  const slot = (seed + 9999) % 10000;
+  const row = (slot * 173 + (donor ? 235 : 0)) % ROWS;
+  const first = draw(family, row);
+  const pass = Math.floor(slot / ROWS);
+  if (!pass) return first;
+  const next = (row + 1 + (hash(row) + 31 * pass) % (ROWS - 1)) % ROWS;
+  return cross(first, draw(family, next), 0.09 + pass / 180, seed);
+}
+
+/** DNA is a bounded record of the offspring's expressed traits. Even after
+ * many generations, it never contains the ancestry tree or an asset URL. */
+function generate(settings = {}) {
+  const family = settings.family || "grove";
+  const seed = Number(settings.seed ?? 1), mutation = Number(settings.mutation ?? 20);
+  const blend = Number(settings.blend ?? 50), ears = Number(settings.ears ?? 50);
+  const coat = settings.color ?? "";
+  const valid = (v, high) => Number.isInteger(v) && v >= 0 && v <= high;
+  if (!FAMILIES.includes(family) || !valid(seed, 9999) || ![mutation, blend, ears].every((v) => valid(v, 100)) ||
+    typeof coat !== "string" || (coat && !/^#[a-fA-F0-9]{6}$/.test(coat))) throw new Error("Check the Creature Breeder settings.");
+  const parents = [settings.parentA, settings.parentB]
+    .filter((p) => p != null && String(p).trim() !== "").map(readParent);
+  let dna = parents[0] ?? birth(family, seed);
+  if (parents.length === 2) dna = cross(dna, parents[1], blend / 100, seed);
+  if (mutation) dna = cross(dna, birth(family, seed, true), mutation / 100, seed + 239);
+  if (coat) dna.color = coat.toLowerCase();
+  const delta = (ears - 50) / 50;
+  dna.traits[15] = gene(dna.traits[15] * (1 - Math.abs(delta)) + 10000 * delta);
+  const label = names[FAMILIES.indexOf(dna.family)];
+  const source = parents.length === 2 ? "Two parents, " + blend + "% B" : parents.length === 1 ? "One parent" : "New hatchling";
+  return { dna, report: [
+    label + " · " + dna.color + " · " + source + " · " + mutation + "% mutation",
+    "Crown " + dna.crown + " · ears " + dna.ears + " · tail " + dna.tail,
+    "Idle, Run, Jump and Cast. Connect the model to Game or breed again with the DNA.",
+    playNotes(proportions(dna)),
+  ].join("\n") };
+}
+
+__x.generate = generate;
+});
+__def("atelier/spell/index.mjs", function (__x, __req) {
+const { score } = __req("atelier/spell/score.mjs");
+
+{ const __m = __req("atelier/spell/draw.mjs"); __x.draw = __m.draw; }
+
+// Base light and its hotter companion, in degrees around the color wheel.
+const lights = {
+  portal: [259, 178], fireball: [355, 46], lightning: [229, 186], bloom: [157, 65],
+  frost: [219, 192], nova: [335, 30], void: [273, 333], tide: [211, 174],
+};
+
+function palette({ spell, blendWith, blend, color }, controls) {
+  const [a, b] = lights[spell], [c, d] = lights[blendWith];
+  const mix = (x, y) => x + (((y - x + 540) % 360) - 180) * blend / 100;
+  // Very wide hue shifts make ice resemble fire or cast water as lava.
+  const cool = (name) => name === "frost" || name === "tide" ? 0.52 : 1;
+  const amount = (cool(spell) * (100 - blend) + cool(blendWith) * blend) / 100;
+  let hue = mix(a, c) + 22 * amount * controls[8], accent = mix(b, d) + 23 * amount * controls[9], sat = 1;
+  if (color) {
+    const [r, g, b] = color.slice(1).match(/../g).map((v) => parseInt(v, 16) / 255);
+    const high = Math.max(r, g, b), low = Math.min(r, g, b), span = high - low;
+    sat = span ? span / (1 - Math.abs(1 - low - high)) : 0;
+    const delta = ((accent - hue + 540) % 360) - 180;
+    hue = !span ? 0 : 60 * (high === r ? (g - b) / span : high === g ? 2 + (b - r) / span : 4 + (r - g) / span);
+    accent = hue + 0.26 * delta;
+  }
+  const hsl = (h, s, l) => "#" + [0, 8, 4].map((n) => {
+    const k = (n + h / 30 + 48) % 12;
+    const v = l - sat * s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(v * 255).toString(16).padStart(2, "0");
+  }).join("");
+  return {
+    night: hsl(hue + (color ? 34 : 0), 0.9, 0.062), deep: hsl(hue + (color ? 24 : 0), 0.88, 0.21),
+    main: color || hsl(hue, 0.98, 0.53), edge: hsl(hue, 1, 0.73),
+    bright: hsl(accent, 1, 0.54), hot: hsl(accent, 1, 0.75), ice: hsl(accent, 1, 0.94),
+  };
+}
+
+/** A replayable set of dials and a sampled motion score for the renderer. */
+function generate(settings = {}) {
+  const { spell = "portal", blendWith = "void", color = "" } = settings;
+  const seed = Number(settings.seed ?? 1), intensity = Number(settings.intensity ?? 65);
+  const blend = Number(settings.blend ?? 0);
+  const valid = (n, limit) => Number.isInteger(n) && n >= 0 && n <= limit;
+  const motif = (name) => typeof name === "string" && Object.hasOwn(lights, name);
+  if (!motif(spell) || !motif(blendWith) || !valid(seed, 9999) || !valid(blend, 100) || !valid(intensity, 100) ||
+    typeof color !== "string" || (color && !/^#[a-fA-F0-9]{6}$/.test(color))) throw new Error("Check the Spell Forge settings.");
+  const dna = { kind: "spell", v: 1, seed, spell, blendWith, blend, intensity, color: color.toLowerCase() };
+  const controls = score(seed);
+  const label = blend === 100 ? blendWith : blend && spell !== blendWith ? spell + " with " + blend + "% " + blendWith : spell;
+  const report = label + " · seed " + seed + " · intensity " + intensity + "% · seamless loop with a transparent background";
+  return { dna, report, controls, colors: palette(dna, controls) };
+}
+
+__x.generate = generate;
+});
+__def("atelier/world/index.mjs", function (__x, __req) {
+const { decorate } = __req("atelier/world/decorate.mjs");
+const { bake } = __req("atelier/world/mesh.mjs");
+const { landscape } = __req("atelier/world/land.mjs");
+const { palette } = __req("atelier/world/palette.mjs");
+const { worldProfile } = __req("atelier/world/profile.mjs");
+const { air, birds, sea } = __req("atelier/world/sea.mjs");
+
+const biomes = ["meadow", "alpine", "sakura", "ember", "lagoon", "frost"];
+
+function generate(settings = {}) {
+  const { biome = "meadow", color = "" } = settings;
+  const seed = Number(settings.seed ?? 1),
+    relief = Number(settings.relief ?? 55);
+  const forest = Number(settings.forest ?? 55),
+    village = Number(settings.village ?? 55),
+    river = Number(settings.river ?? 55);
+  const valid = (v, high) => Number.isInteger(v) && v >= 0 && v <= high;
+  if (
+    !biomes.includes(biome) ||
+    !valid(seed, 9999) ||
+    ![relief, forest, village, river].every((v) => valid(v, 100)) ||
+    typeof color !== "string" ||
+    (color && !/^#[0-9a-fA-F]{6}$/.test(color))
+  )
+    throw new Error("Check the Living Worlds settings.");
+  const controls = { biome, seed, relief, forest, village, river, color: color.toLowerCase() };
+  const { particle, p } = worldProfile(seed);
+  const dna = { kind: "world", v: 1, ...controls, particle };
+  const paint = palette(biome, controls.color, p[30]);
+  const layers = [];
+  sea(controls, p, paint, layers);
+  const land = landscape(controls, p, paint, layers);
+  birds(layers, paint, land.lift);
+  const { map, report } = decorate(controls, p, land, paint, layers);
+  air(controls, land, paint, layers);
+  const model = bake(layers, { nanoodleWorld: { ...dna, map } });
+  return { dna, map, report, model };
+}
+
+__x.generate = generate;
+});
 __def("craft-view.mjs", function (__x, __req) {
 /**
- * Shows the results of Draw 2D, Build 3D, Animated, Face Rig and Lip Sync 3D moving, in the editor and the app player: a sprite sheet or a
+ * Shows the results of Draw 2D, Build 3D, Animated, Face Rig, Lip Sync 3D and the local game assets moving, in the editor and the app player: a sprite sheet or a
  * 3D model, with a list of its clips. All 3D stages share one WebGL canvas, because a page may only have a few.
  */
 const { stageKit } = __req("stage-kit.mjs");
@@ -4610,16 +5660,18 @@ function modelStage(host, glb, { label = "3D model", words, audio } = {}) {
   const lo = [...model.min], hi = [...model.max];
   for (const c of model.clips.slice(0, 12)) for (const t of new Set([0, .25, .5, .75, 1, ...c.peaks])) { const b = kit.bounds(model, { clip: c.name, time: t * c.seconds }); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.min[i]); hi[i] = Math.max(hi[i], b.max[i]); } }
   const middle = lo.map((v, i) => (v + hi[i]) / 2), reach = Math.hypot(...hi.map((v, i) => v - lo[i])) / 2 || 1, b = kit.build;
-  const floor = kit.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
+  const world = model.json?.asset?.extras?.nanoodleWorld?.kind === "world";
+  const creature = model.json?.asset?.extras?.nanoodleCreature?.kind === "creature";
+  const floor = !world && !creature && kit.make(b.tube(reach * 1.05, reach * 1.05, reach * .02, { color: "#8792a5", rough: 1 }, { at: [0, -reach * .0105, 0], detail: 64 }));
   const face = model.face, speech = face?.clip;
   const voice = speech && typeof audio === "string" && /^(?:data:audio\/|blob:)/i.test(audio) ? new view.Audio(audio) : null;
   const clips = model.clips.slice();
   if (speech) clips.unshift(...clips.splice(clips.findIndex(c => c.name === speech), 1));
   if (face) for (const name of face.gestures) clips.push({ name: "• " + name, seconds: 1, loop: false, face: { [name]: 1 } });
-  let turn = face ? ({ "+Z": 0, "-Z": Math.PI, "+X": Math.PI/2, "-X": -Math.PI/2 })[face.front] ?? 0 : .6;
+  let turn = face ? ({ "+Z": 0, "-Z": Math.PI, "+X": Math.PI/2, "-X": -Math.PI/2 })[face.front] ?? 0 : world || creature ? .4 : .6;
   const idle = face && model.clips.find(c => /^idle$/i.test(c.name));
   const extent = hi.map((x, i) => x - lo[i]);
-  let lift = face ? 0 : .25, away = 1;
+  let lift = face ? 0 : world ? .53 : creature ? .15 : .25, away = 1;
   const handle = stage(host, {
     label, words, clips, voice, speech,
     size: (canvas) => { const r = canvas.getBoundingClientRect(), dense = Math.min(2, view.devicePixelRatio || 1); return [Math.max(64, Math.min(1400, Math.round(canvas.clientWidth * dense || r.width))), Math.max(64, Math.min(1400, Math.round(canvas.clientHeight * dense || r.height)))]; },
@@ -4638,6 +5690,16 @@ function modelStage(host, glb, { label = "3D model", words, audio } = {}) {
         shared.draw({ eye, look: middle, flat, near: far / 1000, far: far * 4, sky: ["#35456a", "#19243c"],
           shadows: false, light: ["#dae5ff", "#b497a0"],
           sun: { from: [Math.sin(turn - .55) * 5, 4, Math.cos(turn - .55) * 5], power: 1.9 }, things: [actor] });
+      } else if (world || creature) {
+        // Islands have their own base and a wide horizon. Let it float.
+        // The creature's rest pose leaves room above it for Jump.
+        const width = Math.hypot(extent[0] * Math.cos(turn), extent[2] * Math.sin(turn));
+        const rise = Math.hypot(extent[1] * Math.cos(lift), Math.max(extent[0], extent[2]) * Math.sin(lift));
+        const flat = Math.max(rise, width * h / w) * (world ? 1.12 : 1.15) * away;
+        shared.draw({ eye, look: middle, flat, near: far / 1000, far: far * 4, shadowSize: world ? 8 : reach * 1.36,
+          sky: world ? ["#263c61", "#132039"] : ["#38435f", "#1a2036"],
+          light: world ? ["#a8bfce", "#97827e"] : ["#e2eafa", "#b79d9d"],
+          sun: { from: [Math.sin(turn + .65) * 5, 7, Math.cos(turn + .65) * 5], power: world ? 1.6 : 1.55 }, things: [actor] });
       } else {
         shared.draw({ eye, look: middle, fov: 30, near: far / 100, far: far * 4, sky: ["#dfe7f2", "#b9c3d3"], shadowSize: reach * 1.3,
           sun: { from: [Math.sin(turn + .7) * 5, 7, Math.cos(turn + .7) * 5] }, things: [actor, { model: floor, at: [middle[0], model.min[1], middle[2]] }] });
@@ -4705,7 +5767,7 @@ function catItem(catalog, kind, id) {
  * not here is a free local step, or one that no run takes, such as the `draw` of older graphs.
  */
 const MODEL_KINDS = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", animated: "chat", facerig: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", animated: "chat", facerig: "chat", artdirector: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio", transcribe: "audio", cleanvoice: "audio", splitsong: "audio", videosound: "audio",
@@ -4807,7 +5869,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, portIdx, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
-const { INK_DEFAULTS, INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
+const { ASSET_STEPS, INK_DEFAULTS, INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
 const { savedFields } = __req("texture-recipe.mjs");
 const { shotsForPrompt, videoEntry } = __req("video-reference.mjs");
 const { MEDIA_INPUT_KINDS, choiceOptions, fieldValue, scalarText, wholeNumber } = __req("values.mjs");
@@ -5152,11 +6214,13 @@ function deriveSettings(graph) {
   const out = [];
   const wires = wireIndex(graph);
   // A second picture takes the place of the end word. An optional upload may be left empty.
-  const fixedEnds = new Set(), planWriters = new Map();
+  const fixedEnds = new Set(), planWriters = new Map(), fixedPalettes = new Set(), otherPlans = new Set();
   for (const source of graph.nodes) {
-    for (const { to } of wires.outgoing(source.id).links) {
+    for (const { from, to } of wires.outgoing(source.id).links) {
       if (to.port === "image2" && !(source.type === "upload" && optionalNode(source))) fixedEnds.add(to.node);
+      if (to.port === "image" && !(source.type === "upload" && optionalNode(source))) fixedPalettes.add(to.node);
       if (to.port !== "plan") continue;
+      if (from.port !== "plan") otherPlans.add(to.node);
       if (!planWriters.has(to.node)) planWriters.set(to.node, []);
       planWriters.get(to.node).push(source);
     }
@@ -5194,16 +6258,21 @@ function deriveSettings(graph) {
     }
     const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
       : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
+    const asset = ASSET_STEPS.includes(n.type);
+    const fullDesign = asset && !otherPlans.has(n.id) && planWriters.get(n.id)?.every((source) =>
+      source.type === "artdirector" || ASSET_STEPS.includes(source.type));
     const writers = n.type === "animate2d" && planWriters.get(n.id);
     for (const s of specs) {
       if (wires.fed(n.id, s.f)) continue; // wired knob is decided upstream
+      if (fullDesign && s.f !== "parentA" && s.f !== "parentB") continue;
+      if (asset && s.f === "color" && fixedPalettes.has(n.id)) continue;
       if (s.needs && !wires.fed(n.id, s.needs)) continue;
       if (writers && s.f === "path" && writers.every(suppliesPath)) continue;
       if (writers && (s.f === "size" || s.f === "travel") && writers.every((source) => source.type === "motiondirector")) continue;
       if (n.type === "transitionimage" && s.f === "word" && fixedEnds.has(n.id)) continue;
       if ((s.onlySet && !isSet(s.f)) || s.unlessSet?.every((field) => isSet(field) || wires.fed(n.id, field))) continue;
       const cur = n.fields[s.f];
-      const hasValue = n.type === "motiondirector" && s.f === "target" ? cur !== undefined : cur != null && String(cur) !== "";
+      const hasValue = (n.type === "motiondirector" || n.type === "artdirector") && s.f === "target" ? cur !== undefined : cur != null && String(cur) !== "";
       const fallback = s.kind === "number" && preset[s.f] != null ? String(preset[s.f]) : preset[s.f] ?? s.def;
       // vframes frames is shape-affecting — never offer a floor below the highest wired frameK
       const min = (n.type === "vframes" && s.f === "frames")
@@ -8412,6 +9481,9 @@ const NEEDS = {
   animated: () => [SANDBOX],
   facerig: () => [SANDBOX],
   lipsync3d: () => [SANDBOX],
+  creaturebreeder: () => [SANDBOX],
+  spellforge: () => [SANDBOX],
+  livingworlds: () => [SANDBOX],
   // Pictures are made smaller for the decision model.
   decide: (f, { ports }) => ([...ports].some(([port, ok]) => ok && IMG_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : []),
   tts: (f, { known, media, catalog }) => (known("model") && needsConverting(modelId({ fields: f }), media?.get("audio"), catalog) ? ["ffmpeg"] : []),
@@ -8432,7 +9504,7 @@ const PICTURE_FIELDS = { inpaint: ["image", "mask"], model3d: ["image"] };
  */
 function neededTools(type, fields, { ports, pending = new Set(), svg = new Map(), ...given }) {
   // The same host handles the sandbox, video frames and reference pictures in a browser.
-  if (["game", "draw2d", "build3d", "animated", "facerig", "lipsync3d"].includes(type) && canPlayInFrame()) return [];
+  if (["game", "draw2d", "build3d", "animated", "facerig", "lipsync3d", "creaturebreeder", "spellforge", "livingworlds"].includes(type) && canPlayInFrame()) return [];
   if (browserLocal(type, fields)) return ["browser:" + type + (type === "render3d" && fields.mode === "video" ? "-video" : "")];
   const tools = NEEDS[type]?.(fields, { ...given, ports, known: (field) => !pending.has(field) }) ?? [];
   if (given.shrinks) tools.push("ffmpeg");
@@ -8768,6 +9840,7 @@ const INPUT_SPECS = {
             { f: "game", label: "Game to change", kind: "textarea", optional: true }],
   draw2d:  [{ f: "prompt", label: "Drawing", kind: "textarea" }],
   build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
+  artdirector: [{ f: "prompt", label: "Design brief", kind: "textarea" }],
   facerig: [{ f: "prompt", label: "Face notes", kind: "textarea", optional: true }],
   animated: [{ f: "prompt", label: "How should it move?", kind: "textarea" }],
   motiondirector: [{ f: "prompt", label: "How should it move?", kind: "textarea" }],
@@ -8830,6 +9903,13 @@ const SCENE_SETTINGS = [
   { f: "seed", label: "Pattern seed", kind: "number", min: 0, max: 9999, def: "1" },
 ];
 
+const ASSET_STEPS = ["creaturebreeder", "spellforge", "livingworlds"];
+const SEED = { f: "seed", label: "Seed", kind: "number", min: 0, max: 9999, def: "1" };
+const COLOR = { f: "color", label: "Accent color", kind: "text", def: "" };
+const PLAN = { f: "plan", label: "Design plan", kind: "textarea" };
+const SPELLS = ["portal", "fireball", "lightning", "bloom", "frost", "nova", "void", "tide"];
+const percent = (f, label, def) => ({ f, label, kind: "number", min: 0, max: 100, def: String(def) });
+
 const CRAFT_SETTINGS = [
   { f: "model", label: "Model", kind: "model" },
   { f: "rounds", label: "Improvements at most", kind: "number", def: String(CRAFT_ROUNDS) },
@@ -8858,6 +9938,40 @@ const SETTING_SPECS = {
   ],
   draw2d: CRAFT_SETTINGS,
   build3d: CRAFT_SETTINGS,
+  artdirector: [
+    CRAFT_SETTINGS[0],
+    { f: "target", label: "Design for", kind: "select", options: ASSET_STEPS, def: "creaturebreeder" },
+    { f: "plan", label: "Starting plan", kind: "textarea" },
+  ],
+  creaturebreeder: [
+    { f: "family", label: "Family", kind: "select", options: ["grove", "reef", "ember", "frost", "dusk", "storm"], def: "grove" },
+    SEED,
+    { f: "parentA", label: "Parent A DNA", kind: "textarea" },
+    { f: "parentB", label: "Parent B DNA", kind: "textarea" },
+    percent("blend", "Parent B (%)", 50),
+    percent("mutation", "Mutation (%)", 20),
+    percent("ears", "Ear length (%)", 50),
+    COLOR, PLAN,
+  ],
+  spellforge: [
+    { f: "spell", label: "Spell", kind: "select", options: SPELLS, def: "portal" },
+    { f: "blendWith", label: "Second spell", kind: "select", options: SPELLS, def: "void" },
+    percent("blend", "Second spell (%)", 0),
+    percent("intensity", "Intensity (%)", 65),
+    SEED,
+    { f: "duration", label: "Length (s)", kind: "number", min: 0.5, max: 8, def: "2" },
+    { f: "frames", label: "Frames", kind: "number", min: 4, max: 32, def: "16" },
+    COLOR, PLAN,
+  ],
+  livingworlds: [
+    { f: "biome", label: "Biome", kind: "select", options: ["meadow", "alpine", "sakura", "ember", "lagoon", "frost"], def: "meadow" },
+    SEED,
+    percent("relief", "Relief (%)", 55),
+    percent("forest", "Forest (%)", 55),
+    percent("village", "Village (%)", 55),
+    percent("river", "River (%)", 55),
+    COLOR, PLAN,
+  ],
   facerig: [CRAFT_SETTINGS[0], CRAFT_SETTINGS[2]],
   lipsync3d: [
     { f: "take", label: "Gesture take", kind: "number", min: 1, max: 8, def: "1" },
@@ -9200,7 +10314,7 @@ function mixSettings(port) {
   ];
 }
 
-__x.INPUT_SPECS = INPUT_SPECS; __x.VIDEO_TRANSITIONS = VIDEO_TRANSITIONS; __x.MOTION_FILMS = MOTION_FILMS; __x.IMAGE_TRANSITIONS = IMAGE_TRANSITIONS; __x.INK_DEFAULTS = INK_DEFAULTS; __x.MOTION_STEPS = MOTION_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
+__x.INPUT_SPECS = INPUT_SPECS; __x.VIDEO_TRANSITIONS = VIDEO_TRANSITIONS; __x.MOTION_FILMS = MOTION_FILMS; __x.IMAGE_TRANSITIONS = IMAGE_TRANSITIONS; __x.INK_DEFAULTS = INK_DEFAULTS; __x.MOTION_STEPS = MOTION_STEPS; __x.ASSET_STEPS = ASSET_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
 });
 __def("lettering.mjs", function (__x, __req) {
 /**
@@ -9314,7 +10428,7 @@ const { videoPortWithFile } = __req("video-reference.mjs");
 const HOLDS = { upload: "image", aupload: "audio", vupload: "video", mupload: "model" };
 /** Steps that always make a new file here. What a model makes can be a link or a file, which shows only when it has run. */
 const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "transitionvideo", "overlayvideo", ...MOTION_FILMS, "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
-  "draw2d", "build3d", "animated", "facerig", "lipsync3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
+  "creaturebreeder", "spellforge", "livingworlds", "draw2d", "build3d", "animated", "facerig", "lipsync3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
 /** Steps whose model answers with the picture itself. */
 const DRAWS = new Set(["image", "edit", "inpaint"]);
 /** Some of these models answer with a link. */
@@ -10528,6 +11642,7 @@ const { noEntry } = __req("model-lists.mjs");
 const { checkNeeds, checkPortCap } = __req("model-needs.mjs");
 const { AUDIO_LYRICS_MODEL_RE, IMG_INPUT_ROLES, MESH_MODE_MODELS, PROMPT_OPTIONAL_RE, ruleFor } = __req("model-rules.mjs");
 const { checkMotion } = __req("motion.mjs");
+const { DESIGN_STEPS, checkDesignSources, designSettings } = __req("atelier/settings.mjs");
 const { checkDirector } = __req("motion-director.mjs");
 const { checkMotionTargets } = __req("motion-wires.mjs");
 const { checkMusicFiles } = __req("music-files.mjs");
@@ -10724,6 +11839,12 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
 
   if (MOTION_STEPS.includes(type)) checkMotionTargets(type, f, sources, known("effect"));
   if (type === "motiondirector") checkDirector(f, (field) => known(field) && !ports.has(field));
+  if (DESIGN_STEPS.includes(type)) {
+    checkDesignSources(type, f, sources);
+    const writers = known("plan") ? [] : sources("plan");
+    const full = type !== "artdirector" && writers.length && writers.every((s) => DESIGN_STEPS.includes(s.type) && s.port === "plan");
+    designSettings(type, f, (key) => (!full || key === "parentA" || key === "parentB") && known(key) && !ports.has(key));
+  }
   if (type === "facerig") faceSettings(f, known);
   if (type === "lipsync3d") lipSettings(f, known);
   if (type === "animated") animationSettings(f, known);
@@ -10837,7 +11958,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     if (known("finish")) checkFinish(f.finish);
   }
   if (MOTION_FILMS.includes(type)) checkMotion(type, f, { known, has, sources, surePicture });
-  else checkLimits(type, f, known);
+  else if (!DESIGN_STEPS.includes(type)) checkLimits(type, f, known);
   const [fields, check] = SETTINGS_CHECK[type] || [];
   if (check && known(...fields)) check(f);
   if (type === "qr") {
@@ -11650,7 +12771,8 @@ __def("values.mjs", function (__x, __req) {
 const { normalizeTimeoutMs } = __req("deadline.mjs");
 const { coerceDocument } = __req("documents.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { INPUT_SPECS, MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
+const { ASSET_STEPS, INPUT_SPECS, MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
+const { designTarget, targetProblem: designTargetProblem } = __req("atelier/settings.mjs");
 const { safeJson } = __req("json-depth.mjs");
 const { coerceMediaInput } = __req("media.mjs");
 
@@ -11748,6 +12870,7 @@ function choiceOptions(fields) {
  * belongs has no single meaning, so it is refused. Fields in `wired` are left alone: their value is decided upstream.
  */
 function normalizeFields(node, fields, wired) {
+  if (node.type === "artdirector") fields.target = designTarget(fields.target, node.id);
   if (node.type === "motiondirector" && fields.target !== undefined) fields.target = directorTarget(fields.target, node.id);
   const kinds = FIELD_KINDS.get(node.type);
   if (!kinds) return;
@@ -11760,6 +12883,10 @@ function normalizeFields(node, fields, wired) {
     }
     const read = fieldValue(node, field, value);
     // A malformed repair count must not turn a single edit into several paid calls.
+    if (ASSET_STEPS.includes(node.type) && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim())) {
+      const title = { creaturebreeder: "Creature Breeder", spellforge: "Spell Forge", livingworlds: "Living Worlds" }[node.type];
+      throw new NanoodleError("node " + node.id + ": " + title + " needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
+    }
     if (node.type === "lipsync3d" && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim()))
       throw new NanoodleError("node " + node.id + ": Lip Sync 3D needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
     if (node.type === "animated" && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim()))
@@ -11853,6 +12980,10 @@ function chosenOption(fields) {
  * provider. A saved value is usually accepted. A director must still choose a valid animation.
  */
 function settingValueProblem(entry, value, node) {
+  if (node?.type === "artdirector" && entry.field === "target") {
+    if (typeof value !== "string" || !ASSET_STEPS.includes(value.trim().toLowerCase())) return 'setting "' + entry.key + '": ' + designTargetProblem;
+    return null;
+  }
   if (node?.type === "motiondirector" && entry.field === "target") return targetWord(value) ? null : `setting "${entry.key}": ${targetProblem}`;
   if (value == null) return null;
   if (isObject(value)) return `setting "${entry.key}" expects a scalar — got ${describe(value)}`;
@@ -13826,7 +14957,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.32.1";
+const VERSION = "0.33.1";
 
 __x.VERSION = VERSION;
 });
@@ -13837,7 +14968,8 @@ __def("motion-wires.mjs", function (__x, __req) {
  */
 const { NanoodleError } = __req("errors.mjs");
 const { RUN_IF } = __req("branches.mjs");
-const { IMAGE_TRANSITIONS, MOTION_STEPS } = __req("io-specs.mjs");
+const { ASSET_STEPS, IMAGE_TRANSITIONS, MOTION_STEPS } = __req("io-specs.mjs");
+const { checkDesignLink } = __req("atelier/settings.mjs");
 const { directorTarget } = __req("values.mjs");
 
 const isMotionStep = ({ type }) => MOTION_STEPS.includes(type) || IMAGE_TRANSITIONS.includes(type);
@@ -13852,6 +14984,11 @@ function unlistedKind(source, port) {
 /** The website's words about a wire of the wrong kind into one of these steps, or undefined. `outputs`: those that the list of the source has. */
 function wrongMotionWire({ from, to }, source, target, outputs) {
   if (to.port === RUN_IF) return undefined;
+  if (ASSET_STEPS.includes(target.type) || target.type === "artdirector") {
+    const kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
+    if (to.port === "image") return kind === "image" ? undefined : "Connect a picture to Palette image.";
+    return kind === "text" ? undefined : "Connect text to this design setting.";
+  }
   if (["animated", "facerig", "lipsync3d"].includes(target.type)) {
     const kind = outputs.find(({ name }) => name === from.port)?.type ?? (source.type === "model3d" && /^model\d+$/.test(from.port) ? "model3d" : unlistedKind(source, from.port));
     if (to.port === "mesh") return kind === "model3d" ? undefined : target.type === "facerig" ? "Connect a GLB model to Face Rig." : target.type === "lipsync3d" ? "Connect a face rig to Lip Sync 3D." : "Connect a GLB model to Animated.";
@@ -13879,6 +15016,11 @@ function checkMotionTargets(type, fields, sources, effectKnown = true) {
       throw new NanoodleError("Connect Motion director to Motion plan.", { code: "invalid-input" });
     }
   }
+  for (const source of sources("plan")) {
+    if (source.conditional) continue;
+    const issue = checkDesignLink(source, source.port, { type, fields }, "plan");
+    if (issue) throw new NanoodleError(issue, { code: "invalid-setting" });
+  }
   if (type === "transitionimage" && !effectKnown) return;
   const target = type === "motiondirector" ? directorTarget(fields.target)
     : type === "transitionimage" ? fields.effect || "particlemorph" : type;
@@ -13892,7 +15034,7 @@ function checkMotionTargets(type, fields, sources, effectKnown = true) {
 /** Keep an object in an editable plan field as its JSON text. */
 function planAsText({ type, fields }) {
   const { plan } = fields;
-  if (["motiondirector", "transitionimage"].includes(type) && plan && typeof plan === "object" && !Array.isArray(plan)) {
+  if (["motiondirector", "transitionimage", "artdirector", ...ASSET_STEPS].includes(type) && plan && typeof plan === "object" && !Array.isArray(plan)) {
     fields.plan = JSON.stringify(plan);
   }
 }
@@ -17756,7 +18898,7 @@ __def("makers.mjs", function (__x, __req) {
  * a page of its own and answer for the host there (makers-page.mjs, page-assets/makers/README.md).
  *
  * @typedef {object} Job
- * @property {"game"|"draw2d"|"build3d"|"animated"|"facerig"|"lipsync3d"} type
+ * @property {"game"|"draw2d"|"build3d"|"animated"|"facerig"|"lipsync3d"|"artdirector"|"creaturebreeder"|"livingworlds"|"spellforge"} type
  * @property {string} model the step's chat model
  * @property {string} prompt
  * @property {string} [clip] name for the new animation
@@ -17784,6 +18926,9 @@ __def("makers.mjs", function (__x, __req) {
  * @property {() => Promise<object>} patchling
  * @property {AbortSignal} [signal]
  */
+const { ASSET_STEPS } = __req("io-specs.mjs");
+const { directDesign } = __req("atelier/director.mjs");
+const { makeAsset } = __req("atelier/maker.mjs");
 const { animateModel, animationSource } = __req("animated.mjs");
 const { animationSettings } = __req("animation-settings.mjs");
 const { craft, craftFinished, craftReport, CRAFT_ROUNDS_MAX } = __req("craft.mjs");
@@ -17819,7 +18964,11 @@ function roundsOf({ type, rounds }, changes) {
 
 /** One build followed by a diff and possible repair per round.
  * Animated only corrects failed edits, once per round on its own model. */
-const chatLimit = (job) => job.type === "lipsync3d" ? 0 : job.type === "facerig" ? 1 : 1 + (job.type === "animated" ? roundsOf(job, false) : 2 * roundsOf(job, true));
+function chatLimit(job) {
+  if (job.type === "lipsync3d" || ASSET_STEPS.includes(job.type)) return 0;
+  if (job.type === "facerig" || job.type === "artdirector") return 1;
+  return 1 + (job.type === "animated" ? roundsOf(job, false) : 2 * roundsOf(job, true));
+}
 
 /** The ports of a family that bring something, in the order of their numbers: image, image2, … */
 function portsOf({ ports }, family) {
@@ -18024,7 +19173,19 @@ async function makeAnimation(job, host) {
 }
 
 /** @param {Job} job @param {Host} host → the outputs by port */
-const make = (job, host) => (job.type === "game" ? makeGame : job.type === "animated" ? makeAnimation : job.type === "facerig" || job.type === "lipsync3d" ? makeFace : makeCraft)(job, host);
+function make(job, host) {
+  switch (job.type) {
+    case "artdirector": return directDesign(job, host);
+    case "creaturebreeder":
+    case "livingworlds":
+    case "spellforge": return makeAsset(job, host);
+    case "game": return makeGame(job, host);
+    case "animated": return makeAnimation(job, host);
+    case "facerig":
+    case "lipsync3d": return makeFace(job, host);
+    default: return makeCraft(job, host);
+  }
+}
 
 __x.pickedEffort = pickedEffort; __x.chatLimit = chatLimit; __x.make = make;
 });
@@ -18125,6 +19286,35 @@ function liveReport(send, type, { signal } = {}) {
 }
 
 __x.USUAL_SECONDS = USUAL_SECONDS; __x.liveFraction = liveFraction; __x.liveReport = liveReport;
+});
+__def("atelier/creature/parent.mjs", function (__x, __req) {
+/** The wire carries a bounded phenotype, never a model, prompt or scene graph.
+ * Keep this reader independent of the weights so preflight can use it. */
+const FAMILIES = ["grove", "reef", "ember", "frost", "dusk", "storm"];
+
+function readParent(text) {
+  const fail = () => {
+    throw new Error("Connect the DNA output of a Creature Breeder to each parent, or leave it blank.");
+  };
+  if (typeof text !== "string" || text.length > 2048) fail();
+  let p;
+  try {
+    p = JSON.parse(text);
+  } catch {
+    fail();
+  }
+  if (
+    p?.kind !== "creature" || p.v !== 1 || Object.keys(p).length !== 8 || (text.match(/:/g) ?? []).length !== 8 ||
+    ![p.family, p.crown, p.ears, p.tail].every((name) => FAMILIES.includes(name)) ||
+    typeof p.color !== "string" || !/^#[a-fA-F0-9]{6}$/.test(p.color) ||
+    !Array.isArray(p.traits) || p.traits.length !== 24 ||
+    p.traits.some((v) => !Number.isInteger(v) || Math.abs(v) > 10000)
+  ) fail();
+  const { family, crown, ears, tail, traits } = p;
+  return { kind: "creature", v: 1, family, crown, ears, tail, color: p.color.toLowerCase(), traits: traits.map((v) => v + 0) };
+}
+
+__x.FAMILIES = FAMILIES; __x.readParent = readParent;
 });
 __def("face/fit.mjs", function (__x, __req) {
 /** Patchling edits a small placement plan. Geometry, stored Build 3D code,
@@ -18431,725 +19621,2316 @@ async function fitFace(file, job, host, sheet) {
 
 __x.UNITS = UNITS; __x.VOWELS = VOWELS; __x.CONSONANTS = CONSONANTS; __x.MOUTHS = MOUTHS; __x.MOODS = MOODS; __x.LABELS = LABELS; __x.nativeNames = nativeNames; __x.nativeReady = nativeReady; __x.proposal = proposal; __x.checkedPlan = checkedPlan; __x.fitFace = fitFace;
 });
-__def("stage-kit.mjs", function (__x, __req) {
-/**
- * The 3D kit: runs inside a page that a model wrote (Game, Build 3D) and in the editor's own preview.
- * It reads GLB files with their skeletons and clips, draws them with one sun and its shadow, builds
- * new models out of simple solids, and writes them as GLB files with named, animated parts.
- *
- * It is sent to a page as text, so it can use nothing from outside this function. It sets window.kit3d.
- */
-function stageKit() {
-  const { PI, sin, cos, hypot, max, min, abs, floor, round, sqrt, acos } = Math;
-  const RAD = PI / 180;
+__def("atelier/creature/color.mjs", function (__x, __req) {
+function hsv(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  const v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+  const h = !d ? 0 : r === v ? (g - b) / d : g === v ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(60 * h + 360) % 360, v ? d / v : 0, v];
+}
 
-  /* ---- vectors and matrices, column by column as in glTF ---- */
-  const unit = (v) => { const l = hypot(...v) || 1; return v.map((x) => x / l); };
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-  function mul(a, b) {
-    const o = new Array(16);
-    for (let c = 0; c < 16; c += 4) for (let r = 0; r < 4; r++) o[c + r] = a[r] * b[c] + a[4 + r] * b[c + 1] + a[8 + r] * b[c + 2] + a[12 + r] * b[c + 3];
-    return o;
-  }
-  const at = (m, p) => [0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
-  function trs([x, y, z], [a, b, c, w], [sx, sy, sz]) {
-    return [(1 - 2 * (b * b + c * c)) * sx, 2 * (a * b + c * w) * sx, 2 * (a * c - b * w) * sx, 0,
-      2 * (a * b - c * w) * sy, (1 - 2 * (a * a + c * c)) * sy, 2 * (b * c + a * w) * sy, 0,
-      2 * (a * c + b * w) * sz, 2 * (b * c - a * w) * sz, (1 - 2 * (a * a + b * b)) * sz, 0, x, y, z, 1];
-  }
-  const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
-  /** Degrees to a quaternion: first about x, then y, then z. One number turns about y, the way a character faces. */
-  function quat(turn) {
-    const [x, y, z] = (typeof turn === "number" ? [0, turn, 0] : turn || [0, 0, 0]).map((d) => (+d || 0) * RAD / 2);
-    return qmul([0, 0, sin(z), cos(z)], qmul([0, sin(y), 0, cos(y)], [sin(x), 0, 0, cos(x)]));
-  }
-  function slerp(a, b, u) {
-    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-    if (d < 0) { b = b.map((v) => -v); d = -d; }
-    const t = acos(min(1, d)), [p, q] = t < 1e-4 ? [1 - u, u] : [sin((1 - u) * t) / sin(t), sin(u * t) / sin(t)];
-    return unit(a.map((v, i) => p * v + q * b[i]));
-  }
-  const scaleOf = (s) => (typeof s === "number" ? [s, s, s] : s || [1, 1, 1]);
-  function invert(m) { // affine, which every node and camera here is
-    const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = 1 / (a * A + b * B + c * C || 1e-12);
-    const r = [A * D, (c * h - b * i) * D, (b * f - c * e) * D, B * D, (a * i - c * g) * D, (c * d - a * f) * D, C * D, (b * g - a * h) * D, (a * e - b * d) * D];
-    return [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, -(r[0] * x + r[3] * y + r[6] * z), -(r[1] * x + r[4] * y + r[7] * z), -(r[2] * x + r[5] * y + r[8] * z), 1];
-  }
+function color(hue, saturation, value) {
+  const s = Math.min(1, Math.max(0, saturation));
+  const v = Math.min(1, Math.max(0, value));
+  return "#" + [5, 3, 1].map((j) => {
+    const k = (j + (360 + hue % 360) / 60) % 6;
+    const c = v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)));
+    return Math.round(255 * c).toString(16).padStart(2, "0");
+  }).join("");
+}
 
-  /* ---- colors: #hex in, linear light inside, as glTF wants ---- */
-  const linear = (v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-  function rgb(color, otherwise = [1, 1, 1]) {
-    if (Array.isArray(color)) return color.slice(0, 3).map((v) => linear(min(1, max(0, +v || 0))));
-    let h = /^#([0-9a-f]{3,8})$/i.exec(String(color ?? "").trim())?.[1];
-    if (!h) { if (color != null && color !== "") throw new Error("kit3d: a color must be #rrggbb, not " + color); return otherwise; }
-    if (h.length < 6) h = [...h].map((x) => x + x).join("");
-    return [0, 2, 4].map((i) => linear(parseInt(h.slice(i, i + 2), 16) / 255));
-  }
+/** Mix the shorter way around the hue wheel, preserving colorful hybrids. */
+function tint(a, b, t) {
+  const [h, s, v] = hsv(a), [i, r, w] = hsv(b);
+  let d = i - h;
+  if (Math.abs(d) > 180) d -= Math.sign(d) * 360;
+  return color(s === 0 ? i : r === 0 ? h : h + d * t, s + (r - s) * t, v + (w - v) * t);
+}
 
-  /* ---- reading a GLB ---- */
-  const KINDS = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
-  const WIDTHS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
-  const bytesOf = (url) => {
-    if (typeof url !== "string") return new Uint8Array(url);
-    const text = atob(url.slice(url.indexOf(",") + 1)), out = new Uint8Array(text.length);
-    for (let i = 0; i < out.length; i++) out[i] = text.charCodeAt(i);
-    return out;
+__x.hsv = hsv; __x.color = color; __x.tint = tint;
+});
+__def("atelier/creature/infer.mjs", function (__x, __req) {
+/** A row of the learned prior through the same three affine layers as train.py.
+ * Decode once, on first use. No tensor library or random stream at runtime. */
+const { DATA, FAMILIES, LAYERS, ROWS } = __req("atelier/creature/net.mjs");
+
+let loaded;
+
+function unpack() {
+  const bytes = Uint8Array.from(atob(DATA), (c) => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  function floats(count) {
+    return Float32Array.from({ length: count }, () => {
+      const n = view.getFloat32(offset, true);
+      offset += 4;
+      return n;
+    });
+  }
+  function matrix(height, width) {
+    const scale = floats(height);
+    const q = new Int8Array(bytes.buffer, offset, height * width);
+    offset += q.length;
+    return Float32Array.from(q, (v, i) => v * scale[Math.floor(i / width)]);
+  }
+  const layers = LAYERS.slice(1).map((width, i) => ({
+    weights: matrix(width, LAYERS[i]), bias: floats(width),
+  }));
+  const table = matrix(ROWS * FAMILIES.length, LAYERS[0]);
+  if (offset !== bytes.length) throw new Error("Check the Creature Breeder model.");
+  return { layers, table };
+}
+
+function particle(row) {
+  const { layers, table } = loaded ??= unpack();
+  if (!Number.isInteger(row) || row < 0 || row >= ROWS * FAMILIES.length)
+    throw new Error("Unknown Creature Breeder particle.");
+  let x = table.subarray(row * LAYERS[0], (row + 1) * LAYERS[0]);
+  for (const [index, { weights, bias }] of layers.entries()) {
+    const y = bias.slice();
+    for (let i = 0; i < y.length; i++) {
+      let sum = bias[i];
+      for (let j = 0; j < x.length; j++) sum += weights[i * x.length + j] * x[j];
+      y[i] = sum < 0 && index + 1 < layers.length ? sum * 0.2 : sum;
+    }
+    x = y;
+  }
+  return x;
+}
+
+__x.particle = particle;
+});
+__def("atelier/creature/net.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/creature/export.py with ParticleGAN 0.20.1 unified_v22. Row scales and biases are little-endian float32.
+const LAYERS = [24, 96, 96, 32];
+const FAMILIES = ["grove", "reef", "ember", "frost", "dusk", "storm"];
+const ROWS = 256;
+const DATA = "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";
+
+__x.LAYERS = LAYERS; __x.FAMILIES = FAMILIES; __x.ROWS = ROWS; __x.DATA = DATA;
+});
+__def("atelier/creature/motion.mjs", function (__x, __req) {
+/** Grounded feet and a springy spine. The run is an in-place cycle. During
+ * stance a paw travels backwards at constant speed, then it lifts and returns. */
+const { PI, sin, cos, atan2, hypot, max } = Math;
+const TAU = 2 * PI;
+const STANCE = 0.39;
+const reach = (d) => (d.hips - d.footH) * 0.54;
+const duration = (name, d) => ({ Run: 0.698, Jump: 1.08, Cast: 1.2, Idle: 3.18 })[name] * (1 - d.pace * 0.15);
+const jumpPeak = (d) => 0.69 * (1 + d.bounce * 0.26);
+const release = 0.524;
+
+function playNotes(d) {
+  const speed = 2 * reach(d) / (STANCE * duration("Run", d));
+  return "Run in place with +Z travel at " + speed.toFixed(2) + " m/s. Jump lifts the root about " +
+    jumpPeak(d).toFixed(2) + " m. Cast releases at " + (release * duration("Cast", d)).toFixed(2) + " s.";
+}
+const peak = (u, center, width) => Math.exp(-(((u - center) / width) ** 2));
+
+function stride(t, reach) {
+  const stance = STANCE;
+  if (t < stance) return [reach * (1 - 2 * t / stance), 0];
+  const u = (t - stance) / (1 - stance);
+  // A quintic return matches both velocity and acceleration at contact.
+  // This also keeps the interpolated keys near the floor during touchdown.
+  const v = -2 * (1 - stance) / stance;
+  const ease = u ** 3 * (10 + u * (6 * u - 15));
+  return [reach * (-1 + v * u + (2 - v) * ease), sin(PI * u) ** 3];
+}
+
+function action(name, d, dna) {
+  const winged = dna.family === "ember" || dna.family === "dusk";
+  const run = name === "Run", jump = name === "Jump", cast = name === "Cast", idle = name === "Idle";
+  const spring = 1 + d.bounce * 0.26;
+  const seconds = duration(name, d);
+  const crouch = (u) => jump ? peak(u, 0.156, 0.075) + 0.85 * peak(u, 0.84, 0.063) :
+    cast ? peak(u, 0.27, 0.143) + 0.6 * peak(u, 0.75, 0.125) : 0;
+  const air = (u) => jump ? max(0, 1 - ((u - 0.5) / 0.285) ** 2) : 0;
+  const burst = (u) => cast ? peak(u, release, 0.127) : 0;
+  const load = (u) => cast ? peak(u, 0.283, 0.133) : 0;
+  const bob = (u) => run ? (0.02 + 0.043 * spring * cos(2 * TAU * (u + 0.055))) :
+    idle ? 0.017 * spring * sin(TAU * 2 * u) : 0.049 * burst(u) - 0.088 * crouch(u);
+  const lean = (u) => run ? 11 + 4 * sin(TAU * 2 * u) : idle ? -1.2 * sin(TAU * u * 2 - 0.65) :
+    21 * crouch(u) - 9 * air(u) - 35 * load(u) + 17 * burst(u);
+  const move = {
+    Spine: (u) => ({
+      at: [0, bob(u), 0],
+      turn: [lean(u), run ? 8 * sin(TAU * u) : 6 * load(u),
+        run ? 4 * sin(TAU * u + 0.3) : idle ? 2.5 * sin(TAU * u) : -3 * burst(u)],
+      scale: [1 - 0.16 * bob(u), 1 + 0.36 * bob(u), 1 - 0.16 * bob(u)],
+    }),
+    Neck: (u) => ({
+      turn: [-0.64 * lean(u) + (idle ? 3 * sin(TAU * u * 2 - 1.37) : -11 * burst(u)),
+        idle ? 13 * sin(TAU * u - 0.71) : run ? -6 * sin(TAU * u - 0.27) : -11 * load(u),
+        idle ? 7 * sin(TAU * u) : -7 * air(u) + 4 * crouch(u)],
+    }),
+    Tail: (u) => ({
+      turn: [(run ? 8 : 6) * sin(TAU * u * 2 - 0.9) + 15 * air(u) - 0.93 * lean(u),
+        (run ? 18 : 13) * sin(TAU * u - 0.75) - 27 * burst(u), 3 * sin(TAU * u)],
+    }),
   };
-  function unpack(bytes) {
-    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (bytes.length < 20 || v.getUint32(0, true) !== 0x46546c67) throw new Error("kit3d: this is not a GLB file");
-    let json, bin = new Uint8Array(0);
-    for (let p = 12; p + 8 <= bytes.length;) {
-      const size = v.getUint32(p, true), kind = v.getUint32(p + 4, true), part = bytes.subarray(p + 8, p + 8 + size);
-      if (kind === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(part)); else if (kind === 0x004e4942) bin = part;
-      p += 8 + size;
-    }
-    const needs = (json.extensionsRequired || []).filter((x) => !/^(EXT_texture_webp|KHR_materials_\w+|KHR_texture_transform|KHR_mesh_quantization)$/.test(x));
-    if (needs.length) throw new Error("kit3d: this model is packed in a way the kit cannot read (" + needs.join(", ") + ")");
-    return { json, bin };
-  }
-  function numbers({ json, bin }, index) {
-    const a = json.accessors[index], [Type, full] = KINDS[a.componentType], w = WIDTHS[a.type], n = a.count * w, size = Type.BYTES_PER_ELEMENT;
-    const out = a.componentType === 5125 || (!a.normalized && full > 1 && w === 1) ? new Uint32Array(n) : new Float32Array(n);
-    const fill = (acc, view, count, put) => {
-      const bv = json.bufferViews[view], start = (bv.byteOffset || 0) + (acc.byteOffset || 0), stride = bv.byteStride || size * put.width, dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
-      const get = { 1: put.T === Int8Array ? "getInt8" : "getUint8", 2: put.T === Int16Array ? "getInt16" : "getUint16", 4: put.T === Float32Array ? "getFloat32" : "getUint32" }[put.T.BYTES_PER_ELEMENT];
-      for (let i = 0; i < count; i++) for (let k = 0; k < put.width; k++) put.set(i, k, dv[get](start + i * stride + k * put.T.BYTES_PER_ELEMENT, true));
+  if (jump) move.Root = (u) => ({ at: [0, jumpPeak(d) * air(u), 0] });
+  // Lag the spring of the spine. The attachment point stays fixed on the
+  // moving head or tail, even when the offspring inherits another crest.
+  const tuft = { grove: "Sprout", reef: "Lure", storm: "Quiff" }[dna.crown];
+  if (tuft) move[tuft] = (u) => ({
+    turn: [(run ? 9 : 5) * sin(2 * TAU * u - 1.68) - 9 * burst(u) + 8 * crouch(u),
+      0, 7 * sin(TAU * u - 1.18)],
+  });
+  if (dna.tail === "frost") {
+    const tail = move.Tail;
+    move.Tail = (u) => {
+      const stretch = 0.09 * sin(TAU * u * 2 - 1.35) - 0.15 * crouch(u);
+      return { ...tail(u), scale: [1 - 0.4 * stretch, 1 + stretch, 1 - 0.4 * stretch] };
     };
-    const scale = a.normalized ? 1 / full : 1;
-    if (a.bufferView != null) fill(a, a.bufferView, a.count, { T: Type, width: w, set: (i, k, v) => { out[i * w + k] = v * scale; } });
-    if (a.sparse) {
-      const { count, indices, values } = a.sparse, where = new Uint32Array(count);
-      fill(indices, indices.bufferView, count, { T: KINDS[indices.componentType][0], width: 1, set: (i, _, v) => { where[i] = v; } });
-      fill(values, values.bufferView, count, { T: Type, width: w, set: (i, k, v) => { out[where[i] * w + k] = v * scale; } });
-    }
-    return out;
-  }
-  function smooth(pos, idx) { // normals for a file that has none
-    const n = new Float32Array(pos.length), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], f = cross(sub(p(b), p(a)), sub(p(c), p(a))); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) n[v * 3 + k] += f[k]; }
-    for (let i = 0; i < n.length; i += 3) { const l = hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
-    return n;
-  }
-
-  const files = new Map(), drawn = new Set(); // read once, however often it is asked for; and which files a view has shown
-  let sight = () => null; // for the playtest: see standing()
-  /** Read a GLB (a data URL or bytes). Its shape is ready at once; pictures on it appear when they are decoded. */
-  function model(source) {
-    if (source && source.parts && source.nodes) return source; if (typeof source === "string" && files.has(source)) return files.get(source);
-    const file = unpack(bytesOf(source)), { json } = file, read = (i) => numbers(file, i), pictures = [];
-    const picture = (texture) => {
-      const t = json.textures?.[texture?.index], image = json.images?.[t?.extensions?.EXT_texture_webp?.source ?? t?.source];
-      if (!image) return null;
-      const which = json.images.indexOf(image);
-      if (pictures[which]) return pictures[which];
-      const bv = json.bufferViews[image.bufferView] || {}, bits = file.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + (bv.byteLength || 0));
-      let text = ""; for (let i = 0; i < bits.length; i += 8192) text += String.fromCharCode(...bits.subarray(i, i + 8192));
-      const el = new Image(); el.src = image.uri?.startsWith("data:") ? image.uri : `data:${image.mimeType || "image/png"};base64,${btoa(text)}`;
-      return pictures[which] = el;
-    };
-    const nodes = (json.nodes || []).map((n) => ({ name: n.name || "", matrix: n.matrix, t: n.translation || [0, 0, 0], r: n.rotation || [0, 0, 0, 1], s: n.scale || [1, 1, 1], parent: -1, mesh: n.mesh, skin: n.skin }));
-    (json.nodes || []).forEach((n, i) => (n.children || []).forEach((c) => { nodes[c].parent = i; }));
-    const order = [], visit = (i) => { order.push(i); (json.nodes[i].children || []).forEach(visit); };
-    (json.scenes?.[json.scene || 0]?.nodes || nodes.map((_, i) => i).filter((i) => nodes[i].parent < 0)).forEach(visit);
-    let morphSize = 0;
-    function morphs(p, count, i) {
-      const targets = p.targets || [];
-      if (!targets.length) return null;
-      if (targets.length > 128 || (morphSize += targets.length * count * 3) > 24000000)
-        throw new Error("kit3d: too many morph targets");
-      const n = nodes[i], w = json.nodes[i].weights ?? json.meshes[n.mesh].weights ?? Array(targets.length).fill(0);
-      if (w.length !== targets.length || !w.every(Number.isFinite) || n.morph && n.morph.length !== w.length)
-        throw new Error("kit3d: invalid morph weights");
-      n.morph = w;
-      const delta = id => {
-        if (id == null) return null;
-        const a = json.accessors[id];
-        if (a.type !== "VEC3" || a.count !== count) throw new Error("kit3d: invalid morph data");
-        return read(id);
-      };
-      return targets.map(t => ({ pos: delta(t.POSITION), nor: delta(t.NORMAL) }));
-    }
-    const parts = [];
-    for (const i of order) for (const p of json.meshes?.[nodes[i].mesh]?.primitives || []) {
-      if ((p.mode ?? 4) !== 4 || p.attributes.POSITION == null) continue;
-      const pos = Float32Array.from(read(p.attributes.POSITION)), count = pos.length / 3, idx = p.indices != null ? Uint32Array.from(read(p.indices)) : Uint32Array.from({ length: count }, (_, k) => k);
-      const m = json.materials?.[p.material] || {}, pbr = m.pbrMetallicRoughness || {}, map = pbr.baseColorTexture || m.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture, a = p.attributes;
-      let color = a.COLOR_0 != null ? read(a.COLOR_0) : null;
-      if (color && json.accessors[a.COLOR_0].type === "VEC3") color = Float32Array.from({ length: count * 4 }, (_, k) => (k % 4 === 3 ? 1 : color[floor(k / 4) * 3 + k % 4]));
-      parts.push({ node: i, pos, idx, morphs: morphs(p, count, i), nor: a.NORMAL != null ? read(a.NORMAL) : smooth(pos, idx), uv: map && a["TEXCOORD_" + (map.texCoord || 0)] != null ? read(a["TEXCOORD_" + (map.texCoord || 0)]) : null, color,
-        joints: nodes[i].skin != null && a.JOINTS_0 != null ? Float32Array.from(read(a.JOINTS_0)) : null, weights: a.WEIGHTS_0 != null ? read(a.WEIGHTS_0) : null,
-        look: { color: pbr.baseColorFactor || [1, 1, 1, 1], metal: pbr.metallicFactor ?? (pbr.metallicRoughnessTexture ? 0 : 1), rough: pbr.roughnessFactor ?? 1, glow: (m.emissiveFactor || [0, 0, 0]).map((v) => v * (m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1)),
-          picture: picture(map), alpha: m.alphaMode || "OPAQUE", cut: m.alphaCutoff ?? .5, both: !!m.doubleSided } });
-    }
-    const skins = (json.skins || []).map((s) => { const inv = s.inverseBindMatrices != null ? read(s.inverseBindMatrices) : null; return { joints: s.joints, inverse: s.joints.map((_, i) => (inv ? Array.from(inv.subarray(i * 16, i * 16 + 16)) : IDENT)) }; });
-    const clipNames = new Set();
-    const clips = (json.animations || []).map((a, i) => {
-      let seconds = 0;
-      const tracks = a.channels.filter((c) => c.target.node != null && /^(translation|rotation|scale|weights)$/.test(c.target.path)).map((c) => {
-        const s = a.samplers[c.sampler], times = read(s.input), values = read(s.output), w = c.target.path === "weights" ? nodes[c.target.node]?.morph?.length : c.target.path === "rotation" ? 4 : 3;
-        if (!w || c.target.path === "weights" && values.length !== w * times.length * (s.interpolation === "CUBICSPLINE" ? 3 : 1)) throw new Error("kit3d: invalid animation weights");
-        seconds = max(seconds, times[times.length - 1] || 0);
-        return { node: c.target.node, path: c.target.path, times, w, step: s.interpolation === "STEP", cubic: c.target.path === "weights" && s.interpolation === "CUBICSPLINE", values: c.target.path !== "weights" && s.interpolation === "CUBICSPLINE" ? Float32Array.from({ length: times.length * w }, (_, k) => values[(floor(k / w) * 3 + 1) * w + k % w]) : values };
-      });
-      // The selector and pose() use labels. Distinguish an unnamed or repeated
-      // clip without changing any of the original animation records.
-      const label = a.name || "clip" + (i + 1);
-      let name = label;
-      for (let suffix = 2; clipNames.has(name); suffix++) name = label + " " + suffix;
-      clipNames.add(name);
-      const poses = a.extras?.nanoodlePoses;
-      const peaks = Array.isArray(poses) ? poses.slice(0, 8).filter((t) => Number.isFinite(t) && t > 0 && t < 1) : [];
-      return { name, seconds: seconds || 1, loop: a.extras?.loop !== false, tracks, peaks };
-    });
-    const made = { nodes, order, parts: joined(nodes, order, parts, clips), skins, clips, json, bin: file.bin, triangles: parts.reduce((n, p) => n + p.idx.length / 3, 0), names: nodes.map((n) => n.name).filter(Boolean) };
-    const rig = json.asset?.extras?.nanoodleFace;
-    if (rig?.version === 1 && Array.isArray(rig.bindings)) {
-      const keys = new Set();
-      for (const [id, labels] of rig.bindings) {
-        if (!Array.isArray(labels) || labels.length !== nodes[id]?.morph?.length) throw new Error("kit3d: invalid face controls");
-        nodes[id].controls = labels;
-        for (const key of labels) if (typeof key === "string") keys.add(key);
-      }
-      const line = clips.find(c => c.name === rig.clip && c.tracks.some(t => t.path === "weights"));
-      made.face = { version: 1, front: rig.front, controls: [...keys], gestures: Object.keys(rig.poses || {}),
-        ...(line && { clip: line.name, seconds: line.seconds }) };
-    }
-    Object.assign(made, bounds(made)); if (typeof source === "string") { files.set(source, made); made.source = source; } return made;
-  }
-
-  /** Fewer, larger pieces to draw: everything that no clip moves on its own is laid into what carries it. */
-  function joined(nodes, order, parts, clips) {
-    const moves = new Set(clips.flatMap((c) => c.tracks.map((t) => t.node))), world = new Array(nodes.length).fill(IDENT), carrier = [], here = [];
-    for (const i of order) { const n = nodes[i], local = n.matrix || trs(n.t, n.r, n.s); world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local; carrier[i] = moves.has(i) ? i : n.parent >= 0 ? carrier[n.parent] : -1; here[i] = moves.has(i) ? IDENT : n.parent >= 0 ? mul(here[n.parent], local) : local; }
-    let root = -1; const out = [], groups = new Map();
-    for (const p of parts) {
-      if (p.joints || p.morphs) { out.push(p); continue; }
-      const c = carrier[p.node], { picture, ...plain } = p.look, key = [c, picture ? parts.findIndex((q) => q.look.picture === picture) : "", !!p.uv, !!p.color, JSON.stringify(plain)].join("|"), blend = p.look.alpha === "BLEND"; // see-through parts are sorted one by one
-      if (!groups.has(key) || blend) { const g = []; groups.set(key, g); out.push(g); g.carrier = c; } groups.get(key).push(p);
-    }
-    return out.map((g) => {
-      if (!Array.isArray(g)) return g; if (g.carrier < 0 && root < 0) { root = nodes.length; nodes.push({ name: "", t: [0, 0, 0], r: [0, 0, 0, 1], s: [1, 1, 1], parent: -1 }); order.push(root); }
-      const total = (k) => g.reduce((n, p) => n + p[k].length, 0), pos = new Float32Array(total("pos")), nor = new Float32Array(pos.length), idx = new Uint32Array(total("idx")), uv = g[0].uv && new Float32Array(total("uv")), color = g[0].color && new Float32Array(total("color")); let v = 0, f = 0;
-      for (const p of g) {
-        const m = here[p.node], side = [cross(m.slice(4, 7), m.slice(8, 11)), cross(m.slice(8, 11), m.slice(0, 3)), cross(m.slice(0, 3), m.slice(4, 7))], flip = dot(m.slice(0, 3), side[0]) < 0, n = p.pos.length / 3;
-        for (let i = 0; i < n; i++) { const q = at(m, p.pos.subarray(i * 3, i * 3 + 3)), a = p.nor.subarray(i * 3, i * 3 + 3), e = unit([0, 1, 2].map((r) => (side[0][r] * a[0] + side[1][r] * a[1] + side[2][r] * a[2]) * (flip ? -1 : 1))); pos.set(q, (v + i) * 3); nor.set(e, (v + i) * 3); }
-        if (uv) uv.set(p.uv, v * 2); if (color) color.set(p.color, v * 4); for (let i = 0; i < p.idx.length; i++) idx[f + i] = v + p.idx[flip ? i - i % 3 + [0, 2, 1][i % 3] : i]; v += n; f += p.idx.length;
-      }
-      return { ...g[0], node: g.carrier < 0 ? root : g.carrier, pos, nor, idx, uv, color };
+  } else {
+    move.TailTip = (u) => ({
+      turn: [8 * cos(TAU * u - 1.4), 9 * sin(TAU * u - 1.13),
+        12 * sin(2 * TAU * u - 1.21) + (winged ? 5 : -16) * burst(u)],
+      ...(dna.tail === "ember" && { scale: [1, 1 + 0.12 * sin(TAU * u * 5) + 0.24 * burst(u), 1] }),
     });
   }
-
-  // Pose data is per actor. A second actor can use the same model at another
-  // time, or wink while the first actor speaks.
-  function facial(m, face) {
-    if (!face || !m.face) return null;
-    const manual = new Map(), poses = m.json.asset.extras.nanoodleFace.poses;
-    const clamp = v => Number.isFinite(v) ? min(1, max(0, v)) : 0;
-    const active = m.face.gestures.filter(name => Object.hasOwn(face, name) && poses[name] && typeof poses[name] === "object");
-    const mouth = name => /^(aa|ee|ih|oh|ou|mbp|fv|ss|sh|l|dd|rr)$/.test(name);
-    const total = names => names.reduce((s, name) => s + clamp(face[name]), 0);
-    const seal = active.includes("mbp") ? clamp(face.mbp) : 0;
-    const lips = total(active.filter(name => mouth(name) && name !== "mbp"));
-    const mood = total(active.filter(name => !mouth(name) && name !== "blink"));
-    // Cross-fade competing shapes. A full M/B/P must close even if an
-    // open vowel was left active. The last layer can close either eye.
-    for (const name of active) {
-      if (name === "blink") continue;
-      const gain = clamp(face[name]) * (name === "mbp" ? 1 : mouth(name)
-        ? min(1, (1 - seal) / max(1e-8, lips)) : 1 / max(1, mood));
-      for (const [key, v] of Object.entries(poses[name]))
-        manual.set(key, clamp((manual.get(key) || 0) + gain * clamp(v)));
+  for (const s of [-1, 1]) {
+    const side = s < 0 ? "Right" : "Left";
+    const leg = d.hips - d.footH;
+    function foot(u) {
+      const [step, lift] = run ? stride((u + (s < 0 ? 0.5 : 0)) % 1, reach(d)) : [0, 0];
+      return [0, leg * (lift * 0.48 + 0.33 * air(u)), step + s * 0.087 * air(u)];
     }
-    if (active.includes("blink")) for (const [key, v] of Object.entries(poses.blink))
-      manual.set(key, max(manual.get(key) || 0, clamp(face.blink) * clamp(v)));
-    for (const key of m.face.controls) if (Object.hasOwn(face, key) && !active.includes(key)) manual.set(key, clamp(face[key]));
-    return manual;
-  }
-  function sample(k,t) {
-    let lo = 0, hi = k.times.length;
-    while (lo < hi) { const at = (lo + hi) >>> 1; if (k.times[at] <= t) lo = at + 1; else hi = at; }
-    const a = max(0, lo - 1), b = min(k.times.length - 1, lo), span = k.times[b] - k.times[a];
-    const u = k.step || span <= 0 ? 0 : min(1, max(0, (t - k.times[a]) / span));
-    const row = (i, part = 1) => { const j = (k.cubic ? i * 3 + part : i) * k.w; return Array.from(k.values.subarray(j, j+k.w)); };
-    const left = row(a);
-    if (!u) return left;
-    const right = row(b);
-    if (k.path === "rotation") return slerp(left, right, u);
-    if (!k.cubic) return left.map((x,i) => x + u * (right[i] - x));
-    const out = row(a,2), into = row(b,0), q = u*u, r = q*u;
-    return left.map((x,i) => (2*r-3*q+1)*x + (r-2*q+u)*span*out[i] + (3*q-2*r)*right[i] + (r-q)*span*into[i]);
-  }
-  /** Where every node is at one moment of a clip. Two clips can be blended. */
-  function pose(m, { clip, time = 0, loop: asked, from, blend = 1, face, speech } = {}) {
-    const moved = (name, t, once = false) => {
-      const c = name == null ? null : m.clips.find((x) => x.name === name) || null, out = new Map(); if (!c) return out; const loop = once ? false : asked ?? c.loop;
-      t = loop ? ((t % c.seconds) + c.seconds) % c.seconds : min(max(0, t), c.seconds);
-      for (const k of c.tracks) {
-        if (!out.has(k.node)) out.set(k.node, {}); out.get(k.node)[k.path] = sample(k,t);
-      }
-      return out;
+    move[side + "Leg"] = (u) => {
+      const [, y, z] = foot(u);
+      const remaining = leg + bob(u) - y;
+      return { at: [0, bob(u), 0], turn: [-atan2(z, remaining) * 180 / PI, 0, 0],
+        scale: [1, hypot(z, remaining) / leg, 1] };
     };
-    const now = moved(clip, time), before = from && blend < 1 ? moved(from.clip, from.time || 0) : null, world = new Array(m.nodes.length).fill(IDENT);
-    const speaking = m.face?.clip && Number.isFinite(speech) ? moved(m.face.clip, speech, true) : null;
-    const manual = facial(m, face);
-    for (const i of m.order) {
-      const n = m.nodes[i], a = now.get(i), b = before?.get(i); let local;
-      if (n.morph) {
-        let values = a?.weights || n.morph;
-        if (before) values = (b?.weights || n.morph).map((v,j) => v + blend * (values[j] - v));
-        const voice = speaking?.get(i)?.weights;
-        if (voice && n.controls) values = values.map((v,j) => n.controls[j] ? voice[j] : v);
-        if (manual && n.controls) values = values.map((v,j) => manual.get(n.controls[j]) ?? v);
-        (world.morph ??= new Map()).set(i, values);
-      }
-      if (n.matrix) local = n.matrix; else {
-        let [t, r, s] = [a?.translation || n.t, a?.rotation || n.r, a?.scale || n.s];
-        if (before) { const [t0, r0, s0] = [b?.translation || n.t, b?.rotation || n.r, b?.scale || n.s], mix = (x, y) => x.map((v, k) => v + blend * (y[k] - v)); t = mix(t0, t); s = mix(s0, s); r = slerp(r0, r, blend); }
-        local = trs(t, r, s);
-      }
-      world[i] = n.parent >= 0 ? mul(world[n.parent], local) : local;
-    }
-    return world;
-  }
-  const bones = (m, world, skin) => m.skins[skin].joints.map((j, i) => mul(world[j], m.skins[skin].inverse[i]));
-  // Morph in mesh space, before the skin. Cache just one pose per primitive,
-  // including for the depth pass. Do not allocate a GL buffer on each frame.
-  const morphCache = new WeakMap();
-  function shape(p, weights) {
-    if (!p.morphs || !weights) return p;
-    let pose = morphCache.get(p);
-    if (pose && weights.every((x,i) => x === pose.last[i])) return pose;
-    if (!pose) {
-      pose = { pos: new Float32Array(p.pos.length), nor: new Float32Array(p.nor.length), revision: 0 };
-      morphCache.set(p, pose);
-    }
-    pose.last = [...weights]; pose.revision++;
-    pose.pos.set(p.pos); pose.nor.set(p.nor);
-    for (let i=0;i<weights.length;i++) {
-      const v = weights[i], t = p.morphs[i];
-      if (!v) continue;
-      if (t.pos) for (let j=0;j<t.pos.length;j++) pose.pos[j] += v * t.pos[j];
-      if (t.nor) for (let j=0;j<t.nor.length;j++) pose.nor[j] += v * t.nor[j];
-    }
-    return pose;
-  }
-  function* points(m, world, samples = Infinity) { // every corner as it stands in this pose
-    for (const p of m.parts) {
-      const b = p.joints && bones(m, world, m.nodes[p.node].skin);
-      const pos = shape(p, world.morph?.get(p.node)).pos;
-      const stride = max(1, floor(pos.length / 3 / samples));
-      for (let i = 0; i < p.pos.length / 3; i += stride) {
-        const v = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-        if (!b) { yield at(world[p.node], v); continue; }
-        const o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = p.weights[i * 4 + k]; if (w) { const q = at(b[p.joints[i * 4 + k]], v); for (let r = 0; r < 3; r++) o[r] += w * q[r]; } } yield o;
-      }
-    }
-  }
-  function bounds(m, how) {
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const p of points(m, pose(m, how))) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
-    return lo[0] === Infinity ? { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] } : { min: lo, max: hi, size: sub(hi, lo) };
-  }
-
-  /* ---- drawing ---- */
-  const VERTEX = `#version 300 es
-precision highp float; in vec3 aPos, aNor; in vec2 aUv; in vec4 aCol, aJoint, aWeight; uniform mat4 uModel, uView, uSun; uniform bool uSkin; uniform highp sampler2D uBones; out vec3 vPos, vNor; out vec2 vUv; out vec4 vCol, vSun;
-mat4 bone(float j) { int r = int(j + .5); return mat4(texelFetch(uBones, ivec2(0, r), 0), texelFetch(uBones, ivec2(1, r), 0), texelFetch(uBones, ivec2(2, r), 0), texelFetch(uBones, ivec2(3, r), 0)); }
-void main() { mat4 m = uSkin ? uModel * (bone(aJoint.x) * aWeight.x + bone(aJoint.y) * aWeight.y + bone(aJoint.z) * aWeight.z + bone(aJoint.w) * aWeight.w) : uModel;
-  vec4 p = m * vec4(aPos, 1.); vPos = p.xyz; vNor = transpose(inverse(mat3(m))) * aNor; vUv = aUv; vCol = aCol; vSun = uSun * p; gl_Position = uView * p; }`;
-  const FRAGMENT = `#version 300 es
-precision highp float; in vec3 vPos, vNor; in vec2 vUv; in vec4 vCol, vSun; out vec4 color; uniform bool uShade, uHasMap, uShadows, uShine; uniform vec4 uColor; uniform vec3 uGlow, uEye, uToSun, uSunColor, uSkyLight, uGroundLight, uFog, uTint; uniform vec2 uFogRange; uniform float uMetal, uRough, uCut, uSolid; uniform sampler2D uMap; uniform highp sampler2DShadow uShadow;
-void main() { vec4 base = uColor * vCol; if (uHasMap) { vec4 t = texture(uMap, vUv); base *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (uCut > 0. && base.a < uCut) discard; if (!uShade) { color = vec4(1.); return; } if (uShine) { color = vec4(pow(base.rgb * uTint, vec3(1. / 2.2)) * mix(1., base.a, uSolid), mix(1., base.a, uSolid)); return; }
-  vec3 n = normalize(vNor), v = normalize(uEye - vPos); if (!gl_FrontFacing) n = -n; vec3 l = uToSun, h = normalize(l + v); float nl = max(dot(n, l), 0.), lit = 1.;
-  if (uShadows && nl > 0.) { vec3 s = vSun.xyz / vSun.w * .5 + .5; if (all(greaterThan(s, vec3(0.))) && all(lessThan(s, vec3(1.)))) { lit = 0.; float px = 1. / float(textureSize(uShadow, 0).x); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += texture(uShadow, vec3(s.xy + vec2(i, j) * px, s.z - max(.0035 * (1. - nl), .0008))); lit /= 9.; } }
-  vec3 albedo = base.rgb * uTint, f0 = mix(vec3(.04), albedo, uMetal); float a = max(uRough * uRough, .02), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., spec = a * a / (4. * d * d * max(max(dot(l, h), 0.) * max(dot(l, h), 0.), .1) * (a + .5));
-  vec3 around = mix(uGroundLight, uSkyLight, n.y * .5 + .5), c = albedo * (1. - uMetal * .85) * (around + uSunColor * nl * lit) + f0 * (uSunColor * nl * lit * min(spec, 8.) + around * (.25 + .75 * uMetal) * (1. - uRough * .6)) + uSkyLight * .12 * pow(1. - max(dot(n, v), 0.), 3.) + uGlow;
-  if (uFogRange.y > 0.) c = mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, distance(uEye, vPos)));
-  c = c / (1. + max(max(c.r, max(c.g, c.b)) - .8, 0.) * .6); float alpha = mix(1., base.a, uSolid); color = vec4(pow(max(c, 0.), vec3(1. / 2.2)) * alpha, alpha); }`;
-  const LIGHT = { from: [4, 7, 5], color: "#fff1dc", power: 2.2 };
-
-  /** A flat square that faces +z, for the screens of a scene. */
-  const PANE = { pos: [-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], nor: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], uv: [0, 1, 1, 1, 1, 0, 0, 0], idx: new Uint32Array([0, 1, 2, 0, 2, 3]), look: { color: [1, 1, 1, 1], glow: [0, 0, 0], metal: 0, rough: 1, alpha: "OPAQUE" } };
-  /** A canvas to draw 3D scenes on. A game copies it with drawImage. */
-  function view(width = 960, height = 540) {
-    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-    const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true });
-    if (!gl) throw new Error("kit3d: this browser cannot draw 3D (no WebGL 2)");
-    const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
-    const program = gl.createProgram(); gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-    ["aPos", "aNor", "aUv", "aCol", "aJoint", "aWeight"].forEach((n, i) => gl.bindAttribLocation(program, i, n)); gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("kit3d: " + (gl.getProgramInfoLog(program) || "the shader does not link"));
-    const u = {}; for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(program, i); u[name] = gl.getUniformLocation(program, name); }
-    const SIDE = 1024, depth = gl.createTexture(), frame = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, depth); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SIDE, SIDE);
-    for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const boneMap = gl.createTexture(), ready = new WeakMap(), maps = new WeakMap();
-    function upload(part, weights) {
-      const known = ready.get(part), geometry = shape(part, weights);
-      if (known) {
-        if (known.revision !== geometry.revision) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, known.buffers[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, geometry.pos);
-          gl.bindBuffer(gl.ARRAY_BUFFER, known.buffers[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, geometry.nor);
-          known.revision = geometry.revision;
-        }
-        return known.vao;
-      }
-      const buffers = [];
-      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-      const put = (slot, data, size, otherwise) => { if (!data) { gl.disableVertexAttribArray(slot); gl.vertexAttrib4f(slot, ...otherwise); return; } gl.bindBuffer(gl.ARRAY_BUFFER, buffers[slot] = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : Float32Array.from(data), gl.STATIC_DRAW); gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 0, 0); };
-      put(0, geometry.pos, 3); put(1, geometry.nor, 3); put(2, part.uv, 2, [0, 0, 0, 0]); put(3, part.color, 4, [1, 1, 1, 1]); put(4, part.joints, 4, [0, 0, 0, 0]); put(5, part.weights, 4, [1, 0, 0, 0]);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.idx, gl.STATIC_DRAW); ready.set(part, { vao, buffers, revision: geometry.revision }); return vao;
-    }
-    function pictureOf(image) {
-      if (image?.getContext) { // a canvas: its picture changes from frame to frame
-        if (!image.width || !image.height) return null; const known = maps.get(image), t = known || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-        if (!known) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); maps.set(image, t); } return t;
-      }
-      if (!image || !image.complete || !image.naturalWidth) return null;
-      if (maps.has(image)) return maps.get(image);
-      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); maps.set(image, t); return t;
-    }
-    const cube = (r) => [1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / (r * 4), 0, 0, 0, 0, 1];
-    function camera(eye, look) { const z = unit(sub(eye, look)), x = unit(cross(abs(z[1]) > .999 ? [0, 0, 1] : [0, 1, 0], z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]; }
-    let last = IDENT;
-    /**
-     * scene: { eye, look, fov, flat (a flat view this many units tall), sky: "#hex" | [top, bottom] | null, sun: { from, color, power }, light: "#hex" | [above, below],
-     *   fog: { color, near, far }, shadows, shadowSize, screens: [{ picture, at, turn, scale, size: [w, h], tint, alpha, hide }], things: [{ model, at, turn, scale, clip, time, loop, from, blend, face, speech, tint, alpha, hide }] }
-     */
-    function draw(scene = {}) {
-      for (const thing of scene.things || []) if (thing?.model?.source && !thing.hide) drawn.add(thing.model.source);
-      const eye = scene.eye || [4, 3, 6], look = scene.look || [0, 1, 0], aspect = canvas.width / canvas.height, far = scene.far || 400, near = scene.near || .05, f = 1 / Math.tan((scene.fov || 45) * RAD / 2);
-      const lens = scene.flat ? [2 / (scene.flat * aspect), 0, 0, 0, 0, 2 / scene.flat, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1] : [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-      last = mul(lens, camera(eye, look)); sight = (spot, behind) => standing(scene.things || [], spot, eye, behind);
-      if (window.__nanoodleQuiet?.()) return canvas; // nobody looks at this frame of a playtest
-      const sun = { ...LIGHT, ...scene.sun }, toSun = unit(sun.from), reach = scene.shadowSize || max(3, min(60, hypot(...sub(eye, look)) * 1.1));
-      const sunView = mul(cube(reach), camera(look.map((v, i) => v + toSun[i] * reach * 2), look)); // looks at the same spot, from the sun
-      const [above, below] = Array.isArray(scene.light) ? scene.light : scene.light ? [scene.light, scene.light] : ["#a9b9d6", "#6b5d50"], shadows = scene.shadows !== false;
-      const jobs = []; for (const thing of scene.things || []) {
-        if (!thing || thing.hide || !thing.model) continue; const m = thing.model, place = trs(thing.at || [0, 0, 0], quat(thing.turn), scaleOf(thing.scale)), world = pose(m, thing), skins = new Map();
-        for (const part of m.parts) { const skin = part.joints ? m.nodes[part.node].skin : null; if (skin != null && !skins.has(skin)) skins.set(skin, Float32Array.from(bones(m, world, skin).flat())); const clear = part.look.alpha === "BLEND" || (thing.alpha ?? 1) < 1, where = skin == null ? mul(place, world[part.node]) : place;
-          jobs.push({ part, thing, where, weights: world.morph?.get(part.node), bones: skins.get(skin), clear, away: clear ? hypot(...sub([where[12], where[13], where[14]], eye)) : 0 }); }
-      }
-      for (const s of scene.screens || []) if (s && !s.hide && s.picture) {
-        const [w, h] = s.size || [1.6, .9], where = mul(trs(s.at || [0, 0, 0], quat(s.turn), scaleOf(s.scale)), [w, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), clear = (s.alpha ?? 1) < 1;
-        jobs.push({ part: PANE, thing: s, where, picture: s.picture, clear, away: clear ? hypot(...sub([where[12], where[13], where[14]], eye)) : 0 });
-      }
-      jobs.sort((a, b) => a.clear - b.clear || b.away - a.away); gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uShadow, 1); gl.uniform1i(u.uBones, 2); gl.uniformMatrix4fv(u.uSun, false, sunView);
-      const pass = (shade) => { for (const { part, thing, where, bones: b, clear, picture, weights } of jobs) {
-        if (!shade && clear) continue; const k = part.look; gl.bindVertexArray(upload(part, weights)); gl.uniformMatrix4fv(u.uModel, false, where); gl.uniform1i(u.uSkin, b ? 1 : 0);
-        if (b) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, boneMap); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, b.length / 16, 0, gl.RGBA, gl.FLOAT, b); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
-        gl.activeTexture(gl.TEXTURE0); const map = pictureOf(picture || k.picture); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1i(u.uHasMap, map ? 1 : 0); gl.uniform1i(u.uShine, picture ? 1 : 0); gl.uniform4f(u.uColor, k.color[0], k.color[1], k.color[2], k.color[3] * (thing.alpha ?? 1)); gl.uniform3fv(u.uTint, rgb(thing.tint)); gl.uniform3fv(u.uGlow, k.glow); gl.uniform1f(u.uMetal, k.metal); gl.uniform1f(u.uRough, k.rough); gl.uniform1f(u.uCut, k.alpha === "MASK" ? k.cut : 0); gl.uniform1f(u.uSolid, clear ? 1 : 0);
-        if (k.both || !shade) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); const d = where[0] * (where[5] * where[10] - where[6] * where[9]) - where[4] * (where[1] * where[10] - where[2] * where[9]) + where[8] * (where[1] * where[6] - where[2] * where[5]); gl.frontFace(d < 0 ? gl.CW : gl.CCW); }
-        if (clear) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } gl.drawElements(gl.TRIANGLES, part.idx.length, gl.UNSIGNED_INT, 0); if (clear) { gl.disable(gl.BLEND); gl.depthMask(true); }
-      } };
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.uniform1i(u.uShade, 0);
-      if (shadows) { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.viewport(0, 0, SIDE, SIDE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.uView, false, sunView); pass(false); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
-      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      if (scene.sky) { const tones = [].concat(scene.sky), rows = 48; gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < rows; i++) { const y0 = floor(i * canvas.height / rows), y1 = floor((i + 1) * canvas.height / rows), a = rgb(tones[tones.length - 1]), b = rgb(tones[0]), t = i / (rows - 1), c = a.map((v, k) => (v + (b[k] - v) * t) ** (1 / 2.2)); gl.scissor(0, y0, canvas.width, y1 - y0); gl.clearColor(...c, 1); gl.clear(gl.COLOR_BUFFER_BIT); } gl.disable(gl.SCISSOR_TEST); }
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depth); gl.uniform1i(u.uShade, 1); gl.uniform1i(u.uShadows, shadows ? 1 : 0); gl.uniformMatrix4fv(u.uView, false, last); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uToSun, toSun); gl.uniform3fv(u.uSunColor, rgb(sun.color).map((v) => v * sun.power)); gl.uniform3fv(u.uSkyLight, rgb(above)); gl.uniform3fv(u.uGroundLight, rgb(below).map((v) => v * .8));
-      gl.uniform3fv(u.uFog, rgb(scene.fog?.color)); gl.uniform2f(u.uFogRange, scene.fog?.near ?? 0, scene.fog ? scene.fog.far ?? 60 : 0); pass(true); gl.bindVertexArray(null); return canvas;
-    }
-    /** Where a point of the world is on the canvas: [x, y, true when it is in front of the camera]. */
-    const project = ([x, y, z]) => { const w = last[3] * x + last[7] * y + last[11] * z + last[15], p = at(last, [x, y, z]); return [(p[0] / w * .5 + .5) * canvas.width, (.5 - p[1] / w * .5) * canvas.height, w > 0]; };
-    /** Can the hero be seen? Looks for the thing that stands at this point of the world → null when nothing does, "outside" the picture, "behind" something, or "". */
-    function standing(things, spot, eye, behind) {
-      const there = things.filter((t) => t?.model && !t.hide && t.at && hypot(t.at[0] - spot[0], t.at[2] - spot[2]) < .05), hero = there.find((t) => t.model.source) || there.sort((a, b) => hypot(...(a.model.size || [0])) - hypot(...(b.model.size || [0])))[0]; if (!hero) return null;
-      const tall = (hero.model.size?.[1] || 0) * scaleOf(hero.scale)[1], [middle, head] = [.5, .85].map((up) => [hero.at[0], (hero.at[1] || 0) + tall * up, hero.at[2]]), [x, y, front] = project(middle);
-      if (!(front && x >= 0 && y >= 0 && x <= canvas.width && y <= canvas.height)) return "outside";
-      const others = behind ? things.filter((t) => t?.model && t !== hero && !t.hide && (t.alpha ?? 1) > .6) : []; return behind && covered(others, eye, middle) && covered(others, eye, head) ? "behind" : "";
-    }
-    /** Is there a surface between two points? Characters with a skin and see-through parts do not count. */
-    const covered = (things, from, to) => things.some((thing) => {
-      const m = thing.model, place = trs(thing.at || [0, 0, 0], quat(thing.turn), scaleOf(thing.scale)), world = pose(m, thing);
-      return m.parts.some((part) => {
-        if (part.joints || part.look.alpha === "BLEND") return false; const { pos, idx } = part;
-        if (!part.box) { const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { const k = i % 3; low[k] = min(low[k], pos[i]); high[k] = max(high[k], pos[i]); } part.box = [low, high]; }
-        // The line in the part's own space, where its corners need no turning.
-        const w = mul(place, world[part.node]), c = [0, 4, 8].map((k) => [w[k], w[k + 1], w[k + 2]]), n = [cross(c[1], c[2]), cross(c[2], c[0]), cross(c[0], c[1])], size = dot(c[0], n[0]); if (!size) return false;
-        const back = (p) => n.map((v) => dot(v, sub(p, [w[12], w[13], w[14]])) / size), o = back(from), d = sub(back(to), o); let near = 0, far = 1;
-        for (let k = 0; k < 3; k++) { if (abs(d[k]) < 1e-9) { if (o[k] < part.box[0][k] || o[k] > part.box[1][k]) return false; continue; } const a = (part.box[0][k] - o[k]) / d[k], b = (part.box[1][k] - o[k]) / d[k]; near = max(near, min(a, b)); far = min(far, max(a, b)); if (near > far) return false; }
-        for (let i = 0; i < idx.length; i += 3) {
-          const a = idx[i] * 3, b = idx[i + 1] * 3, e = idx[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[e] - pos[a], vy = pos[e + 1] - pos[a + 1], vz = pos[e + 2] - pos[a + 2];
-          const px = d[1] * vz - d[2] * vy, py = d[2] * vx - d[0] * vz, pz = d[0] * vy - d[1] * vx, det = ux * px + uy * py + uz * pz; if (part.look.both ? !det : det <= 0) continue; // the back of a surface is not drawn
-          const sx = o[0] - pos[a], sy = o[1] - pos[a + 1], sz = o[2] - pos[a + 2], g = (sx * px + sy * py + sz * pz) / det; if (g < 0 || g > 1) continue;
-          const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, h = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if (h < 0 || g + h > 1) continue;
-          const t = (vx * qx + vy * qy + vz * qz) / det; if (t > .001 && t < .97) return true;
-        }
-        return false;
-      });
+    if (run || jump) move[side + "Foot"] = (u) => ({ at: foot(u) });
+    move[side + "Arm"] = (u) => ({
+      ...(cast && { at: [s * 0.026 * burst(u), -0.036 * burst(u), 0.063 * burst(u)],
+        scale: [1, 1 + 0.15 * burst(u), 1] }),
+      turn: [
+        run ? s * 50 * cos(TAU * u + 0.25) - 8 : idle ? s * 5 * sin(TAU * u) :
+          42 * load(u) - 94 * burst(u) - 79 * air(u) + 11 * crouch(u),
+        -s * 12 * burst(u),
+        s * (run ? -9 : 5 * sin(TAU * u * 2 - 1.09) + 35 * load(u) - 18 * burst(u) + 62 * air(u))],
     });
-    return { canvas, draw, project, close() { gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
-  }
-
-  /* ---- building ---- */
-  const turned = (idx, flip) => idx.map((_, i) => idx[flip(i / 3 | 0) ? i - i % 3 + [0, 2, 1][i % 3] : i]);
-  /** Six times the volume inside these triangles. Below zero when they face inward. */
-  const inside = (pos, idx, tris) => tris.reduce((sum, t) => { const [a, b, c] = [0, 1, 2].map((k) => { const v = idx[t * 3 + k] * 3; return [pos[v], pos[v + 1], pos[v + 2]]; }); return sum + dot(a, cross(b, c)); }, 0);
-  const solid = (geo, mat, how = {}) => { const { pos, idx } = geo, out = inside(pos, idx, Array.from({ length: idx.length / 3 }, (_, i) => i)) >= 0; return { ...how, geo: out ? geo : { ...geo, idx: turned(idx, () => true) }, mat: mat || {}, kids: [] }; };
-  /** Triangles written by hand often face both ways. Neighbours are turned alike, closed shapes outward. → open: some edge has no neighbour */
-  function sorted(pos, idx) {
-    const ids = new Map(), corner = Array.from(idx, (v) => { const k = [0, 1, 2].map((i) => round(pos[v * 3 + i] * 1e4)).join(); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); }), edges = new Map(), n = idx.length / 3, flip = new Uint8Array(n), seen = new Uint8Array(n); let open = false;
-    const sides = (t) => [0, 1, 2].map((k) => { const a = corner[t * 3 + k], b = corner[t * 3 + (k + 1) % 3]; return [a < b ? a + "|" + b : b + "|" + a, a < b]; });
-    for (let t = 0; t < n; t++) for (const [e, way] of sides(t)) { if (!edges.has(e)) edges.set(e, []); edges.get(e).push([t, way]); }
-    for (let first = 0; first < n; first++) {
-      if (seen[first]) continue; const piece = [first]; seen[first] = 1; let closed = true;
-      for (let i = 0; i < piece.length; i++) for (const [e, way] of sides(piece[i])) { const pair = edges.get(e); if (pair.length !== 2) { closed = false; continue; } const [t, other] = pair[0][0] === piece[i] ? pair[1] : pair[0]; if (!seen[t]) { seen[t] = 1; flip[t] = +((way === other) !== !!flip[piece[i]]); piece.push(t); } }
-      if (!closed) open = true; const wrong = closed ? inside(pos, turned(idx, (t) => flip[t]), piece) < 0 : piece.reduce((sum, t) => sum + flip[t], 0) * 2 > piece.length; if (wrong) for (const t of piece) flip[t] ^= 1;
-    }
-    return { idx: turned(idx, (t) => flip[t]), open };
-  }
-  /** A grid of rows × cols points, joined into a skin. */
-  function sheet(rows, cols, point, wrap) {
-    const pos = [], idx = [], w = wrap ? cols : cols - 1;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) pos.push(...point(r, c));
-    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < w; c++) { const a = r * cols + c, b = r * cols + (c + 1) % cols, d = a + cols, e = b + cols; idx.push(a, d, b, b, d, e); }
-    return { pos, idx };
-  }
-  const join = (...all) => { const pos = [], idx = []; for (const g of all) { const n = pos.length / 3; for (const v of g.pos) pos.push(v); for (const i of g.idx) idx.push(i + n); } return { pos, idx }; };
-  function flatEnd(ring, up) { // a lid over a ring of points
-    const mid = [0, 1, 2].map((k) => ring.reduce((n, p) => n + p[k], 0) / ring.length), pos = [...mid, ...ring.flat()], idx = [];
-    for (let i = 0; i < ring.length; i++) { const a = 1 + i, b = 1 + (i + 1) % ring.length; idx.push(0, ...(up ? [b, a] : [a, b])); } return { pos, idx };
-  }
-  function lathed(profile, sides) {
-    const ring = (r, y) => Array.from({ length: sides }, (_, i) => [r * cos(i / sides * 2 * PI), y, r * sin(i / sides * 2 * PI)]), all = [sheet(profile.length, sides, (r, c) => ring(...profile[r])[c], true)];
-    const [r0, y0] = profile[0], [r1, y1] = profile[profile.length - 1]; if (r0 > 1e-6) all.push(flatEnd(ring(r0, y0), false)); if (r1 > 1e-6) all.push(flatEnd(ring(r1, y1), true));
-    return join(...all);
-  }
-  function ears(points) { // cuts a flat outline into triangles
-    const left = points.map((_, i) => i), out = [], area = points.reduce((n, p, i) => { const q = points[(i + 1) % points.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0); if (area < 0) left.reverse();
-    const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    for (let guard = 0; left.length > 3 && guard < 9999; guard++) { let cut = false;
-      for (let i = 0; i < left.length; i++) { const [ia, ib, ic] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]], [a, b, c] = [points[ia], points[ib], points[ic]]; if (turn(a, b, c) <= 1e-12) continue;
-        if (left.some((j) => j !== ia && j !== ib && j !== ic && turn(a, b, points[j]) >= 0 && turn(b, c, points[j]) >= 0 && turn(c, a, points[j]) >= 0)) continue; out.push(ia, ib, ic); left.splice(i, 1); cut = true; break; }
-      if (!cut) break; }
-    if (left.length === 3) out.push(...left); return { tris: out, order: area < 0 ? points.map((_, i) => points.length - 1 - i) : points.map((_, i) => i) };
-  }
-  const build = {
-    /** Parts that move together. how: { name, at, turn (degrees), scale }. */
-    group: (how, ...kids) => ({ ...(how || {}), kids: kids.flat(9).filter(Boolean) }),
-    /** A box, its edges rounded by `round`. */
-    box([w, h, d], mat, how = {}) {
-      const r = min(how.round ?? min(w, h, d) * .08, min(w, h, d) / 2), half = [w / 2 - r, h / 2 - r, d / 2 - r], faces = [];
-      // Along each side of a face: which end, and how far the surface has bent toward the next face there.
-      const line = r > 0 ? [[-1, 1], [-1, .5], [-1, 0], [1, 0], [1, .5], [1, 1]] : [[-1, 0], [1, 0]], n = line.length;
-      for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [1, -1]) faces.push(sheet(n, n, (i, j) => {
-        const [su, u] = line[i], [sv, v] = line[s > 0 ? j : n - 1 - j], p = [0, 0, 0], way = [0, 0, 0]; way[a] = s; way[b] = su * u; way[c] = sv * v;
-        const e = unit(way); p[a] = s * half[a] + e[a] * r; p[b] = su * half[b] + e[b] * r; p[c] = sv * half[c] + e[c] * r; return p;
-      }));
-      return solid({ ...join(...faces), crease: r > 0 ? 50 : 20 }, mat, how);
-    },
-    /** A ball, or an egg with three radii. */
-    ball(r, mat, how = {}) { const [x, y, z] = scaleOf(r), n = how.detail || 20; return solid({ ...sheet(floor(n * .7) + 1, n, (i, j) => { const a = i / floor(n * .7) * PI, b = j / n * 2 * PI; return [x * sin(a) * cos(b), -y * cos(a), z * sin(a) * sin(b)]; }, true), crease: 180 }, mat, how); },
-    /** A round post along y, centred: top radius, bottom radius, height. A radius of 0 makes a cone, `round: true` a capsule. */
-    tube(top, bottom, height, mat, how = {}) {
-      const n = how.detail || 20, h = height / 2, cap = (r, y, s) => Array.from({ length: 6 }, (_, i) => { const a = i / 5 * PI / 2; return s < 0 ? [r * sin(a), y - r * cos(a)] : [r * cos(a), y + r * sin(a)]; });
-      return solid({ ...lathed(how.round === true ? [...cap(bottom, -h, -1), ...cap(top, h, 1)] : [[bottom, -h], [top, h]], n), crease: 50 }, mat, how);
-    },
-    /** An outline [[radius, y], …] from bottom to top, turned about the y axis: vases, wheels, hats, tree trunks. */
-    lathe: (profile, mat, how = {}) => solid({ ...lathed(profile, how.detail || 28), crease: how.crease ?? 40 }, mat, how),
-    /** A flat outline [[x, y], …] with thickness: stars, wings, signs, roofs. */
-    extrude(outline, depth, mat, how = {}) {
-      const { tris, order } = ears(outline), z = depth / 2, n = outline.length, face = (s) => ({ pos: outline.flatMap(([x, y]) => [x, y, s * z]), idx: s > 0 ? tris : tris.map((_, i) => tris[i - i % 3 + [0, 2, 1][i % 3]]) }), side = { pos: [], idx: [] };
-      for (let i = 0; i < n; i++) { const [a, b] = [outline[order[i]], outline[order[(i + 1) % n]]], k = side.pos.length / 3; side.pos.push(...a, -z, ...b, -z, ...b, z, ...a, z); side.idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-      return solid({ ...join(face(1), face(-1), side), crease: how.crease ?? 30 }, mat, how);
-    },
-    /** A hose along points [[x, y, z], …]. radius: one number, or one for each point. Tails, branches, arms, cables. */
-    pipe(path, radius, mat, how = {}) {
-      const steps = max(2, (path.length - 1) * 6 + 1), sides = how.detail || 12, spot = (t) => { const f = t * (path.length - 1), i = min(path.length - 2, floor(f)), v = f - i, g = (k) => path[max(0, min(path.length - 1, k))]; return [0, 1, 2].map((k) => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return .5 * (2 * b + (c - a) * v + (2 * a - 5 * b + 4 * c - d) * v * v + (3 * b - a - 3 * c + d) * v * v * v); }); };
-      const wide = (t) => { if (!Array.isArray(radius)) return radius; const f = t * (radius.length - 1), i = min(radius.length - 2, floor(f)); return radius[i] + (radius[i + 1] - radius[i]) * (f - i); }, rings = []; let side = null;
-      for (let i = 0; i < steps; i++) { const t = i / (steps - 1), p = spot(t), way = unit(sub(spot(min(1, t + .01)), spot(max(0, t - .01)))); side = unit(cross(side ? cross(way, side) : abs(way[1]) > .9 ? [1, 0, 0] : [0, 1, 0], way)); const up = cross(way, side), r = wide(t); rings.push(Array.from({ length: sides }, (_, j) => { const a = j / sides * 2 * PI; return [0, 1, 2].map((k) => p[k] + r * (cos(a) * side[k] + sin(a) * up[k])); })); }
-      return solid({ ...join(sheet(steps, sides, (r, c) => rings[r][sides - 1 - c], true), flatEnd(rings[0].slice().reverse(), false), flatEnd(rings[steps - 1].slice().reverse(), true)), crease: 60 }, mat, how);
-    },
-    /** A ring lying flat: outer radius to the middle of the hose, and the hose's own radius. */
-    ring(r, hose, mat, how = {}) { const n = how.detail || 28, k = 12; return solid({ ...sheet(k + 1, n, (i, j) => { const a = i / k * 2 * PI, b = j / n * 2 * PI, d = r + hose * cos(a); return [d * cos(b), hose * sin(a), d * sin(b)]; }, true), crease: 180 }, mat, how); },
-    /** Your own triangles: { pos: [x, y, z, …], idx: [a, b, c, …], colors?: ["#hex" for each point] }. */
-    mesh(data, mat, how = {}) {
-      const pos = [...data.pos].flat(), count = pos.length / 3, { idx, open } = sorted(pos, data.idx ? [...data.idx].flat() : Array.from({ length: count }, (_, i) => i)); if (count % 1 || idx.length % 3 || idx.some((i) => !(i >= 0 && i < count))) throw new Error("kit3d: a mesh needs three numbers for each point, and three points that exist for each triangle");
-      return { ...how, geo: { pos, idx, colors: data.colors, crease: how.crease ?? 40 }, mat: { ...mat, both: mat?.both ?? open }, kids: [] };
-    },
-    /** The wired model, to stand among new parts. */
-    base: (how = {}) => ({ ...how, base: true, kids: [] }),
-  };
-  /** Gives every corner its normal. Faces that meet at more than `crease` degrees keep a hard edge. */
-  function finish({ pos, idx, colors, crease }) {
-    const face = [], spots = new Map(), id = (i) => [0, 1, 2].map((k) => round(pos[i * 3 + k] * 1e4)).join(), p = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], use = [];
-    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], n = cross(sub(p(b), p(a)), sub(p(c), p(a))); if (!(hypot(...n) > 1e-14)) continue; face.push(n); const f = face.length - 1; use.push([a, b, c]); for (const v of [a, b, c]) { const k = id(v); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(f); } }
-    const edge = cos(min(179.9, crease ?? 40) * RAD), out = { pos: [], nor: [], idx: [], colors: colors ? [] : null }, seen = new Map(), units = face.map(unit);
-    use.forEach((tri, f) => { for (const v of tri) { const n = [0, 0, 0]; for (const g of new Set(spots.get(id(v)))) if (dot(units[f], units[g]) >= edge) for (let k = 0; k < 3; k++) n[k] += face[g][k]; const e = unit(n), key = id(v) + "|" + e.map((x) => round(x * 200)).join() + (colors ? "|" + colors[v] : ""); let at = seen.get(key); if (at === undefined) { at = out.pos.length / 3; seen.set(key, at); out.pos.push(...p(v)); out.nor.push(...e); if (colors) out.colors.push(...rgb(colors[v]), 1); } out.idx.push(at); } });
-    return out;
-  }
-
-  // A foot tap, lunge or jump can fall between every regular camera sample.
-  // Keep a few peak times for the reload check, the preview and Render 3D.
-  function notePeaks(peaks, path, times, data) {
-    const rotation = path === "rotation", w = rotation ? 4 : 3;
-    const remember = (i, amount) => {
-      const u = times[i] / times[times.length - 1];
-      if (u > 0 && u < 1 && amount > (peaks.get(u) || 0)) peaks.set(u, amount);
-    };
-    if (rotation) {
-      let best = 0, far = 0;
-      for (let i = 1; i < times.length; i++) {
-        let d = 0;
-        for (let j = 0; j < w; j++) d += data[j] * data[i * w + j];
-        if (1 - abs(d) > far) { far = 1 - abs(d); best = i; }
-      }
-      remember(best, far);
-    } else for (let j = 0; j < w; j++) {
-      let lo = 0, hi = 0;
-      for (let i = 1; i < times.length; i++) {
-        if (data[i * w + j] < data[lo * w + j]) lo = i;
-        if (data[i * w + j] > data[hi * w + j]) hi = i;
-      }
-      for (const i of [lo, hi]) remember(i, abs(data[i * w + j] - data[j]));
-    }
-  }
-  /**
-   * Write a model as a GLB file. root is a group or a solid. clips: { walk: { seconds, move: { partName: keys or a function } } }.
-   * keys: { turn: [[when, [x, y, z]], …], at: …, scale: … }, `when` from 0 to 1. A function gets `when` and returns { turn, at, scale }.
-   * Everything a clip says is added to how the part stands at rest. Scale is multiplied.
-   */
-  function write(root, { clips = {}, base = null, extras, motionOnly = false } = {}) {
-    if (!motionOnly && (!root || typeof root !== "object")) throw new Error("kit3d: there is no model. Return { root: group(…), clips: { … } }");
-    const old = base && model(base), json = old ? JSON.parse(JSON.stringify(old.json)) : { asset: { version: "2.0" } }, chunks = old ? [old.bin.slice(0, old.json.buffers?.[0]?.byteLength ?? old.bin.length)] : []; let size = 0; const looks = new Map();
-    for (const k of ["nodes", "meshes", "materials", "accessors", "bufferViews", "animations"]) json[k] ??= [];
-    const pad = () => { const n = (4 - size % 4) % 4; if (n) { chunks.push(new Uint8Array(n)); size += n; } }; if (old) { size = chunks[0].length; pad(); }
-    if (!motionOnly) json.asset = { ...json.asset, generator: "nanoodle", ...(extras && { extras: { ...json.asset.extras, ...extras } }) };
-    const store = (data, type, kind, target, span) => { const bits = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); pad(); json.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: bits.length, ...(target && { target }) }); chunks.push(bits); size += bits.length; json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: kind, count: data.length / WIDTHS[type], type, ...span }); return json.accessors.length - 1; };
-    const material = (m) => {
-      const key = JSON.stringify(m); if (looks.has(key)) return looks.get(key); const glow = m.glow ? rgb(m.glow) : [0, 0, 0], alpha = m.alpha ?? 1;
-      json.materials.push({ name: m.name || "look" + (json.materials.length + 1), pbrMetallicRoughness: { baseColorFactor: [...rgb(m.color, [.6, .6, .6]), alpha], metallicFactor: m.metal ?? 0, roughnessFactor: m.rough ?? .75 }, emissiveFactor: glow, ...(alpha < 1 && { alphaMode: "BLEND" }), ...(m.both && { doubleSided: true }) }); looks.set(key, json.materials.length - 1); return json.materials.length - 1;
-    };
-    const rest = new Map(), twice = new Set();
-    if (old) old.nodes.forEach((n, i) => {
-      const key = motionOnly ? "n" + i : n.name;
-      if (key && json.nodes[i]) rest.set(key, { node: i, t: n.t, r: n.r, s: n.s, fixed: !!n.matrix });
+    move[side + "Ear"] = (u) => ({
+      turn: [(run ? 11 : 4) * sin(TAU * 2 * u + 0.23 * s - 0.8) + 11 * burst(u) - 18 * air(u) -
+        (run && dna.ears === "frost" ? 21 : 0),
+        0, -s * (4 * cos(TAU * u) + (idle ? 16 * peak(u, 0.49 + 0.033 * s, 0.035) : 11 * crouch(u)))],
     });
-    let count = 0, carried = null;
-    function add(part, depth = 0) {
-      if (Array.isArray(part)) part = build.group({}, part); if (!part || typeof part !== "object" || (!part.kids && !part.geo)) throw new Error("kit3d: a part must come from group, box, ball, tube, lathe, extrude, pipe, ring, mesh or base");
-      if (depth > 40 || ++count > 4000) throw new Error("kit3d: the model has too many parts (more than 4000) or contains itself");
-      const node = json.nodes.length, t = (part.at || [0, 0, 0]).map(Number), r = quat(part.turn), s = scaleOf(part.scale).map(Number); if (![...t, ...r, ...s].every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a place, turn or scale that is not a number");
-      json.nodes.push({ ...(part.name && { name: String(part.name) }), translation: t, rotation: r, scale: s });
-      if (part.name) { if (rest.has(part.name)) twice.add(part.name); rest.set(String(part.name), { node, t, r, s }); }
-      let holder = null;
-      if (part.on) { // stands where it says in the wired model at rest, and then follows that part
-        const to = old ? old.nodes.findIndex((n) => n.name === part.on) : -1; if (to < 0) throw new Error("kit3d: the wired model has no part called " + part.on);
-        if (!depth) throw new Error("kit3d: put a part with `on` inside the group that also holds base()"); carried ??= pose(old); holder = json.nodes.push({ matrix: invert(carried[to]), children: [node] }) - 1; (json.nodes[to].children ??= []).push(holder);
-      }
-      if (part.geo) {
-        const g = finish(part.geo); if (!g.idx.length) throw new Error("kit3d: part " + (part.name || node) + " has no surface"); if (!g.pos.every(Number.isFinite)) throw new Error("kit3d: part " + (part.name || node) + " has a corner that is not a number");
-        const lo = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? min(m, v) : m), Infinity)), hi = [0, 1, 2].map((k) => g.pos.reduce((m, v, i) => (i % 3 === k ? max(m, v) : m), -Infinity)), f = Float32Array.from(g.pos); // the file holds 32-bit numbers, and so must the span
-        json.meshes.push({ ...(part.name && { name: String(part.name) }), primitives: [{ attributes: { POSITION: store(f, "VEC3", 5126, 34962, { min: lo.map(Math.fround), max: hi.map(Math.fround) }), NORMAL: store(Float32Array.from(g.nor), "VEC3", 5126, 34962), ...(g.colors && { COLOR_0: store(Float32Array.from(g.colors), "VEC4", 5126, 34962) }) }, indices: store(Uint32Array.from(g.idx), "SCALAR", 5125, 34963), material: material(part.mat || {}) }] });
-        json.nodes[node].mesh = json.meshes.length - 1;
-      }
-      const kids = (part.kids || []).map((k) => add(k, depth + 1)).filter((k) => k !== null); if (part.base) { if (!old) throw new Error("kit3d: base() needs a model wired into the step"); kids.push(...(old.json.scenes?.[old.json.scene || 0]?.nodes || [])); } if (kids.length) json.nodes[node].children = kids; return holder === null ? node : null;
-    }
-    if (!motionOnly) {
-      json.scenes = [{ nodes: [add(root)] }]; json.scene = 0;
-    } else if (Object.values(clips).some((clip) => Object.hasOwn(clip.move, "whole"))) {
-      // Rotate and scale around the model's footprint even for an off-centre upload.
-      // The two translations cancel at rest. Keep the original nodes, skins and other scenes.
-      const scene = json.scenes[json.scene ?? 0], pivot = old.min.map((v, i) => i === 1 ? v : v + old.size[i] / 2);
-      // A scene can only reference roots. Group together just the roots
-      // shared by the same scenes, so a second scene keeps its own contents.
-      // A skinned mesh follows its skeleton. Leave it at scene level when
-      // it has no children of its own, and move the roots of its joints.
-      const moving = scene.nodes.filter((i) => json.nodes[i].skin == null || json.nodes[i].children?.length);
-      const inScenes = new Map(moving.map((i) => [i, []]));
-      json.scenes.forEach((s, j) => { for (const i of s.nodes || []) inScenes.get(i)?.push(j); });
-      const groups = new Map(), roots = new Map();
-      for (const [i, scenes] of inScenes) {
-        const key = scenes.join(",");
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(i);
-      }
-      for (const children of groups.values()) {
-        const offset = json.nodes.push({ translation: pivot.map((v) => -v), children }) - 1;
-        const node = json.nodes.push({ translation: pivot, children: [offset] }) - 1;
-        for (const i of children) roots.set(i, node);
-      }
-      for (const s of json.scenes) if (s.nodes) s.nodes = [...new Set(s.nodes.map((i) => roots.get(i) ?? i))];
-      rest.set("whole", { targets: [...new Set(roots.values())], t: pivot, r: [0, 0, 0, 1], s: [1, 1, 1] });
-    }
-    const missing = new Set();
-    for (const [name, clip] of Object.entries(clips || {})) {
-      const seconds = max(.05, +clip?.seconds || 1), n = motionOnly ? max(25, round(seconds * 30) + 1) : max(2, min(240, round(seconds * 24) + 1));
-      const animation = { name, samplers: [], channels: [] };
-      const peaks = new Map();
-      if (motionOnly) animation.extras = { nanoodleAnimated: true, loop: clip.loop };
-      else if (clip?.loop === false) animation.extras = { loop: false };
-      // glTF times are single-precision and strictly increasing. Merge keys
-      // that round to the same time while retaining exact endpoint poses.
-      let times = Float32Array.from({ length: n }, (_, i) => i / (n - 1) * seconds);
-      if (motionOnly) {
-        const stamps = new Set(times);
-        for (const u of clip.samples) stamps.add(Math.fround(u * seconds));
-        times = Float32Array.from(stamps).sort();
-      }
-      let input;
-      for (const [part, keys] of Object.entries(clip?.move || {})) {
-        const from = rest.get(part); if (!from) { missing.add(part); continue; } if (from.fixed) throw new Error("kit3d: " + part + " in the wired model cannot move on its own. Move a group around base() instead");
-        const soft = (list, u, zero) => { // through the keys in a smooth line, and around the end when the clip closes
-          if (!list?.length) return zero; const k = list.map(([w, v]) => [min(1, max(0, +w)), typeof v === "number" ? [v, v, v] : v.map(Number)]).sort((a, b) => a[0] - b[0]), m = k.length; if (m === 1) return k[0][1]; let i = 0; while (i < m - 2 && u >= k[i + 1][0]) i++;
-          const closed = k[0][1].every((v, j) => abs(v - k[m - 1][1][j]) < 1e-6), get = (j) => (j < 0 ? (closed ? k[m - 2] : k[0]) : j >= m ? (closed ? k[1] : k[m - 1]) : k[j])[1], [a, b] = [k[i], k[i + 1]], v = min(1, max(0, (u - a[0]) / (b[0] - a[0] || 1))); return a[1].map((_, j) => { const [p, q, r, s] = [get(i - 1)[j], a[1][j], b[1][j], get(i + 2)[j]], x = .5 * (2 * q + (r - p) * v + (2 * p - 5 * q + 4 * r - s) * v * v + (3 * q - p - 3 * r + s) * v * v * v), slack = abs(r - q) * .15; return min(max(q, r) + slack, max(min(q, r) - slack, x)); }); };
-        const poses = Array.from(times, (t, i) => { const u = motionOnly ? t / times[times.length - 1] : i / (n - 1), p = typeof keys === "function" ? keys(u) || {} : { turn: keys.turn && soft(keys.turn, u, [0, 0, 0]), at: keys.at && soft(keys.at, u, [0, 0, 0]), scale: keys.scale && soft(keys.scale, u, [1, 1, 1]) }; return p; });
-        const track = (path, type, used, value) => {
-          if (!poses.some(used)) return;
-          const data = Float32Array.from(poses.flatMap(value));
-          if (!data.every(Number.isFinite)) throw new Error("kit3d: clip " + name + " moves " + part + " by something that is not a number");
-          if (motionOnly) notePeaks(peaks, path, times, data);
-          input ??= store(times, "SCALAR", 5126, 0, { min: [0], max: [times[times.length - 1]] });
-          animation.samplers.push({ input, output: store(data, type, 5126), interpolation: "LINEAR" });
-          for (const node of from.targets || [from.node]) animation.channels.push({ sampler: animation.samplers.length - 1, target: { node, path } });
-        };
-        track("rotation", "VEC4", (p) => p.turn != null, (p) => qmul(from.r, quat(p.turn))); track("translation", "VEC3", (p) => p.at != null, (p) => from.t.map((v, k) => v + (+(p.at || [0, 0, 0])[k] || 0))); track("scale", "VEC3", (p) => p.scale != null, (p) => scaleOf(p.scale ?? 1).map((v, k) => v * from.s[k]));
-      }
-      if (!animation.channels.length) continue;
-      if (motionOnly) {
-        if (peaks.size) animation.extras.nanoodlePoses = [...peaks].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u]) => u);
-        json.animations.unshift(animation);
-      }
-      else { json.animations = json.animations.filter((a) => a.name !== name); json.animations.push(animation); }
-    }
-    pad(); json.buffers = [{ ...(motionOnly && json.buffers[0]), byteLength: size }]; for (const k of ["meshes", "materials", "accessors", "bufferViews", "animations"]) if (!json[k].length) delete json[k];
-    const text = new TextEncoder().encode(JSON.stringify(json)), head = text.length + (4 - text.length % 4) % 4, out = new Uint8Array(28 + head + size), v = new DataView(out.buffer);
-    [0x46546c67, 2, out.length, head, 0x4e4f534a].forEach((n, i) => v.setUint32(i * 4, n, true)); out.fill(32, 20, 20 + head); out.set(text, 20); v.setUint32(20 + head, size, true); v.setUint32(24 + head, 0x004e4942, true); let p = 28 + head; for (const c of chunks) { out.set(c, p); p += c.length; }
-    return { bytes: out, missing: [...missing], twice: [...twice] };
+    if (idle || cast) move[side + "Eye"] = (u) => ({
+      scale: [1, 1 - 0.96 * peak(u, idle ? 0.698 : 0.297, idle ? 0.019 : 0.084), 1],
+    });
+    if (cast || idle) move[side + "Brow"] = (u) => ({
+      turn: [0, 0, s * 24 * load(u)],
+      at: [0, idle ? 0.008 * sin(TAU * 2 * u) : 0.018 * burst(u) - 0.013 * load(u), 0],
+    });
+    if (winged) move[side + "Wing"] = (u) => ({
+      turn: [0, s * ((idle ? 13 : 23) * sin(TAU * u * 2 - 0.7) - 20 * burst(u)), s * 13 * air(u)],
+    });
   }
+  // Return exactly to rest in one-shot clips. Close loop samples exactly, too.
+  for (const [joint, pose] of Object.entries(move)) {
+    move[joint] = (u) => {
+      if (idle || run) return pose(u === 1 ? 0 : u);
+      const p = pose(u), strength = Math.min(1, 16 * u, 7.5 * (1 - u));
+      for (const [kind, channels] of Object.entries(p)) {
+        const neutral = kind === "scale" ? 1 : 0;
+        p[kind] = channels.map((v) => neutral + strength * (v - neutral));
+      }
+      return p;
+    };
+  }
+  return { seconds, loop: idle || run, move };
+}
 
-  window.kit3d = {
-    build, model, view, bounds, pose, points, write, drawn, sight: (spot, behind) => sight(spot, behind),
-    /** A model made in the page, ready to draw: make(root, clips). */
-    make: (root, clips) => { const { bytes, missing } = write(root, { clips }); if (missing.length) throw new Error("kit3d: a clip moves parts that do not exist: " + missing.join(", ")); return model(bytes); },
+function clipsFor(d, dna) {
+  return Object.fromEntries(["Idle", "Run", "Jump", "Cast"].map((name) => [name, action(name, d, dna)]));
+}
+
+__x.playNotes = playNotes; __x.clipsFor = clipsFor;
+});
+__def("atelier/creature/paint.mjs", function (__x, __req) {
+const { color, hsv } = __req("atelier/creature/color.mjs");
+
+const tones = new Map();
+function rgb(hex) {
+  if (Array.isArray(hex)) return hex;
+  if (!tones.has(hex)) {
+    if (tones.size > 512) tones.clear();
+    tones.set(hex, [1, 3, 5].map((j) => parseInt(hex.slice(j, j + 2), 16) / 255));
+  }
+  return tones.get(hex);
+}
+
+const sat = (value) => Math.min(1, Math.max(0, value));
+
+function mix(a, b, ratio) {
+  const p = rgb(a), q = rgb(b), t = sat(ratio);
+  return p.map((v, i) => v + (q[i] - v) * t);
+}
+
+/** Derive a small palette from the expressed coat and model's accent angle. */
+function palette(dna) {
+  const [h, s, v] = hsv(dna.color), accent = dna.traits[0] / 10000;
+  const turn = h < 80 || h > 285 ? -19 : 24;
+  const gleam = {
+    grove: "#ffb347", reef: "#5bffe8", ember: "#fff067",
+    frost: "#d7fdff", dusk: "#ffdf78", storm: "#8dffff",
+  }[dna.family];
+  const a = color(h + (h > 90 && h < 270 ? -80 : 62) + accent * 25, 0.7, 1);
+  const cream = color(h + accent * 18 - 26, 0.065, 1);
+  const shadow = color(h + turn, Math.min(0.87, s + 0.14), 0.175 + 0.37 * v);
+  const trim = color(h + turn * 1.5, 0.65, 0.22 + 0.13 * v);
+  const petal = color(352 + accent * 15, 0.43, 1);
+  return {
+    coat: dna.color, cream, shadow, trim, petal, gleam,
+    light: mix(dna.color, cream, 0.39),
+    accent: mix(a, gleam, 0.35),
+    iris: color(h + 120 + 64 * accent, 0.7, 0.72),
+    ink: "#221a33",
   };
 }
 
-/** What kit3d.build offers. The Game step shows it as well. */
-const SOLIDS = `Sizes are in metres. y is up, the ground is y = 0, and a figure faces +z. Turns are degrees [x, y, z]; one number turns about y.
-  Two surfaces at the same height flicker: let water, a path or a carpet end at least 0.02 above what it lies on.
-  group({ name, at: [x, y, z], turn, scale }, ...parts)      parts that move together, turning about \`at\`: put a leg's group at the hip
-  box([w, h, d], look, how)      how = { name, at, turn, scale }, and round: how far the edges are rounded
-  ball(radius or [rx, ry, rz], look, how)
-  tube(topRadius, bottomRadius, height, look, how)      centred, along y. Radius 0 makes a cone, how.round: true a capsule
-  lathe([[radius, y], ...], look, how)      an outline from bottom to top, turned about y
-  extrude([[x, y], ...], depth, look, how)      a flat outline with thickness along z
-  pipe([[x, y, z], ...], radius or [r, r, ...], look, how)      a smooth hose through the points
-  ring(radius, hoseRadius, look, how)      lies flat
-  mesh({ pos: [x, y, z, ...], idx: [a, b, c, ...], colors: ["#hex" for each point] }, look, how)
-  look = { color: "#rrggbb", rough: 0..1, metal: 0..1, glow: "#rrggbb", alpha: 0..1 }`;
-/** How a clip is written. */
-const CLIPS = `clips = { walk: { seconds: 1, move: { partName: { turn: [[0, [30, 0, 0]], [0.5, [-30, 0, 0]], [1, [30, 0, 0]]], at: [[when, [x, y, z]], ...], scale: [[when, 1.1], ...] } } } }
-  \`when\` runs from 0 to 1. The motion is smooth through the keys, is added to how the part stands at rest, and scale is multiplied.
-  Instead of keys a part can have a function: (when) => ({ turn, at, scale }). A clip repeats, so its end must meet its start. Set loop: false on a clip that plays once.`;
+/** A smooth unit sphere, sculpted and painted before the kit computes normals.
+ * Each surface carries its own COLOR_0. No texture requests or alpha layers. */
+function surface(k, detail, shape, how = {}, finish = {}) {
+  const part = k.ball(1, { color: "#ffffff", rough: 0.74, ...finish }, { detail, ...how });
+  const { pos } = part.geo;
+  const colors = part.geo.colors = [];
+  for (let i = 0; i < pos.length; i += 3) {
+    const [x, y, z, shade] = shape(pos[i], pos[i + 1], pos[i + 2]);
+    pos[i] = x;
+    pos[i + 1] = y;
+    pos[i + 2] = z;
+    colors.push(shade);
+  }
+  return part;
+}
 
-__x.stageKit = stageKit; __x.SOLIDS = SOLIDS; __x.CLIPS = CLIPS;
+function gem(k, at, size, tone, turn = [0, 0, 0]) {
+  const look = { color: tone, rough: 0.26, metal: 0.24, glow: mix("#000000", tone, 0.34) };
+  return k.ball(size, look, { at, turn, detail: 9 });
+}
+
+/** A tapered blade rooted at the origin. The front has a secondary color. */
+function blade(k, { at, turn, length, width, depth, tip, edge, inner,
+  sweep = 0, bend = 0, taper = 0.48, detail = 14, band = false }) {
+  return surface(k, detail, (u, v, w) => {
+    const t = (v + 1) * 0.5;
+    const r = 1 + taper * (0.25 - t);
+    let tone = mix(edge, tip, t * t * 1.4);
+    if (band) tone = mix(tone, tip, 0.8 * sat(20 * (t - 0.6)));
+    if (inner) {
+      const inset = sat((0.71 - 1.42 * u * u - 1.17 * (v + 0.031) ** 2) * 3.8) * sat(w * 3);
+      tone = mix(tone, mix(inner, edge, t * 0.38), inset);
+    }
+    return [u * width * r + bend * t * t, t * length, w * depth * r + sweep * t * t, tone];
+  }, { at, turn });
+}
+
+function proportions(dna) {
+  const [accent, saturation, value, mask, spots, eye, spacing, cheek, width, height,
+    chest, stature, leg, arm, paw, ear, angle, breadth, tail, plume, ruff, crown, pace,
+    bounce] = dna.traits.map((v) => v / 10000);
+  const footH = 0.122 + 0.021 * paw;
+  const footW = 0.155 + 0.028 * paw + 0.021 * chest;
+  const hips = 0.417 + 0.1 * leg + 0.031 * paw;
+  const bodyH = 0.408 + 0.106 * stature;
+  const bodyW = 0.359 + 0.091 * chest;
+  const bodyD = 0.303 + 0.05 * chest;
+  const bodyY = bodyH * 0.58;
+  const headW = 0.544 + 0.099 * width + 0.026 * cheek;
+  const headH = 0.442 + 0.087 * height;
+  return {
+    accent, saturation, value, mask, spots, eye, spacing, cheek, width, height, chest,
+    stature, leg, arm, paw, ear, angle, breadth, tail, plume, ruff, crown, pace, bounce,
+    footH, footW, hips, bodyH, bodyW, bodyD, bodyY, headW, headH,
+    footX: Math.max(footW + 0.014, bodyW * 0.49),
+    headD: 0.432 + 0.015 * width + 0.033 * height,
+    headY: bodyY + bodyH * 0.755 + headH * 0.7,
+    armLength: 0.332 + arm * 0.071 + stature * 0.028,
+  };
+}
+
+__x.sat = sat; __x.mix = mix; __x.palette = palette; __x.surface = surface; __x.gem = gem; __x.blade = blade; __x.proportions = proportions;
+});
+__def("atelier/creature/sculpt.mjs", function (__x, __req) {
+/** An articulated miniature. +Z is the face. Named facial parts remain separate
+ * so Face Rig can pick them up, and the clip tracks work directly in Game. */
+const { unpackGlb } = __req("gltf-scene.mjs");
+const { blade, gem, mix, palette, proportions, sat, surface } = __req("atelier/creature/paint.mjs");
+const { crest, ear, tail, wing } = __req("atelier/creature/ornaments.mjs");
+const { clipsFor } = __req("atelier/creature/motion.mjs");
+
+function face(k, dna, d, p) {
+  const { headW: w, headH: h, headD: z } = d;
+  const taper = (y) => 1 - (0.13 + 0.071 * d.cheek) * y;
+  const snout = { grove: 0.063, reef: 0.009, frost: 0.037, ember: 0.057, storm: 0.083, dusk: 0.032 }[dna.family];
+  const relief = (x, y, a) => z * (1 - 0.06 * y) * a +
+    snout * sat(a * 3) * Math.exp(-((x / 0.32) ** 2 + ((y + 0.244) / 0.26) ** 2));
+  const front = (x, y) => relief(x, y, Math.sqrt(Math.max(0, 1 - y * y - (x / taper(y)) ** 2)));
+  const eyeX = 0.41 + 0.05 * d.spacing, eyeY = -0.042 - 0.045 * d.height;
+  const blush = mix(p.petal, p.accent, 0.08);
+  const skull = surface(k, 56, (u, v, a) => {
+    const x = u * taper(v);
+    let coat = mix(p.shadow, p.coat, 0.8 + 0.7 * v + 0.17 * a);
+    coat = mix(coat, p.light, 0.18 * (1 + a) * v);
+    const border = 0.06 + 0.14 * d.mask - 0.95 * x * x - 0.15 * Math.cos(6 * x);
+    const mask = sat((border - v) * 3.8 + 0.5) * sat(4 * (a - 0.1));
+    coat = mix(coat, p.cream, mask * 0.97);
+    const rosy = 1 - ((Math.abs(x) - eyeX - 0.18) / 0.3) ** 2 - ((v + 0.315) / 0.17) ** 2;
+    coat = mix(coat, blush, sat(rosy) * sat(a * 2.7));
+    return [x * w, v * h, relief(x, v, a), coat];
+  }, { name: "Head" });
+  const features = [skull];
+  for (const sign of [-1, 1]) {
+    const side = sign < 0 ? "Right" : "Left";
+    const rx = 0.092 + 0.019 * d.eye + 0.014 * d.width;
+    const ry = 0.115 + 0.02 * d.eye + 0.014 * d.height;
+    const depth = 0.054;
+    const iris = surface(k, 26, (x, y, a) => {
+      const r = Math.hypot(x, y - 0.12);
+      const ring = sat((r - 0.57) * 12) * sat((1.03 - Math.hypot(x, y)) * 10) * sat(0.61 - y);
+      const shade = mix("#120e23", mix(p.iris, p.gleam, 0.12 - 0.48 * y), ring);
+      return [x * rx, y * ry, a * depth, shade];
+    }, {}, { rough: 0.32 });
+    const glints = [[-0.29, 0.39, 0.225], [0.34, 0.22, 0.095], [-0.07, -0.64, 0.065]].map(([x, y, r]) =>
+      k.ball(rx * r, { color: "#fffaf2", glow: "#fffaf2" }, {
+        at: [rx * x, ry * y, depth * Math.sqrt(1 - x * x - y * y)], detail: 9,
+      }));
+    const yaw = sign * 21;
+    features.push(
+      k.group({ name: side + "Eye", at: [sign * w * eyeX, h * eyeY, front(eyeX, eyeY) - 0.004],
+        turn: [2, yaw, 0] }, iris, glints),
+      k.ball([0.052, 0.022, 0.014], { color: p.cream }, {
+        name: side + "Brow", at: [sign * w * eyeX, h * 0.336, front(eyeX, 0.336)],
+        turn: [-18, yaw, -sign * 14], detail: 14,
+      }),
+    );
+    const flecks = d.spots > 0.4 ? 4 : d.spots > -0.42 ? 3 : 2;
+    for (let j = 0; j < flecks; j++) {
+      const x = eyeX + 0.17 + j * 0.081, y = -0.34 + (j % 2 ? 0.065 : -0.014);
+      features.push(gem(k, [sign * x * w, y * h, front(x, y)], 0.016 - j * 0.0019, p.cream));
+    }
+    features.push(ear(k, dna, d, p, sign, side));
+    if (dna.family === "storm" || dna.family === "dusk") {
+      const fox = dna.family === "storm";
+      for (let i = 0; i < 2; i++) {
+        features.push(blade(k, {
+          at: [sign * w * 0.75, (-0.31 - i * 0.185) * h, 0.012],
+          turn: [-4, sign * 11, -sign * (63 + i * 24)], length: (fox ? 0.323 : 0.258) - 0.067 * i,
+          width: 0.094, depth: 0.081, bend: sign * 0.028, taper: 0.99, sweep: -0.031,
+          edge: fox ? p.cream : p.coat, tip: fox ? p.cream : p.light,
+        }));
+      }
+    }
+  }
+  if (!["reef", "ember"].includes(dna.family)) {
+    features.push(surface(k, 16, (x, y, a) => [
+      x * 0.042 * (1 + 0.33 * y), y * 0.032, a * 0.028, p.ink,
+    ], { at: [0, -0.192 * h, front(0, -0.192) + 0.003], name: "Nose" }, { rough: 0.4 }));
+  } else {
+    for (const s of [-1, 1]) features.push(k.ball([0.009, 0.015, 0.009], { color: p.trim },
+      { at: [s * 0.033, -0.18 * h, front(0.033 / w, -0.18)], detail: 10 }));
+  }
+  const smile = [-1, -0.58, 0, 0.58, 1].map((t) => {
+    const x = t * (0.145 + d.cheek * 0.036), y = -0.37 + t * t * 0.075;
+    return [x * w, y * h, front(x, y) + 0.004];
+  });
+  features.push(
+    k.pipe(smile, [0.009, 0.013, 0.014, 0.013, 0.009], { color: p.ink }, { name: "Mouth", detail: 8 }),
+    crest(k, dna, d, p, front),
+  );
+  return k.group({ name: "Neck", at: [0, d.headY, 0.025] }, features);
+}
+
+function body(k, dna, d, p) {
+  const { bodyY: y, bodyW: w, bodyH: h, bodyD: z } = d;
+  const coat = surface(k, 32, (u, v, a) => {
+    const r = 1 - 0.19 * v;
+    const belly = sat((0.607 - u * u * 1.32 - (v + 0.09) ** 2) * 3.8) * sat(4 * a);
+    let shade = mix(p.shadow, p.coat, 0.73 + v * 0.51);
+    shade = mix(shade, p.cream, 0.95 * belly);
+    if (a < 0 && d.spots > -0.3) {
+      const bands = Math.sin(16 * v + Math.abs(u) * 4 + d.spots * 2);
+      shade = mix(shade, p.light, sat(bands * 0.86) * sat(-4 * a) * 0.64);
+    }
+    return [u * w * r, v * h, a * z * r, shade];
+  }, { at: [0, y, 0], name: "Torso" });
+  const parts = [coat];
+  // A ruff frames the neck. Its points and the chest badge follow the spine.
+  for (let i = -4; i <= 4; i++) {
+    const a = i * 0.31, x = Math.sin(a), f = Math.cos(a);
+    const tip = ["grove", "reef"].includes(dna.family) ? p.accent : p.cream;
+    parts.push(blade(k, {
+      at: [x * w * 0.78, y + h * 0.615, f * z * 0.7],
+      turn: [148, a * 58, 0], length: (0.178 + 0.04 * d.ruff) * (1 + 0.15 * (i % 2 === 0)),
+      depth: 0.053, width: 0.09, edge: p.shadow, tip, taper: 0.55, detail: 10,
+    }));
+  }
+  const badgeY = y + h * 0.17;
+  const bead = (r, depth, shade) => k.ball([r, 1.12 * r, 0.51 * r], shade,
+    { at: [0, badgeY, z + depth], turn: [-13, 0, 45], detail: 8 });
+  parts.push(bead(0.085, -0.001, { color: p.trim, metal: 0.5, rough: 0.46 }),
+    bead(0.072, 0.014, { color: "#ffbc55", metal: 0.48, rough: 0.28 }),
+    bead(0.049, 0.037, { color: p.gleam, glow: mix("#000000", p.gleam, 0.43), rough: 0.3 }));
+  return parts;
+}
+
+function arm(k, d, p, sign, side) {
+  const length = d.armLength, radius = 0.114 + d.chest * 0.017 + d.paw * 0.007;
+  const sleeve = surface(k, 19, (x, y, z) => {
+    const a = 1 - 0.16 * y, t = (y + 1) / 2;
+    let shade = mix(p.coat, p.shadow, sat((0.53 - t) * 6));
+    shade = mix(shade, p.cream, sat((0.17 - t) * 13));
+    return [x * radius * a, y * (length * 0.55 + 0.049) - length * 0.42, z * radius * a, shade];
+  });
+  const fingers = [-1, 0, 1].map((i) => k.ball([0.025, 0.034, 0.027], { color: p.cream }, {
+    at: [i * radius * 0.44, -length - 0.007 + Math.abs(i) * 0.008, 0.062], detail: 9,
+  }));
+  return k.group({
+    name: side + "Arm", at: [sign * d.bodyW * 0.81, d.bodyY + d.bodyH * 0.336, 0.048],
+    turn: [-17, 0, sign * 24],
+  }, sleeve, fingers);
+}
+
+function leg(k, d, p, sign, side) {
+  const { footX: x, footH: h, footW: w, hips: y } = d;
+  const shin = surface(k, 18, (u, v, a) => {
+    const radius = w * (0.87 + 0.04 * v);
+    return [u * radius, (y - h) * (0.5 * v - 0.5) + 0.061 * v, a * radius, mix(p.shadow, p.coat, v + 0.47)];
+  }, { name: side + "Leg", at: [sign * x, y, 0] });
+  const pad = surface(k, 20, (u, v, a) => {
+    let shade = mix(p.shadow, p.cream, sat(a * 2.8 - 0.91));
+    shade = mix(shade, p.trim, sat(-v * 8 - 4.4));
+    return [u * w, v * h, a * w * 1.28 + 0.045, shade];
+  });
+  const claws = [-1, 0, 1].map((i) => k.ball([0.24 * w, 0.36 * h, 0.28 * w],
+    { color: p.cream }, { at: [i * w * 0.42, -0.017, w * (1.113 - 0.1 * Math.abs(i)) + 0.045], detail: 10 }));
+  return [shin, k.group({ name: side + "Foot", at: [sign * x, h, 0] }, pad, claws)];
+}
+
+// Trigonometric functions can differ by one bit across JavaScript engines.
+// Store rest transforms at the same precision as animation samples. At poles
+// of a mesh, cancellation also leaves tiny signed components even in float32.
+// Apply the same zero threshold to the vertex bounds and the binary samples.
+function stableModel(bytes) {
+  const { json, bin } = unpackGlb(bytes);
+  const zero = 1e-10;
+  for (const { componentType, bufferView } of json.accessors) {
+    if (componentType !== 5126) continue; // Leave integer indices alone.
+    const { byteOffset, byteLength } = json.bufferViews[bufferView];
+    const values = new Float32Array(bin.buffer, bin.byteOffset + byteOffset, byteLength / 4);
+    for (let i = 0; i < values.length; i++) if (Math.abs(values[i]) < zero) values[i] = 0;
+  }
+  const text = JSON.stringify(json, (_, value) => {
+    if (typeof value !== "number" || Number.isInteger(value)) return value;
+    return Math.abs(value) < zero ? 0 : Math.fround(value);
+  });
+  // A shorter or longer JSON chunk changes the start of the binary chunk.
+  const data = new TextEncoder().encode(text), size = Math.ceil(data.length / 4) * 4;
+  const out = new Uint8Array(28 + size + bin.length);
+  const header = new DataView(out.buffer);
+  out.set(bytes.subarray(0, 20));
+  header.setUint32(8, out.length, true);
+  header.setUint32(12, size, true);
+  out.set(data, 20);
+  out.fill(32, 20 + data.length, 20 + size);
+  out.set(bytes.subarray(bytes.length - bin.length - 8), 20 + size);
+  return out;
+}
+
+function build(k, dna) {
+  const b = k.build, d = proportions(dna), p = palette(dna);
+  const core = [body(b, dna, d, p), face(b, dna, d, p), tail(b, dna, d, p)];
+  const feet = [];
+  for (const sign of [-1, 1]) {
+    const side = sign < 0 ? "Right" : "Left";
+    const sail = wing(b, dna, d, p, sign, side);
+    core.push(arm(b, d, p, sign, side), sail);
+    feet.push(...leg(b, d, p, sign, side));
+  }
+  const root = b.group({ name: "Root" }, b.group({ name: "Spine", at: [0, d.hips, 0] }, core), feet);
+  const { bytes, missing, twice } = k.write(root, { clips: clipsFor(d, dna), extras: { nanoodleCreature: dna } });
+  if (missing.length || twice.length) throw new Error("Creature Breeder could not bind all the joints.");
+  return stableModel(bytes);
+}
+
+__x.build = build;
+});
+__def("atelier/spell/score.mjs", function (__x, __req) {
+const { SPELL_NET } = __req("atelier/spell/net.mjs");
+
+// The learned prior and three linear layers use a separate scale for each
+// int8 row. Biases and the inverse training transform stay in float32.
+function unpack({ latent, width, outputs, rows, data }) {
+  const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  function floats(n) {
+    const result = new Float32Array(n);
+    for (let i = 0; i < n; i++, offset += 4) result[i] = view.getFloat32(offset, true);
+    return result;
+  }
+  function matrix(n, m) {
+    const scales = floats(n);
+    return Array.from(scales, (scale) => {
+      const row = new Float32Array(m);
+      for (let i = 0; i < m; i++) row[i] = scale * view.getInt8(offset++);
+      return row;
+    });
+  }
+  function layer(inputs, count) {
+    const weights = matrix(count, inputs), bias = floats(count);
+    return (x, final) => weights.map((w, r) => {
+      let z = bias[r];
+      for (let i = 0; i < inputs; i++) z += w[i] * x[i];
+      return final || z > 0 ? z : z * 0.2;
+    });
+  }
+  const particles = matrix(rows, latent);
+  const first = layer(latent, width), second = layer(width, width), last = layer(width, outputs);
+  const mean = floats(outputs), scale = floats(outputs);
+  return (seed) => {
+    // The first bank serves the trained rows as-is. Higher banks make
+    // relatives by moving one fifth of the way to a second learned row.
+    const row = seed % rows, bank = Math.floor(seed / rows);
+    const a = particles[row], b = particles[(row + bank * 61) % rows];
+    const z = bank === 0 ? a : a.map((v, i) => 0.8 * v + 0.2 * b[i]);
+    return last(second(first(z)), true).map((v, i) => Math.max(-1, Math.min(1, mean[i] + scale[i] * v)));
+  };
+}
+
+let generateScore;
+
+/** Sixteen shape and palette controls followed by four 12-knot motion curves. */
+function score(seed) {
+  generateScore ??= unpack(SPELL_NET);
+  return generateScore(seed);
+}
+
+__x.score = score;
+});
+__def("atelier/spell/draw.mjs", function (__x, __req) {
+/** Draw one transparent frame on a blank square. The maker serializes this
+ * function into a sandbox, so it closes over no module or browser state. */
+function draw(ctx, t, { dna, controls, colors }) {
+  const { sin, cos, PI, pow, round, max, min, floor, hypot } = Math;
+  const TAU = 2 * PI, time = t - floor(t), turn = time * TAU;
+  const { night, deep, main, edge, bright, hot, ice } = colors;
+  const [order, reach, width, curl, scatter, grain, count, tilt, , , core, squash, flare, speed, bias, phase] = controls;
+
+  // Interpolate the learned cyclic tracks with matching tangents at the seam.
+  function curve(track) {
+    const key = time * 12, i = floor(key), b = key - i;
+    const at = (j) => controls[16 + 12 * track + (i + j + 12) % 12];
+    const [p, q, r, s] = [at(-1), at(0), at(1), at(2)];
+    return q + 0.5 * b * (r - p + b * (2 * p - 5 * q + 4 * r - s + b * (3 * (q - r) + s - p)));
+  }
+  const breath = curve(0), twist = curve(1), flash = curve(2), wave = curve(3);
+  const b = dna.spell === dna.blendWith ? 0 : dna.blend / 100;
+  const power = dna.intensity / 100, strength = 0.45 + 0.79 * power + 0.13 * flash;
+  const angle = twist * 0.32 + phase * 0.7, spin = turn * (speed > 0.54 ? 2 : 1);
+  const radius = 1 + reach * 0.1 + wave * 0.13, size = 1 + width * 0.36;
+  const arms = 6 + round(order * 3), spread = 1 + scatter * 0.52;
+  const sparks = round((61 + 30 * count) * (0.57 + 0.7 * power));
+  const rand = (index) => {
+    let h = Math.imul(index + 1, 0x9e3779b1) + Math.imul(dna.seed + 13, 0x7feb352d);
+    h = Math.imul(h ^ (h >>> 16), 0x21f0aaad);
+    h = Math.imul(h ^ (h >>> 15), 0x735a2d97);
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  const cycle = (v) => v - floor(v);
+  const polar = (a, r) => [r * cos(a), r * sin(a)];
+  const around = (x, y, a, f) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    f();
+    ctx.restore();
+  };
+  const alpha = (a) => max(0, min(1, a));
+  const fade = (c, a) => c + round(alpha(a) * 255).toString(16).padStart(2, "0");
+  function fill(c, a = 1) {
+    if (a <= 0) return;
+    const old = ctx.globalAlpha;
+    ctx.globalAlpha *= alpha(a);
+    ctx.fillStyle = c;
+    ctx.fill();
+    ctx.globalAlpha = old;
+  }
+  function stroke(c, w, a = 1) {
+    if (a <= 0 || w <= 0) return;
+    const old = ctx.globalAlpha;
+    ctx.globalAlpha *= alpha(a);
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.stroke();
+    ctx.globalAlpha = old;
+  }
+  function disk(x, y, r, c, a = 1) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    fill(c, a);
+  }
+  function halo(x, y, r, c, a) {
+    if (a <= 0.001 || r < 0.1) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, c);
+    g.addColorStop(0.24, fade(c, 0.68));
+    g.addColorStop(0.58, fade(c, 0.22));
+    g.addColorStop(1, fade(c, 0));
+    disk(x, y, r, g, a * strength);
+  }
+  function ring(r, c, w, a = 1, start = 0, extent = TAU) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, start, start + extent);
+    stroke(c, w, a);
+  }
+  function path(points) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+  }
+  function glint(x, y, r, a = 1, rot = 0) {
+    halo(x, y, r * 1.9, bright, a * 0.7);
+    around(x, y, rot, () => {
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const h = i % 2 === 0 ? 1 : 0.7;
+        ctx.moveTo(0, -r * h);
+        ctx.quadraticCurveTo(-0.08 * r, -0.05 * r, -r * (1.7 - h), 0);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.rotate(-PI / 2);
+      }
+      fill(ice, a);
+    });
+  }
+  // A tapered two-sided strip with a colored falloff and a narrow hot edge.
+  function silk(n, point, thickness, c, light, a = 1, taper = 0.78) {
+    if (a <= 0.003 || thickness <= 0) return;
+    const pts = Array.from({ length: n + 1 }, (_, i) => point(i / n, i));
+    const sides = pts.map(([x, y], i) => {
+      const p = pts[max(0, i - 1)], q = pts[min(n, i + 1)];
+      const u = q[0] - p[0], v = q[1] - p[1];
+      const rad = 0.5 * thickness * pow(max(0, sin(PI * i / n)), taper) / max(0.01, hypot(u, v));
+      return [x, y, -v * rad, u * rad];
+    });
+    function band(left, right, paint, opacity) {
+      ctx.beginPath();
+      for (const [x, y, dx, dy] of sides) ctx.lineTo(x + dx * left, y + dy * left);
+      for (let j = n; j >= 0; j--) {
+        const [x, y, dx, dy] = sides[j];
+        ctx.lineTo(x + dx * right, y + dy * right);
+      }
+      fill(paint, a * opacity);
+    }
+    band(1.9, -1.9, c, 0.17);
+    band(1, -1, c, 0.95);
+    if (light) band(0.9, 0.16, light, 0.94);
+  }
+  // A pointed shard with an offset ridge to catch the light.
+  function jewel(x, y, rot, h, w, a = 1) {
+    around(x, y, rot, () => {
+      const top = [0, -h], right = [w, 0], left = [-w, 0], bottom = [0, h * 0.84], mid = [-0.31 * w, 0.29 * h];
+      path([top, right, bottom, left, top]);
+      fill(deep, a);
+      stroke(hot, 0.85, a);
+      path([top, left, mid]); fill(ice, a);
+      path([top, right, mid]); fill(bright, a * 0.88);
+      path([bottom, left, mid]); fill(edge, a);
+    });
+  }
+  function dust(c = hot, start = 30) {
+    for (let i = 0; i < sparks; i++) {
+      const life = cycle(time + rand(i)), a = TAU * rand(300 + i) + 0.53 * life * (1 + curl) + 0.3 * twist;
+      const r = (start + (90 - start) * rand(501 + i) + 20 * life) * (1 + wave * 0.1);
+      const x = r * cos(a), y = r * sin(a);
+      const opacity = sin(PI * life) ** 2 * (0.7 + 0.28 * sin(3 * turn + i));
+      const s = 0.56 + 1.51 * rand(641 + i) ** 3;
+      if (i % 13 === 0) glint(x, y, 5.8 * s, opacity, 0.3 * twist);
+      else {
+        if (s > 1.15) halo(x, y, 6 * s, c, 0.31 * opacity);
+        disk(x, y, s, i % 4 === 0 ? edge : c, opacity);
+      }
+    }
+  }
+
+  // Subdivide segments with a displaced midpoint. Forks take their
+  // origin on the moving main channel, even while the bolt branches.
+  function bolt(points, amplitude, depth, key) {
+    let line = points;
+    for (let j = 0; j < depth; j++) {
+      const next = [];
+      for (let i = 1; i < line.length; i++) {
+        const [x, y] = line[i - 1], [xx, yy] = line[i];
+        const k = key + j * 289 + i;
+        const off = amplitude * (0.8 * (rand(k) - 0.5) + 0.46 * sin(spin * 2 + 6 * rand(k + 37)));
+        const l = max(1, hypot(xx - x, yy - y));
+        next.push(line[i - 1], [(x + xx) / 2 - off * (yy - y) / l, (y + yy) / 2 + off * (xx - x) / l]);
+      }
+      next.push(line.at(-1));
+      line = next;
+      amplitude *= 0.58;
+    }
+    return line;
+  }
+
+  // Electricity follows the portal's moving rim before a high enough
+  // blend breaks across the opening as a separate bolt.
+  function corona(r, charge) {
+    const n = 3 + round((1 + order) * 1.6);
+    for (let i = 0; i < n; i++) {
+      const head = turn + angle + TAU * i / n;
+      const width = (0.39 + 0.16 * cos(2 * turn + i)) * TAU / n;
+      const points = [];
+      for (let j = 0; j <= 5; j++) {
+        const t = j / 5;
+        const lift = 7 + 8 * rand(41 + i) + 4 * sin(i + 2 * spin + t * 4);
+        points.push(polar(head + t * width, r + 13 + lift * sin(PI * t)));
+      }
+      const line = bolt(points, 8 + grain * 2, 2, i * 51);
+      const pulse = charge * (0.89 + 0.11 * cos(turn * 3 + i));
+      for (const p of points) halo(...p, 13, main, pulse * 0.55);
+      path(line);
+      stroke(main, 8, pulse * 0.16);
+      stroke(bright, 3.5, pulse * 0.84);
+      stroke(ice, 1.58, pulse);
+      for (const j of [6, 13]) {
+        const theta = head + width * j / 20 + 0.17 * sin(spin + j);
+        const branch = bolt([line[j], polar(theta, min(110, r + 40 + 4 * rand(i)))], 8, 3, i * 83 + j);
+        path(branch);
+        stroke(main, 3.2, pulse * 0.29); stroke(hot, 1.14, pulse);
+      }
+      halo(...points[0], 10, hot, pulse * 0.76);
+      glint(...points[5], 5.3 + 3 * flare, pulse, -head);
+    }
+  }
+
+  function portal() {
+    const a = angle + 0.23 * tilt;
+    const r = 58 + 8 * core + 4 * wave;
+    around(0, 0, -0.16 + 0.33 * tilt, () => {
+      ctx.scale(0.91 - 0.08 * squash, 1);
+      halo(0, 0, r * 1.98, main, 0.8);
+      // Alternating sweeps of the outer corona point into the gate.
+      for (let i = 0; i < arms; i++) {
+        const z = a + TAU * i / arms - turn;
+        silk(32, (u) => polar(z + (2.6 + curl) * u, r + 2 + (42 + 6 * bias) * u ** 2),
+          (i % 2 ? 2.4 : 6) * size, main, i % 2 ? edge : hot, i % 2 ? 0.85 : 0.7);
+      }
+      const lens = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+      lens.addColorStop(0, fade(night, 0.92));
+      lens.addColorStop(0.59, fade(deep, 0.91));
+      lens.addColorStop(0.87, main);
+      lens.addColorStop(1, bright);
+      disk(0, 0, r, lens);
+      for (let i = 0; i < arms * 2; i++) {
+        const z = i / (2 * arms) * TAU + turn + a;
+        silk(42, (u) => polar(z - (4.5 + 1.8 * curl) * u, r * (0.19 + 0.81 * u)),
+          (i % 2 ? 2 : 9) * size, i % 2 ? bright : main, i % 3 ? edge : hot, 0.115 + 0.27 * rand(i));
+      }
+      for (let i = 0; i < 54; i++) {
+        const q = cycle(time + rand(i + 19));
+        const [x, y] = polar(turn + 24 * rand(i + 203) + q * 2, (0.04 + 0.9 * (1 - q)) * r);
+        const opacity = sin(PI * q) ** 2;
+        if (i % 11 === 0) glint(x, y, 2.7 + 2.8 * rand(i), opacity, a);
+        else disk(x, y, 0.36 + rand(i + 53), ice, opacity);
+      }
+      ring(r, main, 13, 0.42); ring(r, bright, 6); ring(r, ice, 2.3);
+      ring(r + 12.5, edge, 1.25, 0.95);
+      // Repeated triplets can travel three sectors per loop. That keeps
+      // the runes readable even in a sixteen-frame game sprite.
+      const sectors = 3 * round((arms + 3) / 3);
+      around(0, 0, -a + turn * 3 / sectors, () => {
+        for (let i = 0; i < sectors; i++) {
+          const z = i * TAU / sectors;
+          ring(r + 16, i % 3 ? hot : edge, i % 3 ? 1.7 : 3, 0.91, z, 0.7 * TAU / sectors);
+          for (let j = 0; j < 3; j++) {
+            const phi = z + j * TAU / (3 * sectors);
+            around(...polar(phi, r + 7.2), phi, () => {
+              const rune = (j + floor(rand(347 + i % 3) * 5)) % 5;
+              if (rune === 0) path([[-3, -2.4], [3, 0], [-3, 2.4], [-1.4, 0], [-3, -2.4]]);
+              if (rune === 1) path([[-3, -2.7], [3, -2.7], [-3, 2.7], [3, 2.7], [-3, -2.7]]);
+              if (rune === 2) path([[2.2, -3], [-1.5, 0], [2.2, 3], [0, 0], [3.4, 0]]);
+              if (rune === 3) path([[-3, 0], [0, -2.5], [3, 0], [0, 2.5], [-3, 0]]);
+              if (rune === 4) path([[-3, -2.2], [0, 1.6], [3, -2.2], [0, -1.2], [0, 3]]);
+              stroke(ice, 1.04, 0.94);
+            });
+          }
+        }
+      });
+      if (dna.blendWith === "lightning" && b > 0) corona(r, min(1, 4.6 * b));
+      // Crown stones and the more slowly turning inner rim catch the same light.
+      for (let i = 0; i < 4; i++) {
+        const z = PI * i / 2 + a / 3, u = z + spin;
+        ring(r - 5, ice, 1.35, 0.79, u, 0.79);
+        const [x, y] = polar(z, r + 15);
+        jewel(x, y, z + PI / 2, 12 + 3 * reach, 5.2);
+        glint(...polar(z, r + 1), 9 + 6 * sin(u) ** 2, 0.93, z);
+      }
+    });
+    dust();
+  }
+
+  const cometAngle = -0.33 + 0.41 * tilt + 0.12 * twist;
+  const cometX = 33 + 8 * wave;
+  function fireball() {
+    around(4, -2, cometAngle, () => {
+      const x0 = cometX, r = 32 + 7 * core;
+      halo(8, 0, 104, main, 0.81);
+      // The leading edge moves as one mass. The far end of each flame
+      // breaks away into a longer, thinner wisp with its own wave.
+      const plume = (u, i, d, side) => {
+        const z = i * 2.39 + angle;
+        const sway = 16 * sin(u * 7 - spin + z) + 7 * sin(u * 12 - spin * 2 + i);
+        const bend = u * (22 * sin(4 * u + 0.63 * twist) + 29 * bias + sway);
+        const trail = (0.47 + 0.64 * sin(u * PI)) * (19 + 15 * rand(i + 98));
+        return [x0 + r * 0.36 - d * u, side * trail + bend];
+      };
+      for (let i = 0; i < arms + 7; i++) {
+        const d = (103 + rand(i + 99) * 45) * (0.94 + 0.1 * reach + 0.06 * wave);
+        const side = (i % 2 ? 1 : -1) * (1 - i / (arms + 7));
+        silk(34, (u) => plume(u, i, d, side), size * (13 + 16 * rand(245 + i)),
+          i % 3 === 0 ? bright : main, i % 3 ? bright : hot, 0.92, 1.21);
+        silk(27, (u) => plume(u, i, d + 19, side), 1.7, bright, hot, 0.78);
+      }
+      for (let i = 0; i < sparks; i++) {
+        const q = cycle(time * 2 + rand(i)), a = sin(PI * q) ** 2;
+        const left = x0 - q * 140, y = (0.5 - rand(i + 141)) * (81 + 74 * q * spread)
+          + q * 14 * sin(turn + q * 6 + i);
+        const h = 0.6 + 1.25 * rand(i + 88);
+        if (i % 4) {
+          path([[left, y], [left - 2 - rand(i + 281) * 9, y + sin(i) * 3]]);
+          stroke(i % 2 ? bright : hot, h, a);
+        } else {
+          halo(left, y, h * 6, bright, a * 0.69);
+          disk(left, y, h, hot, a);
+        }
+      }
+      halo(x0, 0, 2.55 * r, main, 0.82);
+      const orb = ctx.createRadialGradient(x0 + r * 0.19, -r * 0.1, 0, x0, 0, r * 1.25);
+      orb.addColorStop(0, ice); orb.addColorStop(0.38, hot); orb.addColorStop(0.7, bright);
+      orb.addColorStop(1, fade(main, 0));
+      disk(x0, 0, 1.26 * r, orb);
+      around(x0, 0, angle, () => {
+        for (let i = 0; i < arms; i++) {
+          const a = i * TAU / arms + spin;
+          silk(37, (u) => {
+            const z = a + u * (3.15 + 0.81 * curl) + 0.2 * sin(u * 6 + i);
+            const d = r * (0.38 + 1.1 * u);
+            return [d * cos(z) - 20 * u * u, d * sin(z)];
+          }, (i % 3 === 1 ? 12 : 5) * size, i % 2 ? hot : bright, ice, 0.9);
+        }
+        for (let i = 0; i < 3; i++) {
+          ring((0.72 + i * 0.22) * r, ice, 1.2, 0.93, -1.1 + 0.35 * i, 1.63);
+        }
+      });
+      halo(x0, 0, 0.88 * r, ice, 1);
+      silk(26, (u) => [x0 + 9 - u * 79, 7 * sin(5.9 * u - spin) * u], 17 * size, hot, ice, 0.89);
+      silk(34, (u) => [x0 + r - u * 130, -r * sin(3.7 * u) + 6 * sin(u * 7 - turn)],
+        2.8, hot, ice, 0.95);
+    });
+  }
+
+  function lightning() {
+    around(0, 0, 0.19 + 0.37 * tilt + 0.12 * twist, () => {
+      const flicker = 0.87 + 0.13 * cos(4 * spin + phase);
+      const lead = 24 + 8 * curl + 6 * twist;
+      const nodes = bolt([[10 * bias, -85], [-lead, 9], [lead, -19], [0, 73]],
+        13 + 5 * grain, 4, 0);
+      for (let i = 0; i < nodes.length; i += 3) halo(...nodes[i], 32 + 8 * core, main, 0.73);
+      // The two sides fan out from the sloping stroke. Lay in all the
+      // glows first so a later halo cannot paint over a bright branch.
+      const forks = [], tips = [];
+      const pairs = 3 + round((order + 1) * 0.65);
+      for (let i = 0; i < 2 * pairs; i++) {
+        const side = i % 2 ? 1 : -1;
+        const t = (floor(i / 2) + 0.2 + 0.63 * rand(i + 51)) / pairs;
+        const j = 1 + floor(t * 26);
+        const [x, y] = nodes[j > 13 ? 16 + j + side : j];
+        const off = side * radius * (25 + 44 * rand(i + 107));
+        const lift = (rand(i + 61) < 0.27 ? -0.86 : 1) * (29 - 15 * t + 19 * rand(i + 97));
+        const branch = bolt([[x, y], [x + off * 0.57, y + lift * 0.34], [x + off, y + lift]],
+          15 + 6 * grain, 3, i * 53 + 49);
+        const glow = flicker * (0.91 + 0.09 * cos(spin * 3 + i));
+        for (const k of [5, 9, 13]) halo(...branch[k], 15, main, 0.59 * glow);
+        path(branch); stroke(main, 5.2, 0.46);
+        forks.push({ branch, glow });
+        if (i % 3 !== 0) {
+          const [x1, y1] = branch[7];
+          const offshoot = bolt([[x1, y1], [x1 + off * 0.52, y1 - lift * 0.65]], 10, 3, i * 113);
+          tips.push({ offshoot, glow });
+        }
+      }
+      path(nodes);
+      stroke(main, 18 * size, 0.33); stroke(main, 10 * size, flicker);
+      for (const { offshoot, glow } of tips) {
+        path(offshoot); stroke(edge, 1.19, glow * 0.92);
+      }
+      for (const { branch, glow } of forks) {
+        path(branch); stroke(bright, 2.13, glow); stroke(ice, 0.89, glow);
+      }
+      path(nodes);
+      stroke(bright, 5.8 * size); stroke(ice, 2.9 * size);
+      for (const i of [0, 16, 32, 48]) {
+        halo(...nodes[i], 16 + 4 * sin(spin + i), hot, 0.91 * flicker);
+        disk(...nodes[i], 2.7, ice);
+      }
+      glint(0, 73, 15 + 7 * flash, 1, -0.2);
+      around(0, 73, -0.22, () => {
+        ctx.scale(1, 0.24);
+        for (let i = 0; i < 2; i++) {
+          const b = cycle(time * 2 + i * 0.5);
+          ring(b * 61 + 2, bright, 2.8, sin(PI * b) ** 2);
+        }
+      });
+      for (let i = 0; i < sparks; i++) {
+        const b = cycle(time * 2 + rand(i));
+        const x = (rand(i + 98) - 0.5) * 151 * b;
+        const y = 73 - (45 + 60 * rand(i + 48)) * (1.4 * b - b * b);
+        path([[x, y], [x * 0.87, y + (1 - b) * 9]]);
+        stroke(i % 3 ? hot : edge, 1 + rand(i + 25), sin(PI * b) ** 2);
+      }
+    });
+  }
+
+  function bloom() {
+    halo(0, 0, 102, main, 0.9);
+    for (let i = 0; i < arms; i++) {
+      const z = TAU * i / arms - PI / 2 - angle;
+      silk(24, (u) => polar(z + (0.86 + 0.41 * curl) * u, 13 + u * (90 + 8 * wave)),
+        2.7 * size, main, hot, 0.87);
+      glint(...polar(z, 78 * radius), 5 + 3 * sin(spin + z), 0.83);
+    }
+    // Three whorls unfold on different beats. The two halves of a petal
+    // use different gradients so each one turns toward the light.
+    const n = max(5, arms + 1);
+    for (let layer = 0; layer < 3; layer++) {
+      const drift = (layer % 2 ? -1 : 1) * (angle + 0.24 * sin(turn + layer)) - PI / 2;
+      for (let i = 0; i < n; i++) {
+        const rot = i * TAU / n + drift + layer * 0.32;
+        const h = (78 - 17 * layer) * (1 + 0.15 * reach + 0.12 * sin(turn + 0.8 * layer) + 0.06 * bias * cos(rot));
+        const w = h * (0.24 + 0.08 * width + 0.07 * squash) * (7 / n);
+        const shift = (0.12 * curl + 0.1 * twist) * h;
+        around(0, 0, rot, () => {
+          const petal = ctx.createLinearGradient(0, 0, h, 0);
+          petal.addColorStop(0, layer === 2 ? ice : hot);
+          petal.addColorStop(0.34, layer === 2 ? bright : main);
+          petal.addColorStop(0.69, layer === 2 ? main : deep);
+          petal.addColorStop(1, layer ? hot : edge);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(h * 0.21, -w, h * 0.52, -1.6 * w + shift, h, shift);
+          ctx.bezierCurveTo(h * 0.59, w * 1.3 + shift, h * 0.28, w, 0, 0);
+          fill(petal, 0.91);
+          stroke(layer ? hot : edge, 1.12);
+          ctx.beginPath(); ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(h * 0.21, -w, h * 0.52, -1.6 * w + shift, h, shift);
+          ctx.quadraticCurveTo(0.54 * h, -0.22 * w + shift, 0, 0);
+          fill(layer === 0 ? edge : bright, 0.53);
+          ctx.beginPath(); ctx.moveTo(h * 0.18, 0);
+          ctx.quadraticCurveTo(0.54 * h, -0.3 * w + shift, h * 0.94, shift);
+          stroke(ice, 0.72, 0.77);
+          disk(h * 0.78, shift, 1.65, ice);
+        });
+      }
+    }
+    const r = 13 + 3 * core + 2 * flash;
+    halo(0, 0, r * 2.4, hot, 1);
+    ring(r, hot, 2.3); disk(0, 0, r * 0.67, ice);
+    glint(0, 0, 24, 0.92, angle);
+    for (let i = 0; i < 12; i++) {
+      const q = cycle(time + (i / 12 + 0.042 * rand(100 + i)));
+      const x = (i % 2 ? 1 : -1) * (68 + 25 * rand(i) + 7 * sin(turn + i));
+      const y = 84 - 168 * q;
+      around(x, y, 0.07 * sin(turn + i), () => {
+        const a = sin(PI * q) ** 2, w = 3.1 + rand(219 + i) * 4.2;
+        halo(0, 0, 2.6 * w, bright, a);
+        path([[-w, 0], [w, 0]]); stroke(hot, w * 0.53, a);
+        path([[0, -w], [0, w]]); stroke(ice, w * 0.53, a);
+      });
+    }
+    dust(bright);
+  }
+
+  function frost() {
+    const len = 70 + 11 * reach + 7 * wave;
+    halo(0, 0, len * 1.3, main, 0.76);
+    around(0, 0, 0.29 * tilt + 0.27 * twist + 0.14 * sin(turn), () => {
+      for (let i = 0; i < 6; i++) {
+        const a = i * TAU / 6;
+        around(0, 0, a, () => {
+          const w = (i % 2 ? 9 : 11) * size * (1 + 0.21 * squash);
+          const d = len * (1 + 0.05 * sin(turn + a) + (i % 2 ? 0.1 + 0.17 * bias : -0.13 * bias));
+          jewel(0, -d * 0.49, 0, 0.55 * d, w);
+          for (const side of [-1, 1]) {
+            const offset = 0.8 + 0.23 * curl, x = side * (11.2 + 2.2 * tilt);
+            jewel(x, -d * 0.66, side * offset, 16 + 5 * width + 3.1 * wave, 3.9);
+            jewel(1.3 * x, -d * 0.5, side * offset, 20 + 5 * reach + 3.1 * wave, 4.2);
+          }
+          jewel(0, -d * 1.14, 0, 5, 2.4);
+          if (order > 0) for (const s of [-1, 1]) {
+            jewel(s * 7.3, -d * 0.79, s * 0.59, 10 + 3 * reach, 2.8);
+          }
+          const d2 = (0.39 + 0.08 * wave + 0.1 * scatter) * d;
+          jewel(d2 * 0.5, -d2 * 0.866, PI / 6, d * (0.29 + 0.1 * core), 8.1 + 5.2 * order);
+          path([[0, -d * 0.72], [0, 0]]);
+          stroke(ice, 1.85);
+          glint(0, -d, 5 + 5 * sin(turn + i * 2.17) ** 2, 0.94);
+        });
+      }
+      for (const factor of [0.28, 0.38]) {
+        const p = Array.from({ length: 7 }, (_, i) => polar(TAU * i / 6 - PI / 2, len * factor));
+        path(p); stroke(ice, 1.6);
+      }
+    });
+    for (let i = 0; i < arms + 3; i++) {
+      const a = TAU * i / (arms + 3) - turn + angle;
+      jewel(...polar(a, len * (1.1 + 0.14 * cos(2 * a))), a + PI / 2, 4 + 7 * rand(i), 2.8);
+    }
+    const r = 13 + 6 * core + 3 * flash;
+    halo(0, 0, r * 2.3, hot, 0.86);
+    const rim = Array.from({ length: 6 }, (_, i) => polar(i * PI / 3 - angle * 0.57, r));
+    for (let j = 0; j < 6; j++) {
+      path([[0, 0], rim[j], rim[(j + 1) % 6], [0, 0]]);
+      fill(j % 2 ? bright : deep, 0.96); stroke(ice, 0.81);
+    }
+    glint(0, 0, r * 0.88, 1, -angle);
+    dust();
+  }
+
+  function nova() {
+    const blast = 0.55 + 0.45 * flash;
+    const r = (24 + 7 * core) * (0.76 + 0.42 * blast);
+    halo(0, 0, r * 4.4, main, 0.95);
+    // Concentric fronts expand while the hottest tendrils race past.
+    for (let i = 0; i < 3; i++) {
+      const q = cycle(time + i / 3), d = 14 + 91 * q, a = sin(PI * q) ** 2;
+      ring(d, main, 8 * (1 - q), a);
+      ring(d + 1, hot, 1.8, a);
+      for (let j = 0; j < arms; j++) {
+        const z = j * TAU / arms - angle + i;
+        silk(17, (u) => polar(z + u * TAU * 0.76 / arms, d + 3 * sin(PI * u)),
+          3.6 * size, bright, ice, a);
+      }
+    }
+    for (let i = 0; i < arms * 4; i++) {
+      const z = TAU * rand(i) + 0.3 * angle;
+      const d = (49 + 49 * rand(111 + i)) * (0.77 + 0.36 * blast);
+      silk(23, (u) => {
+        const a = z + u * (0.21 * curl + 0.068 * sin(u * 9 + turn + i) * grain);
+        return polar(a, r * 0.43 + (d - r * 0.43) * u);
+      }, (i % 3 ? 3.5 : 11.7) * size, i % 3 ? main : bright, i % 3 ? hot : ice, 0.81);
+    }
+    for (let i = 0; i < sparks; i++) {
+      const q = cycle(time * 2 + rand(109 + i)), z = TAU * rand(457 + i);
+      const u = 0.83 + 0.18 * cos(turn + z);
+      const a = sin(PI * q) ** 2;
+      const s = 97 * q * u;
+      path([polar(z, s), polar(z, s + rand(i) * 24)]);
+      stroke(ice, 1.65, a);
+    }
+    halo(0, 0, r * 2.4, bright, 1);
+    halo(0, 0, r * 1.58, hot, 1);
+    disk(0, 0, r * 0.65, ice);
+    glint(0, 0, (45 + 9 * flare) * (0.63 + blast * 0.71), 1, 0.34 + tilt * 0.7);
+    glint(0, 0, 42 * blast, 0.95, 1.16 + tilt * 0.7);
+    dust(edge);
+  }
+
+  function abyss() {
+    const r = 37 + 7 * core;
+    const slant = -0.36 + 0.46 * tilt + 0.13 * twist;
+    around(0, 0, slant, () => {
+      halo(0, 0, r * 2.6, main, 0.88);
+      for (let i = 0; i < arms + 2; i++) {
+        const a = TAU * i / (arms + 2) + spin + angle;
+        silk(37, (u) => polar(a - (2.9 + 1.1 * curl) * u, r + 4 + (52 + 6 * wave) * u * u),
+          i % 2 ? 2.2 : 5.5, main, i % 2 ? edge : hot, 0.77);
+      }
+      const flatten = 0.21 + 0.07 * squash;
+      const orbit = (i, arc) => {
+        const a = TAU * rand(i + 74) + spin + angle;
+        const d = r + 14 + 54 * rand(i + 8);
+        const height = (rand(i + 93) - 0.5) * 13;
+        silk(48, (q) => {
+          const z = a + q * arc;
+          return [cos(z) * d, flatten * sin(z) * d + height];
+        }, (2.6 + 6 * rand(i + 705)) * size, i % 2 ? main : edge, i % 4 ? bright : ice, 0.76);
+      };
+      for (let i = 0; i < 9; i++) orbit(i, 3.37);
+      // Bright bent images of the back and front of the disk, with a
+      // dark core and the uninterrupted front edge running across it.
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+          const d = r + 5 + i * 2.2 + 0.9 * sin(spin + i);
+          silk(70, (u) => {
+            const x = (u * 2 - 1) * 106, b = x / d;
+            return [x, side * (d / (1 + b ** 4) - 8 * b * b / (1 + b * b)) * (side === 1 ? 0.83 : 1)];
+          }, 5.4 - i * 0.57, i > 2 ? main : bright, i > 2 ? edge : ice, 0.89 - 0.067 * i);
+        }
+      }
+      disk(0, 0, r, night);
+      disk(0, 0, r * 0.88, "#03000c");
+      ring(r, main, 6, 0.43); ring(r, hot, 2.2); ring(r, ice, 1.15);
+      ring(r - 3.1, main, 1.9, 0.8, angle - turn, 3.61);
+      around(0, 0, 0, () => {
+        ctx.beginPath(); ctx.rect(-124, -2, 248, 116); ctx.clip();
+        for (let i = 9; i < 21; i++) orbit(i, 2.3);
+      });
+      for (let i = 0; i < 6; i++) {
+        const a = TAU * i / 6 + spin + angle;
+        const x = cos(a) * 94;
+        glint(x, flatten * sin(a) * 94, 6.9 + 2.3 * sin(a), 0.56 + 0.42 * sin(a));
+      }
+    });
+    dust(edge, r + 15);
+  }
+
+  function tide() {
+    const offset = -0.3 + 0.37 * tilt + twist * 0.42;
+    around(0, 2, offset, () => {
+      halo(0, 0, 104, main, 0.71);
+      // A spiral wave sweeps in from the lower left. Its angular span
+      // follows the learned curl, from an open crest to a tight whirlpool.
+      const arc = 7.27 + 1.38 * curl + 0.53 * wave;
+      const crest = (u, i) => {
+        const z = i / 10;
+        const a = 2.56 - arc * u - 0.16 * sin(z * 6 + u * 5) - 0.06 * sin(turn);
+        const rough = sin(u * PI) * (3.7 * sin(a * 4 + spin + i * 0.44) +
+          (1.3 + 1.1 * grain) * sin(a * 9 + spin * 2 + i * 0.21));
+        const d = 91 - 67 * u ** 1.3 + 38 * (z - 0.5) * sin(PI * u) + rough;
+        return [d * cos(a) + 9 * (1 - u), d * sin(a) - 14 * u];
+      };
+      for (let i = 0; i < 11; i++) {
+        const point = (u) => crest(u, i);
+        silk(87, point, (i % 3 ? 9 : 25) * size, i === 10 ? hot : i % 3 === 2 ? deep : main,
+          i % 2 ? bright : edge, 0.89);
+        silk(72, (u) => point(0.22 + 0.78 * u), i % 3 ? 1.1 : 3.2, hot, ice, 0.84);
+      }
+      for (let j = 0; j < 7; j++) {
+        const life = cycle(time + j / 7), k = 0.75 + 1.31 * j;
+        const s = 0.07 + life * 0.61;
+        silk(27, (u) => crest(s + 0.29 * u, k), (j % 2 ? 1.3 : 3.6) * size,
+          j % 2 ? ice : bright, hot, sin(PI * life) ** 2 * 0.87);
+      }
+      // Foam leaves the outer edge in small, coherent groups.
+      for (let i = 0; i < arms * 3; i++) {
+        const life = cycle(time + rand(i + 31));
+        const u = 0.08 + 0.77 * rand(i + 104);
+        const [x, y] = crest(u, 10);
+        const a = 2.56 - arc * u + 0.48 * bias;
+        const sign = i % 2 ? -1 : 1;
+        const length = 13 + 25 * rand(i + 65);
+        const trail = (q) => {
+          const z = a + q * sign * 0.98;
+          return [x + q * length * cos(z), y + q * length * sin(z) - 8 * q];
+        };
+        const opacity = sin(PI * life) ** 2;
+        silk(17, (q) => trail(q * life), 5.2 * size, bright, ice, opacity);
+        halo(x, y, 14, hot, 0.67 * opacity);
+        for (let j = 0; j < 4; j++) {
+          const [px, py] = trail(life * (0.84 + 0.24 * j));
+          disk(px, py, 0.75 + 2 * rand(i * 6 + j), ice, opacity);
+        }
+      }
+      for (let i = 0; i < sparks; i++) {
+        const q = cycle(time + rand(i)), a = rand(300 + i) * TAU - q * 2;
+        const sr = 28 + rand(596 + i) * 64 + 23 * q;
+        const opacity = sin(PI * q) ** 2;
+        around(...polar(a, sr), a, () => {
+          const s = 0.7 + rand(i + 239) ** 2 * 4.3;
+          ctx.scale(0.77, 1.08);
+          disk(0, 0, s, main, opacity * 0.57);
+          ring(s, hot, 0.9, opacity);
+          disk(-0.38 * s, -0.5 * s, s * 0.34, ice, opacity);
+        });
+      }
+    });
+  }
+
+  const spells = { portal, fireball, lightning, bloom, frost, nova, void: abyss, tide };
+  ctx.save();
+  const side = min(ctx.canvas.width, ctx.canvas.height);
+  ctx.translate(ctx.canvas.width * 0.5, ctx.canvas.height * 0.5);
+  ctx.scale(side / 256, side / 256);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.save();
+  const pulse = 0.87 + 0.16 * power + 0.1 * breath - 0.04 * max(0, wave);
+  ctx.scale(pulse, pulse);
+  const overlap = 4 * b * (1 - b);
+  function cast(name, weight, inner) {
+    if (weight <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = alpha(strength) * weight;
+    // When the two spells overlap, tuck the second motif inside the
+    // first one's opening. A flying spell carries its accent in the head.
+    if (inner) {
+      const isComet = dna.spell === "fireball";
+      if (isComet) ctx.translate(overlap * (4 + cometX * cos(cometAngle)), overlap * (-2 + cometX * sin(cometAngle)));
+      const lens = 1 - overlap * (isComet ? 0.57 : dna.spell === "portal" ? 0.48 : 0.31);
+      ctx.scale(lens, lens);
+    }
+    spells[name]();
+    ctx.restore();
+  }
+  cast(dna.spell, 1 - b * b, false);
+  const fadeIn = dna.spell === "portal" && dna.blendWith === "lightning" ? max(0, 2 * b - 1) : b;
+  cast(dna.blendWith, 1 - (1 - fadeIn) ** 3, true);
+  ctx.restore();
+
+  // Keep a genuinely transparent gutter, even for high-energy sprays.
+  const edgeMask = ctx.createRadialGradient(0, 0, 99, 0, 0, 123);
+  edgeMask.addColorStop(0, "#ffffff");
+  edgeMask.addColorStop(0.69, "#ffffff57");
+  edgeMask.addColorStop(1, "#ffffff00");
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = edgeMask;
+  ctx.fillRect(-128, -128, 256, 256);
+  ctx.restore();
+}
+
+__x.draw = draw;
+});
+__def("atelier/world/decorate.mjs", function (__x, __req) {
+const { Mesh, lerp, random, tone } = __req("atelier/world/mesh.mjs");
+const { cottage, crossing, landmark } = __req("atelier/world/architecture.mjs");
+const { meadow, skyline, tree } = __req("atelier/world/plants.mjs");
+const { Z } = __req("atelier/world/land.mjs");
+
+const roundPoint = (at) => at.map((x) => Math.round(x * 1000) / 1000);
+
+// The map is a small point-sampled hint for a game. Preserve a bank-to-bank
+// corridor on the bridge row and mark obstacles with a margin for the avatar.
+function mapOf(land, obstacles, buildings, bridge, river) {
+  const tiles = [],
+    heights = [];
+  const origin = [-6, -4.25],
+    step = 0.25;
+  const key = {
+    ".": "ground",
+    "=": "bridge",
+    "~": "sea",
+    r: "river",
+    "^": "steep or rock",
+    T: "tree",
+    H: "building",
+  };
+  const offsets = [
+    [0.13, 0],
+    [0, 0.13],
+    [-0.13, 0],
+    [0, -0.13],
+  ];
+  function terrainTile(x, y, z) {
+    const obstacle = obstacles.find((b) => (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + 0.13) ** 2);
+    if (obstacle) return obstacle.tile;
+    for (const [dx, dz] of offsets) {
+      const q = land.ground(x + dx, z + dz);
+      if (q == null || Math.abs(q - y) > 0.116) return "^";
+    }
+    return ".";
+  }
+  for (let j = 0; j < 35; j++) {
+    const z = origin[1] + j * step;
+    const section = Math.abs(z) <= Z ? land.section(z) : null;
+    const row = [];
+    let line = "";
+    for (let i = 0; i < 49; i++) {
+      const x = origin[0] + i * step;
+      const y = land.ground(x, z);
+      const deck = bridge && x >= bridge.west && x <= bridge.east && Math.abs(z - bridge.z) <= 0.31;
+      let h = y ?? 0;
+      if (deck) {
+        line += z === bridge.z ? "=" : "^";
+        h = bridge.height(x);
+      } else if (y != null) {
+        line += terrainTile(x, y, z);
+      } else if (section && Math.abs(x - section.x) < section.r) {
+        line += "r";
+        h = section.y + 0.045;
+      } else {
+        line += "~";
+      }
+      row.push(Math.round(100 * h));
+    }
+    tiles.push(line);
+    heights.push(row);
+  }
+  return {
+    version: 1,
+    origin,
+    step,
+    heights,
+    tiles,
+    key,
+    river: river ? land.rows.map(({ x, y, z }) => roundPoint([x, y + 0.045, z])) : [],
+    buildings: buildings.map(({ name, at }) => ({ name, at: roundPoint(at) })),
+    bridge: bridge ? roundPoint(bridge.at) : null,
+  };
+}
+
+function decorate(settings, p, land, c, layers) {
+  const { seed, village, forest, river } = settings;
+  const obstacles = [],
+    buildings = [],
+    paths = [];
+  const towns = random(seed + 501),
+    stand = random(seed + 842);
+  const bridge = land.bridge ? crossing(land, c, layers) : null;
+  skyline(land, p, c, layers, obstacles, random(seed + 123));
+  const clear = (x, z, r) => obstacles.every((b) => (x - b.x) ** 2 + (z - b.z) ** 2 >= (r + b.r) ** 2);
+  const way = new Mesh("Paths"),
+    trees = new Mesh("Woods");
+  layers.push(way, trees);
+  const route = (x, z, r) =>
+    Math.abs(z - 1) < 0.36 + r || paths.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.112) ** 2);
+  // Give the cascade a sightline between the trees in the default view.
+  const { falls } = land;
+  const sightline = (x, z) => (falls ? Math.abs(x - falls.x - 0.364 * (z - falls.z)) - falls.r : Infinity);
+  const sign = p[4] > p[11] ? -1 : 1;
+  const count = village === 0 ? 0 : 1 + Math.round((village / 100) * (7 + 1.9 * p[31]));
+  for (let i = 0; i < count; i++) {
+    const radius = i ? 0.51 : 0.77;
+    const bank = sign * (i % 2 ? -1 : 1);
+    const preferred = i ? 1.68 + towns() * 1.1 : -0.14;
+    let best = null,
+      value = Infinity;
+    for (let j = 0; j < (i ? 220 : 400); j++) {
+      const x = (towns() - 0.5) * 8.25,
+        z = -0.77 + towns() * 4.12;
+      if ((i ? route(x, z, radius) : Math.abs(z - 1) < 0.97) || !clear(x, z, radius + 0.12)) continue;
+      const h = land.ground(x, z);
+      if (h == null) continue;
+      const margin = i ? radius * 0.85 : 0.52;
+      const adjacent = [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].map(([a, b]) => land.ground(x + a * margin, z + b * margin));
+      if (adjacent.some((v) => v == null)) continue;
+      const slope = Math.max(...adjacent) - Math.min(...adjacent);
+      if (slope > 0.52) continue;
+      const blocked = i ? 0 : Math.max(0, 1.1 - sightline(x, z));
+      const cost =
+        2 * slope +
+        1.7 * blocked +
+        Math.abs(x - bank * (2.51 + 0.69 * p[31])) * 0.54 +
+        Math.abs(z - preferred) * (i ? 0.74 : 1.54) +
+        towns() * 0.16;
+      if (cost < value) {
+        best = [x, Math.max(h, ...adjacent) - 0.024, z];
+        value = cost;
+      }
+    }
+    if (!best) continue;
+    const [x, , z] = best;
+    const site = { name: i ? "Cottage " + i : c.landmark, at: best };
+    buildings.push(site);
+    obstacles.push({ x, z, r: radius, tile: "H" });
+    if (i) cottage(site, c, i, layers, towns);
+    else landmark(site, c, layers);
+    const end = bridge ? (x < bridge.at[0] ? bridge.west : bridge.east) : 0;
+    const start = z + radius * 0.68;
+    const n = Math.ceil(Math.hypot(x - end, start - 1) / 0.155);
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      const a = lerp(x, end, t),
+        b = lerp(start, 1, t);
+      const y = land.ground(a, b);
+      if (y == null || (k > 4 && !clear(a, b, 0.015))) continue;
+      way.lathe(
+        [a, y, b],
+        [
+          [-0.084, 0.135, c.earth],
+          [0.034, 0.128, tone(c.path, towns() * 0.2 - 0.1)],
+        ],
+        6,
+        towns(),
+        0.91,
+      );
+      paths.push([a, b]);
+    }
+  }
+  let planted = 0;
+  const target = Math.round((forest / 100) * (105 + 24 * p[30]));
+  for (let attempt = 0; attempt < target * 14 && planted < target; attempt++) {
+    const x = (stand() - 0.5) * 10.5,
+      z = (stand() - 0.5) * 7.82;
+    const y = land.ground(x, z);
+    const size = 0.6 + 0.7 * stand() + (z < -1.86 ? 0.19 : z > 2.6 ? -0.19 : 0);
+    const radius = 0.2 * size;
+    if (y == null || !clear(x, z, radius) || route(x, z, radius)) continue;
+    if (z > -1.4 && z < 0.7 && sightline(x, z) < radius + 0.27) continue;
+    // Leave a path from each front door and a clearing on the approaches.
+    if (buildings.some((b) => z > b.at[2] && z < b.at[2] + 1.3 && Math.abs(x - b.at[0]) < 0.52)) continue;
+    if (bridge && Math.abs(z - bridge.z) < 1.02 && x > bridge.west - 0.93 && x < bridge.east + 0.93) continue;
+    const left = land.ground(x - radius, z),
+      right = land.ground(x + radius, z);
+    if (left == null || right == null || Math.abs(y - left) + Math.abs(y - right) > 0.4) continue;
+    // Keep trunks on ledges, away from the near-vertical wall of the upper shelf.
+    const ahead = land.ground(x, z + 0.13),
+      behind = land.ground(x, z - 0.13);
+    if (ahead == null || behind == null || Math.abs(ahead - behind) > 0.34) continue;
+    obstacles.push({ x, z, r: radius, tile: "T" });
+    tree(trees, c, [x, y, z], size, stand);
+    planted++;
+  }
+  meadow(land, c, layers, random(seed + 9284), (x, z, r) => clear(x, z, r) && !route(x, z, r));
+  const map = mapOf(land, obstacles, buildings, bridge, river);
+  const plant = c.tree === "crystal" ? "crystal cluster" : "tree";
+  const report = [
+    c.biome + " · Seed " + seed + " · Breeze, 8 s loop",
+    [
+      buildings[0]?.name,
+      buildings.length > 1 && buildings.length - 1 + (buildings.length === 2 ? " cottage" : " cottages"),
+      planted + " " + plant + (planted === 1 ? "" : "s"),
+      bridge && "footbridge",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    "Map rows run toward +Z. Use . for ground and = for the bridge. Heights are in centimetres.",
+  ].join("\n");
+  return { map, report };
+}
+
+__x.decorate = decorate;
+});
+__def("atelier/world/mesh.mjs", function (__x, __req) {
+// Flat-shaded triangle soup keeps the little facets sharp. Every position is a
+// float triplet, every tint a normalized linear RGBA byte. glTF readers build
+// the face normals directly when a primitive has no NORMAL or index attribute.
+const TAU = 2 * Math.PI;
+const clamp = (t, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, t));
+const lerp = (a, b, t) => a + (b - a) * t;
+function smooth(a, b, t) {
+  const x = clamp((t - a) / (b - a));
+  return x * x * (3 - 2 * x);
+}
+function random(seed) {
+  let state = (seed + 0x4a5d27b9) | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mix(a, b, t) {
+  t = clamp(t);
+  const channel = (i) => Math.round(lerp((a >> i) & 255, (b >> i) & 255, t));
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+const tone = (c, t) => (t < 0 ? mix(c, 0x142138, -t) : mix(c, 0xfff5cc, t));
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const scaled = (v, s) => v.map((x) => x * s);
+const linear = Array.from({ length: 256 }, (_, i) => {
+  const v = i / 255;
+  return Math.round(255 * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+});
+
+class Mesh {
+  constructor(name, origin = [0, 0, 0], move) {
+    this.name = name;
+    this.origin = origin;
+    this.move = move;
+    this.xyz = [];
+    this.rgb = [];
+  }
+
+  point(p, col) {
+    this.xyz.push(...p);
+    this.rgb.push(linear[col >> 16], linear[(col >> 8) & 255], linear[col & 255], 255);
+  }
+
+  tri(a, b, c, u, v = u, w = u) {
+    this.point(a, u);
+    this.point(b, v);
+    this.point(c, w);
+  }
+
+  quad(a, b, c, d, u, v = u, w = u, x = u) {
+    this.tri(a, b, c, u, v, w);
+    this.tri(a, c, d, u, w, x);
+  }
+
+  // Closed XZ rings, bottom to top, clockwise from above. The outer faces
+  // point out and the end caps point away from the interior.
+  join(a, b, lo, hi = lo) {
+    for (let i = 0; i < a.length; i++) {
+      const j = (i + 1) % a.length;
+      this.quad(a[i], b[i], b[j], a[j], lo, hi, hi, lo);
+    }
+  }
+
+  cap(ring, tint, up = true) {
+    for (let i = 2; i < ring.length; i++) {
+      this.tri(ring[0], ring[up ? i : i - 1], ring[up ? i - 1 : i], tint);
+    }
+  }
+
+  // Tapered circular or elliptical bands. A point at the end closes a cone.
+  lathe([x, y, z], bands, n = 7, angle = 0, depth = 1) {
+    const rim = Array.from({ length: n }, (_, i) => {
+      const a = angle + (TAU * i) / n;
+      return [Math.cos(a), depth * Math.sin(a)];
+    });
+    let last, previous;
+    for (const [h, r, tint, dx = 0, dz = 0] of bands) {
+      if (!r) {
+        const tip = [x + dx, y + h, z + dz];
+        for (let i = 0; i < n; i++) this.tri(last[i], tip, last[(i + 1) % n], previous, tint, previous);
+        return;
+      }
+      const ring = rim.map(([u, v]) => [x + dx + u * r, y + h, z + dz + v * r]);
+      if (last) this.join(last, ring, previous, tint);
+      else this.cap(ring, tint, false);
+      last = ring;
+      previous = tint;
+    }
+    this.cap(last, previous);
+  }
+
+  // A beam around any line. A box is a vertical beam of equal end widths.
+  beam(a, b, width, tint, depth = width, angle = 0) {
+    const axis = b.map((x, i) => x - a[i]);
+    const span = Math.hypot(...axis);
+    if (span < 1e-6) return;
+    const h = scaled(axis, 1 / span);
+    const side = cross(h, Math.abs(h[2]) > 0.96 ? [0, 1, 0] : [0, 0, 1]);
+    const u = scaled(side, 1 / Math.hypot(...side)),
+      v = cross(u, h);
+    const ring = (p) =>
+      [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ].map(([i, j]) => {
+        const x = (width * i * Math.cos(angle) - depth * j * Math.sin(angle)) / 2;
+        const z = (width * i * Math.sin(angle) + depth * j * Math.cos(angle)) / 2;
+        return add(p, add(scaled(u, x), scaled(v, z)));
+      });
+    const first = ring(a),
+      second = ring(b);
+    this.join(first, second, tint);
+    this.cap(first, tint, false);
+    this.cap(second, tint);
+  }
+
+  box([x, y, z], width, height, depth, tint, angle = 0) {
+    this.beam([x, y - height / 2, z], [x, y + height / 2, z], width, tint, depth, angle);
+  }
+}
+
+// Rotation about a unit axis, in turns. Interpolation between keys is glTF
+// spherical linear interpolation, so even a spinning sail closes cleanly.
+function spin([x, y, z], t) {
+  const s = Math.sin(Math.PI * t);
+  return [x * s, y * s, z * s, Math.cos(Math.PI * t)];
+}
+
+function bake(layers, extras) {
+  const animation = { name: "Breeze", channels: [], samplers: [] };
+  const g = {
+    asset: { version: "2.0", generator: "Nanoodle Living Worlds", extras },
+    scene: 0,
+    scenes: [{ nodes: [] }],
+    nodes: [],
+    meshes: [],
+    accessors: [],
+    bufferViews: [],
+    materials: [
+      {
+        name: "Paint",
+        doubleSided: true,
+        pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.86 },
+      },
+    ],
+    animations: [animation],
+  };
+  const blocks = [];
+  let length = 0;
+  function store(values, stride, vertex = false) {
+    const bytes = values instanceof Uint8Array;
+    const data = bytes ? values : Float32Array.from(values);
+    const view = { buffer: 0, byteOffset: length, byteLength: data.byteLength };
+    if (vertex) view.target = 34962;
+    const a = {
+      bufferView: g.bufferViews.push(view) - 1,
+      type: ["", "SCALAR", "", "VEC3", "VEC4"][stride],
+      count: data.length / stride,
+      componentType: bytes ? 5121 : 5126,
+    };
+    if (bytes) a.normalized = true;
+    else if (vertex || stride === 1) {
+      a.min = Array(stride).fill(Infinity);
+      a.max = Array(stride).fill(-Infinity);
+      for (let i = 0; i < data.length; i++) {
+        const c = i % stride;
+        a.min[c] = Math.min(a.min[c], data[i]);
+        a.max[c] = Math.max(a.max[c], data[i]);
+      }
+    }
+    blocks.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    length += data.byteLength; // all input strides are multiples of four bytes
+    return g.accessors.push(a) - 1;
+  }
+  const frames = Array.from({ length: 97 }, (_, i) => i / 96);
+  const input = store(
+    frames.map((t) => t * 8),
+    1,
+  );
+  for (const { name, origin, move, xyz, rgb } of layers) {
+    if (!xyz.length) continue;
+    const attributes = { POSITION: store(xyz, 3, true), COLOR_0: store(Uint8Array.from(rgb), 4, true) };
+    const mesh = g.meshes.push({ name, primitives: [{ attributes, material: 0 }] }) - 1;
+    const n = { name, mesh, translation: origin.map(Math.fround) };
+    const node = g.nodes.push(n) - 1;
+    g.scenes[0].nodes.push(node);
+    if (!move) continue;
+    const poses = frames.map(move);
+    for (const path of ["translation", "rotation", "scale"]) {
+      if (!poses[0][path]) continue;
+      const values = poses.map((p) => (path === "translation" ? add(origin, p[path]) : p[path]));
+      // Match the binary first frame exactly across engine trig implementations.
+      n[path] = values[0].map(Math.fround);
+      const output = store(values.flat(), values[0].length);
+      const sampler = animation.samplers.push({ input, output }) - 1;
+      animation.channels.push({ sampler, target: { node, path } });
+    }
+  }
+  g.buffers = [{ byteLength: length }];
+  const header = new TextEncoder().encode(JSON.stringify(g));
+  const size = Math.ceil(header.length / 4) * 4;
+  const file = new Uint8Array(28 + size + length);
+  const view = new DataView(file.buffer);
+  const write = (offset, ...numbers) => numbers.forEach((x, i) => view.setUint32(offset + 4 * i, x, true));
+  write(0, 0x46546c67, 2, file.length, size, 0x4e4f534a);
+  file.fill(32, 20, 20 + size);
+  file.set(header, 20);
+  write(20 + size, length, 0x004e4942);
+  let offset = 28 + size;
+  for (const bytes of blocks) {
+    file.set(bytes, offset);
+    offset += bytes.length;
+  }
+  return file;
+}
+
+__x.TAU = TAU; __x.clamp = clamp; __x.lerp = lerp; __x.smooth = smooth; __x.random = random; __x.mix = mix; __x.tone = tone; __x.add = add; __x.Mesh = Mesh; __x.spin = spin; __x.bake = bake;
+});
+__def("atelier/world/land.mjs", function (__x, __req) {
+const { Mesh, TAU, clamp, lerp, mix, random, smooth, tone } = __req("atelier/world/mesh.mjs");
+
+const Z = 4.15;
+const SIDE = 14;
+const FALL = -1.28;
+const lip = [FALL - 0.15, FALL, FALL + 0.16];
+
+// Seven profile samples at uniformly spaced knots. The endpoint tangent is
+// zero, keeping the coast and the river mouth steady at the edge of the grid.
+function curve(p, offset, t) {
+  const u = clamp(t) * 6;
+  const i = Math.min(5, Math.floor(u)),
+    v = u - i;
+  const a = p[offset + i],
+    b = p[offset + i + 1];
+  const s = i ? (b - p[offset + i - 1]) * 0.5 : 0;
+  const e = i < 5 ? (p[offset + i + 2] - a) * 0.5 : 0;
+  return clamp(a + v * (s + v * (3 * (b - a) - 2 * s - e + v * (2 * (a - b) + s + e))), -1, 1);
+}
+
+// A pair of strips meet the stream. Every row starts at the west shore,
+// follows the ground to the left bank and resumes at the right bank. The
+// sampler below uses *the same diagonals* as the triangles exported to GLB.
+function landscape(settings, p, color, layers) {
+  const { seed, relief, river, biome } = settings;
+  const rand = random(seed + 820);
+  const land = new Mesh("Hills"),
+    cliffs = new Mesh("Coast"),
+    water = new Mesh("Stream");
+  layers.push(land, cliffs, water);
+  const lift = (0.34 + relief * 0.012) * (biome === "lagoon" ? 0.66 : biome === "alpine" ? 1.19 : 1);
+  const floor = 0.34 + lift * (0.42 + 0.19 * p[29]);
+  const rise = lift * (1.17 + 0.43 * p[28]);
+  const width = river ? (0.11 + 0.0057 * river) * (1 + 0.2 * p[32]) : 0;
+  const bed = (z) => floor + rise * smooth(lip[2], lip[0], z) + (Z - z) * 0.019;
+  const bank = (k, z, t) => (4.85 + 0.88 * curve(p, k, t) + 0.11 * Math.sin(z * 5 + k)) * Math.sqrt(1 - (z / 4.45) ** 2);
+  const zs = Array.from({ length: 40 }, (_, i) => -Z + (2 * Z * i) / 39)
+    .filter((z) => z < lip[0] - 0.11 || z > lip[2] + 0.11)
+    .concat(lip)
+    .sort((a, b) => a - b);
+  const rows = zs.map((z) => {
+    const t = (z + Z) / (Z * 2);
+    const west = -bank(0, z, t),
+      east = bank(7, z, t);
+    const center = curve(p, 14, t) * Math.min(1.72, (Math.min(-west, east) - width) * 0.72);
+    const r = width * (0.96 + 0.12 * Math.cos(5 * Math.PI * t) + 0.18 * smooth(2, 4, z));
+    const y = bed(z);
+    const v = [],
+      inks = [];
+    for (let j = 0; j <= SIDE * 2 + 1; j++) {
+      const left = j <= SIDE;
+      const d = left ? SIDE - j : j - SIDE - 1;
+      const u = (d + (d && d < SIDE ? (rand() - 0.5) * 0.43 : 0)) / SIDE;
+      const x = lerp(center + (left ? -r : r), left ? west : east, u);
+      const a = Math.abs(x - center) - r;
+      const border = smooth(0.74, 1, u);
+      const basin = river ? smooth(0, 0.88, a) : 1;
+      const step = 0.61 * Math.sin(x * 1.54 + 0.75 * p[33]) + 0.16 * Math.sin(x * 4.7);
+      const cap = smooth(FALL + 0.53, FALL - 0.68, z - step * 0.83);
+      const shelf = cap * rise + floor + (Z - z) * 0.019;
+      const swell = Math.sin(1.41 * x + 0.83 * z) + 0.75 * Math.cos(1.86 * z - 0.52 * x);
+      const rough = 0.068 + 0.036 * p[33];
+      const hill = lift * (0.11 * swell + rough * (rand() - 0.5));
+      const ridge = curve(p, 21, (x + 4) / 8);
+      const crag = lift * smooth(-1.35, -3.5, z) * (0.64 + 0.42 * ridge);
+      const bevel = border * (0.11 + 0.16 * Math.cos(z * 2) ** 2);
+      const ground = Math.max(0.21, shelf + hill + crag - bevel);
+      const h = lerp(y + 0.045, ground, basin);
+      const warm = 0.29 + 0.14 * swell - cap * 0.18 + rand() * 0.18;
+      const grass = mix(color.grass, color.sun, warm);
+      const bankTint = mix(color.earth, color.sand, 0.44);
+      v.push([x, h, z]);
+      inks.push(mix(grass, bankTint, Math.max((1 - basin) * 0.75, border * 0.27)));
+    }
+    if (!river) {
+      v[SIDE + 1] = v[SIDE];
+      inks[SIDE + 1] = inks[SIDE];
+    }
+    return { z, v, inks, x: center, y, r, west, east };
+  });
+  // Snap the deck to the game grid. Level the ground at *both* corners of
+  // each end, even when a tightly meandering channel turns below the bridge.
+  // Modify the mesh before sampling the map so the game gets the same floor.
+  let bridge = null;
+  if (river && settings.village) {
+    const z = 1;
+    const ends = [-0.32, 0, 0.32].map((d) => section(z + d));
+    const west = Math.floor(4 * Math.min(...ends.map((q) => q.x - q.r)) - 1.2) / 4;
+    const east = Math.ceil(4 * Math.max(...ends.map((q) => q.x + q.r)) + 1.2) / 4;
+    bridge = { z, west, east };
+    for (const row of rows) {
+      const ramp = smooth(0.99, 0.54, Math.abs(row.z - z));
+      if (!ramp) continue;
+      for (const point of row.v) {
+        const side = Math.max(west - point[0], point[0] - east);
+        point[1] = lerp(point[1], row.y + 0.045, ramp * smooth(1.58, 0.95, side));
+      }
+    }
+  }
+  const wall = (a, b) => {
+    const bands = [
+      [0, 0.075, color.rock],
+      [0.36, 0.14, mix(color.rock, color.earth, 0.34)],
+      [0.78, 0.04, color.earth],
+      [0.89, 0.05, tone(color.earth, -0.18)],
+      [1, 0, color.grass],
+    ];
+    const edge = ([x, h, z], [v, spread]) => [x * (1 + spread / 5), v * h, z * (1 + spread / 5)];
+    const variation = (rand() - 0.5) * 0.18;
+    for (let i = 1; i < bands.length; i++) {
+      const u = bands[i - 1],
+        v = bands[i];
+      const low = tone(u[2], variation),
+        high = tone(v[2], variation);
+      cliffs.quad(edge(a, u), edge(a, v), edge(b, v), edge(b, u), low, high, high, low);
+    }
+    const beach = (p) => [p[0] * 1.086, 0.012, p[2] * 1.086];
+    const start = (p) => [p[0] * 1.002, 0.08, p[2] * 1.002];
+    cliffs.quad(start(a), start(b), beach(b), beach(a), color.earth, color.earth, color.sand, color.sand);
+  };
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1],
+      b = rows[i];
+    for (let j = 0; j < a.v.length - 1; j++) {
+      if (j === SIDE) continue;
+      const slope = Math.abs(a.v[j][1] + a.v[j + 1][1] - (b.v[j][1] + b.v[j + 1][1])) / (2 * (b.z - a.z));
+      const stone = smooth(0.62, 1.33, slope);
+      const ink = (c) => mix(c, mix(color.rock, color.earth, 0.73), 0.97 * stone);
+      land.quad(
+        a.v[j],
+        b.v[j],
+        b.v[j + 1],
+        a.v[j + 1],
+        ink(a.inks[j]),
+        ink(b.inks[j]),
+        ink(b.inks[j + 1]),
+        ink(a.inks[j + 1]),
+      );
+    }
+    wall(b.v[0], a.v[0]);
+    wall(a.v.at(-1), b.v.at(-1));
+  }
+  for (let i = 0; i < rows[0].v.length - 1; i++) {
+    if (i !== SIDE || river) wall(rows.at(-1).v[i + 1], rows.at(-1).v[i]);
+    if (i !== SIDE || river) wall(rows[0].v[i], rows[0].v[i + 1]);
+  }
+  function rowAt(z) {
+    let i = 1;
+    while (i < rows.length - 1 && z > rows[i].z) i++;
+    const a = rows[i - 1],
+      b = rows[i];
+    const f = clamp((z - a.z) / (b.z - a.z));
+    return { a, b, f };
+  }
+  function section(z) {
+    const { a, b, f } = rowAt(z);
+    return Object.fromEntries(["x", "y", "r", "west", "east"].map((k) => [k, lerp(a[k], b[k], f)]));
+  }
+  function ground(x, z) {
+    if (z < -Z || z > Z) return null;
+    const { a, b, f } = rowAt(z);
+    let x0 = lerp(a.west, b.west, f);
+    if (x < x0) return null;
+    for (let j = 0; j < a.v.length - 1; j++) {
+      const u = a.v[j],
+        v = b.v[j],
+        w = b.v[j + 1],
+        q = a.v[j + 1];
+      const x1 = lerp(q[0], w[0], f);
+      if (x <= x1) {
+        if (j === SIDE) return null;
+        if (x < lerp(u[0], w[0], f)) return lerp(u[1], v[1], f) + ((x - x0) * (w[1] - v[1])) / (w[0] - v[0]);
+        return lerp(q[1], w[1], f) + ((x - x1) * (q[1] - u[1])) / (q[0] - u[0]);
+      }
+      x0 = x1;
+    }
+    return null;
+  }
+  if (river) stream(rows, water, color, layers, rand);
+  return { ground, section, rows, lift, bridge, falls: river ? rows.find((q) => q.z === FALL) : null };
+}
+
+function stream(rows, water, color, layers, rand) {
+  const { stream: blue, foam } = color;
+  const p = (row, fraction, lift = 0) => [row.x + row.r * fraction, row.y + 0.045 + lift, row.z];
+  const last = rows.at(-1);
+  const points = rows.concat(
+    { x: last.x, y: last.y - 0.05, z: last.z + 0.14, r: last.r },
+    { x: last.x, y: 0.02, z: last.z + 0.36, r: last.r * 1.04 },
+    { x: last.x, y: -0.029, z: last.z + 0.52, r: last.r * 1.11 },
+  );
+  const bands = [-1, -0.86, -0.74, -0.34, 0.12, 0.62, 0.84, 0.95, 1];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    const fall = a.y - b.y > 0.12;
+    for (let j = 1; j < bands.length; j++) {
+      const l = bands[j - 1],
+        r = bands[j];
+      const tint = mix(blue, foam, (fall ? 0.24 : 0) + (Math.abs(l + r) / 2) ** 5 * 0.7 + rand() * 0.14);
+      water.quad(p(a, l), p(b, l), p(b, r), p(a, r), tint);
+    }
+    if (i % 2 === 0 || fall) {
+      const n = fall ? 4 : 1;
+      for (let j = 0; j < n; j++) {
+        const t = lerp(-0.85, 0.86, (j + rand()) / n);
+        const off = fall ? 0.025 : 0.011;
+        const v = p(a, t, off),
+          w = p(b, t + 0.06, off);
+        water.tri(v, w, p(b, t + 0.14, off), mix(blue, foam, 0.76));
+      }
+    }
+  }
+
+  // Droplets stream down each cascade on a repeated cycle. Hide their
+  // upstream return inside a single tiny scale key at the pool and lip.
+  const jets = [
+    [rows.find((q) => q.z === lip[0]), rows.find((q) => q.z === lip[2])],
+    [points.at(-3), points.at(-2)],
+  ];
+  for (const [j, [source, pool]] of jets.entries()) {
+    for (let i = 0; i < 3; i++) {
+      const s = (i - 1) * 0.49;
+      const flow = new Mesh("Falling water " + (j * 3 + i + 1), p(source, s), (t) => {
+        const f = ((Math.round(t * 96) + 8 * i) % 24) / 23;
+        const u = f * (0.38 + 0.62 * f);
+        const bulge = Math.sin(Math.PI * f);
+        const size = 0.002 + bulge;
+        return {
+          translation: [(pool.x - source.x) * u, (pool.y - source.y) * u + 0.023, (pool.z - source.z) * u + bulge * 0.078],
+          scale: [size, size, size],
+        };
+      });
+      const h = Math.min(0.23, (source.y - pool.y) * 0.23);
+      flow.lathe(
+        [0, 0, 0],
+        [
+          [-h, 0.018, foam],
+          [0, 0.043, foam],
+          [h, 0, mix(blue, foam, 0.5)],
+        ],
+        4,
+      );
+      layers.push(flow);
+    }
+  }
+
+  // Three phase-offset groups of whitewater swell where the cascades hit.
+  for (let i = 0; i < 3; i++) {
+    const spray = new Mesh("Spray " + (i + 1), undefined, (t) => ({
+      translation: [0, 0.055 * Math.sin(TAU * (t * 7 + i / 3)), 0.025 * Math.sin(TAU * (t * 5 + i / 3))],
+    }));
+    layers.push(spray);
+    for (const pool of [points.find((q) => q.z === FALL + 0.16), points.at(-1)]) {
+      for (let j = 0; j < 5; j++) {
+        const radius = 0.046 + rand() * 0.092;
+        spray.lathe(
+          p({ ...pool, z: pool.z + 0.15 * rand() }, (rand() - 0.5) * 2.08),
+          [
+            [-radius * 0.55, radius, mix(blue, foam, 0.55)],
+            [radius * 0.55, radius * 0.78, foam],
+            [radius, 0, foam],
+          ],
+          5,
+        );
+      }
+    }
+  }
+}
+
+__x.Z = Z; __x.landscape = landscape;
+});
+__def("atelier/world/palette.mjs", function (__x, __req) {
+const { mix, tone } = __req("atelier/world/mesh.mjs");
+
+// Colors are written in sRGB. A shared roof and paint color picks out a
+// landmark, its settlement, the bridge trim and the sails of the boat.
+const paints = {
+  meadow: {
+    terrain: [0x5ead4e, 0xb7ce50, 0x75464b, 0xc88c62, 0xffe694],
+    water: [0x155da4, 0x31d1cb, 0x26b0c3, 0xe6feeb],
+    leaves: [0x166950, 0x39963f, 0x9dce42, 0xffb82c],
+    town: [0xd54433, 0xffecb3, 0x644036],
+    peak: 0xfff5db,
+    landmark: "Windmill",
+    tree: "oak",
+  },
+  alpine: {
+    terrain: [0x559353, 0xb9cc73, 0x454255, 0xa49c8c, 0xf4d9ab],
+    water: [0x19487e, 0x30c8cd, 0x249ebe, 0xe2ffff],
+    leaves: [0x11484b, 0x19725a, 0x65b16a, 0xe68b28],
+    town: [0xc14a2c, 0xffe2ad, 0x52332f],
+    peak: 0xf3fcff,
+    landmark: "Clock tower",
+    tree: "fir",
+  },
+  sakura: {
+    terrain: [0x5e9166, 0xa5bf62, 0x624456, 0xb8847c, 0xffdab0],
+    water: [0x264789, 0x51c2cc, 0x509ec2, 0xfff5ff],
+    leaves: [0xb84361, 0xf885a9, 0xffc2ce, 0xffffff],
+    town: [0xb3253c, 0xffdeb9, 0x43314c],
+    peak: 0xfce4f3,
+    landmark: "Pagoda",
+    tree: "cherry",
+  },
+  ember: {
+    terrain: [0x813745, 0xe37735, 0x261f3a, 0x664258, 0xff9439],
+    water: [0x291f48, 0xab4253, 0xf54614, 0xffe24a],
+    leaves: [0x78233e, 0xe33723, 0xff792f, 0xffdb43],
+    town: [0xff8621, 0xc06e53, 0x42273c],
+    peak: 0xff7221,
+    landmark: "Sun forge",
+    tree: "crystal",
+  },
+  lagoon: {
+    terrain: [0x55b357, 0xcddf64, 0x835346, 0xdb9d60, 0xffeda6],
+    water: [0x175ebe, 0x27dcc2, 0x26caba, 0xe0ffed],
+    leaves: [0x136751, 0x1f9a4f, 0x80d843, 0xffb52e],
+    town: [0xef463d, 0xfff9e0, 0x714236],
+    peak: 0xc6de6e,
+    landmark: "Lighthouse",
+    tree: "palm",
+  },
+  frost: {
+    terrain: [0xaecee1, 0xf9fffe, 0x343a6b, 0x7687b1, 0xb9ebf9],
+    water: [0x25356a, 0x7cbad7, 0x58c0e6, 0xf8ffff],
+    leaves: [0x153661, 0x226088, 0x84bed7, 0xf5ffff],
+    town: [0xb33e47, 0xffdf9a, 0x583445],
+    peak: 0xfcffff,
+    landmark: "Aurora beacon",
+    tree: "fir",
+  },
+};
+
+function palette(biome, color, warmth) {
+  const paint = paints[biome];
+  const [grass, sun, rock, earth, sand] = paint.terrain;
+  const [deep, reef, stream, foam] = paint.water;
+  const [roof, wall, wood] = paint.town;
+  const accent = color ? mix(roof, parseInt(color.slice(1), 16), 0.82) : roof;
+  return {
+    ...paint,
+    biome,
+    grass: tone(grass, warmth * 0.09),
+    sun,
+    rock,
+    earth,
+    sand,
+    deep,
+    reef,
+    stream,
+    foam,
+    accent,
+    wall,
+    wood,
+    path: mix(sand, earth, 0.24),
+    roof: biome === "sakura" ? mix(0x213856, accent, 0.14) : accent,
+  };
+}
+
+__x.palette = palette;
+});
+__def("atelier/world/profile.mjs", function (__x, __req) {
+const { count, widths, weights } = __req("atelier/world/net.mjs");
+
+// The exported matrix has one float scale for each signed byte row.
+// Decode only on first use. Consume the little-endian bytes on any architecture.
+let net;
+function unpack() {
+  const data = Uint8Array.from(atob(weights), (s) => s.charCodeAt(0));
+  const view = new DataView(data.buffer);
+  let cursor = 0;
+  const floats = (n) =>
+    Array.from({ length: n }, () => {
+      cursor += 4;
+      return view.getFloat32(cursor - 4, true);
+    });
+  const matrix = (m, n) => floats(m).map((scale) => Array.from({ length: n }, () => scale * view.getInt8(cursor++)));
+  const [z, h, out] = widths;
+  const prior = matrix(count, z);
+  const layers = [
+    [z, h],
+    [h, h],
+    [h, out],
+  ].map(([n, m]) => ({
+    rows: matrix(m, n),
+    bias: floats(m),
+  }));
+  return { prior, layers, gain: floats(out), bias: floats(out) };
+}
+
+function profile(i, bank = 0) {
+  net ??= unpack();
+  let x = net.prior[i];
+  if (bank) {
+    const other = net.prior[(i + bank * 757) % count];
+    // Unit-length weights retain the scale of roughly independent coordinates.
+    const b = 0.2,
+      a = Math.sqrt(1 - b * b);
+    x = x.map((v, k) => a * v + b * other[k]);
+  }
+  for (const [l, layer] of net.layers.entries()) {
+    x = layer.rows.map((w, j) => {
+      let s = layer.bias[j];
+      for (let k = 0; k < x.length; k++) s += x[k] * w[k];
+      return l < 2 && s < 0 ? s * 0.2 : s;
+    });
+  }
+  return x;
+}
+
+// Map a compact network's outputs back into the display ranges learned from
+// the training profiles. Clamp shore widths and slopes to the mesh budget.
+function terrainProfile(i, bank = 0) {
+  return profile(i, bank).map((v, k) => Math.max(-1, Math.min(1, v * net.gain[k] + net.bias[k])));
+}
+
+// An odd permutation visits all 2,048 learned rows before repeating. Later
+// banks shift the latent partway toward a second row before the first layer.
+function worldProfile(seed) {
+  const particle = (seed * 1093) % count;
+  return { particle, p: terrainProfile(particle, Math.floor(seed / count)) };
+}
+
+__x.profile = profile; __x.terrainProfile = terrainProfile; __x.worldProfile = worldProfile;
+});
+__def("atelier/world/sea.mjs", function (__x, __req) {
+const { Mesh, TAU, mix, random, spin, tone } = __req("atelier/world/mesh.mjs");
+
+// A deep, cutaway ocean with a granular edge. The surface is one contiguous
+// disc under the island so no wave can expose a hole at an oblique angle.
+function sea({ seed, biome }, p, c, layers) {
+  const rand = random(seed + 1800);
+  const base = new Mesh("Shallows");
+  layers.push(base);
+  const n = 80,
+    phase = p[34] * Math.PI;
+  const contour = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * TAU;
+    const v = 1 + Math.sin(5 * a + phase) * 0.021 + Math.sin(7 * a + phase) * 0.015 + rand() * 0.012;
+    return [v * 6.72 * Math.cos(a), v * 5.86 * Math.sin(a)];
+  });
+  const ring = (r, h) => contour.map(([x, z]) => [r * x, h, r * z]);
+  const dark = tone(c.deep, -0.33);
+  let low = ring(0.9, -0.84);
+  const fan = (rim, tint, up) => {
+    for (let i = 0; i < n; i++) {
+      const a = rim[i],
+        b = rim[(i + 1) % n];
+      base.tri([0, rim[0][1], 0], up ? b : a, up ? a : b, tint);
+    }
+  };
+  fan(low, dark, false);
+  for (const [r, y, from, to] of [
+    [0.967, -0.68, dark, c.deep],
+    [1, -0.12, c.deep, mix(c.deep, c.reef, 0.43)],
+    [0.995, 0, mix(c.deep, c.reef, 0.28), c.deep],
+  ]) {
+    const high = ring(r, y);
+    base.join(low, high, from, to);
+    low = high;
+  }
+  for (const [r, a, b] of [
+    [0.87, 0.05, 0.36],
+    [0.73, 0.36, 0.82],
+    [0.45, 0.82, 1],
+  ]) {
+    const inner = ring(r, 0);
+    base.join(low, inner, mix(c.deep, c.reef, a), mix(c.deep, c.reef, b));
+    low = inner;
+  }
+  fan(low, c.reef, true);
+  for (let j = 0; j < 3; j++) {
+    const waves = new Mesh("Ripples " + (j + 1), undefined, (t) => ({
+      translation: [0.063 * Math.sin(TAU * (2 * t + j / 3)), 0, 0.082 * Math.cos(TAU * (2 * t + j / 3))],
+    }));
+    layers.push(waves);
+    for (let i = 0; i < 43; i++) {
+      const u = TAU * rand(),
+        r = 0.73 + rand() * 0.185;
+      const x = 6.72 * Math.cos(u) * r,
+        z = 5.86 * Math.sin(u) * r;
+      const l = rand() * 0.25 + 0.04;
+      const tint = mix(c.reef, c.foam, rand() ** 2 * 0.9);
+      waves.quad([x - l, 0.014, z], [x, 0.018, z + l * 0.17], [x + l, 0.014, z], [x, 0.012, z - l * 0.086], tint);
+    }
+  }
+
+  // A small lateen rig with a rudder, cabin and two taut, curved sails.
+  if (biome === "ember") return;
+  const boat = new Mesh("Fishing boat", [-2.38, 0.066, 4.74], (t) => ({
+    translation: [0.16 * Math.sin(TAU * t), 0.038 * Math.cos(TAU * t * 5), 0.08 * Math.cos(TAU * t * 2)],
+    rotation: spin([0, 0, 1], 0.014 * Math.sin(TAU * t * 3)),
+  }));
+  layers.push(boat);
+  boat.lathe(
+    [0, 0, 0],
+    [
+      [-0.14, 0.25, c.wood],
+      [0.07, 0.51, c.accent],
+      [0.12, 0.54, c.wall],
+    ],
+    8,
+    0,
+    0.47,
+  );
+  boat.box([-0.04, 0.59, 0], 0.034, 0.98, 0.034, c.wood);
+  boat.box([-0.23, 0.19, 0], 0.21, 0.15, 0.2, c.accent);
+  const bow = [-0.04, 0.98, 0],
+    tack = [-0.04, 0.31, 0],
+    foot = [0.43, 0.28, 0],
+    sail = [0.115, 0.5, 0.114];
+  boat.tri(bow, tack, sail, 0xfff4c7);
+  boat.tri(bow, sail, foot, 0xffedbc);
+  boat.tri(foot, sail, tack, 0xe5c59d);
+  boat.tri([-0.06, 0.93, 0], [-0.41, 0.34, 0], [-0.06, 0.4, 0], c.accent);
+  boat.tri([-0.04, 1.09, 0], [-0.04, 0.96, 0], [-0.29, 1.02, 0], tone(c.accent, 0.1));
+}
+
+// Three gulls on a banking orbit. Two phases of the flock are offset in
+// height to keep the silhouettes separate even in the top-down view.
+function birds(layers, c, lift) {
+  for (let i = 0; i < 3; i++) {
+    const phase = 0.436 + i * 0.028,
+      distance = 5.64 + i * 0.22;
+    const group = new Mesh("Gull " + (i + 1), undefined, (t) => {
+      const u = TAU * (t + phase);
+      return {
+        translation: [
+          Math.cos(u) * distance,
+          2.82 + lift * 0.82 + 0.43 * Math.cos(3 * u) + i * 0.27,
+          Math.sin(u) * distance * 0.87,
+        ],
+        scale: [1, 1 + 0.59 * Math.sin(TAU * 12 * t + i), 1],
+        rotation: spin([0, 1, 0], -t - phase),
+      };
+    });
+    const feather = c.biome === "ember" ? 0xffc34f : 0xfff8dc;
+    for (const s of [-1, 1]) {
+      group.quad([0, 0, 0.054], [0, 0, -0.055], [s * 0.14, 0.06, -0.07], [s * 0.14, 0.074, 0.026], feather);
+      group.tri([s * 0.14, 0.074, 0.026], [s * 0.14, 0.06, -0.07], [s * 0.29, 0.027, -0.088], feather);
+    }
+    group.lathe(
+      [0, 0, 0],
+      [
+        [-0.028, 0.027, 0x54526a],
+        [0.017, 0.031, feather],
+        [0.037, 0, feather],
+      ],
+      5,
+      0,
+      3.6,
+    );
+    layers.push(group);
+  }
+}
+
+// The air moves in small eddies. Each mote has a fixed local offset in its
+// own group, so a loop repeats without teleporting pieces across the view.
+function air({ seed, biome }, land, c, layers) {
+  const rnd = random(seed + 5389);
+  const colors = {
+    sakura: [0xffadbc, 0xffefdc],
+    frost: [0xc5f3ff, 0xffffff],
+    ember: [0xff942e, 0xffea68],
+    meadow: [0xffd661, 0xfff9b9],
+    alpine: [0xfffff3, 0xc5edff],
+    lagoon: [0xfffbbe, 0xffcc53],
+  };
+  const [shadow, light] = colors[biome];
+  const winter = biome === "frost" || biome === "alpine";
+  const bright = biome === "ember" || biome === "sakura";
+  for (let i = 0; i < 4; i++) {
+    const x = i % 2 ? 2.55 : -2.55,
+      z = i < 2 ? -1.18 : 2.21;
+    const y = (land.ground(x, z) ?? 0.61) + 1.24;
+    const phase = TAU * rnd();
+    const air = new Mesh("Breeze " + (i + 1), [x, y, z], (t) => ({
+      rotation: spin([0, 1, 0], 0.091 * Math.sin(t * TAU + phase)),
+      translation: [
+        0.18 * Math.cos(2 * TAU * t + phase),
+        0.32 * Math.sin(TAU * 2 * t + phase),
+        0.23 * Math.cos(TAU * t + phase),
+      ],
+    }));
+    layers.push(air);
+    for (let j = 0; j < (bright || winter ? 21 : 8); j++) {
+      const a = (rnd() - 0.5) * 3.3,
+        b = (rnd() - 0.5) * 1.81,
+        d = (rnd() - 0.5) * 2.84;
+      const r = 0.014 + rnd() * (bright ? 0.043 : 0.02);
+      const left = [a - r, b - r * 0.37, d],
+        right = [a + r, b + r * 0.37, d];
+      air.tri(left, right, [a + r * 0.7, b - r * 0.71, d + r], light, shadow, shadow);
+      air.tri(left, right, [a - r * 0.66, b + r * 0.67, d + 0.42 * r], light);
+    }
+  }
+}
+
+__x.sea = sea; __x.birds = birds; __x.air = air;
 });
 __def("sprite-slices.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -23099,13 +25880,14 @@ function check(type, fields, { known, has, sources, surePicture = has }) {
   particlePreview({ aspect, duration, backdrop, color }, "fireflies"); // it reads the shape, the length and the background first
   if (isAlone) return;
 
-  const drawn = (port) => sources("image").find((source) => source.type === "draw2d" && source.port === port), still = drawn("image");
+  const drawn = (port) => sources("image").find((source) => (source.type === "draw2d" || source.type === "spellforge") && source.port === port), still = drawn("image");
+  const name = (source) => source.type === "spellforge" ? "Spell Forge" : "Draw 2D";
   if (still && sources("layout").some(({ node }) => node === still.node)) {
-    throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+    throw new Error("Connect the sprite sheet output of " + name(still) + " to the cutout or sheet input.");
   }
   if (!known("layout") || readLayout(layout, clip)) {
     if (!has("image")) throw new Error("Connect a sprite sheet with its layout.");
-  } else if (drawn("sheet")) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  } else if (drawn("sheet")) throw new Error("Connect the layout output from " + name(drawn("sheet")) + " as well as the sprite sheet.");
 }
 
 __x.checkMotion = checkMotion;
@@ -25279,6 +28061,129 @@ function editableSource(original, file = "index.html") {
 
 __x.withoutMedia = withoutMedia; __x.editableFiles = editableFiles; __x.editableSource = editableSource;
 });
+__def("atelier/director.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+const { patchMotionFile } = __req("page-assets/motion/patch.mjs");
+const { designFields, designSettings, designTarget } = __req("atelier/settings.mjs");
+
+const about = {
+  creaturebreeder: "Creature Breeder. The families are grove (moss fawn), reef (gilled dragon), ember (fire drake), frost (snow hare), dusk (bat cat) and storm (thunder fox). The two optional parents arrive separately. blend is the percentage of B when both are connected. mutation brings in traits from the selected family. ears selects compact to long, 50 keeps the natural length.",
+  spellforge: "Spell Forge. One seamless loop on transparent pixels. blend is the percent of blendWith, 0 uses only spell. intensity sets the strength of the effect. duration is seconds per loop. frames is the number of cells on a single sheet.",
+  livingworlds: "Living Worlds. A miniature island. relief adjusts the hills, forest controls tree cover, village controls settlement size and river controls the stream.",
+};
+
+// The same schema drives the editor, saved plans and a model's brief.
+function brief(target) {
+  const controls = designFields(target).map(({ f, options, min, max }) => {
+    if (options) return f + " is one of " + options.join(", ");
+    if (f === "color") return 'color is a six digit hex accent such as "#38d7ab" or "" for the automatic palette';
+    return f + " is a " + (f === "duration" ? "" : "whole ") + "number from " + min + " to " + max;
+  });
+  return [
+    "Edit design.json only. Output a unified diff with both headers --- a/design.json and +++ b/design.json.",
+    "Keep all keys, their spelling and their types. Do not add keys, code or notes. Preserve unrelated controls. Only change seed when the user asks for another variation.",
+    about[target], ...controls,
+  ].join("\n");
+}
+
+/** One billed edit, with no model retries. The renderer only gets validated settings. */
+async function directDesign(job, host) {
+  host.signal?.throwIfAborted();
+  const target = designTarget(job.target);
+  const original = designSettings("artdirector", job);
+  const before = JSON.stringify(original, null, 2);
+  const patchling = await host.patchling();
+  host.progress("editing the design plan with Patchling…");
+  let answered = false;
+  try {
+    const text = await patchMotionFile({
+      step: "Art Director", design: true, prompt: job.prompt, before, instructions: brief(target),
+      model: job.model, signal: host.signal, patchling, limit: 8192,
+      chat: async (messages) => {
+        const reply = await host.chat(messages, { repair: false, effort: "low" });
+        answered = true;
+        return reply;
+      },
+    });
+    const plan = designSettings(target, { plan: text });
+    const edits = JSON.parse(text);
+    if (!edits || Object.keys(original).some((k) => !Object.hasOwn(edits, k)))
+      throw new Error("Keep every setting in the design plan.");
+    const after = JSON.stringify(plan, null, 2);
+    if (after === before) throw new Error("The design did not change. Ask for a specific change.");
+    return { plan: after };
+  } catch (cause) {
+    host.signal?.throwIfAborted();
+    if (!answered) throw cause;
+    throw new NanoodleError("Art Director could not apply this edit. " + cause.message, { code: "empty-result", cause });
+  }
+}
+
+__x.directDesign = directDesign;
+});
+__def("atelier/maker.mjs", function (__x, __req) {
+/** Offline makers. A palette file never crosses the host's local renderer boundary. */
+const { NanoodleError } = __req("errors.mjs");
+const { stageKit } = __req("stage-kit.mjs");
+const { bytesToBase64, dataUrlBytes } = __req("data-url.mjs");
+const { writeNote } = __req("png-note.mjs");
+const { designSettings } = __req("atelier/settings.mjs");
+const { build, generate: breed } = __req("atelier/creature/index.mjs");
+const { generate: world } = __req("atelier/world/index.mjs");
+const { draw, generate: spell } = __req("atelier/spell/index.mjs");
+const { readPalette, renderModel, renderSpell } = __req("atelier/render.mjs");
+
+function creature(settings, { parentA, parentB }) {
+  const { dna, report } = breed({ ...settings, parentA, parentB });
+  const scratch = {};
+  stageKit(scratch);
+  return { bytes: build(scratch.kit3d, dna), dna: JSON.stringify(dna), report };
+}
+
+function island(settings) {
+  const { model, map, report } = world(settings);
+  return { bytes: model, map: JSON.stringify(map), report };
+}
+
+async function effect(play, settings) {
+  const data = spell(settings);
+  const { frames, duration: seconds } = settings;
+  const { image, sheet: png } = await renderSpell(play, draw, data, frames);
+  const layout = JSON.stringify({ cell: [256, 256], clips: { [settings.spell]: { row: 0, frames, seconds, loop: true } } });
+  const sheet = "data:image/png;base64," + bytesToBase64(writeNote(dataUrlBytes(png).bytes, "nanoodle.sheet", layout));
+  return { image, sheet, layout, report: data.report };
+}
+
+const badPalette = () => new NanoodleError("Connect one readable picture with visible pixels to Palette image.", { code: "invalid-input" });
+
+async function makeAsset(job, host) {
+  host.signal?.throwIfAborted();
+  const settings = designSettings(job.type, job);
+  const three = job.type !== "spellforge";
+  const images = job.ports.includes("image") ? [await host.file("image")].flat() : [];
+  if (images.length > 1 || (job.ports.includes("image") && !/^data:image\/[\w+.-]+[;,]/i.test(images[0])))
+    throw badPalette();
+  const { play, close } = await host.open(three, images[0]?.length ?? 0);
+  try {
+    if (images.length) {
+      const color = await readPalette(play, images[0]);
+      if (!/^#[0-9a-f]{6}$/.test(color)) throw badPalette();
+      settings.color = color;
+    }
+    host.signal?.throwIfAborted();
+    const plan = JSON.stringify(settings, null, 2);
+    host.progress("rendering the design locally…");
+    if (!three) return { ...await effect(play, settings), plan };
+    const isWorld = job.type === "livingworlds";
+    const { bytes, ...details } = isWorld ? island(settings) : creature(settings, job);
+    const model = "data:model/gltf-binary;base64," + bytesToBase64(bytes);
+    const { image, sheet } = await renderModel(play, model, isWorld);
+    return { model, image, sheet, ...details, plan };
+  } finally { await close(); }
+}
+
+__x.makeAsset = makeAsset;
+});
 __def("animated.mjs", function (__x, __req) {
 /** Animate a GLB by editing one keyframe file. No geometry, saved script or
  * provider URL belongs in that file or in a chat request. */
@@ -26434,27 +29339,26 @@ function frameAt(clip, seconds) {
 __x.resolvePlan = resolvePlan; __x.readPlan = readPlan; __x.readTransitionPlan = readTransitionPlan; __x.directorPlan = directorPlan; __x.poseAt = poseAt; __x.readLayout = readLayout; __x.frameAt = frameAt;
 });
 __def("page-assets/motion/patch.mjs", function (__x, __req) {
-const motionFile = "motion.json";
-
 // Check the envelope before applying. A deleted extra file would be absent
 // from the returned map. Only allow one file header followed by hunk rows.
-function motionPatch(diff, step) {
+function checkPatch(diff, step, file) {
   const lines = diff.trim().split(/\r?\n/);
-  if (lines[0] === "diff --git a/motion.json b/motion.json") lines.shift();
+  if (lines[0] === "diff --git a/" + file + " b/" + file) lines.shift();
   if (/^index [a-f0-9]+\.\.[a-f0-9]+(?: [0-7]+)?$/i.test(lines[0])) lines.shift();
-  if (!/^--- (?:a\/)?motion\.json$/.test(lines.shift()) || !/^\+\+\+ (?:b\/)?motion\.json$/.test(lines.shift()) ||
+  if (!["--- " + file, "--- a/" + file].includes(lines.shift()) || !["+++ " + file, "+++ b/" + file].includes(lines.shift()) ||
       !lines[0]?.startsWith("@@") || lines.some(line => !/^(?:@@|[+-](?![+-])| |$|\\ No newline at end of file$)/.test(line))) {
-    throw new Error(`${step} needs a diff for motion.json alone.`);
+    throw new Error(`${step} needs a diff for ${file} alone.`);
   }
 }
 
-/** One in-memory edit for Motion director or Animated. Only the host may send a request.
+/** One in-memory edit for a director, a face fit or an animation. Only the host may send a request.
  * Reject a bad patch locally. A caller can then decide whether to ask for a new edit. */
-async function patchMotionFile({ step, before, prompt, instructions, model, chat, patchling, signal, images, limit = 16384 }) {
+async function patchMotionFile({ step, before, prompt, instructions, model, chat, patchling, signal, images, limit = 16384, design = false }) {
+  const file = design ? "design.json" : "motion.json";
   signal?.throwIfAborted();
   if (typeof chat !== "function" || !["buildEnvironment", "generateDiff", "smartapply"].every(k => typeof patchling?.[k] === "function"))
     throw new Error(`Could not load ${step}. Reopen the app and try again.`);
-  const files = { [motionFile]: before };
+  const files = { [file]: before };
   const options = { model: model.trim(), apiKey: "host", signal };
   let called = false;
   const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
@@ -26474,7 +29378,7 @@ async function patchMotionFile({ step, before, prompt, instructions, model, chat
   });
   signal?.throwIfAborted();
   if (!diff.trim()) throw new Error(`${step} returned no diff. Ask for a specific change.`);
-  motionPatch(diff, step);
+  checkPatch(diff, step, file);
   let result;
   try {
     result = await patchling.smartapply(diff, files, {
@@ -26486,9 +29390,9 @@ async function patchMotionFile({ step, before, prompt, instructions, model, chat
     throw new Error(`${step} could not apply this edit. Try a smaller change.`);
   }
   signal?.throwIfAborted();
-  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, motionFile))
-    throw new Error(`${step} must edit motion.json alone.`);
-  return result[motionFile];
+  if (Object.keys(result).length !== 1 || !Object.hasOwn(result, file))
+    throw new Error(`${step} must edit ${file} alone.`);
+  return result[file];
 }
 
 __x.patchMotionFile = patchMotionFile;
@@ -26811,6 +29715,1568 @@ function rigidParts(file, item, front) {
 
 __x.supportsHead = supportsHead; __x.rigidParts = rigidParts;
 });
+__def("atelier/creature/ornaments.mjs", function (__x, __req) {
+const { blade, gem, mix } = __req("atelier/creature/paint.mjs");
+
+/** Ears, crown, wings and tail inherit independently. Their attachment points
+ * stay in the host's coordinate system, including on a mixed-family child. */
+function ear(k, dna, d, p, s, side) {
+  const kind = dna.ears;
+  const scale = 1 + 0.32 * d.ear;
+  const width = 1 + 0.23 * d.breadth;
+  const fawn = kind === "grove", fin = kind === "reef", hare = kind === "frost", flame = kind === "ember";
+  const length = { grove: 0.47, reef: 0.38, frost: 0.65, ember: 0.37, dusk: 0.44, storm: 0.57 }[kind];
+  const horns = dna.crown === "grove" || dna.crown === "ember";
+  const tilt = { grove: 49, reef: 81, frost: 13, ember: 47, dusk: 21, storm: 34 }[kind] +
+    11 * d.angle + (horns && hare ? 25 : 0);
+  const at = [s * d.headW * (fin ? 0.78 : hare && !horns ? 0.43 : 0.59),
+    d.headH * (fin ? 0.1 : hare && !horns ? 0.74 : 0.48), -0.043];
+  const base = { name: side + "Ear", at, turn: [-7, s * 9, -s * tilt] };
+  const parts = [];
+  if (fin) {
+    for (const j of [-1, 0, 1]) {
+      const len = length * scale * (1.21 - Math.abs(j) * 0.16);
+      parts.push(blade(k, {
+        at: [0, 0, 0], turn: [0, 0, 33 * j], length: len, width: 0.069 * width, depth: 0.044,
+        tip: p.gleam, edge: p.coat, inner: p.petal, taper: -0.44,
+      }), gem(k, [-Math.sin(j * 0.576) * len, Math.cos(j * 0.576) * len, 0], 0.043, p.gleam));
+    }
+  } else {
+    const tip = fawn ? p.accent : kind === "storm" || kind === "dusk" ? p.trim : flame ? p.gleam : p.cream;
+    const l = length * scale;
+    const w = (fawn ? 0.141 : hare ? 0.116 : 0.162) * width;
+    parts.push(blade(k, {
+      length: l, width: w, depth: 0.094, tip, edge: p.coat,
+      inner: flame ? p.accent : p.petal, sweep: -0.1, bend: -s * (hare ? 0.034 : 0.055),
+      taper: hare ? -0.09 : 0.87, band: !hare && !fawn, detail: 24,
+    }));
+    if (kind === "storm" || flame) {
+      for (let i = 0; i < 2; i++) parts.push(blade(k, {
+        at: [s * w * 0.52, l * (0.14 + i * 0.18), 0.041],
+        turn: [4, 0, -s * (48 - i * 18)], length: l * 0.35, width: 0.054, depth: 0.037,
+        tip, edge: p.light,
+      }));
+    }
+    if (fawn || kind === "dusk") {
+      parts.push(k.ring(0.051, 0.009, { color: "#ffbc60", metal: 0.62, rough: 0.33 },
+        { detail: 12, turn: [90, 0, 0], at: [s * w * 0.84, l * 0.37, 0.019] }));
+    }
+  }
+  return k.group(base, parts);
+}
+
+function badge(k, at, turn, hue, r, count = 4, inner = 0.46) {
+  const outline = Array.from({ length: count * 2 }, (_, i) => {
+    const a = Math.PI * i / count, m = r * (i % 2 ? inner : 1);
+    return [Math.sin(a) * m, Math.cos(a) * m];
+  });
+  return k.extrude(outline, 0.021, { color: hue, glow: mix("#000000", hue, 0.37) }, { turn, at });
+}
+
+function crest(k, dna, d, p, front) {
+  const kind = dna.crown;
+  const size = 1 + 0.26 * d.crown;
+  const parts = [];
+  const w = d.headW, h = d.headH;
+  const mark = [0, 0.49 * h, front(0, 0.49) + 0.007];
+  if (kind === "grove") {
+    for (const s of [-1, 1]) {
+      const amber = { color: "#ffbd65", metal: 0.22, rough: 0.58 };
+      const antler = k.group({ at: [s * w * 0.38, h * 0.61, -0.071], scale: size },
+        k.pipe([[0, 0, 0], [s * 0.034, 0.163, 0], [s * 0.117, 0.283, -0.045], [s * 0.123, 0.393, -0.023]],
+          [0.07, 0.05, 0.034, 0.012], amber, { detail: 10 }),
+        k.pipe([[s * 0.063, 0.21, 0], [-s * 0.003, 0.255, 0.025], [-s * 0.026, 0.328, 0.043]],
+          [0.04, 0.03, 0.008], amber, { detail: 9 }),
+        gem(k, [s * 0.123, 0.393, -0.023], 0.023, "#ffe4ac"),
+        blade(k, { at: [s * 0.096, 0.26, -0.031], turn: [9, 0, -s * 52],
+          length: 0.163, width: 0.053, depth: 0.03, edge: p.coat, tip: p.accent }),
+      );
+      parts.push(antler);
+    }
+    // Nested leaves and a berry tucked between the antlers.
+    const leaves = [-1, 0, 1].map((i) => blade(k, {
+      turn: [14 + 20 * Math.abs(i), 0, i * 47],
+      length: 0.17 * size, width: 0.057, depth: 0.025, edge: p.shadow, tip: p.accent,
+    }));
+    parts.push(k.group({ name: "Sprout", at: [0, h * 0.91, 0.065] },
+      leaves, gem(k, [0.016, h * 0.1, 0.104], 0.059, "#ff6856")));
+    parts.push(badge(k, mark, [-29, 0, 0], p.cream, 0.067 * size));
+  } else if (kind === "ember") {
+    for (const s of [-1, 1]) {
+      const base = k.pipe([[0, 0, 0], [0.03 * s, 0.16, -0.018], [0.084 * s, 0.253, -0.149],
+        [0.115 * s, 0.318, -0.277]], [0.119, 0.098, 0.05, 0.004],
+      { color: "#fff3bf", rough: 0.46 }, { detail: 14 });
+      parts.push(k.group({ at: [s * w * 0.39, h * 0.67, -0.021], scale: size }, base,
+        k.ring(0.103, 0.021, { color: p.trim }, { at: [0.024 * s, 0.125, -0.018], turn: [-18, 0, -13 * s], detail: 12 })));
+    }
+    for (let i = 0; i < 4; i++) parts.push(blade(k, {
+      at: [0, h * Math.cos(i * 0.54) * 0.83, -d.headD * Math.sin(i * 0.54) * 0.84],
+      turn: [-25 - 30 * i, 0, 0], length: size * (0.264 - 0.034 * i), width: 0.075,
+      depth: 0.159 - 0.02 * i, sweep: -0.079, edge: p.shadow, tip: p.gleam,
+    }));
+    parts.push(gem(k, mark, [0.043, 0.08, 0.023], p.gleam, [-32, 0, 0]));
+  } else if (kind === "dusk") {
+    // A crescent traced as a tapering arc, open towards one side.
+    const arc = Array.from({ length: 8 }, (_, i) => {
+      const a = 0.26 * Math.PI + i / 7 * Math.PI * 1.48;
+      return [Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0];
+    });
+    parts.push(k.pipe(arc, [0.002, 0.022, 0.031, 0.033, 0.031, 0.018, 0.002],
+      { color: p.gleam, glow: "#997732" }, { at: mark, turn: [-28, 0, 12], scale: size, detail: 8 }));
+    parts.push(badge(k, [0.039 * size, mark[1] + 0.016, mark[2] + 0.006], [-27, 0, 0], p.cream, 0.029 * size));
+    for (let i = 0; i < 3; i++) parts.push(blade(k, {
+      at: [(i - 1) * 0.075, h * 0.88, 0.066], turn: [12, 0, -17 - 14 * i],
+      length: (0.21 - i * 0.035) * size, width: 0.089, depth: 0.087, bend: 0.059,
+      edge: p.coat, tip: p.light,
+    }));
+  } else if (kind === "reef") {
+    const lure = [[0, 0, 0], [0, h * 0.2 + 0.13, 0.021], [0.02, h * 0.2 + 0.22 * size, 0.173],
+      [0.059, h * 0.2 + 0.152 * size, 0.278]];
+    parts.push(k.group({ name: "Lure", at: [0, h * 0.8, 0] },
+      k.pipe(lure, [0.035, 0.023, 0.017], { color: p.shadow }, { detail: 8 }),
+      gem(k, lure[3], 0.066 * size, p.gleam)));
+    parts.push(badge(k, mark, [-29, 0, 21], p.cream, 0.083, 5, 0.53));
+    for (const s of [-1, 1]) parts.push(gem(k, [s * w * 0.191, h * 0.495, front(0.191, 0.495)],
+      0.018, p.cream));
+  } else if (kind === "storm") {
+    const quiff = [-1, 0, 1].map((i) => blade(k, {
+      at: [i * 0.081, 0, 0], turn: [-19, -8, -25],
+      length: (0.39 - Math.abs(i) * 0.099) * size, width: 0.114, depth: 0.108, sweep: -0.123,
+      taper: 0.98, edge: p.coat, tip: p.accent, detail: 16,
+    }));
+    parts.push(k.group({ name: "Quiff", at: [0, h * 0.819, 0.127] }, quiff));
+    parts.push(k.extrude([[0.058, 0.1], [-0.061, -0.01], [0, -0.01], [-0.037, -0.103],
+      [0.07, 0.019], [0.008, 0.019]], 0.018, { color: p.cream, glow: "#886630" },
+    { at: mark, turn: [-31, 0, 0], scale: size }));
+  } else {
+    parts.push(badge(k, mark, [-30, 0, 0], p.cream, 0.096 * size, 6, 0.45));
+    for (const i of [-1, 0, 1]) parts.push(k.ball([0.088, 0.08, 0.087], { color: p.cream },
+      { at: [i * 0.088, h * 0.966 - Math.abs(i) * 0.03, 0.124], detail: 14 }));
+  }
+  return k.group({ name: "Crown" }, parts);
+}
+
+function wing(k, dna, d, p, s, side) {
+  const kind = dna.family;
+  if (kind !== "dusk" && kind !== "ember") return null;
+  const dusk = kind === "dusk";
+  const skin = dusk ? p.iris : p.coat;
+  const rim = { color: dusk ? p.trim : p.shadow };
+  const edge = [[0, 0], [0.131, 0.215], [0.277, 0.378], [0.446, 0.465], [0.617, 0.504],
+    [0.753, 0.48], [0.711, 0.419], [0.679, 0.334], [0.692, 0.229], [0.731, 0.141],
+    [0.795, 0.041], [0.704, 0.089], [0.614, 0.121], [0.53, 0.126], [0.472, 0.104],
+    [0.415, 0.048], [0.379, -0.035], [0.364, -0.107], [0.309, -0.065], [0.256, -0.051],
+    [0.192, -0.059], [0.149, -0.092], [0.107, -0.146], [0.064, -0.218]];
+  const spar = (points, r = 0.027) => k.pipe(points.map(([x, y]) => [x, y, 0.014]),
+    [r, 0.94 * r, 0.7 * r, 0.006], rim, { detail: 8 });
+  const membrane = k.extrude(edge, 0.021, { color: "#ffffff", rough: 0.55 });
+  const shades = membrane.geo.colors = [];
+  for (let j = 1; j < membrane.geo.pos.length; j += 3) {
+    const y = membrane.geo.pos[j];
+    shades.push(mix(skin, p.shadow, 0.34 + y * 1.62));
+  }
+  return k.group({
+    name: side + "Wing", at: [s * d.bodyW * 0.54, d.bodyY + 0.013, -d.bodyD * 0.49],
+    turn: [-5, s * 17, 0], scale: [s * (1 + d.plume * 0.21), dusk ? 1.03 : 0.94, 1],
+  }, membrane,
+  spar(edge.slice(0, 6), 0.042),
+  spar([edge[3], [0.566, 0.36], [0.653, 0.203], edge[10]]),
+  spar([edge[3], [0.407, 0.257], [0.394, 0.097], edge[17]]),
+  gem(k, [...edge[3], 0.03], 0.045, p.gleam));
+}
+
+function tail(k, dna, d, p) {
+  const kind = dna.tail, length = 1 + d.tail * 0.33, fluff = 1 + d.plume * 0.23;
+  const root = { name: "Tail", at: [0, d.bodyY * 0.57, -d.bodyD * 0.68] };
+  if (kind === "frost") {
+    const parts = [k.ball(0.187 * fluff, { color: p.cream }, { at: [0, 0.031, -0.148], detail: 18 })];
+    for (let i = 0; i < 6; i++) {
+      const a = i / 3 * Math.PI;
+      parts.push(k.ball(0.089 * fluff, { color: p.cream }, {
+        at: [Math.sin(a) * 0.128 * fluff, 0.033 + Math.cos(a) * 0.128 * fluff, -0.18], detail: 10,
+      }));
+    }
+    return k.group(root, parts);
+  }
+  const winged = dna.family === "dusk" || dna.family === "ember";
+  const high = kind === "storm" || kind === "reef";
+  const arch = winged ?
+    [[0, 0, 0], [0.105, -0.088, -0.196], [0.349, -0.123, -0.388],
+      [0.596, -0.139, -0.485], [0.805, -0.113, -0.517]] :
+    [[0, 0, 0], [0.144, -0.097, -0.213], [0.426, -0.104, -0.412],
+      [0.636, high ? 0.123 : 0.026, -0.51], [0.699, high ? 0.377 : 0.207, -0.528]];
+  // Short-legged offspring can inherit a large brush. Preserve clearance at
+  // the deepest Cast crouch by carrying the thick part of the tail higher.
+  const plume = kind === "storm";
+  const room = (plume ? 0.475 : 0.4) + 0.042 * d.plume + 0.021 * d.tail;
+  const lift = Math.max(0, room - (d.hips + d.bodyY * 0.57));
+  const path = arch.map(([x, y, z], i) => [x * length, y + lift * [0, 0.76, 1, 0.9, 0.72][i], z * length]);
+  const radii = plume ? [0.084, 0.148, 0.181, 0.116, 0.049] :
+    kind === "dusk" ? [0.082, 0.058, 0.03] : [0.125, 0.106, 0.074, 0.037];
+  const stem = k.pipe(path, radii.map((r) => r * fluff), { color: "#ffffff" }, { detail: 14 });
+  const shades = stem.geo.colors = [];
+  for (let j = 0; j < stem.geo.pos.length; j += 3) {
+    const t = stem.geo.pos[j] / length;
+    const shadow = mix(p.shadow, p.coat, t * 3);
+    shades.push(mix(shadow, plume ? p.cream : p.accent, (t - 0.518) * 7));
+  }
+  const bud = [], fins = [];
+  if (kind === "reef" || kind === "ember") {
+    for (let i = 0; i < 3; i++) {
+      const [x, y, z] = path[i + 1];
+      fins.push(blade(k, { at: [x, y + 0.016, z], turn: [-7, -10, -35],
+        length: 0.195 - 0.026 * i, width: 0.064, depth: 0.041, taper: 0.86,
+        edge: p.coat, tip: p.gleam }));
+    }
+  }
+  if (kind === "dusk") {
+    bud.push(badge(k, [0, 0.046, 0], [0, 6, -12], p.gleam, 0.125, 4, 0.47));
+  } else if (plume) {
+    bud.push(blade(k, { length: 0.299, width: 0.084 * fluff, depth: 0.078 * fluff,
+      at: [-0.006, -0.148, 0], turn: [0, 0, -11], taper: 1.12,
+      bend: -0.097, sweep: 0.025, edge: p.cream, tip: p.trim }));
+  } else {
+    for (const s of [-1, 0, 1]) {
+      const reef = kind === "reef", fire = kind === "ember";
+      if (reef && !s) continue;
+      bud.push(blade(k, {
+        length: (s ? 0.215 : 0.295) * fluff, width: s ? 0.084 : 0.092, depth: 0.063,
+        at: [0, -0.042, 0.016 * s], turn: [s * 14, 0, s * (reef ? 48 : 36)],
+        edge: fire ? "#ff6b31" : p.coat, tip: fire ? "#fff265" : p.accent,
+        bend: fire ? -0.067 : 0.034 * s, sweep: 0.062,
+      }));
+    }
+  }
+  return k.group(root, stem, fins, k.group({ name: "TailTip", at: path[4], turn: [0, 0, winged ? -70 : 0] }, bud));
+}
+
+__x.ear = ear; __x.crest = crest; __x.wing = wing; __x.tail = tail;
+});
+__def("atelier/spell/net.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/spell/export.py. Original synthetic scores.
+const SPELL_NET = {"latent":12,"width":80,"outputs":64,"rows":512,"data":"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"};
+
+__x.SPELL_NET = SPELL_NET;
+});
+__def("atelier/world/architecture.mjs", function (__x, __req) {
+const { Mesh, TAU, add, lerp, mix, spin, tone } = __req("atelier/world/mesh.mjs");
+
+const gold = 0xffbe42,
+  glass = 0xffe57b;
+
+// A timber hall with a gabled roof, lit windows and a masonry footing. All
+// local coordinates are relative to the base so its name is a useful handle
+// when the GLB is wired into Animated.
+function cottage(site, c, i, layers, rand) {
+  const m = new Mesh(site.name, site.at);
+  layers.push(m);
+  const w = 0.55 + rand() * 0.21,
+    d = 0.53 + rand() * 0.09,
+    h = 0.41 + rand() * 0.18;
+  const roof = i % 3 === 1 ? mix(c.roof, c.sand, 0.34) : tone(c.roof, (rand() - 0.5) * 0.23);
+  const cream = mix(c.wall, 0xffffff, rand() * 0.25);
+  const timber = tone(c.wood, -0.24);
+  const front = d * 0.5;
+  m.box([0, -0.15, 0], w + 0.036, 0.43, d + 0.04, c.rock);
+  m.box([0, h * 0.5, 0], w, h, d, cream);
+  m.box([0, h - 0.025, 0], w + 0.04, 0.065, d + 0.05, c.wood);
+  m.box([0, 0.16, front], 0.17, 0.32, 0.038, timber);
+  m.box([0, 0.158, front + 0.024], 0.106, 0.29, 0.018, roof);
+  const ridge = h + w * 0.4;
+  for (const s of [-1, 1]) {
+    const x = s * w * 0.5;
+    m.tri([-w * 0.5, h, front * s], [w * 0.5, h, front * s], [0, ridge, front * s], tone(cream, -0.11));
+    m.box([x * 0.64, h * 0.47, front], 0.122, 0.137, 0.036, timber);
+    m.box([x * 0.64, h * 0.47, front + 0.022], 0.082, 0.103, 0.021, glass);
+    m.box([x, h * 0.51, 0], 0.048, 0.18, 0.21, timber);
+    m.box([x + 0.025 * s, h * 0.51, 0], 0.027, 0.14, 0.15, glass);
+    for (const z of [-front, front]) m.box([x, h * 0.5, z], 0.052, h, 0.052, c.wood);
+    const a = [0, ridge, -front - 0.103],
+      b = [0, ridge, front + 0.103];
+    const u = [x * 1.26, h - 0.04, a[2]],
+      v = [u[0], u[1], b[2]];
+    m.quad(a, u, v, b, timber);
+    const lift = (p) => add(p, [0, 0.064, 0]);
+    m.quad(lift(a), lift(u), lift(v), lift(b), roof);
+    for (const [k, l] of [
+      [u, v],
+      [b, v],
+      [a, u],
+    ])
+      m.quad(k, l, lift(l), lift(k), tone(roof, -0.24));
+    if (c.biome === "frost") {
+      m.quad(...[a, u, v, b].map((p) => add(p, [0, 0.077, 0])), 0xe9f7ff);
+    }
+  }
+  m.box([0, ridge + 0.06, 0], 0.058, 0.064, d + 0.243, tone(roof, 0.2));
+  m.box([0, 0.047, front + 0.087], 0.257, 0.12, 0.17, c.earth);
+  m.box([0, -0.048, front + 0.209], 0.276, 0.105, 0.12, c.rock);
+  m.box([0, h + 0.077, front], 0.09, 0.082, 0.03, timber);
+  m.box([w * 0.29, ridge - 0.04, -0.09], 0.114, 0.46, 0.124, c.earth);
+  m.box([w * 0.29, ridge + 0.19, -0.09], 0.145, 0.064, 0.16, c.wood);
+  const yaw = (rand() - 0.37) * 0.53;
+  for (let k = 0; k < m.xyz.length; k += 3) {
+    const x = m.xyz[k],
+      z = m.xyz[k + 2];
+    m.xyz[k] = x * Math.cos(yaw) + z * Math.sin(yaw);
+    m.xyz[k + 2] = z * Math.cos(yaw) - x * Math.sin(yaw);
+  }
+}
+
+function mill(m, c, site, layers) {
+  const trim = tone(c.wood, -0.26);
+  m.lathe(
+    [0, 0, 0],
+    [
+      [-0.46, 0.56, c.rock],
+      [0.15, 0.52, c.earth],
+      [0.18, 0.52, c.wood],
+      [0.2, 0.492, c.wall],
+      [1.77, 0.319, 0xfffde0],
+      [1.83, 0.4, c.wood],
+      [1.93, 0.43, trim],
+      [1.98, 0.47, c.roof],
+      [2.35, 0.22, tone(c.roof, 0.07)],
+      [2.55, 0, c.roof],
+    ],
+    12,
+  );
+  m.box([0, 0.3, 0.45], 0.3, 0.63, 0.15, c.wood);
+  m.box([0, 0.091, 0.61], 0.44, 0.11, 0.22, c.earth);
+  m.box([0, 0.021, 0.76], 0.47, 0.12, 0.18, c.rock);
+  m.box([0, 0.34, 0.49], 0.209, 0.42, 0.087, c.accent);
+  for (let i = 0; i < 8; i++) {
+    const a = (TAU * i) / 8,
+      x = Math.cos(a),
+      z = Math.sin(a);
+    m.box([x * 0.39, 1.04, z * 0.39], 0.12, 0.285, 0.17, trim, a);
+    m.box([x * 0.426, 1.04, z * 0.426], 0.07, 0.207, 0.102, glass, a);
+  }
+  const fan = new Mesh("Windmill sails", add(site.at, [0, 1.56, 0.59]), (t) => ({
+    rotation: spin([0, 0, 1], 0.102 + t),
+  }));
+  layers.push(fan);
+  m.box([0, 1.56, 0.295], 0.16, 0.16, 0.55, c.wood);
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    const p = (r, s, z) => [r * Math.sin(a) + s * Math.cos(a), r * Math.cos(a) - s * Math.sin(a), z];
+    fan.beam(p(0, 0, 0), p(1.31, 0, 0), 0.064, trim);
+    const b = (r, width) => p(r, width, 0.006);
+    fan.quad(b(0.34, 0), b(1.26, 0), b(1.26, 0.25), b(0.34, 0.128), 0xfff5ce);
+    fan.quad(b(1.08, 0.024), b(1.2, 0.024), b(1.2, 0.236), b(1.08, 0.22), c.accent);
+    fan.beam(p(0.34, 0.128, 0), p(1.26, 0.25, 0), 0.027, c.wood);
+    for (let j = 0; j <= 4; j++)
+      fan.beam(p(0.34 + j * 0.23, 0, 0.015), p(0.34 + j * 0.23, 0.128 + j * 0.03, 0.015), 0.023, c.wood);
+  }
+  fan.box([0, 0, 0.039], 0.235, 0.235, 0.18, c.accent);
+  fan.box([0, 0, 0.15], 0.115, 0.115, 0.105, gold);
+}
+
+function pagoda(m, c) {
+  m.box([0, -0.13, 0], 1.12, 0.54, 1.12, c.rock);
+  for (let i = 0; i < 3; i++) {
+    const y = i * 0.725 + 0.12,
+      r = 0.79 - i * 0.105,
+      w = r * 0.58;
+    m.box([0, y + 0.32, 0], w * 2, 0.64, w * 2, c.wall);
+    m.box([0, y + 0.05, 0], w * 2 + 0.19, 0.11, w * 2 + 0.19, c.accent);
+    m.box([0, y + 0.49, 0], w * 2 + 0.18, 0.129, w * 2 + 0.18, c.wood);
+    for (let j = 0; j < 4; j++) {
+      const angle = (TAU * j) / 4;
+      const at = (x, z, h) => [x * Math.cos(angle) + z * Math.sin(angle), y + h, z * Math.cos(angle) - x * Math.sin(angle)];
+      for (let k = -1; k <= 1; k++) m.box(at(k * w * 0.96, w, 0.29), 0.066, 0.59, 0.066, c.accent);
+      for (let k of [-1, 1]) {
+        m.box(at(k * w * 0.5, w, 0.3), w * 0.66, 0.22, 0.046, c.wood, -angle);
+        m.box(at(k * w * 0.5, w + 0.019, 0.3), w * 0.47, 0.15, 0.031, glass, -angle);
+        const a = at(0, r, 0.49),
+          b = at(r * k, r, 0.62),
+          d = at(0, w * 0.6, 0.88),
+          e = at(w * 0.6 * k, w * 0.6, 0.88);
+        m.quad(a, b, e, d, tone(c.roof, 0.05), c.roof, c.roof, tone(c.roof, 0.13));
+        m.beam(a, b, 0.055, c.accent);
+        m.beam(b, e, 0.054, c.roof);
+        if (k === 1)
+          m.lathe(
+            b,
+            [
+              [-0.14, 0.036, 0xc83c21],
+              [-0.076, 0.063, gold],
+              [0, 0.026, c.accent],
+            ],
+            6,
+          );
+      }
+    }
+  }
+  m.lathe(
+    [0, 2.39, 0],
+    [
+      [0, 0.306, c.roof],
+      [0.24, 0.061, c.roof],
+      [0.33, 0.088, gold],
+      [0.59, 0, gold],
+    ],
+    6,
+  );
+}
+
+function tower(m, c, site, layers) {
+  const clock = c.biome === "alpine",
+    forge = c.biome === "ember",
+    frost = c.biome === "frost";
+  const dark = tone(c.wood, -0.24);
+  if (clock) {
+    m.box([0, 0.75, 0], 0.89, 2.45, 0.89, c.wall);
+    m.box([0, 0.18, 0], 0.98, 0.38, 0.98, c.rock);
+    m.box([0, 1.76, 0], 1.01, 0.97, 1.01, dark);
+    m.box([0, 2.25, 0], 1.23, 0.13, 1.23, c.wood);
+    m.lathe(
+      [0, 2.29, 0],
+      [
+        [0, 0.95, c.roof],
+        [0.26, 0.47, tone(c.roof, 0.16)],
+        [1.03, 0, c.roof],
+      ],
+      4,
+      Math.PI / 4,
+    );
+    const disc = (x, y) => [x, 1.77 + y, 0.512];
+    for (let j = 0; j < 12; j++) {
+      const a = (TAU * j) / 12,
+        b = (TAU * (j + 1)) / 12;
+      m.tri(
+        disc(0, 0),
+        disc(Math.cos(a) * 0.38, Math.sin(a) * 0.38),
+        disc(Math.cos(b) * 0.38, Math.sin(b) * 0.38),
+        0xfff1bf,
+      );
+      m.box([Math.cos(a) * 0.314, 1.77 + Math.sin(a) * 0.314, 0.532], 0.04, 0.042, 0.03, c.wood);
+    }
+    const hand = new Mesh("Minute hand", add(site.at, [0, 1.77, 0.561]), (t) => ({ rotation: spin([0, 0, 1], -t) }));
+    hand.box([0, 0.132, 0], 0.048, 0.29, 0.034, c.accent);
+    layers.push(hand);
+    m.beam([0, 1.77, 0.54], [-0.157, 1.898, 0.54], 0.041, dark);
+    m.box([0, 0.41, 0.459], 0.32, 0.63, 0.11, c.wood);
+    m.box([0, 0.385, 0.519], 0.214, 0.58, 0.033, c.accent);
+    m.box([0, 1.235, 0], 1.105, 0.108, 1.105, c.wood);
+    for (const side of [-1, 1]) {
+      m.box([0.438 * side, 0.68, 0], 0.08, 0.31, 0.24, dark);
+      m.box([0.476 * side, 0.68, 0], 0.04, 0.25, 0.175, glass);
+      m.box([0.264 * side, 0.95, 0.437], 0.17, 0.288, 0.056, dark);
+      m.box([0.264 * side, 0.95, 0.471], 0.107, 0.214, 0.044, glass);
+      for (const face of [-1, 1]) m.box([0.42 * side, 0.76, 0.42 * face], 0.089, 1.13, 0.089, c.wood);
+    }
+    m.lathe(
+      [0, 3.32, 0],
+      [
+        [0, 0.038, c.wood],
+        [0.23, 0.024, gold],
+        [0.287, 0.067, gold],
+        [0.34, 0, gold],
+      ],
+      6,
+    );
+    return;
+  }
+  const ivory = forge ? 0x4b354b : frost ? 0x8fabd7 : c.wall;
+  m.lathe(
+    [0, 0, 0],
+    [
+      [-0.42, 0.6, c.rock],
+      [0.29, 0.54, c.earth],
+      [0.3, 0.52, ivory],
+      [0.82, 0.44, ivory],
+      [0.83, 0.44, c.accent],
+      [1.25, 0.397, c.accent],
+      [1.26, 0.397, ivory],
+      [1.73, 0.33, ivory],
+      [1.76, 0.34, c.accent],
+      [1.98, 0.316, c.accent],
+      [2.04, 0.48, dark],
+      [2.12, 0.48, c.wood],
+    ],
+    12,
+  );
+  m.box([0, 0.34, 0.503], 0.26, 0.68, 0.107, c.wood);
+  m.box([0, 0.31, 0.56], 0.168, 0.56, 0.027, tone(c.wood, -0.37));
+  m.box([0, 0.45, 0.585], 0.091, 0.146, 0.028, glass);
+  for (let j = 0; j < 6; j++) {
+    const a = (j * TAU) / 6,
+      x = Math.sin(a),
+      z = Math.cos(a);
+    m.box([x * 0.366, 1.51, z * 0.366], 0.135, 0.254, 0.08, c.wood, -a);
+    m.box([x * 0.403, 1.51, z * 0.403], 0.075, 0.18, 0.038, glass, -a);
+  }
+  const lamp = new Mesh(c.landmark + " light", add(site.at, [0, 2.44, 0]), (t) => ({
+    rotation: spin([0, 1, 0], t * 3),
+    scale: [1, 1 + 0.063 * Math.sin(TAU * 6 * t), 1],
+  }));
+  layers.push(lamp);
+  if (forge || frost) {
+    const crystal = frost ? 0x32d6fa : 0xff5d16;
+    lamp.lathe(
+      [0, 0, 0],
+      [
+        [-0.27, 0.07, crystal],
+        [0.32, 0.37, crystal],
+        [0.62, 0.29, frost ? 0xaeffff : gold],
+        [1.04, 0, 0xfff9b9],
+      ],
+      5,
+    );
+    for (let j = 0; j < 4; j++) {
+      const x = Math.cos((j * TAU) / 4) * 0.4,
+        z = Math.sin((j * TAU) / 4) * 0.4;
+      m.lathe(
+        [x, 2.07, z],
+        [
+          [0, 0.11, c.wood],
+          [0.45, 0.081, c.accent],
+          [0.77, 0, gold],
+        ],
+        6,
+      );
+    }
+  } else {
+    lamp.lathe(
+      [0, 0, 0],
+      [
+        [-0.31, 0.18, gold],
+        [0.1, 0.266, 0xfffbd8],
+        [0.31, 0.18, gold],
+      ],
+      7,
+    );
+    lamp.box([0, 0, 0.21], 0.19, 0.35, 0.21, 0xffffef);
+    const rail = (a) => [0.51 * Math.cos(a), 2.295, 0.51 * Math.sin(a)];
+    m.lathe(
+      [0, 2.105, 0],
+      [
+        [0, 0.543, dark],
+        [0.055, 0.543, c.wood],
+      ],
+      12,
+    );
+    for (let j = 0; j < 12; j++) {
+      const a = (TAU * j) / 12,
+        [x, y, z] = rail(a);
+      m.box([x, y - 0.067, z], 0.022, 0.182, 0.022, dark);
+      m.beam(rail(a), rail(a + TAU / 12), 0.026, c.wood);
+      if (j % 2) m.box([0.315 * Math.cos(a), 2.41, 0.315 * Math.sin(a)], 0.055, 0.6, 0.055, dark);
+    }
+    m.lathe(
+      [0, 2.69, 0],
+      [
+        [0, 0.45, c.wood],
+        [0.1, 0.41, c.accent],
+        [0.43, 0, c.roof],
+      ],
+      10,
+    );
+  }
+}
+
+function landmark(site, c, layers) {
+  const m = new Mesh(site.name, site.at);
+  layers.push(m);
+  if (c.biome === "meadow") mill(m, c, site, layers);
+  else if (c.biome === "sakura") pagoda(m, c);
+  else tower(m, c, site, layers);
+  if (c.biome === "sakura") {
+    for (const side of [-1, 1]) {
+      const lantern = new Mesh(
+        side === 1 ? "East lantern" : "West lantern",
+        add(site.at, [0.76 * side, 0.705, 0.77]),
+        (t) => ({ rotation: spin([0, 0, 1], 0.047 * Math.sin(TAU * 3 * t + side)) }),
+      );
+      lantern.lathe(
+        [0, 0, 0],
+        [
+          [-0.43, 0.026, gold],
+          [-0.31, 0.019, c.wood],
+          [-0.26, 0.107, c.accent],
+          [-0.18, 0.125, 0xffcb4b],
+          [-0.093, 0.108, c.accent],
+          [-0.06, 0.068, c.wood],
+          [0, 0.011, c.wood],
+        ],
+        8,
+      );
+      layers.push(lantern);
+    }
+  }
+}
+
+// Sample all four rail and deck corners, leaving a playable strip above the
+// water. Smoothly arch the planks to clear the banks at each end.
+function crossing(land, c, layers) {
+  const { z, west, east } = land.bridge;
+  const a = Math.max(...[-0.3, 0, 0.3].map((d) => land.ground(west, z + d))) + 0.048;
+  const b = Math.max(...[-0.3, 0, 0.3].map((d) => land.ground(east, z + d))) + 0.048;
+  const height = (x) => {
+    const t = (x - west) / (east - west);
+    return lerp(a, b, t) + 0.14 * Math.sin(Math.PI * t);
+  };
+  const bridge = new Mesh("Footbridge");
+  layers.push(bridge);
+  const n = Math.round((east - west) / 0.13);
+  const wood = c.biome === "sakura" ? c.accent : c.wood;
+  for (let i = 0; i < n; i++) {
+    const x = lerp(west, east, (i + 0.5) / n);
+    bridge.box([x, height(x) - 0.037, z], ((east - west) / n) * 0.97, 0.074, 0.63, tone(c.path, -0.073 * (i % 2)));
+  }
+  for (const side of [-1, 1]) {
+    const edge = z + side * 0.265;
+    for (let i = 0; i <= 4; i++) {
+      const x = lerp(west, east, i / 4),
+        y = height(x);
+      bridge.box([x, y + 0.044, edge], 0.066, 0.47, 0.066, wood);
+      bridge.box([x, y + 0.288, edge], 0.09, 0.053, 0.085, gold);
+      if (i) {
+        const last = lerp(west, east, (i - 1) / 4);
+        for (const h of [-0.09, 0.2])
+          bridge.beam([last, height(last) + h, edge], [x, y + h, edge], h < 0 ? 0.092 : 0.046, wood);
+      }
+    }
+  }
+  const x = (east + west) * 0.5;
+  return { z, west, east, height, at: [x, height(x), z] };
+}
+
+__x.cottage = cottage; __x.landmark = landmark; __x.crossing = crossing;
+});
+__def("atelier/world/plants.mjs", function (__x, __req) {
+const { Mesh, TAU, lerp, mix, tone } = __req("atelier/world/mesh.mjs");
+
+function tree(m, c, [x, y, z], size, rand) {
+  const [shade, leaf, bud, fruit] = c.leaves;
+  const wood = tone(c.wood, -0.1);
+  const a = TAU * rand(),
+    r = size * 0.26;
+  const root = [x, y - 0.08, z];
+  if (c.tree === "crystal") {
+    for (let j = 0; j < 3; j++) {
+      const dx = Math.cos(a + (TAU * j) / 3) * r * 0.65,
+        dz = Math.sin(a + (TAU * j) / 3) * r * 0.65;
+      const h = (j === 0 ? 1 : 0.46 + rand() * 0.33) * size;
+      m.lathe(
+        root,
+        [
+          [0, r * 0.43, shade, dx, dz],
+          [h * 0.52, r * 0.54, leaf, dx * 1.4, dz * 1.4],
+          [h * 0.78, r * 0.32, bud, dx * 1.7, dz * 1.7],
+          [h, 0, fruit, dx * 2, dz * 2],
+        ],
+        5,
+        a,
+      );
+    }
+    return;
+  }
+  const twig = c.tree === "palm" ? 0.13 : 0;
+  m.lathe(
+    root,
+    [
+      [-0.13, r * 0.27, wood],
+      [size * 0.76, r * 0.12, c.wood, twig],
+    ],
+    5,
+    a,
+  );
+  if (c.tree === "fir" || (c.tree === "oak" && rand() < 0.4)) {
+    const white = c.biome === "frost" || (c.biome === "alpine" && y > 2.4);
+    for (let j = 0; j < 3; j++) {
+      const h = (0.26 + 0.215 * j) * size,
+        w = (1.24 - 0.21 * j) * r;
+      m.lathe(
+        root,
+        [
+          [h, w, tone(shade, j * 0.08)],
+          [h + 0.068 * size, 0.87 * w, white ? 0xacc8df : tone(leaf, j * 0.049)],
+          [h + 0.48 * size, 0, white ? 0xfff7e2 : bud],
+        ],
+        7,
+        a + j * 0.4,
+      );
+    }
+  } else if (c.tree === "palm") {
+    const top = [x + twig, root[1] + size * 0.74, z];
+    for (let i = 0; i < 8; i++) {
+      const u = (i * TAU) / 8 + a;
+      const frond = (l, w, h) => [
+        top[0] + r * (l * Math.cos(u) - w * Math.sin(u)),
+        top[1] + r * h,
+        top[2] + r * (l * Math.sin(u) + w * Math.cos(u)),
+      ];
+      const mid = frond(0.99, 0, 0.47),
+        tip = frond(1.83, 0, i % 2 ? 0.22 : -0.23);
+      const tint = mix(leaf, bud, rand() * 0.72);
+      for (const s of [-1, 1]) {
+        const flank = frond(0.92, s * 0.34, 0.22);
+        m.tri(top, flank, mid, shade, tint, tint);
+        m.tri(mid, flank, tip, tint, tint, bud);
+      }
+    }
+    m.lathe(
+      top,
+      [
+        [-r * 0.39, r * 0.29, c.earth],
+        [0, r * 0.27, fruit],
+      ],
+      6,
+    );
+  } else {
+    const cherry = c.tree === "cherry";
+    const tint = cherry ? mix(leaf, bud, rand() * 0.56) : mix(leaf, rand() < 0.18 ? fruit : bud, rand() * 0.56);
+    for (let i = 0; i < 3; i++) {
+      const theta = a + Math.PI * i,
+        b = i ? r : 0;
+      const dx = x + b * Math.cos(theta),
+        dz = z + b * Math.sin(theta);
+      const h = i ? 0.62 + rand() * 0.1 : 0.84;
+      const u = r * (i ? 0.82 : 1.11);
+      const crown = [dx, root[1] + h * size, dz];
+      if (i) m.beam([x, root[1] + size * 0.29, z], crown, 0.074 * size, c.wood);
+      m.lathe(
+        crown,
+        [
+          [-u * 0.67, 0.6 * u, tone(tint, -0.31)],
+          [0, u, tint],
+          [u * 0.73, 0.71 * u, mix(tint, bud, 0.3)],
+          [u * (cherry ? 0.93 : 1.13), 0, mix(bud, fruit, 0.21)],
+        ],
+        6,
+        a + 0.37 * i,
+        0.92,
+      );
+    }
+  }
+}
+
+// Irregular buttresses and alternating ridges. Where the skyline meets the
+// spring, a broad mass also hides the start of the channel in the hill.
+function skyline(land, p, c, layers, obstacles, rand) {
+  const rock = new Mesh("Peaks"),
+    cliff = new Mesh("Strata");
+  layers.push(rock, cliff);
+  const snow = c.biome === "frost" || c.biome === "alpine";
+  const lava = c.biome === "ember",
+    tropical = c.biome === "lagoon",
+    pink = c.biome === "sakura";
+  const slate = pink ? 0x565179 : lava ? 0x422840 : tropical ? c.earth : mix(c.rock, 0x445978, 0.68);
+  const high = snow ? 0x98a2bc : mix(slate, 0xb2adb6, 0.45);
+  const green = mix(c.grass, 0x244950, 0.33);
+  function peak(x, z, h, r, main) {
+    const base = land.ground(x, z) ?? land.section(z).y;
+    const n = 13,
+      angle = TAU * rand();
+    const spokes = Array.from({ length: n }, (_, i) => {
+      const a = angle + (TAU * (i + rand() * 0.39)) / n;
+      const l = (i % 2 ? 0.8 : 1.11) * (0.9 + rand() * 0.18);
+      return [l * Math.cos(a), l * Math.sin(a), rand()];
+    });
+    const lean = (rand() - 0.5) * r * 0.88;
+    const ring = (level, radius, jitter) =>
+      spokes.map(([u, v, w]) => {
+        const height = level + (w - 0.5) * jitter;
+        const width = r * (radius - (height - level) * 0.65);
+        return [x + u * width + lean * height, Math.max(0.07, base + h * height), z + v * 0.59 * width];
+      });
+    const snowy = snow || (main && !lava && !tropical);
+    const bands = [
+      ring(-0.37, 1.08, 0).map(([u, , v]) => [u, -0.03, v]),
+      ring(0.07, 1.02, 0.26),
+      ring(0.36, 0.66, 0.22),
+      ring(snow ? 0.55 : 0.64, lava ? 0.55 : 0.43, 0.28),
+      ring(0.89, lava ? 0.4 : pink ? 0.28 : 0.17, 0.066),
+    ];
+    const shoulder = tropical || (!main && !snow && !lava);
+    const baseTint = lava ? slate : snow ? mix(c.rock, high, 0.47) : green;
+    const middle = shoulder ? mix(c.grass, slate, 0.32) : slate;
+    rock.join(bands[0], bands[1], slate, baseTint);
+    rock.join(bands[1], bands[2], baseTint, middle);
+    rock.join(bands[2], bands[3], middle, lava ? c.rock : shoulder ? green : high);
+    const cap = snowy ? c.peak : lava ? c.accent : c.sun;
+    rock.join(bands[3], bands[4], snowy ? 0xc9d9e8 : lava ? c.rock : c.grass, cap);
+    const top = [x + lean, base + h * (lava ? 0.81 : pink ? 0.9 : 1.02), z];
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      rock.tri(bands[4][i], top, bands[4][next], cap, lava ? 0xffe558 : cap, cap);
+      if (lava && i % 4 === 1) {
+        const a = bands[4][i],
+          b = bands[3][i];
+        const offset = (q, d) => [q[0] + 0.013 * (q[0] - x), q[1] + d, q[2] + 0.013 * (q[2] - z)];
+        const rim = a.map((v, k) => v + (bands[4][next][k] - v) * 0.42);
+        rock.tri(offset(a, 0.025), offset(b, 0.014), offset(rim, 0.025), 0xffc82e, 0xf0390a, 0xff7422);
+      }
+    }
+    obstacles.push({ x, z, r: 0.95 * r, tile: "^" });
+  }
+  const { x: source } = land.section(-3.05);
+  const factor = land.lift * (snow ? 1.03 : tropical ? 0.85 : 0.91);
+  const cut = snow ? (p[24] > 0 ? 1 : -1) : 0;
+  for (let i = 0; i < 7; i++) {
+    const j = i - 3,
+      main = j === cut || (snow && j === -cut && p[21 + i] > 0);
+    const x = source * (1 - Math.abs(j) / 3) + j * (0.94 + 0.068 * p[33]);
+    const valley = !main && !snow && (j === -1 || j === 2);
+    const z = main ? -3.14 : -2.86 + (rand() - 0.5) * 0.56;
+    const height = main
+      ? 2.92 + 0.75 * p[i + 21]
+      : (1.17 + 0.52 * p[i + 21] + rand() * 0.56) * (pink ? 0.63 : 1) * (valley ? 0.38 : 1);
+    peak(x, z, height * factor, main ? (pink ? 1.94 : 1.52) : 0.76 + rand() * 0.44, main);
+  }
+
+  // Columns and loose stones interrupt the straight cut of the coast.
+  for (let i = 0; i < 55; i++) {
+    const rear = i < 15;
+    const z = rear ? -4.17 : (rand() - 0.5) * 7.48,
+      s = rand() > 0.5 ? 1 : -1;
+    const section = land.section(z);
+    const x = rear ? lerp(section.west, section.east, rand()) : s === 1 ? section.east : section.west;
+    const floor = land.ground(x - (rear ? 0 : s * 0.04), rear ? -4.12 : z) ?? section.y;
+    const h = floor * (0.24 + rand() * 0.66);
+    const r = 0.082 + rand() * (z < 0 ? 0.39 : 0.26);
+    cliff.lathe(
+      [x, 0, z],
+      [
+        [-0.06, r, c.rock],
+        [h * 0.75, r * 0.89, mix(c.rock, c.earth, 0.59)],
+        [h * 0.92, 0.7 * r, c.earth],
+        [h, 0.69 * r, rand() > 0.32 ? green : c.earth],
+      ],
+      6,
+      rand(),
+    );
+  }
+}
+
+function meadow(land, c, layers, rand, clear) {
+  const grass = new Mesh("Wildflowers");
+  layers.push(grass);
+  const blossoms = [c.leaves[3], 0xfff6c0, c.accent, 0xf84e72];
+  for (let i = 0; i < 340; i++) {
+    const x = (rand() - 0.5) * 9.8,
+      z = (rand() - 0.5) * 7.43;
+    const y = land.ground(x, z);
+    if (y == null || !clear(x, z, 0.02) || Math.abs(y - land.ground(x, z + 0.095)) > 0.066) continue;
+    const h = rand() * 0.098 + 0.06;
+    for (const k of [-1, 1]) {
+      grass.tri(
+        [x - 0.057, y - 0.02, z - 0.025],
+        [x + 0.057, y - 0.02, z + 0.025],
+        [x + k * 0.072, y + h, z + 0.04 * k],
+        tone(c.grass, -0.42),
+        tone(c.grass, -0.21),
+        c.sun,
+      );
+    }
+    if (rand() < 0.41) {
+      const tint = blossoms[Math.floor(rand() * blossoms.length)];
+      grass.lathe(
+        [x, y + h, z],
+        [
+          [-0.035, 0.028, tint],
+          [0, 0.053, tint],
+          [0.043, 0, 0xffd04e],
+        ],
+        4,
+      );
+    }
+  }
+}
+
+__x.tree = tree; __x.skyline = skyline; __x.meadow = meadow;
+});
+__def("atelier/world/net.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/world/export.py. ParticleGAN unified_v22.
+const count = 2048;
+const widths = [16, 96, 35];
+const weights =
+  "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";
+
+__x.count = count; __x.widths = widths; __x.weights = weights;
+});
 __def("price-tables.mjs", function (__x, __req) {
 /**
  * Reading the price tables of a catalog, and the notes on where that took a guess.
@@ -27082,13 +31548,15 @@ async function blocked(graph, ids, { loadMedia, loadPatchling, leftEmpty }) {
       if (n.type === "animate2d") {
         const image = incoming(graph, n.id, "image"), layout = value("layout"), clip = value("clip");
         const rows = incoming(graph, n.id, "layout");
-        if (rows && image?.node === rows.node && image.port === "image" && node.get(image.node)?.type === "draw2d")
-          throw new Error("Connect the sprite sheet output of Draw 2D to the cutout or sheet input.");
+        const source = image && node.get(image.node)?.type;
+        const maker = source === "draw2d" ? "Draw 2D" : source === "spellforge" ? "Spell Forge" : "";
+        if (rows && image?.node === rows.node && image.port === "image" && maker)
+          throw new Error("Connect the sprite sheet output of " + maker + " to the cutout or sheet input.");
         if (layout !== unknown) {
           if (readLayout(layout, clip === unknown ? "" : clip) && !image)
             throw new Error("Connect a sprite sheet with its layout.");
-          if (!String(layout).trim() && image?.port === "sheet" && node.get(image.node)?.type === "draw2d")
-            throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+          if (!String(layout).trim() && image?.port === "sheet" && maker)
+            throw new Error("Connect the layout output from " + maker + " as well as the sprite sheet.");
         } else if (!image) throw new Error("Connect a sprite sheet with its layout.");
       }
       const { media } = await loadMedia();
@@ -27227,7 +31695,7 @@ function animationSpec(n, inp) {
   const layout = standalone ? "" : inp.layout ?? fields.layout, name = standalone ? "" : inp.clip ?? fields.clip;
   const atlas = readLayout(layout, name);
   if (atlas && !inp.image) throw new Error("Connect a sprite sheet with its layout.");
-  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from Draw 2D as well as the sprite sheet.");
+  if (!standalone && inp.drawSheet && !atlas) throw new Error("Connect the layout output from " + (inp.drawSheet === "Spell Forge" ? "Spell Forge" : "Draw 2D") + " as well as the sprite sheet.");
   const base = standalone ? "auto" : fields.backdrop || "auto";
   return { size, standalone, layout, name, plan, particles, base, color: fields.color || "#101522" };
 }
@@ -28222,6 +32690,124 @@ function pictureAnimation(bytes) {
 }
 
 __x.pictureAnimation = pictureAnimation;
+});
+__def("atelier/render.mjs", function (__x, __req) {
+/** Only these functions travel to the sandbox. The host passes files and numbers
+ * as play arguments, so neither a design brief nor a file becomes executable code. */
+const { GAME_CSP } = __req("game-kit.mjs");
+const { stageKit } = __req("stage-kit.mjs");
+
+function install(method, run) {
+  window.__kit = { [method]: run };
+  if (parent === window) return;
+  addEventListener("message", async (event) => {
+    if (event.source !== parent || event.data?.kit !== method) return;
+    try { parent.postMessage({ kit: "done", value: await run(...event.data.args) }, "*"); }
+    catch (error) { parent.postMessage({ kit: "failed", message: String(error) }, "*"); }
+  });
+  parent.postMessage({ kit: "ready" }, "*");
+}
+
+function page(method, source) {
+  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="' + GAME_CSP +
+    '"><script>(' + install + ')("' + method + '", ' + source + ')<\/script>';
+}
+
+// Bright, saturated colors count most, but an achromatic picture still returns
+// a real swatch. Only a 64 x 64 sample is read. Transparent pixels get no vote.
+async function swatch(url) {
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch { return ""; }
+  if (!img.naturalWidth || !img.naturalHeight) return "";
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, 64, 64);
+  const pixels = ctx.getImageData(0, 0, 64, 64).data;
+  const bins = new Map();
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], a = pixels[i + 3];
+    if (a < 16) continue;
+    const key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
+    const row = bins.get(key) ?? [0, 0, 0, 0];
+    const w = a * (12 + Math.max(r, g, b) - Math.min(r, g, b));
+    row[0] += r * w; row[1] += g * w; row[2] += b * w; row[3] += w;
+    bins.set(key, row);
+  }
+  const best = [...bins.values()].sort((a, b) => b[3] - a[3])[0];
+  return best ? "#" + best.slice(0, 3).map((n) => Math.round(n / best[3]).toString(16).padStart(2, "0")).join("") : "";
+}
+
+/** Fit each angle to the posed geometry. A long tail should neither get cut
+ * off nor force the front view to show an empty border twice its size. */
+function modelPictures(url, island) {
+  const k = window.kit3d;
+  const m = k.model(url);
+  const view = k.view(1024, 1024);
+  const how = { clip: island ? "Breeze" : "Idle", time: island ? 0.8 : 0.15 };
+  const pose = k.pose(m, how);
+  const reach = Math.hypot(...m.size);
+  const angle = ([a, e]) => {
+    // Orthographic axes match stageKit.camera, including the overhead view.
+    a *= Math.PI / 180; e *= Math.PI / 180;
+    const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e);
+    const axis = [sa * ce, se, ca * ce];
+    let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+    for (const [x, y, z] of k.points(m, pose)) {
+      const horizontal = ca * x - sa * z;
+      const vertical = ce * y - se * (sa * x + ca * z);
+      left = Math.min(left, horizontal); right = Math.max(right, horizontal);
+      low = Math.min(low, vertical); high = Math.max(high, vertical);
+    }
+    const u = (left + right) / 2, v = (low + high) / 2;
+    const look = [ca * u - se * sa * v, ce * v, -sa * u - se * ca * v];
+    const eye = look.map((n, i) => n + 2 * reach * axis[i]);
+    return view.draw({
+      eye, look, near: reach / 100, far: reach * 4, flat: Math.max(right - left, high - low) * 1.1,
+      shadowSize: island ? 8 : reach * .68,
+      light: island ? ["#a8bfce", "#97827e"] : ["#e2eafa", "#b79d9d"],
+      sun: { from: [Math.sin(a + .65) * 5, 7, Math.cos(a + .65) * 5], power: island ? 1.6 : 1.55 },
+      things: [{ model: m, ...how }],
+    });
+  };
+  try {
+    const image = angle(island ? [20, 30] : [24, 10]).toDataURL("image/png");
+    // The top of the island map is -Z. Use a steep elevation with the usual
+    // up vector to keep +X on the right. The last view is overhead.
+    const angles = island ? [[0, 25], [90, 32], [180, 32], [0, 87]] : [[0, 5], [90, 5], [180, 5], [-90, 5]];
+    const sheet = document.createElement("canvas");
+    sheet.width = sheet.height = 1024;
+    const pen = sheet.getContext("2d");
+    view.canvas.width = view.canvas.height = 512;
+    angles.forEach((pair, i) => pen.drawImage(angle(pair), (i % 2) * 512, (i >> 1) * 512));
+    return { image, sheet: sheet.toDataURL("image/png") };
+  } finally { view.close(); }
+}
+
+function sprites(draw, data, frames) {
+  const canvas = (w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    return c;
+  };
+  const hero = canvas(768, 768), cell = canvas(256, 256), sheet = canvas(256 * frames, 256);
+  draw(hero.getContext("2d", { willReadFrequently: true }), 0.5, data);
+  const pen = sheet.getContext("2d", { willReadFrequently: true });
+  for (let i = 0; i < frames; i++) {
+    // Start each frame with the same canvas state, including compositing and transforms.
+    cell.width = 256;
+    draw(cell.getContext("2d", { willReadFrequently: true }), i / frames, data);
+    pen.drawImage(cell, i * 256, 0);
+  }
+  return { image: hero.toDataURL("image/png"), sheet: sheet.toDataURL("image/png") };
+}
+
+const readPalette = (play, url) => play(page("palette", swatch), "palette", [url]);
+const renderModel = (play, url, island) => play(page("preview", "(() => { (" + stageKit + ")(); return " + modelPictures + "; })()"), "preview", [url, island]);
+const renderSpell = (play, draw, data, frames) => play(page("preview", "(" + sprites + ").bind(null, " + draw + ")"), "preview", [data, frames]);
+
+__x.readPalette = readPalette; __x.renderModel = renderModel; __x.renderSpell = renderSpell;
 });
 __def("animation-kit.mjs", function (__x, __req) {
 /**
@@ -32136,5 +36722,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-327ff24e0cae";
+  window.NanoodleEngine.version = "src-b87aab8628e5";
 })();
