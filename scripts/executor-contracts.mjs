@@ -9,12 +9,12 @@ import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
 import { checkHeads, commandLine, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
-import { deployment, verifyDeployment } from "./executors/deployment.mjs";
+import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, checkRuns, protocols, samples } from "./executors/protocols.mjs";
+import { basicCases, checkRuns, comparableTraces, protocols, samples } from "./executors/protocols.mjs";
 import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -248,10 +248,12 @@ async function verify(options, temp) {
   // The temporary kit prefixes each original case name with its file name.
   for (const c of runs.cases) c.id = c.id.replace(/^cases#/, "");
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
-  for (const { name } of replay.cases) compare("replay")("saved." + name, traces[name], repeated[name]);
+  for (const { name } of replay.cases) {
+    if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
+  }
 
   current.protocols = traces;
-  if (baseline) differences("contract.protocols", baseline.protocols, traces, state.changes);
+  if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 
   if (options.full) {
     const refusals = settingRefusals(valid, ports);
@@ -300,6 +302,7 @@ async function verify(options, temp) {
       const end = await deployment();
       state.checkedAtEnd.live = end.build;
       check("live", state.deployment.build, end.build);
+      if (end.build === state.deployment.build) await readDirectory(end, root, site.player.apps);
       for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
     }
   }

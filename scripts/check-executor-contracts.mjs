@@ -10,16 +10,16 @@ import { isDeepStrictEqual } from "node:util";
 import { inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
-import { deployment, verifyDeployment } from "./executors/deployment.mjs";
+import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { basicCases, checkRuns, payload, resultShape } from "./executors/protocols.mjs";
+import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 import { markdown } from "./executors/summary.mjs";
-import { workflowCases } from "./executors/workflow.mjs";
+import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
 
 const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
 const path = fromHere("./executors/baseline.json");
@@ -86,6 +86,29 @@ assert.equal(files[0].graph, trip.before.saved);
 assert.equal(files[1].graph, trip.edited);
 assert.equal(files[2].settings["finish.sep"], " + ");
 assert.ok(files.every(c => c.apiKey === null && c.expect.requests.length === 0 && c.expect.costUsd === 0));
+const localFile = { nodes: [
+  { id: "source", type: "text", fields: { text: '{"first":"gold","second":"blue"}' } },
+  { id: "parts", type: "split" }, { id: "finish", type: "join", fields: { sep: " / " } },
+] };
+const restored = {
+  ...trip, edited: localFile, before: { saved: localFile, shared: localFile }, after: { saved: localFile, shared: localFile },
+  library: { values: [localFile.nodes[0].fields.text, " / "], results: [changedRun, "green + gold"] },
+};
+checkLocalFiles(restored);
+assert.deepEqual(issues(check => workflowCases(restored, true, check)), []);
+for (const field of ["values", "results"]) for (const index of [0, 1]) {
+  const changed = structuredClone(restored);
+  changed.library[field][index] = "old session";
+  const problems = issues(check => workflowCases(changed, true, check));
+  assert.ok(problems.some(row => row.path.startsWith("library.")));
+}
+const unexpected = { ...localFile, nodes: [...localFile.nodes, { id: "maker", type: "spellforge" }] };
+for (const target of ["saved", "shared", "edited"]) {
+  const data = structuredClone(restored);
+  if (target === "edited") data.edited = unexpected;
+  else data.before[target] = unexpected;
+  assert.throws(() => checkLocalFiles(data), /spellforge/);
+}
 for (const mutate of [
   x => { x.after.saved.reuseInputs = "always"; },
   x => { x.after.shared.reuseInputs = "retry"; },
@@ -253,6 +276,11 @@ assert.match(passed, /compatibility verified/);
 assert.ok(passed.includes("nanoodlecom/nanoodle-js/commit/" + commits.js));
 assert.ok(passed.includes("| JavaScript | 10 | 0 | 1 |"));
 assert.match(markdown({ ...reviewedRun, ok: false, changes }), /compatibility needs review/);
+const additions = differences("contract.player.directory", { filters: ["All apps"] },
+  { filters: ["All apps", "My apps"], direct: "/play#mine={id}" });
+const librarySummary = markdown({ ...reviewedRun, ok: false, changes: additions });
+assert.match(librarySummary, /Directory apps \| 2 \| 0 \| 0/);
+assert.ok(librarySummary.includes("My apps") && librarySummary.includes("/play#mine={id}"));
 const summary = markdown({ ...reviewedRun, ok: false, changes, failures: [
   { path: "inspect.js.example\n| <tag> ` @account", change: "changed", after: "private CLI output" },
   { path: "mock.py.example", change: "added", after: { body: "private body" } },
@@ -530,6 +558,35 @@ assert.deepEqual(folded.report.outputs, { pic: "pic.png" });
 assert.deepEqual(folded.report.nodes.n, { status: "done" });
 delete mock.report.outputs.pic.mime;
 assert.ok(issues(check => resultShape(mock, "py", "image", check)).length);
+// An unavailable browser in one CLI must not look like three deleted
+// protocols. Keep comparing the requests that the other CLIs actually sent.
+const sampleRun = path => ({ status: "pass", detail: {
+  exit: 0, requests: [{ method: "POST", path, headers: {} }],
+  report: { nodes: {}, outputs: {}, errors: [], warnings: [], gated: [] },
+} });
+const missingRun = { status: "fail", failures: [{ at: "startup" }] };
+const exampleCase = results => ({
+  commands: ["js", "py", "rs"].map(name => ({ name })), coverage: { js: {}, py: {}, rs: {} },
+  cases: [{ id: "example", results }],
+});
+for (const failed of ["js", "py", "rs"]) {
+  const group = { js: sampleRun("/chat"), py: sampleRun("/chat"), rs: sampleRun("/chat"), [failed]: missingRun };
+  const changed = failed === "rs" ? "py" : "rs";
+  group[changed] = sampleRun("/new");
+  const run = exampleCase(group), differencesSeen = [];
+  assert.ok(issues(check => checkRuns(run, false, check)).length);
+  const traces = await protocols(run, { nodes: {} }, undefined,
+    (k, a, b) => differences(k, a, b, differencesSeen), ["example"]);
+  assert.equal(traces.example?.requests[0].path, "/chat");
+  assert.deepEqual(differencesSeen.map(row => row.path), [changed + ".example.requests[0].path"]);
+}
+const failedCase = exampleCase({ js: missingRun, py: missingRun, rs: missingRun });
+const absent = await protocols(failedCase, { nodes: {} }, undefined, () => {}, ["example"]);
+const oldTraces = { example: "unobserved", removed: "no longer in selection" };
+assert.equal(issues(check => checkRuns(failedCase, false, check)).length, 3);
+assert.deepEqual(differences("traces", comparableTraces(oldTraces, failedCase.cases, absent), absent)
+  .map(({ path, change }) => [path, change]), [["traces.removed", "removed"]]);
+assert.equal(oldTraces.example, "unobserved");
 const refusal = outputs => issues(check => resultShape({ exit: 1, report: {
   outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "wired" },
 } }, "py", "interface/choice-wires#selection-cli", check));
@@ -661,10 +718,11 @@ try {
     "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
     "play.html": "player", "vendor/njs-engine.js": "engine",
     "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
+    "apps/index.html": "app list", "apps/apps.mjs": "library", "apps/languages.mjs": "labels",
   };
   for (const directory of ["vendor", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
   for (const [name, content] of Object.entries(files)) writeFileSync(join(scratch, name), content);
-  const liveFiles = { ...files, "/": files["index.html"].replace("dev", "123abcd"),
+  const liveFiles = { ...files, "apps/": files["apps/index.html"], "/": files["index.html"].replace("dev", "123abcd"),
     "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"] };
   const request = async (url, options) => {
     const u = new URL(url);
@@ -680,6 +738,17 @@ try {
     return changes.map(d => d.path);
   };
   assert.deepEqual(await compareLive(), []);
+  const start = await deployment(request);
+  await readDirectory(start, scratch, programs, request);
+  liveFiles["apps/"] += " old";
+  liveFiles["apps/apps.mjs"] += " old";
+  const end = await deployment(request);
+  await readDirectory(end, scratch, programs, request);
+  assert.deepEqual(differences("live", start.sha256, end.sha256).map(row => row.path),
+    ["live.apps/apps.mjs", "live.apps/index.html"]);
+  assert.deepEqual(await compareLive(), ["apps/index.html", "apps/apps.mjs"]);
+  liveFiles["apps/"] = files["apps/index.html"];
+  liveFiles["apps/apps.mjs"] = files["apps/apps.mjs"];
   liveFiles["vendor/njs-engine.js"] += " old";
   liveFiles["examples/example/graph.json"] = '{"v":2}';
   assert.deepEqual(await compareLive(), ["vendor/njs-engine.js", "examples/example/graph.json"]);

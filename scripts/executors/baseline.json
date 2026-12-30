@@ -6759,6 +6759,30 @@
         "outputs": {"fx":{"type":"vedit","primary":{"name":"video","type":"video"}}}
       }
     },
+    "directory": {
+      "filters": ["All apps","My apps","Free on device","Image","Video","Audio","3D"],
+      "library": "/play#mine",
+      "links": [
+        "/play#app=one-photo-whole-campaign",
+        "/play#app=slice-3d",
+        "/play#app=restore-the-photo",
+        "/play#app=loop-a-soundtrack",
+        "/play#app=tiny-world-film",
+        "/play#app=inspect-four-frames",
+        "/play#app=sketch-to-svg",
+        "/play#app=radio-play",
+        "/play#app=join-two-shots",
+        "/play#app=same-shot-three-looks",
+        "/play#app=save-a-sound-bite",
+        "/play#app=day-to-night",
+        "/play#app=one-prompt-looping-gif",
+        "/play#app=score-three-scenes",
+        "/play#app=storyboard-relay",
+        "/play#app=add-snow-to-a-clip"
+      ],
+      "slotFields": ["armed","curVer","files","graph","id","imported","lang","ranOnce","title","uiSig","updated","versions"],
+      "direct": "/play#mine={id}"
+    },
     "controls": {
       "defaults": [
         "animate2d.path",

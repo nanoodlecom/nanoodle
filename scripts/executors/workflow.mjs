@@ -1,3 +1,14 @@
+export const replacement = { text: '{"first":"gold","second":"green"}', sep: " + " };
+
+// Do not replay an unexpected step in the browser, player or CLI, even if
+// the editor silently added it to a saved file.
+export function checkLocalFiles({ before, edited }) {
+  for (const file of [before.saved, before.shared, edited]) {
+    const steps = file.nodes.map(n => n.id + "." + n.type).sort().join(" ");
+    if (steps !== "finish.join parts.split source.text") throw new Error("Review local workflow steps before replay: " + steps);
+  }
+}
+
 // Run in the actual editor. The split outputs have names chosen by the user,
 // and are deliberately connected in reverse order. All three steps are local.
 export async function editorWorkflow({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph }) {
@@ -65,8 +76,8 @@ export async function playWorkflow(app, { before, edited }) {
   return values;
 }
 
-export function workflowCases({ before, after, steps, edited: shared, player }, hasReuse, check) {
-  const first = "blue / amber", edited = "blue / gold";
+export function workflowCases({ before, after, steps, edited: shared, player, library }, hasReuse, check) {
+  const first = "blue / amber", edited = "blue / gold", overridden = "green + gold";
   // Earlier versions have no switch. On newer editors the default is fresh,
   // reuse is explicit and a real edit must invalidate the kept intermediate.
   check("runs", hasReuse ? [
@@ -78,6 +89,11 @@ export function workflowCases({ before, after, steps, edited: shared, player }, 
   const contents = ({ view, ...file }) => file;
   for (const key of ["saved", "shared"]) check("reuse." + key, contents(before[key]), contents(after[key]));
   check("player", [first, edited], player);
+  if (library) {
+    const fields = id => shared.nodes.find(n => n.id === id).fields;
+    check("library.defaults", [fields("source").text, fields("finish").sep], library.values);
+    check("library.runs", [edited, overridden], library.results);
+  }
   const test = (name, graph, finish) => ({
     name, graph, apiKey: null,
     expect: { statuses: { source: "done", parts: "done", finish: "done" }, outputs: { finish }, costUsd: 0,
@@ -85,7 +101,7 @@ export function workflowCases({ before, after, steps, edited: shared, player }, 
   });
   return [
     test("saved", before.saved, first), test("shared", shared, edited),
-    { ...test("overridden", shared, "green + gold"),
-      inputs: { "source.text": '{"first":"gold","second":"green"}' }, settings: { "finish.sep": " + " } },
+    { ...test("overridden", shared, overridden),
+      inputs: { "source.text": replacement.text }, settings: { "finish.sep": replacement.sep } },
   ];
 }

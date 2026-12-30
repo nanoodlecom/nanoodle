@@ -27,7 +27,7 @@ node scripts/executor-contracts.mjs --live --latest --report live.json
 The check reads the public editor and service worker build IDs. They must
 agree. It finds that commit even if a more recent one is waiting to deploy,
 then checks the bytes of the editor, service worker, exported player, browser
-engine, Apps catalog and listed graph files. It accounts for the two build
+engine, Apps directory, catalog and listed graph files. It accounts for the two build
 stamps. The JSON report records the build and public file hashes under
 `deployment`. The browser tests run locally on the matching repository files.
 No live workflow is submitted. If a rollout serves two builds, retry when
@@ -144,6 +144,14 @@ before attributing a difference to packaging.
   picture alongside a final answer. It must still have the same terminal
   outputs as the CLI. Directory additions and removals appear under
   `contract.player.apps`. Inspection never submits a directory workflow.
+- Checks the directory's filters and links, the names of saved app fields
+  and the URL format under `contract.player.directory`. Sends a local graph
+  through the player's JSON link, makes a different app the last session
+  and follows the first app's **My apps** link. The graph and form defaults
+  must survive. The app must return the same text as all three CLIs, both
+  with its defaults and after changing the input and separator. A missing
+  ID must show an error with a link back to Apps. This uses a fresh profile
+  with two test apps. No real browser history, library or account is used.
 - Presses Run on a local Text → Split → Join workflow. The graph has two
   named outputs wired in reverse order. When the editor offers **Reuse
   inputs**, the test counts Split executions on a fresh run, a rerun, a run
@@ -211,6 +219,9 @@ before attributing a difference to packaging.
   reports against the schema and compares requests, outputs, failures and costs.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values.
+  If one command fails, the checker still compares the two successful runs.
+  If all fail, the report lists the failures without marking the protocol
+  as removed. Removing the scenario itself still shows up as a change.
   PNGs are compared by decoded pixels. Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples after removing saved inputs and settings and
@@ -285,7 +296,8 @@ and its values. The summary leaves out request bodies and command output.
 
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
-the deployment stamps and the editor, player and engine hashes. See
+the deployment stamps and the hashes of the editor, player and engine.
+If the build ID still matches, it rechecks the directory and all listed graphs too. See
 `checkedAtEnd` for the last observations. If a branch moved or disappeared,
 or the live build changed, the run fails under `freshness` and cannot
 refresh the baseline. Rerun to verify the new revision. Plain local and

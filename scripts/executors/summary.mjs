@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
-const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]!?=,-]/gu, " ").slice(0, 100) + "`";
+const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]{}!?=,-]/gu, " ").slice(0, 100) + "`";
 
 function source(name, revision) {
   const { commit, dirty, version, installed } = revision;
@@ -18,6 +18,7 @@ function source(name, revision) {
 }
 
 function area(path) {
+  if (/^contract\.player\.(apps|directory)\b/.test(path)) return "Directory apps";
   if (/^contract\.nodes\.[^.]+$/.test(path)) return "Node types";
   if (/^contract\.nodes\./.test(path)) {
     if (/^contract\.nodes\.[^.]+\.(output\w*|extraOutputPorts)\b/.test(path)) return "Outputs";
@@ -58,7 +59,7 @@ function table(rows, title) {
         .replace(/^catalog\.(?:js|py|rs)\.cases#([\w-]+)-\d+$/, "$1");
       const entry = change === "added" ? after : before;
       if (change !== "changed" && typeof entry === "string" &&
-          /^(nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs))$/.test(example)) {
+          /^(nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
         example += " " + entry;
       }
       examples.add(code(example));

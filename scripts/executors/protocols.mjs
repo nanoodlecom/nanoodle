@@ -133,6 +133,15 @@ export function checkRuns(result, full, check) {
   check("cases.present", true, result.cases.length > 0);
 }
 
+// Keep removals of actual scenarios. If a selected scenario could not run,
+// checkRuns reports the failures and there is no current trace to compare.
+export function comparableTraces(previous, selected, traces) {
+  if (!previous) return previous;
+  const comparable = { ...previous };
+  for (const { id } of selected) if (!Object.hasOwn(traces, id)) delete comparable[id];
+  return comparable;
+}
+
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
 export async function protocols(result, spec, decodePng, check, selected = samples) {
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
@@ -142,8 +151,8 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
   }
   const traces = {}, missingHeaders = new Set();
   for (const { id, results } of result.cases) {
-    if (Object.values(results).some(r => r.status !== "pass")) continue;
     for (const { name } of result.commands) {
+      if (results[name]?.status !== "pass") continue;
       const detail = results[name].detail;
       const where = name + "." + id;
       const requests = await payload(detail.requests, decodePng);
@@ -153,7 +162,8 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       if (independent.has(id)) requests.sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0);
       const shape = resultShape(detail, name, id, (key, a, b) => check(where + "." + key, a, b));
       const trace = { requests, ...await payload(shape, decodePng) };
-      if (name === "js") traces[id] = trace;
+      // JS is first. If it failed, still compare Python and Rust.
+      if (!Object.hasOwn(traces, id)) traces[id] = trace;
       else check(where, traces[id], trace);
     }
   }

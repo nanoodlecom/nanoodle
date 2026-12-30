@@ -6,7 +6,8 @@ import { ROOT } from "../play-engine.mjs";
 import { directoryProbes } from "./apps.mjs";
 import { video } from "./catalog.mjs";
 import { editableControls, wireEffects } from "./inspect.mjs";
-import { editorWorkflow, playWorkflow } from "./workflow.mjs";
+import { inspectLibrary, libraryPages } from "./library.mjs";
+import { checkLocalFiles, editorWorkflow, playWorkflow } from "./workflow.mjs";
 
 // The runtime reads several setting tables from the preceding script. Load
 // that exact bundle first in the same offline VM, as a saved player does.
@@ -225,19 +226,30 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
   const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
   if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
-  const { editor, workflow } = await withPage(offline, async ({ open, run }) => {
+  const pages = libraryPages(root);
+  const { editor, workflow, directory } = await withPage(offline, async page => {
+    const { open, run } = page;
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
     const engine = await run("loadNjsEngine().then(" + browserContract + ")");
     const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
     const editor = { ...cards, engine };
+    let workflow, directory;
     try {
-      const workflow = await run("(" + editorWorkflow +
+      workflow = await run("(" + editorWorkflow +
         ")({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph })");
-      return { editor, workflow };
+      checkLocalFiles(workflow);
     } catch (error) {
       return { editor, workflow: { error: "editor: " + error.message } };
     }
-  });
+    if (pages["/apps/"]) {
+      try {
+        directory = await inspectLibrary(page, workflow, checkApps);
+      } catch (error) {
+        checkApps("saved.open", "completed", error.message);
+      }
+    }
+    return { editor, workflow, directory };
+  }, pages);
   const app = exportedPlayer(root, loadEngine, code => code.replace("return { mount, runGraph,",
     "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
   if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
@@ -262,6 +274,10 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   }
   const { programs, cases: apps } = await directoryProbes(root, app, checkApps);
   player.apps = programs;
+  if (directory) {
+    checkApps("links", Object.keys(programs).map(slug => "/play#app=" + slug), directory.links);
+    player.directory = directory;
+  }
   // Bring VM objects into this realm and drop undefined properties as the wire format does.
   return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps }));
 }
