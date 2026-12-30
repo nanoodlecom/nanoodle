@@ -36,7 +36,7 @@ async function open(nodes,links=[],signed=false){
   await context.route(/^https?:/,async route=>{
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     if(url.origin===origin && req.method()==="GET"){
-      const file = resolve(root,"."+(path==="/" ? "/index.html" : path));
+      const file = resolve(root,"."+path+(path.endsWith("/") ? "index.html" : ""));
       if(!file.startsWith(root+sep)) return route.abort();
       const body = await readFile(file).catch(()=>null);
       if(!body) return route.fulfill({status:404});
@@ -61,6 +61,11 @@ async function open(nodes,links=[],signed=false){
   const page = await context.newPage();
   page.on("pageerror",error=>errors.push(error.message));
   page.setDefaultTimeout(120000);
+  if(!nodes){
+    await page.goto(origin+"/examples/atelier/");
+    await page.waitForSelector("#stage canvas");
+    return page;
+  }
   const data = gzipSync(JSON.stringify({v:1,nodes,links})).toString("base64url");
   await page.goto(origin+"/?product=off&na=0#g="+data);
   await page.waitForFunction(id=>typeof byId==="function" && !!byId(id)?.el,nodes[0].id);
@@ -146,6 +151,37 @@ async function menus(){
   await page.context().close();
 }
 
+// Follow real editor links. Opening a design should transfer the visible fields
+// without starting a chat, even when the workspace has other tabs saved.
+async function workshop(){
+  const page = await open();
+  const context = page.context();
+  async function follow(selector,id,type){
+    const [editor] = await Promise.all([context.waitForEvent("page"),page.locator(selector).click()]);
+    editor.on("pageerror",error=>errors.push(error.message));
+    await editor.waitForFunction(({id,type})=>typeof byId==="function" && byId(id)?.type===type,{id,type},{timeout:90000});
+    return editor;
+  }
+  try {
+    const brief = "A red fox with a sky-blue scarf and a cherry blossom ✿";
+    await page.fill("#prompt",brief);
+    const fox = await follow("#open","fox","build3d");
+    assert.equal(await card(fox,"fox").locator('[data-f="prompt"]').inputValue(),brief);
+    await fox.close();
+    for(const [name,id,type] of [["thunder-gate","portal","spellforge"],["sakura","island","livingworlds"]]){
+      await page.locator('[data-design="'+name+'"]').click();
+      await page.locator("#reroll").click();
+      const seed = await page.locator("#seed").inputValue();
+      const editor = await follow("#open",id,type);
+      assert.equal(await card(editor,id).locator('[data-f="seed"]').inputValue(),seed);
+      await editor.close();
+    }
+    const lesson = await follow("aside a","design","artdirector");
+    assert.deepEqual(await lesson.evaluate(()=>graph.nodes.map(n=>n.type)),
+      ["comment","choice","artdirector","spellforge","build3d","livingworlds"]);
+    assert.deepEqual(asks,[]);
+  } finally { await context.close(); }
+}
 async function layouts(){
   const page = await open(local,[],true);
   for(const name of ["apricot","apricot-local","sakura","sakura-local","thunder-gate","thunder-gate-local","thunder-loop-local","trio","trio-local","foxglove-local"]){
@@ -453,10 +489,11 @@ async function direct(){
 }
 
 try{
-  const all = ["menus","layouts","controls","imports","spell","island","director"];
+  const all = ["menus","workshop","layouts","controls","imports","spell","island","director"];
   const names = process.argv.length>2 ? process.argv.slice(2) : all;
   for(const name of names) assert.ok(all.includes(name),"Unknown test: "+name);
   if(names.includes("menus")){ await menus(); console.log("✓ Browse a group and search on five screen widths"); }
+  if(names.includes("workshop")){ await workshop(); console.log("✓ Workshop opens the edited designs and linked lesson without a request"); }
   if(names.includes("layouts")){
     await layouts();
     console.log("✓ Example and narrow-screen layouts");

@@ -19,7 +19,7 @@
       "type": "choice",
       "name": "Island biome",
       "x": 518,
-      "y": 30,
+      "y": 1120,
       "w": 385,
       "fields": {
         "selected": "sakura",
@@ -31,7 +31,7 @@
       "type": "artdirector",
       "name": "Design the portal",
       "x": 25,
-      "y": 435,
+      "y": 338,
       "w": 385,
       "fields": {
         "model": "google/gemini-4-helium",
@@ -44,7 +44,7 @@
       "type": "spellforge",
       "name": "Thunder Gate",
       "x": 518,
-      "y": 455,
+      "y": 424,
       "w": 385,
       "fields": {}
     },
@@ -69,7 +69,7 @@
       "type": "livingworlds",
       "name": "Portal Island",
       "x": 1010,
-      "y": 1170,
+      "y": 935,
       "w": 385,
       "fields": {
         "seed": 31,

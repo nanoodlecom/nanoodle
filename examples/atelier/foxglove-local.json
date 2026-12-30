@@ -17,8 +17,8 @@
       "id": "biome",
       "type": "choice",
       "name": "Island biome",
-      "x": 25,
-      "y": 440,
+      "x": 518,
+      "y": 1040,
       "w": 385,
       "fields": {
         "selected": "sakura",
@@ -48,7 +48,7 @@
       "type": "mupload",
       "name": "Apricot · 3D example",
       "x": 25,
-      "y": 850,
+      "y": 430,
       "w": 385,
       "fields": {
         "url": "https://nanoodle.com/examples/atelier/samples/apricot.glb"
@@ -59,7 +59,7 @@
       "type": "livingworlds",
       "name": "Portal Island",
       "x": 1010,
-      "y": 30,
+      "y": 310,
       "w": 385,
       "fields": {
         "seed": 31,

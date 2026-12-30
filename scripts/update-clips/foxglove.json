@@ -10,7 +10,7 @@
   "subtitle": "Open a fox, a portal or an island in Nanoodle",
   "titleFrameAt": 0.45,
   "titleZoom": {
-    "cy": 344
+    "cy": 300
   },
   "voice": {
     "model": "elevenlabs/eleven-v4",
