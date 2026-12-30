@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The real editor and browser engine. All HTTP requests end here, including
-// the single Helium response used to exercise the Patchling edit path.
+// recorded Helium edits and an authored Build 3D reply.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
@@ -12,21 +12,21 @@ const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javasc
 const rules = (await readFile(join(root, "_headers"), "utf8")).split("\n");
 const policy = rules.slice(rules.indexOf("/") + 1).find(line=>line.includes("Content-Security-Policy:")).split("Policy: ")[1];
 const model = "google/gemini-4-helium";
-const recording = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8")).apricot;
-const example = JSON.parse(await readFile(join(root,"examples/atelier/apricot.json"),"utf8"));
+const recordings = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8"));
+const recording = recordings.sakura;
+const example = JSON.parse(await readFile(join(root,"examples/atelier/sakura.json"),"utf8"));
 const node = (id, type, x, fields={})=>({ id, type, x, y:40, fields });
 const wire = (source,output,target,input)=>({ id:source+"."+output+"-"+target+"."+input, from:{node:source,port:output}, to:{node:target,port:input} });
 const local = [
-  node("pet","creaturebreeder",10),
-  node("spell","spellforge",460,{ plan:{frames:8} }),
-  node("island","livingworlds",910),
+  node("spell","spellforge",10,{ plan:{frames:8} }),
+  node("island","livingworlds",460),
 ];
 const errors = [], asks = [];
 const browser = await chromium.launch({
   executablePath:process.env.NANOODLE_CHROMIUM || undefined,
   args:["--mute-audio","--use-angle=swiftshader","--enable-unsafe-swiftshader"],
 });
-async function open(nodes,links=[],signed=false){
+async function open(nodes,links=[],signed=false,answer=()=>recording.reply){
   const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100}});
   await context.addInitScript(({site,signed})=>{
     // A sandboxed renderer has no service worker. Remove the getter before
@@ -37,7 +37,7 @@ async function open(nodes,links=[],signed=false){
   await context.route(/^https?:/,async route=>{
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     if(url.origin===origin && req.method()==="GET"){
-      const file = resolve(root,"."+(path==="/" ? "/index.html" : path));
+      const file = resolve(root,"."+path+(path.endsWith("/") ? "index.html" : ""));
       if(!file.startsWith(root+sep)) return route.abort();
       const body = await readFile(file).catch(()=>null);
       if(!body) return route.fulfill({status:404});
@@ -49,11 +49,12 @@ async function open(nodes,links=[],signed=false){
       if(req.method()==="OPTIONS") return route.fulfill({headers,status:204});
       if(signed && path==="/api/check-balance") return route.fulfill({headers,json:{usd_balance:10}});
       if(req.method()==="GET" && /models$/.test(path)) return route.fulfill({headers,json:{
-        data:path==="/api/v1/models" ? [{id:model,name:"Offline Helium",pricing:{prompt:1,completion:4}}] : []
+        data:path==="/api/v1/models" ? [{id:model,name:"Offline Helium",capabilities:{vision:true},pricing:{prompt:1,completion:4}}] : []
       }});
       if(path==="/api/v1/chat/completions" && req.method()==="POST"){
-        asks.push(req.postDataJSON());
-        return route.fulfill({headers,json:{choices:[{message:{content:recording.reply}}],cost:.01}});
+        const body = req.postDataJSON();
+        asks.push(body);
+        return route.fulfill({headers,json:{choices:[{message:{content:answer(body)}}],cost:.01}});
       }
     }
     errors.push(req.method()+" "+url.origin+path);
@@ -62,6 +63,11 @@ async function open(nodes,links=[],signed=false){
   const page = await context.newPage();
   page.on("pageerror",error=>errors.push(error.message));
   page.setDefaultTimeout(120000);
+  if(!nodes){
+    await page.goto(origin+"/examples/atelier/");
+    await page.waitForSelector("#stage canvas");
+    return page;
+  }
   const data = gzipSync(JSON.stringify({v:1,nodes,links})).toString("base64url");
   await page.goto(origin+"/?product=off&na=0#g="+data);
   await page.waitForFunction(id=>typeof byId==="function" && !!byId(id)?.el,nodes[0].id);
@@ -85,8 +91,8 @@ async function noOverlap(page,name){
     for(const n of graph.nodes){
       const body = n.el.querySelector(".body");
       if(body && body.scrollWidth>body.clientWidth+2) issues.push(n.id+" overflows");
-      const brief = n.type==="artdirector" && body.querySelector('[data-f="prompt"]');
-      if(brief && brief.scrollHeight>brief.clientHeight+1) issues.push(n.id+" clips the design brief");
+      const brief = /^(artdirector|build3d)$/.test(n.type) && body.querySelector('[data-f="prompt"]');
+      if(brief && brief.scrollHeight>brief.clientHeight+1) issues.push(n.id+" clips the brief by "+(brief.scrollHeight-brief.clientHeight)+" px");
       for(const field of body?.querySelectorAll("[data-f]") || []){
         if(field.hidden || !field.offsetWidth) continue;
         const input = field.getBoundingClientRect(), wrap = n.el.getBoundingClientRect();
@@ -101,12 +107,12 @@ async function menus(){
   const page = await open([node("intro","text",30,{text:"Try the makers"})]);
   const menu = page.locator("#addpop"), filter = page.locator("#addgroup"), box = page.locator("#addsearch");
   const listed = () => page.locator("#addlist button[data-type]").evaluateAll(items=>items.map(item=>item.dataset.type));
-  const types = ["creaturebreeder","spellforge","livingworlds","artdirector"];
+  const types = ["spellforge","livingworlds","artdirector"];
   for (const width of [1330,760,541,390,320]){
     await page.setViewportSize({width,height:width>900?890:788});
     await page.locator("#addbtn").click();
     await filter.selectOption("Game assets");
-    assert.deepEqual(await listed(),types);
+    assert.deepEqual(await listed(),["build3d", ...types]);
     assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
     assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/atelier/");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
@@ -116,6 +122,8 @@ async function menus(){
     });
     if(process.env.NANOODLE_EDITOR_SHOTS) await page.screenshot({path:join(process.env.NANOODLE_EDITOR_SHOTS,"menu-"+width+".png")});
     assert(dim[0] >= 0 && dim[1] <= width && dim[3] <= dim[2]+1 && dim[4] <= 890, "Add menu outside viewport " + width + ": " + dim);
+    await box.fill("Draw 3D");
+    assert.deepEqual(await listed(),["build3d"]);
     await box.fill("spell forge");
     assert.deepEqual(await listed(),["spellforge"]);
     assert.equal(await menu.locator(".workshop-link").count(), 0);
@@ -127,6 +135,10 @@ async function menus(){
     await filter.selectOption("");
     const all = await listed();
     assert.equal(new Set(all).size,all.length);
+    for(const search of ["Draw 3D","draw3d"]){
+      await box.fill(search);
+      assert.deepEqual(await listed(),["build3d"]);
+    }
     await box.fill("particle gan");
     for (const type of types) assert((await listed()).includes(type), "missing " + type);
     await box.press("Escape");
@@ -141,21 +153,79 @@ async function menus(){
   await page.context().close();
 }
 
+// Follow real editor links. Opening a design should transfer the visible fields
+// without starting a chat, even when the workspace has other tabs saved.
+async function workshop(){
+  const page = await open();
+  const context = page.context();
+  async function follow(selector,id,type){
+    const [editor] = await Promise.all([context.waitForEvent("page"),page.locator(selector).click()]);
+    editor.on("pageerror",error=>errors.push(error.message));
+    await editor.waitForFunction(({id,type})=>typeof byId==="function" && byId(id)?.type===type,{id,type},{timeout:90000});
+    return editor;
+  }
+  try {
+    const brief = "A red fox with a sky-blue scarf and a cherry blossom ✿";
+    await page.fill("#prompt",brief);
+    const fox = await follow("#open","fox","build3d");
+    assert.equal(await card(fox,"fox").locator('[data-f="prompt"]').inputValue(),brief);
+    const stage = card(fox,"fox").locator(".craftstage");
+    await stage.locator("canvas").waitFor({timeout:90000});
+    assert.deepEqual(await stage.locator("select option").allTextContents(),["Idle","Run","Jump"]);
+    assert.equal(await fox.evaluate(()=>!!byId("fox").out?.model),false,"Previewing the sample should leave the output empty");
+    await fox.close();
+    for(const [name,id,type] of [["thunder-gate","portal","spellforge"],["sakura","island","livingworlds"]]){
+      await page.locator('[data-design="'+name+'"]').click();
+      await page.locator("#reroll").click();
+      const seed = await page.locator("#seed").inputValue();
+      const editor = await follow("#open",id,type);
+      assert.equal(await card(editor,id).locator('[data-f="seed"]').inputValue(),seed);
+      await editor.close();
+    }
+    const lesson = await follow("aside a","design","artdirector");
+    assert.deepEqual(await lesson.evaluate(()=>graph.nodes.map(n=>n.type)),
+      ["comment","choice","artdirector","spellforge","build3d","livingworlds"]);
+    assert.deepEqual(asks,[]);
+  } finally { await context.close(); }
+}
 async function layouts(){
-  const page = await open(local);
-  for(const name of ["apricot","apricot-local","sakura","sakura-local","thunder-gate","thunder-gate-local","trio-local","foxglove-local"]){
+  const page = await open(local,[],true);
+  for(const name of ["apricot","apricot-local","sakura","sakura-local","thunder-gate","thunder-gate-local","thunder-loop-local","trio","trio-local","foxglove-local"]){
     const sample = JSON.parse(await readFile(join(root,"examples/atelier/"+name+".json"),"utf8"));
     await page.evaluate(sample=>applyGraphData(sample),sample);
+    assert.equal(await page.evaluate(()=>graph.nodes.some(n=>!!n._unsupportedNode)),false,name+" contains an unsupported node");
+    if(name.endsWith("-local")) assert.equal(await page.evaluate(()=>graph.nodes.some(n=>isPaidNanoType(n.type))),false,name+" includes a paid step");
     await screenshot(page,name+"-before");
     await noOverlap(page,name);
   }
   const kit = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
-  await page.evaluate(sample=>applyGraphData(sample),kit);
+  const inline = await page.evaluate(async()=>JSON.parse((await namedExample("#example=foxglove")).json));
+  assert.deepEqual(inline,kit,"The Foxglove menu card should open the teaching workflow");
+  await page.evaluate(sample=>applyGraphData(sample),inline);
+  await page.waitForFunction(()=>!!catItem("chat",byId("fox").fields.model));
   await screenshot(page,"lesson");
   await noOverlap(page,"foxglove");
   const spellSample = card(page,"spell").locator("[data-design-preview] img");
   assert.equal(await spellSample.count(),0,"A restored plan must remove the hidden lazy sample");
-  assert.equal(await page.locator("#world [data-design-preview] img").count(),2);
+  assert.equal(await page.locator("#world [data-design-preview] img").count(),1);
+  const lesson = await page.evaluate(()=>{
+    const cost = workflowCost(), world = graph.nodes.find(n=>n.type==="livingworlds");
+    return {
+      receivers:graph.links.filter(l=>l.from.node==="spell" && l.from.port==="image").map(l=>[byId(l.to.node)?.type,l.to.port]).sort(),
+      biome:wiredFieldValue(world,"biome"),
+      paid:graph.nodes.filter(n=>isPaidNanoType(n.type)).map(n=>n.id).sort(),
+      priced:cost.priced,unpriced:cost.unpriced,estimated:cost.usd>0,
+    };
+  });
+  assert.deepEqual(lesson,{
+    receivers:[["build3d","image"],["livingworlds","image"]],
+    biome:"sakura",paid:["design","fox"],priced:2,unpriced:0,estimated:true,
+  });
+  assert.deepEqual(asks,[]);
+  await card(page,"biome").locator("[data-choicesel]").selectOption("alpine");
+  const islandSample = card(page,"world").locator("[data-design-preview] img");
+  assert.match(await islandSample.getAttribute("src"),/livingworlds-alpine\.webp$/);
+  assert.deepEqual(asks,[],"Changing the biome must not start either paid step");
   await page.evaluate(()=>removeLink(graph.links.find(l=>l.to.node==="spell" && l.to.port==="plan").id));
   await spellSample.scrollIntoViewIfNeeded();
   await spellSample.evaluate(img=>img.decode());
@@ -169,6 +239,50 @@ async function layouts(){
   }
   await page.context().close();
 }
+async function lesson(){
+  const graph = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
+  // Give the reply a visibly different scarf so we can catch a stale sample on export.
+  const source = await readFile(join(root,"examples/atelier/apricot.js"),"utf8");
+  const fox = ["```js",source.replace("#009794","#50eacf"),"```"].join("\n");
+  const portal = recordings["thunder-gate"], before = asks.length;
+  const page = await open(graph.nodes,graph.links,true,body=>
+    JSON.stringify(body.messages).includes("window.sculpture") ? fox : portal.reply);
+  try{
+    await page.waitForFunction(()=>!!catItem("chat",byId("design").fields.model));
+    await card(page,"fox").locator(".craftstage canvas").waitFor({timeout:90000});
+    assert.equal(asks.length,before);
+    const result = await page.evaluate(async()=>{
+      await runGroup(["fox","world"]);
+      return ["design","spell","fox","world"].map(id=>{
+        const n = byId(id);
+        return {id,status:n.el.dataset.status,error:n.el.querySelector(".err")?.textContent,
+          plan:n.out?.plan && JSON.parse(n.out.plan),model:n.out?.model?.slice(0,32)};
+      });
+    });
+    for(const n of result) assert.equal(n.status,"done",n.id+" "+(n.error||""));
+    assert.deepEqual(result[0].plan,portal.plan);
+    assert.deepEqual(result[1].plan,portal.plan);
+    for(const n of result.slice(2)) assert.match(n.model,/^data:model\/gltf-binary/);
+    const view = card(page,"fox").locator(".result");
+    await view.locator(".craftstage canvas").waitFor({timeout:90000});
+    assert.equal(await view.locator(".fhint").count(),0,"The new result replaces the sample label");
+    const [download] = await Promise.all([page.waitForEvent("download"),view.locator("[data-dl]").click()]);
+    const saved = await readFile(await download.path());
+    const generated = await page.evaluate(()=>byId("fox").out.model);
+    assert(saved.equals(Buffer.from(generated.split(",")[1],"base64")),"Save should use the generated fox");
+    assert(!saved.equals(await readFile(join(root,"examples/atelier/samples/apricot.glb"))));
+    assert.equal(result[3].plan.biome,"sakura");
+    assert.match(result[3].plan.color,/^#[0-9a-f]{6}$/i);
+    const calls = asks.slice(before);
+    assert.deepEqual(calls.map(c=>c.model),[model,model]);
+    assert.doesNotMatch(JSON.stringify(calls[0]),/data:image|data:model/);
+    const images = calls[1].messages.flatMap(m=>Array.isArray(m.content) ? m.content.filter(p=>p.type==="image_url") : []);
+    assert.equal(images.length,1);
+    assert.match(images[0].image_url.url,/^data:image\//);
+    await screenshot(page,"lesson-results");
+    await noOverlap(page,"lesson results");
+  }finally{ await page.context().close(); }
+}
 async function controls(page){
   const ports = await page.evaluate(()=>graph.nodes.map(n=>({
     type:n.type,
@@ -179,34 +293,34 @@ async function controls(page){
   })));
   assert.deepEqual(ports.map(x=>x.type),local.map(x=>x.type));
   assert.deepEqual(ports.map(x=>x.outputs),[
-    ["model","image","sheet","dna","plan","report"],["image","sheet","layout","plan","report"],["model","image","sheet","map","plan","report"]
+    ["image","sheet","layout","plan","report"],["model","image","sheet","map","plan","report"]
   ]);
   for(const {type,controls,wires,preview} of ports){
     assert.equal(preview,1);
     assert.deepEqual(controls,wires,type+" should expose every field as a text wire");
   }
   await screenshot(page,"defaults");
-  const pet = card(page,"pet"), spell = card(page,"spell");
-  await pet.locator('[data-f="family"]').selectOption("reef");
-  const sample = pet.locator("[data-design-preview] img");
-  assert.match(await sample.getAttribute("src"),/creaturebreeder-reef\.webp$/);
+  const spell = card(page,"spell");
+  await spell.locator('[data-f="spell"]').selectOption("nova");
+  const sample = spell.locator("[data-design-preview] img");
+  assert.match(await sample.getAttribute("src"),/spellforge-nova\.webp$/);
   await sample.evaluate(img=>img.decode());
-  const slider = pet.locator('[data-design-scale="mutation"]');
+  const slider = spell.locator('[data-design-scale="intensity"]');
   await slider.press("ArrowRight");
-  const mutation = pet.locator('[data-f="mutation"]');
-  assert.equal(await mutation.inputValue(),"21");
-  await mutation.fill("100");
+  const intensity = spell.locator('[data-f="intensity"]');
+  assert.equal(await intensity.inputValue(),"66");
+  await intensity.fill("100");
   assert.equal(await slider.inputValue(),"100");
-  await mutation.fill("");
-  assert.equal(await slider.inputValue(),"20");
-  await pet.locator("[data-design-color]").fill("#bb7744");
-  assert.equal(await pet.locator('[data-f="color"]').inputValue(),"#bb7744");
+  await intensity.fill("");
+  assert.equal(await slider.inputValue(),"65");
+  await spell.locator("[data-design-color]").fill("#bb7744");
+  assert.equal(await spell.locator('[data-f="color"]').inputValue(),"#bb7744");
   assert.equal(await spell.locator('[data-f="plan"]').inputValue(),'{"frames":8}');
   assert.equal(await spell.locator('[data-design-field="frames"] [data-override]').textContent(),"Design plan · 8");
-  assert.equal(await page.evaluate(()=>serializeGraph().nodes.find(n=>n.id==="pet").fields.family),"reef");
+  assert.equal(await page.evaluate(()=>serializeGraph().nodes.find(n=>n.id==="spell").fields.spell),"nova");
   await screenshot(page,"controls");
   const checked = await page.evaluate(()=>{
-    const pet = byId("pet"), spell = byId("spell"), world = byId("island");
+    const spell = byId("spell"), world = byId("island");
     const add = (node,dir,port,key)=>{
       const socket = node.el.querySelector('.port[data-dir="'+dir+'"][data-port="'+port+'"]');
       quickSpawn(key,1500,40,dir,socket.dataset.ptype,socket);
@@ -218,26 +332,25 @@ async function controls(page){
     const directorPorts = [...director.el.querySelectorAll(".fieldport")].map(e=>e.dataset.port);
     const hidden = (n,key)=>n.el.querySelector('[data-design-field="'+key+'"]').hidden;
     const complete = hidden(world,"biome") && !hidden(world,"plan");
-    const parent = add(pet,"in","parentB","creaturebreeder");
-    const child = add(pet,"out","dna","creaturebreeder");
-    const parents = graph.links.filter(l=>l.from.node===pet.id || l.from.node===parent.id).map(l=>[l.from.port,l.to.port]);
     const palette = addNode("upload",10,1000);
-    connect(palette.id,"image",child.id,"image");
-    const sampled = hidden(child,"color");
-    const ears = addNode("text",0,2500,{text:"75"});
-    connect(ears.id,"text",child.id,"ears");
-    const sliderHidden = !child.el.querySelector('[data-design-scale="ears"]').offsetWidth;
+    connect(palette.id,"image",spell.id,"image");
+    const sampled = hidden(spell,"color");
+    const intensity = addNode("text",0,2500,{text:"75"});
+    connect(intensity.id,"text",spell.id,"intensity");
+    const sliderHidden = !spell.el.querySelector('[data-design-scale="intensity"]').offsetWidth;
     palette.fields.optional = true;
     refreshPortFills();
-    const optional = hidden(child,"color");
+    const optional = hidden(spell,"color");
+    const fresh = addNode("artdirector",1900,2600).el.querySelector('[data-f="target"]');
+    const initial = fresh.value, options = [...fresh.options].map(o=>o.value);
     const imported = addNode("artdirector",1900,1800,{target:" SpellForge "});
     const normalized = imported.el.querySelector('[data-f="target"]').value;
-    return {normalized,paired,target:director.fields.target,model:director.fields.model,directorPorts,complete,parents,sampled,optional,sliderHidden};
+    return {normalized,paired,target:director.fields.target,model:director.fields.model,directorPorts,complete,initial,options,sampled,optional,sliderHidden};
   });
   assert.deepEqual(checked,{
     normalized:"spellforge",paired:[["sheet","image"],["layout","layout"]],target:"livingworlds",model,
     directorPorts:["model","prompt","plan"],complete:true,
-    parents:[["dna","parentB"],["dna","parentA"]],sampled:true,optional:false,sliderHidden:true,
+    initial:"spellforge",options:["spellforge","livingworlds"],sampled:true,optional:false,sliderHidden:true,
   });
 }
 
@@ -248,7 +361,7 @@ async function render(page,ids){
     const pic = addNode("upload",10,1250,{image:c.toDataURL()});
     const name = addNode("choice",470,1250,{options:"portal\nnova",selected:"nova"});
     const river = addNode("text",910,1250,{text:"82"});
-    connect(pic.id,"image","pet","image");
+    connect(pic.id,"image","spell","image");
     connect(name.id,"text","spell","spell");
     connect(river.id,"text","island","river");
     await runGroup(ids);
@@ -260,7 +373,7 @@ async function render(page,ids){
         id,status:n.el.dataset.status,error:n.el.querySelector(".err")?.textContent,
         plan:n.out?.plan && JSON.parse(n.out.plan), image:n.out?.image?.slice(0,24),sheet:n.out?.sheet?.slice(0,24),
         model:n.out?.model?.slice(0,34), layout:n.out?.layout && JSON.parse(n.out.layout),
-        dna:n.out?.dna && JSON.parse(n.out.dna), map:n.out?.map && JSON.parse(n.out.map),
+        map:n.out?.map && JSON.parse(n.out.map),
         buttons:[...n.el.querySelectorAll(".result .acts button")].map(el=>el.textContent),
       };
     },id);
@@ -269,10 +382,8 @@ async function render(page,ids){
     assert.match(results.sheet,/^data:image\/png/);
     assert.ok(results.buttons.some(label=>label.includes("Save plan")));
     if(id!=="spell") assert.match(results.model,/^data:model\/gltf-binary/);
-    if(id==="pet"){
-      assert.equal(results.dna.color,"#2c73df");
-      assert.ok(results.buttons.some(label=>label.includes("Save DNA")));
-    }else if(id==="spell"){
+    if(id==="spell"){
+      assert.equal(results.plan.color,"#2c73df");
       assert.equal(results.plan.spell,"nova");
       assert.equal(results.plan.frames,8);
       assert.equal(Object.values(results.layout.clips)[0].frames,8);
@@ -310,9 +421,39 @@ async function render(page,ids){
   assert.deepEqual(asks,[]);
 }
 
+async function imports(){
+  const unknown = node("old","retired-asset",10,{seed:12,notes:"authored locally"});
+  const director = node("desk","artdirector",480,{prompt:"New spell",model});
+  const link = wire("old","plan","desk","plan");
+  const page = await open([unknown,director],[link],true);
+  await page.waitForFunction(()=>!!catItem("chat",byId("desk").fields.model));
+  const saved = await page.evaluate(async()=>{
+    await runGroup(["desk"]);
+    await runAll();
+    const { nodes,links } = serializeGraph();
+    return { card:nodes.find(n=>n.id==="old"), links, warning:byId("old").el.textContent };
+  });
+  assert.equal(saved.card.type,unknown.type);
+  assert.deepEqual(saved.card.fields,unknown.fields);
+  assert.deepEqual(saved.links,[link]);
+  assert.match(saved.warning,/Unsupported node type/);
+  const stale = await page.evaluate(async desk=>{
+    applyGraphData({v:1,nodes:[desk],links:[]});
+    await runGroup(["desk"]);
+    const n = byId("desk"), target = n.el.querySelector('[data-f="target"]');
+    return {invalid:target.selectedOptions[0]?.disabled,saved:serializeGraph().nodes[0].fields.target,
+      error:n.el.querySelector(".err")?.textContent};
+  },{...director,fields:{...director.fields,target:unknown.type}});
+  assert.equal(stale.invalid,true);
+  assert.equal(stale.saved,unknown.type);
+  assert.match(stale.error,/Choose Spell Forge or Living Worlds/);
+  assert.deepEqual(asks,[],"An unsupported asset must never silently become a paid step");
+  await page.context().close();
+}
+
 async function direct(){
   const director = node("desk","artdirector",10,recording.fields);
-  const asset = node("asset","creaturebreeder",480);
+  const asset = node("asset","livingworlds",480);
   const plan = wire("desk","plan","asset","plan");
   const page = await open([director,asset],[plan],true);
   await page.waitForFunction(()=>!!catItem("chat",byId("desk").fields.model));
@@ -332,14 +473,13 @@ async function direct(){
     assert.match(outcome,error);
     assert.deepEqual(asks,[],"bad inputs must not reach Helium");
   };
-  await reject([director,node("asset","livingworlds",480)],[plan],"asset",/matching asset/);
+  await reject([director,node("asset","spellforge",480)],[plan],"asset",/matching asset/);
   await reject([director,node("asset","animate2d",480)],[plan],"asset",/matching asset/);
   await reject([director,node("motion","motiondirector",480,{prompt:"Fly",model})],[wire("motion","text","desk","plan")],"desk",/matching asset/);
   await reject([director,asset],[wire("desk","plan","asset","seed")],"asset",/plan input/);
-  await reject([director,local[0]],[wire("pet","dna","desk","prompt")],"desk",/DNA output/);
-  await reject([director,local[0]],[wire("pet","model","desk","plan")],"desk",/Connect text/);
+  await reject([director,asset],[wire("asset","model","desk","plan")],"desk",/Connect text/);
   await reject([director,asset],[wire("desk","plan","asset","image")],"asset",/picture to Palette image/);
-  await reject([{...director,fields:{...director.fields,plan:'{"ears":101}'}},asset],[plan],"asset",/ears.*0.*100/);
+  await reject([{...director,fields:{...director.fields,plan:'{"forest":101}'}},asset],[plan],"asset",/forest.*0.*100/);
   await reject([{...director,fields:{...director.fields,prompt:""}},asset],[plan],"asset",/design change/);
   const conditional = await page.evaluate(()=>{
     const cards = {
@@ -357,29 +497,29 @@ async function direct(){
   assert.match(conditional[1],/matching asset/);
   const run = await page.evaluate(async({nodes,links})=>{
     applyGraphData({v:1,nodes,links});
-    await runGroup(["child"]);
+    await runGroup(["island"]);
     return graph.nodes.map(n=>({id:n.id,status:n.el.dataset.status,plan:n.out?.plan && JSON.parse(n.out.plan),error:n.el.querySelector(".err")?.textContent}));
   },example);
   for(const out of run){
     assert.equal(out.status,"done",JSON.stringify(run));
-    if(out.id==="design" || out.id==="child") assert.deepEqual(out.plan,recording.plan);
+    assert.deepEqual(out.plan,recording.plan);
   }
-  await screenshot(page,"apricot");
-  await noOverlap(page,"apricot after run");
+  await screenshot(page,"sakura");
+  await noOverlap(page,"sakura after run");
   assert.equal(asks.length,1);
   assert.equal(asks[0].model,model);
   assert.equal(asks[0].reasoning_effort,"low");
   assert.equal(asks[0].temperature,0);
   assert.ok(!asks[0].stream && !asks[0].max_tokens);
-  assert.doesNotMatch(JSON.stringify(asks[0]),/data:image|data:model|parentA|parentB/);
+  assert.doesNotMatch(JSON.stringify(asks[0]),/data:image|data:model/);
   const edit = card(page,"design").getByRole("button",{name:"Edit locally"});
   await edit.evaluate(b=>b.click());
-  await page.waitForFunction(()=>graph.nodes.length===5);
+  await page.waitForFunction(size=>graph.nodes.length===size+1,example.nodes.length);
   const copy = await page.evaluate(()=>{
     const n = graph.nodes.at(-1);
     return {type:n.type,fields:n.fields,independent:!graph.links.some(l=>l.to.node===n.id)};
   });
-  assert.equal(copy.type,"creaturebreeder");
+  assert.equal(copy.type,"livingworlds");
   assert.equal(copy.independent,true);
   assert.deepEqual(copy.fields,recording.plan);
   assert.equal(asks.length,1);
@@ -396,10 +536,11 @@ async function direct(){
 }
 
 try{
-  const all = ["menus","layouts","controls","pet","spell","island","director"];
+  const all = ["menus","workshop","layouts","controls","imports","spell","island","director","lesson"];
   const names = process.argv.length>2 ? process.argv.slice(2) : all;
   for(const name of names) assert.ok(all.includes(name),"Unknown test: "+name);
   if(names.includes("menus")){ await menus(); console.log("✓ Browse a group and search on five screen widths"); }
+  if(names.includes("workshop")){ await workshop(); console.log("✓ Workshop opens the edited designs and linked lesson without a request"); }
   if(names.includes("layouts")){
     await layouts();
     console.log("✓ Example and narrow-screen layouts");
@@ -409,7 +550,11 @@ try{
     await controls(page);
     await page.context().close();
     assert.deepEqual(asks,[]);
-    console.log("✓ Editor controls, palette, design, DNA and sprite wires");
+    console.log("✓ Editor controls, palette, design and sprite wires");
+  }
+  if(names.includes("imports")){
+    await imports();
+    console.log("✓ Unsupported cards and retired targets survive import and block paid runs");
   }
   const ids = local.filter(({id})=>names.includes(id)).map(({id})=>id);
   if(ids.length){
@@ -421,6 +566,10 @@ try{
   if(names.includes("director")){
     await direct();
     console.log("✓ Invalid graphs blocked before spend, offline Helium replay, Patchling and editable local copy");
+  }
+  if(names.includes("lesson")){
+    await lesson();
+    console.log("✓ One portal reaches both the Build 3D reference and the local island palette");
   }
   assert.deepEqual(errors,[]);
 }finally{ await browser.close(); }

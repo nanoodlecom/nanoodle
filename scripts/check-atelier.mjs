@@ -18,8 +18,8 @@ const context = vm.createContext({ window:win, TextDecoder,TextEncoder, atob,bto
 const bundle = read("vendor/njs-engine.js");
 for(const source of [bundle, read("vendor/patchling-app.js")]) vm.runInContext(source,context);
 const E = win.NanoodleEngine, recs = data("helium");
-assert.deepEqual(Object.keys(recs), ["apricot","thunder-gate","sakura"]);
-const nets = { creature:"creaturebreeder",spell:"spellforge",world:"livingworlds" };
+assert.deepEqual(Object.keys(recs), ["thunder-gate","sakura"]);
+const nets = { spell:"spellforge",world:"livingworlds" };
 let bytes = 0;
 const samples = new Set();
 for(const [name,type] of Object.entries(nets)) {
@@ -27,7 +27,7 @@ for(const [name,type] of Object.entries(nets)) {
   assert.equal(receipt.recipe, "unified_v22");
   assert.equal(receipt.seed, 0);
   assert.equal(receipt.pg ?? receipt.particlegan, "0.20.1");
-  assert.equal(receipt.steps, { creature:8000, spell:6000, world:9000 }[name]);
+  assert.equal(receipt.steps, { spell:6000, world:9000 }[name]);
   if(name==="spell") assert.equal(receipt.step, receipt.steps, "Use the completed training run");
   const size = receipt.module_bytes ?? receipt.file_bytes ?? receipt.javascript_bytes;
   const digest = receipt.module_sha256 ?? receipt.file_sha256 ?? receipt.javascript_sha256;
@@ -79,15 +79,6 @@ for (const [key,row] of Object.entries(recs)) {
     assert.deepEqual(node.fields,recipe[node.id],node.id);
   }
   assert.deepEqual(free.links,paid.links.filter(l=>l!==wire));
-  if(type==="creaturebreeder"){
-    const inputs = { ...plan };
-    for(const l of free.links) inputs[l.to.port] = JSON.stringify(E.generateCreature(recipe[l.from.node]).dna);
-    const { dna }=E.generateCreature(inputs);
-    assert.deepEqual([dna.family,dna.ears,dna.tail,dna.color],["storm","frost","storm","#f4a261"]);
-    const m=scratch.kit3d.model(E.buildCreature(scratch.kit3d,dna));
-    assert.deepEqual(typed(m.clips.map(c=>c.name).sort()),["Cast","Idle","Jump","Run"]);
-    assert.deepEqual(typed(m.json.asset.extras.nanoodleCreature),typed(dna));
-  }
   if(type==="livingworlds"){
     const {model,map}=E.generateWorld(plan);
     const m=scratch.kit3d.model(model);
@@ -104,22 +95,45 @@ for (const [key,row] of Object.entries(recs)) {
   }
   samples.add(key+".webp");
 }
-assert.equal(calls,3);
-assert.deepEqual(readdirSync(resolve(root,base,"samples")).sort(),[...samples].sort());
+assert.equal(calls,2);
+// Compare source, posed clips and the hosted sample without relying on identical
+// floating point serialization in Node and the Chromium that built the GLB.
+const kit = scratch.kit3d, code = read(base+"apricot.js");
+vm.runInContext(code,context);
+const sculpt = win.sculpture;
+const made = kit.write(sculpt.build(kit.build),{ clips:sculpt.clips });
+assert.equal(made.missing.length+made.twice.length,0);
+const fox = kit.model(made.bytes), sample = kit.model(file(base+"samples/apricot.glb"));
+assert.equal(sample.json.asset.extras.nanoodle.code,code);
+assert(fox.triangles>0 && fox.triangles===sample.triangles);
+const clips = m => typed(m.clips.map(c => c.name).sort());
+assert.deepEqual(clips(fox), ["Idle","Jump","Run"]);
+assert.deepEqual(clips(sample), clips(fox));
+samples.add("apricot.webp");
+assert.deepEqual(readdirSync(resolve(root,base,"samples")).sort(),[...samples,"apricot.glb"].sort());
 for(const sample of samples){
   const pic = file(base+"samples/"+sample);
   assert.equal(pic.subarray(8,12).toString(),"WEBP");
   assert(pic.length < 180000 && pic.length > 1000);
 }
-const trio = data("trio-local");
-assert.deepEqual(trio.links,data("apricot-local").links);
-assert.deepEqual(Object.fromEntries(trio.nodes.map(n=>[n.id,n.fields])),recipe);
-// The combined example must preserve the three recorded requests exactly.
-const paidTrio = data("trio");
-assert.equal(paidTrio.nodes.length,8);
+const trio = data("trio-local"), local = data("apricot-local").nodes[0];
+assert.equal(local.type,"mupload");
+assert.equal(local.fields.url,"https://nanoodle.com/examples/atelier/samples/apricot.glb");
+assert.equal(trio.links.length,0);
+assert.deepEqual(trio.nodes.find(n=>n.id==="fox").fields,local.fields);
+assert.deepEqual(Object.fromEntries(trio.nodes.filter(n=>n.type!=="mupload").map(n=>[n.id,n.fields])),recipe);
+// A new character is an explicit, paid Build 3D step. The two independent
+// edits beside it have the same briefs as the recorded requests.
+const paidTrio = data("trio"), build = data("apricot").nodes[0];
+assert.equal(build.type,"build3d");
+assert.equal(build.fields.model,"google/gemini-4-helium");
+assert.equal(build.fields.rounds,0);
+assert.equal(build.fields.sample,base+"samples/apricot.glb");
+assert.deepEqual(paidTrio.nodes.find(n=>n.id==="fox").fields,build.fields);
+assert.equal(paidTrio.nodes.length,5);
 assert.equal(paidTrio.nodes.filter(n=>E.NODE_TYPES[n.type]?.network).length,3);
-assert.deepEqual(paidTrio.links.filter(l=>l.from.port==="dna"),trio.links);
-for (const [name,asset] of Object.entries({apricot:"child","thunder-gate":"portal",sakura:"island"})) {
+assert.equal(paidTrio.links.length,2);
+for (const [name,asset] of Object.entries({"thunder-gate":"portal",sakura:"island"})) {
   const wire = paidTrio.links.find(l=>l.to.node===asset && l.to.port==="plan");
   assert.equal(wire.from.port,"plan");
   const director=paidTrio.nodes.find(n=>n.id===wire.from.node);
@@ -135,14 +149,17 @@ assert.equal(Number(loop.nodes[1].fields.duration),loop.nodes[0].fields.duration
 assert.deepEqual(loop.links.map(l=>[l.from.node,l.from.port,l.to.node,l.to.port]),
   [["portal","sheet","loop","image"],["portal","layout","loop","layout"]]);
 const lesson = JSON.parse(read("examples/teaching/foxglove.json"));
+assert.equal(lesson.nodes.find(n=>n.type==="build3d").fields.sample,build.fields.sample);
 const localLesson = data("foxglove-local");
-for(const g of [localLesson,trio]){
-  assert.equal(g.nodes.length,5);
+assert.equal(localLesson.nodes.length,5);
+assert.equal(trio.nodes.length,3);
+assert.deepEqual(localLesson.nodes.find(n=>n.id==="fox").fields,local.fields);
+for(const g of [localLesson,trio,data("apricot-local")]){
   assert(!g.nodes.some(n=>E.NODE_TYPES[n.type]?.network));
 }
-assert.deepEqual(localLesson.links,lesson.links.filter(l=>l.from.node!=="design"));
+assert.deepEqual(localLesson.links,lesson.links.filter(l=>l.from.node!=="design" && l.to.node!=="fox"));
 assert.deepEqual(localLesson.nodes.find(n=>n.id==="spell").fields,recs["thunder-gate"].plan);
 assert.deepEqual(lesson.nodes.find(n=>n.type==="artdirector").fields,recs["thunder-gate"].fields);
-assert.equal(lesson.nodes.filter(n=>E.NODE_TYPES[n.type]?.network).length,1);
-assert.deepEqual(lesson.links.filter(l=>l.from.port==="image").map(l=>l.to.node).sort(),["pet","world"]);
-console.log("✓ Foxglove · 3 Google Helium receipts, a combined brief, 5 local graphs, 2 lessons,",samples.size,"illustrations and",bytes,"bytes of generator modules");
+assert.equal(lesson.nodes.filter(n=>E.NODE_TYPES[n.type]?.network).length,2);
+assert.deepEqual(lesson.links.filter(l=>l.from.port==="image").map(l=>l.to.node).sort(),["fox","world"]);
+console.log("✓ Foxglove · Build 3D fox, 2 Google Helium receipts, a combined brief, 5 local graphs, 2 lessons,",samples.size,"illustrations and",bytes,"bytes of generator modules");

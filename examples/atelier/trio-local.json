@@ -2,50 +2,21 @@
   "v": 1,
   "nodes": [
     {
-      "id": "hare",
-      "type": "creaturebreeder",
-      "name": "A · Snow hare",
+      "id": "fox",
+      "type": "mupload",
+      "name": "Apricot · 3D example",
       "x": 30,
       "y": 20,
       "w": 385,
       "fields": {
-        "family": "frost",
-        "seed": 5
-      }
-    },
-    {
-      "id": "fox",
-      "type": "creaturebreeder",
-      "name": "B · Storm fox",
-      "x": 30,
-      "y": 1080,
-      "w": 385,
-      "fields": {
-        "family": "storm",
-        "seed": 7
-      }
-    },
-    {
-      "id": "child",
-      "type": "creaturebreeder",
-      "name": "Apricot the fox",
-      "x": 550,
-      "y": 420,
-      "w": 410,
-      "fields": {
-        "family": "storm",
-        "seed": 23,
-        "blend": 50,
-        "mutation": 20,
-        "ears": 85,
-        "color": "#f4a261"
+        "url": "https://nanoodle.com/examples/atelier/samples/apricot.glb"
       }
     },
     {
       "id": "portal",
       "type": "spellforge",
       "name": "Thunder Gate",
-      "x": 1060,
+      "x": 530,
       "y": 20,
       "w": 410,
       "fields": {
@@ -63,8 +34,8 @@
       "id": "island",
       "type": "livingworlds",
       "name": "Blossom Island",
-      "x": 1060,
-      "y": 1140,
+      "x": 1020,
+      "y": 20,
       "w": 410,
       "fields": {
         "biome": "sakura",
@@ -77,28 +48,5 @@
       }
     }
   ],
-  "links": [
-    {
-      "id": "hare-dna-child-parentA",
-      "from": {
-        "node": "hare",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentA"
-      }
-    },
-    {
-      "id": "fox-dna-child-parentB",
-      "from": {
-        "node": "fox",
-        "port": "dna"
-      },
-      "to": {
-        "node": "child",
-        "port": "parentB"
-      }
-    }
-  ]
+  "links": []
 }

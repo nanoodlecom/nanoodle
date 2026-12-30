@@ -1,4 +1,4 @@
-// Foxglove Crossing — a local game made from Nanoodle's three Atelier nodes.
+// Foxglove Crossing — Build 3D fox, Spell Forge gates and a Living Worlds island.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -12,10 +12,9 @@
   const ease = t => t * t * (3 - t * 2);
   const drawSoon = () => new Promise(resolve => requestAnimationFrame(resolve));
 
-  const types = { hare: "creaturebreeder", fox: "creaturebreeder", child: "creaturebreeder",
-    portal: "spellforge", island: "livingworlds" };
-  // A workshop link can supply settings only. Always regenerate both parents.
-  // In particular, a URL cannot supply art, parent DNA or a second design plan.
+  const types = { portal: "spellforge", island: "livingworlds" };
+  // Read only these two settings groups, even from older workshop links.
+  // A URL cannot supply a model, a script or a second design plan.
   function readKit(E, encoded) {
     if (typeof encoded !== "string" || encoded.length > 16384 || !/^[\w-]+={0,2}$/.test(encoded)) {
       throw Error("Invalid remix");
@@ -37,21 +36,16 @@
     return Object.fromEntries(Object.keys(types).map(id => [id, read(id, types[id])]));
   }
 
-  // Use exactly the generators, parents, model builder and sprite painter behind
-  // the local examples. The recorded Art Director edits never need an API key.
+  // Build Apricot from the same sculpture and motion clips as Build 3D.
+  // The two recorded Art Director edits never need an API key.
   function grow(E, recipe) {
-    const breed = (fields, parents) => E.generateCreature({
-      ...E.designSettings("creaturebreeder", fields), ...parents,
-    }).dna;
-    const child = breed(recipe.child, {
-      parentA: JSON.stringify(breed(recipe.hare)),
-      parentB: JSON.stringify(breed(recipe.fox)),
-    });
     E.stageKit();
-    const kit = window.kit3d;
-    const fox = kit.model(E.buildCreature(kit, child));
+    const { kit3d } = window;
+    const fox = kit3d.model(kit3d.write(window.sculpture.build(kit3d.build), {
+      clips: window.sculpture.clips,
+    }).bytes);
     const world = E.generateWorld(E.designSettings("livingworlds", recipe.island));
-    const island = kit.model(world.model);
+    const island = kit3d.model(world.model);
     const magic = E.designSettings("spellforge", recipe.portal);
     const spell = E.generateSpell(magic);
     const frames = [];
@@ -81,11 +75,11 @@
       ctx.arc(128, 128, 96, 0, 2 * Math.PI);
       ctx.stroke();
     }
-    return { kit, fox, island, portal, rim, map: foxgloveTrails(world.map, island) };
+    return { kit3d, fox, island, portal, rim, map: foxgloveTrails(world.map, island) };
   }
 
-  function game({ kit, fox, island, portal, rim, map, fallback }) {
-    const view = kit.view(8, 8);
+  function game({ kit3d, fox, island, portal, rim, map, fallback }) {
+    const view = kit3d.view(8, 8);
     stage.append(view.canvas);
     const clipLength = fox.clips.find(c => c.name === "Jump").seconds;
     const pressed = new Set();
@@ -94,13 +88,14 @@
     const keyDir = { ArrowRight: [1, 0], KeyD: [1, 0], ArrowLeft: [-1, 0], KeyA: [-1, 0],
       ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
     const jumpDuration = .72, reach = .5;
-    const scale = Math.min(.67 / fox.size[1], .84 / fox.size[0], .84 / fox.size[2]);
-    // In the Run clip LeftFoot starts planted. Match ground travel to that
-    // paw's initial backwards velocity, including the size of this offspring.
+    // Leave room between the bridge rails and under the gate.
+    const scale = Math.min(.5 / fox.size[1], .46 / fox.size[0], 1.06 / fox.size[2]);
+    // LeftFoot starts planted. Match ground travel to the paw's initial
+    // backwards velocity, accounting for the scale of the sculpture.
     const run = fox.clips.find(c => c.name === "Run");
     const foot = run.tracks.find(t => t.path === "translation" && fox.nodes[t.node].name === "LeftFoot");
     const strideSpeed = scale * (foot.values[2] - foot.values[5]) / (foot.times[1] - foot.times[0]);
-    const speed = clamp(strideSpeed * 2.7, .94, 1.2);
+    const speed = clamp(strideSpeed * 1.35, .94, 1.2);
     let scene, width, tall, ratio, portrait, now = 0, previous = 0;
     let quality = 0, pressure = 0;
     let count, elapsed, end, collection, path, gatePosition, hintTime, lastHint;
@@ -128,7 +123,7 @@
     }
 
     function begin() {
-      Object.assign(hero, { x: map.start.x, z: map.start.z, yaw: 35, jump: 0 });
+      Object.assign(hero, { x: map.start.x, z: map.start.z, yaw: 90, jump: 0 });
       path = [];
       clip = "Idle";
       motion = 0;
@@ -193,10 +188,12 @@
       }
       if (dx || dz) {
         path = [];
-        // Guide a horizontal approach onto the narrow bridge between its rails.
+        // Follow the middle of the deck, even with diagonal keys held.
+        // Turning across its narrow width would sweep the tail into a rail.
         const mouth = dx < 0 ? map.east : map.west;
         const offset = map.start.z - z;
-        if (mouth !== null && !dz && Math.abs(x - mouth) < .48 && Math.abs(offset) < .49) dz = offset * 9;
+        if (at(x, z).tile === "=") dz = dx ? offset * 9 : 0;
+        else if (mouth !== null && !dz && Math.abs(x - mouth) < .48 && Math.abs(offset) < .49) dz = offset * 9;
       } else if (path.length) {
         while (path.length && distance(path[0], hero) < .012) path.shift();
         if (path.length) {
@@ -263,7 +260,7 @@
         if (phase >= .42 && phase < .74 && close() && now - collection > jumpDuration) collect();
         if (phase >= 1) hero.jump = 0;
       }
-      animate(hero.jump ? "Jump" : !goal() ? "Cast" : moved ? "Run" : "Idle", dt, moved);
+      animate(hero.jump ? "Jump" : moved ? "Run" : "Idle", dt, moved);
       if (!goal() && elapsed - end > 1.15) menu("finish");
     }
 
@@ -342,10 +339,11 @@
       if (title) {
         yaw = 15 + (reduce.matches ? 0 : Math.sin(now * .48) * 3);
         tilt = 17;
-        h = portrait ? Math.max(1.52, .98 / aspect) : 1.08;
+        // Leave space on the right for the sweep of Apricot's tail.
+        h = portrait ? Math.max(1.52, .98 / aspect) : Math.max(1.03, 1.42 / aspect);
         lens = portrait ? 2.12 : 1.7;
-        side = -h * aspect * left;
-        aimY = y + .285 - (portrait ? .21 * h : 0);
+        side = (portrait ? .105 : .065) - h * aspect * left;
+        aimY = y + .235 - (portrait ? .21 * h : 0);
       } else if (win) {
         yaw = -17;
         tilt = 32;
@@ -382,14 +380,14 @@
         if (rim && !title) screens.push({ ...screens[0], picture: rim });
       }
       const phase = title ? 0 : hero.jump / jumpDuration;
-      const lift = .17 * Math.max(0, 1 - ((phase - .5) / .3) ** 2);
+      const lift = .17 * Math.max(0, 1 - ((phase - .5) / .32) ** 2);
       const actor = {
-        model: fox, at: [x, y + .01 + lift, z], scale, turn: title ? -11 : hero.yaw,
+        model: fox, at: [x, y + .01 + lift, z], scale, turn: title ? -20 : hero.yaw,
         ...(title ? { clip: "Idle", time: reduce.matches ? 0 : now } : { clip, time: motion, from, blend }),
       };
       view.draw({
         eye, look, fov: 2 * Math.atan(h / (2 * lens)) / angle,
-        flat: win && portrait ? h : undefined, near: title ? lens - (portrait ? .84 : .58) : .05, far: 80,
+        flat: win && portrait ? h : undefined, near: title ? lens - (portrait ? 1.14 : .68) : .05, far: 80,
         sun: { from: [4, 6, 4], color: "#fff0d7", power: 1.64 },
         light: ["#c0c7e1", "#a67c78"], shadowSize: win ? 8.5 : 5, shadows: quality < 2,
         fog: win ? null : { color: "#ffcebc", near: lens + .22, far: lens + (title ? 5.5 : 10) },

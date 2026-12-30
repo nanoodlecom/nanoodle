@@ -1,10 +1,10 @@
 {
-  "nanoodle-js": "d7300610934e75b82ddbb4a7d17e2784e7f0eb63",
-  "nanoodle-py": "e5fae9885cb13831039bf43736a8be6339b1030e",
-  "nanoodle-rs": "77a25d0aae1d1ed462bad8a5e529d2fa79e46866",
+  "nanoodle-js": "aaf58538744bafe0eaef584949888209ddfe2c27",
+  "nanoodle-py": "0fa1cdb5f5712c9e445d73ecc710c0c37711388c",
+  "nanoodle-rs": "b955043822b960e291ec184ca3e2e45e23abdb53",
   "nanoodle-skill": "431e8653885f8859bf84b15d1dbf88f22bb0690c",
   "noodle-skills": "c6092a325d033846e5cdfd98671661ecde4f2bea",
   "run-noodle-action": "2cc58b101e8b0d1ab033ce219b1d90de326f174c",
   "built-with-nanoodle": "f9d764f241ce7dfa3c79335f68668f17534d367c",
-  "nanoodle-mcp": "5548d6d22659eeaccde5a014ca967969b811dab4"
+  "nanoodle-mcp": "6caf28c7637055abdc77e5ca89a693e3746afa5f"
 }

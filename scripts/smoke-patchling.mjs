@@ -184,6 +184,26 @@ await test("Describe: a fault the workflow already had does not stand in the way
   const now = await graphNow(); assert.deepEqual(now.links, ["n1>n2.prompt", "n1>n77.prompt"]); assert.equal(now.nodes[3], "n9 future-thing ");
   const wrong = plan(g => { g.nodes.push({ id:"n100", type:"future-thing", fields:{} }); }); await ask(wrong, wrong); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), failed);
 });
+async function editAroundUnknownCard() {
+  const saved = card("n9", "future-thing", { note:"only-on-this-device", files:["https://private.invalid/sample"] }, 1200);
+  const wire = { id:"l9", from:{ node:"n9", port:"image" }, to:{ node:"n2", port:"runIf" } };
+  await load({ ...START, nodes:[...START.nodes, saved], links:[...START.links, wire] });
+  const snapshot = () => e.page.evaluate(() => {
+    const g = serializeGraph();
+    return [g.nodes.find(n => n.id === "n9"), g.links.find(l => l.id === "l9")];
+  });
+  const before = await snapshot();
+  assert.deepEqual(before[0].fields, saved.fields); assert.deepEqual(before[1], wire);
+  await ask(field("n3", "text", "new")); await idle(); assert.equal(e.asked.length, 1);
+  assert.doesNotMatch(JSON.stringify(e.asked), /only-on-this-device|private\.invalid/);
+  assert.equal((await fields("n3")).text, "new"); assert.deepEqual(await snapshot(), before);
+  const dropWire = plan(g => { g.links = g.links.filter(l => l.from !== "n9.image"); });
+  await ask(dropWire, field("n9", "note", "overwrite")); await idle(); assert.equal(e.asked.length, 2);
+  assert.match(await status(), failed); assert.deepEqual(await snapshot(), before);
+  assert.doesNotMatch(JSON.stringify(e.asked), /only-on-this-device|private\.invalid/);
+}
+await test("Describe: keep an unsupported card's fields private and preserve its wire", editAroundUnknownCard);
+await test("Describe (json): keep an unsupported card's fields private and preserve its wire", inJson(editAroundUnknownCard));
 await test("Describe: every port takes what its socket on the card takes, and every example passes", async () => {
   const bad = await e.page.evaluate(() => {
     const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"] };

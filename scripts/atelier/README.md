@@ -1,6 +1,6 @@
 # Game asset tools
 
-[Foxglove Workshop](../../examples/atelier/README.md) uses the same three generators as the editor, app player and command line. Read the recipes for [Creature Breeder](creature/README.md), [Spell Forge](spell/README.md) and [Living Worlds](world/README.md). Each has an independent data generator, trainer, packed export, audit and `results.json`. Each uses ParticleGAN 0.20.1, the `unified_v22` recipe and training seed 0. All training examples are generated locally from the included source under the [MIT license](../../LICENSE).
+[Foxglove Workshop](../../examples/atelier/README.md) uses an [authored Build 3D fox](../../examples/atelier/apricot.js) and the same two local generators as the editor, app player and command line. Read the recipes for [Spell Forge](spell/README.md) and [Living Worlds](world/README.md). Each has an independent data generator, trainer, packed export, audit and `results.json`. Each uses ParticleGAN 0.20.1, the `unified_v22` recipe and training seed 0. All training examples are generated locally from the included source under the [MIT license](../../LICENSE).
 
 ## Reproduce the example assets
 
@@ -13,9 +13,9 @@ node scripts/atelier/pack.mjs ../foxglove-workshop.html
 node examples/atelier/foxglove/pack.mjs ../foxglove-crossing.html
 ```
 
-The check verifies the exact generator bytes in the browser bundle, file sizes, example wiring, design plans, saved request hashes and WebP preview inventory. Replay runs all three full workflows concurrently through the JS executor. Its request handler accepts exactly one matching recorded reply per graph and has no HTTP fallback. The result directory contains 29 outputs and `sha256.json`. PNG bytes may depend on the browser and graphics driver.
+The check verifies the exact generator bytes in the browser bundle, file sizes, example wiring, design plans, saved request hashes and WebP preview inventory. Replay runs all three full workflows concurrently through the JS executor. The request handler serves the authored sculpture to Build 3D and the two recorded Helium edits to Art Director. It has no HTTP fallback. The result directory contains 15 outputs and `sha256.json`. PNG bytes may depend on the browser and graphics driver.
 
-Open either HTML file in a browser. Neither needs an account, network, application server or external model. The workshop includes the game and can pass a custom five-node recipe to it. Keep output files outside this checkout.
+Open either HTML file in a browser. Neither needs an account, network, application server or external model. The workshop passes only the portal and island settings to the game. The editor links open nanoodle.com in a new tab and need a connection. Keep output files outside this checkout.
 
 ## Update the models or runtime
 
@@ -29,7 +29,7 @@ node scripts/check-graph-reference.mjs
 node scripts/sync-examples.mjs --check
 ```
 
-To regenerate just one set of previews, pass `creaturebreeder`, `spellforge` or `livingworlds` to `samples.mjs`. The previews need the JS checkout's `sharp` dependency. The exported generators together must fit within 192 KiB of JavaScript source. The size and SHA-256 checks supplement the individual audit bounds. Follow the [weight release instructions](../../CONTRIBUTING.md) before publishing a change to the trained parameters.
+To regenerate just one set of previews, pass `apricot`, `spellforge` or `livingworlds` to `samples.mjs`. The Apricot task also writes the GLB with the editable source. The previews need the JS checkout's `sharp` dependency. The exported generators together must fit within 192 KiB of JavaScript source. The size and SHA-256 checks supplement the individual audit bounds. Follow the [weight release instructions](../../CONTRIBUTING.md) before publishing a change to the trained parameters.
 
 ## Exercise the real browser
 
@@ -42,4 +42,4 @@ SHOTS=../workshop-browser node scripts/atelier/browser.mjs
 SHOTS=../workshop-offline node scripts/atelier/browser.mjs ../foxglove-workshop.html
 ```
 
-These use local fixtures. The browser checks open the actual examples, edit inputs, inspect downloaded GLB and PNG metadata, exercise a save and reopen cycle, and check that no request reaches a provider. The player's cases cover the shared palette lesson, signed-out runs and downloaded apps. The editor cases also cover keyboard navigation, phone layouts and wired overrides.
+These use local fixtures. The browser checks open the actual examples, edit inputs, inspect downloaded GLB and PNG metadata, check editor links before and after edits, and check that no request reaches a provider. The player's cases cover the portal reference lesson, signed-out runs and downloaded apps. The editor cases also cover keyboard navigation, phone layouts and wired overrides.

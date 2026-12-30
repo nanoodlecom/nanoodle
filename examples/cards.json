@@ -53,10 +53,10 @@
   "foxglove": {
     "em": "🦊",
     "title": "One spell, three game assets",
-    "task": "Give a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.",
-    "first": "family",
-    "edit": "Pick a family. Ask for a golden portal instead of turquoise, or keep the original brief.",
-    "check": "Look for the portal color on the coat and rooftops. The two palette wires use the same picture locally.",
+    "task": "Use a portal to color a fox’s scarf and an island. Art Director and Build 3D use paid Google Helium calls.",
+    "first": "biome",
+    "edit": "Try an alpine island. Ask for a golden portal instead of turquoise.",
+    "check": "Compare the scarf and rooftops with the portal. Build 3D uses the picture as a reference. Living Worlds samples it locally.",
     "thumb": "examples/atelier/samples/thunder-gate.webp",
     "demo": "examples/atelier/"
   },

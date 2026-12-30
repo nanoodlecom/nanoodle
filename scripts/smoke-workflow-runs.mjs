@@ -158,10 +158,15 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
         assert(body.messages?.length);
         if (checkBrief) checkBrief(body.messages);
         if (slug === 'foxglove') {
-          // Replay the one recorded edit through Patchling in all three runners.
           assert.equal(body.model, portal.fields.model);
-          assert(body.messages.some(m => m.role === 'user' && m.content.includes(portal.fields.prompt)));
-          return ok({ choices: [{ message: { content: portal.reply } }] });
+          if (body.messages.some(m => m.role === 'user' && m.content.includes(portal.fields.prompt))) {
+            return ok({ choices: [{ message: { content: portal.reply } }] });
+          }
+          // Give Build 3D the authored example, after it has received the portal reference.
+          assert(JSON.stringify(body.messages).includes('window.sculpture'));
+          const parts = body.messages.flatMap(m => Array.isArray(m.content) ? m.content : []);
+          assert(parts.some(p => p.type === 'image_url' && p.image_url.url.startsWith('data:image/')));
+          return ok({ choices: [{ message: { content: '```js\n' + read('atelier/apricot.js') + '\n```' } }] });
         }
         for (const { content } of body.messages) {
           if (!Array.isArray(content)) continue;
@@ -341,12 +346,14 @@ async function replay({ slug, graph }) {
     assert(JSON.parse(cues).mouthCues.some(c => c.value === 'mbp'));
   }
   if (slug === 'foxglove') {
-    assert.equal(calls.models.length, 1);
+    assert.equal(calls.models.length, 2);
     assert.deepEqual(JSON.parse(result.nodes.design.out.plan), portal.plan);
     assert.deepEqual(JSON.parse(result.nodes.spell.out.plan), portal.plan);
-    const accent = id => JSON.parse(result.nodes[id].out.plan).color;
-    assert.match(accent('pet'), /^#[0-9a-f]{6}$/i);
-    assert.equal(accent('world'), accent('pet'), 'Both makers should sample the same spell');
+    assert.match(JSON.parse(result.nodes.world.out.plan).color, /^#[0-9a-f]{6}$/i);
+    const model = Buffer.from(result.nodes.fox.out.model.split(',')[1], 'base64');
+    assert.equal(model.toString('ascii', 0, 4), 'glTF');
+    const gltf = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
+    assert.deepEqual(gltf.animations.map(a => a.name).sort(), ['Idle', 'Jump', 'Run']);
   }
   if (slug === 'toast-flip') {
     assert.equal(calls.models.length, 1);

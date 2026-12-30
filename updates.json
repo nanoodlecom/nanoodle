@@ -29,15 +29,15 @@
     }
   },
   {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "kind": "feature",
-    "text": "Breed a creature, mix a spell and grow an island. Choose Add node → Game assets to make all three for free. Connect two parents’ DNA or share a picture to match colors. Art Director can edit a design from a brief for one paid chat. Try the saved edits for free in Foxglove Workshop.",
+    "text": "Open a game asset straight from Foxglove Workshop. Pick Apricot, Thunder Gate or Blossom Island and press Open Nanoodle workflow. Your edits go with you. Preview all three for free. Build 3D and Art Director use paid model calls when you run them.",
     "i18n": {
-      "es": "Cría una criatura, mezcla un hechizo y crea una isla. Elige Añadir nodo → Recursos para juegos para crear los tres gratis. Conecta el ADN de dos padres o usa una imagen para combinar colores. Dirección de arte edita un diseño con un chat de pago. Prueba los cambios guardados gratis en Foxglove Workshop.",
-      "fr": "Élevez une créature, composez un sort et créez une île. Choisissez Ajouter un nœud → Ressources de jeu pour créer les trois gratuitement. Combinez deux ADN ou utilisez les couleurs d’une image. Direction artistique modifie un projet via un chat payant. Essayez les modifications enregistrées gratuitement dans Foxglove Workshop.",
-      "de": "Züchte ein Wesen, mische einen Zauber und erschaffe eine Insel. Wähle Node hinzufügen → Spielressourcen. Alle drei sind kostenlos. Kombiniere die DNA zweier Eltern oder übernimm Farben aus einem Bild. Art-Direktion nutzt einen kostenpflichtigen Chat. In Foxglove Workshop sind die gespeicherten Änderungen kostenlos.",
-      "pt": "Crie uma criatura, misture um feitiço e faça uma ilha. Escolha Adicionar nó → Recursos para jogos para criar os três grátis. Combine o DNA dos pais ou use uma imagem para igualar as cores. Direção de arte altera o projeto com um chat pago. Experimente as edições salvas grátis no Foxglove Workshop.",
-      "ja": "生き物を育て、魔法を組み合わせ、島を作ろう。「ノード追加」→「ゲーム素材」から3つとも無料で作れます。両親のDNAをつないだり、同じ画像で色をそろえたりできます。「アートディレクター」は1回の有料チャットで指示に沿ってデザインを編集します。Foxglove Workshopでは保存済みの編集を無料で試せます。"
+      "es": "Abre un recurso de juego desde Foxglove Workshop. Elige Apricot, Thunder Gate o Blossom Island y pulsa Open Nanoodle workflow. Se abrirá con tus cambios. Las tres vistas previas son gratis. Build 3D y Dirección de arte usan llamadas de pago al ejecutarse.",
+      "fr": "Ouvrez un élément de jeu depuis Foxglove Workshop. Choisissez Apricot, Thunder Gate ou Blossom Island, puis cliquez sur « Open Nanoodle workflow ». Vos modifications sont conservées. Les aperçus sont gratuits. Build 3D et Direction artistique font appel à un modèle payant à l’exécution.",
+      "de": "Öffne eine Spielressource direkt aus dem Foxglove Workshop. Wähle Apricot, Thunder Gate oder Blossom Island und klicke auf „Open Nanoodle workflow“. Deine Änderungen bleiben erhalten. Alle Vorschauen sind kostenlos. Build 3D und Art-Direktion nutzen beim Ausführen kostenpflichtige Modellaufrufe.",
+      "pt": "Abra um recurso de jogo direto do Foxglove Workshop. Escolha Apricot, Thunder Gate ou Blossom Island e clique em Open Nanoodle workflow. Suas edições vão junto. As prévias são grátis. Build 3D e Direção de arte fazem chamadas pagas ao modelo quando você executa esses nós.",
+      "ja": "Foxglove Workshopからゲーム素材のワークフローを直接開けます。Apricot、Thunder Gate、Blossom Islandから選び、「Open Nanoodle workflow」を押すと、編集内容が引き継がれます。プレビューはすべて無料です。Build 3Dとアートディレクターの実行時には有料モデルを呼び出します。"
     },
     "workflow": "https://nanoodle.com/examples/atelier/",
     "media": {
@@ -60,13 +60,13 @@
   {
     "date": "2026-12-29",
     "kind": "example",
-    "text": "Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the fox, portal or island and play again.",
+    "text": "Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the portal or the island and play again.",
     "i18n": {
-      "es": "Ayuda a Apricot a saltar por tres portales en Foxglove Crossing. Pulsa Abrir flujo para jugar. Toca un portal para acercarte y pulsa Jump cuando se ilumine. En How it was made puedes cambiar el zorro, el portal o la isla y volver a jugar.",
-      "fr": "Aidez Apricot à franchir trois portails dans Foxglove Crossing. Cliquez sur Ouvrir le workflow pour jouer. Touchez un portail pour vous en approcher, puis appuyez sur Jump quand il s’illumine. Ouvrez How it was made pour modifier le renard, le portail ou l’île et rejouer.",
-      "de": "Hilf Apricot in Foxglove Crossing durch drei Tore zu springen. Wähle Workflow öffnen und tippe ein Tor an, um dorthin zu laufen. Drücke Jump, wenn es aufleuchtet. Unter How it was made kannst du Fuchs, Tor oder Insel ändern und erneut spielen.",
-      "pt": "Ajude Apricot a saltar por três portais em Foxglove Crossing. Selecione Abrir fluxo para jogar. Toque em um portal para andar até ele e aperte Jump quando ele acender. Em How it was made, mude a raposa, o portal ou a ilha e jogue de novo.",
-      "ja": "Foxglove Crossingでアプリコットと3つのゲートを飛び越えよう。「ワークフローを開く」で遊べます。ゲートをタップして近づき、光ったら「Jump」を押します。「How it was made」からキツネやゲート、島を変えてもう一度遊べます。"
+      "es": "Ayuda a Apricot a saltar por tres portales en Foxglove Crossing. Pulsa Abrir flujo para jugar. Toca un portal para acercarte y pulsa Jump cuando se ilumine. En How it was made puedes cambiar el portal o la isla y volver a jugar.",
+      "fr": "Aidez Apricot à franchir trois portails dans Foxglove Crossing. Cliquez sur Ouvrir le workflow pour jouer. Touchez un portail pour vous en approcher, puis appuyez sur Jump quand il s’illumine. Suivez How it was made pour modifier le portail ou l’île et rejouer.",
+      "de": "Hilf Apricot in Foxglove Crossing durch drei Tore zu springen. Wähle Workflow öffnen und tippe ein Tor an, um dorthin zu laufen. Drücke Jump, wenn es aufleuchtet. Unter How it was made kannst du das Tor oder die Insel ändern und erneut spielen.",
+      "pt": "Ajude Apricot a saltar por três portais em Foxglove Crossing. Selecione Abrir fluxo para jogar. Toque em um portal para andar até ele e aperte Jump quando ele acender. Em How it was made, mude o portal ou a ilha e jogue de novo.",
+      "ja": "Foxglove Crossingでアプリコットと3つのゲートを飛び越えよう。「ワークフローを開く」で遊べます。ゲートをタップして近づき、光ったら「Jump」を押します。「How it was made」からゲートや島を変えてもう一度遊べます。"
     },
     "workflow": "https://nanoodle.com/examples/atelier/foxglove/"
   },

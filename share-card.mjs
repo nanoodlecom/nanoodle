@@ -1,7 +1,7 @@
 // A public link preview contains the shape of the graph and its step labels.
 // Never render prompts, notes, field values, output media or the long URL.
 const labels = {
-  artdirector:'Art Director', creaturebreeder:'Creature Breeder', spellforge:'Spell Forge', livingworlds:'Living Worlds',
+  artdirector:'Art Director', spellforge:'Spell Forge', livingworlds:'Living Worlds',
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
   join:'Join', split:'Split text', compare:'Compare', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize', lettering:'Lettering', mask:'Mask', composite:'Composite images', mixaudio:'Mix audio',
@@ -36,7 +36,7 @@ function terminal(type) {
   if (type === 'decide') return ['text','image'];
   if (type === 'slice-3d') return ['image','text'];
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
-  if (['model3d','mupload','creaturebreeder','livingworlds'].includes(type)) return ['model3d'];
+  if (['model3d','mupload','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
   if (type === 'dupload') return ['document','text'];
   if (type === 'build3d' || type === 'animated' || type === 'facerig') return ['model3d'];

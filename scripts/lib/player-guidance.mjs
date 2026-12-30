@@ -98,7 +98,7 @@ async function checkCommands(page, graph, needs, slug) {
     const command = text.match(/^(npx nanoodle@[\d.]+) (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
     assert(command, slug + ' must use a pinned npm command');
     const [, runner, action, payload, args] = command;
-    assert.equal(runner, 'npx nanoodle@0.33.0', slug);
+    assert.equal(runner, 'npx nanoodle@0.34.0', slug);
     assert((await page.locator('#agentcmd').innerText()).startsWith(runner + ' ' + action));
     assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
     if (media) {
