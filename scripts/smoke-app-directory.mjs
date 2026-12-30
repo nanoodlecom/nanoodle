@@ -128,6 +128,7 @@ async function directory(browser) {
   assert.equal(await p.evaluate(()=>localStorage.noodle_workspaces), undefined);
   assert.equal(await p.locator("#picture").evaluate(i=>i.naturalWidth), 1024);
   assert.equal(await p.locator("#cards a").count(), apps.length);
+  assert.equal(await p.locator("#saved:visible, #mine-filter:visible, #library:visible").count(), 0);
   assert(!requests.some(s=>s.startsWith("/examples/") && /\.(glb|mp4|mp3|json)$/.test(s)));
   await p.locator("#words").fill("");
   assert.equal(await p.locator("#save").getAttribute("href"), null);
@@ -237,12 +238,90 @@ async function directory(browser) {
     await p.waitForFunction(()=>JSON.parse(localStorage.noodle_apps || "[]")[0]?.ranOnce);
     assert.equal(await p.locator("#bar .brand").getAttribute("href"), "/apps/#browse");
     await p.locator("#bar .brand").click();
+    await p.locator("#mine a").waitFor();
+    const [saved] = await p.evaluate(()=>JSON.parse(localStorage.noodle_apps));
+    assert.equal(await p.locator("#mine bdi").textContent(), saved.title);
+    assert.equal(await p.locator("#mine a").getAttribute("href"), "/play#mine="+saved.id);
+    await fits(p);
     await p.locator("#saved").click();
     await p.locator("#appsmenu").waitFor();
   }
   await ctx.close();
   assert.deepEqual(runs, []);
   console.log(kind, "directory, design, download, agent, editor, return, filters, free app");
+}
+
+async function savedLibrary(browser) {
+  const ctx = await session(browser, 1280, true);
+  const p = await visit(ctx, "/apps/#browse");
+  const mine = p.locator("#mine a:visible");
+  // Create and rename an app in another tab while the directory stays open.
+  const graph = {v:1, nodes:[{id:"note", type:"text", fields:{text:"Private draft"}}], links:[]};
+  const editor = await visit(ctx, "/play#j="+Buffer.from(JSON.stringify(graph)).toString("base64url"));
+  await mine.waitFor();
+  const title = "Café <b>morning</b>";
+  await editor.locator("#bar-title").click();
+  await editor.locator("#bar-title").fill(title);
+  await editor.locator("#bar-title").press("Enter");
+  await p.getByText(title, {exact:true}).waitFor();
+  const [app] = await editor.evaluate(()=>JSON.parse(localStorage.noodle_apps));
+  // Older records may lack timestamps, versions and directory metadata.
+  const other = {id:"app_other", title:"Image", imported:true, graph, files:{"index.html":"<title>Image</title>"}};
+  const library = JSON.stringify([other, app]);
+  await editor.evaluate(data=>{
+    localStorage.noodle_app_state = JSON.stringify({v:1, id:"app_other"});
+    localStorage.noodle_apps = data;
+  }, library);
+  await mine.nth(1).waitFor();
+  assert.deepEqual(await p.locator("#mine bdi").allTextContents(), [title,"Image"]);
+  assert.equal(await p.locator("#results").textContent(), "Results " + (apps.length+2));
+  const path = await mine.first().getAttribute("href");
+  assert.equal(path, "/play#mine="+app.id);
+  await p.locator('#filters [value="Free on device"]').click();
+  assert.equal(await mine.count(), 0);
+  await p.locator("#mine-filter").click();
+  assert.equal(await p.locator("#cards a:visible").count(), 0);
+  await p.locator("#language").selectOption("es");
+  assert.equal(await p.locator("#mine-filter").textContent(), "Mis apps");
+  assert.deepEqual(await p.locator("#mine bdi").allTextContents(), [title,"Image"]);
+  await p.locator("#query").fill("CAFE");
+  assert.equal(await mine.count(), 1);
+  assert.equal(await p.locator("#empty").isVisible(), false);
+  await mine.click();
+  await p.frameLocator("#appframe").locator("#app-run").waitFor();
+  assert.equal(await p.locator("#bar-title").textContent(), title);
+  assert.equal(await p.locator("#bar .brand").getAttribute("href"), "/apps/#browse");
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.noodle_app_state).id), app.id);
+  assert.equal(await p.evaluate(()=>localStorage.noodle_apps), library);
+  assert.deepEqual(runs, []);
+  await p.goBack();
+  await mine.first().waitFor();
+  assert.equal(await p.locator("#query").inputValue(), "CAFE");
+  assert.equal(await p.locator("#mine-filter").getAttribute("aria-pressed"), "true");
+
+  // A second browser profile with the same model sign-in has its own library.
+  const separate = await session(browser, 390, true);
+  const direct = await visit(separate, path);
+  await direct.locator("#linkerr").waitFor();
+  assert.equal(await direct.locator("#appframe").isVisible(), false);
+  assert.equal(await direct.evaluate(()=>localStorage.noodle_apps), undefined);
+  await direct.evaluate(()=>localStorage.noodle_apps = "broken");
+  await direct.goto(origin+"/apps/#browse");
+  await direct.locator("#save[href]").waitFor();
+  assert.equal(await direct.locator("#mine a").count(), 0);
+  assert.equal(await direct.locator("#cards a:visible").count(), apps.length);
+  assert.equal(await direct.evaluate(()=>localStorage.noodle_apps), "broken");
+  await separate.close();
+  assert.equal(await p.evaluate(()=>localStorage.noodle_apps), library);
+
+  await editor.evaluate(()=>localStorage.removeItem("noodle_apps"));
+  await p.locator("#empty").waitFor();
+  assert.equal(await p.locator("#saved:visible, #mine-filter:visible, #library:visible").count(), 0);
+  await p.locator("#clear").click();
+  assert.equal(await p.locator("#cards a:visible").count(), apps.length);
+  await ctx.close();
+
+  console.log(kind, "live saved app list, newest first, localized search, reopen by ID, Back, removal, profile isolation");
 }
 
 async function previews(browser) {
@@ -310,6 +389,7 @@ async function previews(browser) {
 export async function checkAppDirectory(browser) {
   await directory(browser);
   await editorHome(browser);
+  await savedLibrary(browser);
   await previews(browser);
   assert.deepEqual(errors, []);
 }

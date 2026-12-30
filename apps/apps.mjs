@@ -13,12 +13,6 @@ function localize(el, key, property = "textContent") {
 for (const el of document.querySelectorAll("[data-copy]")) localize(el, el.textContent);
 for (const el of document.querySelectorAll("[aria-label]")) localize(el, el.getAttribute("aria-label"), "ariaLabel");
 localize($("query"), "Search apps", "placeholder");
-function savedApps() {
-  try { $("saved").hidden = !JSON.parse(localStorage.getItem("noodle_apps") || "[]").length; } catch {}
-}
-savedApps();
-addEventListener("pageshow", savedApps);
-addEventListener("storage", e => { if (!e.key || e.key === "noodle_apps") savedApps(); });
 
 // The stitcher edits one ordinary Lettering card. The JPG, the editor and
 // the agent all get the same fields, including the last change to the palette.
@@ -203,13 +197,50 @@ function card(app) {
 }
 const fold = str => str.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("-"," ");
 const cards = apps.map(app => ({app, el:card(app)}));
-const filters = ["All apps", "Free on device", "Image", "Video", "Audio", "3D"];
+const filters = ["All apps", "My apps", "Free on device", "Image", "Video", "Audio", "3D"];
 let active = filters[0];
+let savedCards = [];
+// Only keep display metadata in the directory. The player owns the graph,
+// custom HTML, versions and results. Even a saved gallery app opens by ID.
+function refreshLibrary() {
+  let entries;
+  try { entries = JSON.parse(localStorage.getItem("noodle_apps")); } catch {}
+  $("mine").replaceChildren();
+  savedCards = [];
+  if (Array.isArray(entries)) {
+    const date = new Intl.DateTimeFormat(language, {dateStyle:"medium"});
+    const updated = a => Number.isFinite(a.updated) ? a.updated : 0;
+    const valid = entries.filter(a => typeof a?.id === "string" && /^[\w-]+$/.test(a.id) && Array.isArray(a.graph?.nodes));
+    for (const app of valid.sort((a,b) => updated(b) - updated(a))) {
+      const el = document.createElement("a");
+      el.href = "/play#mine=" + app.id;
+      el.innerHTML = '<svg aria-hidden="true"><use href="#workflow"/></svg><span><bdi></bdi><small></small></span><svg aria-hidden="true"><use href="#arrow"/></svg>';
+      const name = typeof app.title === "string" && app.title.trim() || t("Untitled app");
+      const source = t(app.imported ? "Imported" : "Made by you");
+      el.querySelector("bdi").textContent = el.title = name;
+      const when = new Date(updated(app));
+      el.querySelector("small").textContent = source + (when > 0 ? " · " + date.format(when) : "");
+      $("mine").append(el);
+      savedCards.push({el, keywords:fold(name + " " + source)});
+    }
+  }
+  $("saved").hidden = $("mine-filter").hidden = !savedCards.length;
+  if (!savedCards.length && active === "My apps") active = filters[0];
+  filter();
+}
+addEventListener("pageshow", e => { if (e.persisted) refreshLibrary(); });
+addEventListener("storage", e => { if (!e.key || e.key === "noodle_apps") refreshLibrary(); });
+
 function filter() {
   const terms = fold($("query").value.trim()).split(/\s+/);
   let count = 0;
+  for (const {el, keywords} of savedCards) {
+    el.hidden = (active !== "All apps" && active !== "My apps") || !terms.every(term => keywords.includes(term));
+    if (!el.hidden) count++;
+  }
+  $("library").hidden = !count;
   for (const {el, app, keywords} of cards) {
-    const match = active === filters[0] || (active === filters[1] ? app.local : app.kind === active);
+    const match = active === "All apps" || (active === "Free on device" ? app.local : app.kind === active);
     el.hidden = !match || !terms.every(term => keywords.includes(term));
     if (!el.hidden) count++;
   }
@@ -220,6 +251,7 @@ function filter() {
 for (const label of filters) {
   const btn = document.createElement("button");
   btn.type = "button";
+  if (label === "My apps") btn.id = "mine-filter";
   localize(btn, label);
   btn.value = label;
   btn.onclick = () => { active = label; filter(); };
@@ -242,7 +274,7 @@ function setLanguage(code) {
     const {title, kind, slug, local} = item.app;
     item.keywords = fold([title, t(title), kind, t(kind), slug, t(local ? "Free" : "Uses credits")].join(" "));
   }
-  filter();
+  refreshLibrary();
   if (!$("save").hasAttribute("href")) change();
 }
 $("language").onchange = event => {
@@ -256,7 +288,7 @@ $("language").onchange = event => {
 // Some browsers discard the whole page while running a media app. When
 // the visitor presses Back, their place in the gallery and their patch
 // belong to this history entry only. Don't put either into a URL or My apps.
-$("cards").addEventListener("click", e => {
+$("browse").addEventListener("click", e => {
   if (!e.target.closest("a") || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   const gallery = {
     active, query:$("query").value, words:$("words").value,
