@@ -11,7 +11,8 @@
       "fields": {
         "model": "google/gemini-4-helium",
         "prompt": "Build Apricot, a small red fox on four paws facing +Z. Give the fox a warm orange coat, a cream bib and muzzle, dark stockings, large pointed ears and a bushy white-tipped tail. Tie a turquoise scarf with a tiny gold clasp around the neck. Use a playful low-poly style. Animate three clips named Idle, Run and Jump.",
-        "rounds": 0
+        "rounds": 0,
+        "sample": "examples/atelier/samples/apricot.glb"
       },
       "sizes": {
         "prompt": 220

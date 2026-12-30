@@ -169,6 +169,10 @@ async function workshop(){
     await page.fill("#prompt",brief);
     const fox = await follow("#open","fox","build3d");
     assert.equal(await card(fox,"fox").locator('[data-f="prompt"]').inputValue(),brief);
+    const stage = card(fox,"fox").locator(".craftstage");
+    await stage.locator("canvas").waitFor({timeout:90000});
+    assert.deepEqual(await stage.locator("select option").allTextContents(),["Idle","Run","Jump"]);
+    assert.equal(await fox.evaluate(()=>!!byId("fox").out?.model),false,"Previewing the sample should leave the output empty");
     await fox.close();
     for(const [name,id,type] of [["thunder-gate","portal","spellforge"],["sakura","island","livingworlds"]]){
       await page.locator('[data-design="'+name+'"]').click();
@@ -237,12 +241,15 @@ async function layouts(){
 }
 async function lesson(){
   const graph = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
-  const fox = ["```js",await readFile(join(root,"examples/atelier/apricot.js"),"utf8"),"```"].join("\n");
+  // Give the reply a visibly different scarf so we can catch a stale sample on export.
+  const source = await readFile(join(root,"examples/atelier/apricot.js"),"utf8");
+  const fox = ["```js",source.replace("#009794","#50eacf"),"```"].join("\n");
   const portal = recordings["thunder-gate"], before = asks.length;
   const page = await open(graph.nodes,graph.links,true,body=>
     JSON.stringify(body.messages).includes("window.sculpture") ? fox : portal.reply);
   try{
     await page.waitForFunction(()=>!!catItem("chat",byId("design").fields.model));
+    await card(page,"fox").locator(".craftstage canvas").waitFor({timeout:90000});
     assert.equal(asks.length,before);
     const result = await page.evaluate(async()=>{
       await runGroup(["fox","world"]);
@@ -256,6 +263,14 @@ async function lesson(){
     assert.deepEqual(result[0].plan,portal.plan);
     assert.deepEqual(result[1].plan,portal.plan);
     for(const n of result.slice(2)) assert.match(n.model,/^data:model\/gltf-binary/);
+    const view = card(page,"fox").locator(".result");
+    await view.locator(".craftstage canvas").waitFor({timeout:90000});
+    assert.equal(await view.locator(".fhint").count(),0,"The new result replaces the sample label");
+    const [download] = await Promise.all([page.waitForEvent("download"),view.locator("[data-dl]").click()]);
+    const saved = await readFile(await download.path());
+    const generated = await page.evaluate(()=>byId("fox").out.model);
+    assert(saved.equals(Buffer.from(generated.split(",")[1],"base64")),"Save should use the generated fox");
+    assert(!saved.equals(await readFile(join(root,"examples/atelier/samples/apricot.glb"))));
     assert.equal(result[3].plan.biome,"sakura");
     assert.match(result[3].plan.color,/^#[0-9a-f]{6}$/i);
     const calls = asks.slice(before);

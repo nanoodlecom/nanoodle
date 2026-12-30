@@ -128,6 +128,7 @@ const paidTrio = data("trio"), build = data("apricot").nodes[0];
 assert.equal(build.type,"build3d");
 assert.equal(build.fields.model,"google/gemini-4-helium");
 assert.equal(build.fields.rounds,0);
+assert.equal(build.fields.sample,base+"samples/apricot.glb");
 assert.deepEqual(paidTrio.nodes.find(n=>n.id==="fox").fields,build.fields);
 assert.equal(paidTrio.nodes.length,5);
 assert.equal(paidTrio.nodes.filter(n=>E.NODE_TYPES[n.type]?.network).length,3);
@@ -148,6 +149,7 @@ assert.equal(Number(loop.nodes[1].fields.duration),loop.nodes[0].fields.duration
 assert.deepEqual(loop.links.map(l=>[l.from.node,l.from.port,l.to.node,l.to.port]),
   [["portal","sheet","loop","image"],["portal","layout","loop","layout"]]);
 const lesson = JSON.parse(read("examples/teaching/foxglove.json"));
+assert.equal(lesson.nodes.find(n=>n.type==="build3d").fields.sample,build.fields.sample);
 const localLesson = data("foxglove-local");
 assert.equal(localLesson.nodes.length,5);
 assert.equal(trio.nodes.length,3);

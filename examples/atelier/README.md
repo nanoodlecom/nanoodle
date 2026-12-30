@@ -8,7 +8,7 @@ Use **Export asset** for the finished artwork. Choose **Reset** after an edit to
 
 ## Build 3D
 
-Apricot is a [hand-built fox](apricot.js) with a turquoise scarf and a flower clasp. Turn the preview and try the **Idle**, **Run** and **Jump** clips. The preview stays the same while you write your prompt.
+Apricot is a [hand-built fox](apricot.js) with a turquoise scarf and a flower clasp. Turn the preview and try the **Idle**, **Run** and **Jump** clips. The same sample opens on the Build 3D card and stays in view until you run it.
 
 - For a new fox, change the prompt and open it in Nanoodle. Run **Build 3D** to send the brief to Google Helium. This uses paid chat calls and the result will vary.
 - To use Apricot as drawn, connect a **3D input** with the [finished GLB](samples/apricot.glb) to **Game**. The GLB also stores the build script for further edits with Build 3D.
