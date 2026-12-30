@@ -295,6 +295,14 @@ The [checks workflow](../../.github/workflows/checks.yml) uses the pinned
 executors on pull requests and current upstreams on pushes to `main` and
 `develop` and on manual runs. Select **Run the complete executor suite**
 when starting the workflow manually to include slow tests with a release
-build of Rust. Run `node scripts/check-executor-contracts.mjs` to test the
-checker itself, including examples of drift. The replay job runs the real
-basic check.
+build of Rust. The replay job runs the basic check by default.
+
+### Test the comparison itself
+
+Run `node scripts/check-executor-contracts.mjs` with Node alone. The site
+check suite also runs this on each pull request. It changes individual values
+in memory, removes fields and list entries, adds new ones and swaps neighboring
+entries in the reviewed contract. Every change must be reported, while an
+unchanged copy must compare equal. The count covers synthetic edits, separate
+from the real browser and CLI runs. Other tests check specific field paths,
+missing coverage, conflicting deployment stamps and branches that move.

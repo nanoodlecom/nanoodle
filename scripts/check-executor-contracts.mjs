@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { checkHeads, commands, manifestIndex, parseHelp } from "./executors/commands.mjs";
@@ -136,7 +137,62 @@ for (const [mutate, expected] of [
   assert.ok(found.some(d => d.path.startsWith(expected)), expected + " should be rejected");
 }
 
-// Coordinated changes still need review, even if every implementation agrees.
+// A coordinated change can reach all three executors at once. Exercise the
+// comparison itself, including nested records in named and ordered lists.
+function* edits(value, at) {
+  if (value === null || typeof value !== "object") {
+    const next = typeof value === "string" ? value + "!" : typeof value === "number" ? (value === 0 ? 1 : 0) : !value;
+    yield ["change " + at, next];
+    return;
+  }
+  const list = Array.isArray(value);
+  const copy = () => list ? value.slice() : { ...value };
+  let field = "futureOption";
+  while (Object.hasOwn(value, field)) field += "_";
+  const extra = value[0]?.field ? { field } : value[0]?.name ? { name: field } : field;
+  yield ["extend " + at, list ? [...value, extra] : { ...value, [field]: true }];
+  for (const [key, item] of Object.entries(value)) {
+    const path = at + "." + key, removed = copy();
+    if (list) removed.splice(Number(key), 1);
+    else delete removed[key];
+    yield ["remove " + path, removed];
+    if (list && Number(key) > 0 && !isDeepStrictEqual(item, value[key - 1])) {
+      const swapped = copy();
+      [swapped[key - 1], swapped[key]] = [item, value[key - 1]];
+      yield ["move " + path, swapped];
+    }
+    for (const [label, changed] of edits(item, path)) {
+      const next = copy();
+      next[key] = changed;
+      yield [label, next];
+    }
+  }
+}
+
+function sweep(value, at = "contract") {
+  let count = 0;
+  const detect = (label, before, after) => {
+    const found = differences(at, before, after);
+    assert.ok(found.length && found.every(d => d.path.startsWith(at)), "missed " + label + " in " + at);
+    count++;
+  };
+  // Check large dictionaries one key at a time. Otherwise every edit to a
+  // single case would compare thousands of unrelated cases. Keep lists whole.
+  if (value && typeof value === "object" && !Array.isArray(value) && JSON.stringify(value).length > 4096) {
+    for (const [key, item] of Object.entries(value)) {
+      detect("add " + key, {}, { [key]: item });
+      detect("remove " + key, { [key]: item }, {});
+      count += sweep(item, at + "." + key);
+    }
+  } else {
+    assert.deepEqual(differences(at, value, structuredClone(value)), [], at);
+    for (const [label, next] of edits(value, at)) detect(label, value, next);
+  }
+  return count;
+}
+console.log("✓ detected " + sweep(saved) + " individual edits to the reviewed contract");
+
+// Also assert the specific paths and kinds an author needs in a change report.
 const revised = structuredClone(saved);
 revised.nodes.resize.settings.find(s => s.field === "focusY").default = "0";
 revised.nodes.split.outputNames.max++;
