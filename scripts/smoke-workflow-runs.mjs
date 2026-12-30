@@ -119,6 +119,7 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
+    if (method === 'GET' && url === 'https://nanoodle.com/demo-sample.jpg') return asset('../demo-sample.jpg');
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/studio.glb') {
       return asset('motion/toast-flip/studio.glb');
     }

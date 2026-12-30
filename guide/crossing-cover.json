@@ -1,0 +1,77 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "brief",
+      "type": "comment",
+      "x": 36,
+      "y": 32,
+      "w": 325,
+      "fields": {
+        "text": "The last crossing · Two formats\n\nIn Travel print, choose Show the file from nanoodle.com. In Square cover, set Left to right (%) to 78 to keep the whole sun. Run for a square cover and a 4:3 press still. Both crops are free.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "print",
+      "type": "upload",
+      "name": "Travel print",
+      "x": 36,
+      "y": 333,
+      "w": 325,
+      "fields": {
+        "url": "https://nanoodle.com/demo-sample.jpg"
+      }
+    },
+    {
+      "id": "cover",
+      "type": "resize",
+      "name": "Square cover",
+      "x": 461,
+      "y": 32,
+      "w": 328,
+      "fields": {
+        "mode": "fill",
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "id": "press",
+      "type": "resize",
+      "name": "Press still",
+      "x": 891,
+      "y": 32,
+      "w": 328,
+      "fields": {
+        "mode": "fill",
+        "width": 840,
+        "height": 630
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "print-cover",
+      "from": {
+        "node": "print",
+        "port": "image"
+      },
+      "to": {
+        "node": "cover",
+        "port": "image"
+      }
+    },
+    {
+      "id": "print-press",
+      "from": {
+        "node": "print",
+        "port": "image"
+      },
+      "to": {
+        "node": "press",
+        "port": "image"
+      }
+    }
+  ]
+}

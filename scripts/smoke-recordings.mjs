@@ -186,6 +186,13 @@ async function checkPracticeGuides(width, scripts) {
     const page = await ctx.newPage();
     page.on('pageerror', e => failures.push(e.message));
     await page.goto(site + '/guide/last-crossing');
+    const crops = await page.locator('.covers img').evaluateAll(images => images.map(img => {
+      const style = getComputedStyle(img);
+      return [img.getAttribute('src'), img.naturalWidth, img.clientWidth === img.clientHeight,
+        style.objectFit, style.objectPosition];
+    }));
+    assert.deepEqual(crops, ['50%', '78%'].map(x => ['/demo-sample.jpg', 1140, true, 'cover', x + ' 50%']),
+      'the cover guide shows the same print at the initial and edited positions');
     assert.deepEqual(requests, [], 'Starter loaded before Play');
     for (const [kind, file] of [['video', '/demo-sample.mp4'], ['audio', '/demo-narration.mp3']]) {
       const clip = page.locator('figure ' + kind);
