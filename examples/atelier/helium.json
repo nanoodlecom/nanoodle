@@ -1,27 +1,4 @@
 {
-  "apricot": {
-    "fields": {
-      "model": "google/gemini-4-helium",
-      "prompt": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
-      "target": "creaturebreeder"
-    },
-    "digest": "0cca1cde424390fc0f8bcd950a927123f175ab4101ccd22df074be71fcfbf9a4",
-    "sent": "2026-12-29T20:01:32.982Z",
-    "options": {
-      "temperature": 0,
-      "reasoning_effort": "low"
-    },
-    "usd": 0.0038925,
-    "reply": "```diff\ndiff --git a/design.json b/design.json\n--- a/design.json\n+++ b/design.json\n@@ -1,8 +1,8 @@\n {\n-  \"family\": \"grove\",\n-  \"seed\": 1,\n+  \"family\": \"storm\",\n+  \"seed\": 23,\n   \"blend\": 50,\n   \"mutation\": 20,\n-  \"ears\": 50,\n-  \"color\": \"\"\n+  \"ears\": 85,\n+  \"color\": \"#f4a261\"\n }\n```",
-    "plan": {
-      "family": "storm",
-      "seed": 23,
-      "blend": 50,
-      "mutation": 20,
-      "ears": 85,
-      "color": "#f4a261"
-    }
-  },
   "thunder-gate": {
     "fields": {
       "model": "google/gemini-4-helium",

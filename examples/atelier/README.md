@@ -1,38 +1,25 @@
 # Foxglove Workshop
 
-Breed a long-eared fox, mix a lightning portal and grow an island with a footbridge. Then guide the fox through three gates in [Foxglove Crossing](foxglove/).
+[Open the workshop](https://nanoodle.com/examples/atelier/), choose Apricot, Thunder Gate or Blossom Island, and select **Open Nanoodle workflow**. The editor opens with your prompt or settings. Opening a workflow is free.
 
-**Start in [the workshop](./)**. Change a parent, drag a slider or pick another seed. Switch between the three tabs to keep editing the same set. Press **Play Foxglove Crossing** to use all three changes together. Tap a path or a gate to walk, then tap **Jump** when the gate lights up. With a keyboard, use WASD or the arrow keys and Space. The game needs WebGL 2.
+**Play Foxglove Crossing** takes your portal and island into the game with the sample fox. Tap a path or a gate to walk, then tap **Jump** when the gate lights up. With a keyboard, use WASD or the arrow keys and Space. The game needs WebGL 2.
 
-**Save all three** downloads one JSON workflow with both parents, the child, the spell and the island. Open the file again with **Open remix** or load it in the Nanoodle editor. **Local workflow** saves only the current design and its dependencies. **Plan JSON** saves just the controls. A child also needs its parents to reproduce a cross.
+Use **Export asset** for the finished artwork. Choose **Reset** after an edit to return to the original design.
 
-## Choose a starting point
+## Build 3D
 
-| Design | Local workflow | Original workflow with one paid edit |
-| --- | --- | --- |
-| Apricot | [Storm fox × snow hare](apricot-local.json) | [Give the fox long ears and an apricot coat](apricot.json) |
-| Thunder Gate | [Portal with 20% lightning](thunder-gate-local.json) | [Weave electric arcs around the rim](thunder-gate.json) |
-| Blossom Island | [Cherry trees, river and village](sakura-local.json) | [Make a lush island for the fox](sakura.json) |
-| One spell, three game assets | [Share one picture between two palettes](foxglove-local.json) | [Edit the spell with Helium](../teaching/foxglove.json) |
+Apricot is a [hand-built fox](apricot.js) with a turquoise scarf and a flower clasp. Turn the preview and try the **Idle**, **Run** and **Jump** clips. The preview stays the same while you write your prompt.
 
-[All three original designs in one local workflow](trio-local.json) keeps the apricot coat, turquoise lightning and red roofs. The palette lesson changes the coat and the buildings to match the portal. Select a different family in the lesson to see what follows the wire.
+- For a new fox, change the prompt and open it in Nanoodle. Run **Build 3D** to send the brief to Google Helium. This uses paid chat calls and the result will vary.
+- To use Apricot as drawn, connect a **3D input** with the [finished GLB](samples/apricot.glb) to **Game**. The GLB also stores the build script for further edits with Build 3D.
 
-For a fresh take on the whole game, [direct all three designs](trio.json). **This workflow includes three paid chat steps.** The three briefs are independent. The child also waits for its two parents. Change just one brief and run its branch to try one idea.
+## One spell, three game assets
 
-[Animate the gate](thunder-loop-local.json) uses two local nodes. Follow the wires from **sheet** and **layout** to Animate 2D, then export a two-second square video. Try changing the background or the path.
+[Open the connected workflow](https://nanoodle.com/#example=foxglove). Pick a biome and ask for a golden portal. Art Director sends a text brief to Helium. Patchling applies its edit to a Spell Forge plan.
 
-## Try the nodes
+Spell Forge draws the portal locally. Two wires carry the same picture. **Build 3D** sends it to Helium as a reference for the fox’s scarf. **Living Worlds** samples the color locally for the rooftops. Art Director and Build 3D are paid steps.
 
-In **Add node**, choose **Game assets**. All three makers run locally with a seed from 0 to 9999. A picture wired into **Palette image** supplies the accent color. The picture wins over the plan, which wins over individual settings. Save the output plan to keep that sampled color without keeping the picture.
-
-### Creature Breeder
-
-1. Set the first parent to Frost, seed 5. Set the second to Storm, seed 7.
-2. Connect the first **dna** to **Parent A DNA** on a third Creature Breeder, and the second to **Parent B DNA**.
-3. On the child, set the family to Storm, seed 23, Parent B to 50%, mutation to 20%, ears to 85% and color to `#f4a261`.
-4. Run it. The child gets the hare's ears and crown with a fox's body and tail. Try seed 24 to change which features come from each parent.
-
-Connect **model** to Game for an animated GLB. **Idle** and **Run** loop. **Jump** moves the root up and down. Time the spell to **Cast** using the release time in **report**. The GLB also stores the DNA in `asset.extras.nanoodleCreature`. To copy a parent exactly, wire only that parent, set mutation to zero and ears to 50%, and clear the color and palette.
+## Local designs
 
 ### Spell Forge
 
@@ -46,14 +33,14 @@ Set the biome to Sakura and seed to 31. Lower **Forest** to reveal the paths, or
 
 The **map** is also in `asset.extras.nanoodleWorld.map`. The 49 × 35 grid has one sample every 25 cm. Heights are in centimetres. Walk on `.` and cross the bridge on `=`. Check reachability before placing goals, since trees and water can divide the island. The [map guide](../../scripts/atelier/world/README.md#using-the-island-in-game) includes a coordinate conversion.
 
-## What Google Helium did
+## What Google Helium changed
 
-Art Director takes a brief and an optional starting plan. Choose a target before running. Wire its **plan** to the same kind of maker. Helium reads text and returns an edit to `design.json`. Patchling applies the edit, then Nanoodle checks the edited settings. Parent DNA and palette pictures stay on the makers. The step requests no automatic repair if an edit fails. A returned but unusable edit can still cost money.
+In the workshop, expand **How Helium and Patchling set up this design** on either local design. The [two recorded edits](helium.json) used `google/gemini-4-helium` with temperature 0 and low reasoning effort. On December 29, 2026, the service reported $0.006264 for Thunder Gate and $0.0062805 for Blossom Island. The workshop replays these edits for free. **Open the paid Art Director brief** lets you change the brief and request a new edit in the editor.
 
-**Replay edit** applies the saved reply locally, resetting that design. **Show diff** displays the edit. No key or credit is needed to replay the workshop. **Original workflow** includes the paid step. Running that file in the editor sends a fresh request, which may produce a different edit and price.
+Spell Forge and Living Worlds use small ParticleGAN models trained on original synthetic examples. See the [training and reproduction notes](../../scripts/atelier/README.md).
 
-The [three recordings](helium.json) use `google/gemini-4-helium` with temperature 0 and low reasoning effort. On 29 December 2026 the service reported $0.0038925 for Apricot, $0.006264 for Thunder Gate and $0.0062805 for Blossom Island. All three edits applied on the first reply. The total was **$0.016437**. These are past charges.
+## For command-line users
 
-## How the art is made
+The [free trio](trio-local.json) uses a 3D input for the hosted fox and runs both local makers. The [free palette exercise](foxglove-local.json) colors the village from a spell. Neither calls a paid model. Opening the linked GLB requires a connection unless you supply your own file.
 
-Three small ParticleGAN generators trained on original synthetic examples supply creature traits, spell motion and island profiles. Local code builds the meshes, clips, sprites and terrain from those values. See the [training notes and reproduction commands](../../scripts/atelier/README.md) for data, measurements and limits. The original examples, game and trained parameters use the [project's MIT license](../../LICENSE). The offline page includes its third-party notices under **About the files and credits**.
+The [three briefs](trio.json) run three independent paid steps in parallel. One builds a new 3D fox. Two edit plans for the portal and island. The [animation example](thunder-loop-local.json) sends the sheet and layout to Animate 2D for a two-second video.

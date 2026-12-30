@@ -5,7 +5,6 @@ const WIRE_INPUT_FIELDS = {
   join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
   motiondirector:"model prompt plan",
   artdirector:"model prompt plan",
-  creaturebreeder:"family seed parentA parentB blend mutation ears color plan",
   spellforge:"spell blendWith blend intensity seed duration frames color plan",
   livingworlds:"biome seed relief forest village river color plan",
   particles:"effect",
@@ -41,7 +40,7 @@ const WIRE_INPUT_FIELDS = {
 function designWires(n, links, byId){
   const from = name=> links.filter(l=> l.to.node===n.id && l.to.port===name);
   const plans = from("plan"), pictures = from("image");
-  const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|creaturebreeder|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
+  const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
     return source && !optNode(source);

@@ -4,14 +4,13 @@ import assert from "node:assert/strict";
 import { resolve, extname, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { mkdir, readFile } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
 
 const root = resolve(import.meta.dirname, "../.."), origin = "https://nanoodle.invalid";
 const dir = resolve(process.env.SHOTS || "atelier-shots");
 await mkdir(dir,{recursive:true});
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT || "playwright");
 const errors = [], offline = process.argv[2] && resolve(process.argv[2]);
-const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".webp":"image/webp", ".json":"application/json", ".woff2":"font/woff2" };
+const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".webp":"image/webp", ".glb":"model/gltf-binary", ".json":"application/json", ".woff2":"font/woff2" };
 const policy = (await readFile(resolve(root,"_headers"),"utf8")).split("/examples/*\n")[1].split("\n")[0].split("Policy: ")[1];
 assert(policy);
 const browser = await chromium.launch({executablePath:process.env.NANOODLE_CHROME || undefined,
@@ -41,9 +40,19 @@ async function download(id) {
   return readFile(await file.path());
 }
 const read = async id => JSON.parse((await download(id)).toString());
+async function graph(id = "open") {
+  const url = new URL(await page.locator("#"+id).evaluate(a => a.href));
+  assert.equal(url.origin, offline ? "https://nanoodle.com" : origin);
+  assert.equal(url.pathname, "/");
+  assert.match(url.hash, /^#j=/);
+  return JSON.parse(Buffer.from(url.hash.slice(3), "base64url"));
+}
 async function fullWidth() {
   const dims = await page.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
   assert.equal(dims[0],dims[1],"horizontal overflow");
+  const box = await page.locator("#open").boundingBox();
+  assert(box && box.y >= 0 && box.y < 70 && box.x >= 0 && box.x + box.width <= dims[1], "primary action in view");
+  assert.equal(await page.locator(".tabs button").count(),3);
 }
 try {
   const address = offline ? pathToFileURL(offline).href : origin+"/examples/atelier/";
@@ -60,23 +69,49 @@ try {
   await snap("apricot");
   await fullWidth();
   console.log("✓ Opened the workshop",offline?"without a network":"on a local site");
+  assert.match(await page.locator("#open").textContent(), /Open Nanoodle workflow/);
+  assert.equal(await page.getByRole("button",{ name:/workflow|remix|plan json/i }).count(), 0);
+  assert.equal(await page.locator("aside a").evaluate(a => a.hash), "#example=foxglove");
+  const apricot = await get("apricot.json");
+  assert.deepEqual(await graph(), apricot);
+  const prompt = "Give the fox an apricot blossom ✿ and a sky blue scarf.";
+  await page.fill("#prompt",prompt);
+  assert.equal((await graph()).nodes[0].fields.prompt,prompt);
+  assert.deepEqual(await page.locator("#stage select option").allTextContents(),["Idle","Run","Jump"]);
+  await page.selectOption("#stage select","Jump");
+  for (const width of [320,390,768]) {
+    await page.setViewportSize({width,height:850});
+    await fullWidth();
+    if (width===390) await snap("phone-apricot");
+    await page.evaluate(()=>scrollTo(0,document.body.scrollHeight));
+    await fullWidth();
+    await page.evaluate(()=>scrollTo(0,0));
+  }
+  await page.setViewportSize(view);
+  await page.click(".saves summary");
+  const data = await download("download");
+  assert.equal(data.subarray(0,4).toString(),"glTF");
+  const fox = JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
+  assert.deepEqual(fox.animations.map(a=>a.name).sort(), ["Idle","Jump","Run"]);
+  assert.equal(fox.asset.extras.nanoodle.code, await readFile(resolve(root,"examples/atelier/apricot.js"),"utf8"));
+  console.log("✓ Edited the prompt and exported the animated sample");
   for (const [key,record] of Object.entries(rec)) {
     const tab = page.locator('[data-design="'+key+'"]');
     await tab.click();
     await ready();
-    assert.deepEqual(await read("plan"),record.plan);
-    assert.deepEqual(await read("local"),await get(key+"-local.json"));
-    assert.deepEqual(await read("live"),await get(key+".json"));
-    await page.click("#diff");
+    const local = await get(key+"-local.json");
+    const plan = async () => (await graph()).nodes[0].fields;
+    assert.equal((await graph()).nodes.length,1);
+    assert.equal((await graph()).nodes[0].type,local.nodes[0].type);
+    assert.deepEqual(await plan(),record.plan);
+    assert.deepEqual(await graph("brief"),await get(key+".json"));
+    await page.click(".process summary");
     assert.match(await page.locator("#delta").textContent(),/--- a\/design.json/);
-    if (!offline) {
-      const url = new URL(await page.locator("#open").evaluate(a=>a.href));
-      assert.equal(url.origin,origin);
-      assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(url.hash.slice(3),"base64url"))),await get(key+".json"));
-    }
+    await page.evaluate(()=>scrollTo(0,0));
     await page.setViewportSize({width:390,height:850});
     await fullWidth(); await snap("phone-"+key);
     await page.setViewportSize(view);
+    await page.click(".saves summary");
     const data = await download("download"), extra = await read("meta");
     if(key === "thunder-gate") {
       assert.equal(data.readUInt32BE(16),24*256);
@@ -86,45 +121,27 @@ try {
     } else {
       assert.equal(data.subarray(0,4).toString(),"glTF");
       const gltf = JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
-      if(key === "apricot") {
-        assert.deepEqual(gltf.asset.extras.nanoodleCreature, extra);
-        assert.equal(extra.ears, "frost");
-      } else assert.deepEqual(gltf.asset.extras.nanoodleWorld.map,extra);
+      assert.deepEqual(gltf.asset.extras.nanoodleWorld.map,extra);
+      assert.equal((await download("poses")).subarray(1,4).toString(),"PNG");
     }
+    assert.equal((await download("still")).subarray(1,4).toString(),"PNG");
     await page.click("#reroll");
-    assert.equal((await read("plan")).seed, record.plan.seed+1);
-    await page.click("#replay");
-    await page.waitForFunction(()=>document.getElementById("notice").textContent.includes("Patchling"));
-    assert.deepEqual(await read("plan"),record.plan);
+    assert.equal((await plan()).seed, record.plan.seed+1);
+    if (!offline) {
+      const hash = await page.locator(".play").evaluate(a=>a.hash);
+      const recipes = JSON.parse(Buffer.from(hash.slice(5),"base64url"));
+      assert.deepEqual(Object.keys(recipes).sort(),["island","portal"]);
+      assert.deepEqual(recipes[local.nodes[0].id],await plan());
+    }
+    await page.click("#reset");
+    assert.deepEqual(await plan(),record.plan);
     await snap(key+"-replay");
-    console.log("✓ Replayed, remixed and downloaded",key);
+    console.log("✓ Replayed the edit, opened the updated workflow link and exported",key);
   }
-  assert.deepEqual(await read("lesson"),await get("../teaching/foxglove.json"));
-  assert.deepEqual(await read("free-lesson"),await get("foxglove-local.json"));
-  const original = await get("trio-local.json");
-  assert.deepEqual(await read("remix"),original);
   await page.locator('[data-design="apricot"]').click();
-  await page.locator("#settings select").nth(0).selectOption("grove");
-  const changed = await read("local");
-  assert.equal(changed.nodes.find(n=>n.id==="hare").fields.family,"grove");
-  assert.equal((await download("still")).readUInt32BE(16),1024);
-  const all = await read("remix");
-  assert.equal(all.nodes.find(n=>n.id==="hare").fields.family,"grove");
-  assert.equal(all.nodes.length,5);
-  async function reopen(value, status) {
-    const [picker] = await Promise.all([page.waitForEvent("filechooser"),page.click("#restore")]);
-    await picker.setFiles({name:"trio-local.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(value))});
-    await page.locator("#remix-message").filter({hasText:status}).waitFor();
-  }
-  const broken = structuredClone(original);
-  broken.nodes.at(-1).fields.seed = -1;
-  await reopen(broken, "unchanged");
-  assert.deepEqual(await read("remix"),all);
-  await reopen(original, "ready to play");
-  assert.deepEqual(await read("remix"),original);
-  await reopen(all, "ready to play");
-  assert.deepEqual(await read("remix"),all);
-  console.log("✓ Round-tripped all five local nodes and refused an invalid remix");
+  assert.equal((await graph()).nodes[0].fields.prompt,prompt);
+  await page.click("#reset");
+  assert.deepEqual(await graph(),apricot);
   if (offline) {
     await page.locator(".play").click();
     const game = page.frameLocator("dialog iframe");
@@ -135,7 +152,7 @@ try {
     assert.equal(await page.locator("dialog").count(),0);
   }
   assert.deepEqual(errors,[]);
-  console.log("✓ Changed parent, exported portrait and kept all requests local");
+  console.log("✓ Kept edits across tabs and all preview requests local");
 } catch (e) {
   console.error("Workshop",await page.locator("#notice").textContent().catch(()=>null),errors);
   await snap("issue").catch(()=>{});

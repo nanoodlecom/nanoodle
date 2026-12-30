@@ -6,31 +6,31 @@
       "type": "comment",
       "name": "Start here",
       "x": 25,
-      "y": 1530,
+      "y": 35,
       "w": 388,
       "fields": {
-        "text": "One spell, three game assets\n\nPick a family and mix two spells. Run the workflow to give the creature and the village new colors. Both palette wires use the portal image on your device. No chat or account is needed.",
+        "text": "Bring the portal to the island\n\nPick a biome and mix two spells. Living Worlds takes the roof color from the portal. Apricot is a finished 3D example. Run this workflow without an account.",
         "color": "yellow"
       }
     },
     {
-      "id": "family",
+      "id": "biome",
       "type": "choice",
-      "name": "Family",
+      "name": "Island biome",
       "x": 25,
-      "y": 30,
+      "y": 440,
       "w": 385,
       "fields": {
-        "selected": "storm",
-        "options": "storm\nfrost\ngrove\nreef\nember\ndusk"
+        "selected": "sakura",
+        "options": "sakura\nalpine\nmeadow\nlagoon\nfrost\nember"
       }
     },
     {
       "id": "spell",
       "type": "spellforge",
       "name": "Thunder Gate",
-      "x": 25,
-      "y": 455,
+      "x": 518,
+      "y": 30,
       "w": 385,
       "fields": {
         "spell": "portal",
@@ -44,26 +44,24 @@
       }
     },
     {
-      "id": "pet",
-      "type": "creaturebreeder",
-      "name": "Companion",
-      "x": 525,
-      "y": 30,
+      "id": "fox",
+      "type": "mupload",
+      "name": "Apricot · 3D example",
+      "x": 25,
+      "y": 850,
       "w": 385,
       "fields": {
-        "seed": 23,
-        "ears": 75
+        "url": "https://nanoodle.com/examples/atelier/samples/apricot.glb"
       }
     },
     {
       "id": "world",
       "type": "livingworlds",
-      "name": "Blossom Island",
-      "x": 525,
-      "y": 1170,
+      "name": "Portal Island",
+      "x": 1010,
+      "y": 30,
       "w": 385,
       "fields": {
-        "biome": "sakura",
         "seed": 31,
         "relief": 55,
         "forest": 80,
@@ -74,25 +72,14 @@
   ],
   "links": [
     {
-      "id": "family-text-pet-family",
+      "id": "biome-text-world-biome",
       "from": {
-        "node": "family",
+        "node": "biome",
         "port": "text"
       },
       "to": {
-        "node": "pet",
-        "port": "family"
-      }
-    },
-    {
-      "id": "spell-image-pet-image",
-      "from": {
-        "node": "spell",
-        "port": "image"
-      },
-      "to": {
-        "node": "pet",
-        "port": "image"
+        "node": "world",
+        "port": "biome"
       }
     },
     {

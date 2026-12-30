@@ -10,20 +10,20 @@
       "y": 35,
       "w": 388,
       "fields": {
-        "text": "One spell, three game assets\n\nGive a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.\n\nLook for the portal color on the coat and rooftops. The two palette wires use the same picture locally.",
+        "text": "One spell, three game assets\n\nUse a portal to color a fox’s scarf and an island. Art Director and Build 3D use paid Google Helium calls.\n\nCompare the scarf and rooftops with the portal. Build 3D uses the picture as a reference. Living Worlds samples it locally.",
         "color": "yellow"
       }
     },
     {
-      "id": "family",
+      "id": "biome",
       "type": "choice",
-      "name": "Family",
+      "name": "Island biome",
       "x": 518,
       "y": 30,
       "w": 385,
       "fields": {
-        "selected": "storm",
-        "options": "storm\nfrost\ngrove\nreef\nember\ndusk"
+        "selected": "sakura",
+        "options": "sakura\nalpine\nmeadow\nlagoon\nfrost\nember"
       }
     },
     {
@@ -49,26 +49,29 @@
       "fields": {}
     },
     {
-      "id": "pet",
-      "type": "creaturebreeder",
-      "name": "Companion",
+      "id": "fox",
+      "type": "build3d",
+      "name": "Apricot the fox",
       "x": 1010,
       "y": 30,
       "w": 385,
       "fields": {
-        "seed": 23,
-        "ears": 75
+        "model": "google/gemini-4-helium",
+        "prompt": "Build Apricot, a small red fox on four paws facing +Z. Give the fox a warm orange coat, a cream bib and muzzle, dark stockings, large pointed ears and a bushy white-tipped tail. Tie a scarf with a tiny gold clasp around the neck. Match the scarf to the brightest color of the portal in the reference image. Use a playful low-poly style. Animate three clips named Idle, Run and Jump.",
+        "rounds": 0
+      },
+      "sizes": {
+        "prompt": 220
       }
     },
     {
       "id": "world",
       "type": "livingworlds",
-      "name": "Blossom Island",
+      "name": "Portal Island",
       "x": 1010,
       "y": 1170,
       "w": 385,
       "fields": {
-        "biome": "sakura",
         "seed": 31,
         "relief": 55,
         "forest": 80,
@@ -79,14 +82,14 @@
   ],
   "links": [
     {
-      "id": "family-text-pet-family",
+      "id": "biome-text-world-biome",
       "from": {
-        "node": "family",
+        "node": "biome",
         "port": "text"
       },
       "to": {
-        "node": "pet",
-        "port": "family"
+        "node": "world",
+        "port": "biome"
       }
     },
     {
@@ -101,13 +104,13 @@
       }
     },
     {
-      "id": "spell-image-pet-image",
+      "id": "spell-image-fox-image",
       "from": {
         "node": "spell",
         "port": "image"
       },
       "to": {
-        "node": "pet",
+        "node": "fox",
         "port": "image"
       }
     },
