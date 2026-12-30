@@ -128,6 +128,18 @@ To distinguish an SDK fix awaiting release from a problem still present in
 the source, rerun with `--live --latest` and a new report filename. Compare
 the four commit IDs before attributing a difference to packaging.
 
+If the latest upstream kit is missing a new test, use `--pinned --installed`
+to run the reviewed tests against those same commands on PATH. For example,
+to try a proposed test on the released packages against the live editor, run
+
+```sh
+node scripts/executor-contracts.mjs --live --pinned --installed --check-releases --report release-probe.json
+```
+
+When the pinned revisions are ahead of the published versions, expect
+version failures. The report still lists the independent behavior checks.
+Inspect the case names and the failure paths before drawing conclusions.
+
 ## What the check verifies
 
 - Opens every editor card in a fresh local browser, reads its actual controls,
@@ -146,14 +158,13 @@ the four commit IDs before attributing a difference to packaging.
   The player combines the inpaint picture and mask in one widget. Pasting
   a Game as HTML is a CLI input.
 - Compares the editable controls in the editor, player and every CLI for
-  Creature Breeder, Spell Forge and Living Worlds. Tests complete plans from
-  Art Director and another maker, partial plans, and required and optional
-  palette images. A complete plan still leaves the two parents editable in
-  Creature Breeder. Only an optional upload can leave a palette blank.
+  each target in the Art Director menu, including Spell Forge and Living
+  Worlds. Tests complete plans from Art Director and another maker,
+  partial plans, and required and optional palette images. Only an
+  optional upload can leave a palette blank.
   The basic check inspects the graphs and tests every exposed and hidden
   setting with `--set`. It stops before any asset generation. The Art Director
-  runs use recorded replies for all three targets. The full check also
-  generates the assets locally.
+  runs use recorded replies. The full check also generates the assets locally.
 - Loads the signed-out starter from `noodle-graph.json` and compares the
   player's actual inputs, settings and terminal outputs with each CLI.
   `contract.player.starter` tracks the workflow version, step names, wires,

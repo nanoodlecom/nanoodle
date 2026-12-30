@@ -203,12 +203,6 @@
     }
   },
   "designControls": {
-    "creaturebreeder-directed": ["parentA","parentB"],
-    "creaturebreeder-derived": ["parentA","parentB"],
-    "creaturebreeder-partial": ["blend","color","ears","family","mutation","parentA","parentB","seed"],
-    "creaturebreeder-palette": ["blend","ears","family","mutation","parentA","parentB","plan","seed"],
-    "creaturebreeder-optional": ["blend","color","ears","family","mutation","parentA","parentB","plan","seed"],
-    "creaturebreeder-generated": ["blend","ears","family","mutation","parentA","parentB","plan","seed"],
     "spellforge-directed": [],
     "spellforge-derived": [],
     "spellforge-partial": ["blend","blendWith","color","duration","frames","intensity","seed","spell"],
@@ -254,7 +248,6 @@
       "assertInlineMediaSize": "function",
       "b64ImageMime": "function",
       "base64ToBytes": "function",
-      "buildCreature": "function",
       "bytesToBase64": "function",
       "bytesToDataUrl": "function",
       "catItem": "function",
@@ -277,7 +270,6 @@
       "encodeWavMono": "function",
       "extForMime": "function",
       "extractBrowserFrames": "function",
-      "generateCreature": "function",
       "generateSpell": "function",
       "generateWorld": "function",
       "httpError": "function",
@@ -324,7 +316,6 @@
       "comment",
       "compare",
       "composite",
-      "creaturebreeder",
       "decide",
       "depthshift",
       "draw2d",
@@ -388,7 +379,6 @@
       "combine",
       "compare",
       "composite",
-      "creaturebreeder",
       "decide",
       "depthshift",
       "draw2d",
@@ -539,7 +529,7 @@
       "inputs": [{"field":"prompt","label":"Design brief","kind":"textarea"}],
       "settings": [
         {"field":"model","label":"Model","kind":"model"},
-        {"field":"target","label":"Design for","kind":"select","options":["creaturebreeder","spellforge","livingworlds"],"default":"creaturebreeder"},
+        {"field":"target","label":"Design for","kind":"select","options":["spellforge","livingworlds"],"default":"spellforge"},
         {"field":"plan","label":"Starting plan","kind":"textarea"}
       ]
     },
@@ -708,41 +698,6 @@
         {"field":"x*","label":"Image * · Left to right (%)","kind":"number","default":"50","when":"the overlay has a separate horizontal position"},
         {"field":"y*","label":"Image * · Top to bottom (%)","kind":"number","default":"50","when":"the overlay has a separate vertical position"},
         {"field":"z*","label":"Image * · Stack order","kind":"number","when":"there are multiple overlay ports"}
-      ]
-    },
-    "creaturebreeder": {
-      "title": "Creature Breeder",
-      "runs": "local",
-      "aliases": [],
-      "portAliases": {},
-      "inputPorts": ["image"],
-      "inputPortFamilies": [],
-      "unsupportedInputPorts": [],
-      "wireableFields": ["blend","color","ears","family","mutation","parentA","parentB","plan","seed","timeoutMs"],
-      "runIf": true,
-      "outputs": [
-        {"name":"model","type":"model3d"},
-        {"name":"image","type":"image"},
-        {"name":"sheet","type":"image"},
-        {"name":"dna","type":"text"},
-        {"name":"plan","type":"text"},
-        {"name":"report","type":"text"}
-      ],
-      "extraOutputPorts": [],
-      "outputPortFamilies": [],
-      "required": [],
-      "needs": ["chrome"],
-      "inputs": [],
-      "settings": [
-        {"field":"family","label":"Family","kind":"select","options":["grove","reef","ember","frost","dusk","storm"],"default":"grove"},
-        {"field":"seed","label":"Seed","kind":"number","min":0,"max":9999,"default":"1"},
-        {"field":"parentA","label":"Parent A DNA","kind":"textarea"},
-        {"field":"parentB","label":"Parent B DNA","kind":"textarea"},
-        {"field":"blend","label":"Parent B (%)","kind":"number","min":0,"max":100,"default":"50"},
-        {"field":"mutation","label":"Mutation (%)","kind":"number","min":0,"max":100,"default":"20"},
-        {"field":"ears","label":"Ear length (%)","kind":"number","min":0,"max":100,"default":"50"},
-        {"field":"color","label":"Accent color","kind":"text","default":""},
-        {"field":"plan","label":"Design plan","kind":"textarea"}
       ]
     },
     "decide": {
@@ -2539,40 +2494,6 @@
       "sockets": {"in":{"mesh":"model3d","image":"image","model":"text","prompt":"text"},"out":{"model":"model3d","image":"image","sheet":"image","report":"text"}},
       "saved": {}
     },
-    "creaturebreeder": {
-      "title": "Creature Breeder",
-      "textPorts": ["family","seed","parentA","parentB","blend","mutation","ears","color","plan"],
-      "inputs": [{"name":"image","type":"image"}],
-      "outputs": [
-        {"name":"model","type":"model3d"},
-        {"name":"image","type":"image"},
-        {"name":"sheet","type":"image"},
-        {"name":"dna","type":"text"},
-        {"name":"plan","type":"text"},
-        {"name":"report","type":"text"}
-      ],
-      "variants": {},
-      "accepts": ["blend","color","ears","family","image","mutation","parentA","parentB","plan","runIf","seed"],
-      "produces": ["dna","image","model","plan","report","sheet"],
-      "runnable": true,
-      "controls": {
-        "family": [{"type":"select-one","value":"grove","options":["grove","reef","ember","frost","dusk","storm"]}],
-        "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
-        "parentA": [{"type":"textarea","value":""}],
-        "parentB": [{"type":"textarea","value":""}],
-        "blend": [{"type":"range","value":"50","min":"0","max":"100"},{"type":"number","value":"50","min":"0","max":"100","step":"1"}],
-        "mutation": [{"type":"range","value":"20","min":"0","max":"100"},{"type":"number","value":"20","min":"0","max":"100","step":"1"}],
-        "ears": [{"type":"range","value":"50","min":"0","max":"100"},{"type":"number","value":"50","min":"0","max":"100","step":"1"}],
-        "color": [{"type":"text","value":""}],
-        "plan": [{"type":"textarea","value":""}]
-      },
-      "sockets": {
-        "in": {"image":"image","family":"text","seed":"text","parentA":"text","parentB":"text","blend":"text","mutation":"text","ears":"text","color":"text","plan":"text"},
-        "out": {"model":"model3d","image":"image","sheet":"image","dna":"text","plan":"text","report":"text"}
-      },
-      "widgets": {"designColor":[{"type":"color","value":"#48c4ab"}]},
-      "saved": {}
-    },
     "spellforge": {
       "title": "Spell Forge",
       "textPorts": ["spell","blendWith","blend","intensity","seed","duration","frames","color","plan"],
@@ -2656,7 +2577,7 @@
       "runnable": true,
       "controls": {
         "model": [{"type":"hidden","value":"google/gemini-4-helium"}],
-        "target": [{"type":"select-one","value":"creaturebreeder","options":["creaturebreeder","spellforge","livingworlds"]}],
+        "target": [{"type":"select-one","value":"spellforge","options":["spellforge","livingworlds"]}],
         "prompt": [{"type":"textarea","value":""}],
         "plan": [{"type":"textarea","value":""}]
       },
@@ -5046,23 +4967,6 @@
         "runnable": true,
         "primary": {"default":["image"]}
       },
-      "creaturebreeder": {
-        "title": "Creature Breeder",
-        "inputs": [{"name":"image","type":"image"}],
-        "outputs": [
-          {"name":"model","type":"model3d"},
-          {"name":"image","type":"image"},
-          {"name":"sheet","type":"image"},
-          {"name":"dna","type":"text"},
-          {"name":"plan","type":"text"},
-          {"name":"report","type":"text"}
-        ],
-        "variants": {},
-        "accepts": ["blend","color","ears","family","image","mutation","parentA","parentB","plan","runIf","seed"],
-        "produces": ["dna","image","model","plan","report","sheet"],
-        "runnable": true,
-        "primary": {"default":["model"]}
-      },
       "spellforge": {
         "title": "Spell Forge",
         "inputs": [{"name":"image","type":"image"}],
@@ -5851,17 +5755,6 @@
       "comment": {"title":"Comment","note":true,"inputs":[],"outputs":[],"variants":{},"accepts":[],"produces":[],"runnable":false,"primary":{"default":[]}}
     },
     "settings": {
-      "creaturebreeder": [
-        {"field":"family","kind":"select","def":"grove","options":["grove","reef","ember","frost","dusk","storm"]},
-        {"field":"seed","kind":"number","min":0,"max":9999,"def":"1","step":"1"},
-        {"field":"parentA","kind":"textarea"},
-        {"field":"parentB","kind":"textarea"},
-        {"field":"blend","kind":"number","min":0,"max":100,"def":"50","step":"1"},
-        {"field":"mutation","kind":"number","min":0,"max":100,"def":"20","step":"1"},
-        {"field":"ears","kind":"number","min":0,"max":100,"def":"50","step":"1"},
-        {"field":"color","kind":"text","def":""},
-        {"field":"plan","kind":"textarea"}
-      ],
       "spellforge": [
         {"field":"spell","kind":"select","def":"portal","options":["portal","fireball","lightning","bloom","frost","nova","void","tide"]},
         {"field":"blendWith","kind":"select","def":"void","options":["portal","fireball","lightning","bloom","frost","nova","void","tide"]},
@@ -5885,7 +5778,7 @@
       ],
       "artdirector": [
         {"field":"model","kind":"model"},
-        {"field":"target","kind":"select","def":"creaturebreeder","options":["creaturebreeder","spellforge","livingworlds"]},
+        {"field":"target","kind":"select","def":"spellforge","options":["spellforge","livingworlds"]},
         {"field":"plan","kind":"textarea"}
       ],
       "slice-3d": [
@@ -7152,15 +7045,6 @@
         "composite.x",
         "composite.y",
         "composite.background",
-        "creaturebreeder.family",
-        "creaturebreeder.seed",
-        "creaturebreeder.parentA",
-        "creaturebreeder.parentB",
-        "creaturebreeder.blend",
-        "creaturebreeder.mutation",
-        "creaturebreeder.ears",
-        "creaturebreeder.color",
-        "creaturebreeder.plan",
         "decide.model",
         "decide.mode",
         "decide.question",
@@ -7373,12 +7257,6 @@
         "vlettering.backgroundColor"
       ],
       "design-settings": {
-        "creaturebreeder-directed": ["parentA","parentB"],
-        "creaturebreeder-derived": ["parentA","parentB"],
-        "creaturebreeder-partial": ["blend","color","ears","family","mutation","parentA","parentB","seed"],
-        "creaturebreeder-palette": ["blend","ears","family","mutation","parentA","parentB","plan","seed"],
-        "creaturebreeder-optional": ["blend","color","ears","family","mutation","parentA","parentB","plan","seed"],
-        "creaturebreeder-generated": ["blend","ears","family","mutation","parentA","parentB","plan","seed"],
         "spellforge-directed": [],
         "spellforge-derived": [],
         "spellforge-partial": ["blend","blendWith","color","duration","frames","intensity","seed","spell"],
@@ -7727,6 +7605,42 @@
         "warnings": []
       }
     },
+    "interface/api-key#file-missing": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"file-not-found","name":null,"nodeId":null}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"file-not-found"},
+        "warnings": []
+      }
+    },
+    "interface/api-key#file-is-a-folder": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"file-unreadable","name":null,"nodeId":null}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"file-unreadable"},
+        "warnings": []
+      }
+    },
     "interface/atelier#complete-plan-hides-knobs": {
       "requests": [],
       "exit": 0,
@@ -7755,16 +7669,7 @@
         ],
         "settings": [
           {"def":"google/gemini-4-helium","field":"model","key":"d.model","kind":"model","label":"Model","nodeId":"d","title":"Plan"},
-          {
-            "def": "spellforge",
-            "field": "target",
-            "key": "d.target",
-            "kind": "select",
-            "label": "Design for",
-            "nodeId": "d",
-            "options": ["creaturebreeder","spellforge","livingworlds"],
-            "title": "Plan"
-          },
+          {"def":"spellforge","field":"target","key":"d.target","kind":"select","label":"Design for","nodeId":"d","options":["spellforge","livingworlds"],"title":"Plan"},
           {"field":"plan","key":"d.plan","kind":"textarea","label":"Starting plan","nodeId":"d","title":"Plan"}
         ],
         "warnings": []
@@ -7814,14 +7719,14 @@
         "warnings": []
       }
     },
-    "interface/atelier#parents-stay-visible": {
+    "interface/atelier#default-is-spell-forge": {
       "requests": [],
       "exit": 0,
       "report": {
         "contract": 1,
         "inputs": [
           {
-            "def": "Breed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.",
+            "def": "Make a portal for a fox to jump through. Weave a little lightning around the rim, use a bright turquoise accent and set intensity to 82. Make the loop two seconds long with 24 frames. Use seed 17.",
             "field": "prompt",
             "key": "Plan",
             "kind": "textarea",
@@ -7831,37 +7736,19 @@
             "title": "Plan"
           }
         ],
-        "nodes": [{"id":"d","name":"Plan","type":"artdirector"},{"id":"s","name":null,"type":"creaturebreeder"}],
+        "nodes": [{"id":"d","name":"Plan","type":"artdirector"},{"id":"s","name":"Fog","type":"spellforge"}],
         "outputs": [
           {
-            "key": "Creature Breeder",
+            "key": "Fog",
             "nodeId": "s",
-            "ports": [
-              {"name":"model","type":"model3d"},
-              {"name":"image","type":"image"},
-              {"name":"sheet","type":"image"},
-              {"name":"dna","type":"text"},
-              {"name":"plan","type":"text"},
-              {"name":"report","type":"text"}
-            ],
-            "type": "creaturebreeder"
+            "ports": [{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"layout","type":"text"},{"name":"plan","type":"text"},{"name":"report","type":"text"}],
+            "type": "spellforge"
           }
         ],
         "settings": [
           {"def":"google/gemini-4-helium","field":"model","key":"d.model","kind":"model","label":"Model","nodeId":"d","title":"Plan"},
-          {
-            "def": "creaturebreeder",
-            "field": "target",
-            "key": "d.target",
-            "kind": "select",
-            "label": "Design for",
-            "nodeId": "d",
-            "options": ["creaturebreeder","spellforge","livingworlds"],
-            "title": "Plan"
-          },
-          {"field":"plan","key":"d.plan","kind":"textarea","label":"Starting plan","nodeId":"d","title":"Plan"},
-          {"field":"parentA","key":"s.parentA","kind":"textarea","label":"Parent A DNA","nodeId":"s","title":"Creature Breeder"},
-          {"field":"parentB","key":"s.parentB","kind":"textarea","label":"Parent B DNA","nodeId":"s","title":"Creature Breeder"}
+          {"def":"spellforge","field":"target","key":"d.target","kind":"select","label":"Design for","nodeId":"d","options":["spellforge","livingworlds"],"title":"Plan"},
+          {"field":"plan","key":"d.plan","kind":"textarea","label":"Starting plan","nodeId":"d","title":"Plan"}
         ],
         "warnings": []
       }
@@ -9115,46 +9002,6 @@
         "warnings": []
       }
     },
-    "provider/atelier#apricot": {
-      "requests": [
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {
-                "content": "Edit design.json only. Output a unified diff with both headers --- a/design.json and +++ b/design.json.\nKeep all keys, their spelling and their types. Do not add keys, code or notes. Preserve unrelated controls. Only change seed when the user asks for another variation.\nCreature Breeder. The families are grove (moss fawn), reef (gilled dragon), ember (fire drake), frost (snow hare), dusk (bat cat) and storm (thunder fox). The two optional parents arrive separately. blend is the percentage of B when both are connected. mutation brings in traits from the selected family. ears selects compact to long, 50 keeps the natural length.\nfamily is one of grove, reef, ember, frost, dusk, storm\nseed is a whole number from 0 to 9999\nblend is a whole number from 0 to 100\nmutation is a whole number from 0 to 100\nears is a whole number from 0 to 100\ncolor is a six digit hex accent such as \"#38d7ab\" or \"\" for the automatic palette\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
-                "role": "system"
-              },
-              {
-                "content": "Edit design.json only. Output a unified diff with both headers --- a/design.json and +++ b/design.json.\nKeep all keys, their spelling and their types. Do not add keys, code or notes. Preserve unrelated controls. Only change seed when the user asks for another variation.\nCreature Breeder. The families are grove (moss fawn), reef (gilled dragon), ember (fire drake), frost (snow hare), dusk (bat cat) and storm (thunder fox). The two optional parents arrive separately. blend is the percentage of B when both are connected. mutation brings in traits from the selected family. ears selects compact to long, 50 keeps the natural length.\nfamily is one of grove, reef, ember, frost, dusk, storm\nseed is a whole number from 0 to 9999\nblend is a whole number from 0 to 100\nmutation is a whole number from 0 to 100\nears is a whole number from 0 to 100\ncolor is a six digit hex accent such as \"#38d7ab\" or \"\" for the automatic palette\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n\nBreed a tiny storm fox with the ears of a snow hare. Keep both parents equally represented. Give the child long ears, a touch of mutation from the storm family and a warm apricot coat. Use seed 23.\nFile: design.json\nContent:\n{\n  \"family\": \"grove\",\n  \"seed\": 1,\n  \"blend\": 50,\n  \"mutation\": 20,\n  \"ears\": 50,\n  \"color\": \"\"\n}",
-                "role": "user"
-              }
-            ],
-            "model": "google/gemini-4-helium",
-            "reasoning_effort": "low",
-            "temperature": 0
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        }
-      ],
-      "exit": 0,
-      "report": {
-        "contract": 1,
-        "costExact": true,
-        "costUsd": 0.005,
-        "errors": [],
-        "gated": [],
-        "nodes": {"d":{"costUsd":0.005,"error":null,"runId":null,"status":"done"}},
-        "outputs": {"Plan":"{\n  \"family\": \"storm\",\n  \"seed\": 23,\n  \"blend\": 50,\n  \"mutation\": 20,\n  \"ears\": 85,\n  \"color\": \"#f4a261\"\n}"},
-        "payments": [],
-        "promptTrims": [],
-        "remainingBalance": null,
-        "runError": null,
-        "warnings": []
-      }
-    },
     "provider/atelier#portal": {
       "requests": [
         {
@@ -10140,7 +9987,8 @@
         "--submit-timeout-ms": "N",
         "--max-concurrency": "N",
         "--poll-interval-ms": "N"
-      }
+      },
+      "launcherSeparator": "--"
     },
     "py": {
       "commands": ["inspect","run"],
@@ -10414,7 +10262,7 @@
       "load/types": 12,
       "load/wires": 30,
       "media/animated": 13,
-      "media/atelier": 4,
+      "media/atelier": 3,
       "media/clips": 13,
       "media/combine": 17,
       "media/composite-layer": 8,
@@ -10458,7 +10306,7 @@
       "media/value-words": 3,
       "media/vframes": 37,
       "media/vlettering": 19,
-      "provider/atelier": 3,
+      "provider/atelier": 2,
       "provider/audio-catalog": 28,
       "provider/audio-extra-json": 10,
       "provider/audio-lyrics": 7,
@@ -10542,7 +10390,7 @@
       "run/picture-lists": 6,
       "run/picture-sets": 39,
       "run/picture-settings": 18,
-      "run/preflight-atelier": 20,
+      "run/preflight-atelier": 21,
       "run/preflight-choices": 15,
       "run/preflight-inputs": 35,
       "run/preflight-links": 70,
@@ -10731,9 +10579,9 @@
       "interface/api-key#two-lines": "Z-ImTFgy2EnczkuWtmdG8fLwizY1EnBTZ5qapOcKAPQ",
       "interface/api-key#other-characters": "mRd1Rs6spyCfrmQtzwreT8Vkxk94JAFdUwA1nHEgra0",
       "interface/api-key#control-character": "ljyRNXpgmGiyk5Hhll3EFEXt7u1u14ftM5brHeEznIU",
-      "interface/atelier#complete-plan-hides-knobs": "P_w5J1gHUe5lqQKJ6mhhKhkK5XizDAbmQi3YDLO8mfo",
+      "interface/atelier#complete-plan-hides-knobs": "oh7QZS5-BXfta-3T7jPQImEA6aN_SJnDIsZsX9iF23Q",
       "interface/atelier#object-plan": "ckYlaU8aU0hS8zr0JjZuhioYY1Pr1SGzH_kdqdiZoLY",
-      "interface/atelier#parents-stay-visible": "7VlrIWTAZQ_ycOktiaHxdTwnVudnC60irbO4uTanMCw",
+      "interface/atelier#default-is-spell-forge": "iej84DhhUHa_9yOSptAZV7L07XdGm4n_Nh7WRYKffL4",
       "interface/base-url#environment": "xi7b_wwkjo-MuqVtrZmRiUac-Mfv22J4b0fAfnrZFT8",
       "interface/base-url#flag-first": "HkaVkIaOFzPvGDQ2ACoi6GaZ6hbx4wF1DnauVQjkHKE",
       "interface/base-url#trailing-slash": "e_cgwRyb4-UCE6CHZC7qf4-6jxtOhw2A05DeFoPVyQA",
@@ -11779,7 +11627,6 @@
       "media/animated#invalid-repair-count-list": "ty8VFrDW16v53bRi8M0fr_LxHVzi6FkMVacqQmzx4Wg",
       "media/animated#invalid-duration-flag": "45Crh3y4gnhF88FKfcgbNWEpTrE8IkeD9lqmL4omZAM",
       "media/animated#invalid-loop-list": "kG3VwIVpHaxalbhpp7cXpVUG4GJtwj1uwwKoyd5GCPo",
-      "media/atelier#creature-and-dna": "zr1aMbRvfpuLWBC1MM_s5wt-iHZHTMu0RexvMkhR4mk",
       "media/atelier#spell-and-layout": "X5uUJzh2-9ZFhwHu7AsGd4i3fc9YU_n9xr0SLCrhMqQ",
       "media/atelier#world-and-map": "cDOr9C6gNTELCi6sHWysmDTWmWrzsvoxdxxGDGRkXrY",
       "media/atelier#one-edit-and-a-local-palette": "9Ru8ek583AKoSjNWfbpigJvFix0rLNZCQyGmPE71afs",
@@ -12473,7 +12320,6 @@
       "media/vlettering#place-of-the-words": "dFHzkVj_RNOAPNwUWVGyg6U_r98PAlUSCORXgiTUKMI",
       "media/vlettering#no-place-from-a-model": "raqVueUK4_XfOEOzY_SYVrAoYsl0VT4rx1h8BlNfnak",
       "media/vlettering#place-listed": "jF3xugS8niX6jAR9O-nuZcLkH_sk3aqh6F5HWBxPzYg",
-      "provider/atelier#apricot": "7hJw8Sw8fz1eafY1Me2VRUPqyHMW6lCe_Ut3KQWVMgQ",
       "provider/atelier#portal": "gdbMH2YNUQm0f8vxFEy-5i-bS60INITI4M_Um4w2gX4",
       "provider/atelier#sakura": "MjdX64Wv_nwNQc-pxgrefoz_crsuZBAqTQhDJrcyt9M",
       "provider/audio-catalog#format-key": "Z3xo53x3eInWeVeEFd4IouKQaA3Hafa4piC4Ra5tFxM",
@@ -13807,23 +13653,24 @@
       "run/preflight-atelier#brief-required": "612RK7ca3HRSGEWKRQUBXhQmsCEyE73bJK6OaHcVMFw",
       "run/preflight-atelier#unknown-target": "9NGY0_p7PjHxfDgP9as1p_x4Yan5Lpx584zqwne54iA",
       "run/preflight-atelier#blank-target": "m_pKUkZNMP18jnHl7guDL8Xh5Q1Z32rViIwcd-wmEIc",
-      "run/preflight-atelier#seed-limits": "IFlY526oJ3kzk7Vu_jvdTPXztK0IYZsXKmp60oHIk84",
-      "run/preflight-atelier#integer-ears": "o3zZmlu2Wb1OQ8qOOumoL19ByAUkRZtg5nt6B8K__WE",
-      "run/preflight-atelier#reject-bad-parent": "USfU8-FQJ9glmk50Bx0wd8zMGOGX7LeBz3SPdMNW0O8",
+      "run/preflight-atelier#seed-limits": "bKOpczu8WwIxFIXwZDElADsz4R7sHKrqgGUsJ-VL9wc",
+      "run/preflight-atelier#integer-forest": "FKauJjJhnRWl4ZTkWQddlqkCu7hjoOtYOc8pr2sjtmU",
+      "run/preflight-atelier#retired-node-no-paid-fallback": "ul717B5_uZk5qLeHbAtx8li7_IC80guRNIbdoELsDU8",
       "run/preflight-atelier#unknown-spell": "KkLKlXWA2uQbTqM6kpQ38g8jiP9PzacOxiAMFIHmC0I",
       "run/preflight-atelier#frames-min": "vEYyuVsy_E7jQk-cnrrL3vPHTC-iG4W9WBpbRC2KpHo",
       "run/preflight-atelier#seconds-max": "aNaBwgp5JNrfxZDM4RGLyCDuydkLLYAV2GJqIwDty7A",
       "run/preflight-atelier#strict-types-in-json": "wCpivQuKpksOpuX30-QhGlhX2HPlpvJy8OB7_ZHnhzE",
       "run/preflight-atelier#duplicate-key": "BINSnd9wv69V4_MCceGHpQxvJiVaDtAB4MIpmbhlxEI",
       "run/preflight-atelier#color-hex": "aMdmj6XBWYLAIdaGeOUYVivOyHnhB4A51gEYC1w9aOI",
-      "run/preflight-atelier#parents-outside-patch": "UXoNV48dSbmIHFuCojinhc_301_XmWCPGW6zG2Lr4h8",
-      "run/preflight-atelier#text-known-before-charge": "FMIcy5PTQ9uC8AaL71F5d0Y7wiriRxPxJQTVeD5D-nM",
+      "run/preflight-atelier#no-model-in-plan": "Sd7DF0S2MGB_3IZOw2VCCATSjahTPuewRBJBFYh7I9M",
+      "run/preflight-atelier#text-known-before-charge": "MQKzvdDlYIhEeaHzV2b_2lRX2OWcKYMCYdj3_j3n7KQ",
       "run/preflight-atelier#different-design-types": "DN4Xva1KkJ2McL1JtPX5ALvCl5owxdmTvfTABrysBog",
-      "run/preflight-atelier#different-directors": "vrIy5joUOwLP2FRMAXL6xovgwOSIBkMEAkVFzrTV1hI",
-      "run/preflight-atelier#no-dna-in-brief": "RunbCb3Mr-52xi2Z94uNR-pz806rr00LRgpbg9wQq7U",
-      "run/preflight-atelier#whole-plan-only": "8pkAqtLUv44DJ1-yEc2fMc24Fr2cGAH3AzMEUii-OcI",
-      "run/preflight-atelier#motion-to-design": "7dleBzxNiviRZWE3-n0Af33plULa02kAVHJTisBNcE0",
-      "run/preflight-atelier#design-to-motion": "bSMaw5Y_b3ThU9Uz5SrTxGf_SAwSVX39-VP5v8ex3eI",
+      "run/preflight-atelier#different-directors": "Kpk_L_pZR1TX7S1k7F9SXZFuQ9c5nBOsFyX8HdWXXG8",
+      "run/preflight-atelier#no-design-plan-in-brief": "PMfH5N0RoqiSfAbRByhlwv61bfWPIEATWtukZ-gG5R4",
+      "run/preflight-atelier#whole-plan-only": "pIVoBiTQDf-TKgaq3kVyp9jIcdgMFM5Rw9gPxpbmz2k",
+      "run/preflight-atelier#motion-to-design": "VtohCQD9_PHKSYH4o5xTYt0wefDQdgi4y-Wj4mIMcSE",
+      "run/preflight-atelier#design-to-motion": "C2AlE6AmCSgimlvht6EwXM39joT39ODmS-4IuHUKorQ",
+      "run/preflight-atelier#retired-target-no-paid-fallback": "G925uyqd5GZmYxsXafvG01byRmUiKcz1JmGJuAUNsCM",
       "run/preflight-choices#choice-without-options": "Mp8Dm1xJuX558HQHJGrFk-pCQQ7y65rsm-miQElgY_s",
       "run/preflight-choices#choice-with-blank-lines": "HXiah8FBJTDwBL8RfqqWfR_u46d7JY3zUGcGSGeTm7E",
       "run/preflight-choices#choice-with-wired-options": "llN6aEI3BCyHf4YF9lWLL6li2krRZZdY9D_OSgjbxBI",
