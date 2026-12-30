@@ -403,9 +403,10 @@ The [checks workflow](../../.github/workflows/checks.yml) uses the pinned
 executors on pull requests and current upstreams on pushes to `main` and
 `develop` and on manual runs. Select **Run the complete executor suite**
 when starting the workflow manually to include slow tests with a release
-build of Rust. The replay job runs the basic check by default.
+build of Rust. The **executor compatibility** job runs the basic check by
+default. It runs independently of the site checks and example replays.
 
-The same CI job also runs `node scripts/smoke-workflow-cli.mjs` with
+The **example replays** job runs `node scripts/smoke-workflow-cli.mjs` with
 `NANOODLE_RS` set to the Rust CLI. It compares the JavaScript and Python
 workflow interfaces with Rust's `inspect --json` for every example, including
 original downloads and examples that write code. It compares every named

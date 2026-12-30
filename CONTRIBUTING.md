@@ -797,8 +797,9 @@ npm, PyPI and crates.io versions. The basic check also verifies the links
 and commands offered by the editor, the player and the Apps directory.
 
 The [executor check](scripts/executors/README.md) explains setup, reviewing
-changed fields and updating the baseline. The replay job runs it on pull
-requests, pushes to `main` and `develop`, and manual checks.
+changed fields and updating the baseline. The **executor compatibility**
+job runs it on pull requests, pushes to `main` and `develop`, and manual
+checks. The site checks and example replays run independently.
 
 ## Regenerating the engine bundle
 
