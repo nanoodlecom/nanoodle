@@ -26317,10 +26317,16 @@ let topOrder = null;
 function expandBar(){
   const top = $("top");
   document.body.classList.remove("narrowbar");
-  topOrder.forEach(n=> top.appendChild(n));            // re-append originals in order → pulls them back out of the menu
-  $("authmenu").insertBefore($("signin"), $("authcaret"));   // signin/pastebtn nest INSIDE the auth split-button, so the
-  $("authpop").prepend($("pastebtn"));                       // topOrder re-append above can't restore them — re-nest by hand (paste key sits above the create-account link)
-  $("authpop").appendChild($("authnew"));                    // ...and put the create-account link back below it (collapseBar moved it into ⋯ via RELOC)
+  // Detaching the whole row loses keyboard focus inside Run and Use in agents.
+  // Restore only the moved controls, with each next sibling already in place.
+  for(let i=topOrder.length-1; i>=0; i--){
+    const item = topOrder[i];
+    if(item.parentNode!==top) top.insertBefore(item, topOrder[i+1] || null);
+  }
+  // These three normally live inside the account menu.
+  if($("signin").parentNode!==$("authmenu")) $("authmenu").insertBefore($("signin"), $("authcaret"));
+  if($("pastebtn").parentNode!==$("authpop")) $("authpop").prepend($("pastebtn"));
+  if($("authnew").parentNode!==$("authpop")) $("authpop").appendChild($("authnew"));
 }
 function collapseBar(){
   const pop = $("morepop"), divider = $("moreaccountdivider");

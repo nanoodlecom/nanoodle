@@ -581,9 +581,17 @@ try {
       await hosted.waitFor();
       assert.equal(await hosted.getAttribute("href"), "https://mcp.nanoodle.com/");
       assert.equal(await hosted.evaluate(el => el === document.activeElement), true);
+      // A resize or late Updates badge can cause the toolbar to measure again.
+      await page.evaluate(() => layoutBar());
+      assert.equal(await hosted.evaluate(el => el === document.activeElement), true, "measuring the toolbar keeps the hosted MCP link focused");
       await hosted.press("Escape");
       await hosted.waitFor({state:"hidden"});
       assert.equal(await mcp.evaluate(el => el === document.activeElement), true);
+      await page.evaluate(() => layoutBar());
+      assert.equal(await mcp.evaluate(el => el === document.activeElement), true, "measuring the toolbar keeps focus on Use in agents");
+      await page.locator("#run").focus();
+      await page.evaluate(() => layoutBar());
+      assert.equal(await page.locator("#run").evaluate(el => el === document.activeElement), true, "measuring the toolbar keeps focus on Run");
       const beforeSetup = page.viewportSize();
       if (mobile) {
         await page.setViewportSize({ width:320, height:480 });
