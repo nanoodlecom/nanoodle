@@ -551,7 +551,7 @@ npx nanoodle run noodle-graph.json --input "Text=A ramen shop on a rainy night, 
 | `--out DIR` | Where files go. Default `./noodle-out`. Nothing is ever overwritten. |
 | `--save-step ID` | Also keep the results of a step in the middle. |
 | `--json` | No progress lines, just the report. |
-| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. |
+| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. Use `npx nanoodle -- run graph.json --env-file .env` so only Nanoodle reads the file. |
 | `--timeout-ms N` | Stop after this time. |
 | `--catalog FILE` | A saved list of models, for better checks and for settings that only some models take. |
 

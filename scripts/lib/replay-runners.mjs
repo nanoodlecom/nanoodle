@@ -38,6 +38,7 @@ async function forward(req, res, fetch) {
 // The isolated Python and Rust working directories have no editor origin.
 // Use the two checked-in inputs when replaying the free knight walk.
 const localInputs = new Map([
+  ['demo-sample.jpg', 'image/jpeg'],
   ['examples/field-notes/media/64-knight.glb', 'model/gltf-binary'],
   ['examples/field-notes/media/64-enamel.png', 'image/png'],
   ['examples/face/pip-rig.glb', 'model/gltf-binary'],
