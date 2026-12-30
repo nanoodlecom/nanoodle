@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The real editor and browser engine. All HTTP requests end here, including
-// the single Helium response used to exercise the Patchling edit path.
+// recorded Helium edits and an authored Build 3D reply.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
@@ -12,7 +12,8 @@ const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javasc
 const rules = (await readFile(join(root, "_headers"), "utf8")).split("\n");
 const policy = rules.slice(rules.indexOf("/") + 1).find(line=>line.includes("Content-Security-Policy:")).split("Policy: ")[1];
 const model = "google/gemini-4-helium";
-const recording = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8")).sakura;
+const recordings = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8"));
+const recording = recordings.sakura;
 const example = JSON.parse(await readFile(join(root,"examples/atelier/sakura.json"),"utf8"));
 const node = (id, type, x, fields={})=>({ id, type, x, y:40, fields });
 const wire = (source,output,target,input)=>({ id:source+"."+output+"-"+target+"."+input, from:{node:source,port:output}, to:{node:target,port:input} });
@@ -25,7 +26,7 @@ const browser = await chromium.launch({
   executablePath:process.env.NANOODLE_CHROMIUM || undefined,
   args:["--mute-audio","--use-angle=swiftshader","--enable-unsafe-swiftshader"],
 });
-async function open(nodes,links=[],signed=false){
+async function open(nodes,links=[],signed=false,answer=()=>recording.reply){
   const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100}});
   await context.addInitScript(({site,signed})=>{
     // A sandboxed renderer has no service worker. Remove the getter before
@@ -48,11 +49,12 @@ async function open(nodes,links=[],signed=false){
       if(req.method()==="OPTIONS") return route.fulfill({headers,status:204});
       if(signed && path==="/api/check-balance") return route.fulfill({headers,json:{usd_balance:10}});
       if(req.method()==="GET" && /models$/.test(path)) return route.fulfill({headers,json:{
-        data:path==="/api/v1/models" ? [{id:model,name:"Offline Helium",pricing:{prompt:1,completion:4}}] : []
+        data:path==="/api/v1/models" ? [{id:model,name:"Offline Helium",capabilities:{vision:true},pricing:{prompt:1,completion:4}}] : []
       }});
       if(path==="/api/v1/chat/completions" && req.method()==="POST"){
-        asks.push(req.postDataJSON());
-        return route.fulfill({headers,json:{choices:[{message:{content:recording.reply}}],cost:.01}});
+        const body = req.postDataJSON();
+        asks.push(body);
+        return route.fulfill({headers,json:{choices:[{message:{content:answer(body)}}],cost:.01}});
       }
     }
     errors.push(req.method()+" "+url.origin+path);
@@ -232,6 +234,39 @@ async function layouts(){
     await noOverlap(page,n.id);
   }
   await page.context().close();
+}
+async function lesson(){
+  const graph = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
+  const fox = ["```js",await readFile(join(root,"examples/atelier/apricot.js"),"utf8"),"```"].join("\n");
+  const portal = recordings["thunder-gate"], before = asks.length;
+  const page = await open(graph.nodes,graph.links,true,body=>
+    JSON.stringify(body.messages).includes("window.sculpture") ? fox : portal.reply);
+  try{
+    await page.waitForFunction(()=>!!catItem("chat",byId("design").fields.model));
+    assert.equal(asks.length,before);
+    const result = await page.evaluate(async()=>{
+      await runGroup(["fox","world"]);
+      return ["design","spell","fox","world"].map(id=>{
+        const n = byId(id);
+        return {id,status:n.el.dataset.status,error:n.el.querySelector(".err")?.textContent,
+          plan:n.out?.plan && JSON.parse(n.out.plan),model:n.out?.model?.slice(0,32)};
+      });
+    });
+    for(const n of result) assert.equal(n.status,"done",n.id+" "+(n.error||""));
+    assert.deepEqual(result[0].plan,portal.plan);
+    assert.deepEqual(result[1].plan,portal.plan);
+    for(const n of result.slice(2)) assert.match(n.model,/^data:model\/gltf-binary/);
+    assert.equal(result[3].plan.biome,"sakura");
+    assert.match(result[3].plan.color,/^#[0-9a-f]{6}$/i);
+    const calls = asks.slice(before);
+    assert.deepEqual(calls.map(c=>c.model),[model,model]);
+    assert.doesNotMatch(JSON.stringify(calls[0]),/data:image|data:model/);
+    const images = calls[1].messages.flatMap(m=>Array.isArray(m.content) ? m.content.filter(p=>p.type==="image_url") : []);
+    assert.equal(images.length,1);
+    assert.match(images[0].image_url.url,/^data:image\//);
+    await screenshot(page,"lesson-results");
+    await noOverlap(page,"lesson results");
+  }finally{ await page.context().close(); }
 }
 async function controls(page){
   const ports = await page.evaluate(()=>graph.nodes.map(n=>({
@@ -489,7 +524,7 @@ async function direct(){
 }
 
 try{
-  const all = ["menus","workshop","layouts","controls","imports","spell","island","director"];
+  const all = ["menus","workshop","layouts","controls","imports","spell","island","director","lesson"];
   const names = process.argv.length>2 ? process.argv.slice(2) : all;
   for(const name of names) assert.ok(all.includes(name),"Unknown test: "+name);
   if(names.includes("menus")){ await menus(); console.log("✓ Browse a group and search on five screen widths"); }
@@ -519,6 +554,10 @@ try{
   if(names.includes("director")){
     await direct();
     console.log("✓ Invalid graphs blocked before spend, offline Helium replay, Patchling and editable local copy");
+  }
+  if(names.includes("lesson")){
+    await lesson();
+    console.log("✓ One portal reaches both the Build 3D reference and the local island palette");
   }
   assert.deepEqual(errors,[]);
 }finally{ await browser.close(); }
