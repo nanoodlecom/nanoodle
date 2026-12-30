@@ -204,8 +204,9 @@ before attributing a difference to packaging.
   still used elsewhere. A change under `contract.fixtures.cases.group/file#name`
   points to case `name` in `conformance/cases/group/file.json` in nanoodle-js.
   The basic run executes selected local and simulated HTTP cases. A new node
-  type in a selected run needs review before the test can execute it. This
-  keeps new embedded models out of the basic check. The test requires
+  type in a selected run needs review before the test can execute it.
+  The basic selection must use inline graphs and the usual CLI arguments.
+  This keeps new embedded models out of the basic check. The test requires
   an executed example of **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
   Traces keep the request content type, authorization scheme and custom header

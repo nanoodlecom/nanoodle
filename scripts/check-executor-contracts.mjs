@@ -305,6 +305,14 @@ assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.gra
 const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
 assert.throws(() => basicCases([newStep]), /new-maker/);
 assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
+// An alternate command or graph file takes precedence over the inline
+// graph in the kit. Reviewing only the inline types would miss the run.
+for (const extra of [{ argv: ["run", "another.json"] }, { args: ["another.json"] },
+  { graphArg: "another.json" }, { graphFile: "another.json" }, { graphText: "{}" }]) {
+  const graph = { nodes: [{ id: "message", type: "text" }] };
+  assert.throws(() => basicCases([{ ...newStep, case: { graph, ...extra } }]), /review/i);
+  assert.throws(() => basicCases([{ ...designInspection, case: { ...designInspection.case, ...extra } }]), /review/i);
+}
 assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
 const sample = { nodes: { choice: nodes.choice } };
 const choice = [{ nodeId: "choice", field: "selected", kind: "choice", optional: false }];

@@ -34,8 +34,13 @@ const basicTypes = new Set([
 export function basicCases(entries) {
   const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
   for (const { id, case: fixture } of selected) {
-    if (fixture?.command === "inspect") continue;
-    if (!Array.isArray(fixture?.graph?.nodes)) throw new Error("Review the graph for " + id + " before running it in basic mode.");
+    // The kit can replace the inline graph or even the inspect command.
+    // Only run the graph whose node types we can see here.
+    if (!Array.isArray(fixture?.graph?.nodes) ||
+        ["argv", "args", "graphArg", "graphFile", "graphText"].some(key => key in fixture)) {
+      throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
+    }
+    if (fixture.command === "inspect") continue;
     const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
   }
