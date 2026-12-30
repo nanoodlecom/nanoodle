@@ -1811,6 +1811,16 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #demopop .dp-txt{ font-size:.76rem; color:var(--dim); line-height:1.45 }
   #demopop .dp-txt b{ display:block; color:var(--accent) }
   #demopop .dp-actions{ display:flex; align-items:center; gap:.4rem .8rem; flex-wrap:wrap }
+  #demomedia:not([hidden]){ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem }
+  #demomedia button{ background:var(--panel2); border:1px solid var(--line); border-radius:.45rem;
+                     color:var(--ink); padding:.3rem; min-height:36px; font-size:.76rem; line-height:1.2; cursor:pointer }
+  #demomedia button:disabled{ color:var(--dim); opacity:.6; cursor:default }
+  #demomedia button:enabled:is(:hover,:focus-visible){ border-color:var(--accent) }
+  @media(pointer:coarse){ #demomedia button{ min-height:44px } }
+  @media(max-height:700px){
+    #demopop:has(#demomedia:not([hidden])){ gap:.3rem; padding-block:.35rem }
+    #demopop:has(#demomedia:not([hidden])) .dp-txt b{ display:none }
+  }
   #demosignin{ background:linear-gradient(90deg,#67e8f9,var(--accent)); color:#0b0d12; font-weight:700; border:none;
                border-radius:.45rem; padding:.45rem .7rem; cursor:pointer; white-space:nowrap }
   #demosignin:hover{ filter:brightness(1.12) }
@@ -2612,6 +2622,11 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
 <!-- Signed-out Run → the workflow plays a canned sample; this pill says so and offers the two real ways in. -->
 <div id="demopop" hidden>
   <div class="dp-txt"><b>Sample run</b> <span>This sample is a free recording. Sign in to create new results with your NanoGPT balance.</span></div>
+  <div id="demomedia" hidden>
+    <button type="button" data-result="image" disabled>View print</button>
+    <button type="button" data-result="ivideo" disabled>Play film</button>
+    <button type="button" data-result="tts" disabled>Hear Sarah</button>
+  </div>
   <div class="dp-actions">
     <button id="demosignin">Sign in with NanoGPT</button>
     <button id="demopaste">or paste a key</button>
@@ -10076,7 +10091,7 @@ function refreshRunGuidance(preview){
   if(first.hidden && example.hidden) return;
   const text = runGuidance(graph.nodes, preview, !!getKey());
   if(!first.hidden){
-    $("hinttitle").textContent = preview ? t("A sketch becomes a story, a video and a voice track.") : t("Each line carries a result to the next step.");
+    $("hinttitle").textContent = preview ? t("A ferry sketch becomes a print, a film and a voice track.") : t("Each line carries a result to the next step.");
     $("hintsample").textContent = text;
     $("hintsteps").hidden = !preview;
   }
@@ -10098,6 +10113,7 @@ function refreshRunGuidance(preview){
 function refreshDemoGhosts(){
   const on = inDemoRun();
   refreshRunGuidance(on);
+  if(typeof refreshDemoMedia==="function") refreshDemoMedia();
   for(const n of graph.nodes){
     const ty = NODE_TYPES[n.type];
     const preview = ty && (typeof ty.preview==="function" ? ty.preview(n) : ty.preview);
@@ -10551,7 +10567,7 @@ function recordModelRecent(kind, id){
     localStorage.setItem(MODEL_RECENT_KEY, JSON.stringify(all));
   }catch{}
 }
-// BEGIN model samples · scripts/gen-model-samples.mjs · 641bfa93dfc04951cf9d0bc5172d8eccd2f3a745701a169e6e1edb2522a10b79
+// BEGIN model samples · scripts/gen-model-samples.mjs · 2e2b6cf32cd626a6435e163bfc96217b84cf96c69cfb32819bb9e57acd93be67
 const MODEL_SAMPLE_SETS = [
   {"title":"Bicycle poster","items":[{"id":"meta/muse-image/text-to-image","key":"bike-0"},{"id":"xai/grok-imagine-image/v2.0/text-to-image","key":"bike-2"},{"id":"recraft-v4","key":"bike-3"}],"mode":"gen","prompt":"Create a square poster for a bicycle repair workshop. Exact heading: FIX A FLAT. Exact footer: SATURDAY 10 AM. A single red bicycle wheel rests beside two tire levers on a cream background. Flat editorial illustration, navy and red palette, clear hierarchy, large readable type. No extra words or objects."},
   {"title":"Five ducks","items":[{"id":"meta/muse-image-2","key":"ducks-0"},{"id":"blackforestlabs/flux-3.1/image","key":"ducks-1"},{"id":"kwaivgi/kling-image-o3","key":"ducks-2"},{"id":"recraft/v4.1/flash/v2/text-to-image","key":"ducks-3"}],"mode":"gen","prompt":"Square studio photograph of glossy rubber bath ducks on dark teal water, with soft ripples. Side view. Orange beaks, black dot eyes. All fully visible, separated by small gaps. No words or props.\n\nFive ducks float in one straight horizontal row. The first two on the left face each other, beaks almost touching. First comes a yellow duck facing right, then a pink duck facing left. Three more yellow ducks complete the row, all facing right."},
@@ -10561,7 +10577,7 @@ const MODEL_SAMPLE_SETS = [
   {"items":[{"id":"tbc/mischief-1","key":"train-0","clip":true,"settings":"480p · 3 s"}],"mode":"i2v","prompt":"The red steam engine rolls from left to right across the bridge, slowing to a stop before the right edge. Its wheels turn on the track. The whole engine stays visible. The camera, bridge, trees and river stay absolutely still. One continuous silent shot.","frame":"train-frame"},
   {"items":[{"id":"minimax/h3-max","key":"night-2","clip":true,"settings":"768p · 5 s"}],"mode":"i2v","prompt":"Locked-off camera, a smooth tabletop timelapse from midday to night. The paper sun sinks behind the village, shadows stretch long across the card, the sky warms to orange and pink and then deepens to navy blue, the house windows light up one by one, the lighthouse lamp switches on and its beam sweeps over the water, the paper stars appear. The camera never moves and nothing new enters the scene. No people, no text.","frame":"night-frame","end":"night-end"},
   {"items":[{"id":"wan-video-image-to-video","key":"mill-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"One continuous locked-off macro shot. The copper waterwheel turns slowly and steadily as the stream runs over its paddles. Small ripples travel downstream. Preserve the walnut house, window, wheel and ferns from the source image. No camera travel, scene cuts, new objects or speech.","frame":"mill-frame"},
-  {"items":[{"id":"bytedance-seedance-v1-pro-fast","key":"cat-0","clip":true,"settings":"720p · 5 s"}],"mode":"i2v","prompt":"Gentle storybook motion: sun rays shimmer, the cat pads a few steps through the grass, leaves sway, the round window glows warm. Slow, dreamy, seamless calm.","frame":"cat-frame"},
+  {"items":[{"id":"bytedance-seedance-v1-pro-fast","key":"ferry-0","clip":true,"settings":"720p · 5 s"}],"mode":"i2v","prompt":"One uninterrupted shot on a locked camera. The ferry travels steadily to the right. Foam slips away from the bow and its wake trails to the left. The gulls glide overhead. The coastline and sun stay fixed. Keep the flat ink shapes and paper grain of the print.","frame":"ferry-frame"},
   {"items":[{"id":"minimax/h3-max/multi-angle/image-to-video","key":"orbit-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Hold the subject centered and fully in frame. Smooth camera orbit right 90 degrees around the character. Keep identity, materials, and props stable. No morphing, no new objects, no text overlays. SFW.","frame":"orbit-frame"},
   {"items":[{"id":"minimax/h3-max-turbo","key":"lake-1","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Look: cinematic photographic realism, 35mm film still, cool blue-hour light with warm practical lamps, soft haze, gentle film grain. One calm continuous shot. The camera pushes in very slowly along the dock toward the lantern. The lantern flame flickers softly, thin mist drifts across the lake, and small ripples move around the tied rowboat. Nothing else happens: no people, no animals, no weather change.","frame":"lake-frame"},
   {"items":[{"id":"minimax-h3-singularity/image-to-video","key":"tea-0","clip":true,"settings":"480p · 5 s"}],"mode":"i2v","prompt":"Locked camera for five seconds. A thin wisp of steam rises slowly from the tea and curls gently in the window light. The mug, desk and notebook remain completely still. Preserve their shape and placement; no cuts, new objects or camera motion.","stillPrompt":"A ceramic mug of hot tea on an oak desk beside a closed notebook. Soft morning window light from the left, plain warm-gray wall, close three-quarter view, entire mug visible, clear handle silhouette, faint steam above the tea, no text or logos."},
@@ -23337,7 +23353,7 @@ const CTX = {
    results (badged on every node, zero network calls, zero charge) while #demopop offers the
    two real ways in — Sign in with NanoGPT, or paste a key. The canned results were
    generated once by running the shipped starter graph itself for real (gemini-3.8-flash
-   reads the sketch → glm-5.3-flash reimagines it → muse-image paints it →
+   reads the sketch → glm-5.3-flash writes a brief → muse-image illustrates it →
    seedance-v1-pro-fast moves it → elevenlabs/eleven-v4-turbo narrates it), so what a first-timer
    watches is exactly what a real run of the starter produces.
 
@@ -23348,8 +23364,8 @@ const CTX = {
 
    Video coverage has two shapes. The starter's own 📽️ Image→Video node is covered as
    part of the starter shape (see demoStarterVideoNode): it serves demo-sample.mp4, a real
-   render of the shipped demo-sample.jpg by the starter's own video model
-   (scripts/gen-demo-clip.mjs records the model and reproduces the file). Plus ONE covered
+   render of the full-resolution print by the starter's own video model
+   (scripts/gen-demo-clip.mjs documents the capture and web encode). Plus ONE covered
    extension of any starter: a 📽️ Image→Video node hung off the image output
    (see demoVideoNode) gets the same clip — a curious signed-out visitor who wires one up
    used to lose the demo entirely, because the topology no longer matched and the Run
@@ -23398,10 +23414,10 @@ function demoMode(){
   if(demoVideoNode()) return "video";
   return null;
 }
-const DEMO_VISION_TEXT = "Under a radiant orange sun and a single blue-lined cloud, a simple brown house stands with a bright red roof, a circular blue window, and a solitary door. A round blue cat with pointed ears stands watch on the green-tufted grass near a leafy green tree, creating a scene of quiet, sunny contentment. The gentle scribbles of the red roof and the layered green circles of the tree suggest a peaceful afternoon where every element, from the tiny door handle to the cat's curious gaze, feels safely at home.";
+const DEMO_VISION_TEXT = "In this scenic travel sketch, the main subject is a vibrant red and white ferry boat cruising to the right across calm waters. Illuminated by the warm glow of a large, striped setting sun, the vessel navigates past forested, mountainous shores while three birds fly in the sky overhead.";
 // The brief the 🧠 LLM wrote from that reading — it is also the narration the
 // 🗣️ Speech node speaks (demo-narration.mp3 is this text, read by the starter's own TTS model).
-const DEMO_LLM_TEXT = "Beneath a radiant orange sun glowing through warm afternoon light, a single soft blue-lined cloud drifts across the honeyed sky, where a charming brown house stands with its bright red roof freshly painted in rich terracotta strokes, a circular blue window shimmering like polished glass, and a solitary wooden door gleaming with a tiny brass handle. On the green-tufted grass, lush and sun-dappled, a round blue cat with pointed ears stands watch near a leafy green tree layered in deep emerald foliage, its curious gaze gentle and bright, every detail of this peaceful scene feeling safely, warmly at home.";
+const DEMO_LLM_TEXT = "Bold flat inks at dusk. A red and white ferry cruises right across calm water, past forested mountains, under a striped vermilion sun. Three gulls fly overhead, ticketless. The ferry never looks up.";
 // Fallback when demo-sample.jpg can't be fetched (file:// open) — a labeled stand-in, never a broken img.
 const DEMO_IMG_FALLBACK = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512"><rect width="768" height="512" fill="#12151d"/><text x="384" y="240" fill="#67e8f9" font-family="sans-serif" font-size="28" text-anchor="middle">Sample image unavailable</text><text x="384" y="282" fill="#8b93a7" font-family="sans-serif" font-size="18" text-anchor="middle">Check your connection and try again</text></svg>');
@@ -23498,15 +23514,8 @@ function markDemoResult(n){
   // (see runGroup's deferral; wall pops never defer). typeof guard for
   // harnesses that extract this fn alone.
   if(NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind === "image" && typeof flushDemoPop === "function") flushDemoPop();
-  // The sample film is the arc's payoff — play it the moment it lands instead of
-  // leaving it parked at 0:00 behind a play button most strangers never press
-  // (initial-moment Cycles 1–6: narration + film both sat silent after every
-  // measured run, and the 60 s after the payoff showed nothing moving at all).
-  // Muted, because muted is the only autoplay every browser grants and the clip
-  // loops at 5 s; the native controls stay for unmuting / replaying. Demo-only
-  // by construction: markDemoResult runs solely on canned results (ctx.demo),
-  // so a real run's clips keep the visitor's own play press. The narration is
-  // deliberately NOT autoplayed — 42 s of speech is a press-play choice.
+  refreshDemoMedia();
+  // Preview the silent film as soon as it lands. Narration waits for a click.
   const film = r.querySelector("video");
   if(film){
     film.muted = true;
@@ -23554,8 +23563,45 @@ function openDemoPop(mode){
     }
   }
   p.hidden = false;
+  if(typeof refreshDemoMedia==="function") refreshDemoMedia();
   clearNodePanel(p);
 }
+// A fitted workflow can shrink a film to a few dozen pixels on a phone.
+// Use the existing players on the canvas. Never start a run or fetch a file.
+function recordedResult(type){
+  const node = graph.nodes.find(n=>n.type===type);
+  const result = node?.el?.querySelector(".result.show");
+  if(!result?.querySelector(".demobadge")) return null;
+  const media = result.querySelector("img, video, audio");
+  if(!media || (type==="image" && media.src===DEMO_IMG_FALLBACK)) return null;
+  return {node, media};
+}
+function refreshDemoMedia(){
+  if($("demopop").hidden) return;
+  const row = $("demomedia");
+  const show = !$("demosteps").hidden && inDemoRun();
+  let ready = false;
+  for(const button of row.children){
+    button.disabled = !show || !recordedResult(button.dataset.result);
+    if(!button.disabled) ready = true;
+  }
+  row.hidden = !ready;
+}
+$("demomedia").onclick = event=>{
+  const type = event.target.closest("button")?.dataset.result;
+  const hit = type && inDemoRun() && recordedResult(type);
+  if(!hit) return;
+  const {node, media} = hit;
+  const inset = $("demopop").getBoundingClientRect().bottom - editor.getBoundingClientRect().top;
+  if($("controlbar").getBoundingClientRect().top - $("demopop").getBoundingClientRect().bottom < 175){
+    showStarterOutline();
+    zoomToExample(node);
+  }else frameExampleNode(node,true,inset);
+  if(media instanceof HTMLMediaElement){
+    media.currentTime = 0;
+    media.play().catch(()=>{}); // native controls remain available
+  }
+};
 // Preview local media in the card without running the graph or opening a public link.
 async function mountClipPicker(n){
   const el = n.el, box = el.querySelector("[data-media-timeline]");
@@ -26886,6 +26932,10 @@ async function starterGraphData(){   // the shipped starter's data, or null on f
   try{ const r = await fetch("noodle-graph.json", {cache:"no-cache"}); if(r.ok) _starterData = await r.json(); }catch(_){}
   return _starterData;
 }
+function mountStarterGraph(d){
+  // The fetched graph also identifies free previews. Keep its fields pristine.
+  applyGraphData(JSON.parse(JSON.stringify(d)), {restingStarter:true});
+}
 async function loadDefault(){   // noodle-graph.json shipped alongside the page = the starting point
   const gen = (typeof bootGeneration==="function") ? bootGeneration() : 0;
   const d = await starterGraphData();
@@ -26893,7 +26943,7 @@ async function loadDefault(){   // noodle-graph.json shipped alongside the page 
   // already owns the canvas — painting the starter now would fill that workspace.
   if(typeof freshGraphStillDue==="function" && !freshGraphStillDue(gen)) return false;
   if(!d) return false;          // e.g. opened via file:// — fall back to the built-in seed
-  applyGraphData(JSON.parse(JSON.stringify(d)), {restingStarter:true});   // clone: applyGraphData shares the fields ref and edits would corrupt the cached baseline
+  mountStarterGraph(d);
   fitView(hintPad());   // always frame the shipped demo for THIS screen — its baked-in view pins top-left on wide monitors; the user hasn't positioned it. hintPad() reserves the (already-shown) first-run banner so the graph frames below it, not under it.
   return true;
 }
@@ -30558,41 +30608,34 @@ addEventListener("message", e=>{
     sendAppRequest();
   }
 });
+// The standalone fallback mirrors noodle-graph.json, with the same sketch on disk.
+// Keep the note ID unique to this recording. It distinguishes earlier saved starters
+// with identical wiring, even after someone edits the sketch or the prompts.
 function seed(){
-  world.classList.add("starter-resting");
-  undoMuted = true;   // the built-in starter graph must not be undoable — a new user's first Ctrl+Z must not empty it
-  // The sketch-to-story starter mirrors noodle-graph.json. This fallback only fires
-  // when that fetch fails, e.g. file:// — where the sketch points at the shipped
-  // demo-seed.jpg instead of the graph's inline copy.
-  // The signed-out sample (DEMO_VISION_TEXT + DEMO_LLM_TEXT + demo-sample.jpg +
-  // demo-sample.mp4 + demo-narration.mp3) was generated from these exact nodes.
-  const nameNode = (n, name) => {
-    n.name = name;
-    const inp = n.el && n.el.querySelector(".node-name");
-    if(inp) inp.value = name;
-    const ttl = (n.el && n.type === "comment") ? n.el.querySelector("header .ttl") : null;   // a note's header IS its name (buildNodeEl) — the post-build rename must reach it
-    if(ttl) ttl.textContent = name;
-  };
-  const note = addNode("comment", 40, -170, { text:"A sketch becomes a story. One branch illustrates it and animates the picture. The other reads it aloud. Signed out, Run plays a free sample. Signed in, Run uses your NanoGPT balance.", color:"#2a1f14" });
-  nameNode(note, "Sketch → story");
-  const sketch = addNode("upload", 40, 210, { image:"demo-seed.jpg" });
-  nameNode(sketch, "The sketch");
-  const vision = addNode("vision", 370, 210, { model:"google/gemini-3.8-flash", q:"Describe this child's crayon drawing in rich, warm detail — every subject in it, the colours, the mood, and the little story it seems to tell. Flowing prose, two or three sentences. Describe only what is actually drawn." });
-  nameNode(vision, "Vision reads it");
-  const llm = addNode("llm", 700, 190, { model:"z-ai/glm-5.3-flash", system:"You receive a description of a rough child's sketch. Reimagine the scene as a lush, finished storybook illustration and write the brief for the painter. Output ONE paragraph of flowing present-tense prose, 55-70 words, that works word-for-word both as a detailed image prompt and as narration read aloud. Keep every subject in the description, in the same scene. Rich light, colour and texture. No preamble, no lists, no mention of prompts, sketches or drawings — just the paragraph.", reasoningEffort:"low" });
-  nameNode(llm, "Reimagined");
-  const img = addNode("image", 1050, 210, { model:"meta/muse-image/text-to-image", size:"3:2", variations:"1" });
-  nameNode(img, "Painted");
-  const vid = addNode("ivideo", 1380, 210, { model:"bytedance-seedance-v1-pro-fast", prompt:"Gentle storybook motion: sun rays shimmer, the cat pads a few steps through the grass, leaves sway, the round window glows warm. Slow, dreamy, seamless calm.", resolution:"720p", aspect:"16:9", duration:"5" });
-  nameNode(vid, "It moves");
-  const voice = addNode("tts", 1710, 210, { model:"elevenlabs/eleven-v4-turbo", voice:"Sarah", response_format:"mp3" });
-  nameNode(voice, "Told aloud");
-  connect(sketch.id, "image", vision.id, "image");
-  connect(vision.id, "text", llm.id, "prompt");
-  connect(llm.id, "text", img.id, "prompt");
-  connect(img.id, "image", vid.id, "image");
-  connect(llm.id, "text", voice.id, "prompt");
-  undoMuted = false;
+  mountStarterGraph({
+    v:1, nid:8, lid:6, view:{"panX":16,"panY":210,"scale":0.66},
+    nodes:[
+      {"id":"last-crossing","type":"comment","x":40,"y":-195,"w":555,"name":"Sketch → story","fields":{"text":"The last crossing. Turn a sketch into a travel print, a five-second film and a voice track. One paragraph directs the print and gives Sarah her lines. Signed out, Run plays the recorded sample. Signed in, it uses your NanoGPT balance.","color":"#2a1f14"}},
+      {"id":"n2","type":"upload","x":40,"y":15,"w":280,"name":"The sketch","fields":{}},
+      {"id":"n3","type":"vision","x":370,"y":15,"w":290,"name":"Vision reads it","fields":{"model":"google/gemini-3.8-flash","q":"Describe the scene inside this travel sketch in two sentences. Name the main subject, its color and direction, the light, the landmarks and any birds you can count. Ignore the paper edges, guide lines and color swatches."},"sizes":{"q":54}},
+      {"id":"n4","type":"llm","x":710,"y":15,"w":320,"name":"Print brief and script","fields":{"model":"z-ai/glm-5.3-flash","system":"Write 28 to 36 words for a travel short. Your words go straight to both the illustrator and the narrator. Open on the scene as a screen print in bold, flat inks. Keep the subject, its direction, the time of day and the landscape from the description. Name two precise colors. End with one dry observation. If gulls appear, they travel without a ticket. Plain spoken English in the present tense. Return only the narration, without a heading, quotes or artist instructions.","maxTokens":"1024","reasoningEffort":"low"},"sizes":{"system":54}},
+      {"id":"n5","type":"image","x":1080,"y":115,"w":290,"name":"Travel print","fields":{"model":"meta/muse-image/text-to-image","size":"16:9","variations":"1"}},
+      {"id":"n6","type":"ivideo","x":1420,"y":115,"w":290,"name":"Five-second film","fields":{"model":"bytedance-seedance-v1-pro-fast","prompt":"One uninterrupted shot on a locked camera. The ferry travels steadily to the right. Foam slips away from the bow and its wake trails to the left. The gulls glide overhead. The coastline and sun stay fixed. Keep the flat ink shapes and paper grain of the print.","resolution":"720p","aspect":"16:9","duration":"5"},"sizes":{"prompt":54}},
+      {"id":"n7","type":"tts","x":1760,"y":-235,"w":290,"name":"Sarah reads it","fields":{"model":"elevenlabs/eleven-v4-turbo","voice":"Sarah","response_format":"mp3"}}
+    ],
+    links:[
+      {"id":"l1","from":{"node":"n2","port":"image"},"to":{"node":"n3","port":"image"}},
+      {"id":"l2","from":{"node":"n3","port":"text"},"to":{"node":"n4","port":"prompt"}},
+      {"id":"l3","from":{"node":"n4","port":"text"},"to":{"node":"n5","port":"prompt"}},
+      {"id":"l4","from":{"node":"n5","port":"image"},"to":{"node":"n6","port":"image"}},
+      {"id":"l5","from":{"node":"n4","port":"text"},"to":{"node":"n7","port":"prompt"}}
+    ]
+  });
+  // Imported graphs can't supply arbitrary relative image URLs. Set the local
+  // file here, after the normal import checks, without saving or adding undo.
+  const sketch = byId("n2");
+  sketch.fields.image = "demo-seed.jpg";
+  showUploadImage(sketch);
 }
 
 /* First-run canvas hint — one quiet line, dismissed by the × or the user's first Run / Add-node.
@@ -30662,15 +30705,15 @@ function showStarterOutline(){
   if(!drawing) return;
   $("demopop").hidden=true;
   startExampleGuide({
-    starter:true, first:drawing.id, title:"Sketch to story",
-    desc:"A sketch becomes a story, a video and a voice track.",
+    starter:true, first:drawing.id, title:"The last crossing",
+    desc:"A ferry sketch becomes a print, a film and a voice track.",
     tips:{
-      upload:"Start with a drawing. You can upload your own, but the free sample always uses the original sketch.",
-      vision:"The vision model describes the drawing in words. Does it spot the cat?",
-      llm:"The text model turns the description into a story. It sends the same words to the illustrator and the narrator.",
-      image:"The image model illustrates the story. Compare the house and the cat with the original drawing.",
-      ivideo:"The illustration is the first frame. The motion prompt tells the video model what should move.",
-      tts:"The voice reads the story aloud. Press play on the audio to hear it separately from the video."
+      upload:"Start with the ferry sketch. You can upload your own drawing. Free playback always uses the original.",
+      vision:"The vision model counts three birds and picks up the ferry’s direction. Does it say where the sun is?",
+      llm:"Follow the two wires. One paragraph describes the print and gives Sarah her lines.",
+      image:"The image model gets words alone. Compare the sun on the left in the sketch with the sun on the right in the print.",
+      ivideo:"Watch the ferry move while the shore stays still. To try a slow push-in, change only the camera direction here.",
+      tts:"Sarah reads the paragraph in about 15 seconds. Play her voice separately from the five-second silent film."
     }
   },false);
   setOutlineOpen(true);
@@ -31145,13 +31188,13 @@ function frameExample(g){
 function exampleViewport(){
   return {x:panX,y:panY,scale,width:editor.clientWidth,height:editor.clientHeight};
 }
-function frameExampleNode(n,starter){
+function frameExampleNode(n,starter,topInset=0){
   const w=editor.clientWidth, h=editor.clientHeight;
   const reserve=Math.max(12,...["controlbar","cornerpills","sitelinks"].map(id=>{
     const r=$(id).getBoundingClientRect();
     return r.height ? editor.getBoundingClientRect().bottom-r.top+8 : 0;
   }));
-  const avail=Math.max(100,h-reserve-12);
+  const avail=Math.max(100,h-reserve-12-topInset);
   // A starter box can be taller than a phone. Bring the drawing or
   // its recorded result into view when the user asks to zoom to it.
   let target=n.el, last=n.el;
@@ -31165,9 +31208,9 @@ function frameExampleNode(n,starter){
   const top=target.getBoundingClientRect().top;
   const dy=(top-n.el.getBoundingClientRect().top)/scale;
   const height=(last.getBoundingClientRect().bottom-top)/scale;
-  scale=Math.min(1,(w-32)/n.el.offsetWidth,Math.max(.84,avail/height));
+  scale=Math.min(topInset ? 1.6 : 1,(w-32)/n.el.offsetWidth,Math.max(.84,avail/height));
   panX=(w-n.el.offsetWidth*scale)/2-n.x*scale;
-  panY=12+Math.max(0,(avail-height*scale)/2)-(n.y+dy)*scale;
+  panY=topInset+12+Math.max(0,(avail-height*scale)/2)-(n.y+dy)*scale;
   applyWorld(); redraw();
 }
 if(typeof ResizeObserver!=="undefined"){
@@ -33240,7 +33283,7 @@ $("signout").onclick = ()=> setKey(null);
   // pristine starter AND light field edits on the same shape (see demoMode / runGroup / inDemoRun).
   // Compute from the CANONICAL noodle-graph.json, not the live canvas: autosave makes a returning
   // visitor's boot a "restore", so gating on freshStart hid the demo forever after one touch.
-  // Shipped ids (n1…n7 on the sketch starter) are deterministic and survive save/restore. Signed-out only.
+  // Shipped ids (including the recording-specific note) are deterministic and survive save/restore. Signed-out only.
   if(!getKey()){
     try{
       const starter = await starterGraphData();

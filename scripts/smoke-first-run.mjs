@@ -91,7 +91,7 @@ const catalog = {
     pricing:{prompt:0.02,completion:0},
   }] },
   "/api/v1/image-models": { data:[{ id:imageId, name:"Starter image", architecture:{modality:"text->image"},
-    pricing:{per_image:{"1k":0.04,"3:2":0.01}}, supported_parameters:{resolutions:["1k","3:2"]} }] },
+    pricing:{per_image:{"1k":0.04,"3:2":0.01,"16:9":0.011}}, supported_parameters:{resolutions:["1k","3:2","16:9"]} }] },
   "/api/v1/video-models": { data:[{ id:videoId, name:"Starter video", capabilities:{text_to_video:true, image_to_video:true},
     supported_parameters:{ parameters:{
       resolution:{ options:[{value:"480p"},{value:"720p"},{value:"1080p"}] },
@@ -553,7 +553,7 @@ try {
       await page.goto(origin, {waitUntil:"networkidle"});
       // The orientation banner can paint while workspace storage is still opening.
       await page.waitForFunction(() => appWorkspaceReady && !wsRestorePending);
-      assert.equal(await page.locator("#hinttitle").innerText(), "A sketch becomes a story, a video and a voice track.");
+      assert.equal(await page.locator("#hinttitle").innerText(), "A ferry sketch becomes a print, a film and a voice track.");
       assert.equal(await page.locator("#hintsample").innerText(), "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.");
       assert.equal(await page.locator("#hintagents").innerText(), "Agents (MCP)");
       const llm = starter.nodes.find(node => node.type === "llm");
@@ -675,6 +675,26 @@ try {
         "recorded image decodes, including after an earlier failed preview");
       assert.deepEqual(await page.locator(".demobadge").allTextContents(), Array(5).fill("✨ Recorded sample"));
       assert.match(await page.locator("#demopop .dp-txt").innerText(), /free recording.*NanoGPT balance/);
+      // The full workflow shrinks on a phone. Check that each shortcut brings
+      // the actual recorded result into view, with the other choices still usable.
+      const media = type => page.locator(`.node[data-id="${starter.nodes.find(n => n.type === type).id}"] .result`);
+      const speech = media("tts").locator("audio");
+      assert.equal(await speech.evaluate(el => el.paused), true);
+      for (const [type, tag] of [["image","img"],["ivideo","video"],["tts","audio"]]) {
+        const button = page.locator(`#demomedia [data-result="${type}"]`);
+        if (mobile) await button.tap();
+        else await button.press("Enter");
+        const player = media(type).locator(tag);
+        if (tag !== "img") await page.waitForFunction(el => !el.paused && el.currentTime > 0, await player.elementHandle());
+        assert.ok(await player.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.width >= 210 && r.left >= 0 && r.right <= innerWidth &&
+            r.top >= $("demopop").getBoundingClientRect().bottom &&
+            r.bottom <= $("controlbar").getBoundingClientRect().top;
+        }), "sample shortcut shows " + type);
+        if (tag !== "audio") assert.equal(await speech.evaluate(el => el.paused), true);
+      }
+      await speech.evaluate(el => el.pause());
       if (mobile) {
         await page.setViewportSize({width:320, height:670});
         await page.locator("#demosteps").click();

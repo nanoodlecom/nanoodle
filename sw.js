@@ -2,10 +2,8 @@
 // Network-first for same-origin GETs (so new deploys always show when online),
 // cache fallback when offline. Cross-origin requests (the NanoGPT API) are never touched.
 const CACHE = "nanoodle-dev"; // stamp-sw.mjs gives this and the editor the same deploy ID
-// demo-sample.mp4 is deliberately NOT here. It is the signed-out sample clip, ~220 KB, and only
-// one path needs it (the starter plus an Image→Video node). Precaching it would cost every install
-// 4x the whole rest of this list for a screen most visitors never open. The fetch handler below
-// caches it on first use instead, and index.html degrades to the sign-in wall when it is missing.
+// The editor previews the print immediately. Cache demo-sample.mp4 and demo-narration.mp3
+// on first use when a visitor plays the recording.
 const SHELL = [
   "/brand/nanoodle-v1.0.0/app-shell.css",
   "/brand/nanoodle-v1.2.0/identity.css",

@@ -26,7 +26,7 @@ const sets = [
   { key:"train", slug:"photo-to-video", rerun:true, rows:[["n3",0]], frame:1 },
   { key:"night", slug:"day-to-night", rows:[["clip",2]], frame:0, end:1 },
   { key:"mill", slug:"tiny-world-film", rows:[["n4",1]], frame:0 }, // before the sound-effects step
-  { key:"cat", rows:[["n6",0]], frame:1 }, // signed-out starter, captured in 1d433440
+  { key:"ferry", rows:[["n6",0]], frame:1 }, // The last crossing, signed-out starter
   { key:"orbit", slug:"orbit-the-character", rows:[["n4",1]], frame:0 },
   { key:"lake", slug:"add-snow-to-a-clip", rows:[["plain",1]], frame:0 }, // before the weather edit
   { key:"tea", slug:"photo-to-video", rows:[["n3",0]] }, // only the still brief survived
