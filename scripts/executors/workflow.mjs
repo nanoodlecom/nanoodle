@@ -116,6 +116,7 @@ export function workflowCases({ before, after, steps, edited: shared, player, li
   if (links) {
     for (const kind of ["g", "j"]) cases.push(test("editor-" + kind, links[kind], edited));
     if (links.a) cases.push(test("player-a", links.a, edited));
+    if (links.plainApp) cases.push(test("player-a-uncompressed", links.plainApp, edited));
     if (links.patch) {
       check("directory.version", advertised.player, advertised.directory);
       cases.push({ name: "directory-j", command: "inspect", graphArg: links.patch.fragment, apiKey: null,

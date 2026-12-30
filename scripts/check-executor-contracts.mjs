@@ -19,7 +19,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
 import { checkReleases, readReleases } from "./executors/releases.mjs";
-import { checkEditorLinks, directoryLink, playerLink } from "./executors/shares.mjs";
+import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkPlayerFields } from "./executors/site.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
@@ -138,7 +138,9 @@ const link = (kind, file) => {
   const data = Buffer.from(JSON.stringify(file));
   return "#" + kind + "=" + (kind === "j" ? data : gzipSync(data)).toString("base64url");
 };
-const links = { g: link("g", localFile), j: link("j", localFile), a: link("a", { v: 1, graph: localFile }) };
+const rawApp = graph => "#a=u" + Buffer.from(JSON.stringify({ v: 1, graph })).toString("base64url");
+const links = { g: link("g", localFile), j: link("j", localFile), a: link("a", { v: 1, graph: localFile }),
+  plainApp: rawApp(localFile) };
 checkEditorLinks({ links, edited: localFile });
 for (const kind of ["g", "j"]) {
   for (const bad of ["", links[kind] + "!", link(kind, unexpected)]) {
@@ -149,11 +151,37 @@ const origin = "http://localhost:12345";
 const command = url => 'npx nanoodle@' + published.js + ' run "' + url + '"';
 const playerCommand = command(origin + "/play" + links.a);
 assert.deepEqual(playerLink(playerCommand, origin, { ...localFile, view: {} }), { version: published.js, fragment: links.a });
+const plainCommand = command(origin + "/play" + links.plainApp);
+const fallback = { uncompressed: true };
+assert.deepEqual(playerLink(plainCommand, origin, localFile, fallback), { version: published.js, fragment: links.plainApp });
+assert.throws(() => playerLink(plainCommand, origin, localFile), /compression/);
+assert.throws(() => playerLink(playerCommand, origin, localFile, fallback), /compression/);
+assert.throws(() => playerLink(command(origin + "/play" + rawApp(unexpected)), origin, localFile, fallback), /graph changed/);
+assert.throws(() => playerLink(command(origin + "/play" + links.plainApp + "!"), origin, localFile, fallback), /encoding/);
 for (const bad of [playerCommand + " --pay", playerCommand.replace(origin, "https://example.org"),
   playerCommand.replace("1.2.3", "latest"), playerCommand.replace(links.a, links.g),
   playerCommand.replace(links.a, link("a", { v: 2, graph: localFile })),
   playerCommand.replace(links.a, link("a", { v: 1, graph: unexpected }))]) {
   assert.throws(() => playerLink(bad, origin, localFile));
+}
+const sharedFile = { ...localFile, v: 1, links: [{ from: { node: "source", port: "text" }, to: { node: "parts", port: "text" } }] };
+for (const kind of ["g", "j"]) {
+  const workflow = link(kind, sharedFile);
+  for (const encode of [rawApp, graph => link("a", { v: 1, graph })]) {
+    checkSharedApp(workflow, encode({ ...sharedFile, view: { panX: 4 } }));
+    for (const mutate of [
+      graph => { graph.v++; },
+      graph => { graph.nodes[2].fields.sep = " | "; },
+      graph => { graph.nodes.push({ id: "maker", type: "spellforge" }); },
+      graph => { graph.links[0].to.port = "other"; },
+      graph => { graph.extra = true; },
+    ]) {
+      const changed = structuredClone(sharedFile);
+      mutate(changed);
+      assert.throws(() => checkSharedApp(workflow, encode(changed)), /Shared app changed/);
+    }
+  }
+  assert.throws(() => checkSharedApp(workflow, link("a", { v: 1 })), /Expected/);
 }
 const patch = { v: 1, nodes: [{ id: "patch", type: "lettering", fields: { text: "Noodle" } }], links: [] };
 const designLinks = graph => {
@@ -170,10 +198,12 @@ for (const key of ["text", "remix", "download"]) {
 assert.throws(() => directoryLink(designLinks(unexpected)), /Lettering/);
 const linked = { ...restored, links, advertised };
 const sharedCases = workflowCases(linked, true, compareCommit).slice(3);
-assert.deepEqual(sharedCases.map(c => c.graphArg), [links.g, links.j, links.a, links.patch.fragment, links.g.replace("#g", "#ga")]);
+assert.deepEqual(sharedCases.map(c => c.graphArg), [
+  links.g, links.j, links.a, links.plainApp, links.patch.fragment, links.g.replace("#g", "#ga"),
+]);
 assert.ok(sharedCases.every(c => c.apiKey === null && !c.expect.requests.length && !c.graph));
-assert.equal(sharedCases[3].command, "inspect");
-assert.equal(sharedCases[4].expect.refused, true);
+assert.equal(sharedCases.at(-2).command, "inspect");
+assert.equal(sharedCases.at(-1).expect.refused, true);
 const different = { ...linked, advertised: { ...advertised, player: "1.2.2" } };
 assert.deepEqual(issues(check => workflowCases(different, true, check)).map(i => i.path), ["directory.version"]);
 for (const target of ["saved", "shared", "edited"]) {

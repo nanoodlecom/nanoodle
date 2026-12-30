@@ -18,12 +18,24 @@ export function libraryPages(root) {
 export async function inspectLibrary({ run, open, until, framed }, workflow, check) {
   const link = "/play" + workflow.links.j;
   await open(link, 'document.querySelector("#appframe") && localStorage.noodle_apps');
-  await run('document.getElementById("agentbtn").click()');
-  await until('document.getElementById("agentcopy")?.disabled === false && document.getElementById("agentraw").textContent');
-  const player = playerLink(await run('document.getElementById("agentraw").textContent'),
-    await run("location.origin"), workflow.edited);
+  const origin = await run("location.origin");
+  const offer = async options => {
+    const toggle = 'document.getElementById("agentbtn").click()';
+    await run(toggle);
+    await until('document.getElementById("agentcopy")?.disabled === false && document.getElementById("agentraw").textContent');
+    const text = await run('document.getElementById("agentraw").textContent');
+    await run(toggle);
+    return playerLink(text, origin, workflow.edited, options);
+  };
+  const player = await offer();
   workflow.links.a = player.fragment;
   workflow.advertised = { player: player.version };
+  // Reopen the real command in the same disposable page without gzip.
+  // The next navigation creates a fresh window with normal compression.
+  await run("window.CompressionStream = undefined");
+  const plain = await offer({ uncompressed: true });
+  check("saved.fallbackVersion", player.version, plain.version);
+  workflow.links.plainApp = plain.fragment;
   const slot = await run(`(() => {
     const [app] = JSON.parse(localStorage.noodle_apps);
     const other = { id: "app_other", title: "Earlier", graph: ${JSON.stringify(workflow.before.shared)} };

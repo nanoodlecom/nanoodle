@@ -197,13 +197,17 @@ Inspect the case names and the failure paths before drawing conclusions.
   graphs. Each CLI also repeats the example with a different input and
   separator. The results must be exact and all requests must stay at zero.
 - Builds actual compressed (`#g=`) and fallback JSON (`#j=`) editor links
-  and reads the player's **Agent** command (`#a=`). First decodes each
-  locally and verifies its graph. Then every CLI runs all three fragments
-  and must refuse the internal `#ga=` handoff. Also checks the Apps
-  directory's **Remix** link, JSON download and CLI command against each
-  other. All three CLIs inspect that link and must find the expected text
-  input and image output. The two offered npm versions must agree. These
+  and reads the player's **Agent** command with compression (`#a=`) and
+  without it (`#a=u`). The checker decodes each link locally and verifies its
+  graph. Every CLI runs all four fragments and must refuse the internal
+  `#ga=` handoff. The checker also compares the Apps
+  directory's **Remix** link, JSON download and CLI command.
+  All three CLIs inspect that link and must find the expected text
+  input and image output. All offered npm versions must agree. These
   checks never execute shell text or download the suggested package.
+  The first-run browser test also decodes the starter's workflow and app
+  Share links and compares the graph version, nodes, fields and wires
+  before opening the links in separate visitor profiles.
 - Checks the generated node table, copied conformance files, report schema,
   browser assets, embedded engine, request parity, CLI versions, commands,
   flags and the arguments shown in the help for each executor.

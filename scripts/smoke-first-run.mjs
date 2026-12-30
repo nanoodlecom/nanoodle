@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { verifyLinkedFrames } from "./lib/frame-check.mjs";
 import { inspectNode, zoomToNode } from "./lib/example-outline.mjs";
+import { checkSharedApp } from "./executors/shares.mjs";
 import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
@@ -740,13 +741,6 @@ try {
       await page.waitForFunction(() => window.workflowLinksCopied.length === 1);
       assert.deepEqual(await page.evaluate(() => window.workflowLinksCopied), [workflowLink]);
       assert.match(await sharePanel.getByRole("status").innerText(), /Copied/);
-      const shared = await (await newContext()).newPage();
-      try {
-        await shared.goto(workflowLink, {waitUntil:"networkidle"});
-        await shared.locator(advancedSelector).first().waitFor({state:"visible"});
-      } finally {
-        await shared.context().close();
-      }
       await sharePanel.getByRole("button", {name:"Close", exact:true}).click();
       await workspaceApp.click();
       await page.locator("#appnamecreate").click();
@@ -761,6 +755,7 @@ try {
       const link = await builder.locator("#sm-url").inputValue();
       assert.match(link, /#a=/, "share contains a complete app");
       assert.equal(new URL(link).origin, origin, "self-hosted share stays on its origin");
+      checkSharedApp(new URL(workflowLink).hash, new URL(link).hash);
       assert.match(await builder.locator("#sm-showcase a").getAttribute("href"), /template=share-workflow\.yml/);
       // The exported artifact must still be available without author credentials.
       await builder.locator("#sm-url").press("Escape");
@@ -782,7 +777,16 @@ try {
       await sharePanel.getByRole("button", {name:"My apps", exact:true}).click();
       await builder.locator("#appsmenu:not([hidden])").waitFor();
 
+      // Open both copied links as independent visitors. Release the sender's
+      // videos and live preview first so the browser can render each new page.
+      await page.context().close();
+      page = await (await newContext()).newPage();
+      await page.goto(workflowLink, {waitUntil:"networkidle"});
+      await page.locator(advancedSelector).first().waitFor({state:"visible"});
+      await page.context().close();
+
       const recipient = await (await newContext()).newPage();
+      page = recipient;
       await recipient.goto(link, {waitUntil:"networkidle"});
       await recipient.locator("#recwelcome:not([hidden])").waitFor();
       assert.match(await recipient.locator("#recwelcome").innerText(), /NanoGPT/);
@@ -802,8 +806,7 @@ try {
       assert.equal(oauth.searchParams.get("client_id"), "browser-smoke-client");
       assert.deepEqual(forbidden, [], "sample, share and export make no paid or unexpected external requests");
       assert.deepEqual(errors, [], "no browser JavaScript errors");
-      // Release the sample videos, export and OAuth pages before opening
-      // another cold workspace. Keep diagnostics on the page under test.
+      // Release the OAuth page before opening another cold workspace.
       await Promise.all(contexts.splice(0).map(ctx => ctx.close()));
       page = await (await newContext()).newPage();
       await verifyAppLifecycle(page);
