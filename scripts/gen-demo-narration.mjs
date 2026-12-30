@@ -2,36 +2,19 @@
 /**
  * gen-demo-narration.mjs — render the signed-out sample narration (demo-narration.mp3).
  *
- * WHY THIS EXISTS
- * ---------------
- * A signed-out visitor can Run the starter graph and hear a real canned narration:
- * the starter's 🗣️ Speech node serves demo-narration.mp3 (see DEMO_CTX.genAudio in
- * index.html). The narration has to be an HONEST sample: it is the starter's own TTS
- * model reading DEMO_LLM_TEXT — the exact brief the canned 🧠 LLM node shows.
+ * The last crossing, 2026-12-30. This is the original audio from the
+ * same Nanoodle JS run as demo-sample.jpg and demo-sample.mp4. Sarah
+ * reads DEMO_LLM_TEXT verbatim. The image step gets that exact text too.
  *
  * PROVENANCE OF THE COMMITTED FILE
- *   model       elevenlabs/eleven-v4-turbo, voice "Sarah", response_format mp3
- *   text        DEMO_LLM_TEXT verbatim (the brief from the winning live run —
- *               the words did not change when the voice did)
- *   captured    standalone on 2026-11-07 via this script's endpoint flow, after the
- *               starter's Speech pin moved off gpt-4o-mini-tts ("really old").
- *               Measured cost 0.041344 USD balance-true for this 608-char text
- *               (catalog price 0.068 USD / 1k chars). A google/gemini-3.8-flash-tts
- *               take (voice "Sulafat") was rendered the same day for comparison —
- *               WAV-only on the speech endpoint and a slower 47.5 s read — and not used.
- *   result      MP3, 128 kbps, ~42.8 s, 686 KB
+ *   model       elevenlabs/eleven-v4-turbo, voice Sarah
+ *   result      MP3, 128 kbps, 14.56 s, 234100 bytes
+ *   estimate    198 characters at 0.068 USD per thousand, or 0.013464 USD.
+ *               The provider returned no separate charge for this step.
  *
- * THIS SCRIPT SPENDS REAL MONEY (a few tenths of a cent). It is hand-run only.
- * No hook, no CI job calls it. Use it to regenerate an equivalent narration
- * standalone: it reads DEMO_LLM_TEXT out of index.html so the spoken text can
- * never drift from the brief the visitor sees.
- *
- * USAGE
- *   NANOGPT_API_KEY=<redacted> node scripts/gen-demo-narration.mjs
- *
- * OPTIONS (env)
- *   MODEL   tts model id   (default elevenlabs/eleven-v4-turbo — the starter's Speech model)
- *   VOICE   voice name     (default Sarah — the starter's voice)
+ * node scripts/gen-demo-narration.mjs shows the plan locally. Set
+ * NANOGPT_API_KEY and add --yes to spend credit and replace the recording.
+ * MODEL and VOICE override the starter settings.
  */
 
 import fs from "node:fs";
@@ -41,23 +24,28 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, "demo-narration.mp3");
 const NANOGPT = "https://nano-gpt.com";
-const MODEL = process.env.MODEL || "elevenlabs/eleven-v4-turbo";
-const VOICE = process.env.VOICE || "Sarah";
+const graph = JSON.parse(fs.readFileSync(path.join(ROOT, "noodle-graph.json"), "utf8"));
+const speech = graph.nodes.find(n => n.type === "tts").fields;
+const MODEL = process.env.MODEL || speech.model;
+const VOICE = process.env.VOICE || speech.voice;
 const SIZE_CAP = 2 * 1024 * 1024;          // same discipline as gen-demo-clip: visitors fetch this
 
 const die = (msg) => { console.error("✗ " + msg); process.exit(1); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const KEY = process.env.NANOGPT_API_KEY;
-if (!KEY) die("NANOGPT_API_KEY is not set");
-
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const m = html.match(/const DEMO_LLM_TEXT = "((?:[^"\\]|\\.)*)";/);
 if (!m) die("DEMO_LLM_TEXT not found in index.html");
 const text = JSON.parse('"' + m[1] + '"');
-console.log(`narrating ${text.length} chars with ${MODEL} / ${VOICE}…`);
+console.log(`${text.length} chars with ${MODEL} / ${VOICE}`);
+if (!process.argv.includes("--yes")) {
+  console.log("Dry run. Pass --yes to spend credit and write the file.");
+  process.exit(0);
+}
 
-const headers = { Authorization: <redacted> ${KEY}`, "x-api-key": KEY, "Content-Type": "application/json" };
+const KEY = process.env.NANOGPT_API_KEY;
+if (!KEY) die("NANOGPT_API_KEY is not set");
+const headers = { Authorization: "Bearer " + KEY, "x-api-key": KEY, "Content-Type": "application/json" };
 const resp = await fetch(`${NANOGPT}/api/v1/audio/speech`, {
   method: "POST", headers,
   body: JSON.stringify({ model: MODEL, input: text, voice: VOICE, response_format: "mp3" }),
