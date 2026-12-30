@@ -36,6 +36,10 @@ function deriveTitle(graph){
     if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
   }
   if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
+  const assets = { creaturebreeder:"Creature Breeder", spellforge:"Spell Forge", livingworlds:"Living Worlds" };
+  const makers = new Set(nodes.filter(n=>Object.hasOwn(assets,n.type)).map(n=>assets[n.type]));
+  if(makers.size) return makers.size===1 ? [...makers][0] : "Game assets";
+  if(nodes.some(n=>n.type==="artdirector")) return "Art Director";
   // 2) Output kinds -> "<Kind> Generator", or "<A> & <B> Generator" for a mixed pipeline.
   const kinds=[...new Set(nodes.map(n=>({image:"Image",tvideo:"Video",ivideo:"Video",music:"Music",remix:"Music",
     tts:"Speech",llm:"Text",vision:"Vision"}[n.type])).filter(Boolean))];

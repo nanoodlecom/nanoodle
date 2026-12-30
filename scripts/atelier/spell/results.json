@@ -1,0 +1,50 @@
+{
+  "recipe": "unified_v22",
+  "seed": 0,
+  "batch": 256,
+  "latent": 12,
+  "width": 80,
+  "steps": 6000,
+  "particles": 20000,
+  "train": 16384,
+  "device": "cuda",
+  "data": "1cadba63cd63d04c179443f862735a8f4813a0c85fff0d8248fd0cbdf22bfb4e",
+  "pg": "0.20.1",
+  "torch": "2.13.0+cu130",
+  "numpy": "2.6.0",
+  "step": 6000,
+  "seconds": 5488.63,
+  "byte_count": 22976,
+  "sha256": "bbcd494c2422735a7a4d15a7efc3ce3d84f15d71fcc5e68b01337430a0970676",
+  "served_rows": 512,
+  "held": 2048,
+  "nearest_median_rms": {
+    "training_mean": 0.290903,
+    "training_subset": 0.165937,
+    "learned": 0.145358
+  },
+  "tracks": {
+    "held": {
+      "mean_abs_correlation_error": 0.0,
+      "mean_abs_knot_delta": 0.22332,
+      "glow_peak_within_one_knot_of_center": 1.0
+    },
+    "training_subset": {
+      "mean_abs_correlation_error": 0.029755,
+      "mean_abs_knot_delta": 0.222411,
+      "glow_peak_within_one_knot_of_center": 1.0
+    },
+    "learned": {
+      "mean_abs_correlation_error": 0.078274,
+      "mean_abs_knot_delta": 0.214303,
+      "glow_peak_within_one_knot_of_center": 1.0
+    }
+  },
+  "packing_mean_abs": 0.001945,
+  "packing_max_abs": 0.021014,
+  "bounded_fraction": 0.00293,
+  "control_std": 0.410306,
+  "training_control_std": 0.486327,
+  "file_bytes": 30806,
+  "file_sha256": "04214df1cd3b0fc61265952e6a703e2486502d2b3a97d4d95febd387a1c2cb35"
+}

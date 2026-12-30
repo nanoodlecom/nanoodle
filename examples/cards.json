@@ -50,6 +50,16 @@
     "check": "Watch the paws across the last and first frames. The camera should stay still.",
     "thumb": "examples/gallery/slice-3d/preview.png"
   },
+  "foxglove": {
+    "em": "🦊",
+    "title": "One spell, three game assets",
+    "task": "Give a creature and an island the colors of a magic portal. Art Director makes one paid edit with Google Helium.",
+    "first": "family",
+    "edit": "Pick a family. Ask for a golden portal instead of turquoise, or keep the original brief.",
+    "check": "Look for the portal color on the coat and rooftops. The two palette wires use the same picture locally.",
+    "thumb": "examples/atelier/samples/thunder-gate.webp",
+    "demo": "examples/atelier/"
+  },
   "idea-to-3d-model": {
     "em": "💡",
     "title": "Prototype a folded steel lamp in 3D",

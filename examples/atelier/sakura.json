@@ -1,0 +1,40 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "design",
+      "type": "artdirector",
+      "name": "Design the island",
+      "x": 35,
+      "y": 40,
+      "w": 378,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Design a lush Japanese cherry blossom island for the fox to explore. A prominent river should run from the hills past a small village. Make the forest denser than the village. Give the roofs a warm terracotta accent. Use seed 31.",
+        "target": "livingworlds"
+      }
+    },
+    {
+      "id": "island",
+      "type": "livingworlds",
+      "name": "Blossom Island",
+      "x": 548,
+      "y": 40,
+      "w": 410,
+      "fields": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "design-plan-island-plan",
+      "from": {
+        "node": "design",
+        "port": "plan"
+      },
+      "to": {
+        "node": "island",
+        "port": "plan"
+      }
+    }
+  ]
+}

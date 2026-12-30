@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EX = join(ROOT, "examples");
 const LIB = join(EX, "library");
-const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip", "moon-scout"]);
+const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d", "toast-flip", "moon-scout", "foxglove"]);
 const check = process.argv.includes("--check");
 const arg = process.argv.indexOf("--graphs");
 const upstream = arg === -1 ? null : resolve(process.argv[arg + 1]);
@@ -294,8 +294,8 @@ for (const [slug, copy] of Object.entries(cards)) {
   const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
   if (brief) props.push("brief:" + j(brief.name));
   if (copy.demo) {
-    assert(teaching && copy.demo === `examples/motion/${slug}/` && existsSync(join(ROOT, copy.demo, "index.html")),
-      slug + " needs a local motion demo");
+    assert(teaching && copy.demo === (slug === "foxglove" ? "examples/atelier/" : `examples/motion/${slug}/`) && existsSync(join(ROOT, copy.demo, "index.html")),
+      slug + " needs a local demo");
     props.push("demo:" + j(copy.demo));
   }
   if (copy.also) props.push("also:" + j(copy.also));
