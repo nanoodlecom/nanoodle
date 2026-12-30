@@ -293,13 +293,20 @@ export function overrides(spec, cases) {
   return { valid, invalid, values };
 }
 
+// Only source cards and notes may reach these probes without a gate.
+const ungated = new Set(["text", "choice", "upload", "aupload", "dupload", "mupload", "vupload", "comment"]);
+
 // These fixtures must be rejected before execution. If validation regresses,
 // an empty optional input still closes each worker's runIf gate. A second
 // invalid setting would erase the node ID from a multiple-error report.
 export function guardProbes(spec, cases) {
   return cases.map(c => {
     const { nodes, links } = c.graph;
-    const gates = nodes.filter(n => spec.nodes[n.type].runIf).map(n => link("zz-empty", "text", n.id, "runIf"));
+    const gates = [];
+    for (const { id, type } of nodes) {
+      if (spec.nodes[type]?.runIf === true) gates.push(link("zz-empty", "text", id, "runIf"));
+      else if (!ungated.has(type)) throw new Error("Review " + type + " before testing overrides without a runIf gate.");
+    }
     if (!gates.length) return c;
     const empty = node("zz-empty", "text", { optional: true, text: "" });
     return { ...c, graph: { ...c.graph, nodes: [...nodes, empty], links: [...links, ...gates] } };

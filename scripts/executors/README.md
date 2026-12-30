@@ -176,7 +176,10 @@ before attributing a difference to packaging.
   independently and fails if a generated batch misses one. Separate invalid
   values must fail at their own node. In these validation tests an empty
   optional input also closes each available `runIf` gate. This keeps model
-  nodes from running if a validator accepts a bad value. Wired controls must report `wired`
+  nodes from running if a validator accepts a bad value. Only the reviewed
+  input cards and notes can enter these tests without a gate. Any other
+  ungated type stops the check before the CLI runs that batch.
+  Wired controls must report `wired`
   and controls hidden by a complete plan must report `unknown-setting`.
   This includes model-specific fields, mix volumes, offsets, layer controls
   and keyframe times that only appear when a matching input is present.
@@ -258,7 +261,9 @@ node scripts/executor-contracts.mjs --full --jobs 3 --json > full.json
 Progress goes to stderr. JSON includes `revisions`, `counts`, per-command
 summaries, `mockCoverage`, `failures` and `changes`. A full run also lists `coverage`,
 `observed`, `beforePreview` and `skips`. A field change includes a path, the kind of change and
-the available before and after values. For long diffs the terminal shows
+the available before and after values. When an existing named output moves,
+the `.order` row shows the old and new sequences, even when the same edit
+adds or removes a port. For long diffs the terminal shows
 examples across the affected areas, up to 50 rows per list. Use JSON to see
 all entries. Use `--report FILE` to also save the JSON while reading the text
 summary. Choose a new filename for each run.

@@ -217,6 +217,22 @@ checked.tryAgain[0].value = true;
 assert.deepEqual(differences("runControls", revised.runControls, checked),
   [{ path: "runControls.tryAgain[0].value", change: "changed", before: false, after: true }]);
 assert.equal(differences("setting", false, 0).length, 1);
+// A change can add or remove a port and move other ports at the same time.
+// The first entry is the primary result, including a newly prepended entry.
+const outputList = saved.nodes.render3d.outputs;
+const extraPort = { name: "preview", type: "image" };
+const appended = [...outputList, extraPort];
+for (const [from, to] of [
+  [outputList, [...outputList.toReversed(), extraPort]],
+  [outputList, [extraPort, ...outputList]],
+  [appended, outputList.toReversed()],
+]) {
+  const rows = differences("outputs", from, to);
+  assert.deepEqual(rows.find(row => row.path === "outputs.order"),
+    { path: "outputs.order", change: "changed", before: from.map(p => p.name), after: to.map(p => p.name) });
+  assert.ok(rows.some(row => row.path === "outputs.preview"));
+}
+assert.deepEqual(differences("outputs", outputList, appended).map(row => row.path), ["outputs.preview"]);
 const locks = Array.from({ length: 260 }, (_, i) => ({ path: "player.locked.settings." + i }));
 const all = [...locks, ...changes];
 const shown = preview(all);
@@ -414,6 +430,13 @@ for (const { graph } of guardProbes(spec, [...valid, ...invalid, ...inputs.cases
   if (gated.length) assert.deepEqual(graph.nodes.find(n => n.id === "zz-empty")?.fields, { optional: true, text: "" });
   assert.deepEqual(graph.links.filter(l => l.from.node === "zz-empty" && l.to.port === "runIf").map(l => l.to.node), gated);
 }
+// A newly declared worker with no gate cannot safely reach run during a
+// validation test, even if it is local and no credentials are available.
+const guardGraph = type => [{ graph: { nodes: [{ id: "test", type }], links: [] } }];
+assert.throws(() => guardProbes({ nodes: { maker: { runIf: false, runs: "local" } } }, guardGraph("maker")), /maker.*runIf/);
+assert.throws(() => guardProbes({ nodes: { ...nodes, spellforge: { ...nodes.spellforge, runIf: false } } },
+  guardGraph("spellforge")), /spellforge.*runIf/);
+assert.deepEqual(guardProbes(spec, guardGraph("upload")), guardGraph("upload"));
 const flagSource = { graph: { nodes: [
   { id: "p", type: "upload", fields: { image: "{{data:picture}}" } },
   { id: "t", type: "text", name: "Who", fields: { text: "@you" } },

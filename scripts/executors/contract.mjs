@@ -17,9 +17,11 @@ export function differences(path, before, after, out = []) {
       [...before, ...after].every(named) && [before, after].every(a => new Set(a.map(named)).size === a.length)) {
     const index = a => Object.fromEntries(a.map(x => [named(x), x]));
     differences(path, index(before), index(after), out);
-    const names = new Set(after.map(named));
-    if (before.length === after.length && before.every(x => names.has(named(x)))) {
-      differences(path + ".order", before.map(named), after.map(named), out);
+    // Adding a new first port can change the primary output. Keep the full
+    // order whenever an existing entry moves, even if membership also changed.
+    const previous = before.map(named), next = after.map(named), names = new Set(next);
+    if (previous.some((name, i) => names.has(name) && next[i] !== name)) {
+      out.push({ path: path + ".order", change: "changed", before: previous, after: next });
     }
   } else if (Array.isArray(before) && Array.isArray(after) && [...before, ...after].every(plain)) {
     // Requests, controls and schema branches have no stable key.
