@@ -224,6 +224,9 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     assert.ok(title);
     if (texture && !early) await downloadedQr(origin);
     if (upgrade) {
+      // Exercise tomorrow’s scene and its shared renderer on any calendar date.
+      await page.evaluate(async () => { await import('/vendor/holidays/new-year.mjs'); });
+      required.push('/vendor/holidays/new-year.mjs', '/vendor/holidays/stage.mjs');
       // A visit to Apps opts in to its separate offline assets.
       const apps = await context.newPage();
       await apps.goto(origin + '/apps/');

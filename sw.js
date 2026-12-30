@@ -60,10 +60,10 @@ function isEditorFile(path) {
     /^\/i18n\/[a-z]+\.js$/.test(path) ||
     path === "/vendor/njs-engine.js" || path === "/vendor/patchling-app.js" ||
     /^\/vendor\/patchling\/(?:[a-z][a-z0-9-]*|parity\/prompts)\.js$/.test(path) ||
-    /^\/vendor\/(?:motion|next-action|media-tools|describe)\/[a-z][a-z0-9-]*\.mjs$/.test(path);
+    /^\/vendor\/(?:motion|next-action|media-tools|describe|holidays)\/[a-z][a-z0-9-]*\.mjs$/.test(path);
 }
 
-// The shipped modules, public indexes and languages currently total 79.
+// The shipped modules, public indexes and languages currently total 91.
 // Bound upgrade requests even when previous releases cached different names.
 const MAX_EDITOR_FILES = 96;
 async function refreshEditor(cache) {

@@ -121,9 +121,11 @@ for (const mode of ["first", "upgrade", "offline", "many"]) {
     "/vendor/next-action/new-tool2.mjs", "/vendor/next-action/corpus/recipes.json", "/vendor/next-action/corpus/port-suggest.json",
     "/i18n/es.js", "/i18n/ja.js", "/vendor/njs-engine.js", "/vendor/patchling-app.js",
     "/vendor/patchling/index.js", "/vendor/patchling/parity/prompts.js", "/vendor/motion/plan.mjs",
+    "/vendor/holidays/new-year.mjs", "/vendor/holidays/stage.mjs",
     "/vendor/next-action/deoverlap.mjs", "/vendor/media-tools/media-tools.mjs", "/vendor/describe/graph-lines.mjs"];
   const rejected = ["/i18n/es.js.map", "/vendor/x.mjs", "/api/payment", "/vendor/njs-engine.js?code=private",
     "/vendor/patchling/private/file.js", "/vendor/motion/preview.mp4", "/vendor/next-action/corpus/gallery-synth.json",
+    "/vendor/holidays/nested/day.mjs", "/vendor/holidays/new-year.mjs?preview=1",
     "/vendor/next-action/nested/unknown.mjs", "/updates.json?api_key=fake", "/articles.json#token"];
   const failed = ["/vendor/motion/ink.mjs", "/vendor/motion/morph.mjs", "/vendor/patchling/text.js"];
   const old = [...scripts, ...rejected, ...failed].map(path => ({method: "GET", url: ORIGIN+path}));
