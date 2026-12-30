@@ -296,12 +296,24 @@ export function overrides(spec, cases) {
 // Only source cards and notes may reach these probes without a gate.
 const ungated = new Set(["text", "choice", "upload", "aupload", "dupload", "mupload", "vupload", "comment"]);
 
+// A plain Image input can run the texture network. The saved graph keeps
+// the recipe beside the image, while a materialized graph can put it in image.
+export function checkUploads(nodes, where) {
+  for (const { id, type, fields } of nodes) {
+    if (type !== "upload") continue;
+    if (fields?.texture != null || (fields?.image != null && typeof fields.image !== "string")) {
+      throw new Error("Review " + where + " (" + id + "). Keep texture recipes in the full suite.");
+    }
+  }
+}
+
 // These fixtures must be rejected before execution. If validation regresses,
 // an empty optional input still closes each worker's runIf gate. A second
 // invalid setting would erase the node ID from a multiple-error report.
 export function guardProbes(spec, cases) {
   return cases.map(c => {
     const { nodes, links } = c.graph;
+    checkUploads(nodes, c.name);
     const gates = [];
     for (const { id, type } of nodes) {
       if (spec.nodes[type]?.runIf === true) gates.push(link("zz-empty", "text", id, "runIf"));

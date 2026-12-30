@@ -414,6 +414,16 @@ assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.gra
 const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
 assert.throws(() => basicCases([newStep]), /new-maker/);
 assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
+// Both forms can make a nominally plain upload run the embedded texture
+// network. A case can even save a picture and remove it later for a replay.
+const texture = { v: 1, a: 50, b: -1, mix: 0, seed: 1, size: 256 };
+for (const fields of [{ texture }, { image: texture }, { texture, image: "{{data:picture}}" }]) {
+  const graph = { v: 1, nodes: [{ type: "upload", id: "sketch", fields }], links: [] };
+  assert.throws(() => basicCases([{ ...newStep, case: { graph } }]), /texture recipes/);
+  assert.throws(() => guardProbes(spec, [{ name: "sketch", graph }]), /texture recipes/);
+  const safe = { ...newStep, case: { graph, command: "inspect" } };
+  assert.deepEqual(basicCases([safe]), [safe]);
+}
 // An alternate command or graph file takes precedence over the inline
 // graph in the kit. Reviewing only the inline types would miss the run.
 for (const extra of [{ argv: ["run", "another.json"] }, { args: ["another.json"] },

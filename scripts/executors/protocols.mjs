@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { checkUploads } from "./probes.mjs";
 
 // Each filter must match at least one case. The kit uses substring filters.
 // These are canned HTTP replies and local media, including negative and polling paths.
@@ -41,6 +42,7 @@ export function basicCases(entries) {
       throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
     }
     if (fixture.command === "inspect") continue;
+    checkUploads(fixture.graph.nodes, id);
     const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
   }
