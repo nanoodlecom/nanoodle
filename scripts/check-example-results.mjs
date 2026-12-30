@@ -7,13 +7,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import vm from 'node:vm';
 import { nodeKinds, parseExamples } from './check-example-models.mjs';
 import { editorLookup } from './check-example-alternates.mjs';
 import { previousGallery } from './lib/earlier-guides.mjs';
 import { loadEngine, recordingFetch } from './play-engine.mjs';
-import { allSamples, archivedGallery, samples } from './lib/workflow-catalog.mjs';
+import { allSamples, archivedGallery, briefs, samples } from './lib/workflow-catalog.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const idx = readFileSync(join(ROOT, 'index.html'), 'utf8');
@@ -82,7 +82,12 @@ const semanticGraph = graph => ({
 // Check the editor's digest lookup separately for each generation. A bicycle
 // poster and a duck parade can share a slug and even the same first node.
 const editorCopy = editorLookup(idx);
-const earlier = JSON.parse(file('scripts/fixtures/earlier-guides.json')).gallery;
+const { gallery: earlier, teaching } = JSON.parse(file('scripts/fixtures/earlier-guides.json'));
+for (const [slug, entry] of Object.entries(teaching)) {
+  const card = examples.find(ex => ex.slug === slug);
+  assert.equal(card.previousKey, checkArchiveCopy(slug, entry.digest, entry), slug + ' previous tab');
+  assert.equal(card.sourceKey, checkArchiveCopy(slug, card.graph, card), slug + ' new tab');
+}
 function checkArchiveCopy(slug, graphOrKey, expected, path) {
   // Only the digest remains here for files from the earliest release.
   const graph = typeof graphOrKey === 'string' ? undefined : graphOrKey;
@@ -95,6 +100,7 @@ function checkArchiveCopy(slug, graphOrKey, expected, path) {
   const controls = [copy.first, ...(copy.also || [])];
   assert.deepEqual(controls, [expected.first, ...(expected.also || [])], slug + ' incorrect controls');
   if (graph) for (const id of controls) assert(graph.nodes.some(n => n.id === id), slug + ' missing control ' + id);
+  return key;
 }
 
 // Unlisted workflows still open from their guides. Exercise the actual published
@@ -166,7 +172,7 @@ for (const ex of [...examples, ...archivedExamples]) {
       file(result + 'foxglove/index.html');
     } else if (ex.slug === 'moon-scout') {
       assert.equal(result, 'examples/motion/moon-scout/');
-      assert.equal(ex.thumb, result + 'pirate.webp');
+      assert.equal(ex.thumb, result + 'scene.webp');
       file(ex.thumb);
       const page = file(result + 'index.html').toString();
       assert(page.includes('href="/#example=moon-scout"'));
@@ -220,7 +226,7 @@ for (const ex of [...examples, ...archivedExamples]) {
       const node = id => nodes.find(n => n.id === id);
       assert.deepEqual(structuredClone(ex.graph), JSON.parse(file('examples/teaching/moon-scout.json')));
       assert.deepEqual(nodes.map(n => n.type), ['comment', 'image', 'text', 'build3d', 'facerig', 'text', 'tts', 'choice', 'lipsync3d', 'game']);
-      assert.equal(ex.first, 'portrait');
+      assert.equal(ex.first, 'line');
       assert.equal(node('portrait').fields.model, 'meta/muse-image-2');
       assert.match(node('portrait').fields.prompt, /pirate/);
       assert.match(node('instructions').fields.text, /reference portrait/);
@@ -334,7 +340,57 @@ for (const ex of [...examples, ...archivedExamples]) {
     assert.ok(originalGraph.nodes.some(n => [n.fields?.text, n.fields?.prompt].includes(input.text)), `${ex.slug}: displayed input does not match the sampled graph`);
   }
   assert.deepEqual(sample.models, [...new Set(originalGraph.nodes.filter(n => n.type !== 'mupload').map(n => n.fields?.model).filter(Boolean))], `${ex.slug}: sampled models mislabeled`);
-  assert.equal(JSON.stringify(semanticGraph(ex.graph)), JSON.stringify(semanticGraph(currentGraph)), `${ex.slug}: download differs from the Open workflow`);
+  const brief = briefs[ex.slug];
+  assert.equal(ex.brief, brief?.name);
+  if (brief) {
+    const bytes = file('examples/gallery/' + brief.workflow);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), brief.workflowSha256, ex.slug + ' brief hash');
+    const graph = JSON.parse(bytes);
+    assert.deepEqual(structuredClone(ex.graph), graph, ex.slug + ' brief download differs from Open workflow');
+    assert.equal(ex.sourceKey, checkArchiveCopy(ex.slug, graph, ex), ex.slug + ' new tab');
+    assert.equal(ex.previousKey, checkArchiveCopy(ex.slug, currentGraph, brief.recordedCard), ex.slug + ' previous tab');
+    // This revision changes the direction while keeping every input ID,
+    // wire, paid model and request setting from the recorded workflow.
+    const settings = g => g.nodes.map(({ id, type, fields }) => {
+      const { text, system, sample, ...options } = fields;
+      return { id, type, options };
+    });
+    assert.deepEqual(settings(graph), settings(currentGraph), ex.slug + ' changed the recipe');
+    assert.deepEqual(graph.links, currentGraph.links);
+    assert(!graph.nodes.some(n => n.fields.sample), ex.slug + ' attached a result from another prompt');
+    assert.notEqual(graph.nodes.find(n => n.id === ex.first).fields.text,
+      currentGraph.nodes.find(n => n.id === ex.first).fields.text, ex.slug + ' needs a new brief');
+    const block = gallery.split('<section id="' + ex.slug + '"')[1].split('</section>')[0];
+    const [intro, recorded] = block.split('id="' + ex.slug + '--recorded"');
+    assert(intro.includes('Design reference') && recorded.includes('Saved sample'));
+    const opened = html => gunzipSync(Buffer.from(html.match(/class="button primary" href="https:\/\/nanoodle\.com\/#g=([\w-]+)"/)[1], 'base64url'));
+    assert(bytes.equals(opened(intro)) && current.equals(opened(recorded)), ex.slug + ' swapped links');
+    assert(intro.includes('href="' + brief.workflow + '" download'));
+    assert(recorded.includes('href="' + sample.workflow + '" download'));
+    assert(brief.art.length && brief.art[0].kind !== 'file');
+    const guide = file('guide/examples/' + ex.slug + '.html').toString();
+    for (const art of brief.art) {
+      assert(art.src.startsWith(brief.workflow.slice(0, -'workflow.json'.length)));
+      const asset = file('examples/gallery/' + art.src);
+      assert.equal(createHash('sha256').update(asset).digest('hex'), art.sha256, art.src);
+      if (art.preview === 'icon')
+        assert.deepEqual([asset.readUInt32BE(16), asset.readUInt32BE(20)], [32, 32], 'player icon must be a 32 px PNG');
+      assert(intro.includes('href="' + art.src + '" download') && guide.includes('href="/examples/gallery/' + art.src + '" download'), art.src);
+      if (art.open) {
+        const href = 'href="https://nanoodle.com/#g=' + gzipSync(asset).toString('base64url') + '"';
+        assert(intro.includes(href) && guide.includes(href), 'camera share and download differ');
+        const study = JSON.parse(asset);
+        assert.deepEqual(study.nodes.map(n => n.type).sort(), ['comment', 'mupload', 'render3d', 'render3d'], 'camera study must run locally');
+        const lamp = study.nodes.find(n => n.type === 'mupload');
+        const model = brief.art.find(o => o.src.endsWith('.glb'));
+        assert.equal(lamp.fields.url, 'https://nanoodle.com/examples/gallery/' + model.src);
+        const cameras = study.nodes.filter(n => n.type === 'render3d');
+        assert.notEqual(cameras[0].fields.azimuth, cameras[1].fields.azimuth);
+        assert.deepEqual(study.links.map(({ from, to }) => [from.node, from.port, to.node, to.port]).sort(),
+          cameras.map(n => [lamp.id, 'model', n.id, 'model']).sort());
+      }
+    }
+  } else assert.equal(JSON.stringify(semanticGraph(ex.graph)), JSON.stringify(semanticGraph(currentGraph)), `${ex.slug}: download differs from the Open workflow`);
   if (JSON.stringify(semanticGraph(originalGraph)) !== JSON.stringify(semanticGraph(currentGraph))) {
     assert.ok(sample.workflowNote, `${ex.slug}: changed workflow must explain how it differs from the saved run`);
   }

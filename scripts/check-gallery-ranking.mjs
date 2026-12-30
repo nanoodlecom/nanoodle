@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Compare the ranked gallery with the reviews, saved runs and guides. No browser or network.
 import assert from 'node:assert/strict';
+import { briefs, recordedCards as cards } from './lib/workflow-catalog.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,6 @@ execFileSync(process.execPath, [fileURLToPath(file('scripts/sync-gallery-ranking
 const reviews = JSON.parse(read('scripts/evidence/2026-12-27/ratings.json'));
 const utilityReviews = JSON.parse(read('scripts/evidence/2026-12-27/utility/reviews.json'));
 const samples = JSON.parse(read('examples/gallery/samples.json'));
-const cards = JSON.parse(read('examples/cards.json'));
 const gallery = read('examples/gallery/index.html');
 const html = read('examples/gallery/ranking/index.html');
 const csv = read('examples/gallery/ranking/ranking.csv');
@@ -99,7 +99,9 @@ for (const [i, [, slug, rank, score, body]] of rows.entries()) {
   assert(body.includes('<p>' + esc(item.reason) + '</p>'), slug);
   assert(body.includes('src="/' + cards[slug].thumb + '"') && existsSync(file(cards[slug].thumb)), slug);
   const result = '/examples/gallery/#' + slug, guide = '/guide/examples/' + slug;
-  assert(body.includes('href="#' + slug + '"') && body.includes('href="' + result + '"') && body.includes('href="' + guide + '"'), slug);
+  const target = briefs[slug] ? result + '--recorded' : result;
+  assert(gallery.includes('id="' + target.split('#')[1] + '"'));
+  assert(body.includes('href="#' + slug + '"') && body.includes('href="' + target + '"') && body.includes('href="' + guide + '"'), slug);
   assert(gallery.includes('<section id="' + slug + '"') && existsSync(file(guide.slice(1) + '.html')), slug);
   lines.push([item.rank, item.title, item.score, ...values, item.reason, 'https://nanoodle.com' + result, 'https://nanoodle.com' + guide, slug, item.goal]);
 }

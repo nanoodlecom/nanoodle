@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The original ratings stay frozen. Only utility changes in this round.
 import assert from 'node:assert/strict';
+import { briefs, recordedCards as cards } from './lib/workflow-catalog.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { mediaLabels, sampleType } from './lib/gallery-editorial.mjs';
@@ -13,7 +14,6 @@ const reviewed = '2026-12-27';
 const reviews = json('scripts/evidence/' + reviewed + '/ratings.json');
 const utility = json('scripts/evidence/' + reviewed + '/utility/reviews.json');
 const samples = json('examples/gallery/samples.json');
-const cards = json('examples/cards.json');
 const reports = 'https://github.com/nanoodlecom/nanoodle/blob/main/scripts/evidence/' + reviewed + '/';
 const site = 'https://nanoodle.com';
 
@@ -54,7 +54,8 @@ function example(row) {
   const category = mediaLabels[sampleType(sample)];
   const alias = [row.title, sample.title, task].join(' ');
   const tag = `<span class="sample-title">${esc(row.title)}</span>`;
-  return rankingRow({ ...row, category, title: row.goal }, [[result, 'View result'], [guide, 'Step-by-step guide']], { preview, alias, tag });
+  const target = briefs[slug] ? result + '--recorded' : result;
+  return rankingRow({ ...row, category, title: row.goal }, [[target, 'View result'], [guide, 'Step-by-step guide']], { preview, alias, tag });
 }
 
 // Show a saved-result link only when a visitor follows a former ranking bookmark.

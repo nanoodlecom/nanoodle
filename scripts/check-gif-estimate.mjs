@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { parseExamples } from "./check-example-models.mjs";
 import { previousGallery } from "./lib/earlier-guides.mjs";
-import { samples } from "./lib/workflow-catalog.mjs";
+import { samples, openWorkflow } from "./lib/workflow-catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -302,7 +302,9 @@ try {
   console.log("  ✓ Original 12-frame run and the previous seven-frame writer workflow are intact");
 
   assert.equal(sample.workflow, slug + "/2026-12-26/workflow.json");
-  const current = download(sample.workflow, sample.workflowSha256);
+  checkPair(download(sample.workflow, sample.workflowSha256), 960, 7, 150, "idea");
+  const brief = openWorkflow(sample);
+  const current = download(brief.workflow, brief.workflowSha256);
   checkPair(current, 960, 7, 150, "idea");
   assert.deepEqual(structuredClone(card.graph), current, "editor and current GIF download disagree");
   assert.equal(card.first, "idea");

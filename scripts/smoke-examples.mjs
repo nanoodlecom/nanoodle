@@ -10,7 +10,7 @@ import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
-  archiveBySlug, reruns, galleryStarters, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
+  archiveBySlug, reruns, galleryStarters, openWorkflow, briefs, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
@@ -61,9 +61,17 @@ const savedFiles = unlisted.flatMap(({ slug, file, copy, sample }) => {
       kind: 'unlisted', href: '/#g=' + gzipSync(read(file)).toString('base64url') };
   });
 });
+// Test each recorded edition as an import and a portable link, including
+// any published recipe that still shares its exact bytes.
+for (const sample of samples.filter(s => briefs[s.slug])) {
+  const { slug } = sample;
+  const file = 'gallery/' + sample.workflow;
+  const copy = { ...briefs[slug].recordedCard, worked: libraryWorkflows.find(x => x.slug === slug)?.copy.worked };
+  savedFiles.push({ slug, file, copy, graph: json(file), kind: 'download', href: '/#g=' + gzipSync(read(file)).toString('base64url') });
+}
 const downloads = samples.map(s => {
   const card = cards.find(c => c.slug === s.slug);
-  return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + s.workflow)).toString('base64url') };
+  return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + openWorkflow(s).workflow)).toString('base64url') };
 });
 // The drawing guide still opens both archived workflows by name. Keep
 // testing each link, JSON download and portable share outside the active list.
@@ -118,7 +126,7 @@ const previousLinks = previous.filter(x => archiveBySlug.has(x.slug.split('--')[
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
 const files = [...savedFiles, ...galleryStarters, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
-    ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
+    ? 'gallery/' + openWorkflow(samples.find(s => s.slug === c.slug)).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...savedFiles, ...galleryStarters, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
@@ -842,6 +850,42 @@ async function exercise(browser, width) {
         assert((await input.innerText()).includes(copy.edit), slug + ' archived tab lost its edit hint');
       }
       assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring a tab fetched another graph');
+
+      // The chooser used to save just a slug. Keep edits and instructions
+      // together when a different brief takes its place on the shelf.
+      const replaced = savedFiles.filter(x => x.kind === 'download' && briefs[x.slug]);
+      for (const [slug, copy] of Object.entries(json('../scripts/fixtures/earlier-guides.json').teaching)) {
+        // Only the opening note changed for this lesson.
+        replaced.push({ slug, copy, graph: json('teaching/' + slug + '.json') });
+      }
+      const edited = replaced.map(({ slug, graph, copy }) => {
+        const draft = structuredClone(graph);
+        draft.nodes.find(n => n.id === copy.first).name = 'My ' + slug;
+        return { slug, graph: draft };
+      });
+      label = 'reopen-replaced-tabs';
+      await fresh('/', null, null, catalogs, edited);
+      for (const [i, { slug, copy }] of replaced.entries()) {
+        const older = 'w' + (i + 1);
+        const latest = cards.find(x => x.slug === slug).copy;
+        const choose = () => page.evaluate(slug => {
+          loadExample(EXAMPLES.findIndex(e => e.slug === slug));
+          return readWorkspaces().active;
+        }, slug);
+        label = 'reopen-replaced-' + slug;
+        await page.evaluate(id => switchWorkspace(id), older);
+        assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+        assert.equal(await page.evaluate(() => exampleGuide.copy.edit), copy.edit);
+        const created = await choose();
+        assert.notEqual(created, older, slug + ' reused the edited tab');
+        assert.equal(await page.locator('#egtitle').textContent(), latest.title);
+        await page.evaluate(id => switchWorkspace(id), older);
+        assert.equal(await page.evaluate(id => byId(id).name, copy.first), 'My ' + slug);
+        assert.equal(await page.locator('#egtitle').textContent(), copy.title);
+        assert.equal(await choose(), created, slug + ' duplicated the new tab');
+      }
+      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), 2 * replaced.length);
+      assert(!requests.slice(before).some(path => path.endsWith('.json')), 'restoring an earlier brief fetched another graph');
     }
     // Older bookmarks, portable links and local files still open with the
     // archived walkthrough. They should never reappear on the example shelf.
@@ -1741,6 +1785,13 @@ async function exercise(browser, width) {
     const total = cards.length + community.length;
     assert.equal(await page.locator('#examplecount').innerText(), `Showing 0 of ${total} examples`);
     assert(await page.locator('#communityshelf').isHidden(), 'Hide unrelated results when nothing matched');
+    for (const [slug, brief] of Object.entries(briefs)) {
+      await search.fill(brief.name);
+      const card = page.locator(`#exampleslist [data-slug="${slug}"]`);
+      assert(await card.isVisible(), slug + ' missing from search by project name');
+      assert.equal(await card.locator('.ex-preview').getAttribute('href'), 'examples/gallery/#' + slug);
+      assert.match(await card.locator('.ex-actions a').innerText(), /See reference/);
+    }
     await page.locator('#examplekind').selectOption('photo');
     for (const [words, name] of [['téléphone', 'AI Telephone Game'], ['NanoCharts', 'RetroHandheldVision']]) {
       await search.fill(words);

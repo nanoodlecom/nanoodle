@@ -11,13 +11,32 @@ export const read = name => readFileSync(join(root, name), "utf8");
 export const json = name => JSON.parse(read(name));
 export const samples = json("gallery/samples.json");
 export const cards = json("cards.json");
+// A design brief changes the editable prompts, never a provider's recorded
+// inputs, cost, review or outputs. Rankings, recipes and older links use the
+// recorded card. The editor, downloads and runner fixtures use the new graph.
+export const briefs = json("gallery/briefs.json");
+export const recordedCards = { ...cards };
+for (const [slug, brief] of Object.entries(briefs)) {
+  if (!samples.some(s => s.slug === slug) || !cards[slug] ||
+      !brief.workflow.startsWith(slug + "/") || !/^[a-z0-9-]+\/[a-z0-9-]+\/workflow\.json$/.test(brief.workflow))
+    throw new Error("Invalid gallery brief " + slug);
+  recordedCards[slug] = brief.recordedCard;
+}
+export const openWorkflow = sample => briefs[sample.slug] ?? sample;
+export const briefRecordings = Object.values(briefs).flatMap(b => b.art.filter(item => item.kind === "video"));
 // Additional entry points use the visitor's inputs in place of the demo's
 // setup steps. Keep the recorded run and its exact workflow available.
 export const galleryStarters = Object.entries(json("gallery/starters.json")).map(([slug, copy]) => {
   if (!samples.some(sample => sample.slug === slug)) throw new Error("Starter needs a listed example: " + slug);
   const file = "gallery/" + slug + "/starter.json";
   const bytes = read(file);
-  return { slug, kind: "starter", file, copy, graph: JSON.parse(bytes), href: "/#g=" + gzipSync(bytes).toString("base64url") };
+  const graph = JSON.parse(bytes);
+  const inputs = (briefs[slug]?.art ?? []).filter(o => o.starterInput).map(o => {
+    const node = graph.nodes.find(n => n.id === o.starterInput && n.type === "upload");
+    if (!node?.name) throw new Error("Unknown starter input for " + o.src);
+    return { src: o.src, label: o.label, name: node.name };
+  });
+  return { slug, kind: "starter", file, copy, graph, inputs, href: "/#g=" + gzipSync(bytes).toString("base64url") };
 });
 // Keep the saved evidence and walkthrough for old links out of all discovery lists.
 export const archivedGallery = readdirSync(join(root, "gallery")).sort()
@@ -51,7 +70,10 @@ export const allDisplayedSamples = allSamples.map(original => {
   return { ...original, ...current, inputs, models, original, evidence, previousTitle: earlier.card.title,
     previousWorkflow: earlier.workflow };
 });
-export const displayedSamples = allDisplayedSamples.filter(sample => !archiveBySlug.has(sample.slug));
+// Lead with the same projects in the editor and the public directory.
+const order = Object.keys(cards);
+export const displayedSamples = allDisplayedSamples.filter(s => !archiveBySlug.has(s.slug))
+  .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 // Steps in which a model writes code run in the JavaScript executor only (nanoodle-js docs/SPEC-report.md, "Known differences").
 export const codeStep = node => ["game", "draw2d", "build3d", "animated", "facerig"].includes(node.type);
 export const fieldNotes = json("field-notes/catalog.json");
@@ -94,7 +116,7 @@ export const fieldWorkflows = fields.filter(a => a.file);
 export const allAlternates = allSamples.flatMap(s => (s.alternates || []).map(a => {
   const file = "gallery/" + a.workflow;
   return { slug: s.slug + "--" + a.id, kind: "alternate", sample: s, alt: a, file, graph: json(file),
-    copy: { ...(cards[s.slug] || archiveBySlug.get(s.slug).card), title: a.title, edit: alternateEdits[a.id] }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
+    copy: { ...(recordedCards[s.slug] || archiveBySlug.get(s.slug).card), title: a.title, edit: alternateEdits[a.id] }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
 }));
 export const alternates = allAlternates.filter(a => samples.includes(a.sample));
 export const community = Object.entries(json("community/catalog.json")).map(([slug, copy]) => {

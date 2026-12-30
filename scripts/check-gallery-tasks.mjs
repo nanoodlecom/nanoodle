@@ -26,7 +26,7 @@ for (const row of rows) {
   assert.equal(jobs(row.goal)[0], row.slug, row.goal);
   for (const input of row.from.split(' ')) assert(jobs('', input, row.type).includes(row.slug));
 }
-assert.deepEqual(jobs('', 'video'), ['tiny-world-film', 'add-snow-to-a-clip']);
+assert.deepEqual(jobs('', 'video'), ['add-snow-to-a-clip', 'tiny-world-film']);
 assert.deepEqual(jobs('', 'model', 'model3d'), ['mesh-diet']);
 assert.deepEqual(jobs('mesh diet', '', 'audio'), []);
 assert.deepEqual(jobs('ZZ-Unlisted-ZZ'), []);
@@ -36,6 +36,11 @@ assert.deepEqual(jobs('  MESH  Diet '), ['mesh-diet']);
 assert.equal(jobs('Foley', 'video')[0], 'tiny-world-film');
 assert.equal(jobs('SVG', 'image')[0], 'sketch-to-svg');
 assert.equal(jobs('fix scratches')[0], 'restore-the-photo');
+assert.equal(jobs('sleeve')[0], 'sketch-to-svg');
+assert.equal(jobs('aperture')[0], 'one-prompt-looping-gif');
+assert.equal(jobs('lamp')[0], 'idea-to-3d-model');
+assert.equal(jobs('bounce')[0], 'blockout-to-shot');
+assert.equal(jobs('laundromat')[0], 'day-to-night');
 assert.equal(jobs('text to GIF')[0], 'one-prompt-looping-gif');
 assert.equal(jobs('windmill', 'text', 'game')[0], 'build-a-3d-game');
 assert.equal(jobs('Hyper3D Lowpoly')[0], 'mesh-diet');

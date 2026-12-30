@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 28,
+      "y": 40,
+      "w": 306,
+      "name": "Start here",
+      "fields": {
+        "text": "Stage a single bounce\n\nBlock out a three-second shot, choose the finish and send a ball over a ledge. Keep the camera locked through the bounce.\n\nStart with Paint the set. Look for one bounce and a shadow that meets the ball at impact. Check the arch for camera drift.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "idea",
+      "type": "text",
+      "x": 380,
+      "y": 40,
+      "w": 346,
+      "name": "Gray layout",
+      "sizes": {
+        "text": 248
+      },
+      "fields": {
+        "text": "Wide 16:9 gray clay blockout for a motion study. Locked camera looking across a courtyard, just above the ledge. One smooth ball sits fully on a high block in the left third, one ball width from its right edge. The block ends above a broad flat lower floor. A tall round arch and a short staircase stand in the background. Leave the foreground clear to the right. Matte gray clay throughout, no type."
+      }
+    },
+    {
+      "id": "palette",
+      "type": "text",
+      "x": 800,
+      "y": 40,
+      "w": 346,
+      "name": "Paint the set",
+      "sizes": {
+        "text": 248
+      },
+      "fields": {
+        "text": "Paint @Image1 without moving the ball, ledge, arch, stairs or camera. Set a cobalt rubber ball against a pale limestone ledge. Give the floor a sandy stone finish and the arch a burnt terracotta wash. Clear blue sky through the arch. Hard afternoon sunlight from the upper left throws a crisp shadow to the right. Keep the ball in contact with the top of the ledge."
+      }
+    },
+    {
+      "id": "motion",
+      "type": "text",
+      "x": 1220,
+      "y": 40,
+      "w": 346,
+      "name": "Motion brief",
+      "sizes": {
+        "text": 215
+      },
+      "fields": {
+        "text": "One locked three-second take. During the first second the ball rolls right off the ledge. It falls under gravity and hits the lower floor halfway through the shot, rebounds once to a third of the drop height, then rolls right. Keep the ball in frame. Its shadow meets it at each contact. The courtyard stays still. Silent."
+      }
+    },
+    {
+      "id": "blockout",
+      "type": "image",
+      "x": 380,
+      "y": 580,
+      "w": 320,
+      "name": "Gray model",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "look",
+      "type": "edit",
+      "x": 800,
+      "y": 580,
+      "w": 320,
+      "name": "Painted set",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "shot",
+      "type": "ivideo",
+      "x": 1220,
+      "y": 580,
+      "w": 320,
+      "name": "Single bounce",
+      "sizes": {
+        "prompt": 0
+      },
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "3",
+        "modelOpts": {},
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "idea",
+        "port": "text"
+      },
+      "to": {
+        "node": "blockout",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "palette",
+        "port": "text"
+      },
+      "to": {
+        "node": "look",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "blockout",
+        "port": "image"
+      },
+      "to": {
+        "node": "look",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "look",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot",
+        "port": "prompt"
+      }
+    }
+  ]
+}

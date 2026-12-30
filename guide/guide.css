@@ -204,6 +204,9 @@ blockquote.sample{ margin:0 0 1.2rem; padding:.9rem 1.1rem; border-left:3px soli
 .cta a.primary:hover{ filter:brightness(1.08); text-decoration:none; }
 .cta a.secondary{ border:1px solid var(--line); background:var(--panel2); color:var(--ink); }
 .cta a.secondary:hover{ border-color:#3a425a; text-decoration:none; }
+.brief-files a{ gap:.45em; }
+.brief-strip{ display:block; width:100%; height:auto; margin-top:1rem; }
+.run-note p#result{ scroll-margin-top:5rem; }
 
 .meta-row{ color:var(--dim); font-size:.86rem; margin:0 0 1rem; }
 .meta-row code{ font-size:.8em; }

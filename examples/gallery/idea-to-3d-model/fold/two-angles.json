@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 36,
+      "y": 28,
+      "w": 320,
+      "fields": {
+        "text": "Review a lamp from two angles\n\nChoose Run for two stills of Fold. In Front camera, change Elevation from 24 to 60 to check the three vents. Keep the other view fixed to check the charging port.\n\nBoth views render locally. To review your own model, replace the GLB in Fold.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "fold",
+      "type": "mupload",
+      "name": "Fold",
+      "x": 36,
+      "y": 362,
+      "w": 320,
+      "fields": {
+        "url": "https://nanoodle.com/examples/gallery/idea-to-3d-model/fold/fold.glb"
+      }
+    },
+    {
+      "id": "front",
+      "type": "render3d",
+      "name": "Front camera",
+      "x": 470,
+      "y": 28,
+      "w": 328,
+      "fields": {
+        "mode": "image",
+        "width": 960,
+        "height": 960,
+        "azimuth": 39,
+        "elevation": 24,
+        "distance": 2.23,
+        "background": "#F1EDE3"
+      }
+    },
+    {
+      "id": "back",
+      "type": "render3d",
+      "name": "Rear camera",
+      "x": 882,
+      "y": 28,
+      "w": 328,
+      "fields": {
+        "mode": "image",
+        "width": 960,
+        "height": 960,
+        "azimuth": -146,
+        "elevation": 12,
+        "distance": 2.23,
+        "background": "#F1EDE3"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "front-model",
+      "from": {
+        "node": "fold",
+        "port": "model"
+      },
+      "to": {
+        "node": "front",
+        "port": "model"
+      }
+    },
+    {
+      "id": "back-model",
+      "from": {
+        "node": "fold",
+        "port": "model"
+      },
+      "to": {
+        "node": "back",
+        "port": "model"
+      }
+    }
+  ]
+}
