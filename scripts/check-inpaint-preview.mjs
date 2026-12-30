@@ -89,7 +89,7 @@ await withPage(`(${stub})(${JSON.stringify(models)})`, async ({ open, run, until
   await waitFor("!!window.NanoodleEngine");
   await run('window.libraryCalls=0; {const E=NanoodleEngine.RUNNERS, f=E.inpaint; E.inpaint = (...a)=>{libraryCalls++;return f(...a)}}');
   for (const mode of ["1", "0"]) {
-    await run(`localStorage.setItem("njs_engine", "${mode}"); runGroup(["p"]).then(()=>0)`);
+    await run(`localStorage.setItem("njs_engine", "${mode}"); runGroup(["p"], undefined, true).then(()=>0)`);
     assert.equal(await run("posts.length"), 1);
     assert.deepEqual(await run("sent()"), [[320, 180, 255, 255], [320, 180, 0, 255]], "blue source and right-hand edit sent");
   }
@@ -114,7 +114,7 @@ await withPage(`(${stub})(${JSON.stringify(models)})`, async ({ open, run, until
   await run('connect("empty","image","p","mask")');
   await waitFor(`!!${img} && !${cv} && /Add a mask/.test(${note})`);
   for (const mode of ["1", "0"]) {
-    await run(`localStorage.setItem("njs_engine", "${mode}"); runGroup(["p"]).then(()=>0)`);
+    await run(`localStorage.setItem("njs_engine", "${mode}"); runGroup(["p"], undefined, true).then(()=>0)`);
     assert.equal(await run("posts.length"), 0, "a blank wired mask cannot send old brushwork");
   }
   await run('connect("m","image","resize","image"); connect("resize","image","p","mask")');

@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-30",
+    "kind": "feature",
+    "text": "Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.",
+    "i18n": {
+      "es": "Revisa un paso terminado sin volver a pagar por él. Pulsa ✓ para ver su resultado o ▶ para ejecutar hasta un paso editado. Ejecutar conserva los resultados sin cambios. Pulsa Ctrl+Enter (⌘+Enter en Mac) o elige Repetir todo para volver a llamar a los modelos y gastar saldo.",
+      "fr": "Consultez le résultat d’une étape terminée sans payer à nouveau. Cliquez sur ✓ pour le voir ou sur ▶ pour exécuter le flux jusqu’à une étape modifiée. Exécuter conserve les résultats inchangés. Ctrl+Entrée (⌘+Entrée sur Mac) ou Tout relancer rappelle les modèles et consomme du crédit.",
+      "de": "Prüfe ein fertiges Ergebnis, ohne erneut dafür zu bezahlen. Mit ✓ siehst du das Ergebnis, mit ▶ führst du den Ablauf bis zum bearbeiteten Schritt aus. Ausführen behält unveränderte Ergebnisse. Strg+Enter (⌘+Enter auf dem Mac) oder Alles neu starten ruft die Modelle erneut auf und verbraucht Guthaben.",
+      "pt": "Confira uma etapa concluída sem pagar por ela de novo. Use ✓ para ver o resultado ou ▶ para executar até uma etapa editada. Executar preserva os resultados inalterados. Pressione Ctrl+Enter (⌘+Enter no Mac) ou escolha Refazer tudo para chamar os modelos de novo e usar créditos.",
+      "ja": "完了したステップの結果を追加料金なしで確認できます。✓ で結果を表示し、▶ で編集したステップまで実行できます。「実行」では変更のない結果を再利用します。Ctrl+Enter（Mac では ⌘+Enter）または「すべて再実行」でモデルを再度呼び出すと、クレジットを消費します。"
+    }
+  },
+  {
     "date": "2026-12-29",
     "kind": "feature",
     "text": "Breed a creature, mix a spell and grow an island. Choose Add node → Game assets to make all three for free. Connect two parents’ DNA or share a picture to match colors. Art Director can edit a design from a brief for one paid chat. Try the saved edits for free in Foxglove Workshop.",

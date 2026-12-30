@@ -1349,9 +1349,9 @@ async function exercise(browser, width) {
         seen.push(play.getAttribute('aria-label'));
         return seen;
       });
-      assert.equal(names[0], 'run this branch');
+      assert.equal(names[0], 'Run to here, reusing unchanged results');
       assert(names.includes('Stop this branch'), 'missing stop instruction during local run');
-      assert.equal(names.at(-1), names[0]);
+      assert.equal(names.at(-1), 'Show current result');
       const [hello, gap] = await page.evaluate(() => {
         const a = byId('n1').el.getBoundingClientRect(), b = byId('n2').el.getBoundingClientRect();
         return [byId('n3').out?.text, b.top - a.bottom];

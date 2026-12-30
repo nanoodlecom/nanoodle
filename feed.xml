@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-29T00:00:00Z</updated>
+  <updated>2026-12-30T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-e82971a98507</id>
+    <title type="text">Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-e82971a98507"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-f122a5a1a1f8</id>
     <title type="text">Breed a creature, mix a spell and grow an island. Choose Add node → Game assets to make all three for free. Connect two parents’ DNA or share a picture to match colors. Art Director can edit a design from a brief for one paid chat. Try the saved edits for free in Foxglove Workshop.</title>

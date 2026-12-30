@@ -33,13 +33,14 @@ try{
  await page.evaluate(()=>{
   claimInitialCanvas();ensureAuth=()=>true;window.__allRuns=0;window.__plans=0;
   const startRun=runAll;
-  runAll=()=>{window.__allRuns++;startRun();};
+  runAll=fresh=>{window.__allRuns++;window.__fresh=fresh;startRun(fresh);};
   applyGraphData({v:1,nodes:[{id:'n1',type:'text',x:0,y:0,fields:{text:'A before'}}],links:[]});flushSave();
   window.__describeTest.setPlanner(async prev=>{window.__plans++;const next=structuredClone(prev);next.nodes[0].fields.text='A applied '+window.__plans;return {rawDiff:'offline',next};});
  });
  await page.keyboard.press('Control+Enter');
  await page.locator('.node[data-id="n1"][data-status="done"]').waitFor();
  assert.equal(await page.evaluate(()=>window.__allRuns),1,'the first canvas shortcut runs once');
+ assert.equal(await page.evaluate(()=>window.__fresh),true,'the canvas shortcut requests a fresh run');
  const input=page.locator('#describegoal'), prompt='  make the first change  ';
  await input.fill(prompt);await input.press('Control+Enter');
  await page.waitForFunction(()=>!window.__describeTest.isBusy()&&window.__describeTest.capture().versions.length===2);

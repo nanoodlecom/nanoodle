@@ -303,11 +303,14 @@ ok(IDX.includes("restoreModel3dOuts({legacy:true})"),
 
 {
   const sig = { graph: { nodes: [{ id: "n2", type: "model3d", fields: { model: "tripo3d/v2.5", prompt: "a cup" } }] } };
+  sig.glbForLocalStep = () => null;
   sig.byId = (id) => sig.graph.nodes.find((n) => n.id === id);
   sig.crypto = { randomUUID: () => "aaaa-bbbb-cccc-dddd-eeeeeeeeeeee" };
   vm.createContext(sig);
   vm.runInContext(
     extractFn(IDX, "sigHash") + "\n" +
+    IDX.match(/^const sortedJson = .*$/m)[0] + "\n" +
+    extractFn(IDX, "ownFields") + "\n" +
     extractFn(IDX, "nodeSig") + "\n" +
     extractFn(IDX, "newModel3dOutKey") + "\n" +
     extractFn(IDX, "stampModel3dOutKey") + "\n" +

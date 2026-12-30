@@ -32,7 +32,7 @@ for (const line of ["back view", "left view", "right view", "top view", "bottom 
   "The 3D job finished, but nanoodle found no file or report in the reply.", "{node} did not return “{port}”. Change its settings or remove that wire.",
   "Connect the front view to “image” too. The other views can’t be sent without it.", "{node} can’t open the file this step made. Run this step again to export GLB.",
   "nanoodle couldn’t download these files from {node}: {files}. Run again to retry only the download. You don’t pay twice.",
-  "nanoodle still couldn’t download these files: {files}. Running this step again makes a new 3D model, and you pay for it."])
+  "Still missing {files}. Run retries the download. Rerun all buys a new model."])
   ok(inAllLanguages(line), "translated: " + line);
 
 const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHROME ||
@@ -67,10 +67,14 @@ function stub(models) {
     const u = new URL(String(input.url || input), location.href);
     if (u.origin === location.origin || /^(blob|data):/.test(u.protocol)) return real(input, opt);
     if (u.href.startsWith(cdn) && /\.png$/.test(u.pathname)) return bytes(PIC, "image/png");
+    if (u.href === cdn + "scene.glb") return bytes("Z2xURgIAAAA=", "model/gltf-binary");
     if (u.href.startsWith(cdn + "back/")) return new Response(window.meshes[u.pathname.slice(6)]);
     if (u.href.startsWith(cdn + "fbx/")) return new Response("Kaydara FBX Binary  \\x00");
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if (u.pathname === "/api/v1/content/height") return window.refuse-- > 0 ? new Response("later", { status: 503 }) : bytes(PIC, "image/png");
+    if (u.pathname === "/api/v1/content/height") {
+      if (window.heightWait) { window.downloads++; await window.heightWait; }
+      return window.refuse-- > 0 ? new Response("later", { status: 503 }) : bytes(PIC, "image/png");
+    }
     if ((opt.method || "GET") === "GET") {
       if (/3d-models/.test(u.pathname) && window.listLate) await window.listLate;
       if (!u.pathname.startsWith("/api/video/status")) return json({ data: lists[u.pathname] || [] });
@@ -101,9 +105,9 @@ function stub(models) {
     });
     applyGraphData({ v: 1, nodes, links });
   };
-  window.playSteps = async (ids, engine) => {
+  window.playSteps = async (ids, engine, fresh = false) => {
     localStorage.setItem("njs_engine", engine); window.posts.length = 0;
-    await runGroup(ids);
+    await runGroup(ids, undefined, fresh);
     return { posts: window.posts, cards: Object.fromEntries(graph.nodes.map((n) => [n.id, { status: n.el.dataset.status, error: n.el.dataset.status === "error" ? n.el.querySelector(".err").textContent : "", text: n.el.querySelector(".result").textContent, pictures: n.el.querySelectorAll(".result img").length, out: n.out || {} }])) };
   };
   window.shownPictures = (id) => [...byId(id).el.querySelectorAll('.col.in .port[data-ptype="image"]')].map((p) => (p.classList.contains("disabled") ? "off: " : "") + p.parentElement.textContent.trim()).join();
@@ -151,7 +155,7 @@ async function browser() {
     await run("ensureModel3dCatalog(), 0"); await until("catalogs.model3d?.length > 0 && !!window.NanoodleEngine");
     const load = (cases) => run(`loadSteps(${JSON.stringify(cases)}), 0`);
     // Each graph four times in this page. Runs 3 and 4 use the bundled library for the steps it covers.
-    const four = async (cases, ids, look) => { await load(cases); for (const [i, engine] of ["0", "0", "1", "1"].entries()) look(await run(`playSteps(${JSON.stringify(ids)}, "${engine}")`), ` (run ${i + 1})`, i); };
+    const four = async (cases, ids, look) => { await load(cases); for (const [i, engine] of ["0", "0", "1", "1"].entries()) look(await run(`playSteps(${JSON.stringify(ids)}, "${engine}", true)`), ` (run ${i + 1})`, i); };
 
     // An OBJ file is known by its first lines, however its comments look, and quickly.
     ok(await run(`meshFormatOf(new Blob(["# made by hand\\n#\\n\\n  # two\\nmtllib a.mtl\\nv 0 0 0\\n"]))`) === "obj", "an OBJ file with comments is known");
@@ -169,12 +173,12 @@ async function browser() {
       ok(posts.length === 1 && report.status === "done" && /"holes": 2/.test(report.out.text) && !report.out.model && /watertight/.test(report.text), "a report is a result, and it is shown" + at + JSON.stringify(report)));
     await four({ relief: step("meshy/relief", { image: "photo" }, { should_generate_model: false }) }, ["relief"], ({ posts, cards: { relief } }, at) =>
       ok(posts.length === 1 && relief.status === "done" && /^data:image\/png/.test(relief.out.depth) && !relief.out.model && relief.pictures === 1, "a height map without a mesh is a result, and it is shown" + at + JSON.stringify(relief)));
-    await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.depth" }] }, ["use"], ({ posts, cards: { scene, use } }, at, i) => {   // the paid 3D job is kept, so later runs only repeat the picture
-      ok(posts.length === (i ? 1 : 2) && use.status === "done" && JSON.stringify(posts.at(-1)).includes("data:image/png;base64,iVBOR"), "a depth map goes on to a picture step" + at + JSON.stringify(use));
+    await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.depth" }] }, ["use"], ({ posts, cards: { scene, use } }, at) => {
+      ok(posts.length === 2 && use.status === "done" && JSON.stringify(posts.at(-1)).includes("data:image/png;base64,iVBOR"), "a depth map goes on to a picture step" + at + JSON.stringify(use));
       ok(scene.out.model.endsWith("scene.glb") && scene.out.points.endsWith("cloud.ply") && scene.out.normals && !scene.out.mask && JSON.parse(scene.out.assets).length === 4, "every file is on its own port" + at + JSON.stringify(scene.out));
     });
-    await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.mask" }] }, ["use"], ({ posts, cards: { use } }, at, i) =>
-      ok(posts.length === (i ? 0 : 1) && /did not return “mask”/.test(use.error), "a step that needs a file the job left out is not paid for" + at + use.error));
+    await four({ scene: step("microsoft/moge-3", { image: "photo" }), use: ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.mask" }] }, ["use"], ({ posts, cards: { use } }, at) =>
+      ok(posts.length === 1 && /did not return “mask”/.test(use.error), "a step that needs a file the job left out is not paid for" + at + use.error));
     await run(`outputs["meshy/relief"] = { kind: "3d", model3d_assets: [{ label: "Height map", url: "/api/v1/content/height" }] }, 0`);
     await load({ relief: step("meshy/relief", { image: "photo" }) });
     await run("refuse = 99, 0"); let got = await run(`playSteps(["relief"], "0")`);
@@ -190,11 +194,25 @@ async function browser() {
       ok(paid3d() === 1 && got.posts.length === 1 && got.cards.scene.status === "done" && got.cards.scene.out.normals && /couldn’t download these files from 3D model: Depth map\. Run again/.test(got.cards.use.error) && /couldn’t download/.test(got.cards.scene.text), "a file that didn't download is said to be the problem: " + JSON.stringify([got.cards.use.error, got.cards.scene.text]));
       got = await run(`playSteps(["use"], "${engine}")`);
       ok(paid3d() === 0 && got.posts.length === 1 && got.cards.use.status === "done" && /^data:image\/png/.test(got.cards.scene.out.depth) && !/couldn’t download/.test(got.cards.scene.text), "Run again fetches only that file, and the next step gets it: " + JSON.stringify([got.posts.length, got.cards.use.error, got.cards.scene.text]));
-      got = await run(`playSteps(["scene"], "${engine}")`); ok(paid3d() === 1, "a complete 3D step is made anew when it is run itself");
+      got = await run(`playSteps(["scene"], "${engine}")`); ok(paid3d() === 0, "a complete 3D step is reused when it is run itself");
+      got = await run(`playSteps(["scene"], "${engine}", true)`); ok(paid3d() === 1, "an explicit fresh run makes a new 3D model");
     }
     await load({ scene: step("microsoft/moge-3", { image: "photo" }) }); await run("refuse = 2, 0");
-    const tries = []; for (let i = 0; i < 3; i++) { got = await run(`playSteps(["scene"], "0")`); tries.push([paid3d(), !!got.cards.scene.out.depth, /you pay for it/.test(got.cards.scene.text)]); }
-    ok(JSON.stringify(tries) === "[[1,false,false],[0,false,true],[1,true,false]]", "the 3D step itself first retries the download, and makes a new model only after saying so: " + JSON.stringify(tries));
+    const tries = []; for (let i = 0; i < 3; i++) { got = await run(`playSteps(["scene"], "0")`); tries.push([paid3d(), !!got.cards.scene.out.depth, /Rerun all buys/.test(got.cards.scene.text)]); }
+    ok(JSON.stringify(tries) === "[[1,false,false],[0,false,true],[0,true,false]]", "ordinary Run only retries missing downloads, never a second purchase: " + JSON.stringify(tries));
+    // Two edits ask for the same missing file. Both wait for its single
+    // download and the completed scene is now eligible for a reload.
+    const depth = ["edit", { model: "t/edit", prompt: "use" }, { image: "scene.depth" }];
+    await load({ scene: step("microsoft/moge-3", { image: "photo" }), one: depth, two: depth });
+    await run(`refuse = 1, playSteps(["scene"], "0")`);
+    await run(`posts.length = 0, window.downloads = 0, window.heightWait = new Promise(r=> window.releaseHeight = r),
+      window.edits = Promise.all([runGroup(["one"]), runGroup(["two"])]), 0`);
+    await until('downloads > 1 || downloads === 1 && nodeWork.get("scene")?.holders.size === 2');
+    await run("releaseHeight(), edits");
+    ok(await run('downloads===1 && posts.length===2 && posts.every(p=>p.model==="t/edit")'), "two consumers share a download without another 3D job");
+    await run("window.heightWait = null, 0");
+    await until('inResults("readonly", s=>s.get(resultKey(byId("scene")))).then(row=> row?.out.depth && row.id===RESULT_ID.get(byId("scene").out))');
+    ok(await run('currentResult(byId("scene"))'), "a completed download is saved and current");
     await run("refuse = 0"); await run(`outputs["meshy/relief"] = { kind: "3d" }, 0`); await load({ relief: step("meshy/relief", { image: "photo" }, { size_mm: 90 }) }); got = await run(`playSteps(["relief"], "0")`);
     ok(/nanoodle found no file or report/.test(got.cards.relief.error), "an empty reply is still an error: " + got.cards.relief.error);
 
@@ -257,7 +275,7 @@ async function browser() {
 
     // A picture keeps its side: with the wrong one the job is paid for and comes out wrong.
     const wires = (id) => run(`graph.links.filter((l) => l.to.node === "${id}" && /^image/.test(l.to.port)).map((l) => l.from.node.split("_")[1] + ">" + l.to.port).sort().join()`);
-    const sent = async (id, engine = "0") => { got = await run(`playSteps(["${id}"], "${engine}")`); return got.posts.length ? pictures(got.posts[0]) : got.cards[id].error.replace("⚠ ", ""); };
+    const sent = async (id, engine = "0") => { got = await run(`playSteps(["${id}"], "${engine}", true)`); return got.posts.length ? pictures(got.posts[0]) : got.cards[id].error.replace("⚠ ", ""); };
     const turned = { named: step("hunyuan-3d/v3.6", { image: "photo", image3: "photo" }), fixed: step("bytedance/seed3d-3.0", { image: "photo", image3: "photo" }), first: step("tripo3d/v2.5", { image: "photo", image3: "photo" }) };
     const left = { named: '{"imageDataUrl":"named.image","view_images":[{"view":"left","image_url":"named.image3"}]}', fixed: "Connect the back view too. This model takes the views in a fixed order.", first: "Connect the left view too. This model takes the views in a fixed order." };
     for (const id of Object.keys(turned)) {   // opened where the 3D list has never been loaded, as from a share link
@@ -372,7 +390,7 @@ async function browser() {
     await link("rig_model", "https://files.example.test/big.fbx?sig=1");
     let given = await input("rig_model"); ok(!given.note && !given.file && given.shown === "big.fbx", "a link takes the place of the file: " + JSON.stringify(given));
     await run("applyGraphData(JSON.parse(JSON.stringify(serializeGraph()))), 0");
-    for (const engine of ["0", "0", "1", "1"]) { got = await run(`playSteps(["rig"], "${engine}")`); ok(got.posts.length === 1 && got.posts[0].model_url === "https://files.example.test/big.fbx?sig=1", "the link is kept in the workflow and sent as it is: " + JSON.stringify([got.posts, got.cards.rig.error])); }
+    for (const engine of ["0", "0", "1", "1"]) { got = await run(`playSteps(["rig"], "${engine}", true)`); ok(got.posts.length === 1 && got.posts[0].model_url === "https://files.example.test/big.fbx?sig=1", "the link is kept in the workflow and sent as it is: " + JSON.stringify([got.posts, got.cards.rig.error])); }
     await link("rig_model", "files/big.glb"); got = await run(`playSteps(["rig"], "0")`);
     ok(!got.posts.length && /must start with https/.test(got.cards.rig_model.error), "a link that isn't one stops the run: " + got.cards.rig_model.error);
     await run(`putGlbBytes(byId("rig_model"), new Uint8Array(4e3).buffer, "small.glb"), 0`);
@@ -403,7 +421,7 @@ async function browser() {
       await pickFile("tool_model", name); given = await input("tool_model");
       ok(given.shown === shown && given.note === (says || ""), `${name}: the card names the file, its format and its size: ` + JSON.stringify(given));
       for (const engine of ["0", "0", "1", "1"]) {
-        got = await run(`playSteps(["tool"], "${engine}")`); const url = got.posts[0]?.model_url || "";
+        got = await run(`playSteps(["tool"], "${engine}", true)`); const url = got.posts[0]?.model_url || "";
         ok(got.posts.length === 1 && url.startsWith(FILE) && await run(`sameBytes(${JSON.stringify(url)}, "${name}")`), `${name}: every byte is sent (engine ${engine}): ` + url.slice(0, 60) + got.cards.tool.error);
       }
     }
@@ -470,7 +488,7 @@ async function browser() {
     await type("rig", "animation_presets", "idle\n run \n"); await type("rig", "hierarchy", '[{"name":"root","parent":-1}]'); await type("low", "image_labels", "FL"); await type("t3", "texture_prompt", "oak");
     await tick("big", "target_formats", "3mf"); await tick("big", "low_poly_target_formats", "fbx"); await tick("big", "low_poly_target_formats", "fbx");
     for (const engine of ["0", "0", "1", "1"]) {
-      got = await run(`playSteps(["rig", "low", "big", "t3"], "${engine}")`);
+      got = await run(`playSteps(["rig", "low", "big", "t3"], "${engine}", true)`);
       const body = (model) => got.posts.find((b) => b.model === model) || {}, rig = body("hyper3d/rigging"), big = body("meshy/v7.5");
       ok(JSON.stringify([rig.animation_presets, rig.hierarchy, body("hyper3d/lowpoly").image_labels, body("meshy/t3-preview").texture_prompt]) === '[["idle","run"],[{"name":"root","parent":-1}],["FL"],"oak"]' && !("animation_urls" in rig), "lists are sent as lists: " + JSON.stringify([rig.animation_presets, rig.hierarchy]));
       ok(JSON.stringify(big.target_formats) === '["3mf"]' && !("low_poly_target_formats" in big), "picked formats are sent, and none picked leaves the choice to the model: " + JSON.stringify(big.target_formats));

@@ -695,6 +695,15 @@ try {
         await page.setViewportSize({width:390, height:844});
       } else await page.locator("#demox").click();
 
+      assert.equal(await page.evaluate(() => {
+        const film = graph.nodes.find(n => n.type === "ivideo"), player = film.el.querySelector("video");
+        const outputs = graph.nodes.map(n => n.out);
+        film.el.querySelector("[data-act=run]").click();
+        $("run").click();
+        return !runningNodes.size && selected === film && !!player && player === film.el.querySelector("video")
+          && graph.nodes.every((n, i) => n.out === outputs[i] && !n._sig && !MADE.has(n.out)) && !$("rerun").hidden;
+      }), true, "inspecting the recording and pressing Run keep the existing players");
+
       const shareWorkflow = page.getByRole("button", {name:"Share workflow", exact:true});
       await page.evaluate(() => {
         window.workflowLinksCopied = [];
