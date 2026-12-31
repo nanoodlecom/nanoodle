@@ -21,8 +21,15 @@ and viewing saved results are free. To run models, sign in with
 
 ## Try one change
 
-Open [Examples](https://nanoodle.com/#examples) and pick a project. Choose
-**Preview** to play a clip or compare images before you open the workflow.
+Open [Examples](https://nanoodle.com/#examples) or go straight to
+[products and ads](https://nanoodle.com/#examples=product),
+[photos and design](https://nanoodle.com/#examples=design),
+[film and motion](https://nanoodle.com/#examples=motion),
+[3D and games](https://nanoodle.com/#examples=game),
+[sound and voice](https://nanoodle.com/#examples=sound) or
+[writing and data](https://nanoodle.com/#examples=writing).
+
+Choose **Preview** to play a clip or compare images before you open the workflow.
 Try [workflows that run locally](https://nanoodle.com/#examples=local)
 without signing in, or [browse the projects from Subnano](https://nanoodle.com/#examples=field).
 In [Interactive](https://nanoodle.com/#examples=interactive), choose **Try sample**

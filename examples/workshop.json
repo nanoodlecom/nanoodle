@@ -22,8 +22,8 @@
     "file": "examples/motion/toast-flip/film-the-flip.json",
     "title": "Film one product stunt in two styles",
     "task": "Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.",
-    "first": "camera",
-    "edit": "Change Camera angle from 24 to −35 and run both views again.",
+    "first": "film",
+    "edit": "In Studio cam, change Azimuth from 24 to −35 and run both views again.",
     "check": "The angle should change in the studio film. Check the toast still lands at the same moment in the pixel loop.",
     "thumb": "examples/previews/film-the-flip.webp",
     "demo": "examples/motion/toast-flip/"

@@ -8474,7 +8474,6 @@ const SETTING_WIRES = {
   tts:"voice language speed response_format", transcribe:"language",
   trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
   llm:"temperature showThinking", resize:"width height",
-  render3d:"azimuth",
   lettering:"x y", vlettering:"x y",
 };
 const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
@@ -8592,7 +8591,6 @@ function refusedOption(type, port, kit, opts){
 // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
 // base: those on the card, in this form. it: the catalog entry with the model's own options.
 function wiredSettingDefs(type, base, it, fields){
-  if(type==="render3d") return [{ port:"azimuth", label:"Azimuth (°)", min:-3600, max:3600 }];
   if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
   if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
   if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));
@@ -32810,7 +32808,7 @@ const EXAMPLE_LINKS = {
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "b3b632a6d5b9fedd0aba326bd21b60efb5214613484b3b42880799f1f631944f":{"title":"Lip-sync a 3D pilot to a recording","task":"Watch Pip deliver the same line twice, happy on the left and worried on the right. Try a third take with your own recording.","first":"mood","edit":"Choose worried in Mood and run. Press Play on Lip Sync 3D. Try happy with the same recording.","check":"Watch the eyebrows change and the lips close on both P sounds in “Pip”. If you replace the recording, replace or clear the dialogue too.","thumb":"examples/previews/pip-radio.webp","demo":"examples/face/pip-in-orbit/","slug":"pip-radio","exampleFile":"examples/face/pip-radio.json"},
   "2f7a0c71082ec89787d613aabb28adf08a3794cebd158ea465217d3f09cf87cb":{"title":"Turn a butterfly into a wordmark","task":"Scatter the wings into gold threads that spell a name, then gather them back into a butterfly for a looping title.","first":"mark","edit":"Replace Luna in Lettering. Leave its backing transparent so the particles follow each letter.","check":"Read the word at full speed. If the letters disappear too quickly, extend the hold.","thumb":"examples/previews/particle-morph.webp","slug":"particle-morph","exampleFile":"examples/motion/particle-morph.noodle-graph.json"},
-  "25e55fabd7ac35fe1fd04ac08000c03d030667cb14f1ec4571fb31371330afe7":{"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","first":"camera","edit":"Change Camera angle from 24 to −35 and run both views again.","check":"The angle should change in the studio film. Check the toast still lands at the same moment in the pixel loop.","thumb":"examples/previews/film-the-flip.webp","demo":"examples/motion/toast-flip/","slug":"film-the-flip","exampleFile":"examples/motion/toast-flip/film-the-flip.json"},
+  "0ce69e3dee5f1894da9483e2c4240b0d71fc2543a62a0e3f854e0f4a73ea511a":{"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","first":"film","edit":"In Studio cam, change Azimuth from 24 to −35 and run both views again.","check":"The angle should change in the studio film. Check the toast still lands at the same moment in the pixel loop.","thumb":"examples/previews/film-the-flip.webp","demo":"examples/motion/toast-flip/","slug":"film-the-flip","exampleFile":"examples/motion/toast-flip/film-the-flip.json"},
   "d2172007c56ab60a62ec495406a48c0dd3563c826da7861741f0b4554bbf19af":{"title":"Cut a festival cover and a press still","task":"Frame a ferry print for two placements. Move the square crop to save the sun without disturbing the wider press shot.","first":"cover","edit":"Show the file in Travel print. In Square cover, set Left to right (%) to 78 and run.","check":"Look for open water ahead of the ferry and the whole sun in the square. Check that the 4:3 still stayed put.","thumb":"demo-sample.jpg","demo":"guide/last-crossing#cover","slug":"crossing-cover","exampleFile":"guide/crossing-cover.json"},
   "ad9ef8847223d148cc4f0ad69d6c4c944fadd72ea3e4b9d89cca8ed8d37c70c8":{"title":"Wash from one illustration into another","task":"Let ink spread across a cherry blossom print to reveal an aurora. Replace either picture to try the transition on your own work.","first":"film","edit":"Try a spread from the center. Leave both pictures empty to use the built-in scenes.","check":"Look at the corners as the ink clears. Check that neither picture loses its subject to the crop.","thumb":"examples/previews/ink-transition.webp","slug":"ink-transition","exampleFile":"examples/motion/ink-transition.noodle-graph.json"},
   "5562775aef82117410e386e7777d53f7b8ae0e846fbcb03a33bb2de2e0f8b30b":{"title":"Carry a portal’s colors into a game world","task":"Mix two spells and see the island rooftops pick up the portal color. Switch biomes and inspect the village in 3D.","first":"spell","edit":"Change the portal color in Thunder Gate. Pick lagoon in Island biome and run.","check":"Compare the roofs with the portal. The included fox is a separate model and keeps its original scarf.","thumb":"examples/atelier/samples/livingworlds-sakura.webp","demo":"examples/atelier/","slug":"foxglove-local","exampleFile":"examples/atelier/foxglove-local.json"},
@@ -33118,7 +33116,7 @@ const EXAMPLE_BROWSER = [
   {"slug":"duel-extend","kind":"field","topics":["motion"],"title":"Extend a fight clip into Act 2","task":"Continue a six-second duel from the last move. Choreograph the staff vault and watch the join for a change in costume or light.","thumb":"articles-media/duel-extend.webp","types":["vupload","text","vedit"],"search":"Extend a 6-second courtyard duel into Act 2 with one Seedance 2.6 Flash node ($1.05) Video edits and effects Source clip · 6 s courtyard duel Act 2 choreography Seedance 2.6 Flash · video-extend (+5 s) bytedance/seedance-2.6-flash","movie":"updates-media/duel-extend.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"lyria-song","kind":"field","topics":["sound"],"title":"Write a song from a one-line brief","task":"Describe a track in one sentence. Listen for the shift from the first verse to the chorus in the finished song.","thumb":"articles-media/lyria-song.webp","types":["text","llm","music"],"search":"One sentence in, full 3:15 48 kHz song out, using Google Lyria 4 for $0.11 Sound and writing Song brief Structured lyricist google/gemini-3.5-flash-lite Google Lyria 4 · full song google/lyria-4 One prompt, full 48 kHz song","movie":"updates-media/lyria-song.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"cast-set-prop","kind":"field","topics":["motion"],"title":"Keep the same cast across three shots","task":"Give the camera three references. Follow the robot, the paper boat and the rainy window from a wide shot to a close-up.","thumb":"articles-media/cast-set-prop.webp","types":["upload","text","tvideo"],"terms":"character consistency reference images cinematography shot list continuity","search":"Three pictures took a tin robot from a wide shot to a close-up Story and motion The cast (tin robot) The set (rainy windowsill) The prop (paper boat) Shot 1 · wide — what happens Shot 1 minimax/h3-hyper Shot 2 · medium — what happens Shot 2 Shot 3 · close-up — what happens Shot 3 Keep a character consistent across three shots","movie":"updates-media/cast-set-prop.mp4","captions":["en","es","fr","de","pt","ja"]},
-  {"slug":"film-the-flip","kind":"workshop","topics":["product","motion","game"],"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","thumb":"examples/previews/film-the-flip.webp","types":["choice","mupload","render3d","slice-3d","sprite-stack-render"],"search":"Camera angle (degrees) The saved flip Studio cam 24 pixel poses Arcade cam","movie":"examples/previews/film-the-flip.mp4","demo":"examples/motion/toast-flip/"},
+  {"slug":"film-the-flip","kind":"workshop","topics":["product","motion","game"],"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","thumb":"examples/previews/film-the-flip.webp","types":["mupload","render3d","slice-3d","sprite-stack-render"],"search":"The saved flip Studio cam 24 pixel poses Arcade cam","movie":"examples/previews/film-the-flip.mp4","demo":"examples/motion/toast-flip/"},
   {"slug":"day-to-night","kind":"example","topics":["motion"],"related":"paper-village","search":"Take a storefront from day to night first last frame start end interpolate keyframes between two images photos lighting lights dark transition timelapse time lapse dusk sunset animate video paper-village A paper village at noon and midnight, with five seconds in between Watch a paper village turn to night Day exterior Day keyframe · Muse meta/muse-image/text-to-image Night lighting Night keyframe · Muse Edit meta/muse-image/edit Lighting cue Day → night · H3 Max (start + end frame) minimax/h3-max","movie":"examples/gallery/day-to-night/last-wash/last-wash.mp4"},
   {"slug":"product-spin-360","kind":"field","topics":["product","motion"],"title":"Make a 360° product loop","task":"Spin a radio from a single product shot. Compare the original loop with a 60 fps version and follow the dial through the turn.","thumb":"articles-media/product-spin-360.webp","types":["text","image","ivideo","vedit"],"terms":"store ecommerce e-commerce product video catalog listing turntable","search":"The smoother radio spin made a much bigger file. Did it loop better? Video edits and effects Product Product shot · FLUX.3 Klein blackforestlabs/flux-3/klein/text-to-image Seamless loop · Pixelcut 360° spin pixelcut/looping-video 60 fps lift · P-Video Upscale pruna-ai/p-video/upscale Spin a product in a loop","movie":"updates-media/product-spin-360.mp4"},
   {"slug":"foxglove","kind":"example","topics":["game"],"task":"Design a portal. Its colors guide a 3D fox’s scarf and the rooftops of the village you can explore in the game.","search":"Island biome Design the portal google/gemini-4-helium Thunder Gate Apricot the fox Portal Island","demo":"examples/atelier/"},
@@ -33333,7 +33331,7 @@ const EXAMPLE_BROWSER = [
 ];
 let exampleReturnFocus = null;
 let pendingExample = null;
-const examplesLink=/^#examples(?:=(field|local|movie|interactive|photo|video|audio|model|pdf|text|lesson|starter|library))?$/;
+const examplesLink=/^#examples(?:=(field|local|movie|interactive|photo|video|audio|model|pdf|text|lesson|starter|library|product|design|motion|game|sound|writing))?$/;
 const narrowExamples=matchMedia("(max-width:479px)");
 function exampleSearchHint(){
   $("examplessearch").placeholder=t(narrowExamples.matches?"Search…":"Search tasks or models…");
@@ -33540,8 +33538,9 @@ function openExamples(){
   const community=[...$("communityshelf").querySelectorAll(".cn-card, .cn-row")];
   const projects=[...list.children], entries=[...projects,...community];
   const exSearch=$("examplessearch"), exNone=$("examplesnone"), kind=$("examplekind");
-  exSearch.value=""; kind.value=location.hash.match(examplesLink)?.[1]||"";
-  let topic="", sorted=false;
+  const preset=location.hash.match(examplesLink)?.[1]||"";
+  let topic=subjects.has(preset)?preset:"", sorted=false;
+  exSearch.value=""; kind.value=topic?"":preset;
   function filterExamples(){
     pendingExample=null;
     const query=exSearch.value.trim();
@@ -33588,7 +33587,7 @@ function openExamples(){
     $("examplespanel").scrollTop=0;
   }
   for(const b of topicButtons){
-    b.setAttribute("aria-pressed",String(!b.dataset.topic));
+    b.setAttribute("aria-pressed",String(b.dataset.topic===topic));
     b.onclick=()=>{
       topic=b.dataset.topic;
       for(const button of topicButtons) button.setAttribute("aria-pressed",String(button===b));
@@ -33606,6 +33605,7 @@ function openExamples(){
   $("examplesmodal").hidden=false;
   $("exampletopics").scrollLeft=0;
   filterExamples();
+  if(topic) topicButtons.find(b=>b.dataset.topic===topic).scrollIntoView({block:"nearest",inline:"nearest"});
   (matchMedia("(pointer:coarse)").matches ? $("examplesclose") : exSearch).focus({preventScroll:true});
   try{ window.__nextAction?.record?.("open:examples"); }catch(_){}
 }

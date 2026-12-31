@@ -170,6 +170,9 @@ use fixtures and fail on unexpected requests. No account or paid run is needed.
 For a quick check of Examples on phone and desktop, run
 `NANOODLE_TEST_GROUP=picker node scripts/smoke-examples.mjs`. Check the
 result previews, the first edit and the filter labels in the editor as well.
+Translate the card title and the sentence about what you can do in each
+`i18n/` file. Search matches the displayed wording as well as the English
+original. `node scripts/check-workflow-library.mjs` checks both labels.
 
 Run `node scripts/smoke-offline.mjs` to check a first visit. The test opens
 a hosted example, a field note and a library workflow in separate browser

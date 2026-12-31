@@ -788,8 +788,14 @@ async function exercise(browser, width) {
     await brief.locator('button').click();
     await page.waitForFunction(() => exampleGuide?.copy.slug === 'pdf-to-particle-title');
     assert.equal(await pdf(), mine, 'reopening the same project lost an edit');
+    for (const name of ['product','design','motion','game','sound','writing']) {
+      await page.evaluate(s => { location.hash = '#examples=' + s; }, name);
+      await page.locator('#exampletopics [data-topic="' + name + '"][aria-pressed=true]').waitFor();
+      assert.equal(await kind.inputValue(), '');
+      assert.deepEqual((await visible()).sort(), browserCards.filter(x => x.topics.includes(name)).map(x => x.slug).sort());
+    }
     await page.evaluate(() => { location.hash = '#examples=field'; });
-    await page.locator('#examplesmodal').waitFor();
+    await page.locator('#exampletopics [data-topic=""][aria-pressed=true]').waitFor();
     assert.equal(await kind.inputValue(), 'field');
     assert.deepEqual((await visible()).sort(), browserCards.filter(x => x.kind === 'field' || x.related).map(x => x.slug).sort());
     await search.fill('camp badge');
@@ -810,17 +816,13 @@ async function exercise(browser, width) {
     await search.fill('film-the-flip');
     await card('film-the-flip').locator('button').click();
     await page.waitForFunction(() => exampleGuide?.copy.slug === 'film-the-flip');
-    assert(await page.locator('.wire[data-link="view"]').count(), 'missing camera connection');
-    const angle = await page.evaluate(() => {
-      const camera = byId('camera'), film = byId('film');
-      const change = camera.el.querySelector('select[data-f="selected"]');
-      change.value = '-35';
-      change.dispatchEvent(new Event('change', { bubbles:true }));
-      const fields = { ...film.fields }, { known } = wiredSettings(film);
-      const { bad } = fillWiredSettings(film.type, fields, known, settingKit(film.type));
-      return { bad, wired:+fields.azimuth, original:+film.fields.azimuth };
-    });
-    assert.deepEqual(angle, { bad:{}, wired:-35, original:24 });
+    assert.equal(await page.evaluate(() => exampleGuide.copy.first), 'film');
+    const angle = page.locator('#sprite-film-azimuth');
+    assert.equal(await angle.inputValue(), '24');
+    await angle.fill('-35');
+    await angle.press('Tab');
+    assert.equal(await page.evaluate(() => +byId('film').fields.azimuth), -35);
+    assert.equal(await page.evaluate(() => +byId('pixels').fields.yaw), 0);
     assert.equal(await page.evaluate(() => runningNodes.size), 0);
     for (const { slug, graph: current } of fieldWorkflows.filter(x => x.copy.published)) {
       const original = readFileSync(resolve(base, 'scripts/fixtures/subnano', slug + '.json'));
@@ -1600,6 +1602,16 @@ async function exercise(browser, width) {
       if (language !== 'en') assert(text && text !== local, language + ' missing translation');
       assert.equal(text, await page.evaluate(message => t(message), local));
       assert.equal(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+      // A title from deep in the catalog should work as a search in the
+      // language the visitor is reading, with the current graph still open.
+      await page.evaluate(() => openExamples());
+      const project = page.locator('#exampleslist [data-slug="try-it-on"] .ex-tt');
+      const query = await project.evaluate(el => el.firstChild.textContent);
+      if (language !== 'en') assert.notEqual(query, 'Try on a garment', language);
+      await page.locator('#examplessearch').fill(query);
+      assert.equal(await page.locator('#exampleslist article:visible').first().getAttribute('data-slug'), 'try-it-on', language);
+      await page.keyboard.press('Escape');
+      await page.locator('#examplesmodal').waitFor({ state:'hidden' });
       if (phone) await page.setViewportSize({ width: 320, height: 670 });
       const toolbar = await page.locator('#agentbtn').evaluate(async button => {
         await document.fonts.ready;

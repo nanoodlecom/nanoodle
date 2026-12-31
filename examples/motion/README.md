@@ -14,7 +14,7 @@ The first six examples also run with Chromium and FFmpeg. Use Nanoodle for JavaS
 | [Direct a sprite](direct-a-sprite.noodle-graph.json) uses NanoGPT credit | In **Flight path**, change “figure eight” to “orbit”. | The wings keep their own rhythm as the subject changes direction. Check the loop where the last frame meets the first. |
 | [Animate a knight](animate-a-knight.noodle-graph.json) uses NanoGPT credit | Change the bow to a salute or turn off **Loop** and ask the knight to hold the bow. | Watch the helmet and plume. Select **walk** in the preview to check that the original clip still plays. |
 | [Toast Flip](../teaching/toast-flip.json) uses one paid chat request | Set **Seconds per flip** to 1.2. Choice sets the duration on Animated. | Render 3D films two flips in 2.4 seconds. Slice 3D samples 24 poses for one pixel loop. |
-| [Film the toast flip](toast-flip/film-the-flip.json) runs on your device without a key | Choose −35° for **Camera angle**. | Studio cam sees the other side of the toaster. Arcade cam still faces forward. |
+| [Film the toast flip](toast-flip/film-the-flip.json) runs on your device without a key | In **Studio cam**, set **Azimuth** to −35°. | Studio cam sees the other side of the toaster. Arcade cam still faces forward. |
 
 [Switch cameras mid-flip](https://nanoodle.com/examples/motion/toast-flip/) or [open the six steps](https://nanoodle.com/#example=toast-flip). The [studio toaster](toast-flip/studio.glb) has a fixed body, a lever, one slice and three groups of crumbs. A [scripted Patchling reply](../../scripts/fixtures/toast-flip.mjs) made the [saved loop](toast-flip/studio-flip.glb). The free workflow starts with that file.
 

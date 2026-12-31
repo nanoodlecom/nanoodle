@@ -9,6 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
+import { inAllLanguages } from './lib/editor-i18n.mjs';
 import { workshop, starters, tutorials } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
@@ -286,6 +287,10 @@ for (const card of browser) {
   const { kind, slug, related, movie, captions } = card;
   const row = active.find(x => x.slug === slug);
   assert.equal(kind, row.kind || 'example', slug + ' must open the right source');
+  const shown = kind === 'example' ? { ...row, ...card } : card;
+  for (const label of [shown.title, shown.task || shown.desc]) {
+    assert(inAllLanguages(label), slug + ' missing an Examples translation for ' + label);
+  }
   assert.equal(!!card.library || kind === 'library', libraryWorkflows.some(x => x.slug === slug), slug);
   assert(card.topics.length && card.topics.every(tag => topics.has(tag)), slug + ' missing filter');
   if (card.interactive) {
