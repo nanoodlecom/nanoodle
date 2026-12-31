@@ -22,6 +22,7 @@ import { checkReleases, installPins, readPublication } from "./executors/release
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
+import { reviewInventory } from "./executors/video-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -62,7 +63,7 @@ function describe(items, label) {
   console.log(label + " (" + items.length + ")");
   const rows = preview(items);
   for (const { change, path, before, after } of rows) {
-    console.log("  " + change + " " + path + "   " + brief(before) + " → " + brief(after));
+    console.log("  " + change + " " + path.replace(/[\p{C}]/gu, " ") + "   " + brief(before) + " → " + brief(after));
   }
   if (items.length > rows.length) console.log("  " + (items.length - rows.length) + " more. Use --json for every difference.");
 }
@@ -108,6 +109,11 @@ function print() {
       console.log([k, name, pass + " passed,", fail + " failed,", skip + " skipped"].join(" "));
     }
   }
+  if (state.videoCatalog) {
+    console.log(state.videoCatalog.models + " public video models compared with the reviewed catalog index");
+    describe(state.videoCatalog.changes, "Public video catalog changes for review");
+    describe(state.videoCatalog.duringRun, "Video catalog changes during verification");
+  }
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
@@ -147,9 +153,10 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
   const provider = reviewedVideo();
+  const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
   if (options["check-provider"]) {
     log("Comparing reviewed source-video rules with the public NanoGPT catalog");
-    state.provider = await checkProvider(provider, compare("provider"));
+    state.provider = await checkProvider(provider, compare("provider"), undefined, observe);
   }
   if (options["check-releases"]) {
     log("Verifying executor versions and archives from npm, PyPI and crates.io");
@@ -385,7 +392,7 @@ async function verify(options, temp) {
       for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
     }
     if (options["check-provider"]) {
-      state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"));
+      state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"), undefined, observe);
     }
     if (state.releases) {
       Object.assign(state.checkedAtEnd, await readPublication());
@@ -395,6 +402,7 @@ async function verify(options, temp) {
   }
   const installed = await checkLocal({ site: root, ...dirs }, state.revisions, cmds, temp, options.report, check);
   if (options.installed) (state.checkedAtEnd ??= {}).installed = installed;
+  check("reviewedVideo", provider, reviewedVideo());
   check("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
   if (options.refresh && !state.failures.length) {
     const file = reference + "." + process.pid + ".tmp";

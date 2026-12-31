@@ -1,0 +1,54 @@
+// A catalog can add features outside the models for which we have a price
+// oracle. Surface those changes for review separately from verified failures.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { differences } from "./contract.mjs";
+
+const ordered = value => value && typeof value === "object" && !Array.isArray(value)
+  ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value;
+
+// Preserve short declarations and rates. Fingerprint long values (including
+// tables and selectors) by field. A server reordering object keys is harmless,
+// but option order, types, aliases, defaults and conditional rules matter.
+function compact(value) {
+  const json = JSON.stringify(value, (key, item) => ordered(item));
+  return json.length < 65 ? JSON.parse(json) : "sha256-" + createHash("sha256").update(json).digest("base64url");
+}
+function fields(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(ordered(value)).map(([name, item]) => [name, compact(item)]));
+}
+
+export function videoInventory(models) {
+  const entries = [];
+  for (const { id, architecture, capabilities, pricing, supported_tasks, supported_parameters } of models) {
+    const { parameters, defaults, ...limits } = supported_parameters || {};
+    entries.push([id, {
+      architecture, capabilities: fields(capabilities), tasks: supported_tasks,
+      parameters: fields(parameters), defaults: fields(defaults), limits: fields(limits), pricing: fields(pricing),
+    }]);
+  }
+  // Absent properties must round-trip the same way as a saved report.
+  return JSON.parse(JSON.stringify(ordered(Object.fromEntries(entries))));
+}
+
+export function reviewInventory(snapshot, previous, reviewed = JSON.parse(
+  readFileSync(new URL("./video-index.json", import.meta.url)))) {
+  const changes = differences("videoCatalog", reviewed, snapshot);
+  const duringRun = previous ? differences("videoCatalog", previous.snapshot, snapshot) : [];
+  return { models: Object.keys(snapshot).length, changes, duringRun, snapshot };
+}
+
+// Keep one model per line to make independent updates easy to review.
+export function formatIndex(snapshot) {
+  return "{\n" + Object.entries(snapshot).map(([id, record]) =>
+    "  " + JSON.stringify(id) + ": " + JSON.stringify(record)).join(",\n") + "\n}\n";
+}
+
+if (import.meta.main) {
+  const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
+  if (!report.ok || !report.checkedAtEnd?.provider || report.videoCatalog?.duringRun.length !== 0) {
+    throw new Error("Expected a successful --check-provider report from a stable catalog");
+  }
+  process.stdout.write(formatIndex(report.videoCatalog.snapshot));
+}

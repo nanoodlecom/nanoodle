@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Test the independent price checks offline. No browser, SDK checkout or key.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { differences } from "./executors/contract.mjs";
 import { checkPrices, estimateCases } from "./executors/estimates.mjs";
 import { catalogUrl, checkProvider, readVideoTerms, reviewedVideo } from "./executors/provider.mjs";
 import { markdown } from "./executors/summary.mjs";
+import { formatIndex, reviewInventory, videoInventory } from "./executors/video-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
 
 const tables = reviewedVideo(), standard = "bytedance/seedance-2.6", flash = standard + "-flash";
@@ -23,7 +24,7 @@ const catalog = data => async (url, options) => {
   return Response.json({ data, meta: { count: data.length } });
 };
 assert.equal(new URL(catalogUrl).protocol, "https:");
-assert.equal(rows.length, 12);
+assert.equal(rows.length, 14);
 const translated = structuredClone(rows.reverse());
 translated.find(m => m.id === standard).supported_parameters.parameters.resolution.options[0].label = "HD";
 translated.push({ id: "unrelated", pricing: { currency: "USD", unit: "clip" } });
@@ -35,6 +36,31 @@ await assert.rejects(readVideoTerms(tables, catalog([])), /incomplete/);
 await assert.rejects(readVideoTerms(tables, () => Response.json({ data: rows, meta: { count: 1000 } })), /incomplete/);
 await assert.rejects(readVideoTerms(tables, () => new Response("x".repeat(2 ** 21 + 1))), /file too large/);
 await assert.rejects(readVideoTerms(tables, () => new Response("", { status: 302 })), /HTTP 302/);
+
+// Every model contributes to the change index. Keep unreviewed additions
+// visible without assigning them an invented price or running a generation.
+const indexText = readFileSync(new URL("./executors/video-index.json", import.meta.url), "utf8");
+const index = JSON.parse(indexText);
+assert.equal(formatIndex(index), indexText);
+const retained = Object.fromEntries(Object.keys(tables).map(id => [id, index[id]]));
+assert.deepEqual(videoInventory(rows), retained, "the selected public terms also appear in the catalog index");
+let reviewed;
+await readVideoTerms(tables, catalog(translated), snapshot => { reviewed = reviewInventory(snapshot, undefined, retained); });
+assert.equal(reviewed.models, rows.length + 1);
+assert.deepEqual(reviewed.changes.map(change => change.path), ["videoCatalog.unrelated"]);
+const extra = translated.at(-1);
+extra.pricing.unit = "second";
+extra.supported_parameters = { parameters: { length: { type: "integer", min: 3 } } };
+const later = reviewInventory(videoInventory(translated), reviewed, retained);
+assert(later.duringRun.some(change => change.path.endsWith(".unrelated.pricing.unit")));
+assert(later.duringRun.some(change => change.path.endsWith(".unrelated.parameters")));
+const options = { type: "integer", min: 3, options: Array.from({ length: 20 }, (_, i) => ({ value: i })) };
+extra.supported_parameters.parameters.length = options;
+const one = videoInventory([extra]);
+extra.supported_parameters.parameters.length = { options: options.options, min: 3, type: "integer" };
+assert.deepEqual(videoInventory([extra]), one);
+options.options.reverse();
+assert.notDeepEqual(videoInventory([extra]), one);
 
 const failures = [];
 const compare = area => (path, want, got) => differences(area + "." + path, want, got, failures);
@@ -62,7 +88,7 @@ assert(failures.some(f => f.path === "provider.video." + added && f.change === "
 
 const cases = Array.from(videoPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 26870);
+assert.equal(byId.size, 33144);
 assert.deepEqual(Object.keys(inventory).sort(), Object.keys(tables).sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -81,6 +107,12 @@ const example = quote(flash + "/video-extend/720p/new-10/source-5", 1.615);
 quote(standard + "/video-extend/720p/new-30/source-31", 13.8);
 quote(standard + "/video-edit/720p/new-10/source-5.1", 2.76);
 quote(standard + "/motion-control/4k/new-4/source-5", null);
+quote("bytedance/seedance-2.5/video-edit/720p/new-5/source-10", 3.3);
+quote("bytedance/seedance-2.5-turbo/edit/720p/new-5/source-10", 1.95);
+quote("bytedance/seedance-2.5/video-extend/720p/new-5/source-10", null);
+quote("bytedance/seedance-2.5/edit/720p/new-5/source-10", 3.3);
+quote("bytedance/seedance-2.5-turbo/720p/new-5/source-10", 1.95);
+assert.deepEqual(byId.get("bytedance/seedance-2.5/video-edit/720p/new-5/source-5.1").expected, { usd: 2.222, basis: "guess" });
 quote("bytedance/seedance-2.5-flash/video-edit/720p/new-10/source-5.1", null);
 quote("bytedance/seedance-2.5-flash/video-extend/720p/new-10/source-1", 2.55);
 quote("bytedance-seedance-2-0-video-edit-turbo/720p/new-5/source-10", 1.425);
@@ -111,10 +143,11 @@ for (const name of ["js", "py", "editor", "player"]) {
 }
 assert.equal(checkPrices("js", [example], [{ usd: 1.615, basis: "guess" }], compare("estimates")).fail, 1);
 const summary = markdown({ ok: false, changes: [], revisions: {}, counts: {}, failures,
-  provider: tables, estimates: { shared: 1, sourceVideo: cases.length, surfaces } });
+  provider: tables, videoCatalog: later, estimates: { shared: 1, sourceVideo: cases.length, surfaces } });
 assert.match(summary, /Provider specifications/);
 assert.match(summary, /Price forecasts/);
-assert.match(summary, /26870/);
+assert.match(summary, /Catalog changes during verification/);
+assert.match(summary, /33144/);
 assert.match(summary, /Rust has no estimator/);
 
 // Changing coverage or rewiring an intermediate step must change the review

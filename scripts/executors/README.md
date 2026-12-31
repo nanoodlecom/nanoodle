@@ -169,14 +169,14 @@ Inspect the case names and the failure paths before drawing conclusions.
 ### Check pricing without submitting a job
 
 Both modes test every step in the shared `conformance/estimates` tables
-against the JavaScript and Python libraries. The current kit has 325 steps.
+against the JavaScript and Python libraries. The current kit has 334 steps.
 Each check reads the target node's amount and its basis (catalog, guess or
 unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
 no estimate API. All three CLIs still run the workflow and protocol tests.
 
 A separate [calculator](video-prices.mjs) applies the reviewed
 [public video terms](video-models.json) using integer units of $0.0001.
-It checks 26,870 combinations on **each** SDK and on the actual editor and
+It checks 33,144 combinations on **each** SDK and on the actual editor and
 player quote functions. It exercises the resolution and duration options,
 source lengths on both sides of billing boundaries, fractional seconds,
 missing measurements, unsupported tiers and clips the provider refuses.
@@ -187,10 +187,14 @@ second the forecast is **$1.615**. Four matching quotes of $1.90 all fail.
 The report lists totals under `estimates.surfaces` and each discrepancy by
 surface, model, job and input in `failures`.
 
-The reviewed set covers twelve entries. It includes Seedance 2.6 and Flash,
-2.5 Flash, 2.0 Turbo, Fast Turbo and Mini edits, 3D-to-video, background
+The reviewed set covers fourteen entries. It includes Seedance 2.6 and Flash,
+2.5 Standard, Turbo and Flash, 2.0 Turbo, Fast Turbo and Mini edits,
+3D-to-video, background
 removal, Depth Pro 2, Kandinsky, DreamActor and MAGI. These are list prices
 for supported source jobs. They cannot predict discounts or actual charges.
+For example, 2.5 Standard and Turbo charge for input plus output seconds
+on edits. Their catalog entries omit a rounding policy, so the SDKs flag
+fractional-source forecasts as guesses.
 
 To detect changes before updating the local tables, run
 
@@ -205,6 +209,23 @@ defaults and options. A missing entry, a new model adopting a recognized
 source pricing rule, an incomplete list or an unavailable endpoint fails
 the check. Labels, descriptions and timestamps are ignored. A catalog
 failure still allows the offline price and CLI tests to run.
+
+The same two GETs also check the whole public video list against the
+[reviewed inventory](video-index.json). See `videoCatalog.changes` for new
+or retired models and changes to capabilities, inputs, outputs, tasks,
+parameter definitions, defaults, limits and rates. Long values have a
+per-field digest. `videoCatalog.duringRun` shows changes between the two
+GETs. Differences beyond the independently checked source jobs are notices
+in the terminal and CI summary. A new unrelated model alone cannot break
+a release. The job fails on a mismatch in the covered terms or quotes.
+
+After reviewing a stable, successful report, you can prepare a new catalog
+index for code review. Inspect the diff before replacing the saved copy.
+
+```sh
+node scripts/executors/video-inventory.mjs prices.json > next-video-index.json
+git diff --no-index scripts/executors/video-index.json next-video-index.json
+```
 
 Inspect `provider` and `checkedAtEnd.provider`. The checker never executes
 a remote formula or imports a new rate automatically. Review changes in

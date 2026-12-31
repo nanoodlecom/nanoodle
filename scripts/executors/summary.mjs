@@ -36,7 +36,7 @@ function area(path) {
   if (/^site\.player\./.test(path)) return "Player";
   const key = path.replace(/^contract\./, "").split(".")[0];
   const groups = {
-    estimates: "Price forecasts", provider: "Provider specifications",
+    estimates: "Price forecasts", provider: "Provider specifications", videoCatalog: "Video catalog",
     editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
     engine: "Browser engine", graphFormat: "Saved workflows", report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
@@ -103,6 +103,14 @@ export function markdown(report) {
   }
   if (report.provider) lines.push("Public NanoGPT video terms checked for " +
     Object.keys(report.provider).length + " models.", "");
+  if (report.videoCatalog) {
+    const { models, changes, duringRun } = report.videoCatalog;
+    lines.push(models + " public video models compared with the catalog index.", "");
+    if (changes.length || duringRun.length) {
+      lines.push("Catalog notices cover all models. The independent price checks cover the reviewed source jobs.", "",
+        ...table(changes, "Public catalog changes for review"), ...table(duringRun, "Catalog changes during verification"));
+    }
+  }
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {
     lines.push("| CLI | Passed | Failed | Skipped |", "| --- | ---: | ---: | ---: |");

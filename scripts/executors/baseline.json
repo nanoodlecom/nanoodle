@@ -16843,6 +16843,8 @@
       "video/source-and-output-with-a-floor": "f-4RO41SpYjI8E6RXcPnDDeOjMfuBxVP1Z2nwdEsTWQ",
       "video/source-and-output-fast": "cPzd-5HgqXNMLH0IZB2nYz8HWPyuF3_Gx6UcY6PXJ6A",
       "video/source-and-output-by-variant": "BtohxGWavzR-HVzaVrtcJMNBldLVPMi4-YFP1vDTt74",
+      "video/input-plus-output-standard": "FVmIqS7tl0oqd8j7iYSY9R_7NnbMPVvSjzIuuY1am8U",
+      "video/input-plus-output-turbo": "YOYFLatAAkbJxNyv-RUbFLuFoYsCy65jlUQnuoBHW5E",
       "video/whole-source-by-job": "To6P1nR_HKk-lT0GMwAHwzE_KzYXBVguVvtcl3MEX8U",
       "video/measured-input-by-resolution": "JSGpoSauHPS3kJdCfx6vyXo2XWRpPfSU1DSunmFy6A8",
       "video/measured-background-removal": "LrOq3MajsAa525CZNEK7g0P9YAhApMpzICZS7EX6Ax8",
@@ -16914,6 +16916,8 @@
     "kandinsky/video-sr-2.0": {"cases":516,"digest":"qHuSBNSg980tS35xdZVStioYVUoUxlCssgtshC6dsN0"},
     "video-background-remover-pro": {"cases":387,"digest":"MDxy_4K6dwTgoPqnx8rSgx2rfRaVSl2ABCxvG2N257c"},
     "bytedance/dreamactor-v2": {"cases":38,"digest":"Iq07MTZHH2pyZ6MNxwNePGFpV0UuS8ekuxrtlyjKg3A"},
-    "sand-ai/magi-2.5": {"cases":956,"digest":"Jwo5ZPbHTRxfiGhrGGm3yqJMMW2N0LBEy52aOFJaQpw"}
+    "sand-ai/magi-2.5": {"cases":956,"digest":"Jwo5ZPbHTRxfiGhrGGm3yqJMMW2N0LBEy52aOFJaQpw"},
+    "bytedance/seedance-2.5": {"cases":4220,"digest":"a21O6oGsZatZUO5zPzH1GoGCLH423b-mgZD2UHl4WxM"},
+    "bytedance/seedance-2.5-turbo": {"cases":2054,"digest":"jbumj9gCV3__VgwbQMzf0vMQVD-xY3nkPkdfELbBls0"}
   }
 }

@@ -14,8 +14,8 @@ const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 const clips = [...range(1, 31), 1.5, 3.01, 5.1, 29.01, 30.25, 0, null];
 const options = (model, key) => model.supported_parameters.parameters[key].options.map(o => o.value);
 
-function example(model, fields, source, amount, image = false) {
-  const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.variant, fields.resolution,
+function example(model, fields, source, amount, { image = false, guess = false } = {}) {
+  const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
     fields.duration && "new-" + fields.duration, "source-" + source].filter(Boolean).join("/");
   const graph = {
     nodes: [
@@ -29,7 +29,7 @@ function example(model, fields, source, amount, image = false) {
     graph.links.push({ id: "picture", from: { node: "pic", port: "image" }, to: { node: "v", port: "image" } });
   }
   if (amount !== null && !(Number.isSafeInteger(amount) && amount > 0)) throw new Error("Bad price " + id);
-  const expected = amount === null ? { usd: null, basis: null } : { usd: amount / 10000, basis: "catalog" };
+  const expected = amount === null ? { usd: null, basis: null } : { usd: amount / 10000, basis: guess ? "guess" : "catalog" };
   return { id, graph, model, expected };
 }
 
@@ -52,6 +52,32 @@ function* seedance(model) {
           : Math.max(4, Math.ceil(source));
         const amount = unavailable || unsupported || !source ? null : price * units;
         yield example(model, { resolution, duration, modelOpts: { mode } }, source, amount);
+      }
+    }
+  }
+}
+
+// Standard and Turbo 2.5 edit rates apply to both lengths. Their terms
+// don't say how the provider rounds fractions. Preserve those measurements
+// and require the SDKs to mark the forecast as uncertain.
+function* combined(model) {
+  const mode = model.supported_parameters.parameters.mode;
+  for (const resolution of options(model, "resolution")) {
+    const price = rate(model.pricing.video_edit_per_second_by_resolution[resolution]);
+    for (const duration of options(model, "duration")) for (const source of clips) {
+      const fields = { resolution, duration };
+      const selected = mode ? { mode: "video-edit" } : { task: "edit" };
+      // All source samples have at most two decimals.
+      const seconds = Math.round(source * 100) + Number(duration) * 100;
+      const amount = source ? seconds * price / 100 : null;
+      yield example(model, { ...fields, modelOpts: selected }, source, amount, { guess: !Number.isInteger(source) });
+      // Standard also offers extension but publishes no extension tariff.
+      if (mode && source === 10) {
+        yield example(model, { ...fields, modelOpts: { mode: "video-extend" } }, source, null);
+      }
+      if (duration === "5" && source === 10) {
+        yield example(model, fields, source, amount);
+        if (mode) yield example(model, { ...fields, modelOpts: { task: "edit" } }, source, amount);
       }
     }
   }
@@ -90,7 +116,7 @@ function* measured(model) {
     for (const source of [...range(1, 121), 0.9, 2.1, 3.1, 9.1, 119.2, 120.01, 0, null]) {
       const units = Math.min(120, Math.max(3, Math.ceil(source)));
       const amount = source && (capped || source <= 120) ? units * price : null;
-      yield example(model, resolution === "source" ? {} : { resolution }, source, amount, model.id === "3d-to-video");
+      yield example(model, resolution === "source" ? {} : { resolution }, source, amount, { image: model.id === "3d-to-video" });
     }
   }
 }
@@ -98,7 +124,7 @@ function* measured(model) {
 function* driving(model) {
   for (const source of clips) {
     const amount = source && source <= 30 ? Math.ceil(source) * rate(model.pricing.price_per_second) : null;
-    yield example(model, {}, source, amount, true);
+    yield example(model, {}, source, amount, { image: true });
   }
 }
 
@@ -120,6 +146,8 @@ const generators = new Map([
   ["bytedance/seedance-2.6", seedance],
   ["bytedance/seedance-2.6-flash", seedance],
   ["bytedance/seedance-2.5-flash", seedance],
+  ["bytedance/seedance-2.5", combined],
+  ["bytedance/seedance-2.5-turbo", combined],
   ["bytedance-seedance-2-0-video-edit-turbo", seedance20],
   ["bytedance-seedance-2-0-fast-video-edit-turbo", seedance20],
   ["bytedance-seedance-2-0-mini-video-edit", seedance20],
