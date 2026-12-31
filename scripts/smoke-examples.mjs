@@ -704,6 +704,7 @@ async function exercise(browser, width) {
     await listen.click();
     const voice = page.locator('#examplevoice audio');
     await voice.evaluate(checkPlayback, 'radio-play.mp3');
+    assert.equal(await page.locator('#examplephotos:visible, #examplefilm video:visible').count(), 0);
     const [, , , [time, line]] = browserCards.find(c => c.slug === 'radio-play').audio.lines;
     const cue = page.locator('#examplelines button').nth(3);
     assert((await cue.innerText()).includes(line));
@@ -750,6 +751,7 @@ async function exercise(browser, width) {
     await play.press('Enter');
     const clip = page.locator('#examplefilm video');
     await clip.evaluate(checkPlayback, 'pdf-to-particle-title.mp4');
+    assert.equal(await page.locator('#examplephotos:visible, #examplevoice:visible').count(), 0);
     await page.keyboard.press('Escape');
     await page.locator('#examplefilm').waitFor({ state:'hidden' });
     assert(await clip.evaluate(v => v.paused && !v.src));

@@ -691,7 +691,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #examplelines span{ color:var(--nano-color-accent-ink,#b7c2ff); font-variant-numeric:tabular-nums }
   #examplefilmstatus{ padding:1rem; margin:0 }
   #examplefilm .ex-actions{ padding:.85rem 1rem }
-  #examplephotos{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; padding:.25rem 1rem }
+  #examplephotos:not([hidden]){ display:grid }
+  #examplephotos{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; padding:.25rem 1rem }
   #examplephotos a{ display:flex; align-items:center; flex-direction:column; gap:.5rem; font-size:.85rem; color:var(--ink);
     text-underline-offset:.2rem; text-align:center }
   #examplephotos img{ object-fit:contain; width:100%; height:auto; max-height:min(55dvh,520px); background:var(--bg); border-radius:.6rem }
