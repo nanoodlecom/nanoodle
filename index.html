@@ -7189,7 +7189,7 @@ function livePrice(kind, fields, nodeFilter, n){
     const sourceJob = nodeFilter==="v2v" && videoSourceJob(pricing, quoteFields);
     if(u!=null) return `~$${sourceJob ? videoSourceAmount(u) : u.toFixed(2)}/clip`;
     if(sourceJob){
-      const floor = videoSourceFloor(pricing, quoteFields, sourceJob, it);
+      const floor = quoteFields.inputVideoSeconds>0 ? null : videoSourceFloor(pricing, quoteFields, sourceJob, it);
       return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip · "+t("Video duration needed");
     }
     if(pricing.rates_per_second?.video_edit_quality && videoWired && !quoteFields.inputVideoSeconds) return t("Video duration needed");
@@ -7448,47 +7448,119 @@ function savedVideoSounds(n){
   }).join("");
 }
 
-// Seedance 2.6 lists an exact billing rule for each job. Only those rules
-// take this path. Older entries use different terms for the same mode names.
+// Most callers have already selected the job's prices. The Run notice
+// still sees the original entry with MAGI's rates under its explicit mode.
+function videoSourceTerms(p, fields){
+  const mode = fields?.modelOpts?.mode;
+  return (mode==="video-edit" || mode==="video-extend") && p?.modes?.[mode] || p;
+}
+// A source can be a separate charge, the only charge, or just required
+// for an extension. Match the actual catalog terms, not the name of a step.
 function videoSourceJob(p, fields){
+  p = videoSourceTerms(p, fields);
+  if(!p) return null;
+  if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
+  if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
+  if(p.unit==="USD/input_video_second" && (p.per_second_by_resolution || p.minimum_billable_duration!=null)) return "measured";
+  if(p.unit==="USD/driving_video_second") return "driving";
   const o = fields?.modelOpts || {}, mode = o.mode && o.mode!=="auto" ? o.mode : o.task || "";
+  if(p.unit==="USD/rounded_source_second" && o.mode==="video-edit") return "rounded";
+  if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
   if(typeof mode!=="string") return null;
   const key = /^(video-)?extend$/.test(mode) ? "video_extend" : mode==="motion-control" ? "motion_control"
     : /^(auto|(video-)?edit)?$/.test(mode) ? "video_edit" : null;
+  if(p.type==="seedance25-flash") return key;
+  // Seedance 2.6 lists an exact formula per job. Other entries with
+  // the same mode names use different terms.
   const rule = key && p?.[key]?.billing;
   if(typeof rule!=="string") return null;
   const expected = key==="video_extend" ? "new+max(ceil(2*new/3),min(30,ceil(source)))" : "max(4,ceil(source))";
   return rule.replace(/\s/g,"")===expected ? key : null;
 }
-// A minimum is for the card only. Leave the run total unpriced until a
-// source length is available. The duration picker sets only the new segment.
-function videoSourceUsd(p, fields, key, dur, minimum=false){
-  const rate = _num(p[key].per_second_by_resolution?.[fields.resolution || p.default_resolution]);
-  const seconds = minimum ? 0 : _num(fields.inputVideoSeconds);
-  if(!(rate>0) || (!minimum && !(seconds>0))) return null;
-  const source = Math.ceil(seconds);
+// The app fits a saved setting to the current list when it sends the
+// request. A listed option with no rate must never borrow a different rate.
+function videoSourceOption(ctx, name, value){
+  if(typeof value!=="string" && typeof value!=="number") return null;
+  const options = ctx?.params?.[name]?.options;
+  if(!Array.isArray(options) || !options.length) return value;
+  const has = v=> options.some(o=> String(o?.value ?? o)===String(v));
+  if(has(value)) return value;
+  const def = videoSettingDefault(ctx, name);
+  return has(def) ? def : null;
+}
+// The minimum is for the card only. Leave the run total unpriced until
+// the source is known. The duration picker sets only the output length.
+function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
+  p = videoSourceTerms(p, fields);
+  const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
+  const seconds = minimum ? 1 : positive(fields.inputVideoSeconds);
+  if(!seconds) return null;
+  const source = Math.ceil(seconds), res = p.default_resolution==="source" ? "source"
+    : videoSourceOption(ctx, "resolution", fields.resolution || p.default_resolution);
+  const at = rates=> typeof res==="string" ? positive(rates?.[res]) : null;
+  const valid = (lo, hi)=> positive(lo) && positive(hi) && +lo<=+hi;
+  const within = (n, lo, hi)=> Number.isInteger(n) && valid(lo, hi) && n>=lo && n<=hi;
+  if(key==="measured" || key==="driving" || key==="rounded"){
+    const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
+    const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
+    const rate = key==="measured" ? at(p.per_second_by_resolution) : positive(key==="driving" ? p.price_per_second : p.per_second);
+    if(!rate || !valid(lo, hi) || (seconds>hi && (key==="driving" || /are refused/.test(p.billing)))) return null;
+    return rate*Math.max(lo, Math.min(hi, source));
+  }
+  dur = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
+  if(key==="added"){
+    const rate = positive(p.per_second), min = positive(p.min_source_seconds);
+    if(!rate || !min || (!minimum && seconds<min) || !within(dur, p.min_seconds, p.max_seconds)) return null;
+    return rate*dur;
+  }
+  if(key==="variant" || key==="source_output"){
+    if(!Number.isInteger(dur)) return null;
+    if(key==="variant"){
+      const variant = fields.modelOpts?.variant ?? ctx?.defaults?.variant ?? ctx?.params?.variant?.default;
+      if(variant!=="standard" && variant!=="turbo") return null;
+      const rate = at(p[variant+"_per_second_by_resolution"]);
+      return rate ? rate*(dur + (variant==="standard" ? Math.max(2, source) : source)) : null;
+    }
+    const input = positive(p.source_video_per_second), output = at(p.output_per_second_by_resolution);
+    const floor = at(p.minimum_per_second_by_resolution), billed = Math.max(2, source);
+    return input && output && floor ? Math.max(input*billed + output*dur, floor*(billed+dur)) : null;
+  }
+  if(p.type==="seedance25-flash"){
+    const edit = key==="video_edit", job = edit ? p : p[key];
+    const rate = at(edit ? p.video_edit_per_second_by_resolution : job?.per_second_by_resolution);
+    if(!rate) return null;
+    const lo = edit ? p.min_duration : job.min_source_duration, hi = edit ? p.max_duration : job.max_source_duration;
+    const clip = minimum ? +lo : seconds;
+    if(!within(clip, lo, hi)) return null;   // 2.5 Flash refuses fractional clips
+    if(key!=="video_extend") return rate*clip;
+    const min = positive(job.minimum_billable_source_seconds);
+    if(!min || job.minimum_source_fraction_of_output!=="2/3" || !within(dur, job.min_duration, job.max_duration)) return null;
+    return rate*(dur + Math.max(clip, min, Math.ceil(2*dur/3)));
+  }
+  const rate = at(p[key]?.per_second_by_resolution);
+  if(!rate) return null;
   if(key!=="video_extend") return rate*Math.max(4, source);
   const low = _num(p.min_duration), high = _num(p.max_duration);
   if(!Number.isInteger(dur) || dur<(low || 1) || (high!=null && dur>high)) return null;
   return rate*(dur + Math.max(Math.ceil(2*dur/3), Math.min(30, source)));
 }
 function videoSourceFloor(p, fields, key, model){
-  const sp = model?.supported_parameters;
-  const f = videoDefaultFields(fields, sp ? { params:sp.parameters || sp, defaults:sp.defaults } : model);
-  return videoSourceUsd(p, f, key, pickDur(p, {}, f), true);
+  const sp = model?.supported_parameters, ctx = sp ? { params:sp.parameters || sp, defaults:sp.defaults } : model;
+  const f = videoDefaultFields(fields, ctx);
+  return videoSourceUsd(p, f, key, pickDur(p, {}, f), ctx, true);
 }
-// A missing tier (for example 4K motion control) can't be priced even with a known length.
-function videoPriceNotice(model, fields, job){
+// Once we have a length, a missing price means an unsupported length or tier.
+function videoPriceNotice(model, fields, job, n, g){
   const p = model?.pricing;
-  if(job && videoSourceFloor(p, fields, job, model)==null) return t("Video price unavailable");
+  if(job && (inputVideoFieldsForNode(p, fields, n, g).inputVideoSeconds>0 || videoSourceFloor(p, fields, job, model)==null)) return t("Video price unavailable");
   return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
 }
-// A 9.5-cent rate can leave half a cent in both the card and the Run total.
+// Preserve fractional cents, including Mini's $0.1875 rate.
 function videoPartialCent(usd){
   return Math.abs(usd*100 - Math.round(usd*100))>1e-8;
 }
 function videoSourceAmount(usd){
-  return usd.toFixed(3).replace(/0$/, "");
+  return usd.toFixed(4).replace(/(\.\d\d[1-9]?)0+$/, "$1");
 }
 
 // Only inspect a link after the reader has opened it. Local uploads and
@@ -10047,7 +10119,7 @@ function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCt
   const refCount = typeof refWired==="number" ? Math.max(0, refWired|0) : (refWired ? 1 : 0);
   const refOn = refCount>0 || f.refVideos>0 || /reference/i.test(String(opts.mode||""));
   const videoOn = !!videoWired || /extend/i.test(String(opts.mode||""));
-  let usd = videoBaseUsd(p, videoDefaultFields(f, audioCtx), audioOn, refOn, videoOn, nodeFilter);
+  let usd = videoBaseUsd(p, videoDefaultFields(f, audioCtx), audioOn, refOn, videoOn, nodeFilter, audioCtx);
   // Models that surcharge audio as a flat multiplier (audio_multiplier) rather than a separate tier: apply
   // it once — those shapes never carry a with-audio table, so a tier branch can't have already handled it.
   if(usd!=null && isFinite(usd) && audioOn && p.audio_multiplier!=null) usd *= (_num(p.audio_multiplier) ?? 1);
@@ -10064,7 +10136,7 @@ function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCt
   if(usd!=null && isFinite(usd)) usd += (_num(p.fixed_per_request) || 0) + videoRefFeeUsd(p, f);
   return usd;
 }
-function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
+function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter, ctx){
   const p = pricing || {}, raw = (p.raw && typeof p.raw==="object") ? p.raw : {};
   const f = fields || {};
   const res = f.resolution, defRes = p.default_resolution ?? raw.defaultResolution;
@@ -10074,8 +10146,8 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
     return seconds>0 && (max==null || seconds<=max) && rate!=null ? (p.minimum_billable_seconds ? Math.max(p.minimum_billable_seconds, Math.ceil(seconds)) : seconds)*rate : null;
   }
   const dur = pickDur(p, raw, f);
-  const sourceJob = (videoOn || nodeFilter==="v2v") && videoSourceJob(p, f);
-  if(sourceJob) return videoSourceUsd(p, f, sourceJob, dur);
+  const sourceJob = (nodeFilter==="v2v" || (!nodeFilter && videoOn)) && videoSourceJob(p, f);
+  if(sourceJob) return videoSourceUsd(p, f, sourceJob, dur, ctx);
   if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
   const rp = (m)=> pickByRes(m, res, defRes);
   let v = videoJobUsd(p, f, dur, videoOn); if(v!=null) return v;
@@ -10596,7 +10668,7 @@ function workflowCost(nodes = graph.nodes){
     if(t.modelKind==="video" && (u==null || (n.type==="vedit" && videoPartialCent(u)))){
       const f = effectiveModelFields(n), m = catItem("video", f.model), p = m?.pricing;
       const job = n.type==="vedit" && videoSourceJob(p, f);
-      if(u==null) videoNotice ||= videoPriceNotice(m, f, job);
+      if(u==null) videoNotice ||= videoPriceNotice(m, f, job, n, graph);
       if(u!=null && job) preciseVideo=true;
     }
     if(u==null){ unpriced++; continue; }
@@ -11127,8 +11199,9 @@ let picker = null; // { kind, filter, current, onPick }
 function pickerRowPrice(m){
   // The Video edit picker has no clip length. Its default operation can
   // still have a minimum price of its own, separate from text generation.
-  if(picker?.filter==="v2v" && m.pricing?.video_edit?.billing && videoSourceJob(m.pricing, {})){
-    const floor = videoSourceFloor(m.pricing, {}, "video_edit", m);
+  const sourceJob = picker?.filter==="v2v" && videoSourceJob(m.pricing, {});
+  if(sourceJob){
+    const floor = videoSourceFloor(m.pricing, {}, sourceJob, m);
     return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip";
   }
   if(picker && picker.kind==="video" && picker.filter && m.pricing && m.pricing.per_video_by_mode){
