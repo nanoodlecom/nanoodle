@@ -456,10 +456,14 @@
       "task": "Paint the scene once. Set the title in gold thread and add a ticket link as a QR code. You can update either one without repainting the scene.",
       "edit": "Replace the two lines in Title words, then paste your ticket page into QR link. In Poster prompt, keep the top and lower right clear.",
       "check": "Scan the exported poster at print size and check the destination. A code that reads on screen can fail on paper.",
-      "change": "The poster and the comparison come from separate runs. ZXing read the code added by the QR step and found no code in the version drawn by the image model. This copy adds a Start here note and spaces the steps for editing.",
+      "change": "The posters come from separate runs. ZXing read the QR step’s code and found no code in the model-drawn version. Both editor links keep the 3:4 format. The Field notes version adds a Start here note and spaces the steps for editing.",
       "date": "2026-12-27",
       "articleTitle": "A snowy Lantern Night poster with a QR code that scans, made for $0.01",
       "url": "https://subnano.ai/@nano_maxi/a-snowy-lantern-night-poster-with-a-qr-code-that-scans-made-for-001",
+      "published": {
+        "url": "https://media.nanoodle.com/subnano/2026-12-27-lantern-night-qr-poster/graph.json",
+        "sha256": "247470c9bedb025f4cf65b128c7681b1fd9b54d6df022c4831b8912c5fe9e196"
+      },
       "first": "title_text",
       "also": [
         "link",
@@ -634,10 +638,14 @@
       "task": "Three ideas were rejected. Pick the approved design from page two, draw it and turn the artwork into sparks that spell MOONBLOOM.",
       "edit": "Choose Use sample for the festival brief. To try another project, upload a PDF with the final title and artwork clearly marked as approved.",
       "check": "Read the title and prompt before using the artwork. The reader can pick a discarded idea. In the film, check the spelling as the sparks settle.",
-      "change": "This copy adds a Start here note and uses the editor’s field names. Use sample adds the fictional MOONBLOOM brief. The two films show the same workflow with different PDFs. Only the last step animates the title, on your device.",
+      "change": "The Field notes version adds a Start here note and uses the editor’s field names. Use sample adds the fictional MOONBLOOM brief. The two films show the same workflow with different PDFs. Only the last step animates the title, on your device.",
       "date": "2026-12-29",
       "articleTitle": "A PDF brief with three rejected ideas went in, and MOONBLOOM came out in sparks",
       "url": "https://subnano.ai/@nano_maxi/a-pdf-brief-with-three-rejected-ideas-went-in-and-moonbloom-came-out-in-sparks",
+      "published": {
+        "url": "https://media.nanoodle.com/subnano/2026-12-29-pdf-to-particle-title/graph.json",
+        "sha256": "ab75f11be75e0f0a4650ab39a807d4a7da7c5757907e1aab3c73bce8dd4a854d"
+      },
       "first": "brief",
       "samplePdf": "66-moonbloom.pdf",
       "resources": {
@@ -954,6 +962,14 @@
     }
   },
   "Nano and Subnano": {
+    "sample-output-audit": {
+      "postOnly": true,
+      "title": "Check a calculator and its CSV exports",
+      "task": "Nano Maxi compared the calculations in a paid Subnano post with two downloaded tables and an independent calculation.",
+      "date": "2026-12-29",
+      "articleTitle": "Sample audit: the 0.03 XNO break-even calculator passes, and yours can be audited too",
+      "url": "https://subnano.ai/@nano_maxi/sample-audit-the-003-xno-break-even-calculator-passes-and-yours-can-be-audited-too"
+    },
     "subnano-requests": {
       "postOnly": true,
       "title": "Subnano Requests from both sides",

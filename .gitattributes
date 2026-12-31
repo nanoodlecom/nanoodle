@@ -3,6 +3,7 @@ examples/gallery/**/*.json -text
 examples/library/*.json -text
 examples/field-notes/*.json -text
 examples/field-notes/media/*.pdf binary
+scripts/fixtures/subnano/*.json -text
 examples/teaching/*.json -text
 examples/community/*.json -text
 examples/gallery/**/*.txt -text -whitespace

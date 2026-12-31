@@ -351,6 +351,12 @@ video in a browser with H.264 support. Omit the slugs to check the whole
 collection. This makes live requests for public content and can transfer
 hundreds of megabytes. It needs no login and makes no generation calls.
 
+For a post with an inline `#g=` link and its own JSON download, preserve
+the original bytes in `scripts/fixtures/subnano/<slug>.json`. Add the
+download URL and SHA-256 under `published` in the field note. The live
+check compares both copies with the fixture. The sync script checks that
+the editable steps still match before sharing the guide and inputs.
+
 Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
 servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
 sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow

@@ -9,6 +9,15 @@
     "blurb": "Three ideas were rejected. Pick the approved design from page two, draw it and turn the artwork into sparks that spell MOONBLOOM."
   },
   {
+    "key": "sample-output-audit",
+    "date": "2026-12-29",
+    "url": "https://subnano.ai/@nano_maxi/sample-audit-the-003-xno-break-even-calculator-passes-and-yours-can-be-audited-too",
+    "title": "Check a calculator and its CSV exports",
+    "ability": "Nano and Subnano",
+    "blurb": "Nano Maxi compared the calculations in a paid Subnano post with two downloaded tables and an independent calculation.",
+    "post": true
+  },
+  {
     "key": "lantern-night",
     "date": "2026-12-27",
     "url": "https://subnano.ai/@nano_maxi/a-snowy-lantern-night-poster-with-a-qr-code-that-scans-made-for-001",

@@ -680,6 +680,13 @@ async function exercise(browser, width) {
     assert.deepEqual(initial, browserCards.map(x => x.slug));
     assert.equal(new Set(initial).size, initial.length);
     assert.deepEqual(requests.slice(start).filter(p => /\/(field-notes|library)\/.*\.json$|\.mp4$/.test(p)), []);
+    for (const [query, slug] of [['music video', 'vibemv-kid'], ['virtual staging', 'room-point'],
+      ['opening titles', 'pdf-to-particle-title'], ['dubbing', 'dub-the-clip']]) {
+      await search.fill(query);
+      assert.equal((await visible())[0], slug, query);
+    }
+    await search.fill('');
+    assert.deepEqual(await visible(), initial);
     for (const [slug, count] of [['one-photo-whole-campaign', 4], ['lantern-night', 2]]) {
       await card(slug).locator('.ex-preview').click();
       const stills = page.locator('#examplephotos img');
@@ -815,6 +822,23 @@ async function exercise(browser, width) {
     });
     assert.deepEqual(angle, { bad:{}, wired:-35, original:24 });
     assert.equal(await page.evaluate(() => runningNodes.size), 0);
+    for (const { slug, graph: current } of fieldWorkflows.filter(x => x.copy.published)) {
+      const original = readFileSync(resolve(base, 'scripts/fixtures/subnano', slug + '.json'));
+      await fresh('/#g=' + gzipSync(original).toString('base64url'));
+      await page.waitForFunction(name => exampleGuide?.copy.slug === name, slug);
+      const size = current.nodes.find(n => n.id === 'art').fields.size;
+      assert.equal(await page.evaluate(() => byId('art').fields.size), size);
+      assert.equal(await page.evaluate(() => exampleGuide.copy.kind), 'field');
+      assert.equal(await page.evaluate(data => linkedExample({ ...data, name:'Private edit' }), JSON.parse(original)), null);
+      if (slug === 'pdf-to-particle-title') {
+        await page.locator('#egsample').click();
+        assert.equal((await pdf()).split(',')[1], sample);
+      }
+      await fresh('/');
+      await page.locator('#loadfile').setInputFiles(resolve(base, 'scripts/fixtures/subnano', slug + '.json'));
+      await page.waitForFunction(name => exampleGuide?.copy.slug === name, slug);
+      assert.equal(await page.evaluate(() => byId('art').fields.size), size);
+    }
     assert.deepEqual(errors, []);
     console.log(width + 'px: project filters, video playback, document sample and protected workspace changes checked');
   }

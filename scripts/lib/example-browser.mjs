@@ -36,6 +36,8 @@ const pitches = {
   'duel-extend': 'Continue a six-second duel from the last move. Choreograph the staff vault and watch the join for a change in costume or light.',
   'quad-beetle': 'Design a clockwork beetle, then turn its portrait into a textured 3D model. Inspect the seams where the wings meet the shell.',
   'snowman-cookie': 'Write one line for each character and film their exchange. Check who speaks after each cut.',
+  'kung-fu-santa': 'Time a stance, a spin kick and a catch in one shot. Move the kick to a different second and watch when it lands.',
+  'grimpack-v2': 'Turn the knight while the walk cycle keeps playing. Pull apart the layers to see how 36 colors give the armor its depth.',
   'clay-kitten': 'Give the film six thumps and a setting. Watch which actions the model invents to explain each sound.',
   'lyria-song': 'Describe a track in one sentence. Listen for the shift from the first verse to the chorus in the finished song.',
   'gingerbread-train': 'Turn a toy train into gingerbread by repainting one frame. See how well the icing follows the wheels as they turn.',
@@ -87,23 +89,35 @@ const titles = {
   'fox-view': 'Photograph a 3D model from a new angle',
 };
 const terms = {
-  'one-photo-whole-campaign': 'ecommerce e-commerce store listing social advertising paid media packaging launch campaign',
-  'pdf-to-particle-title': 'MOONBLOOM TIDECLOCK logo reveal event brand intro lettering',
+  'one-photo-whole-campaign': 'ecommerce e-commerce store listing product photography paid media social advertising ad creative packaging launch campaign',
+  'pdf-to-particle-title': 'MOONBLOOM TIDECLOCK logo reveal event brand intro lettering opening titles motion graphics',
   'lantern-night': 'flyer flier print event tickets brand',
-  'pip-radio': 'Pip in Orbit dialogue lip sync 3D voice acting microphone character game',
-  'crossing-cover': 'album cover crop press kit last crossing',
-  'product-spin-360': 'store ecommerce e-commerce listing turntable',
-  'storyboard-penguin': 'animatic pencil sketch shots short film',
-  'sketch-to-svg': 'brand logo vector identity icon',
-  'creator-ad': 'UGC influencer marketing product demo social ads pitch',
-  'idea-to-3d-model': 'product prototype furniture GLB industrial design concept',
-  'room-point': 'interior design real estate staging',
-  'train-reframe': 'vertical reels shorts social media',
-  'reframe-the-clip': 'vertical reels shorts social video crop framing',
-  'video-captioner': 'subtitles localization accessibility',
-  'dub-the-clip': 'translation localization voiceover',
+  'pip-radio': 'Pip in Orbit dialogue lip sync 3D character animation voice acting microphone avatar game',
+  'crossing-cover': 'album cover art crop press kit last crossing',
+  'product-spin-360': 'store ecommerce e-commerce product video catalog listing turntable',
+  'storyboard-penguin': 'animatic pencil sketch shots short film previsualization',
+  'cast-set-prop': 'character consistency reference images cinematography shot list continuity',
+  'sketch-to-svg': 'brand identity logo vectorize icon print',
+  'creator-ad': 'UGC influencer marketing product demo video ads ad creative social pitch',
+  'idea-to-3d-model': 'product prototype product mockup furniture GLB industrial design concept',
+  'room-point': 'interior design real estate virtual staging',
+  'train-reframe': 'vertical video reels YouTube shorts TikTok social media',
+  'reframe-the-clip': 'vertical video Instagram reels YouTube shorts TikTok social video crop framing',
+  'video-captioner': 'subtitles localization accessibility video translation',
+  'caption-the-clip': 'captions accessibility closed captions subtitle timing',
+  'dub-the-clip': 'dubbing translation localization voiceover voice over',
   'one-prompt-looping-gif': 'logo brand motion graphics',
-  'particle-morph': 'brand name logo typography particles',
+  'particle-morph': 'brand name logo animation typography particles opening titles',
+  'transition-video': 'opening titles post production video editing transition',
+  'add-snow-to-a-clip': 'post production VFX weather',
+  'fox-beach': 'change background remove background video cutout mask VFX',
+  'subject-anywhere': 'change background product photography studio catalog ecommerce',
+  'edit-with-references': 'fashion styling lookbook',
+  'try-it-on': 'fashion lookbook clothing online store virtual fitting',
+  'vibemv-kid': 'music video performance',
+  'tin-robot': 'music video singer',
+  'score-three-scenes': 'background music soundtrack score',
+  'composer-watches-your-film': 'background music film score soundtrack',
   'same-shot-three-looks': 'art direction triptych',
   'clean-voice-rescue': 'podcast interview noise reduction',
   'foley-the-clip': 'sound effects SFX',
@@ -229,7 +243,7 @@ export function buildExampleBrowser(entries, previews, updates) {
     const story = related.get('/#' + kind + '=' + slug);
     const job = tasks[full || slug];
     const variations = kind === 'example' ? alternates.filter(a => a.sample.slug === slug).map(a => a.copy.title) : [];
-    const search = [terms[full || slug], job?.goal, job?.terms, copy.articleTitle,
+    const search = [job?.goal, job?.terms, copy.articleTitle,
       story?.slug, story?.copy.articleTitle, story?.copy.title, group, ...variations, ...labels];
     if (titles[slug]) search.push(copy.title);
     const interactive = playerSlugs.includes(slug);
@@ -272,7 +286,7 @@ export function buildExampleBrowser(entries, previews, updates) {
       thumb: !embedded || thumbs[slug] || interactive ? thumb : undefined, square:squares[slug],
       interactive:interactive || undefined,
       related:story?.slug,
-      types: embedded ? undefined : types, search: search.filter(Boolean).join(' '),
+      types: embedded ? undefined : types, terms: terms[full || slug], search: search.filter(Boolean).join(' '),
       movie, captions, burned: update?.burned, photoset: photos[slug],
       demo: copy.demo, practice: copy.practice ? true : undefined,
     });
@@ -280,7 +294,7 @@ export function buildExampleBrowser(entries, previews, updates) {
   const recent = entries.filter(x => x.kind === 'field').sort((a, b) => b.copy.date.localeCompare(a.copy.date)).map(x => x.slug);
   const featured = [...lead, ...recent.filter(s => !lead.includes(s)).slice(0, 3), ...picks];
   for (const slug of [...lead, ...picks, ...Object.keys(pitches), ...Object.keys(titles),
-    ...Object.keys(thumbs), ...Object.keys(squares), ...Object.keys(films)]) {
+    ...Object.keys(thumbs), ...Object.keys(squares), ...Object.keys(films), ...Object.keys(terms)]) {
     assert(bySlug.has(slug), slug + ' is no longer active. Review its picker copy.');
   }
   // Fill in the rest from the live catalogs, preserving stable order within

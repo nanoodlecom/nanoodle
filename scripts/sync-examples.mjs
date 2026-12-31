@@ -146,8 +146,26 @@ function registerGuide(graph, slug, copy, kind) {
     assert(file.length <= 8192 && file.subarray(0, 5).toString() === "%PDF-", slug + " needs a small sample PDF");
     samplePdf = "data:application/pdf;name=" + copy.samplePdf + ";base64," + file.toString("base64");
   }
-  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article, samplePdf,
+  const current = register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article, samplePdf,
     result: copy.practice?.result, caution: beforeRunning(copy) });
+  // Some articles published an inline share and a JSON download before
+  // they had a named link. Recognize only the reviewed original. Reuse
+  // its guide and sample without giving a second file the named address.
+  if (copy.published) {
+    assert(article && /^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/graph\.json$/.test(copy.published.url));
+    const bytes = read(join(ROOT, "scripts/fixtures/subnano", slug + ".json"));
+    assert.equal(sha(bytes), copy.published.sha256, slug + " original download changed");
+    const original = JSON.parse(bytes);
+    assert(original.version === 1 && original.v == null);
+    const imported = behavior(original);
+    for (const node of imported.nodes) {
+      if (node.type !== "image" || node.fields.model !== "meta/muse-image-2" || node.fields.size != null) continue;
+      const { aspect, ...fields } = node.fields;
+      node.fields = { ...fields, size:aspect };
+    }
+    assert.deepEqual(imported, behavior(graph), slug + " no longer matches the published steps");
+    assert.notEqual(register(original, { slug, published:current, title, task, check }), current);
+  }
 }
 
 const library = new Map();
