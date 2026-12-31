@@ -22,7 +22,6 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   motiondirector: { label: 'Motion director', kind: 'text', path: 'M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
   build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' },
-  creaturebreeder: { label: 'Creature Breeder', kind: 'model3d', path: 'M4 12Q2 9 3 3L9 7Q12 6 15 7L21 3Q22 9 20 12Q22 17 12 21Q2 17 4 12ZM8 11V13M16 11V13M11 16H13L12 17Z' },
   spellforge: { label: 'Spell Forge', kind: 'image', path: 'M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21' },
   livingworlds: { label: 'Living Worlds', kind: 'model3d', path: 'M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17' },
   artdirector: { label: 'Art Director', kind: 'text', path: 'M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11' },

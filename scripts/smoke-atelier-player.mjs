@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Exercise /play and its downloaded apps. All requests are handled here, including
-// recorded Google Helium replies. The three makers run without a key.
+// recorded Google Helium edits and a scripted Build 3D reply. Spell Forge and
+// Living Worlds run without a key.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const root = resolve(import.meta.dirname, "..");
+const buildReply = ["```js", await readFile(join(root, "examples/atelier/apricot.js"), "utf8"), "```"].join("\n");
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
 const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
 assert.ok(["chromium","firefox","webkit"].includes(engine));
@@ -30,6 +32,7 @@ async function appTest(data, test, { paid = false, width = 1280, signed = paid, 
   const context = await browser.newContext({ locale, viewport:{ width, height:900 }, reducedMotion:still ? "reduce" : "no-preference" });
   context.setDefaultTimeout(60000);
   const errors = [], calls = [];
+  const answers = Array.isArray(answer) ? answer : [answer];
   let file = false;
   await context.addInitScript(signed=>{
     delete Navigator.prototype.serviceWorker;
@@ -51,10 +54,11 @@ async function appTest(data, test, { paid = false, width = 1280, signed = paid, 
       if (req.method() === "OPTIONS") return route.fulfill({ status:204, headers });
       if (signed && path === "/api/check-balance") return route.fulfill({ headers, json:{ usd_balance:5 } });
       if (req.method() === "GET" && /models$/.test(path)) return route.fulfill({ headers, json:{
-        data:path === "/api/v1/models" ? [{ id:model, name:"Offline Helium", pricing:{prompt:1,completion:4} }] : [] } });
+        data:path === "/api/v1/models" ? [{ id:model, name:"Offline Helium", capabilities:{vision:true}, pricing:{prompt:1,completion:4} }] : [] } });
       if (req.method() === "POST" && path === "/api/v1/chat/completions") {
         calls.push(req.postDataJSON());
-        return route.fulfill({ headers, json:{ choices:[{message:{content:answer}}], cost:.01 } });
+        const content = answers[(calls.length-1) % answers.length];
+        return route.fulfill({ headers, json:{ choices:[{message:{content}}], cost:.01 } });
       }
     }
     errors.push(req.method()+" "+url.origin+path);
@@ -77,7 +81,7 @@ async function appTest(data, test, { paid = false, width = 1280, signed = paid, 
       return copy;
     };
     await test({ page, app, calls, standalone });
-    assert.equal(calls.length, paid ? (file ? 2 : 1) : 0);
+    assert.equal(calls.length, paid ? answers.length * (file ? 2 : 1) : 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 }
@@ -103,7 +107,8 @@ async function save(card, label, filename) {
   if (filename.endsWith(".glb")) {
     assert.equal(bytes.toString("ascii", 0, 4), "glTF");
     assert.equal(bytes.readUInt32LE(8), bytes.length);
-  } else assert.equal(bytes.toString("ascii", 1, 4), "PNG");
+  } else if (filename.endsWith(".jpg")) assert.equal(bytes.readUInt16BE(), 0xffd8);
+  else assert.equal(bytes.toString("ascii", 1, 4), "PNG");
   return bytes;
 }
 async function animated(card, clips) {
@@ -140,36 +145,35 @@ const tests = {
   async replays() {
     const example = async slug=>JSON.parse(await readFile(join(root,"examples",slug+".json"),"utf8"));
     const recordings = await example("atelier/helium");
-    for (const [name,id] of [["apricot","child"],["sakura","island"],["thunder-gate","portal"]]) {
+    for (const [name,id] of [["sakura","island"],["thunder-gate","portal"]]) {
       const data = await example("atelier/"+name), recording = recordings[name];
       await appTest(data, async ({app,calls})=>{
         const card = await run(app,id);
         assert.equal(calls[0].model, model);
         assert.ok(calls[0].messages.some(m=>m.content.includes(recording.fields.prompt)));
-        assert.doesNotMatch(JSON.stringify(calls[0]), /data:image|data:model|parentA|parentB|"traits"/);
+        assert.doesNotMatch(JSON.stringify(calls[0]), /data:image|data:model/);
         const type = data.nodes.find(n=>n.id===id).type;
         assert.deepEqual(await save(card,"Save plan",type+"-plan.json"), recording.plan);
-        if (name==="apricot") {
-          const dna = await save(card,"Save DNA","creaturebreeder-dna.json");
-          assert.equal(dna.color, recording.plan.color);
-          assert.match(await card.locator("details").textContent(), /Two parents/);
-        }
       }, { paid:true, answer:recording.reply, still:true });
     }
   },
   async palette() {
     const data = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
     const recording = JSON.parse(await readFile(join(root,"examples/atelier/helium.json"),"utf8"))["thunder-gate"];
-    await appTest(data, async ({app,page})=>{
-      await app.locator("#app-inputs select[data-no-i18n]").selectOption("reef");
+    await appTest(data, async ({app,page,calls})=>{
+      const biome = app.locator("#app-inputs select[data-no-i18n]");
+      assert.equal(await biome.inputValue(), "sakura");
+      await biome.selectOption("alpine");
       const land = await run(app,"world");
-      const pet = app.locator('#app-output [data-node="pet"][data-design]').last();
-      await pet.waitFor();
-      const creature = await save(pet,"Save plan","creaturebreeder-plan.json");
+      const fox = app.locator('#app-output [data-node="fox"][data-design]').last();
+      await fox.waitFor({timeout:120000});
+      assert.deepEqual(calls.map(c=>c.model), [model, model]);
+      assert.doesNotMatch(JSON.stringify(calls[0]), /data:image|data:model/);
+      assert.match(JSON.stringify(calls[1].messages), /data:image/);
+      await save(fox,"Download","build3d.glb");
       const world = await save(land,"Save plan","livingworlds-plan.json");
-      assert.equal(creature.family, "reef");
+      assert.equal(world.biome, "alpine");
       assert.match(world.color, /^#[a-f0-9]{6}$/);
-      assert.equal(creature.color, world.color);
       // A non-terminal maker stays available from the full list of steps.
       await app.locator("[data-open-lane]").first().click();
       const spell = app.locator('#noodle-steps .card[data-node="spell"]');
@@ -178,25 +182,29 @@ const tests = {
       const director = app.locator('#noodle-steps .card[data-node="design"]');
       assert.equal((await save(director,"Save plan","artdirector-plan.json")).spell, "portal");
       await shot(page,"foxglove-steps");
-    }, { paid:true, answer:recording.reply, still:true });
+    }, { paid:true, answer:[recording.reply,buildReply], still:true });
   },
   preflight: ()=>appTest(graph([node("land","livingworlds")]), async ({app})=>{
     const mismatch = /matching asset or Art Director target/;
     const art = node("d","artdirector",{model,prompt:"Make a new island.",target:"livingworlds"});
     const motion = node("m","motiondirector",{model,prompt:"Drift slowly."});
-    const land = node("w","livingworlds"), pet = node("p","creaturebreeder");
+    const land = node("w","livingworlds"), spell = node("p","spellforge");
     const controls = await app.locator("body").evaluate((_,examples)=>{
       const fields = examples.map(g=>NoodleApp.deriveSettings(NoodleApp.materialize(g))
         .filter(s=>s.nodeId==="p").map(s=>s.field));
-      return { fields, target:NoodleApp.isSettingPort("artdirector","target") };
+      const target = NoodleApp.deriveSettings(NoodleApp.materialize(examples[0])).find(s=>s.field==="target");
+      return { fields, target:NoodleApp.isSettingPort("artdirector","target"),
+        def:target.def, choices:target.options.map(([id])=>id) };
     }, [
-      graph([node("d","artdirector",{model}),pet], [link("d","plan","p","plan")]),
-      graph([node("a","upload"),pet], [link("a","image","p","image")]),
-      graph([node("a","upload",{optional:true}),pet], [link("a","image","p","image")]),
-      graph([node("p","creaturebreeder",{plan:{seed:2}})]),
+      graph([node("d","artdirector",{model}),spell], [link("d","plan","p","plan")]),
+      graph([node("a","upload"),spell], [link("a","image","p","image")]),
+      graph([node("a","upload",{optional:true}),spell], [link("a","image","p","image")]),
+      graph([node("p","spellforge",{plan:{seed:2}})]),
     ]);
     assert.equal(controls.target, false);
-    assert.deepEqual(controls.fields[0], ["parentA","parentB"]);
+    assert.equal(controls.def, "spellforge");
+    assert.deepEqual(controls.choices, ["spellforge","livingworlds"]);
+    assert.deepEqual(controls.fields[0], []);
     assert.equal(controls.fields[1].includes("color"), false);
     assert.ok(controls.fields[2].includes("color"));
     assert.ok(controls.fields[3].includes("seed"));
@@ -205,12 +213,13 @@ const tests = {
     const cases = [
       linkCase(motion, land, mismatch, "text"), linkCase(motion, art, mismatch, "text"),
       linkCase(art, motion, mismatch), linkCase(land, node("a","animate2d"), mismatch),
-      linkCase(art, pet, mismatch), linkCase(land, pet, mismatch),
-      linkCase(pet, art, /DNA/, "dna", "prompt"),
-      linkCase(node("txt","text",{text:"reef"}),land,/Palette image/,"text","image"),
+      linkCase(art, spell, mismatch), linkCase(land, spell, mismatch),
+      linkCase(node("txt","text",{text:"blue"}),land,/Palette image/,"text","image"),
       linkCase(node("u","upload"),art,/text to this design setting/,"image","prompt"),
       [graph([node("d","artdirector",{...art.fields,plan:{seed:25000}})]), /whole number/],
-      [graph([node("d","artdirector",{...art.fields,plan:{family:"reef"}})]), /JSON design plan/],
+      [graph([node("d","artdirector",{...art.fields,plan:{spell:"portal"}})]), /JSON design plan/],
+      [graph([node("d","artdirector",{...art.fields,target:"build3d"})]), /Choose Spell Forge or Living Worlds/],
+      [graph([node("d","artdirector",{...art.fields,prompt:"data:image/png;base64,AAAA"})]), /Connect artwork to the asset/],
     ];
     const messages = await app.locator("body").evaluate(async (_,graphs)=>{
       const result = [];
@@ -225,25 +234,30 @@ const tests = {
     }, cases.map(([g])=>g));
     cases.forEach(([,pattern],i)=>assert.match(messages[i], pattern, "case "+i+" gave "+messages[i]));
   }, { signed:true }),
-  creature: ()=>appTest(graph([node("pet","creaturebreeder")]), async ({app,page})=>{
-    const select = app.locator("[data-design-settings] select");
-    await select.selectOption("reef");
-    await app.locator("[data-design-seed]").click();
-    const seed = Number(await app.locator("[data-design-settings] input[type=number]").first().inputValue());
-    assert.notEqual(seed, 1);
-    await shot(page,"creature-inputs");
-    const card = await run(app,"pet");
-    await animated(card, ["Idle","Run","Jump","Cast"]);
-    await shot(page,"creature");
-    await save(card,"Download","creaturebreeder.glb");
-    const plan = await save(card,"Save plan","creaturebreeder-plan.json");
-    assert.equal(plan.seed, seed);
-    assert.equal(plan.family, "reef");
-    const dna = await save(card,"Save DNA","creaturebreeder-dna.json");
-    assert.equal(dna.kind, "creature");
-    await save(card,"Save poses","creaturebreeder-sheet.png");
-    await save(card,"Save still","creaturebreeder-still.png");
-  }),
+  build: ()=>appTest(graph([node("fox","build3d",{model, prompt:"Make a red fox.", rounds:0})]), async ({app,page,calls})=>{
+    const card = await run(app,"fox");
+    assert.equal(calls[0].model, model);
+    await animated(card, ["Idle","Run","Jump"]);
+    await shot(page,"build");
+    await save(card,"Download","build3d.glb");
+    await save(card,"Save poses","build3d-sheet.jpg");
+    await save(card,"Save still","build3d-still.png");
+    // Shared links carry the still, never a truncated 3D model.
+    const [sample] = await page.evaluate(()=>new Promise(resolve=>{
+      const frame = document.querySelector("#appframe").contentWindow;
+      const timer = setTimeout(()=>resolve([]), 10000);
+      window.addEventListener("message", function samples(event) {
+        if (event.source!==frame || event.data?.type!=="__samples__" || event.data.reqId!=="fox") return;
+        window.removeEventListener("message", samples);
+        clearTimeout(timer);
+        resolve(event.data.samples);
+      });
+      frame.postMessage({type:"__getsamples__",reqId:"fox"}, "*");
+    }));
+    assert.equal(sample?.id,"fox");
+    assert.equal(sample.port,"image");
+    assert.match(sample.v,/^data:image\//);
+  }, {paid:true, answer:buildReply}),
   world: ()=>appTest(graph([node("world","livingworlds",{ plan:{biome:"lagoon",seed:23} })]), async ({app,page})=>{
     await app.locator("details.opt summary").click();
     const planBox = app.locator('[data-design-settings] textarea');
@@ -266,6 +280,9 @@ const tests = {
   spell: ()=>appTest(graph([node("spell","spellforge",{ frames:8, duration:1 })]), async ({standalone})=>{
     const file = await standalone();
     await file.locator("[data-design-settings] select").first().selectOption("lightning");
+    await file.locator("[data-design-seed]").click();
+    const seed = Number(await file.locator("[data-design-settings] input[type=number]").first().inputValue());
+    assert.notEqual(seed, 1);
     await file.locator("details.opt summary").click();
     await file.locator("[data-design-color]").evaluate(el=>{
       el.value = "#127acd"; el.dispatchEvent(new Event("input", { bubbles:true }));
@@ -275,6 +292,7 @@ const tests = {
     await shot(file,"spell-file");
     const plan = await save(card,"Save plan","spellforge-plan.json");
     assert.equal(plan.spell, "lightning");
+    assert.equal(plan.seed, seed);
     assert.equal(plan.color, "#127acd");
     const layout = await save(card,"Save layout","spellforge-layout.json");
     const [clip] = Object.values(layout.clips);
@@ -309,7 +327,7 @@ const tests = {
       assert.match(text, /Use the cherry blossom biome\./);
       assert.match(text, /design\.json/);
       assert.match(text, /"village": 70/);
-      assert.doesNotMatch(JSON.stringify(request), /data:image|data:model|#27c495|"traits"/);
+      assert.doesNotMatch(JSON.stringify(request), /data:image|data:model|#27c495/);
       const plan = await save(card,"Save plan","livingworlds-plan.json");
       assert.equal(plan.biome, "sakura");
       assert.equal(plan.village, 70);

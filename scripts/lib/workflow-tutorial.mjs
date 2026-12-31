@@ -9,6 +9,7 @@ export function workflowFixtures(greeting = greetingTutorial().greeting) {
     { slug: 'greeting', graph: greeting },
     { slug: 'fox-view', graph: foxTutorial().graph },
     { slug: 'starter', graph: json('../noodle-graph.json') },
+    { slug: 'crossing-cover', graph: json('../guide/crossing-cover.json') },
     ...Object.keys(cards).map(slug => {
       const s = samples.find(c => c.slug === slug);
       return { slug, graph: json(s ? 'gallery/' + openWorkflow(s).workflow : 'teaching/' + slug + '.json') };

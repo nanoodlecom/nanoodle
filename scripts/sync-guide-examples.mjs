@@ -781,19 +781,28 @@ function normalizeShareLinks(html) {
 export const PAGE_FILES = () => Object.keys(build());
 
 syncGuidePolicy(process.argv.includes("--check"));
-const editFile = join(ROOT, "guide/local-edits.html");
-const lesson = readFileSync(editFile, "utf8");
-const script = /(<script defer src="\/examples\/gallery\/recording\.js" integrity=")sha256-[\w+/=]+"/;
-if (!script.test(lesson)) throw new Error("Missing local edit player");
-let pinned = lesson.replace(script, `$1${recording}"`);
-for (const preview of localPreviews) {
-  const opening = `<figure class="media" data-preview="${preview.name}">`;
-  const parts = pinned.split(opening);
-  if (parts.length !== 2 || !parts[1].includes("</figure>")) throw new Error("Missing or repeated " + opening);
-  const poster = preview.src.replace(/\.mp4$/, ".jpg");
-  const { track, notes } = recordingNotes(preview);
-  const src = "/examples/gallery/" + preview.src;
-  pinned = parts[0] + opening + `
+// These lessons are written by hand. Keep their player in lockstep with the
+// generated examples and the guide's Content Security Policy.
+function syncLesson(name, render = html => html) {
+  const path = join(ROOT, "guide", name + ".html");
+  const source = readFileSync(path, "utf8");
+  const script = /(<script defer src="\/examples\/gallery\/recording\.js" integrity=")sha256-[\w+/=]+"/;
+  if (!script.test(source)) throw new Error("Missing recording player on " + name);
+  const html = render(source.replace(script, `$1${recording}"`));
+  if (html === source) return;
+  if (process.argv.includes("--check")) throw new Error("Refresh " + name + " with node scripts/sync-guide-examples.mjs");
+  writeFileSync(path, html);
+}
+syncLesson("last-crossing");
+syncLesson("local-edits", pinned => {
+  for (const preview of localPreviews) {
+    const opening = `<figure class="media" data-preview="${preview.name}">`;
+    const parts = pinned.split(opening);
+    if (parts.length !== 2 || !parts[1].includes("</figure>")) throw new Error("Missing or repeated " + opening);
+    const poster = preview.src.replace(/\.mp4$/, ".jpg");
+    const { track, notes } = recordingNotes(preview);
+    const src = "/examples/gallery/" + preview.src;
+    pinned = parts[0] + opening + `
         <video controls playsinline preload="none" ${imageDimensions(join(GALLERY, poster))}
           aria-label="${esc(preview.label)}" poster="/examples/gallery/${poster}">
           <source src="${src}" type="video/mp4">
@@ -803,11 +812,9 @@ for (const preview of localPreviews) {
         <a href="${src}" download>Save the preview</a>
         ${notes}</figcaption>
       ` + parts[1].slice(parts[1].indexOf("</figure>"));
-}
-if (pinned !== lesson) {
-  if (process.argv.includes("--check")) throw new Error("Refresh the local edit player with node scripts/sync-guide-examples.mjs");
-  writeFileSync(editFile, pinned);
-}
+  }
+  return pinned;
+});
 const pages = build();
 mkdirSync(OUT, { recursive: true });
 const expected = new Set(Object.keys(pages));

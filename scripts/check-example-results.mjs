@@ -188,6 +188,8 @@ for (const ex of [...examples, ...archivedExamples]) {
     const models = ex.graph.nodes.filter(n => kinds[n.type]?.kind);
     if (ex.slug === 'moon-scout') {
       assert.deepEqual(Array.from(models, n => n.type), ['image', 'build3d', 'facerig', 'tts', 'game']);
+    } else if (ex.slug === 'foxglove') {
+      assert.deepEqual(Array.from(models, n => n.type), ['artdirector', 'build3d']);
     } else assert.ok(models.length < 2, `${ex.slug}: teaching card should not look like a multi-model shelf workflow`);
     const choice = ex.graph.nodes.find(n => n.type === 'choice');
     assert.ok(choice, `${ex.slug}: teaching card needs a Choice node`);
@@ -245,11 +247,14 @@ for (const ex of [...examples, ...archivedExamples]) {
     } else if (ex.slug === 'foxglove') {
       const graph = structuredClone(ex.graph);
       assert.deepEqual(graph, JSON.parse(file('examples/teaching/foxglove.json')));
-      assert.deepEqual(graph.nodes.map(n=>n.type), ['comment','choice','artdirector','spellforge','creaturebreeder','livingworlds']);
-      assert.equal(choice.fields.selected, 'storm');
+      assert.deepEqual(graph.nodes.map(n=>n.type), ['comment','choice','artdirector','spellforge','build3d','livingworlds']);
+      assert.equal(choice.fields.selected, 'sakura');
+      const fox = graph.nodes.find(n=>n.type==='build3d');
+      assert.equal(fox.fields.model, 'google/gemini-4-helium');
+      assert.equal(fox.fields.rounds, 0);
       assert.equal(graph.nodes.find(n=>n.type==='artdirector').fields.model, 'google/gemini-4-helium');
       assert.deepEqual(graph.links.map(({from,to})=>from.node+'.'+from.port+'>'+to.node+'.'+to.port).sort(),
-        ['design.plan>spell.plan', 'family.text>pet.family', 'spell.image>pet.image', 'spell.image>world.image']);
+        ['biome.text>world.biome', 'design.plan>spell.plan', 'spell.image>fox.image', 'spell.image>world.image']);
     } else if (modelTarget) {
       assert.ok(ex.graph.links.some(l => l.from.node === choice.id && l.to.node === modelTarget.id && l.to.port === 'model'),
         `${ex.slug}: Choice must wire into the model field so the pick drives the paid call`);

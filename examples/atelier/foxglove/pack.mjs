@@ -13,7 +13,8 @@ const json = name => JSON.parse(read(name));
 let html = read("index.html");
 const recipes = JSON.parse(html.split('id="recipes">')[1].split("</script>")[0]);
 const helium = json("../helium.json");
-for (const [example, asset] of [["apricot", "child"], ["thunder-gate", "portal"], ["sakura", "island"]]) {
+deepStrictEqual(Object.keys(recipes).sort(), ["island", "portal"]);
+for (const [example, asset] of [["thunder-gate", "portal"], ["sakura", "island"]]) {
   const graph = json("../" + example + "-local.json");
   for (const { id, fields } of graph.nodes) deepStrictEqual(recipes[id], fields);
   deepStrictEqual(recipes[asset], helium[example].plan);
@@ -37,7 +38,7 @@ if (compact) {
   if (html.split("<!--NANOODLE_ENGINE-->").length !== 2) throw Error("Expected one engine placeholder.");
 } else {
   const runtime = read("../../../vendor/njs-engine.js");
-  for (const name of ["generateCreature", "buildCreature", "drawSpell", "generateSpell", "generateWorld", "stageKit"]) {
+  for (const name of ["designSettings", "drawSpell", "generateSpell", "generateWorld", "stageKit"]) {
     if (!runtime.includes(name)) throw Error("Rebuild vendor/njs-engine.js with " + name + " first.");
   }
 }

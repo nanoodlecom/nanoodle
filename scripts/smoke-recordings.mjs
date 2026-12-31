@@ -174,9 +174,9 @@ async function checkPages(width, paths, scripts) {
   }
 }
 
-// The practice guide compares edits made with the same clips as the editor.
-// Its video previews need the same single download and working captions as the gallery.
-async function checkEdits(width, scripts) {
+// The practice guides use the same player as the gallery. The first-run
+// film and speech live at the site root and each loads only on request.
+async function checkPracticeGuides(width, scripts) {
   const phone = width < 600;
   const ctx = await browser.newContext({ viewport: {width, height: phone ? 844 : 920},
     javaScriptEnabled: scripts, ...(engine === 'firefox' ? {} : {isMobile: phone}), hasTouch: phone });
@@ -185,6 +185,29 @@ async function checkEdits(width, scripts) {
     await serveExamples(ctx, failures, requests);
     const page = await ctx.newPage();
     page.on('pageerror', e => failures.push(e.message));
+    await page.goto(site + '/guide/last-crossing');
+    const crops = await page.locator('.covers img').evaluateAll(images => images.map(img => {
+      const style = getComputedStyle(img);
+      return [img.getAttribute('src'), img.naturalWidth, img.clientWidth === img.clientHeight,
+        style.objectFit, style.objectPosition];
+    }));
+    assert.deepEqual(crops, ['50%', '78%'].map(x => ['/demo-sample.jpg', 1140, true, 'cover', x + ' 50%']),
+      'the cover guide shows the same print at the initial and edited positions');
+    assert.deepEqual(requests, [], 'Starter loaded before Play');
+    for (const [kind, file] of [['video', '/demo-sample.mp4'], ['audio', '/demo-narration.mp3']]) {
+      const clip = page.locator('figure ' + kind);
+      assert.equal(await clip.locator('source').getAttribute('src'), file);
+      if (!scripts) {
+        assert(await clip.evaluate(el => el.controls && el.preload === 'none'), file);
+        continue;
+      }
+      const play = clip.locator('..').getByRole('button', {name: new RegExp('^Play ' + kind)});
+      if (phone) await play.tap();
+      else await play.press('Enter');
+      assert.equal(await clip.evaluate(checkPlayback, file), file);
+      assert.deepEqual(requests.splice(0), [file], file + ' should be read once');
+    }
+    assert.deepEqual(failures, []);
     await page.goto(site + '/guide/local-edits');
     assert.deepEqual(requests, [], 'Preview loaded before Play');
     assert.equal(await page.locator('figure video').count(), 3);
@@ -234,15 +257,15 @@ async function checkEdits(width, scripts) {
       assert(Math.abs(duration - seconds) < .01, name + ' duration ' + duration);
     }
     assert.deepEqual(failures, []);
-    console.log(`${width}px ${engine}: 3 practice previews and 4 sound comparisons (${scripts ? 'playback' : 'native controls'})`);
+    console.log(`${width}px ${engine}: starter film and voice, 3 practice previews and 4 sound comparisons (${scripts ? 'playback' : 'native controls'})`);
   } finally {
     await ctx.close();
   }
 }
 
 try {
-  await checkEdits(390, false);
-  for (const width of [390, 1440]) await checkEdits(width, true);
+  await checkPracticeGuides(390, false);
+  for (const width of [390, 1440]) await checkPracticeGuides(width, true);
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
   // Unlisted recordings and variations keep the player and notes on the original guide.

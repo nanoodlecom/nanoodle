@@ -5,7 +5,10 @@
 const $ = id => document.getElementById(id);
 const engine = window.NanoodleEngine;
 const keys = ["apricot", "thunder-gate", "sakura"];
-const creatures = { grove:"Grove fawn", reef:"Reef dragon", ember:"Ember drake", frost:"Snow hare", dusk:"Dusk bat-cat", storm:"Storm fox" };
+const edits = ["thunder-gate", "sakura"];
+const process = document.querySelector(".process");
+const exportsMenu = document.querySelector(".saves");
+const game = document.querySelector(".play");
 const titleCase = text => text.slice(0,1).toUpperCase() + text.slice(1);
 const current = {};
 let kit, key, stage, latest, timer, busy = false;
@@ -40,17 +43,14 @@ async function load() {
     if (!response.ok) throw Error("Could not load " + file);
     return response.json();
   };
-  const graphs = {};
-  await Promise.all(keys.map(async id => {
-    const [original, local] = await Promise.all([get(id + ".json"), get(id + "-local.json")]);
-    graphs[id] = { original, local };
-  }));
-  return { graphs, saved: await get("helium.json"), lesson: await get("../teaching/foxglove.json"),
-    localLesson: await get("foxglove-local.json"), trio: await get("trio-local.json") };
+  const [saved, fox, ...originals] = await Promise.all([
+    get("helium.json"), get("apricot.json"), ...edits.map(id => get(id + ".json")),
+  ]);
+  return { saved, fox, graphs:Object.fromEntries(edits.map((id,i) => [id, originals[i]])) };
 }
 async function replay(id) {
   const rec = kit.saved[id];
-  const graph = kit.graphs[id].original;
+  const graph = kit.graphs[id];
   const director = graph.nodes.find(n => n.type === "artdirector");
   const node = graph.nodes.find(n => n.id === graph.links.find(l => l.from.node === director.id).to.node);
   if (node.type !== director.fields.target || rec.fields.prompt !== director.fields.prompt) throw Error("This brief has no matching recorded edit.");
@@ -65,26 +65,27 @@ async function replay(id) {
   });
   const plan = JSON.parse(result.plan);
   if (calls !== 1 || JSON.stringify(plan) !== JSON.stringify(rec.plan)) throw Error("The edit no longer reproduces the recorded settings.");
-  current[id] = {
-    type: node.type, plan, start:engine.designSettings(node.type,{}), name:node.name,
-    parents: graph.links.filter(w => w.from.port === "dna").map(w => ({
-      port:w.to.port, id:w.from.node, fields:{ ...graph.nodes.find(n => n.id === w.from.node).fields },
-    })),
-  };
+  current[id] = { node, plan, initial:{ ...plan } };
 }
-function play() {
-  // Only the five bounded fields objects travel to the game. No names, media
-  // or saved prompts. The game also validates incoming recipes on its side.
-  const { parents, plan: child } = current.apricot;
-  const recipes = { hare:parents[0].fields, fox:parents[1].fields, child,
-    portal:current["thunder-gate"].plan, island:current.sakura.plan };
-  const data = engine.bytesToBase64(new TextEncoder().encode(JSON.stringify(recipes)))
+function encode(value) {
+  return engine.bytesToBase64(new TextEncoder().encode(JSON.stringify(value)))
     .replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
-  if (!kit.game) {
-    // Keep the workshop's current choices alive for the return trip.
-    window.open("foxglove/#kit=" + data, "_blank", "noopener");
-    return;
-  }
+}
+// Put the current design in the editor's URL fragment. No upload, API or round trip.
+const editor = graph => (window.FOXGLOVE ? "https://nanoodle.com" : "") + "/#j=" + encode(graph);
+function handoff() {
+  const { node, plan, initial } = current[key];
+  const step = { ...node, x:35, y:40, fields:plan };
+  $("open").href = editor({ v:1, nodes:[step], links:[] });
+  $("reset").hidden = Object.keys(initial).every(field => plan[field] === initial[field]);
+  // The game only needs the two bounded local designs. Keep the prompt here.
+  if (!kit.game) game.href = "foxglove/#kit=" + encode(recipes());
+}
+function recipes() {
+  return { portal:current["thunder-gate"].plan, island:current.sakura.plan };
+}
+function playOffline() {
+  const data = encode(recipes());
   const dialog = make("dialog"), close = make("button","← Workshop");
   const frame = make("iframe");
   frame.title = "Foxglove Crossing";
@@ -95,63 +96,10 @@ function play() {
   frame.srcdoc = html;
   dialog.append(close,frame);
   document.body.append(dialog);
-  dialog.onclose = () => { dialog.remove(); document.querySelector(".play").focus(); };
+  dialog.onclose = () => { dialog.remove(); game.focus(); };
   close.onclick = () => dialog.close();
   dialog.showModal();
   frame.focus();
-}
-function localGraph(which = key) {
-  const { plan, parents } = current[which];
-  const graph = structuredClone(kit.graphs[which].local);
-  for (const node of graph.nodes) {
-    const parent = parents.find(p => p.id === node.id);
-    node.fields = { ...(parent ? parent.fields : plan) };
-    if (parent) node.name = parent.port.at(-1) + " · " + creatures[node.fields.family];
-  }
-  return graph;
-}
-function remix() {
-  const graph = structuredClone(kit.trio);
-  const nodes = keys.flatMap(id => localGraph(id).nodes);
-  for (const node of graph.nodes) {
-    const { fields, name } = nodes.find(n => n.id === node.id);
-    Object.assign(node, { fields, name });
-  }
-  return graph;
-}
-// Only read the five expected sets of controls. Never import a link, prompt,
-// user-supplied name, network node, renderer, HTML or script into the workshop.
-async function restore(file) {
-  if (!file) return;
-  try {
-    if (file.size > 65536) throw Error();
-    const saved = JSON.parse(await file.text());
-    if (saved.v !== 1 || !Array.isArray(saved.nodes) || saved.nodes.length !== kit.trio.nodes.length) throw Error();
-    const checked = new Map();
-    const shape = obj => JSON.stringify(Object.keys(obj).sort());
-    for (const node of kit.trio.nodes) {
-      const candidate = saved.nodes.find(n => n.id === node.id && n.type === node.type);
-      const held = candidate.fields;
-      if (shape(held) !== shape(node.fields)) throw Error();
-      engine.designSettings(node.type, { plan: JSON.stringify(held) });
-      checked.set(node.id, held);
-    }
-    for (const id of keys) {
-      const item = current[id];
-      for (const p of item.parents) p.fields = checked.get(p.id);
-      const node = kit.graphs[id].local.nodes.find(n => !item.parents.some(p => p.id === n.id));
-      item.plan = checked.get(node.id);
-    }
-    activate(key);
-    $("remix-message").textContent = "Opened all three designs. Your remix is ready to play.";
-  } catch {
-    $("remix-message").textContent = "Choose a JSON file made with Save all three. Your designs are unchanged.";
-  }
-}
-function fields(item) {
-  const f = { ...item.plan };
-  for (const p of item.parents) f[p.port] = JSON.stringify(engine.generateCreature(p.fields).dna);
-  return f;
 }
 function stageSpell(data, plan) {
   const canvas = make("canvas"), button = make("button", "", "pause");
@@ -186,63 +134,76 @@ function stageSpell(data, plan) {
 }
 function render() {
   clearTimeout(timer); timer = undefined;
-  const item = current[key], plan = item.plan;
-  const spell = item.type === "spellforge", world = item.type === "livingworlds";
-  const f = fields(item);
-  engine.designSettings(item.type,f);
+  const { node, plan } = current[key];
+  const spell = node.type === "spellforge", fox = node.type === "build3d";
+  if (!fox) engine.designSettings(node.type, plan);
   stage?.close(); stage = null;
   $("stage").replaceChildren();
+  $("stage").classList.toggle("fox",fox);
   $("hint").textContent = spell ? plan.frames+" frames · "+plan.duration+" s" : "Drag to turn";
-  $("tag").textContent = item.name + "  /  " + plan.seed;
-  $("mainfile").textContent = spell ? "Save sprite sheet" : "Save GLB";
-  $("meta").textContent = spell ? "Layout" : world ? "Map" : "DNA";
-  $("poses").hidden = spell;
-  latest = { key, f, type:item.type };
+  $("tag").textContent = fox ? "Apricot · Sample" : node.name + "  /  " + plan.seed;
+  $("download").textContent = spell ? "Sprite sheet PNG" : "Animated GLB";
+  $("meta").textContent = spell ? "Layout JSON" : "Map JSON";
+  $("meta").hidden = $("still").hidden = fox;
+  $("poses").hidden = spell || fox;
+  latest = { key, f:{ ...plan }, type:node.type };
   if (spell) {
-    const s = engine.generateSpell(plan);
-    stage = stageSpell(s,plan);
+    stage = stageSpell(engine.generateSpell(plan),plan);
+    return;
+  }
+  if (fox) {
+    const { kit3d, sculpture } = window;
+    latest.bytes = kit3d.write(sculpture.build(kit3d.build), {
+      clips:sculpture.clips, ...(kit.code && { extras:{ nanoodle:{ code:kit.code } } }),
+    }).bytes;
   } else {
-    if (world) {
-      const scene = engine.generateWorld(plan);
-      latest.meta = scene.map;
-      latest.bytes = scene.model;
-    } else {
-      const child = engine.generateCreature(f);
-      latest.meta = child.dna;
-      latest.bytes = engine.buildCreature(window.kit3d,child.dna);
-    }
-    try { stage = engine.modelStage($("stage"), latest.bytes, {label:item.name}); }
-    catch {
-      const picture = make("img",undefined,"poster");
-      picture.alt = "Original example of " + item.name;
-      picture.src = tabs.find(el => el.dataset.design === key).querySelector("img").src;
-      $("stage").replaceChildren(picture);
-      $("hint").textContent = "Original sample";
-      say("This browser needs WebGL 2 to show the 3D preview. You can still save the model.",true);
-    }
+    const scene = engine.generateWorld(plan);
+    latest.meta = scene.map;
+    latest.bytes = scene.model;
+  }
+  try { stage = engine.modelStage($("stage"), latest.bytes, { label:node.name }); }
+  catch {
+    const picture = make("img",undefined,"poster");
+    picture.alt = "Original example of " + node.name;
+    picture.src = tabs.find(el => el.dataset.design === key).querySelector("img").src;
+    $("stage").replaceChildren(picture);
+    $("hint").textContent = "Original sample";
+    say("This browser needs WebGL 2 for 3D previews. You can still export the model.",true);
   }
 }
 function refresh(wait = false) {
-  say();
+  say(); handoff();
   clearTimeout(timer); timer = undefined;
   if (wait) timer = setTimeout(() => { try { render(); } catch (e) { fail(e); } }, 130);
   else { try { render(); } catch (e) { fail(e); } }
 }
 function populate() {
-  const { plan, type, parents } = current[key];
+  const { node:{ type }, plan } = current[key];
   const area = $("settings");
   area.replaceChildren();
+  const fox = type === "build3d";
+  document.querySelector(".seed-row").hidden = fox;
+  if (fox) {
+    const label = make("label","Prompt for your version","brief");
+    const input = make("textarea");
+    input.id = "prompt";
+    input.value = plan.prompt;
+    input.oninput = () => { plan.prompt = input.value; handoff(); };
+    label.append(input);
+    area.append(label);
+    return;
+  }
   const pair = (...entries) => { const box = make("div",undefined,"pair"); box.append(...entries); area.append(box); };
   const spec = field => engine.SETTING_SPECS[type].find(s => s.f === field);
-  const choice = (name,field,object = plan) => {
+  const choice = (name,field) => {
     const label = make("label",name), select = make("select");
     for (const opt of spec(field).options) {
-      const option = make("option",field === "family" ? creatures[opt] : titleCase(opt));
+      const option = make("option",titleCase(opt));
       option.value = opt;
       select.append(option);
     }
-    select.value = object[field];
-    select.onchange = () => { object[field] = select.value; refresh(); };
+    select.value = plan[field];
+    select.onchange = () => { plan[field] = select.value; refresh(); };
     label.append(select);
     return label;
   };
@@ -255,11 +216,7 @@ function populate() {
     input.onchange = () => { if (timer !== undefined) refresh(); };
     box.append(input,out); area.append(box);
   };
-  if (parents.length) {
-    pair(choice("Parent A","family",parents[0].fields),choice("Parent B","family",parents[1].fields));
-    area.append(choice("Mutation family","family"));
-    slider("Parent B","blend"); slider("Mutation","mutation"); slider("Ear length","ears");
-  } else if (type === "livingworlds") {
+  if (type === "livingworlds") {
     area.append(choice("Biome","biome"));
     slider("Relief","relief"); slider("Forest","forest"); slider("Village","village"); slider("River","river");
   } else {
@@ -273,58 +230,53 @@ function populate() {
   label.append(input,code); row.append(label,clear); area.append(row);
   $("seed").value = plan.seed;
 }
-function showEdit(full) {
-  const { start } = current[key], rec = kit.saved[key];
-  $("diff").setAttribute("aria-expanded",String(full));
-  $("diff").textContent = full ? "Show changes" : "Show diff";
+function showBrief(rec) {
+  process.hidden = !rec;
+  process.open = false;
+  if (!rec) return;
+  $("quote").textContent = "“" + rec.fields.prompt + "”";
+  $("price").textContent = "$" + Number(rec.usd.toFixed(7)) + " for the original edit · Free to replay";
+  $("brief").href = editor(kit.graphs[key]);
   const delta = $("delta");
   delta.replaceChildren();
-  if (full) {
-    const pre = make("pre");
-    for (const line of rec.reply.split("\n")) {
-      if (line.startsWith("```")) continue;
-      pre.append(make("span",line+"\n",line.startsWith("+") ? "addition" : line.startsWith("-") ? "deletion" : ""));
-    }
-    delta.append(pre);
-    return;
-  }
-  for (const [field,value] of Object.entries(rec.plan)) {
-    if (value === start[field]) continue;
-    const row = make("div",undefined,"delta-row");
-    for (const col of [field,start[field] === "" ? "auto" : start[field],"→",value]) row.append(make("span",String(col)));
-    delta.append(row);
+  for (const line of rec.reply.split("\n")) {
+    if (line.startsWith("```")) continue;
+    delta.append(make("span",line+"\n",line.startsWith("+") ? "addition" : line.startsWith("-") ? "deletion" : ""));
   }
 }
 function activate(id) {
   key = id;
-  const rec = kit.saved[id], type = rec.fields.target;
+  const { node } = current[id];
   const tab = tabs.find(t => t.dataset.design === id);
   for (const button of tabs) button.setAttribute("aria-pressed",String(tab === button));
   document.documentElement.style.setProperty("--glow",getComputedStyle(tab).getPropertyValue("--tint"));
-  $("title").textContent = $("maker").textContent = engine.NODE_TYPES[type].title;
-  $("quote").textContent = "“" + rec.fields.prompt + "”";
-  $("price").textContent = "$" + Number(rec.usd.toFixed(7)) + " recorded · $0 to replay";
-  $("explain").textContent = type === "creaturebreeder" ? "The local workflow keeps the two parents and your settings. Save the DNA to use this child as a parent in the next generation." :
-    type === "spellforge" ? "Send the sprite sheet and its layout into Animate 2D. A Game node can also read the timing from the sheet itself." :
-    "Save the island and its tile map for a game. The map includes heights, buildings, a key for obstacles and the position of the bridge.";
-  if (kit.links) $("open").href = kit.links[id];
-  else $("open").hidden = true;
-  showEdit(false); populate(); refresh();
-}
-async function again() {
-  const id = key;
-  try {
-    await replay(id);
-    if (id === key) { activate(id); say("Patchling reapplied the saved edit locally."); }
-  } catch (error) { fail(error); }
+  const title = engine.NODE_TYPES[node.type].title;
+  $("title").textContent = title;
+  $("info").textContent = node.type === "build3d" ?
+    "The preview shows a hand-built example. Your prompt opens in Nanoodle. Running Build 3D uses paid Google Helium calls." :
+    "Your settings open in " + title + ". It runs locally for free.";
+  exportsMenu.open = false;
+  showBrief(kit.saved[key]);
+  populate();
+  refresh();
 }
 async function exportPort(which) {
   if (!latest || busy) return;
   if (timer !== undefined) render();
-  const selected = latest, id = selected.key, name = id + "-" + selected.f.seed;
+  const selected = latest, id = selected.key;
+  if (selected.type === "build3d") {
+    // Both samples include their source so Build 3D can edit the exported GLB.
+    if (!kit.code) {
+      const file = await fetch("samples/apricot.glb");
+      if (!file.ok) throw Error("Could not load the example GLB.");
+      return save("apricot.glb",await file.arrayBuffer(),"model/gltf-binary");
+    }
+    return save("apricot.glb",selected.bytes,"model/gltf-binary");
+  }
+  const name = id + "-" + selected.f.seed;
   const spell = selected.type === "spellforge";
   if (which === "download" && !spell) return save(name+".glb",selected.bytes,"model/gltf-binary");
-  if (which === "meta" && !spell) return json(name+(selected.type === "creaturebreeder" ? "-dna" : "-map"),selected.meta);
+  if (which === "meta" && !spell) return json(name+"-map",selected.meta);
   busy = true;
   const buttons = document.querySelectorAll(".saves button");
   buttons.forEach(button => button.disabled = true);
@@ -340,30 +292,25 @@ async function exportPort(which) {
   } catch (error) { fail(error); }
   finally { busy = false; buttons.forEach(button => button.disabled = false); }
 }
-async function links() {
-  if (kit.links || window.FOXGLOVE || !window.CompressionStream) return;
-  const addresses = {};
-  for (const [id,g] of Object.entries(kit.graphs)) {
-    const stream = new Blob([JSON.stringify(g.original)]).stream().pipeThrough(new CompressionStream("gzip"));
-    const data = new Uint8Array(await new Response(stream).arrayBuffer());
-    addresses[id] = "/#g="+engine.bytesToBase64(data).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
-  }
-  kit.links = addresses;
-}
 try {
   kit = await load();
   engine.stageKit(window);
-  await Promise.all([...keys.map(replay), links()]);
+  const node = kit.fox.nodes[0];
+  current.apricot = { node, plan:{ ...node.fields }, initial:node.fields };
+  await Promise.all(edits.map(replay));
   for (const button of tabs) button.onclick = () => {
     const id = button.dataset.design;
     if (location.protocol !== "file:") history.replaceState(null,"","#"+id);
     activate(id);
   };
-  document.querySelector(".play").onclick = event => {
+  if (kit.game) game.onclick = event => {
     event.preventDefault();
-    play();
+    playOffline();
   };
-  $("reset").onclick = $("replay").onclick = again;
+  $("reset").onclick = () => {
+    current[key].plan = { ...current[key].initial };
+    populate(); refresh();
+  };
   $("reroll").onclick = () => {
     const plan = current[key].plan;
     plan.seed = (plan.seed+1)%10000; $("seed").value = plan.seed;
@@ -374,18 +321,6 @@ try {
     if (Number.isInteger(n) && n >= 0 && n <= 9999) { current[key].plan.seed = n; refresh(); }
     else { $("seed").value = current[key].plan.seed; say("Choose a whole seed from 0 to 9999.",true); }
   };
-  $("diff").onclick = () => showEdit($("diff").getAttribute("aria-expanded") !== "true");
-  $("local").onclick = () => json(key+"-local",localGraph());
-  $("plan").onclick = () => json(key+"-plan",current[key].plan);
-  $("remix").onclick = () => {
-    json("trio-local",remix());
-    $("remix-message").textContent = "Saved all three in trio-local.json";
-  };
-  $("restore").onclick = () => $("pick").click();
-  $("pick").onchange = event => { restore(event.target.files[0]); event.target.value = ""; };
-  $("free-lesson").onclick = () => json("foxglove-local",kit.localLesson);
-  $("lesson").onclick = () => json("foxglove",kit.lesson);
-  $("live").onclick = () => json(key,kit.graphs[key].original);
   for (const id of ["download","meta","still","poses"]) $(id).onclick = () => exportPort(id).catch(fail);
   const first = location.hash.slice(1);
   activate(keys.includes(first) ? first : keys[0]);

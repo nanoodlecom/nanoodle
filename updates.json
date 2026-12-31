@@ -1,6 +1,6 @@
 [
   {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "kind": "feature",
     "text": "Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.",
     "i18n": {
@@ -12,15 +12,55 @@
     }
   },
   {
-    "date": "2026-12-29",
-    "kind": "feature",
-    "text": "Breed a creature, mix a spell and grow an island. Choose Add node → Game assets to make all three for free. Connect two parents’ DNA or share a picture to match colors. Art Director can edit a design from a brief for one paid chat. Try the saved edits for free in Foxglove Workshop.",
+    "date": "2026-12-30",
+    "text": "New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.",
     "i18n": {
-      "es": "Cría una criatura, mezcla un hechizo y crea una isla. Elige Añadir nodo → Recursos para juegos para crear los tres gratis. Conecta el ADN de dos padres o usa una imagen para combinar colores. Dirección de arte edita un diseño con un chat de pago. Prueba los cambios guardados gratis en Foxglove Workshop.",
-      "fr": "Élevez une créature, composez un sort et créez une île. Choisissez Ajouter un nœud → Ressources de jeu pour créer les trois gratuitement. Combinez deux ADN ou utilisez les couleurs d’une image. Direction artistique modifie un projet via un chat payant. Essayez les modifications enregistrées gratuitement dans Foxglove Workshop.",
-      "de": "Züchte ein Wesen, mische einen Zauber und erschaffe eine Insel. Wähle Node hinzufügen → Spielressourcen. Alle drei sind kostenlos. Kombiniere die DNA zweier Eltern oder übernimm Farben aus einem Bild. Art-Direktion nutzt einen kostenpflichtigen Chat. In Foxglove Workshop sind die gespeicherten Änderungen kostenlos.",
-      "pt": "Crie uma criatura, misture um feitiço e faça uma ilha. Escolha Adicionar nó → Recursos para jogos para criar os três grátis. Combine o DNA dos pais ou use uma imagem para igualar as cores. Direção de arte altera o projeto com um chat pago. Experimente as edições salvas grátis no Foxglove Workshop.",
-      "ja": "生き物を育て、魔法を組み合わせ、島を作ろう。「ノード追加」→「ゲーム素材」から3つとも無料で作れます。両親のDNAをつないだり、同じ画像で色をそろえたりできます。「アートディレクター」は1回の有料チャットで指示に沿ってデザインを編集します。Foxglove Workshopでは保存済みの編集を無料で試せます。"
+      "es": "Nuevo modelo de imagen: Qwen Image 3.5 — genera imágenes a partir de texto o edítalas con hasta 10 imágenes de referencia, en 1K o 2K y con 15 relaciones de aspecto. Fondos transparentes nativos en PNG y edición coherente en varios turnos; $0.012 por imagen en 1K, $0.024 en 2K.",
+      "fr": "Nouveau modèle d’image : Qwen Image 3.5 — générez des images à partir de texte ou modifiez-les avec jusqu’à 10 images de référence, en 1K ou 2K et dans 15 formats d’image. Fonds transparents PNG natifs et retouches successives cohérentes ; $0.012 par image en 1K, $0.024 en 2K.",
+      "de": "Neues Bildmodell: Qwen Image 3.5 — generiere Bilder aus Text oder bearbeite sie mit bis zu 10 Referenzbildern, in 1K oder 2K und mit 15 Seitenverhältnissen. Native Unterstützung für transparente PNG-Hintergründe und konsistente Bearbeitung über mehrere Schritte hinweg; $0.012 pro Bild in 1K, $0.024 in 2K.",
+      "pt": "Novo modelo de imagem: Qwen Image 3.5 — gere imagens a partir de texto ou edite com até 10 imagens de referência, em 1K ou 2K e 15 proporções. Fundos transparentes nativos em PNG e edição consistente em várias etapas; $0.012 por imagem em 1K, $0.024 em 2K.",
+      "ja": "新しい画像モデル：Qwen Image 3.5 — テキストからの生成や、最大10枚の参照画像を使った編集に対応。1Kまたは2K、15種類のアスペクト比で出力できます。透過背景のPNGをネイティブにサポートし、複数ターンの編集でも一貫性を維持。1枚あたり1Kで$0.012、2Kで$0.024。"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "kind": "example",
+    "text": "Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free.",
+    "i18n": {
+      "es": "Pip pasa de probar el micrófono con Lip Sync 3D a despegar en un cohete. Pulsa Abrir flujo para ver el corto de 29 segundos. Elige Try Lip Sync 3D para animar la misma cara con un mensaje de radio. Cambia Mood y pulsa Ejecutar gratis.",
+      "fr": "Pip passe d’un essai micro avec Lip Sync 3D au décollage de sa fusée. Cliquez sur Ouvrir le workflow pour voir le film de 29 secondes. Choisissez Try Lip Sync 3D pour animer le même visage avec un message radio. Modifiez Mood et cliquez sur Exécuter. C’est gratuit.",
+      "de": "Vom Mikrofontest mit Lip Sync 3D bis zum Raketenstart mit Pip. Wähle Workflow öffnen für den ganzen Film (29 Sekunden). Über Try Lip Sync 3D kannst du dasselbe Gesicht mit einem Funkspruch animieren. Ändere Mood und klicke kostenlos auf Ausführen.",
+      "pt": "Pip testa o microfone com Lip Sync 3D e decola em um foguete. Selecione Abrir fluxo para ver o curta de 29 segundos. Escolha Try Lip Sync 3D para animar o mesmo rosto com uma mensagem de rádio. Mude Mood e clique em Executar. É grátis.",
+      "ja": "Lip Sync 3Dのマイクテストからロケットの打ち上げまで、ピップの冒険を見てみよう。「ワークフローを開く」で29秒の短編を再生できます。「Try Lip Sync 3D」を選ぶと、同じ顔のリグに無線の音声を合わせられます。「Mood」を変えて「実行」を押してみましょう。無料です。"
+    },
+    "workflow": "https://nanoodle.com/examples/face/pip-in-orbit/",
+    "media": {
+      "src": "updates-media/pip-in-orbit.mp4",
+      "poster": "updates-media/pip-in-orbit.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/pip-in-orbit.en.vtt",
+        "es": "updates-media/pip-in-orbit.es.vtt",
+        "fr": "updates-media/pip-in-orbit.fr.vtt",
+        "de": "updates-media/pip-in-orbit.de.vtt",
+        "pt": "updates-media/pip-in-orbit.pt.vtt",
+        "ja": "updates-media/pip-in-orbit.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "kind": "feature",
+    "text": "Open a game asset straight from Foxglove Workshop. Pick Apricot, Thunder Gate or Blossom Island and press Open Nanoodle workflow. Your edits go with you. Preview all three for free. Build 3D and Art Director use paid model calls when you run them.",
+    "i18n": {
+      "es": "Abre un recurso de juego desde Foxglove Workshop. Elige Apricot, Thunder Gate o Blossom Island y pulsa Open Nanoodle workflow. Se abrirá con tus cambios. Las tres vistas previas son gratis. Build 3D y Dirección de arte usan llamadas de pago al ejecutarse.",
+      "fr": "Ouvrez un élément de jeu depuis Foxglove Workshop. Choisissez Apricot, Thunder Gate ou Blossom Island, puis cliquez sur « Open Nanoodle workflow ». Vos modifications sont conservées. Les aperçus sont gratuits. Build 3D et Direction artistique font appel à un modèle payant à l’exécution.",
+      "de": "Öffne eine Spielressource direkt aus dem Foxglove Workshop. Wähle Apricot, Thunder Gate oder Blossom Island und klicke auf „Open Nanoodle workflow“. Deine Änderungen bleiben erhalten. Alle Vorschauen sind kostenlos. Build 3D und Art-Direktion nutzen beim Ausführen kostenpflichtige Modellaufrufe.",
+      "pt": "Abra um recurso de jogo direto do Foxglove Workshop. Escolha Apricot, Thunder Gate ou Blossom Island e clique em Open Nanoodle workflow. Suas edições vão junto. As prévias são grátis. Build 3D e Direção de arte fazem chamadas pagas ao modelo quando você executa esses nós.",
+      "ja": "Foxglove Workshopからゲーム素材のワークフローを直接開けます。Apricot、Thunder Gate、Blossom Islandから選び、「Open Nanoodle workflow」を押すと、編集内容が引き継がれます。プレビューはすべて無料です。Build 3Dとアートディレクターの実行時には有料モデルを呼び出します。"
     },
     "workflow": "https://nanoodle.com/examples/atelier/",
     "media": {
@@ -43,44 +83,15 @@
   {
     "date": "2026-12-29",
     "kind": "example",
-    "text": "Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the fox, portal or island and play again.",
+    "text": "Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the portal or the island and play again.",
     "i18n": {
-      "es": "Ayuda a Apricot a saltar por tres portales en Foxglove Crossing. Pulsa Abrir flujo para jugar. Toca un portal para acercarte y pulsa Jump cuando se ilumine. En How it was made puedes cambiar el zorro, el portal o la isla y volver a jugar.",
-      "fr": "Aidez Apricot à franchir trois portails dans Foxglove Crossing. Cliquez sur Ouvrir le workflow pour jouer. Touchez un portail pour vous en approcher, puis appuyez sur Jump quand il s’illumine. Ouvrez How it was made pour modifier le renard, le portail ou l’île et rejouer.",
-      "de": "Hilf Apricot in Foxglove Crossing durch drei Tore zu springen. Wähle Workflow öffnen und tippe ein Tor an, um dorthin zu laufen. Drücke Jump, wenn es aufleuchtet. Unter How it was made kannst du Fuchs, Tor oder Insel ändern und erneut spielen.",
-      "pt": "Ajude Apricot a saltar por três portais em Foxglove Crossing. Selecione Abrir fluxo para jogar. Toque em um portal para andar até ele e aperte Jump quando ele acender. Em How it was made, mude a raposa, o portal ou a ilha e jogue de novo.",
-      "ja": "Foxglove Crossingでアプリコットと3つのゲートを飛び越えよう。「ワークフローを開く」で遊べます。ゲートをタップして近づき、光ったら「Jump」を押します。「How it was made」からキツネやゲート、島を変えてもう一度遊べます。"
+      "es": "Ayuda a Apricot a saltar por tres portales en Foxglove Crossing. Pulsa Abrir flujo para jugar. Toca un portal para acercarte y pulsa Jump cuando se ilumine. En How it was made puedes cambiar el portal o la isla y volver a jugar.",
+      "fr": "Aidez Apricot à franchir trois portails dans Foxglove Crossing. Cliquez sur Ouvrir le workflow pour jouer. Touchez un portail pour vous en approcher, puis appuyez sur Jump quand il s’illumine. Suivez How it was made pour modifier le portail ou l’île et rejouer.",
+      "de": "Hilf Apricot in Foxglove Crossing durch drei Tore zu springen. Wähle Workflow öffnen und tippe ein Tor an, um dorthin zu laufen. Drücke Jump, wenn es aufleuchtet. Unter How it was made kannst du das Tor oder die Insel ändern und erneut spielen.",
+      "pt": "Ajude Apricot a saltar por três portais em Foxglove Crossing. Selecione Abrir fluxo para jogar. Toque em um portal para andar até ele e aperte Jump quando ele acender. Em How it was made, mude o portal ou a ilha e jogue de novo.",
+      "ja": "Foxglove Crossingでアプリコットと3つのゲートを飛び越えよう。「ワークフローを開く」で遊べます。ゲートをタップして近づき、光ったら「Jump」を押します。「How it was made」からゲートや島を変えてもう一度遊べます。"
     },
     "workflow": "https://nanoodle.com/examples/atelier/foxglove/"
-  },
-  {
-    "date": "2026-12-29",
-    "kind": "feature",
-    "text": "Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free.",
-    "i18n": {
-      "es": "Haz que una rana salte al oír un sonido. Pulsa «Abrir flujo» y prueba Early Pop y luego Late Pop. Sin cambiar el código, la rana salta un segundo más tarde. En Pop Pond, el nodo Juego envía al modelo los tiempos y una vista previa de 28 kB. El juego guardado conserva la hoja de sprites de 370 kB y el sonido original. La demo es gratis.",
-      "fr": "Faites sauter une grenouille au signal sonore. Cliquez sur « Ouvrir le workflow » et essayez Early Pop, puis Late Pop. Avec le même code, la grenouille saute une seconde plus tard. Dans Pop Pond, le nœud Jeu envoie au modèle les repères temporels et un aperçu de 28 ko. Le jeu enregistré garde la planche de sprites de 370 ko et le son original. La démo est gratuite.",
-      "de": "Lass einen Frosch auf ein Tonsignal hin springen. Klicke auf „Workflow öffnen“ und probiere erst Early Pop, dann Late Pop. Bei gleichem Code springt der Frosch eine Sekunde später. In Pop Pond sendet der Knoten „Spiel“ dem Modell Zeitangaben und eine 28-kB-Vorschau. Das gespeicherte Spiel behält das 370 kB große Sprite-Sheet und den Originalton. Die Demo ist kostenlos.",
-      "pt": "Faça um sapo pular ao ouvir um som. Clique em “Abrir fluxo” e experimente Early Pop e depois Late Pop. Com o mesmo código, o sapo pula um segundo mais tarde. Em Pop Pond, o nó Jogo envia ao modelo os tempos e uma prévia de 28 kB. O jogo salvo mantém a folha de sprites de 370 kB e o som original. A demonstração é grátis.",
-      "ja": "音を合図にカエルをジャンプさせよう。「ワークフローを開く」を押して Early Pop、次に Late Pop を試してみてください。コードは同じでも、ジャンプが1秒遅くなります。Pop Pond では、ゲームノードがモデルにタイミング情報と28 KBのプレビューを送ります。保存したゲームには370 KBのスプライトシートと元の音声が残ります。デモは無料です。"
-    },
-    "workflow": "https://nanoodle.com/examples/motion/pop-pond/",
-    "media": {
-      "src": "updates-media/pop-pond.mp4",
-      "poster": "updates-media/pop-pond.webp",
-      "w": 960,
-      "h": 544,
-      "audio": true,
-      "captions": {
-        "en": "updates-media/pop-pond.en.vtt",
-        "es": "updates-media/pop-pond.es.vtt",
-        "fr": "updates-media/pop-pond.fr.vtt",
-        "de": "updates-media/pop-pond.de.vtt",
-        "pt": "updates-media/pop-pond.pt.vtt",
-        "ja": "updates-media/pop-pond.ja.vtt"
-      },
-      "burned": "en"
-    }
   },
   {
     "date": "2026-12-29",

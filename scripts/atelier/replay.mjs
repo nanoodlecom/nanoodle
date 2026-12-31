@@ -1,4 +1,4 @@
-// Reproduce the three examples with the actual graphs and the saved replies.
+// Reproduce the three examples with the actual graphs, two saved replies and the authored model.
 // The fetch implementation has no network path, even for a changed prompt.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -15,18 +15,24 @@ const load = async name => JSON.parse(await readFile(join(site, "examples/atelie
 const sum = value => createHash("sha256").update(value).digest("hex");
 const receipts = await load("helium");
 const names = ["apricot", "thunder-gate", "sakura"];
-assert.deepEqual(Object.keys(receipts), names);
+assert.deepEqual(Object.keys(receipts), names.slice(1));
+const sculpture = await readFile(join(site, "examples/atelier/apricot.js"), "utf8");
 
 function file(port, value) {
   if (["model", "image", "sheet"].includes(port)) {
     const glb = port === "model";
-    const header = glb ? "data:model/gltf-binary;base64," : "data:image/png;base64,";
+    const jpg = port === "sheet" && value.startsWith("data:image/jpeg;base64,");
+    const header = glb ? "data:model/gltf-binary;base64," : jpg ? "data:image/jpeg;base64," : "data:image/png;base64,";
     assert(value.startsWith(header));
     const bytes = Buffer.from(value.slice(header.length), "base64");
+    if (jpg) {
+      assert.equal(bytes.readUInt16BE(), 0xffd8);
+      return ["jpg", bytes];
+    }
     assert.equal(bytes.toString("ascii", glb ? 0 : 1, 4), glb ? "glTF" : "PNG");
     return [glb ? "glb" : "png", bytes];
   }
-  if (["plan", "layout", "map", "dna"].includes(port)) return ["json", json(JSON.parse(value))];
+  if (["plan", "layout", "map"].includes(port)) return ["json", json(JSON.parse(value))];
   assert.equal(port, "report");
   return ["txt", value.trim() + "\n"];
 }
@@ -42,6 +48,12 @@ async function run(name) {
       assert.equal(++calls, 1, "Only one recorded edit per workflow");
       assert.equal(String(url), baseUrl + "/api/v1/chat/completions");
       assert.equal(init.method, "POST");
+      if (name === "apricot") {
+        const { model, messages } = JSON.parse(init.body);
+        assert.equal(model, "google/gemini-4-helium");
+        assert(JSON.stringify(messages).includes("window.sculpture"));
+        return Response.json({ choices: [{ message: { role: "assistant", content: "```js\n" + sculpture + "\n```" } }] });
+      }
       assert.equal(sum(init.body), rec.digest, "The full request has changed");
       return Response.json({ choices: [{ message: { role: "assistant", content: rec.reply } }] });
     },
@@ -49,14 +61,14 @@ async function run(name) {
   assert.deepEqual(wf.loadWarnings, []);
   const result = await wf.run();
   assert.equal(calls, 1);
-  assert.deepEqual(JSON.parse(result.nodes.design.out.plan), rec.plan);
+  if (rec) assert.deepEqual(JSON.parse(result.nodes.design.out.plan), rec.plan);
   await mkdir(folder, { recursive: true });
   const files = {};
   for (const node of graph.nodes) {
     if (node.type === "artdirector") continue;
     assert.match(node.id, /^[a-z]+$/);
     const outs = result.nodes[node.id].out;
-    if (node.type === rec.fields.target && !["fox", "hare"].includes(node.id)) {
+    if (node.type === rec?.fields.target) {
       assert.deepEqual(JSON.parse(outs.plan), rec.plan);
     }
     for (const [port, value] of Object.entries(outs)) {
@@ -66,7 +78,7 @@ async function run(name) {
       files[path] = sum(bytes);
     }
   }
-  console.log(name, Object.keys(files).length, "files · replayed exactly one recorded Google Helium edit");
+  console.log(name, Object.keys(files).length, "files ·", rec ? "replayed one recorded Google Helium edit" : "tested the authored Build 3D example");
   return [name, files];
 }
 const assets = Object.fromEntries(await Promise.all(names.map(run)));

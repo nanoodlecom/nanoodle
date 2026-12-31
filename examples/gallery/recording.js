@@ -7,7 +7,9 @@
     const source = media.querySelector('source[src]');
     if (!source) continue;
     const url = new URL(source.src);
-    if (url.origin !== location.origin || url.search || url.hash || !/^\/examples\/gallery\/.+\.(mp4|mp3)$/.test(url.pathname)) continue;
+    if (url.origin !== location.origin || url.search || url.hash) continue;
+    const starter = url.pathname === '/demo-sample.mp4' || url.pathname === '/demo-narration.mp3';
+    if (!starter && !/^\/examples\/gallery\/.+\.(mp4|mp3)$/.test(url.pathname)) continue;
     const video = media.tagName === 'VIDEO';
     const box = document.createElement('div');
     box.className = video ? 'recording video' : 'recording';
