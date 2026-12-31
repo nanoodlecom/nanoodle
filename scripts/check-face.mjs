@@ -42,6 +42,9 @@ assert.equal(pronunciation.sha256, createHash("sha256").update(read("vendor/face
 assert.equal(PHONES.phones[0], "pau");
 assert.equal(PHONES.shapes.length, PHONES.phones.length);
 const voice = JSON.parse(text("vendor/face/voice.json"));
+const report = JSON.parse(text("scripts/voice/particles-test.json"));
+assert.equal(report.model, voice.sha256, "Measure the exported generators for this release");
+assert.equal(report.split, "test");
 assert.equal(voice.sha256, createHash("sha256").update(read("vendor/face/voice.mjs")).digest("hex"));
 assert.equal(VOICE.hz, 16000);
 assert.equal(voice.words, VOICE.common.trim().split(/\s+/).length / 2);
@@ -56,6 +59,11 @@ for (const group of ["pulses", "fricatives", "delivery"]) {
   assert(info.shift > 0 && info.quantizationMAE < 0.012);
   const net = VOICE[group];
   const rows = { pulses: 128, fricatives: 512, delivery: 36 }[group];
+  const measured = report[group];
+  assert.equal(measured.step, info.step);
+  assert.equal(measured.exported, rows);
+  assert.equal(measured.training.changedRows, rows);
+  assert(measured.exportedRows.quantiles < measured.constant.quantiles, group + " must beat the training mean");
   assert.equal(net.z, info.config.z);
   assert.equal(net.gain.length, rows);
   assert.equal(net.mean.length, info.config.shape[1]);

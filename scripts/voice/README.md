@@ -41,6 +41,13 @@ For this English voice we used recorded speech, its transcript, and the start an
 
 These are the acoustic filter’s training clips after alignment checks and splitting by prompt. Durations sum the final alignment time of each accepted clip, including pauses. We split the longer audiobook clips into 63,746 phrases for training. The ParticleGANs used just SLT and BDL from ARCTIC. The pulse and air generators learned short pieces of sound, while the delivery generator learned how the pitch, timing and emphasis change across a phrase.
 
+One training example is the word “three” in CMU ARCTIC `arctic_a0031`. The dictionary gives `TH R IY1`. The 1 marks stress on the vowel “ee”. The recordings tell us how long each person spent on each sound.
+
+| Reader | “th” | “r” | “ee” |
+| --- | ---: | ---: | ---: |
+| SLT | 125 ms | 81.25 ms | 81.25 ms |
+| BDL | 140 ms | 70 ms | 70 ms |
+
 For example, when the score changes, a game can say “Only two left!” and then “Only one left!” without a recording of either line. The game carries the trained weights, selected particle rows and pronunciations. The original recordings stay out of the export.
 
 ## What is generated
@@ -56,6 +63,18 @@ Three networks learned with ParticleGAN supply all the distributions used by thi
 The delivery rows cover three styles, four punctuation patterns and three phrase lengths. The exporter selects faster takes for Upbeat and slower ones for Gentle. For a question, the planner brings the particle’s final pitch target forward to the last vowel. An unvoiced consonant at the end of a word cannot carry a pitch rise. The source cycles through short generated pulses and grains in a fixed order. The pulse shape varies slightly between periods. This limits rough buzzing. The same words and settings produce a repeatable performance. There is no host noise generator, system voice, cloud call or recording lookup.
 
 Other operations are deterministic. Common words use stress-marked dictionary entries. A separately trained spelling network predicts the phones of unfamiliar words. A supervised convolutional filter uses the phones, stress, speaker channels, context and delivery to predict durations and nine acoustic states per phone. The synthesizer applies a time-varying filter to the two ParticleGAN sources at 5 ms intervals. A worker renders mono PCM at 16 kHz. The inline path runs the same inference if a worker is unavailable.
+
+## How closely the generators match the data
+
+The [test report](particles-test.json) compares the exported generators with sounds and phrases set aside before training. The baseline always predicts the training mean. For each output coordinate, we compared 40 quantiles with the measured quantiles. The values below are mean absolute errors in normalized units. Lower is closer.
+
+| Source | Held-out examples | Constant baseline | All 20,000 particles | Game export |
+| --- | ---: | ---: | ---: | ---: |
+| Vocal pulses | 17,077 | 0.305 | 0.026 | 0.047 |
+| Fricatives | 3,308 | 0.300 | 0.032 | 0.038 |
+| Delivery | 236 | 0.284 | 0.043 | 0.139 |
+
+Choosing just 36 performances for the game narrows the range of delivery the most. These measurements describe the generators before filtering and mixing. To check intelligibility, listen to complete lines.
 
 ## Listen and measure
 
@@ -139,6 +158,6 @@ The filter mixes the four ARCTIC voices with 21,043 utterances from [251 other r
 
 [particles.py](particles.py) uses `particlegan.GANTrainer` with the `bispf_optimized` recipe and an explicit learned particle prior. Every source trains for 4,000 steps. Each saved sample bank is checked against `sample(fixed_first_n=True)` before export. The browser keeps quantized network parameters and latent rows. The test suite in `nanoodle-js/tests/voice-network.test.mjs` also disables each learned prior separately and checks its influence on synthesized speech.
 
-[verify.py](verify.py) compares the actual JavaScript results to the served Python generators and filter. The report separates raw full-prior, shipped-subset and constant-predictor results. The distribution metrics use the training mean and 2.5 training standard deviations per coordinate. `spread` is the mean absolute standard-deviation error. `jsMAE` measures export drift in each network’s own normalized units. The `training` section reconstructs each original table using ParticleGAN’s initializer and checks the measured movement against the checkpoint. With the trained generator fixed, `initialOutputMAE` measures how much its outputs change when given the original particles. `changedRows` counts exported rows with mean absolute change above 0.00001 in model units. The selected delivery rows intentionally favor usable game intonation. Reserve `--split test` for a final evaluation.
+[verify.py](verify.py) compares the actual JavaScript results to the served Python generators and filter. The report separates raw full-prior, shipped-subset and constant-predictor results. The distribution metrics use the training mean and 2.5 training standard deviations per coordinate. `spread` is the mean absolute standard-deviation error. `jsMAE` measures export drift in each network’s own normalized units. The `training` section reconstructs each original table using ParticleGAN’s initializer and checks the measured movement against the checkpoint. With the trained generator fixed, `initialOutputMAE` measures how much its outputs change when given the original particles. `changedRows` counts exported rows with mean absolute change above 0.00001 in model units. The selected delivery rows intentionally favor usable game intonation. Use `--split test` for a final evaluation and save the result as `particles-test.json` alongside this guide when releasing new weights.
 
 To install a verified export, replace `voice.mjs` and `voice.json` in `vendor/face` together, refresh its `SHA256SUMS` and sync the SDK page assets and the bundled engine. Run `node scripts/check-face.mjs` and the [browser exercises](../face/README.md) before using the result.
