@@ -969,7 +969,9 @@ try {
         ]);
         assert.equal(await backup.failure(), null);
         assert.ok(backup.suggestedFilename().endsWith(".noodle"));
-        return backup.path();
+        // Playwright stores downloads under extensionless UUIDs. Use the
+        // actual name to exercise project open, including the workspace title.
+        return {name:backup.suggestedFilename(), mimeType:"application/json", buffer:await readFile(await backup.path())};
       };
       const settle = () => tabPage.evaluate(() => settleWorkspaceStorage());
       try {
@@ -1019,12 +1021,14 @@ try {
           assert.equal(await tabPage.evaluate(() => localStorage.getItem("noodle_graph")), legacy, "the last legacy durable graph is not deleted or evicted");
 
           const backup = await saveBackup();
-          const saved = JSON.parse(await readFile(backup, "utf8"));
+          const {name:savedName, ...saved} = JSON.parse(backup.buffer.toString("utf8"));
+          assert.equal(savedName, "Song idea", "the file title follows its workspace");
           assert.equal(saved.nodes.find(n => n.id === "upload-test").fields.image, uploadedPNG, "Save includes uploaded inputs");
           assert.ok(saved.nodes.every(n => !n.out), "generated results keep their existing excluded-from-backup semantics");
           await openBlank();
           await tabPage.locator("#loadfile").setInputFiles(backup);
           await tabPage.waitForFunction(() => graph.nodes.some(n => n.id === "upload-test"));
+          assert.equal(await tabPage.evaluate(() => workspaceFileTitle()), "Song idea 2", "a second copy keeps the title with a unique suffix");
           assert.equal((await settle()).mode, "browser", "Load persists immediately while local storage stays full");
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "Save → Load restores the complete workflow");
           await reloadWorkspace(tabPage);
