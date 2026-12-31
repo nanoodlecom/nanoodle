@@ -54477,7 +54477,7 @@ const PROMPT_CAPS = {
     const unused = (STATE.settings || []).filter((it,i)=>{
       if(it.node.type==="lipsync3d" && (it.field==="dialogue" || it.field==="cues")){
         const mode = wiredFieldValuePlay(it.node,"mode") ?? it.node.fields.mode;
-        return document.getElementById("set_"+i).closest(".field").hidden = String(mode || "").trim()==="game";
+        return document.getElementById("set_"+i).closest(".field").hidden = typeof mode==="string" && mode.trim()==="game";
       }
       if(it.node.type==="overlayvideo" && it.field==="fitInside"){
         const preview = document.getElementById("set_"+i)?.closest(".field")?.querySelector("[data-overlay-preview]");
@@ -54777,7 +54777,11 @@ const PROMPT_CAPS = {
      (only when EMBEDDED — a standalone/exported app has no chrome to flag). */
   let DIRTY_TRACK = [], USAGE_TRACK = [];
   let LAST_DIRTY = false, LAST_USAGE = false;
-  const fieldStr = (n, f)=> { const v = n.fields[f]; return v == null ? "" : String(v); };
+  const fieldStr = (n, f)=>{
+    const v = n.fields[f];
+    if(n.type==="lipsync3d" && v!=null && typeof v==="object") return JSON.stringify(v);
+    return v==null ? "" : String(v);
+  };
   function buildDirtyTrack(){
     DIRTY_TRACK = []; USAGE_TRACK = []; LAST_DIRTY = false; LAST_USAGE = false;
     if(!EMBEDDED) return;
@@ -54955,6 +54959,9 @@ const PROMPT_CAPS = {
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
     const separator = it.node.type==="join" && it.field==="sep";
     if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; if(it.node.type!=="transitionimage") it.node.fields[it.field] = it.def; }
+    // Render a usable form without turning a malformed saved setting into
+    // a valid choice. Run checks the original unless a wire or edit replaces it.
+    if(it.node.type==="lipsync3d" && cur!=null && typeof cur==="object") cur = it.def ?? "";
     if(it.node.type==="animate2d" && it.field==="path") cur = String(cur).trim().toLowerCase();
     if(localNetwork(it.node.type) && it.kind==="select"){
       cur = String(cur).trim() || it.def;
@@ -62520,7 +62527,10 @@ function agentInputFlags(cli, original, media, samples){
     if(!source || !(engine.NODE_TYPES[source.type]?.outputs?.some(p=>p.name===wire.from.port && p.type==="model3d") ||
         source.type==="model3d" && /^model(?:[2-9]|[1-9]\d+)$/.test(wire.from.port))) return null;
     if(source.type==="mupload") required.add(source.id);
-    if(n.type==="lipsync3d" && String(n.fields.mode||"").trim()!=="game" && !cli.links.some(l=>l.to.node===n.id && l.to.port==="mode")){
+    if(n.type==="lipsync3d" && !cli.links.some(l=>l.to.node===n.id && l.to.port==="mode")){
+      const mode=n.fields.mode ?? "";
+      if(typeof mode!=="string") return null;
+      if(mode.trim()==="game") continue;
       const audio=cli.links.find(l=>l.to.node===n.id && l.to.port==="audio");
       const input=audio && cli.nodes.find(s=>s.id===audio.from.node);
       if(!input)return null;
