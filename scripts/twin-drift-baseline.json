@@ -1,9 +1,9 @@
 {
   "_comment": "Baseline for scripts/check-twin-drift.mjs — the hand-maintained duplication between index.html and play.html. `count` is a RATCHET: extraction may lower it freely, new duplication may not raise it silently. Each `lines` entry is `<hash> <n in index.html> <n in play.html> <look-alikes in index.html> <look-alikes in play.html> <the line>`, where the hash is a 16-hex sha256 of the stripped line and the guard re-hashes the text to prove the two agree. The per-surface counts matter: a line that appears twice in one file can be edited in one place and still be present. The text matters: without it the guard cannot tell a real extraction from a line that both surfaces replaced with DIFFERENT text. The look-alike sets matter: they are the hashes of the lines that ALREADY resembled this one when the baseline was written, and without them the guard reads one of those as a `replacement` and fails a plain mirrored deletion. `-` means none. Do not hand edit this file. Refresh deliberately with: TWIN_DRIFT_UPDATE=1 node scripts/check-twin-drift.mjs Ranked extraction plan: docs/twin-drift.md",
-  "count": 2436,
-  "occurrencesIndexHtml": 2528,
-  "occurrencesPlayHtml": 2578,
-  "digest": "c7bb7d61569c64dfa4630aa9710c0dc7",
+  "count": 2435,
+  "occurrencesIndexHtml": 2527,
+  "occurrencesPlayHtml": 2577,
+  "digest": "c2467be104370a05b4bea4daf5a812dc",
   "lines": [
     "002720750bb5da1d 1 1 - - Emphasized (bright accent ring + ✓) but still clearly a button in the row, not a filled tag. */",
     "0032d4132e67eee1 1 1 - - if(mode===\"image\") return { data:[{ b64_json:\"<png-or-jpeg-base64>\" }] };",
@@ -144,7 +144,6 @@
     "0e26a14e216cecd3 1 1 - - if(!isFinite(s) || s<=0) return CLEANVOICE_FALLBACK_SECS;",
     "0e77e3b00c48b5e1 1 1 - - if(opts.resolution) body.resolution = opts.resolution;",
     "0e7d95e3acb8aa5c 1 1 - - const NEEDS_SRC_IDS = new Set([\"hidream-e1-1\", \"wan-2.6-image-edit\", \"vidu-q2-reference\"]);",
-    "0ec5402e3b4143ae 1 1 - - if(SEED_FIELD[n.type]) return n.fields.seed;",
     "0edb448eb3715a73 1 1 09755af3c8857271 09755af3c8857271 var parsedField = endpointParseRoute(fieldUrl);",
     "0f1797488eb5e6f3 1 1 - - [m && m.pricing, sp].forEach(function(o){ Object.keys(o || {}).forEach(function(k){",
     "0f3ecbe5c6624a23 1 1 - - while(q.length){ const n=q.shift(); order.push(n); for(const m of adj[n]) if(--indeg[m]===0) q.push(m); }",

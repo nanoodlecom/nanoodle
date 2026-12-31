@@ -79,7 +79,7 @@ async function browser({ run, until, open, web }) {
   await until(`!!byId("shown").el.querySelector("[data-uprev] img")`);
   same(asked(), "open.svg", "a click shows that one file");
   for (const engine of ["0", "1"]) for (let round = 1; round < 3; round++) {
-    await run(`localStorage.setItem("njs_engine", "${engine}"); runGroup(${ids}).then(() => 0)`);
+    await run(`localStorage.setItem("njs_engine", "${engine}"); runGroup(${ids}, undefined, true).then(() => 0)`);
     await look(`editor, engine ${engine}, run ${round}`, `Object.fromEntries(${ids}.map((id) => { const n = byId(id); return [id, { value: Object.values(n.out || {})[0], error: n.el.dataset.status === "done" ? "" : n.el.querySelector(".result")?.innerText.replace(/^⚠ /, "") }]; }))`);
   }
   { // the last one used wins, and the card shows which

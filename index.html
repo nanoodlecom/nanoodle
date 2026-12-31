@@ -924,24 +924,30 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #controlbar{ position:fixed; right:.9rem; bottom:calc(var(--db-h,3rem) + 2rem); z-index:30;
                display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.5rem;
                max-width:calc(100vw - 1.8rem); pointer-events:none; }
-  #runest{ cursor:pointer; flex:0 0 auto; order:2;   /* rightmost → sits in the corner */
+  /* Keep Rerun all above the estimate. When a run finishes the price
+     shrinks to a checkmark and a second tap must never buy a fresh run. */
+  #runcontrols{ display:flex; flex-direction:column; align-items:flex-end; gap:.5rem; max-width:100%; order:2 }
+  #runcontrols:has(> #runest[hidden]):has(> #rerun[hidden]){ display:none }
+  #runest{ cursor:pointer; flex:0 0 auto;
            display:flex; align-items:center; gap:.4rem; min-height:2.3rem; max-width:100%; box-sizing:border-box;
            font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.78rem; line-height:1.2; color:var(--dim);
            background:var(--panel2,#1a1d24); border:1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
            border-radius:.6rem; padding:0 .7rem; box-shadow:0 4px 16px #0006, 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
            pointer-events:auto; user-select:none; white-space:normal;
            transition:border-color .12s ease, box-shadow .12s ease, color .12s ease; }
-  /* it looks like a button, so it IS one — click = ▶ Run all (delegates to #run) */
+  /* it looks like a button, so it IS one — click = ▶ Run (delegates to #run) */
   #runest:hover{ color:var(--ink); border-color:color-mix(in srgb, var(--accent) 70%, var(--line));
                  box-shadow:0 4px 16px #0006, 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent) }
   #runest:active{ transform:translateY(1px) }
   #runest .rn-run{ color:var(--accent); opacity:.9; font-size:.7rem }   /* ▶ ties the cost to the Run action */
   #runest b{ color:var(--ink); font-weight:800; font-size:.9rem; letter-spacing:-.01em }
   #runest[hidden]{ display:none }
-  #reuseinputs:not([hidden]){ display:flex; order:1; align-items:center; gap:.45rem; min-height:2.3rem; padding:0 .65rem;
-    border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); color:var(--ink);
-    font-size:.8rem; cursor:pointer; pointer-events:auto; user-select:none; }
-  #reuseinputs input{ margin:0; width:1rem; height:1rem; accent-color:var(--accent); cursor:pointer }
+  #rerun:not([hidden]){ display:flex; align-items:center; gap:.4rem; min-height:2.3rem; max-width:100%; padding:.35rem .65rem;
+    border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); color:var(--dim);
+    font-size:.8rem; pointer-events:auto; white-space:normal }
+  #rerun:hover{ color:var(--ink); border-color:var(--dim) }
+  @media(pointer:coarse){ #runcontrols button:not([hidden]){ min-height:44px } }
+  #runest.current .rn-run, .node header [data-act=run].current{ color:var(--good) }
   /* Live "what's running" strip — fixed left, above the corner pills. Large graphs zoom the
      cards down to a few screen-pixels of border; this strip is the only place you can always
      see which nodes are mid-call, their progress text, and elapsed time. Click a row to frame
@@ -1117,6 +1123,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     body:has(#exampleguide:not([hidden])) #sitelinks{display:none}
     body:has(#exampleguide:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .4rem)}
     body:has(#egpanel:not([hidden])){--eg-left:clamp(240px,42vw,314px)}
+    /* With the outline folded, Fit and the estimate share a row with the
+       corner links. Leave those links their own space, even in translation. */
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #cornerpills{left:.5rem; gap:.3rem}
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #githublink{font-size:0; gap:0; padding-inline:.65rem; min-height:40px; box-sizing:border-box}
+    body:has(#exampleguide:not([hidden]) #egpanel[hidden]) #controlbar{max-width:calc(100vw - 15rem); flex-wrap:nowrap}
+    #runcontrols{min-width:0}
   }
   @media(max-height:610px){
     /* Keep the workflow heading available to screen readers above the group headings. */
@@ -2516,7 +2528,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     <button id="addbtn" title="Add a node" aria-label="Add node">＋<span class="lbl"> Add node</span> ▾</button>
     <div id="addpop"></div>
   </div>
-  <button id="run" class="primary" title="run every flow (Ctrl/⌘+Enter)">▶ <span>Run</span></button>
+  <button id="run" class="primary" title="Run missing or changed steps. Ctrl/⌘+Enter reruns the whole workflow.">▶ <span>Run</span></button>
   <button id="save" title="download this graph as JSON"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Save</span></button>
   <button id="load" title="open a graph JSON file"><svg data-action-symbol="load" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 15V3M7 8L12 3L17 8M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Load</span></button>
   <button id="updates" title="What’s new in nanoodle"><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> <span>Updates</span><span id="updbadge" hidden></span></button>
@@ -3031,10 +3043,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <button id="undo" title="Undo (Ctrl + Z)" aria-label="Undo the last edit">↺</button>
   <button id="redo" title="Redo (Ctrl + Y)" aria-label="Redo the last undone edit">↻</button>
   <button id="fit" disabled title="Fit the whole workflow in view (F)" aria-label="Fit the whole workflow in view">⊡</button>
-  <label id="reuseinputs" hidden title="Use unchanged results from earlier steps when running a branch or the whole workflow. Uncheck to run those steps again.">
-    <input id="reuse" type="checkbox" autocomplete="off"><span>Reuse inputs</span>
-  </label>
-  <button id="runest" type="button" hidden></button>
+  <div id="runcontrols">
+    <button id="rerun" type="button" hidden aria-keyshortcuts="Control+Enter Meta+Enter"></button>
+    <button id="runest" type="button" hidden></button>
+  </div>
 </div>
 <!-- Live run HUD: which nodes are mid-call right now (large graphs lose the on-card spinner). -->
 <div id="runlive" hidden role="status" aria-live="polite" aria-label="Currently running nodes"></div>
@@ -4666,7 +4678,7 @@ const AUDIO_PARAMS = {
     { id:"samples",         label:"Samples",         type:"select",   appliesTo:"cat:multiplier" },
     { id:"number_of_songs", label:"Number of songs", type:"number",   appliesTo:"cat:gencount", default:1 },
     { id:"negative_prompt", label:"Negative prompt", type:"textarea", appliesTo:"all", ph:"what to avoid — e.g. harsh noise, distortion, muffled vocals" },
-    { id:"seed",            label:"Seed",            type:"number",   appliesTo:"all", advanced:true, hint:"blank = random; set a fixed seed to repeat this song and reuse cached results" },
+    { id:"seed",            label:"Seed",            type:"number",   appliesTo:"all", advanced:true, hint:"Leave blank for a random seed. Rerun all sends a fixed seed again." },
     { id:"response_format", label:"Format",          type:"select",   appliesTo:"all", options:["mp3","opus","aac","flac","wav","pcm"], default:"mp3", advanced:true },
   ],
   tts: [
@@ -10011,7 +10023,7 @@ function noteParts(n){
   if(text) n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="partnote${plan.over ? " over" : ""}">${esc(text)}</div>`);
   return true;
 }
-// total across the whole graph — matches ▶ Run all (every disconnected flow fires)
+// Cost for the supplied steps, or the entire workflow for Rerun all.
 function workflowCost(nodes = graph.nodes){
   let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoUnknown=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
@@ -10177,27 +10189,43 @@ function refreshRunEstimate(){
   // the moment it became worth reading. A price that disappears when it gets big reads as a dark
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
-  if(typeof refreshInputReuse==="function") refreshInputReuse(demo);
-  const whole = workflowCost(), buy = demo || typeof stepsToBuy!=="function" ? null : stepsToBuy(seen);
-  if(!whole.priced && !whole.videoUnknown){ el.hidden = true; return; }        // nothing priced to run → hide the chip entirely
-  const { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown } = buy ? workflowCost(buy) : whole;
+  const whole = workflowCost(), plan = demo || typeof runPlan!=="function" ? null : runPlan(seen);
+  const figure = ({usd, exact, off3d, lo, hi})=> off3d && hi>lo
+    ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : (exact || usd<.01 ? "" : "~")+fmtUsd(usd);
+  if(typeof refreshRerun==="function") refreshRerun(plan, whole.unpriced ? t("Price unknown") : whole.priced ? figure(whole) : "", demo);
+  if(typeof runningNodes!=="undefined" && runningNodes.size){ el.hidden = true; return; }
+  const current = plan?.complete;
+  el.classList?.toggle("current", !!current);
+  if(current){
+    el.hidden = false;
+    el.innerHTML = `<span class="rn-run" aria-hidden="true">✓</span>${esc(t("Up to date"))}`;
+    el.title = t("All results are up to date. Ctrl/⌘+Enter reruns the whole workflow.");
+    return;
+  }
+  const buy = plan?.buy;
+  if(!whole.priced && !whole.videoUnknown && !whole.unpriced && !plan?.hasResults){ el.hidden = true; return; }
+  const cost = buy ? workflowCost(buy) : whole;
+  const { priced, unpriced, more, perhaps, estimate, range3d, videoUnknown } = cost;
   el.hidden = false;
-  const gifUnknown = graphHasGifImageNodes();   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
-  const branching = canPassOver(graph.links, byId);
+  const gifUnknown = graphHasGifImageNodes(buy || graph.nodes);   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
+  const branching = (!buy || buy.length>0) && !plan?.skipped && canPassOver(graph.links, byId);
   const waits = typeof priceWaits==="function" && (buy || graph.nodes).some(n=> NODE_TYPES[n.type]?.modelKind && priceWaits(n));
-  const ranged = off3d && hi>lo;
-  const figure = ranged ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : `${exact?"":"~"}${fmtUsd(usd)}`;
-  const steps = priced+unpriced, again = whole.priced+whole.unpriced-steps;
-  const amt = priced ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure}</b>&nbsp;` : "";
-  // When any image node asks for GIF, the dollar figure is only the priced subtotal — label it so.
-  el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
-    ? amt + `${esc(t("subtotal + unknown GIF"))}`
-    : (demo ? amt + `${esc(t("with live models"))}` : waits ? amt + `${esc(t("depends on a wire"))}` : branching ? amt + `${esc(t("all branches"))}` : !buy ? amt + `${esc(t("to run"))}`
-      : (amt || `<span class="rn-run" aria-hidden="true">▶</span><b>${fmtUsd(0)}</b>&nbsp;`) + esc(steps===0 ? t("no paid steps") : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps)) + (more+perhaps ? ` · ${esc(t(perhaps ? "up to {n} requests" : "{n} requests").replace("{n}",()=>steps+more+perhaps))}` : ""));
+  const steps = priced+unpriced, again = plan?.reused || 0;
+  const amt = priced || !steps ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure(cost)}</b>&nbsp;` : "";
+  // An incomplete price is a subtotal, even when the remaining work fits on one branch.
+  let label = videoUnknown ? t(priced ? "subtotal + unknown video" : "Video duration needed")
+    : gifUnknown ? t("subtotal + unknown GIF")
+    : unpriced ? t(priced ? "subtotal · some prices unknown" : "Price unknown") : "";
+  if(demo) label = [label, t("with live models")].filter(Boolean).join(" · ");
+  else if(waits || branching) label = [label, waits && t("depends on a wire"), branching && t("all branches")].filter(Boolean).join(" · ");
+  else if(!label) label = !buy ? t("to run") : !steps ? t("no paid steps")
+    : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps);
+  if(more+perhaps) label += " · " + t(perhaps ? "up to {n} requests" : "{n} requests").replace("{n}",()=>steps+more+perhaps);
+  el.innerHTML = amt + esc(label);
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
       : !steps ? t("▶ Run uses the finished results again. No model is paid.")
-      : t(priced>1 ? "Estimated cost to ▶ Run all — {n} paid nodes" : "Estimated cost to ▶ Run all — {n} paid node").replace("{n}",()=>priced)
+      : t(priced>1 ? "Estimated cost to ▶ Run — {n} paid nodes" : "Estimated cost to ▶ Run — {n} paid node").replace("{n}",()=>priced)
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
     + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
@@ -11536,7 +11564,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
 const optFlagHtml = (n)=>`<details><summary>Input options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
-const seedOptionsHtml = n=>`<details><summary>Model options</summary><div data-modelopts></div><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
+const seedOptionsHtml = n=>`<details><summary>Model options</summary><div data-modelopts></div><div><label>seed <span class="dim lblhint">· blank = random on each fresh run</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};
 }
@@ -14358,7 +14386,7 @@ function buildNodeEl(n){
   el.innerHTML = `
     <header class="t-${n.type}">
       <span class="em" aria-hidden="true">${n._unsupportedNode ? t.em : t.icon}</span>${isNote && n.name && n.name.trim() ? `<span class="ttl" data-no-i18n>${esc(n.name.trim())}</span>` : `<span class="ttl">${t.title}</span>`}
-      ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch" aria-label="run this branch">▶</button>`}`}
+      ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="Run to here, reusing unchanged results" aria-label="Run to here, reusing unchanged results">▶</button>`}`}
       <button class="hbtn" data-act="del" title="delete (Del)" aria-label="delete (Del)">✕</button>
     </header>
     ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="name…" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
@@ -14483,13 +14511,21 @@ function buildNodeEl(n){
   el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); deleteNodes([n.id]); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
   el.querySelector('[data-act=run]')?.addEventListener("click", (e)=>{
     e.stopPropagation();
+    // An up-to-date card is for inspection, even while another branch is busy.
+    const action = nodeAction(n);
+    if(action==="inspect" || action==="wait"){
+      select(n); revealNodes([n.id]); flash(action==="inspect" ? "Up to date" : "running…"); return;
+    }
     // A second press on the seed that started this run stops THAT run only — a
     // sibling branch started with its own ▶ keeps going (its own AbortController).
-    if(seedRuns.has(n.id)){ stopSeedRun(n.id); return; }
+    if(action==="stop"){ stopSeedRun(n.id); return; }
     // Same empty-prompt check as ▶ Run, over the nodes this ▶ computes (the node + its upstream).
-    if(typeof blockEmptyPrompt==="function" && blockEmptyPrompt([...ancestors([n.id])].map(byId).filter(Boolean))) return;
-    warnGifUnknownCost();
-    runGroup([n.id], undefined, !graph.reuseInputs);
+    const branch = ancestors([n.id]);
+    if(blockEmptyPrompt([...branch].map(byId).filter(Boolean))) return;
+    const buy = runPlan().buy.filter(step=> branch.has(step.id));
+    warnLowBalance(buy);
+    warnGifUnknownCost(buy);
+    runGroup([n.id]);
   });   // input/source kinds and notes have no ▶ (they never run)
   // selection + drag
   const header = el.querySelector("header");
@@ -18292,8 +18328,9 @@ function markPreviousResult(n, previous){
 }
 function refreshPreviousResults(seen = new Map()){
   for(const n of graph.nodes){
-    if(!n.el || !n.out || !Object.keys(n.out).length) continue;
-    markPreviousResult(n, trackedResult(n) && (n.el.dataset.status!=="done" || !resultStands(n, seen)));
+    if(!n.el) continue;
+    markPreviousResult(n, trackedResult(n) && (!finishedCard(n) || !resultStands(n, seen)));
+    refreshNodeAction(n, seen);
   }
 }
 // A branch can finish while another one is still running. Recheck downstream
@@ -18319,8 +18356,8 @@ function setStatus(n, status, msg){
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
   if((status==="run" || status==="error") && typeof releaseGlb==="function" && !trackedResult(n)) releaseGlb(n, "out");
-  n.el.dataset.status = status;
-  if(status==="done") checkResultsSoon();
+  n.el.dataset.status = status==="done" && gateClosed(n) ? "skip" : status;
+  if(status==="done" || status==="run") checkResultsSoon();
   if(status==="run"){
     // stamp start once so the live strip clocks THIS node, not the most recent paint
     if(n._runT0==null) n._runT0 = Date.now();
@@ -18334,7 +18371,7 @@ function setStatus(n, status, msg){
     const r = runNotice(n);
     r.classList.add("show"); r.innerHTML = `<div class="err">⚠ ${esc(t(msg||"error"))}</div>`;   // translate user-facing run errors at the display site
   }
-  paintRunLive();
+  queueRunLive();
 }
 
 // A node the user stopped mid-run: clear the "running…" spinner and mark it idle (not an error).
@@ -18345,7 +18382,7 @@ function setStopped(n){
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = runNotice(n);
   if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">■ ${esc(t("stopped"))}</div>`; }
-  paintRunLive();
+  queueRunLive();
 }
 // A node we never ran because an upstream node failed/cycled: not its own fault and never charged,
 // so show it as blocked — no stale-input run, no misleading "missing input" error.
@@ -18356,19 +18393,7 @@ function setSkipped(n, byGate, why, noPort){
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = runNotice(n);
   if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(noPort ? noPortMessage(noPort, byId) : t(why || (byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed")))}</div>`; }
-  paintRunLive();
-}
-// A ⚖️ Decide gate that answered no: a deliberate stop (the decision itself ran and billed its tiny
-// cost), shown with its probabilities — not a red error. Everything downstream is skipped, unbilled.
-function setGated(n, err){
-  if(!n?.el) return;
-  n.el.removeAttribute("data-previous");
-  checkResultsSoon();
-  n.el.dataset.status = "skip";
-  delete n._runT0; delete n._runMsg; delete n._pollMeta;
-  const r = n.el.querySelector(".result");
-  if(r){ r.classList.add("show"); r.innerHTML = `<div class="dgate">⛔ ${esc(t("gate closed — nothing downstream ran"))}</div>` + decideCardHTML(err.decision || {}); }
-  paintRunLive();
+  queueRunLive();
 }
 // Status URL for a NanoGPT async video job (needs the API key when fetched; useful for curl/devtools).
 function videoStatusUrl(runId){
@@ -18396,7 +18421,7 @@ function setNodeLive(n, info, E){
   }
   n._live.panel.update(info);
   n._runMsg = E.liveLine(info, n.type, t);
-  paintRunLive();
+  queueRunLive();
 }
 // meta: { runId, polledAt, statusUrl?, kind? } — kind "video"|"audio" picks the status URL shape.
 function setNodeProgress(n, msg, meta){
@@ -18459,7 +18484,7 @@ function setNodeProgress(n, msg, meta){
     const pm = n._pollMeta || {};
     setNodeProgress(n, n._runMsg || msg, { runId: pm.runId, polledAt: pm.polledAt, statusUrl: pm.statusUrl, kind: pm.kind, stall:false });
   };
-  paintRunLive();
+  queueRunLive();
 }
 function openUrl(url){ window.open(url, "_blank", "noopener"); }
 function imageDownloadFilename(filename, mime){
@@ -18548,6 +18573,10 @@ function showResult(n){
   if(preview==="decide"){
     const d = n.out.decision;
     if(!d){ r.classList.remove("show"); r.innerHTML=""; return; }
+    if(n.out.gated){
+      r.innerHTML = `<div class="dgate">⛔ ${esc(t("gate closed — nothing downstream ran"))}</div>` + decideCardHTML(d);
+      return;
+    }
     r.innerHTML = (d.mode==="pick" && n.out.image ? `<img src="${esc(n.out.image)}" alt="winner"/>` : "") + decideCardHTML(d)
       + `<div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
@@ -20810,7 +20839,11 @@ window.addEventListener("keydown", e=>{
   const typing = [document.activeElement,e.target].some(el=>el && (/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) || el.isContentEditable));
   if(e.defaultPrevented || e.isComposing || e.keyCode===229) return;
   if(typeof canvasCoveredByOverlay==="function" && canvasCoveredByOverlay()) return;   // typeof: key harnesses extract this handler alone
-  if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing && !e.repeat){ e.preventDefault(); runAll(); return; }   // canvas shortcut only; composers own their Enter
+  if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing){
+    e.preventDefault();   // a held key must not click the focused Run (now Stop) button
+    if(!e.repeat) runAll(true);
+    return;
+  }
   if(e.key==="/" && !typing && !(e.ctrlKey||e.metaKey||e.altKey) && !$("appmodal").contains(e.target)){
     const ed = editor.getBoundingClientRect();
     e.preventDefault();
@@ -21094,21 +21127,29 @@ function abortAllRuns(){
 // Play on C (A→B, A→C). C joins A's nodeWork instead of starting a second paid run.
 function groupBusy(ids){ for(const id of ids) if(seedRuns.has(id)) return true; return false; }
 function playBusy(id){ return seedRuns.has(id); }   // this node's Play is ■ Stop; ancestors-in-runningNodes are not
+// A sibling can finish first in a multi-output run. Its checkmark must
+// inspect that result without cancelling the work still in progress.
+function nodeAction(n, seen){
+  if(currentResult(n, seen)) return "inspect";
+  if(playBusy(n.id)) return "stop";
+  return runningNodes.has(n.id) ? "wait" : "run";
+}
+function refreshNodeAction(n, seen){
+  const b = n.el?.querySelector("[data-act=run]"); if(!b) return;
+  const action = nodeAction(n, seen), live = action==="stop", current = action==="inspect";
+  const stopping = live && (!!seedCtl.get(n.id)?.signal.aborted || stoppedSeeds.has(n.id));
+  const label = stopping ? t("stopping…") : live ? t("Stop this branch") : current ? t("Show current result")
+    : action==="wait" ? t("running…") : t("Run to here, reusing unchanged results");
+  if(b.title===label) return;
+  b.disabled = stopping;
+  b.classList.toggle("current", current);
+  b.textContent = live ? "■" : current ? "✓" : action==="wait" ? "…" : "▶";
+  b.title = label;
+  b.setAttribute("aria-label", label);
+}
 function updateRunButtons(){
-  // Sibling Plays stay clickable: only the seed that started a run flips to ■.
-  // runningNodes includes ancestors (delete/undo refuse those). That set must
-  // NOT disable Play — C's ancestor A being busy is how C joins A.
-  for(const n of graph.nodes){
-    const b = n.el?.querySelector("[data-act=run]"); if(!b) continue;
-    const live = playBusy(n.id);
-    // Stopped but still unwinding (e.g. waiting on an ancestor another Play keeps alive): a second
-    // press would do nothing, so show it as stopping instead of a live ■ Stop.
-    const stopping = live && (!!seedCtl.get(n.id)?.signal.aborted || (typeof stoppedSeeds!=="undefined" && stoppedSeeds.has(n.id)));
-    b.disabled = stopping;
-    b.textContent = live ? "■" : "▶";
-    b.title = stopping ? t("stopping…") : live ? t("Stop this branch") : t("run this branch");
-    b.setAttribute?.("aria-label", b.title);
-  }
+  const seen = new Map();
+  for(const n of graph.nodes) refreshNodeAction(n, seen);
   const running = runningNodes.size > 0;
   // Stopped, but in-flight nodes are still unwinding. Only when EVERY live Play is stopping: after
   // ■ on one branch, a sibling that keeps running must stay stoppable from the toolbar.
@@ -21116,13 +21157,16 @@ function updateRunButtons(){
   const run = $("run");
   run.classList.toggle("running", running);        // the Run button itself becomes the Stop button while live
   run.textContent = running ? t("■ Stop") : t("▶ Run");
-  run.title = running ? t("Stop the running workflow") : t("run every flow (Ctrl/⌘+Enter)");
+  run.title = running ? t("Stop the running workflow") : t("Run missing or changed steps. Ctrl/⌘+Enter reruns the whole workflow.");
   run.disabled = draining;                         // mid-stop: ignore clicks until the run unwinds
   // The run-cost pill delegates its click to #run, so while the run is live (or draining) it would
   // read "▶ … to run" yet actually STOP the run — two contradictory affordances. Hide it for the
   // duration; refreshRunEstimate() restores the correct pill (demo/unpriced/priced) once idle.
   const est = $("runest");
-  if(est){ if(running || draining) est.hidden = true; else refreshRunEstimate(); }
+  if(est){
+    if(running){ est.hidden = true; $("rerun").hidden = true; }
+    else refreshRunEstimate();
+  }
   paintRunLive();
   try{ if(typeof syncWorkspaceBusy==="function") syncWorkspaceBusy(); }catch(_){}
 }
@@ -21181,6 +21225,13 @@ function clearNodePanel(panel){
     if(!best || area>best.area || (area===best.area && distance<best.distance)) best = {dx,dy,area,distance};
   }
   if(best){ panX += best.dx; panY += best.dy; applyWorld(); redraw(); }
+}
+// A full rerun can settle dozens of siblings together. Lay out their
+// progress strip once per frame so it doesn't keep moving the canvas
+// underneath a result being inspected. Start and Stop still paint at once.
+let runLiveFrame = 0;
+function queueRunLive(){
+  if(!runLiveFrame) runLiveFrame = requestAnimationFrame(()=>{ runLiveFrame = 0; paintRunLive(); });
 }
 function paintRunLive(){
   const box = $("runlive"); if(!box) return;
@@ -21255,24 +21306,13 @@ function paintRunLive(){
   }
 }
 
-/* ---------- deterministic-skip cache ----------
-   A node with a FIXED seed reproduces the same output for the same inputs, so re-running it
-   is pure waste — surface the existing result as done without spending a call. A BLANK seed
-   means "roll a fresh one each run" (random), so those never cache and always regenerate.
-   The signature spans every field that shapes the request (minus the display-only variation
-   pick) plus the resolved upstream inputs, so any edit to a knob or upstream output busts it.
-   Runtime-only (n._sig); never serialized (see serializeGraph). */
-const SEED_FIELD = { image:1, edit:1, inpaint:1, music:1 };   // nodes whose seed lives in n.fields.seed
-function nodeSeed(n){
-  if(SEED_FIELD[n.type]) return n.fields.seed;
-  if(VIDEO_OPT_NODES[n.type]) return n.fields.modelOpts?.seed;   // video seed rides in the catalog modelOpts
-  return undefined;
-}
-function isSeeded(n){ const s = nodeSeed(n); return s!=null && String(s).trim()!==""; }   // a concrete seed → deterministic
+/* ---------- request signatures ----------
+   Compare the request that actually ran, after resolving wires and model settings.
+   The signature stays on the card for this visit. Saved results use requestPrint
+   below because a local file's address may change between visits. */
 function sigHash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h*33) ^ s.charCodeAt(i))>>>0; return h; }
 function nodeSig(n, inp){
-  const f = {...n.fields}; delete f.sel; delete f.brush; delete f.model3dOutKey;   // display-only knobs (variation pick, inpaint brush radius) + persistence id don't change the output
-  return JSON.stringify({ t:n.type, f, inp });
+  return sortedJson({ t:n.type, f:ownFields(n), inp });
 }
 /* ---------- finished results, kept for the next visit ----------
    A reload used to lose every result, so running the last step again paid for all the steps before it. Now each finished
@@ -21287,6 +21327,8 @@ const SHOWN_KEPT = (navigator.deviceMemory || 4)*64*1024*1024;   // read into me
 const GIVES_FIELDS = /^(text|choice|upload|aupload|vupload|dupload|mupload|comment)$/;   // what they give is on the card: nothing to keep
 // A link in one of these outputs is text, not a file. Decide passes its text on under the names of its answers, Split text under the names typed on it.
 const givesText = (type, port)=> type==="decide" ? port!=="image" : /^(split|compare)$/.test(type) || /^(text|thinking|report|layout|json)$/.test(port);
+// Recordings can be inspected too, but never enter the live cache or IndexedDB.
+const SAMPLES = new WeakMap();   // recorded output → its request and inputs, for this visit only
 const MADE = new WeakMap();       // a step's outputs → the settings, wires and earlier results they were made from
 const RESULT_ID = new WeakMap();  // a step's outputs → a name for them that lasts longer than the visit
 const CARRIED = new WeakMap();    // outputs of an earlier visit → the fingerprint of the request that made them
@@ -21298,8 +21340,18 @@ let keptLoading = null;           // a run waits for this
 const keptChecks = new Map();     // a card whose kept result is a link → the check of that link. Only a run of this step waits for it
 const shaHex = async (data)=> Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", typeof data==="string" ? new TextEncoder().encode(data) : data)), b=> b.toString(16).padStart(2, "0")).join("");
 const sortedJson = (v)=> JSON.stringify(v, (_, x)=> x && typeof x==="object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b)=> a[0]<b[0] ? -1 : 1)) : x);
-// The settings of a card, without what nodeSig leaves out too.
-function ownFields(n){ const f = { ...n.fields }; delete f.sel; delete f.brush; delete f.model3dOutKey; return f; }
+// Display choices, teaching samples and storage IDs don't change a request.
+function ownFields(n){
+  if(n.type==="vframes") n = withWiredFrameCount(n, graph.links);
+  if(/^(trim|extractaudio)$/.test(n.type)) n = withSoundUse(n, graph.links, byId);
+  const f = { ...n.fields }; delete f.sel; delete f.brush; delete f.model3dOutKey;
+  delete f.sample;
+  if(n.type==="model3d"){
+    const glb = glbForLocalStep(n);
+    if(glb) f.modelOpts = { ...f.modelOpts, ...glb.extra };
+  }
+  return f;
+}
 // The wires a result hangs on, each with a name: those into the step, and the "run only if" wires that decide which of several
 // steps before it bring something. Its own is left out, and so is one that keeps out all it waits for: without that the step
 // doesn't run at all.
@@ -21467,22 +21519,27 @@ const accountPrint = (key)=> key ? shaHex("nanoodle results "+key) : "";
 // Where a step's result is stored: under the workspace this canvas belongs to. The one that is active in the shared list can
 // be another browser tab's.
 const resultKey = (n)=>{ const ws = workspaceView()?.active; return ws ? ws+"|"+n.id : ""; };
+// Keep the identity of each input alongside its settings. A skipped
+// alternative contributed no file, distinct from a missing result ID.
+function resultUses(made){
+  return made.wires.map(w=> [w.port+" "+w.from+" "+w.out, w.skipped ? false : RESULT_ID.get(w.result)]);
+}
 // After a step finished. Never throws and is never waited for: keeping a result is extra.
 async function keepResult(n, out, sig, made, key){
   MADE.set(out, made);
   if(GIVES_FIELDS.test(n.type) || typeof indexedDB==="undefined") return;
   const k = resultKey(n); if(!k) return;
   NEWEST.set(k, out); if(!RESULT_ID.has(out)) RESULT_ID.set(out, Date.now().toString(36)+Math.random().toString(36).slice(2));
+  if(LATE_FILES.has(out)){ forgetResult(k); return; }  // save it when all its files arrive
   const packing = packResult(n.type, out);   // starts reading links now, so a later step's fingerprint finds the file
   try{
     const { result, bytes, linked, links } = await packing;
-    // Files that are still to download, or a 3D format that only the link tells: the step would show the wrong thing.
-    if(LATE_FILES.has(out) || n.type==="model3d" && links.some(v=> /^\.(gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip)$/.test(fileExt({ url:v })))) throw new Error("incomplete");
+    // A 3D format that only the link tells: the step would show the wrong thing.
+    if(n.type==="model3d" && links.some(v=> /^\.(gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip)$/.test(fileExt({ url:v })))) throw new Error("incomplete");
     await Promise.all(links.map(fileDigest));   // a later step's fingerprint needs only this
     links.forEach(v=> LINK_FILES.set(v, null));
     if(bytes>RESULT_MAX) throw new Error("too large");
-    // A skipped alternative contributed no file. Keep that distinct from a missing result ID.
-    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:made.wires.map(w=> [w.port+" "+w.from+" "+w.out, w.skipped ? false : RESULT_ID.get(w.result)]), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
+    const row = { k, ws:k.split("|")[0], node:n.id, type:n.type, id:RESULT_ID.get(out), uses:resultUses(made), made:await madePrint(made), request:await requestPrint(sig), by:await accountPrint(key),
       out:result, notes:SENT_NOTES.get(out), glb:GLB_MADE.has(out), linked, bytes, at:Date.now() };
     if(NEWEST.get(k)!==out) return;   // run again since, or its workspace was closed
     try{ await inResults("readwrite", s=> s.put(row)); }
@@ -21498,7 +21555,10 @@ async function keepResult(n, out, sig, made, key){
 async function keepMaking(n, sig, made, key){
   const out = n.out, was = MADE.get(out);
   MADE.set(out, made);
-  if(was && await madePrint(was)!==await madePrint(made) && MADE.get(out)===made) keepResult(n, out, sig, made, key);
+  // Equal request bytes can come from a different saved result. Record its
+  // identity too, or the next visit will mark a matching consumer stale.
+  if(!was || await madePrint(was)===await madePrint(made) && JSON.stringify(resultUses(was))===JSON.stringify(resultUses(made))) return;
+  if(MADE.get(out)===made) keepResult(n, out, sig, made, key);
 }
 function forgetResult(k){
   NEWEST.delete(k);
@@ -21623,23 +21683,34 @@ async function withLiveLinks(inp){
 function resultStands(n, seen = new Map()){
   if(seen.has(n.id)) return seen.get(n.id);
   seen.set(n.id, false);   // a loop never stands
-  const made = n.out && Object.keys(n.out).length ? MADE.get(n.out) : null;
-  const stands = !!made && !n._retry && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey()) && sameMaking(made, n, seen);
+  const sample = SAMPLES.get(n.out);
+  const made = n.out && Object.keys(n.out).length ? sample?.made || MADE.get(n.out) : null;
+  const usable = sample ? inDemoRun() : !n._retry && (!isPaidNanoType(n.type) || paidOutputCredentials.get(n.out)===getKey());
+  const stands = !!made && usable && sameMaking(made, n, seen);
   seen.set(n.id, stands);
   return stands;
 }
 // If two branches rejoin, the one that was passed over needn't have a
 // result. Verify it would still be passed over, using only current answers.
-function stillSkipped(n, seen){
-  const { order } = topoOrder(ancestors([n.id])), routes = planRoutes(graph.links, order, byId);
-  if(!routes) return false;
-  for(const id of order) routes.activeLinks(id, from=>{
+function skippedSteps(ids, seen){
+  const skipped = new Set();
+  if(!canPassOver(graph.links, byId) && !graph.nodes.some(gateClosed)) return skipped;
+  const { order } = topoOrder(ids), routes = planRoutes(graph.links, order, byId), gated = new Set();
+  const known = from=>{
     const src = byId(from);
-    if(!src) return null;
+    if(!src || gated.has(from)) return null;
     if(/^(text|choice)$/.test(src.type)) return { text:writtenText(src) };
     return resultStands(src, seen) ? src.out : null;
-  });
-  return !!routes.why(n.id);
+  };
+  for(const id of order){
+    const active = routes ? routes.activeLinks(id, known) : graph.links;
+    if(!active){ skipped.add(id); continue; }
+    const n = byId(id);
+    if(gated.size && active.some(l=> l.to.node===id && gated.has(l.from.node))){
+      gated.add(id); skipped.add(id);
+    }else if(gateClosed(n) && resultStands(n, seen)) gated.add(id);
+  }
+  return skipped;
 }
 function sameMaking(made, n, seen){
   const now = madeWires(n), fields = ownFields(n);
@@ -21648,54 +21719,56 @@ function sameMaking(made, n, seen){
     && now.length===made.wires.length && now.every(([port, l])=>{
       const src = byId(l.from.node), w = made.wires.find(w=> w.port===port && w.from===l.from.node && w.out===l.from.port);
       if(!src || !w) return false;
-      if(w.skipped) return stillSkipped(src, seen);
+      if(w.skipped) return skippedSteps(ancestors([src.id]), seen).has(src.id);
       return GIVES_FIELDS.test(src.type) ? !!w.made && sameMaking(w.made, src, seen) : w.result===src.out && w.pick===(/^picture\d/.test(l.from.port) ? 0 : src.fields.sel || 0) && resultStands(src, seen);
     });
 }
-// A seed can be typed on the card or supplied by a wire. Use the same known
-// settings as the run preflight when deciding whether another call is likely.
-function plannedSeed(n){
-  const card = (SEED_FIELD[n.type] || VIDEO_OPT_NODES[n.type]) && plannedModel(n);
-  return !!card && isSeeded(card);
+// Run and the estimate share one view of the canvas. Inputs have no Play button
+// and are read from their fields. A branch already passed over counts as finished
+// only while its switch still says to pass it over.
+function gateClosed(n){ return n?.type==="decide" && n.out?.gated===true; }
+function finishedCard(n){ return n.el?.dataset.status==="done" || n.el?.dataset.status==="skip" && gateClosed(n); }
+function currentResult(n, seen){
+  return finishedCard(n) && !LATE_FILES.has(n.out) && resultStands(n, seen);
 }
-// Reuse is an editor choice, never part of a saved or shared workflow. Offer it as soon as
-// there is an intermediate result. A fixed seed already reuses an identical request.
-function refreshInputReuse(demo){
-  const label = $("reuseinputs");
-  if(!label) return;
-  const available = !demo && graph.links.some(l=>{
-    const src = byId(l.from.node);
-    return src && !isInputKind(src.type) && trackedResult(src) && !plannedSeed(src);
-  });
-  label.hidden = !available;
-  if(!available && !runningNodes.size) graph.reuseInputs = null;
-  $("reuse").checked = !!graph.reuseInputs;
-}
-// A fixed seed only saves a call if its inputs stay the same. Allow for a new
-// result from an earlier model or custom endpoint in a fresh run.
-function receivesFreshResult(n){
-  for(const id of ancestors([n.id])){
-    if(id===n.id) continue;
-    const src = byId(id);
-    if(src && (src.type==="endpoint" || isPaidNanoType(src.type) && !plannedSeed(src))) return true;
+function runPlan(seen = new Map()){
+  const steps = graph.nodes.filter(n=> !isInputKind(n.type));
+  const pending = new Set(), buy = [], skipped = skippedSteps(new Set(graph.nodes.map(n=> n.id)), seen);
+  let reused = 0;
+  for(const n of steps){
+    if(skipped.has(n.id)){
+      if(n.el?.dataset.status!=="skip") pending.add(n.id);
+      continue;
+    }
+    if(!currentResult(n, seen)) pending.add(n.id);
+    // Reopening a branch or fetching a missing file can take work without
+    // another model call. A step we pass over is neither bought nor reused.
+    if(!isPaidNanoType(n.type)) continue;
+    if(resultStands(n, seen)) reused++;
+    else buy.push(n);
   }
-  return false;
+  return { pending, buy, reused, skipped:skipped.size, complete:steps.length>0 && !pending.size, hasResults:steps.some(trackedResult) };
 }
-function stepsToBuy(seen = new Map()){
-  const reuse = graph.reuseInputs;
-  return graph.nodes.filter(n=>{
-    if(!isPaidNanoType(n.type)) return false;
-    if(reuse && graph.links.some(l=> l.from.node===n.id)) return !resultStands(n, seen);
-    if(!resultStands(n, seen) || !plannedSeed(n)) return true;
-    return !reuse && receivesFreshResult(n);
-  });
+// Rerun all is a single action, never a mode that can make the next click expensive.
+function refreshRerun(plan, price, demo){
+  const button = $("rerun"), replay = demo && graph.nodes.some(n=> SAMPLES.has(n.out));
+  button.hidden = !(plan?.hasResults || replay) || !!runningNodes.size;
+  if(button.hidden) return;
+  if(replay){
+    button.textContent = "↻ " + t("Play free sample");
+    button.title = t("Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.");
+    return;
+  }
+  button.textContent = "↻ " + t("Rerun all") + (price ? " · " + price : "");
+  button.title = t("Rerun the whole workflow once (Ctrl/⌘+Enter). Model calls use credit.")
+    + (price && canPassOver(graph.links, byId) ? "\n"+t("The estimate includes all branches. You pay for the steps that run.") : "");
 }
 /* =====================================================================
    nanoodle-js DELEGATION (default ON) — replace-prep Phase F.
    Twin of play.html's Phase-E shim: when enabled, NETWORK nodes' payload
    building + response parsing run through the nanoodle-js RUNNERS — the
    surface scripts/check-js-parity.mjs locks — while ALL orchestration
-   stays here: groups, seed cache (n._sig), retry reuse, poison-propagate,
+   stays here: groups, result reuse (n._sig), failure propagation,
    pending-job resume, demo mode, statuses, DOM. Local media nodes keep
    the canvas / Web Audio paths. Unlike play (a self-contained export),
    the editor preloads vendor/njs-engine.js when delegation is enabled.
@@ -22213,7 +22286,6 @@ async function runGroup(seedIds, ctx, fresh = false){
   // Keep branch ownership separate from recomputation. Making every ancestor a
   // Play target would break independent Stop and pay for inputs of blocked steps.
   const seedSet = new Set(seedIds.filter(id=> byId(id)));
-  const reuseInput = id=> !fresh && !seedSet.has(id);
   if(!seedSet.size) return;
   // A second Play on the same seed is Stop (handled by the click handler). Don't start a twin.
   if([...seedSet].some(id=> seedRuns.has(id))) return;
@@ -22266,9 +22338,6 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   // Lock the subgraph being computed — not the undirected component — so sibling C stays playable.
   const lock = ids;
-  // A stopped or failed run preselects reuse for one retry. An explicit check stays
-  // on for this canvas. runAll already captured the same choice for every component.
-  if(graph.reuseInputs==="retry") graph.reuseInputs = null;
   seedSet.forEach(id=> seedRuns.add(id));
   lockRunIds(lock);
   // Each Play gets its own controller. Sharing one across in-flight groups made Stop-on-B
@@ -22333,14 +22402,13 @@ async function runGroup(seedIds, ctx, fresh = false){
       if(typeof runLockCount!=="undefined" && (runLockCount.get(id)||0) > 1) return;
       if(typeof nodeWork!=="undefined" && nodeWork.has(id)) return;
       const n = byId(id);
+      if(!fresh && n?.el?.dataset.status==="done") return;   // leave unchanged previews playing
       if(order.includes(id) && n?.el){ n.el.dataset.status="idle"; delete n._runT0; delete n._runMsg; delete n._pollMeta; }
     });
     // What can't run says so now, and the paid steps that work for it alone are not started. A step that still has its result may use it again.
     // sent: a paid step before it has no result that still stands, so its text or picture will be another one.
     const problems = new Map(), sent = (n)=> [...ancestors([n.id])].some(id=> id!==n.id && ids.has(id) && isPaidNanoType(byId(id).type) && !resultStands(byId(id)));
-    const kept = (n, card)=> !n._retry && !!n.out && Object.keys(n.out).length>0
-      && (reuseInput(n.id) || isSeeded(card) && (!fresh || !receivesFreshResult(n)))
-      && (resultStands(n) || !sent(n));
+    const kept = n=> !fresh && !n._retry && !!n.out && Object.keys(n.out).length>0 && (resultStands(n) || !sent(n));
     for(const id of typeof leftOut==="function" ? sure : []){
       const n = byId(id), card = plannedModel(n), it = card && n.type==="lipsync" && catItem("video", card.fields.model);
       const gone = !ctx.demo && card && modelDrifted(card), loading = gone && keptWait(n);
@@ -22348,7 +22416,7 @@ async function runGroup(seedIds, ctx, fresh = false){
       if(ctl.signal.aborted){ seedSet.forEach(id=> setStopped(byId(id))); return; }
       const problem = missingInput(n, graph.links, byId) || (it && noPortrait(n, it.i2v, graph.links, byId) ? t(NO_PICTURE[2]) : "")
         || spokenLinkProblem(card || n, card && catItem(NODE_TYPES[n.type].modelKind, card.fields.model), graph.links, byId)
-        || (gone && !kept(n, card) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
+        || (gone && !kept(n) ? t("this model is no longer available on NanoGPT — click the node’s model name to pick another") : "");
       if(problem) problems.set(id, problem);
     }
     const left = problems.size ? leftOut(ids, sure, seedSet, graph.links, problems, id=> isPaidNanoType(byId(id).type), byId) : new Map();
@@ -22359,6 +22427,13 @@ async function runGroup(seedIds, ctx, fresh = false){
     const failed = new Set(cyclic);                   // ids that errored (or are in a cycle) → output is invalid, so dependents must NOT run on its stale .out
     const wireValue = ({from})=>{ const out = byId(from.node)?.out; return typeof wireOutput==="function" ? wireOutput(out, from.port) : out?.[from.port]; };
     const gated = new Set();                          // ⚖️ Decide gates that closed (and everything they stopped) — a deliberate stop, not a failure
+    const displayResult = n=>{
+      showResult(n); setStatus(n, "done");
+      if(ctx.demo) markDemoResult(n);
+    };
+    const respectGate = n=>{
+      if(n.type==="decide" && n.out.gated){ failed.add(n.id); gated.add(n.id); }
+    };
     const depsOf = (id)=>{                             // upstream node ids feeding this node (within the run set)
       const s = new Set();
       for(const l of graph.links) if(l.to.node===id && ids.has(l.from.node)) s.add(l.from.node);
@@ -22532,25 +22607,11 @@ async function runGroup(seedIds, ctx, fresh = false){
         // correctly re-rolls instead of reusing a result the new model would have rejected.
         const fitted = withFittedPrompt(rn0, n);
         let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
-        // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
-        // output, so surface it as done — no second charge. Blank seed = random, so never skip.
-        const sig = nodeSig(rn, inp), made = !ctx.demo && typeof madeFrom==="function" ? madeFrom(n, new Map(), branches) : null;
+        // The target follows exactly the same cache rule as its inputs. A fresh
+        // run bypasses finished results, never a pending job or in-flight work.
+        const sig = nodeSig(rn, inp), made = typeof madeFrom==="function" ? madeFrom(n, new Map(), branches) : null;
         // A result of an earlier visit counts as this visit's once it turns out to come from this same request.
-        if(made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
-        const reusable = !n._retry && n._sig===sig && n.out && Object.keys(n.out).length &&
-          (!paid || paidOutputCredentials.get(n.out)===credential);
-        // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
-        const late = n.type==="model3d" && !ctx.demo && reusable && LATE_FILES.get(n.out);
-        if(late && !(late.again && seedSet.has(id) && !isSeeded(rn))){
-          setStatus(n, "run");
-          try{ await fetchLateFiles(n, ctl.signal, credential); }
-          catch(err){ failed.add(id); if(ctl.signal.aborted) setStopped(n); else setStatus(n, "error", friendlyRunError(err, n)); return; }
-          showResult(n); setStatus(n, "done"); return;
-        }
-        const useAgain = ()=>{ if(made) keepMaking(n, sig, made, credential); showResult(n); setStatus(n, "done"); };
-        // An unchanged request can still give a new answer. Only reuse a finished
-        // input when reuse is selected or a fixed seed makes it deterministic.
-        if(!ctx.demo && reusable && (isSeeded(rn) || reuseInput(id))){ useAgain(); return; }
+        if(!ctx.demo && made && n._sig==null && CARRIED.has(n.out) && await requestPrint(sig).catch(()=> "")===CARRIED.get(n.out)) n._sig = sig;
         // A sibling Play can join the same request. If its inputs changed while
         // this node was running, wait for the old owner before taking the node.
         let priorWork;
@@ -22579,17 +22640,31 @@ async function runGroup(seedIds, ctx, fresh = false){
           }
           if(!sameRequest) continue;
           // A joined failure must never feed a dependent a previous .out.
-          if(priorWork.ok && n.out && Object.keys(n.out).length){ showResult(n); setStatus(n, "done"); return; }
-          if(!seedSet.has(id)){
-            failed.add(id);
-            // The joined request was stopped, not blocked by an upstream failure: say so
-            // instead of overwriting its "■ stopped" with "skipped — upstream".
-            if(priorWork.ctl?.signal.aborted) setStopped(n);
-            else if(n.el?.dataset.status !== "error") setSkipped(n);
+          if(priorWork.ok && n.out && Object.keys(n.out).length){
+            respectGate(n);
             return;
           }
+          // Joining a failed request never implies permission to submit it again.
+          failed.add(id);
+          if(priorWork.ctl?.signal.aborted) setStopped(n);
+          else if(n.el?.dataset.status !== "error") setSkipped(n);
+          return;
         }
         if(ctl.signal.aborted){ failed.add(id); setStopped(n); return; }   // stopped while it waited for kept results: nothing is sent
+        // A previous success only counts once any newer work has settled.
+        const reuse = !fresh && n.out && Object.keys(n.out).length && (ctx.demo
+          ? made && SAMPLES.get(n.out)?.sig===sig
+          : !n._retry && n._sig===sig && (!paid || paidOutputCredentials.get(n.out)===credential));
+        const download = reuse && n.type==="model3d" && LATE_FILES.has(n.out);
+        if(reuse && !download){
+          if(ctx.demo) SAMPLES.get(n.out).made = made;
+          else if(made) keepMaking(n, sig, made, credential);
+          respectGate(n);
+          // Keep the live player, selection and scroll position of a finished
+          // card. Repaint only if a notice replaced its normal display.
+          if(n.el?.dataset.status!=="done") displayResult(n);
+          return;
+        }
         if(why){ behind(id); return; }
         setStatus(n, "run");
         // Announce a fit only for a request we're actually about to send (the skips above return
@@ -22612,6 +22687,16 @@ async function runGroup(seedIds, ctx, fresh = false){
         n._runCtl = (work && work.ctl) || ctl;   // join-aware work abort — njsCtx + runSignal read it
         try{
           try{
+            if(download){
+              // The model already ran. Share this download between waiting
+              // branches too, and keep the completed result for the next visit.
+              await fetchLateFiles(n, n._runCtl.signal, credential);
+              n._runCtl.signal.throwIfAborted();
+              if(paid) assertRunCredential(credential);
+              if(made && !LATE_FILES.has(n.out)) keepResult(n, n.out, sig, made, credential);
+              if(work) work.ok = true;
+              displayResult(n); return;
+            }
             let ready = inp, shaped = rn;
             if(!ctx.demo && typeof withFittedPictures==="function"){
               if((paid || n.type==="endpoint") && typeof withLiveLinks==="function" && FILE_LINKS.size) ready = await withLiveLinks(ready);
@@ -22623,7 +22708,14 @@ async function runGroup(seedIds, ctx, fresh = false){
               if(paid) assertRunCredential(credential);
             }
             const njsR = (ctx===CTX && !fitted.parts && typeof njsRunFor==="function") ? njsRunFor(n.type, shaped, ready, n) : null;
-            const out = await (njsR ? njsR() : t.run(shaped, ready, runCtx)) || {};
+            let out;
+            try{ out = await (njsR ? njsR() : t.run(shaped, ready, runCtx)) || {}; }
+            catch(err){
+              // A decision to stop is itself a finished, billed result. It
+              // carries no wire value, even when reused after a reload.
+              if(n.type!=="decide" || !err || !err.gate || !err.decision) throw err;
+              out = { decision:err.decision, gated:true };
+            }
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone){ failed.add(id); setStopped(n); return; }   // Stop invalidates this output for dependents too
@@ -22633,12 +22725,17 @@ async function runGroup(seedIds, ctx, fresh = false){
             if(n.fields?.sel>0 && out.images?.[n.fields.sel]) out.image = out.images[n.fields.sel];   // the picture picked on the card, also after a new run
             if(typeof keepSentNotes==="function") keepSentNotes(shaped, out);
             // a demo run must never mint a real signature — the first REAL run after sign-in has to
-            // regenerate everything, not "skip" onto a canned sample via the seeded-result cache
-            if(ctx.demo) delete n._sig; else n._sig = sig;
-            if(made) keepResult(n, out, sig, made, credential);
+            // regenerate everything, not "skip" onto a canned sample via the result cache
+            if(ctx.demo){
+              delete n._sig;
+              if(made && out.image!==DEMO_IMG_FALLBACK) SAMPLES.set(out, { sig, made });
+            }else{
+              n._sig = sig;
+              if(made) keepResult(n, out, sig, made, credential);
+            }
             if(work) work.ok = true;
-            showResult(n); setStatus(n, "done");
-            if(ctx.demo) markDemoResult(n);
+            respectGate(n);
+            displayResult(n);
             for(const l of graph.links){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
@@ -22650,7 +22747,6 @@ async function runGroup(seedIds, ctx, fresh = false){
             const workCancelled = !!(work && work.ctl && work.ctl.signal.aborted);
             const seedAlone = ctl.signal.aborted && !(work && work.holders && work.holders.size);
             if(workCancelled || seedAlone || err?.name==="AbortError"){ failed.add(id); setStopped(n); }   // neutral Stop UI; dependents still have no valid input
-            else if(err && err.gate){ failed.add(id); gated.add(id); n.out = {}; delete n._sig; if(made) forgetResult(resultKey(n)); setGated(n, err); }   // ⚖️ Decide said no: stop here, dependents skip unbilled
             else {
               setStatus(n, "error", friendlyRunError(err, n)); failed.add(id);   // real failure → poison dependents (no stale-input charge)
               // Product · 49: keep the diagnosed missing-input port visible until corrected (not Abort/Stop).
@@ -22658,9 +22754,9 @@ async function runGroup(seedIds, ctx, fresh = false){
             }
           }
         } finally {
-          // Keep the old preview on a failed reroll, but never use it in place of
-          // retrying the failed request (including a paid job still being polled).
-          if(!ctx.demo && work) n._retry = !work.ok && !gated.has(id);
+          // A failed reroll of the same request needs a retry. A failed edit
+          // leaves the original result usable if the user undoes that edit.
+          if(!ctx.demo && work) n._retry = !work.ok && !download && n._sig===sig;
           if(settleWork) settleWork();
           if(typeof nodeWork!=="undefined" && work && nodeWork.get(id)===work) nodeWork.delete(id);
           delete n._runCtl;
@@ -22668,12 +22764,6 @@ async function runGroup(seedIds, ctx, fresh = false){
       })();
     }
     await Promise.all(order.map(id=> done[id]));
-    if(!ctx.demo && !graph.reuseInputs && (ctl.signal.aborted || order.some(id=>{
-      const n = byId(id);
-      return n?._retry || n?.type==="model3d" && LATE_FILES.has(n.out);
-    }))){
-      graph.reuseInputs = "retry";
-    }
     if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
     if(ctx.demo && typeof demoRunCover !== "undefined" && [...liveAborts].every(c=> c===ctl)) demoRunCover = null;   // the last live group drops the snapshot
@@ -22687,23 +22777,23 @@ async function runGroup(seedIds, ctx, fresh = false){
 // Non-blocking heads-up when the KNOWN balance probably won't cover the KNOWN estimate. Estimates
 // are fuzzy (video/chat/audio) so we warn and still run — never block. Stays silent when either
 // number is unknown (never treat unknown balance as empty) or the estimate is $0.
-function warnLowBalance(){
+function warnLowBalance(nodes){
   const bal = stats.balance;
   if(bal==null) return;                                  // balance unknown → say nothing
-  const { usd, priced } = workflowCost(typeof stepsToBuy==="function" ? stepsToBuy() : undefined);
+  const { usd, priced } = workflowCost(nodes);
   if(!priced || !(usd>0) || bal>=usd) return;            // nothing priced, $0, or covered → no warning
   toast(t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}", fmtUsd(bal)).replace("{usd}", fmtUsd(usd)), "warn");
 }
 // Non-blocking heads-up before Run when any image node asks for GIF output. Still-image catalog
 // sizePrices are not the GIF bill (token-settled); never pretend the chip/estimate covered them.
-function graphHasGifImageNodes(){
-  return graph.nodes.some(n=>{
+function graphHasGifImageNodes(nodes = graph.nodes){
+  return nodes.some(n=>{
     const ty = NODE_TYPES[n.type]; if(!ty || ty.modelKind!=="image") return false;
     return imageOutputIsGif(effectiveModelFields(n));
   });
 }
-function warnGifUnknownCost(){
-  if(!graphHasGifImageNodes()) return;
+function warnGifUnknownCost(nodes){
+  if(!graphHasGifImageNodes(nodes)) return;
   toast(t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill"), "warn");
 }
 // Run every idle group at once (busy ones keep going untouched).
@@ -22739,7 +22829,8 @@ function blockEmptyPrompt(nodes){
   }
   return false;
 }
-function runAll(){
+function runAll(fresh = false){
+  if(fresh && runningNodes.size){ flash("Wait for the current run to finish."); return; }
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
   if(!graph.nodes.length){ flash("nothing to run — add a node"); return; }
@@ -22750,12 +22841,14 @@ function runAll(){
   if(invalidWire){ flash(invalidWire); return; }
   if(blockEmptyPrompt(graph.nodes)) return;
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
-  warnLowBalance();
-  warnGifUnknownCost();
-  const fresh = !graph.reuseInputs;
+  const plan = fresh ? null : runPlan();
+  if(plan?.complete){ flash("All results are up to date. Ctrl/⌘+Enter reruns the whole workflow."); return; }
+  const buy = plan ? plan.buy : graph.nodes;
+  warnLowBalance(buy);
+  warnGifUnknownCost(buy);
   for(const c of components()){
-    if(groupBusy(c)) continue;
     const arr = [...c];
+    if(groupBusy(c) || plan?.pending.size && !arr.some(id=> plan.pending.has(id))) continue;
     // Outputs own the branch Stop buttons even when the whole flow runs from scratch.
     const sinks = arr.filter(id=> !graph.links.some(l=> l.from.node===id && c.has(l.to.node)));
     // Only target the sinks when they actually reach every node in the component (always true for a healthy
@@ -22880,9 +22973,8 @@ function loraBodyFor(model, items){       // items: [{url,scale}], 1..cap, alrea
   return { loras: items.map(function(it){ return { path:it.url, scale:sc(it.scale) }; }) };  // fal stack (verified)
 }
 // request params for a node's LoRA(s) — {} when none; throws on a bad URL before any paid call
-// per-call image params: any LoRA, plus a fixed seed when set (only-when-nonempty, so a model
-// that ignores seed simply never receives it — and the deterministic-skip cache reuses the
-// result regardless, making "same seed → same image" hold even if the model isn't seed-honest).
+// Per-call image params: any LoRA, plus a fixed seed when set. Rerun all
+// sends the chosen seed again, even to a model that may ignore it.
 // custom-civitai also requires customCivitaiAir (full AIR) — refuse before the paid call so we
 // never surface the API's raw missing_custom_model / invalidModel 400s.
 // Model knobs may tune generation, but cannot replace node-owned request fields
@@ -23860,10 +23952,10 @@ async function fetchLateFiles(n, signal, key){
   if(LATE_FILES.has(now)) LATE_FILES.set(out, { ...LATE_FILES.get(now), again:true });
   else LATE_FILES.delete(out);
 }
-// again: they failed twice, so running the step itself makes a new model instead of trying forever.
+// After two attempts, explain the explicit way to request a replacement.
 function lateFilesNote(n, onCard){
   const late = LATE_FILES.get(n.out);
-  return !late ? "" : t(onCard && late.again && !isSeeded(n) ? "nanoodle still couldn’t download these files: {files}. Running this step again makes a new 3D model, and you pay for it."
+  return !late ? "" : t(onCard && late.again ? "Still missing {files}. Run retries the download. Rerun all buys a new model."
     : "nanoodle couldn’t download these files from {node}: {files}. Run again to retry only the download. You don’t pay twice.")
     .replace("{node}", ()=>liveNodeLabel(n).name).replace("{files}", ()=>late.names.join(", "));
 }
@@ -26266,10 +26358,7 @@ $("run").onclick = ()=>{
   else runAll();               // ▶ Run
 };
 $("runest").onclick = ()=> $("run").click();   // the cost pill advertises ▶ Run, so clicking it runs (or stops)
-$("reuse").onchange = ()=>{
-  graph.reuseInputs = $("reuse").checked ? "always" : null;
-  refreshRunEstimate();
-};
+$("rerun").onclick = ()=> runAll(true);
 
 /* ---------- language selector ---------- */
 function buildLangMenu(){
@@ -26615,7 +26704,7 @@ function applyGraphData(d, opts){
   const malformed = malformedNodeRecordError(d?.nodes);
   if(malformed) throw malformed;
   try{ clearRunFailPort(); }catch(_){}
-  // Carry generated results + seed-skip signatures across SAME-WORKFLOW rebuilds (undo/redo,
+  // Carry generated results + request signatures across SAME-WORKFLOW rebuilds (undo/redo,
   // version-jump, describe-apply). serializeGraph() never persists n.out/n._sig, so without this
   // those ops would wipe every paid result and force a full re-run. Keyed by id AND type — same
   // node identity — so a model/type swap under a reused id can't inherit a stale output.
@@ -26624,7 +26713,6 @@ function applyGraphData(d, opts){
   // graph swaps reuse the same n1/n2 ids across unrelated workflows — carrying would glue the
   // previous session's images onto the new graph as if they belonged there. Default off.
   const carryResults = !!(opts && opts.carryResults);
-  const reuseInputs = carryResults && graph.reuseInputs;
   // opts.resultStash: a Map of "id type" → {out,_sig} captured EARLIER (an undo boundary
   // entry's parked results — see pushUndo) — same carry rules keyed by node identity, but
   // sourced from the stash instead of the graph being replaced.
@@ -26659,7 +26747,7 @@ function applyGraphData(d, opts){
         if(sn.type==="decide-branch") n.fields.branch = true;
       }
       if(!unsupported && prevById){
-        const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + seed signature
+        const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + request signature
         if(prev && prev.out && Object.keys(prev.out).length){
           n.out = prev.out;
           if(prev._sig!=null) n._sig = prev._sig;
@@ -26707,7 +26795,6 @@ function applyGraphData(d, opts){
     }
   });
   if(typeof dropTextureDrawings==="function") dropTextureDrawings();   // after the rebuild, so a drawing still wanted goes on
-  if(reuseInputs) graph.reuseInputs = reuseInputs;
   // A newly restored link may create a socket. Draw wires after the sockets.
   refreshAllPrices();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });
@@ -26775,12 +26862,12 @@ const undoStack = [], redoStack = [];
 const UNDO_DEPTH = 25;            // bounded: snapshots can be large when nodes hold uploaded media (base64)
 let undoMuted = false;            // suppress snapshots during programmatic builds (seed) AND during restore
 const _snap = ()=> JSON.stringify(serializeGraph());
-// Paid results (n.out) + seed-skip sigs of the CURRENT canvas, keyed by node identity (id+type).
+// Paid results (n.out) + request sigs of the CURRENT canvas, keyed by node identity (id+type).
 // In-memory references ONLY — a boundary entry parks these next to its snapshot so popping it
 // rehydrates them; never serialized (media outputs are huge) and GC'd with the entry.
 function _stashResults(){
   const st = new Map();
-  for(const n of graph.nodes) if(n.out && Object.keys(n.out).length) st.set(n.id+" "+n.type, { out:n.out, _sig:n._sig });
+  for(const n of graph.nodes) if(n.out && Object.keys(n.out).length) st.set(n.id+" "+n.type, { out:n.out, _sig:n._sig, _retry:n._retry });
   return st.size ? st : null;
 }
 function pushUndo(boundary){      // call BEFORE a structural mutation — records the state to return to
@@ -30549,7 +30636,7 @@ addEventListener("message", e=>{
     // one app while the canvas shows another's, and the next save would overwrite the wrong app.
     let ok = !e.data.graph;   // no graph payload → nothing to apply, the binding is all there is
     // Same workflow coming back from its own round-trip (this canvas → "Create app" → "edit
-    // workflow")? Then carry the paid results (n.out) + seed-skip sigs — the handed-back graph
+    // workflow")? Then carry the paid results (n.out) + request sigs — the handed-back graph
     // is serializeGraph output (no outs inside), so applying it bare wipes every generated
     // result and forces a re-billed re-run; undo can't help (snapshots never hold n.out).
     // Two signals, either proves it: the incoming graph belongs to the app THIS canvas is

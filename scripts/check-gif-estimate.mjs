@@ -53,8 +53,8 @@ function extractFn(src, name) {
 console.log("\nstatic pins");
 ok(IDX.includes("function imageOutputIsGif("), "index.html defines imageOutputIsGif");
 ok(IDX.includes("function warnGifUnknownCost("), "index.html defines warnGifUnknownCost");
-ok(/warnLowBalance\(\);\s*warnGifUnknownCost\(\);/.test(IDX), "runAll warns GIF cost before firing");
-ok(/warnGifUnknownCost\(\);\s*runGroup\(\[n\.id\],/.test(IDX), "per-node ▶ warns GIF cost before runGroup");
+ok(/warnLowBalance\(buy\);\s*warnGifUnknownCost\(buy\);/.test(IDX), "runAll warns GIF cost before firing");
+ok(/const buy = runPlan\(\)\.buy\.filter\(step=> branch\.has\(step\.id\)\);\s*warnLowBalance\(buy\);\s*warnGifUnknownCost\(buy\);\s*runGroup\(\[n\.id\]\)/.test(IDX), "per-node ▶ warns GIF cost before runGroup");
 ok(PLAY.includes("function imageOutputIsGif("), "play.html defines imageOutputIsGif (twin)");
 ok(PLAY.includes("graphHasGifImageNodesPlay("), "play.html defines graphHasGifImageNodesPlay");
 ok(PLAY.includes("__gifcost__"), "play run() emits GIF cost status warning");
@@ -157,7 +157,7 @@ try {
   const chipAt = IDX.indexOf("function refreshRunEstimate("), CHIP = IDX.slice(chipAt, IDX.indexOf("\nfunction ", chipAt));   // the whole function, however long
   // refreshRunEstimate / paintRunCost must not present a priced subtotal as a complete total
   // when GIF image nodes make part of the bill unknown.
-  ok(/const gifUnknown = graphHasGifImageNodes\(\);/.test(IDX),
+  ok(/const gifUnknown = graphHasGifImageNodes\(buy \|\| graph\.nodes\);/.test(IDX),
     "editor refreshRunEstimate computes gifUnknown");
   ok(/subtotal \+ unknown GIF/.test(IDX),
     "editor chip labels GIF graphs as subtotal + unknown GIF");

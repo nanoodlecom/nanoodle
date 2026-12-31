@@ -346,7 +346,7 @@ async function browser({ run, until, open, web, framed }) {
   for (const engine of ["0", "1"]) {
     await run(`localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "${engine}"); applyGraphData(graphOf(${JSON.stringify(CASES)})), 0`);
     for (let round = 1; round < 3; round++) {
-      await run(`runGroup(${ids}).then(() => 0)`);
+      await run(`runGroup(${ids}, undefined, true).then(() => 0)`);
       await look(`editor, engine ${engine}, run ${round}`, `async () => Object.fromEntries(${ids}.map((id) => { const n = byId(id); return [id, { out: n.out, error: n.el.dataset.status === "done" ? "" : n.el.querySelector(".result")?.innerText.replace(/^⚠ /, "") }]; }))`);
     }
   }
