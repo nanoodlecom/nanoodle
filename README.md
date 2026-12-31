@@ -294,6 +294,8 @@ on **Lip Sync 3D** and wire its model to the same Game. Ask it to announce the s
 after each catch or give a hint after a miss. The player synthesizes the lines
 locally with ParticleGAN. For a recorded line, choose **Recording**, supply the
 voice file and send both model and audio to Game.
+[Play Echo Steps](https://nanoodle.com/examples/face/echo-steps/) to switch voices or disconnect the narrator.
+[Play Glimmer Reef](https://nanoodle.com/examples/game-networks/) to combine Voice, Collision, Effects and Steering in one game.
 [See the examples and interface](examples/face/).
 
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later

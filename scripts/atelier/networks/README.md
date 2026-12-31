@@ -1,6 +1,6 @@
 # Game networks
 
-[Play Glimmer Reef](../../../examples/game-networks/README.md) to compare the three models. The editor, app player, Game playtests and exported games share the same JavaScript implementation. Each workflow carries a short versioned recipe with the kind, style, strength and seed. A saved game embeds only the requested models.
+[Play Glimmer Reef](../../../examples/game-networks/README.md) to compare Collision, Effects and Steering. A fourth model, [Voice Network](../../voice/README.md), reads the score as you collect pearls. The editor, app player, Game playtests and exported games share the same JavaScript implementation. Each of the three behavior models has a short versioned recipe with the kind, style, strength and seed. A saved game embeds only the requested models.
 
 ## What the network controls
 

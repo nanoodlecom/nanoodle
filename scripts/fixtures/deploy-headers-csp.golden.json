@@ -27,7 +27,7 @@
   "/de/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/pt/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/ja/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
-  "/examples/*": "base-uri 'none'; connect-src 'self'; default-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self' data:; media-src 'self' blob: data:; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
+  "/examples/*": "base-uri 'none'; connect-src 'self'; default-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self' data:; media-src 'self' blob: data:; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:",
   "/examples/gallery/build-a-3d-game/game.html": "sandbox allow-scripts",
   "/examples/gallery/build-a-3d-game/game": "sandbox allow-scripts",
   "/examples/gallery/idea-to-playable-game/game.html": "sandbox allow-scripts",
