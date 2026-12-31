@@ -75,6 +75,7 @@ function designSettings(nodes) {
   return { name: "design-settings", graph: graph(steps, links), warnings: [], editable };
 }
 
+const gameNetworks = ["collision", "effects", "steering"];
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
   audio: ["aupload", "audio"], model3d: ["mupload", "model"], document: ["dupload", "document"], game: ["game", "game"],
@@ -184,8 +185,20 @@ export function probes(spec, site, ports) {
       }
     }
     for (const p of [...ports.inputs[type], ...Object.keys(t.portAliases)]) {
+      // Network recipes serialize as text, but Game requires the matching producer.
+      if (type === "game" && gameNetworks.includes(p)) {
+        incoming.push([p + "net", "network", type, p]);
+        refused.push(["text", "text", type, p, "invalid-target-port"]);
+        for (const other of gameNetworks) if (other !== p && nodes[other + "net"]) {
+          refused.push([other + "net", "network", type, p, "invalid-target-port"]);
+        }
+        continue;
+      }
       const [from, port] = source[inputKind(type, p, site)];
       incoming.push([from, port, type, p]);
+    }
+    if (gameNetworks.some(port => type === port + "net")) {
+      for (const field of t.wireableFields) refused.push(["upload", "image", type, field, "invalid-target-port"]);
     }
     for (const p of ports.outputs[type]) {
       const target = p === "document" ? ["llm", "document"] : ["join", "a"];
