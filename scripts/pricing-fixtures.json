@@ -1433,7 +1433,7 @@
     {"desc": "edit, 5 x 0.46", "fields": {"inputVideoSeconds": 5, "resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 2.3},
     {"desc": "extend at 4k, (5 + 5) x 0.92", "fields": {"inputVideoSeconds": 5, "resolution": "4k", "duration": "5", "modelOpts": {"mode": "video-extend"}}, "videoWired": true, "expect": 9.2},
     {"desc": "motion control at 1080p, 5 x 1.15", "fields": {"inputVideoSeconds": 5, "resolution": "1080p", "duration": "5", "modelOpts": {"mode": "motion-control"}}, "videoWired": true, "expect": 5.75},
-    {"desc": "references, (5 + 5) x 0.23", "fields": {"resolution": "720p", "duration": "5", "modelOpts": {"mode": "reference-to-video"}}, "videoWired": true, "expect": 2.3},
+    {"desc": "references, (5 + 5) x 0.23", "fields": {"inputVideoSeconds": 5, "resolution": "720p", "duration": "5", "modelOpts": {"mode": "reference-to-video"}}, "videoWired": true, "expect": 2.3},
     {"desc": "text, 5 x 0.38", "fields": {"resolution": "720p", "duration": "5"}, "expect": 1.9}
    ]
   },

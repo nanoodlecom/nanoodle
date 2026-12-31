@@ -50,7 +50,8 @@ for (const file of ['index.html','play.html']) {
   graph.byId = ctx.byId;
   const api = runInNewContext(videoRuleConstants + block + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
     : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
-  for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}}]) {
+  for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
+      {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
     assert.equal(api.videoSourceJob(flash.pricing, {modelOpts}), null, file+' invalid job');
   }
   if (!app) assert.equal(api.pickerRowPrice(flash),'≥$0.76/clip');
@@ -63,6 +64,11 @@ for (const file of ['index.html','play.html']) {
     const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
+    for (const port of options.extraPorts || []) {
+      const image = /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
+      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
+      graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
+    }
     api.INPUT_VIDEO_SECS.set(url, measured ?? null);
     const message = [file,model.id,JSON.stringify(modelOpts),source,measured,duration,resolution].join(' ');
     const near = value => assert.ok(expected===null ? value===null : value!=null && Math.abs(value-expected)<1e-9,
@@ -169,6 +175,33 @@ for (const file of ['index.html','play.html']) {
     model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(pricing(id))};
   }
   const resolution = select('720p',['720p','1080p']);
+  // The ordinary video port supplies one reference clip. The catalog
+  // permits reference pictures alongside it, but lists no extra video port.
+  for (const fast of [false,true]) {
+    const mode = 'reference-to-video';
+    use('bytedance/seedance-2.6'+(fast ? '-flash' : ''), {duration:seconds(4,30),resolution,
+      mode:select('auto',['auto','text-to-video','image-to-video',mode,'video-edit','video-extend'])});
+    await check(mode,5,5,fast ? 1.425 : 3.45,{measured:9.1,label:fast ? /1\.425/ : /3\.45/});
+    await check(mode,1,5,fast ? 0.855 : 2.07);
+    await check(mode,5,10,fast ? 1.615 : 3.91);
+    await check(mode,5.1,5,fast ? 2.09 : 6.325,{resolution:'1080p'});
+    await check(mode,30,5,fast ? 3.325 : 8.05);
+    await check(mode,30.01,5,null,unavailable);
+    await check(mode,null,5,null,{label:fast ? /0\.855.*Video duration needed/ : /2\.07.*Video duration needed/});
+    await check(mode,undefined,5,null);
+    await check(mode,null,5,fast ? 0.80 : 1.90,{type:'tvideo',extraPorts:['ref1']});
+    await check(mode,10,5,fast ? 1.425 : 3.45,{extraPorts:['ref1']});
+    for (const extraPorts of [['video'],['refvideo'],['refvideo1','refvideo2']])
+      await check(mode,10,5,null,{...unavailable,extraPorts});
+    for (const key of ['reference_videos','reference_video_urls','referenceVideos']) {
+      for (const value of [['https://example.org/extra.mp4'],'[1]',{toString:'[]'}])
+        await check(mode,10,5,null,{...unavailable,modelOpts:{mode,[key]:value}});
+      for (const value of [null,[], ' ', ' [ ] '])
+        await check(mode,10,5,fast ? 1.425 : 3.45,{modelOpts:{mode,[key]:value}});
+    }
+    delete model.pricing.with_video_reference.per_second_by_resolution['1080p'];
+    await check(mode,5,5,null,{...unavailable,resolution:'1080p'});
+  }
   for (const fast of ['', 'fast-']) {
     use('bytedance-seedance-2-0-'+fast+'video-edit-turbo', {duration:seconds(4,15),resolution});
     await check(undefined,9.1,5,fast ? 1.275 : 1.425);

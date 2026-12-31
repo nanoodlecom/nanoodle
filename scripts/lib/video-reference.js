@@ -60,6 +60,10 @@ function videoSourceJob(p, fields){
   if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
   if(p.video_edit==null && p.video_edit_billing==="input plus output seconds") return "input_output";
   if(typeof mode!=="string") return null;
+  if(o.mode==="reference-to-video"){
+    const rule = p.with_video_reference?.billing;
+    return typeof rule==="string" && rule.replace(/\s/g,"")==="output+max(ceil(2*output/3),ceil(sum(max(2,clip))))" ? "with_video_reference" : null;
+  }
   const key = /^(video-)?extend$/.test(mode) ? "video_extend" : mode==="motion-control" ? "motion_control"
     : /^(auto|(video-)?edit)?$/.test(mode) ? "video_edit" : null;
   if(p.type==="seedance25-flash") return key;
@@ -113,6 +117,18 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     // only the requested output contributes to the card's lower bound.
     return rate*(output + (minimum ? 0 : seconds));
   }
+  if(key==="with_video_reference"){
+    // Only the Video edit step's main clip has a measured duration here.
+    // A saved list may also go out in a downloaded app, with unknown lengths.
+    const extra = VIDEO_REF_KEYS.refvideo.some(k=>{
+      const v = fields.modelOpts?.[k];
+      return v!=null && !(Array.isArray(v) && !v.length) && !(typeof v==="string" && /^(?:\[\s*\])?$/.test(v.trim()));
+    });
+    const job = p.with_video_reference, rate = at(job.per_second_by_resolution);
+    const max = positive(job.max_reference_seconds), output = positive(videoSourceOption(ctx, "duration", fields.duration ?? p.default_duration));
+    if(extra || fields.extraVideoInput || fields.refVideos>0 || !rate || !max || seconds>max || !within(output, p.min_duration, p.max_duration)) return null;
+    return rate*(output + Math.max(Math.ceil(2*output/3), 2, source));
+  }
   dur = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
   if(key==="added"){
     const rate = positive(p.per_second), min = positive(p.min_source_seconds);
@@ -158,7 +174,10 @@ function videoSourceFloor(p, fields, key, model){
 // Once we have a length, a missing price means an unsupported length or tier.
 function videoPriceNotice(model, fields, job, n, g){
   const p = model?.pricing;
-  if(job && (inputVideoFieldsForNode(p, fields, n, g).inputVideoSeconds>0 || videoSourceFloor(p, fields, job, model)==null)) return t("Video price unavailable");
+  if(job){
+    const f = inputVideoFieldsForNode(p, fields, n, g);
+    if(f.inputVideoSeconds>0 || videoSourceFloor(p, f, job, model)==null) return t("Video price unavailable");
+  }
   return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
 }
 // Preserve fractional cents, including Mini's $0.1875 rate.
@@ -175,6 +194,9 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
   if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
       && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
   const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
+  if(n && videoSourceJob(pricing, fields)==="with_video_reference" &&
+      g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
+    return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
   const source = link && g.nodes?.find(s=> s.id===link.from.node);
   // An editor can still show the previous result after a setting changed.
   // Its measured duration applies only when Run can reuse that result.
