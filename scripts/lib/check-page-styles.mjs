@@ -55,6 +55,9 @@ export async function checkPageStyles(browser) {
           } else if (home.matches('.gallery-brand') && [...home.children].some(img => !img.naturalWidth)) {
             errors.push('broken logo');
           }
+          // Clock Check's original light theme used dark text on a transparent button.
+          const next = document.querySelector('.nn-nav ~ main #next.secondary');
+          if (next && getComputedStyle(next).color !== 'rgb(238, 241, 247)') errors.push('low-contrast secondary action');
           for (const action of document.querySelectorAll('.page-action')) {
             const style = getComputedStyle(action);
             if (style.backgroundColor !== 'rgb(124, 140, 255)' || style.color !== canvas) errors.push('wrong primary action colors');
