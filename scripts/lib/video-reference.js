@@ -31,6 +31,7 @@ function videoSourceJob(p, fields){
   const o = fields?.modelOpts || {}, mode = o.mode && o.mode!=="auto" ? o.mode : o.task || "";
   if(p.unit==="USD/rounded_source_second" && o.mode==="video-edit") return "rounded";
   if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
+  if(p.video_edit==null && p.video_edit_billing==="input plus output seconds") return "input_output";
   if(typeof mode!=="string") return null;
   const key = /^(video-)?extend$/.test(mode) ? "video_extend" : mode==="motion-control" ? "motion_control"
     : /^(auto|(video-)?edit)?$/.test(mode) ? "video_edit" : null;
@@ -71,6 +72,19 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     const rate = key==="measured" ? at(p.per_second_by_resolution) : positive(key==="driving" ? p.price_per_second : p.per_second);
     if(!rate || !valid(lo, hi) || (seconds>hi && (key==="driving" || /are refused/.test(p.billing)))) return null;
     return rate*Math.max(lo, Math.min(hi, source));
+  }
+  if(key==="input_output"){
+    // Standard and Turbo list an edit rate only. An extension cannot
+    // use it or fall back to the generation rate.
+    const { mode, task } = fields.modelOpts || {};
+    const job = mode==null || mode==="" || mode==="auto" ? task ?? "" : mode;
+    if(!["","auto","edit","video-edit"].includes(job)) return null;
+    const output = positive(videoSourceOption(ctx, "duration", fields.duration ?? p.default_duration));
+    const rate = at(p.video_edit_per_second_by_resolution);
+    if(!rate || !within(output, p.min_duration ?? 1, p.max_duration ?? Number.MAX_SAFE_INTEGER)) return null;
+    // No rounding or minimum is listed for the source. Until measured,
+    // only the requested output contributes to the card's lower bound.
+    return rate*(output + (minimum ? 0 : seconds));
   }
   dur = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
   if(key==="added"){

@@ -1446,6 +1446,26 @@
    ]
   },
   {
+   "id": "bytedance/seedance-2.5",
+   "shape": "Video edits charge input and output seconds at the same rate",
+   "pricing": {"currency": "USD", "variant": "standard", "per_second_by_resolution": {"480p": 0.18, "720p": 0.36, "1080p": 0.9, "4k": 1.8}, "video_reference_per_second_by_resolution": {"480p": 0.11, "720p": 0.22, "1080p": 0.55, "4k": 1.1}, "video_reference_billing": "input plus output seconds; each reference video is billed for at least 2 s, 30 s combined", "video_edit_per_second_by_resolution": {"480p": 0.11, "720p": 0.22, "1080p": 0.55, "4k": 1.1}, "video_edit_billing": "input plus output seconds", "default_duration": 5, "min_duration": 4, "max_duration": 30, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "10 s source and 5 s output", "fields": {"inputVideoSeconds": 10, "resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 3.3},
+    {"desc": "4 s source and 5 s output", "fields": {"inputVideoSeconds": 4, "resolution": "720p", "duration": "5", "modelOpts": {"task": "edit"}}, "videoWired": true, "expect": 1.98},
+    {"desc": "5.1 s source, no rounding rule", "fields": {"inputVideoSeconds": 5.1, "resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 2.222}
+   ]
+  },
+  {
+   "id": "bytedance/seedance-2.5-turbo",
+   "shape": "Video edits charge input and output seconds at the same rate",
+   "pricing": {"currency": "USD", "variant": "turbo", "per_second_by_resolution": {"720p": 0.2, "1080p": 0.22}, "video_reference_input_per_second": 0.11, "video_reference_output_per_second_by_resolution": {"720p": 0.13, "1080p": 0.15}, "video_reference_minimum_per_output_second_by_resolution": {"720p": 0.38, "1080p": 0.39}, "video_reference_billing": "input rate x normalized reference-video seconds (each clip billed for at least 2 s, 30 s combined, rounded up) + output rate x output seconds, never below the minimum rate x output seconds", "video_edit_per_second_by_resolution": {"720p": 0.13, "1080p": 0.14}, "video_edit_billing": "input plus output seconds", "default_duration": 5, "min_duration": 4, "max_duration": 30, "default_resolution": "720p"},
+   "cases": [
+    {"desc": "10 s source and 5 s output", "fields": {"inputVideoSeconds": 10, "resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.95},
+    {"desc": "4 s source and 5 s output", "fields": {"inputVideoSeconds": 4, "resolution": "720p", "duration": "5", "modelOpts": {"task": "edit"}}, "videoWired": true, "expect": 1.17},
+    {"desc": "5.1 s source, no rounding rule", "fields": {"inputVideoSeconds": 5.1, "resolution": "720p", "duration": "5"}, "videoWired": true, "expect": 1.313}
+   ]
+  },
+  {
    "id": "bytedance/seedance-2.5-flash",
    "shape": "Edit and motion bill whole source seconds, extension adds new seconds and a source minimum",
    "pricing": {"currency": "USD", "type": "seedance25-flash", "minimum": 0.45, "per_second_by_resolution": {"480p": 0.12, "720p": 0.24}, "video_reference_per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "video_reference_billing": "Rate times output seconds plus measured reference input seconds. Each clip counts at least 2 seconds; combine and round input up once, maximum 30 seconds.", "video_edit_per_second_by_resolution": {"480p": 0.15, "720p": 0.3}, "video_edit_billing": "Rate times measured source seconds once, including the equal-length output. Only whole-second 4–30 second sources are currently available.", "min_duration": 4, "max_duration": 30, "default_duration": 5, "default_resolution": "720p", "generated_audio": "required", "reference_audio": "unavailable", "max_reference_images": 10, "max_reference_videos": 5, "max_reference_video_seconds": 30, "video_extend": {"unit": "USD/input_plus_output_second", "per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "list_per_second_by_resolution": {"480p": 0.075, "720p": 0.15}, "min_duration": 4, "max_duration": 30, "default_duration": 5, "min_source_duration": 1, "max_source_duration": 30, "minimum_billable_source_seconds": 2, "minimum_source_fraction_of_output": "2/3", "billing": "Measured whole-second source (at least 2 seconds and at least two thirds of the new segment duration, rounded up) plus new segment seconds. The original and continuation are returned together. Fractional sources are unavailable."}, "motion_control": {"unit": "USD/source_second", "per_second_by_resolution": {"480p": 0.15, "720p": 0.3}, "min_source_duration": 4, "max_source_duration": 30, "generated_audio": "required", "billing": "Measured whole-second source duration, charged once. Fractional, shorter and longer sources are currently unavailable. Output duration and framing follow the source."}},
