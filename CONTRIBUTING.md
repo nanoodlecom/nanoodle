@@ -175,6 +175,9 @@ from [Toast Flip](examples/motion/toast-flip/index.html) and use
 `#0b0d12` for the browser theme color. Keep the artwork’s colors inside the
 preview. The editor and player keep their own styles.
 
+See [Toast Flip on desktop](docs/media/toast-flip-brand.webp) and
+[Toast Flip, Apps and the gallery on a phone](docs/media/nanoodle-pages-phone.webp).
+
 For generated pages, edit the source template and run its sync script.
 Standalone activities embed the brand without network requests. Run
 `node scripts/sync-recipe-players.mjs` to rebuild those pages from the
