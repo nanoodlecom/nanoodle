@@ -640,12 +640,17 @@ async function networks(){
   await demo.locator('label[for="steering-orbit"]').click();
   const [example] = await Promise.all([demo.context().waitForEvent("page"),demo.locator("#edit").click()]);
   example.on("pageerror",error=>errors.push(error.message));
+  await demo.close(); // The animated game has handed off to the editor.
   await example.waitForFunction(()=>[...document.querySelectorAll("[data-network-preview]")].filter(b=>b.recipe).length===3);
   assert.equal(await example.evaluate(()=>byId("jelly").fields.style),"orbit");
   await noOverlap(example,"Glimmer Reef");
   const restored = await example.evaluate(()=>serializeGraph().links.map(l=>[l.from,l.to]));
   assert.deepEqual(restored,reef.links.map(l=>[l.from,l.to]));
   await example.waitForFunction(()=>appWorkspaceReady && !wsRestorePending && graphFitsViewport(2));
+  // Confirm that the editor consumed the share link and saved Orbit before testing restore.
+  await example.waitForFunction(()=>!location.hash && !saveT && (!wsValues || wsRevision===wsSavedRevision)
+    && JSON.parse(workspaceStorage.getItem("noodle_graph") || "null")?.nodes?.find(n=>n.id==="jelly")?.fields?.style==="orbit");
+  await example.waitForLoadState("networkidle");
   await example.reload();
   await example.waitForFunction(()=>appWorkspaceReady && !wsRestorePending && byId("jelly")?.fields.style==="orbit");
   assert(await example.evaluate(()=>graphFitsViewport(2)),"The connected game should still fit on reload");

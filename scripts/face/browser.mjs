@@ -535,7 +535,7 @@ async function player() {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.ok(command.startsWith('npx nanoodle@0.36.0 run "'));
+    assert.ok(command.startsWith('npx nanoodle@0.36.1 run "'));
     assert.match(command, /^npx nanoodle@[\d.]+ run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
     assert.match(command, /--input "[^"]+=@audio1\.mp3"/);

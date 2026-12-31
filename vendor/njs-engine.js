@@ -1,5 +1,5 @@
-/* data-hash=2900daf32087c1f4 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-432f67b42464 (233 modules)
+/* data-hash=e0c4bcdf6934d6fb */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-01d36467bc9f (233 modules)
 
 # Face animation model credits
 
@@ -13269,8 +13269,8 @@ function settingValueProblem(entry, value, node) {
   if (node?.type === "motiondirector" && entry.field === "target") return targetWord(value) ? null : `setting "${entry.key}": ${targetProblem}`;
   if (value == null) return null;
   if (isObject(value)) return `setting "${entry.key}" expects a scalar — got ${describe(value)}`;
-  const s = String(value).trim();
-  if (s === "" || s === String(node?.fields?.[entry.field] ?? "").trim()) return null;
+  const s = String(value).trim(), stored = node?.fields?.[entry.field];
+  if (s === "" || (!isObject(stored) && s === String(stored ?? "").trim())) return null;
   const shown = JSON.stringify(String(value));
   if (READERS[entry.kind]?.[0](s) === null) {
     return `setting "${entry.key}" expects ${READERS[entry.kind][1]} — got ${shown}`;
@@ -15239,7 +15239,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.36.0";
+const VERSION = "0.36.1";
 
 __x.VERSION = VERSION;
 });
@@ -40229,5 +40229,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-432f67b42464";
+  window.NanoodleEngine.version = "src-01d36467bc9f";
 })();
