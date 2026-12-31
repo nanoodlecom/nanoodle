@@ -7127,6 +7127,9 @@ function applyVideoQuotePricing(id, pricing){
 // a stale node duration (the old 5/10 soft knob) must not move the estimate. Twin: play videoPriceFields.
 function videoPriceFields(params, fields){
   const pp = params || {};
+  // Use the same catalog and family decision as loraParams before pricing a saved row.
+  if(fields?.model && videoLoraOn(fields) && !modelTakesLora("video", fields.model))
+    fields = { ...fields, loras:[] };
   if(!fields || fields.duration==null || fields.duration==="" || pp.duration || pp.seconds) return fields;
   return Object.assign({}, fields, { duration: "" });
 }
@@ -8355,7 +8358,8 @@ function designWires(n, links, byId){
   const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
-    return source && !optNode(source);
+    // Only a picture upload can leave this wire empty through the optional checkbox.
+    return source && !(source.type==="upload" && optNode(source));
   });
   return { complete, palette };
 }
@@ -9068,7 +9072,11 @@ function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
   const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
   const dw = sw*scale, dh = sh*scale;
   // Percent of the available travel. Legacy graphs and blank fields stay centered.
-  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+  const focus = v=>{
+    if(typeof v!=="number" && !(typeof v==="string" && v.trim())) return 0.5;
+    const value = Number(v);
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value))/100 : 0.5;
+  };
   return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
 }
 // Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
@@ -26402,10 +26410,16 @@ let topOrder = null;
 function expandBar(){
   const top = $("top");
   document.body.classList.remove("narrowbar");
-  topOrder.forEach(n=> top.appendChild(n));            // re-append originals in order → pulls them back out of the menu
-  $("authmenu").insertBefore($("signin"), $("authcaret"));   // signin/pastebtn nest INSIDE the auth split-button, so the
-  $("authpop").prepend($("pastebtn"));                       // topOrder re-append above can't restore them — re-nest by hand (paste key sits above the create-account link)
-  $("authpop").appendChild($("authnew"));                    // ...and put the create-account link back below it (collapseBar moved it into ⋯ via RELOC)
+  // Detaching the whole row loses keyboard focus inside Run and Use in agents.
+  // Restore only the moved controls, with each next sibling already in place.
+  for(let i=topOrder.length-1; i>=0; i--){
+    const item = topOrder[i];
+    if(item.parentNode!==top) top.insertBefore(item, topOrder[i+1] || null);
+  }
+  // These three normally live inside the account menu.
+  if($("signin").parentNode!==$("authmenu")) $("authmenu").insertBefore($("signin"), $("authcaret"));
+  if($("pastebtn").parentNode!==$("authpop")) $("authpop").prepend($("pastebtn"));
+  if($("authnew").parentNode!==$("authpop")) $("authpop").appendChild($("authnew"));
 }
 function collapseBar(){
   const pop = $("morepop"), divider = $("moreaccountdivider");

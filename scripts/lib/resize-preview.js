@@ -21,7 +21,11 @@ function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
   const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
   const dw = sw*scale, dh = sh*scale;
   // Percent of the available travel. Legacy graphs and blank fields stay centered.
-  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+  const focus = v=>{
+    if(typeof v!=="number" && !(typeof v==="string" && v.trim())) return 0.5;
+    const value = Number(v);
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value))/100 : 0.5;
+  };
   return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
 }
 // Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),

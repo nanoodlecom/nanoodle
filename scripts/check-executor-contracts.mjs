@@ -1,0 +1,1173 @@
+#!/usr/bin/env node
+// Exercise the guard itself without a browser, SDK checkout or provider.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { gzipSync } from "node:zlib";
+import { graphSurface, inspectApp } from "./executors/apps.mjs";
+import { differences, format, preview, verifySite } from "./executors/contract.mjs";
+import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp } from "./executors/commands.mjs";
+import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
+import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
+import { inventory } from "./executors/inventory.mjs";
+import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
+import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
+import { catalogCases, video } from "./executors/catalog.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
+import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
+import { trackCases, writeReport } from "./executors/report.mjs";
+import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
+import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
+import { surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
+import { markdown } from "./executors/summary.mjs";
+import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
+
+const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
+const path = fromHere("./executors/baseline.json");
+const bytes = readFileSync(path, "utf8");
+const saved = JSON.parse(bytes);
+assert.equal(format(saved) + "\n", bytes, "run the contract check to generate the baseline");
+const { nodes, commonFields, maxFrames, editor, player, graphFormat } = saved;
+const spec = { nodes, commonFields, maxFrames };
+const checkouts = { js: "/example/js", py: "/example/py" };
+const installed = commands(checkouts, "/example/rs", true);
+assert.deepEqual(installed.map(c => c.argv), [["nanoodle"], ["nanoodle-py"], ["nanoodle-rs"]]);
+assert.deepEqual(installed.map(c => c.env), [{}, {}, {}]);
+const local = commands(checkouts, "/example/rs", false);
+assert.deepEqual(installed.map(c => c.lacks), local.map(c => c.lacks));
+assert.equal(local[1].env.PYTHONPATH, join(checkouts.py, "src"));
+assert.deepEqual(local[2].argv, ["/example/rs"]);
+const commits = { site: "a".repeat(40), js: "b".repeat(40), py: "c".repeat(40), rs: "d".repeat(40) };
+const revisions = Object.fromEntries(Object.entries(commits).map(([name, commit]) => [name, { commit, dirty: false }]));
+const remote = async (repository, ref) => {
+  assert.equal(ref, repository === "nanoodle" ? "develop" : "HEAD");
+  return commits[repository === "nanoodle" ? "site" : repository.slice(-2)];
+};
+const compareCommit = (key, before, after) => assert.deepEqual(after, before, key);
+const moving = { latest: true, "site-ref": "develop" };
+assert.deepEqual(await checkHeads(moving, revisions, compareCommit, remote), commits);
+assert.deepEqual(await checkHeads({ "check-heads": true }, revisions, compareCommit, remote),
+  { js: commits.js, py: commits.py, rs: commits.rs });
+for (const fixed of [{}, { pinned: true }, { "site-ref": commits.site }]) {
+  assert.deepEqual(await checkHeads(fixed, revisions, compareCommit, () => assert.fail("immutable selection")), {});
+}
+const stale = [];
+await checkHeads(moving, { ...revisions, rs: { ...revisions.rs, dirty: true } },
+  (k, a, b) => differences(k, a, b, stale), (repo, ref) =>
+    repo === "nanoodle" ? null : repo === "nanoodle-py" ? "e".repeat(40) : remote(repo, ref));
+assert.deepEqual(stale.map(d => d.path), ["site.commit", "py.commit", "rs.clean"]);
+const graph = { v: graphFormat.v, links: graphFormat.links,
+  nodes: Object.keys(editor).map(type => ({ id: type, type, fields: editor[type].saved })) };
+const site = { editor: { registry: editor, graph, maxFrames, modelOutputs: saved.modelOutputs, engine: saved.engine,
+  designControls: saved.designControls }, player, unavailable: [] };
+const ports = candidates(spec);
+const issues = run => {
+  const found = [];
+  run((path, before, after) => differences(path, before, after, found));
+  return found;
+};
+const { overlayPlan } = await import("../vendor/media-tools/media-tools.mjs");
+const badRounding = (below, top, fields) => {
+  const plan = overlayPlan(below, top, fields);
+  if (typeof fields.x === "number") plan.x = Math.round((below.width - plan.w) * (fields.x / 100));
+  return plan;
+};
+const placement = issues(check => checkOverlayPlans(overlayPlan, badRounding, check));
+assert.ok(placement.some(row => row.path.includes("64x64/64x64/30/fit/x70-y30.x") && row.before === 32 && row.after === 31));
+assert.equal(placement.at(-1).path, "overlayvideo.mismatches");
+assert.ok(placement.at(-1).after > 5 && placement.length === 6);
+const published = { js: "1.2.3", py: "2.0.0", rs: "3.4.5" };
+const advertised = { player: published.js, directory: published.js };
+const registries = new Map([
+  ["https://registry.npmjs.org/nanoodle/latest", { name: "nanoodle", version: published.js }],
+  ["https://pypi.org/pypi/nanoodle/json", { info: { name: "nanoodle", version: published.py } }],
+  ["https://crates.io/api/v1/crates/nanoodle", { crate: { name: "nanoodle", max_version: "4.0.0-beta", max_stable_version: published.rs } }],
+]);
+const registry = async (url, opts) => {
+  assert.equal(opts.redirect, "error");
+  assert.ok(opts.signal instanceof AbortSignal);
+  return Response.json(registries.get(url));
+};
+assert.deepEqual(await readReleases(registry), published);
+await assert.rejects(readReleases(async () => new Response(null, { status: 429 })), /HTTP 429/);
+for (const bad of [{ name: "another", version: "1.2.3" }, { name: "nanoodle", version: "latest" }]) {
+  await assert.rejects(readReleases(async () => Response.json(bad)), /stable nanoodle/);
+}
+const packages = Object.fromEntries(Object.entries(published).map(([key, version]) => [key, { version }]));
+assert.deepEqual(issues(check => checkReleases(published, packages, advertised, check)), []);
+const instructions = ['npm install --no-save nanoodle@1.2.3', 'python -m pip install "nanoodle[render3d]==2.0.0"',
+  'cargo install nanoodle --locked --version 3.4.5'];
+const setup = commands => '<h2 id="current-runner">Install</h2>' +
+  commands.map(command => "<pre><code>" + command + "</code></pre>").join("") + "</section>";
+const guide = setup(instructions) + '<pre><code>npm install --no-save nanoodle@0.0.1</code></pre>';
+assert.deepEqual(installPins(guide), published);
+assert.equal(installPins(setup([...instructions, instructions[0]])).js, null);
+for (const [name, version] of Object.entries(published)) {
+  for (const replacement of ["0.0.1", "latest"]) {
+    const pins = installPins(guide.replace(version, replacement));
+    const found = issues(check => checkReleases(published, packages, advertised, check, pins));
+    assert.deepEqual(found.map(r => r.path), ["guide." + name]);
+  }
+}
+for (const name of Object.keys(packages)) {
+  for (const changed of [{ version: "0.0.1" }, { ...packages[name], installed: { version: "0.0.1" } }]) {
+    const found = issues(check => checkReleases(published, { ...packages, [name]: changed }, advertised, check));
+    assert.deepEqual(found.map(r => r.path), [name]);
+  }
+}
+const stalePins = { player: "0.0.1", directory: "0.0.1" };
+assert.deepEqual(issues(check => checkReleases(published, packages, stalePins, check)).map(r => r.path),
+  ["advertised.player", "advertised.directory"]);
+const validate = change => {
+  const copy = structuredClone(site);
+  change(copy.editor.registry, copy.player, copy.editor.graph);
+  return issues(check => verifySite(spec, copy, ports, check));
+};
+const firstRun = "blue / amber", changedRun = "blue / gold";
+const trip = {
+  before: { saved: { view: { panX: 1 } }, shared: {} },
+  after: { saved: { view: { panX: 2 } }, shared: {} }, edited: { v: 1 },
+  player: [firstRun, changedRun],
+  steps: [
+    { calls: 1, result: firstRun, reuse: false }, { calls: 2, result: firstRun, reuse: false },
+    { calls: 2, result: firstRun, reuse: true }, { calls: 3, result: changedRun, reuse: true },
+  ],
+};
+const files = workflowCases(trip, { reuse: true }, (k, a, b) => assert.deepEqual(b, a, k));
+const cached = { ...trip, steps: ["run", "run", "rerun", "ctrl", "cmd", "run"].map((action, i) =>
+  ({ action, calls: Math.max(1, i), result: i === 5 ? changedRun : firstRun })) };
+assert.deepEqual(issues(check => workflowCases(cached, { rerun: true }, check)), []);
+for (let i = 0; i < cached.steps.length; i++) {
+  const wrong = structuredClone(cached);
+  wrong.steps[i].calls++;
+  assert.equal(issues(check => workflowCases(wrong, { rerun: true }, check))[0].path, "runs[" + i + "].calls");
+}
+const staleResult = structuredClone(cached);
+staleResult.steps.at(-1).result = firstRun;
+assert.equal(issues(check => workflowCases(staleResult, { rerun: true }, check))[0].path, "runs[5].result");
+assert.equal(files.length, 3);
+assert.equal(files[0].graph, trip.before.saved);
+assert.equal(files[1].graph, trip.edited);
+assert.equal(files[2].settings["finish.sep"], " + ");
+assert.ok(files.every(c => c.apiKey === null && c.expect.requests.length === 0 && c.expect.costUsd === 0));
+const localFile = { nodes: [
+  { id: "source", type: "text", fields: { text: '{"first":"gold","second":"blue"}' } },
+  { id: "parts", type: "split" }, { id: "finish", type: "join", fields: { sep: " / " } },
+] };
+const restored = {
+  ...trip, edited: localFile, before: { saved: localFile, shared: localFile }, after: { saved: localFile, shared: localFile },
+  library: { values: [localFile.nodes[0].fields.text, " / "], results: [changedRun, "green + gold"] },
+};
+checkLocalFiles(restored);
+assert.deepEqual(issues(check => workflowCases(restored, { reuse: true }, check)), []);
+for (const field of ["values", "results"]) for (const index of [0, 1]) {
+  const changed = structuredClone(restored);
+  changed.library[field][index] = "old session";
+  const problems = issues(check => workflowCases(changed, { reuse: true }, check));
+  assert.ok(problems.some(row => row.path.startsWith("library.")));
+}
+const unexpected = { ...localFile, nodes: [...localFile.nodes, { id: "maker", type: "spellforge" }] };
+const link = (kind, file) => {
+  const data = Buffer.from(JSON.stringify(file));
+  return "#" + kind + "=" + (kind === "j" ? data : gzipSync(data)).toString("base64url");
+};
+const rawApp = graph => "#a=u" + Buffer.from(JSON.stringify({ v: 1, graph })).toString("base64url");
+const links = { g: link("g", localFile), j: link("j", localFile), a: link("a", { v: 1, graph: localFile }),
+  plainApp: rawApp(localFile) };
+checkEditorLinks({ links, edited: localFile });
+for (const kind of ["g", "j"]) {
+  for (const bad of ["", links[kind] + "!", link(kind, unexpected)]) {
+    assert.throws(() => checkEditorLinks({ links: { ...links, [kind]: bad }, edited: localFile }));
+  }
+}
+const origin = "http://localhost:12345";
+const command = url => 'npx nanoodle@' + published.js + ' run "' + url + '"';
+const playerCommand = command(origin + "/play" + links.a);
+assert.deepEqual(playerLink(playerCommand, origin, { ...localFile, view: {} }), { version: published.js, fragment: links.a });
+const plainCommand = command(origin + "/play" + links.plainApp);
+const fallback = { uncompressed: true };
+assert.deepEqual(playerLink(plainCommand, origin, localFile, fallback), { version: published.js, fragment: links.plainApp });
+assert.throws(() => playerLink(plainCommand, origin, localFile), /compression/);
+assert.throws(() => playerLink(playerCommand, origin, localFile, fallback), /compression/);
+assert.throws(() => playerLink(command(origin + "/play" + rawApp(unexpected)), origin, localFile, fallback), /graph changed/);
+assert.throws(() => playerLink(command(origin + "/play" + links.plainApp + "!"), origin, localFile, fallback), /encoding/);
+for (const bad of [playerCommand + " --pay", playerCommand.replace(origin, "https://example.org"),
+  playerCommand.replace("1.2.3", "latest"), playerCommand.replace(links.a, links.g),
+  playerCommand.replace(links.a, link("a", { v: 2, graph: localFile })),
+  playerCommand.replace(links.a, link("a", { v: 1, graph: unexpected }))]) {
+  assert.throws(() => playerLink(bad, origin, localFile));
+}
+const sharedFile = { ...localFile, v: 1, links: [{ from: { node: "source", port: "text" }, to: { node: "parts", port: "text" } }] };
+for (const kind of ["g", "j"]) {
+  const workflow = link(kind, sharedFile);
+  for (const encode of [rawApp, graph => link("a", { v: 1, graph })]) {
+    checkSharedApp(workflow, encode({ ...sharedFile, view: { panX: 4 } }));
+    for (const mutate of [
+      graph => { graph.v++; },
+      graph => { graph.nodes[2].fields.sep = " | "; },
+      graph => { graph.nodes.push({ id: "maker", type: "spellforge" }); },
+      graph => { graph.links[0].to.port = "other"; },
+      graph => { graph.extra = true; },
+    ]) {
+      const changed = structuredClone(sharedFile);
+      mutate(changed);
+      assert.throws(() => checkSharedApp(workflow, encode(changed)), /Shared app changed/);
+    }
+  }
+  assert.throws(() => checkSharedApp(workflow, link("a", { v: 1 })), /Expected/);
+}
+const patch = { v: 1, nodes: [{ id: "patch", type: "lettering", fields: { text: "Noodle" } }], links: [] };
+const designLinks = graph => {
+  const remix = "/editor" + link("j", graph);
+  return { remix, text: command("https://nanoodle.com" + remix),
+    download: "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(graph)) };
+};
+const example = designLinks(patch);
+links.patch = directoryLink(example);
+assert.equal(links.patch.words, "Noodle");
+for (const key of ["text", "remix", "download"]) {
+  assert.throws(() => directoryLink({ ...example, [key]: designLinks(unexpected)[key] }));
+}
+assert.throws(() => directoryLink(designLinks(unexpected)), /Lettering/);
+const linked = { ...restored, links, advertised };
+const sharedCases = workflowCases(linked, { reuse: true }, compareCommit).slice(3);
+assert.deepEqual(sharedCases.map(c => c.graphArg), [
+  links.g, links.j, links.a, links.plainApp, links.patch.fragment, links.g.replace("#g", "#ga"),
+]);
+assert.ok(sharedCases.every(c => c.apiKey === null && !c.expect.requests.length && !c.graph));
+assert.equal(sharedCases.at(-2).command, "inspect");
+assert.equal(sharedCases.at(-1).expect.refused, true);
+const different = { ...linked, advertised: { ...advertised, player: "1.2.2" } };
+assert.deepEqual(issues(check => workflowCases(different, { reuse: true }, check)).map(i => i.path), ["directory.version"]);
+for (const target of ["saved", "shared", "edited"]) {
+  const data = structuredClone(restored);
+  if (target === "edited") data.edited = unexpected;
+  else data.before[target] = unexpected;
+  assert.throws(() => checkLocalFiles(data), /spellforge/);
+}
+for (const mutate of [
+  x => { x.after.saved.reuseInputs = "always"; },
+  x => { x.after.shared.reuseInputs = "retry"; },
+  x => { x.steps[1].calls = 1; }, x => { x.steps[2].calls++; },
+  x => { x.steps[3].result = firstRun; }, x => { x.player[1] = firstRun; },
+]) {
+  const changed = structuredClone(trip);
+  mutate(changed);
+  assert.ok(issues(check => workflowCases(changed, { reuse: true }, check)).length, "missed a workflow change");
+}
+assert.deepEqual(validate(() => {}), []);
+const addedPort = validate(cards => {
+  cards.join.accepts.push("suffix");
+  cards.join.sockets.in.suffix = "text";
+});
+assert.equal(addedPort.filter(d => d.path === "editor.join.inputs.suffix").length, 1);
+const active = structuredClone(site);
+active.editor.engine.runners = active.editor.engine.runners.filter(t => t !== "resize");
+assert.ok(issues(check => verifySite(spec, active, ports, check)).some(d => d.path === "engine.runners"));
+const bundle = { version: "one", NODE_TYPES: { resize: {} }, RUNNERS: { resize() {}, text: null },
+  NanoClient: class { _internal() {} image() {} }, editMedia: { save() {} }, MAX_FRAMES: 48 };
+const surface = browserContract(bundle);
+assert.deepEqual(surface.runners, ["resize"]);
+assert.deepEqual(surface.client, ["image"]);
+assert.deepEqual(surface.editMedia, ["save"]);
+assert.deepEqual(browserContract({ ...bundle, version: "two" }), surface);
+assert.deepEqual(differences("api", surface, browserContract({ ...bundle, MAX_FRAMES: 50, newFeature() {} }))
+  .map(d => d.path), ["api.exports.newFeature", "api.settings.MAX_FRAMES"]);
+for (const [mutate, expected] of [
+  [cards => { cards.newFeature = cards.text; }, "editor.nodes"],
+  [cards => { cards.resize.controls.dpi = [{ type: "number" }]; }, "editor.resize.controls.dpi"],
+  [cards => { cards.resize.accepts.push("mask"); }, "editor.resize.inputs.mask"],
+  [cards => { cards.resize.outputs[0].type = "video"; }, "editor.resize.default.outputs.image"],
+  [cards => { cards.resize.controls.mode[0].options.push("stretch"); }, "editor.resize.mode.options"],
+  [cards => { cards.resize.controls.mode[0].options.pop(); }, "editor.resize.mode.options"],
+  [cards => { cards.resize.controls.focusX[0].value = "25"; }, "editor.resize.focusX.default"],
+  [cards => { cards.resize.controls.focusY[0].max = "101"; }, "editor.resize.focusY.max"],
+  [cards => { cards.split.widgets.names[0].value = "other"; }, "editor.split.names"],
+  [cards => { cards.qr.widgets.qrTexture[0].options.splice(1, 1); }, "editor.qr.textures"],
+  [cards => { cards.game.controls.reasoningEffort[0].options.pop(); }, "editor.game.reasoningEffort.choices"],
+  [cards => { cards.spellforge.controls.intensity.find(c => c.type === "range").value = "51"; }, "editor.spellforge.intensity.default"],
+  [cards => { cards.resize.accepts = []; }, "editor.resize.missingInputs"],
+  [cards => { cards.resize.outputs = []; }, "editor.resize.outputs"],
+  [(_, app) => { app.settings.resize.find(s => s.field === "focusX").max = 200; }, "player.resize.settings.focusX.max"],
+  [(_, app) => { app.registry.splitsong.primary.default = []; }, "player.splitsong.primary"],
+  [(_, app) => { delete app.registry.image; }, "player.nodes"],
+  [(_, __, g) => { g.links[0].to.port = "other"; }, "editor.saved.links"],
+]) {
+  const found = validate(mutate);
+  assert.ok(found.some(d => d.path.startsWith(expected)), expected + " should be rejected");
+}
+
+// A coordinated change can reach all three executors at once. Exercise the
+// comparison itself, including nested records in named and ordered lists.
+function* edits(value, at) {
+  if (value === null || typeof value !== "object") {
+    const next = typeof value === "string" ? value + "!" : typeof value === "number" ? (value === 0 ? 1 : 0) : !value;
+    yield ["change " + at, next];
+    return;
+  }
+  const list = Array.isArray(value);
+  const copy = () => list ? value.slice() : { ...value };
+  let field = "futureOption";
+  while (Object.hasOwn(value, field)) field += "_";
+  const extra = value[0]?.field ? { field } : value[0]?.name ? { name: field } : field;
+  yield ["extend " + at, list ? [...value, extra] : { ...value, [field]: true }];
+  for (const [key, item] of Object.entries(value)) {
+    const path = at + "." + key, removed = copy();
+    if (list) removed.splice(Number(key), 1);
+    else delete removed[key];
+    yield ["remove " + path, removed];
+    if (list && Number(key) > 0 && !isDeepStrictEqual(item, value[key - 1])) {
+      const swapped = copy();
+      [swapped[key - 1], swapped[key]] = [item, value[key - 1]];
+      yield ["move " + path, swapped];
+    }
+    for (const [label, changed] of edits(item, path)) {
+      const next = copy();
+      next[key] = changed;
+      yield [label, next];
+    }
+  }
+}
+
+function sweep(value, at = "contract") {
+  let count = 0;
+  const detect = (label, before, after) => {
+    const found = differences(at, before, after);
+    assert.ok(found.length && found.every(d => d.path.startsWith(at)), "missed " + label + " in " + at);
+    count++;
+  };
+  // Check large dictionaries one key at a time. Otherwise every edit to a
+  // single case would compare thousands of unrelated cases. Keep lists whole.
+  if (value && typeof value === "object" && !Array.isArray(value) && JSON.stringify(value).length > 4096) {
+    for (const [key, item] of Object.entries(value)) {
+      detect("add " + key, {}, { [key]: item });
+      detect("remove " + key, { [key]: item }, {});
+      count += sweep(item, at + "." + key);
+    }
+  } else {
+    assert.deepEqual(differences(at, value, structuredClone(value)), [], at);
+    for (const [label, next] of edits(value, at)) detect(label, value, next);
+  }
+  return count;
+}
+console.log("✓ detected " + sweep(saved) + " individual edits to the reviewed contract");
+
+// Also assert the specific paths and kinds an author needs in a change report.
+const revised = structuredClone(saved);
+revised.nodes.resize.settings.find(s => s.field === "focusY").default = "0";
+revised.nodes.split.outputNames.max++;
+revised.nodes.render3d.outputs.reverse();
+revised.nodes.resize.settings.find(s => s.field === "mode").options.push("stretch");
+revised.nodes.newCard = { inputs: [], outputs: [] };
+delete revised.nodes.join;
+revised.runControls.tryAgain = [{ type: "checkbox", value: false }];
+revised.report.$defs.run.properties.contract.const++;
+revised.protocols["smoke/llm-call"].requests[0].path += "/v2";
+const changes = differences("contract", saved, revised);
+for (const [field, change] of [
+  ["nodes.resize.settings.focusY.default", "changed"], ["nodes.split.outputNames.max", "changed"],
+  ["nodes.render3d.outputs.order", "changed"], ["nodes.resize.settings.mode.options", "added"],
+  ["nodes.newCard", "added"], ["nodes.join", "removed"], ["report.$defs.run.properties.contract.const", "changed"],
+  ["runControls.tryAgain", "added"],
+  ["protocols.smoke/llm-call.requests[0].path", "changed"],
+]) assert.ok(changes.some(d => d.path === "contract." + field && d.change === change), field);
+const checked = structuredClone(revised.runControls);
+checked.tryAgain[0].value = true;
+assert.deepEqual(differences("runControls", revised.runControls, checked),
+  [{ path: "runControls.tryAgain[0].value", change: "changed", before: false, after: true }]);
+assert.equal(differences("setting", false, 0).length, 1);
+// A change can add or remove a port and move other ports at the same time.
+// The first entry is the primary result, including a newly prepended entry.
+const outputList = saved.nodes.render3d.outputs;
+const extraPort = { name: "preview", type: "image" };
+const appended = [...outputList, extraPort];
+for (const [from, to] of [
+  [outputList, [...outputList.toReversed(), extraPort]],
+  [outputList, [extraPort, ...outputList]],
+  [appended, outputList.toReversed()],
+]) {
+  const rows = differences("outputs", from, to);
+  assert.deepEqual(rows.find(row => row.path === "outputs.order"),
+    { path: "outputs.order", change: "changed", before: from.map(p => p.name), after: to.map(p => p.name) });
+  assert.ok(rows.some(row => row.path === "outputs.preview"));
+}
+assert.deepEqual(differences("outputs", outputList, appended).map(row => row.path), ["outputs.preview"]);
+const locks = Array.from({ length: 260 }, (_, i) => ({ path: "player.locked.settings." + i }));
+const all = [...locks, ...changes];
+const shown = preview(all);
+assert.equal(shown.length, 50);
+assert.equal(new Set(shown).size, shown.length);
+assert.ok(changes.every(row => shown.includes(row)), "locked controls must not crowd out protocol or node changes");
+assert.deepEqual(all, [...locks, ...changes]);
+assert.deepEqual(preview(changes), changes);
+assert.deepEqual(preview(locks), locks.slice(0, 50));
+
+const reviewedRun = {
+  ok: true, revisions, counts: {}, failures: [], changes: [],
+  workflow: { js: { pass: 3, fail: 0, skip: 0 } },
+  full: { js: { pass: 7, fail: 0, skip: 1 } },
+};
+const passed = markdown(reviewedRun);
+const installSummary = markdown({ ...reviewedRun, guide: published, counts: { ...reviewedRun.counts, overlayPlans: 100 } });
+assert.ok(installSummary.includes("Install guide") && installSummary.includes("100 video placements"));
+for (const version of Object.values(published)) assert.ok(installSummary.includes(version));
+const releaseNotes = markdown({ ...reviewedRun, advertised, releases: published, ok: false,
+  failures: [{ path: "releases.advertised.player", change: "changed" }] });
+for (const label of ["Published versions", "Site commands", "npm", "PyPI", "crates.io", ...Object.values(published)]) {
+  assert.ok(releaseNotes.includes(label));
+}
+assert.match(passed, /compatibility verified/);
+assert.ok(passed.includes("nanoodlecom/nanoodle-js/commit/" + commits.js));
+assert.ok(passed.includes("| JavaScript | 10 | 0 | 1 |"));
+assert.match(markdown({ ...reviewedRun, ok: false, changes }), /compatibility needs review/);
+const additions = differences("contract.player.directory", { filters: ["All apps"] },
+  { filters: ["All apps", "My apps"], direct: "/play#mine={id}" });
+const librarySummary = markdown({ ...reviewedRun, ok: false, changes: additions });
+assert.match(librarySummary, /Directory apps \| 2 \| 0 \| 0/);
+assert.ok(librarySummary.includes("My apps") && librarySummary.includes("/play#mine={id}"));
+const starterSummary = markdown({ ...reviewedRun, ok: false,
+  changes: [{ path: "contract.player.starter.defaults.n5.size", change: "changed", before: "3:2", after: "16:9" }] });
+assert.match(starterSummary, /Starter workflow \| 0 \| 0 \| 1/);
+const summary = markdown({ ...reviewedRun, ok: false, changes, failures: [
+  { path: "inspect.js.example\n| <tag> ` @account", change: "changed", after: "private CLI output" },
+  { path: "mock.py.example", change: "added", after: { body: "private body" } },
+  ...["js", "rs", "py"].flatMap(c => ["vedit", "lipsync"].map(type =>
+    ({ path: "catalog." + c + ".cases#" + type + "-override-0", change: "changed" }))),
+] });
+for (const expected of ["compatibility failed", "| Model catalog | 0 | 0 | 6 |", "vedit-override", "lipsync-override",
+  "| Node types | 1 | 1 |", "nodes.newCard", "stretch", "Recorded requests", "Outputs", "Report schema"]) {
+  assert.ok(summary.includes(expected), expected);
+}
+assert.doesNotMatch(summary, /private|<tag>|@account|\n\| <tag/);
+assert.match(markdown({ ...reviewedRun, ok: false, error: "failure" }), /compatibility incomplete/);
+const mediaCases = [
+  { id: "local", case: { assets: { video: { mp4: { audio: true } },
+    file: { ffmpeg: ["-c:v", "decoder", "-i", "file", "-c:a", "copy", "-c:v", "libx264"] } } } },
+  { id: "webm", case: { assets: { file: { ffmpeg: ["-c:v:0", "libvpx-vp9", "-acodec", "libvorbis"] } } } },
+];
+const listMedia = async (argv, cwd) => {
+  assert.equal(cwd, "/test");
+  if (argv[0] === "ffprobe") {
+    assert.deepEqual(argv, ["ffprobe", "-version"]);
+    return { stdout: "" };
+  }
+  assert.deepEqual(argv, ["ffmpeg", "-hide_banner", "-encoders"]);
+  return { stdout: " V....D libx264 H.264\n A..... aac AAC\n V....D libvpx VP8\n A..X.D vorbis Vorbis\n" };
+};
+assert.deepEqual(await fixtureMedia([], "/test", () => assert.fail()), { encoders: [], missing: [] });
+assert.deepEqual(await fixtureMedia(mediaCases.slice(0, 1), "/test", listMedia),
+  { encoders: ["aac", "libx264"], missing: [] });
+const media = await fixtureMedia(mediaCases, "/test", listMedia);
+assert.deepEqual(media.missing, [{ name: "libvorbis", case: "webm" }, { name: "libvpx-vp9", case: "webm" }]);
+const missingCodec = markdown({ ...reviewedRun, ok: false, error: "setup", media });
+assert.match(missingCodec, /compatibility incomplete/);
+assert.match(missingCodec, /FFmpeg needs `libvorbis` for `webm`/);
+assert.throws(() => markdown({}), /JSON report/);
+assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
+const digest = "d".repeat(64), original = digest + "  cases/still.json\n";
+const newer = original + digest + "  cases/added.json\n";
+assert.equal(differences("py.manifest", manifestIndex(original), manifestIndex(newer))[0].path,
+  "py.manifest.cases/added.json");
+assert.throws(() => manifestIndex(original + original), /manifest/);
+assert.throws(() => manifestIndex(""), /manifest/);
+const help = "commands:\n  inspect   describe a graph\n  run       make things\n\nflags:\n  --save-step ID  keep a result\n  --json  JSON\n";
+const cli = parseHelp(help);
+assert.deepEqual(cli.commands, ["inspect", "run"]);
+assert.equal(cli.launcherSeparator, undefined);
+assert.equal(parseHelp(help + "Use nanoodle -- run or nanoodle -- inspect").launcherSeparator, "--");
+assert.deepEqual(cli.parameters, { "--save-step": "ID", "--json": null });
+assert.deepEqual(parseHelp("  {run,inspect}\n  --catalog FILE, --video-models FILE").commands, cli.commands);
+assert.equal(parseHelp("  --catalog FILE, --video-models FILE").parameters["--video-models"], "FILE");
+assert.deepEqual(parseHelp("  --catalog, --video-models FILE"), parseHelp("  --catalog FILE, --video-models FILE"));
+assert.deepEqual(parseHelp("  --api-key, --key K"), parseHelp("  --api-key K, --key K"));
+const newHelp = help.replace("  run ", "  list      list runners\n  run ").replace("--json  JSON", "--json MODE  JSON");
+assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), ["cli.commands", "cli.parameters.--json"]);
+
+const { cases } = probes(spec, site, ports);
+const damaged = cases.find(c => c.name === "saved-setting-types");
+const valuesReport = {
+  contract: 1, warnings: [], outputs: [],
+  nodes: damaged.graph.nodes.map(({ id, type }) => ({ id, type })),
+  settings: damaged.graph.nodes.flatMap(({ id, fields }) =>
+    Object.entries(fields).map(([field, def]) => ({ key: id + "." + field, def }))),
+};
+assert.deepEqual(issues(check => inspectContract(spec, site, damaged, valuesReport, check)), []);
+valuesReport.settings.find(s => s.key === "avatar.duration").def = "3";
+assert.deepEqual(issues(check => inspectContract(spec, site, damaged, valuesReport, check)).map(d => d.path),
+  ["settings.avatar.duration"]);
+const design = cases.find(c => c.name === "design-settings");
+const targets = nodes.artdirector.settings.find(s => s.field === "target").options;
+assert.equal(Object.keys(design.editable).length, targets.length * 6);
+for (const type of targets) {
+  const parents = nodes[type].settings.map(s => s.field).filter(f => f === "parentA" || f === "parentB");
+  assert.deepEqual(design.editable[type + "-directed"], parents);
+}
+// A new target needs all six design contexts even when the test predates it.
+const expanded = structuredClone(spec);
+expanded.nodes.newmaker = structuredClone(nodes.spellforge);
+expanded.nodes.artdirector.settings.find(s => s.field === "target").options.push("newmaker");
+const expandedDesign = candidates(expanded).design.editable;
+assert.equal(Object.keys(expandedDesign).length, (targets.length + 1) * 6);
+assert.deepEqual(expandedDesign["newmaker-optional"], design.editable["spellforge-optional"]);
+for (const [options, field] of [[[], "hasTargets"], [[...targets, "absent"], "unknownTargets"]]) {
+  const broken = structuredClone(spec);
+  broken.nodes.artdirector.settings.find(s => s.field === "target").options = options;
+  const mismatches = issues(check => verifySite(broken, site, candidates(broken), check));
+  assert.ok(mismatches.some(d => d.path === "artdirector." + field));
+}
+assert.deepEqual(design.editable["spellforge-derived"], []);
+assert.ok(!design.editable["spellforge-partial"].includes("plan"));
+assert.ok(design.editable["spellforge-partial"].includes("seed"));
+assert.ok(design.editable["livingworlds-optional"].includes("color"));
+assert.ok(!design.editable["livingworlds-palette"].includes("color"));
+assert.ok(!design.editable["livingworlds-generated"].includes("color"));
+assert.deepEqual(design.editable, player.controls["design-settings"]);
+const rendered = Object.entries(design.editable).flatMap(([nodeId, row]) => row.map(field => ({ nodeId, field })));
+assert.deepEqual(editableControls(design, rendered), design.editable);
+rendered[0].locked = true;
+assert.notDeepEqual(editableControls(design, rendered), design.editable);
+const designInspection = { id: "interface/atelier#new", case: { command: "inspect", graph: design.graph } };
+assert.deepEqual(basicCases([designInspection]), [designInspection]);
+assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.graph } }]), /embedded model/);
+const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
+for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-folder", "{{files}}"]]) {
+  const c = { id: "interface/api-key#" + id, case: { graph: { nodes: [] }, env: { NANOGPT_API_KEY: "env-key" }, args: ["--env-file", path] } };
+  assert.deepEqual(basicCases([c]), [c]);
+  for (const args of [[], ["--env-file", ".env"], [...c.case.args, "other.json"]]) {
+    assert.throws(() => basicCases([{ ...c, case: { ...c.case, args } }]), /arguments/);
+  }
+}
+assert.throws(() => basicCases([newStep]), /new-maker/);
+assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
+// Both forms can make a nominally plain upload run the embedded texture
+// network. A case can even save a picture and remove it later for a replay.
+const texture = { v: 1, a: 50, b: -1, mix: 0, seed: 1, size: 256 };
+for (const fields of [{ texture }, { image: texture }, { texture, image: "{{data:picture}}" }]) {
+  const graph = { v: 1, nodes: [{ type: "upload", id: "sketch", fields }], links: [] };
+  assert.throws(() => basicCases([{ ...newStep, case: { graph } }]), /texture recipes/);
+  assert.throws(() => guardProbes(spec, [{ name: "sketch", graph }]), /texture recipes/);
+  const safe = { ...newStep, case: { graph, command: "inspect" } };
+  assert.deepEqual(basicCases([safe]), [safe]);
+}
+// An alternate command or graph file takes precedence over the inline
+// graph in the kit. Reviewing only the inline types would miss the run.
+for (const extra of [{ argv: ["run", "another.json"] }, { args: ["another.json"] },
+  { graphArg: "another.json" }, { graphFile: "another.json" }, { graphText: "{}" }]) {
+  const graph = { nodes: [{ id: "message", type: "text" }] };
+  assert.throws(() => basicCases([{ ...newStep, case: { graph, ...extra } }]), /review/i);
+  assert.throws(() => basicCases([{ ...designInspection, case: { ...designInspection.case, ...extra } }]), /review/i);
+}
+assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
+const destination = "http://127.0.0.1:8787/v1/chat/completions";
+const endpoint = (fields, extra = {}, links = []) => ({ id: "endpoint/requests#chat-with-system-next",
+  case: { graph: { nodes: [{ id: "e", type: "endpoint", fields }], links }, ...extra } });
+const mockHost = { url: "{{other}}/x" };
+for (const item of [endpoint({}), endpoint({ url: destination }), endpoint({ ...mockHost, mode: "chat | " + destination }),
+  endpoint(mockHost, { baseUrl: destination }), endpoint(mockHost, { baseUrl: null }),
+  endpoint(mockHost, { settings: { "e.url": destination } }), endpoint(mockHost, { inputs: { URL: destination } }),
+  endpoint(mockHost, { env: { NANOGPT_BASE_URL: destination } }), endpoint(mockHost, { env: { NO_PROXY: "*" } }),
+  endpoint(mockHost, { routes: [{ json: { data: [{ url: destination }] } }] }),
+  endpoint(mockHost, { routes: [{ turns: [{ headers: { location: "//localhost:9000/hidden" } }] }] }),
+  endpoint(mockHost, { routes: [{ json: { url: "https://cdn.example@localhost/file" } }] }),
+  endpoint(mockHost, { programs: { python3: "replacement" } }),
+  ...["url", "mode"].map(port => endpoint(mockHost, {}, [{ to: { node: "e", port } }]))]) {
+  assert.throws(() => basicCases([item]), /mock/);
+}
+assert.throws(() => basicCases([endpoint(mockHost), endpoint(mockHost)]), /Duplicate/);
+assert.throws(() => basicCases([{ ...endpoint(mockHost), problems: ["bad name"] }]), /bad name/);
+const safeEndpoint = replayCases(spec, basicCases([endpoint(mockHost)])).cases[0];
+assert.equal(safeEndpoint.graph.nodes[0].fields.url, "{{base}}/unexpected");
+assert.equal(safeEndpoint.settings["e.url"], mockHost.url);
+const sample = { nodes: { choice: nodes.choice } };
+const choice = [{ nodeId: "choice", field: "selected", kind: "choice", optional: false }];
+const results = [{ nodeId: "choice" }];
+assert.deepEqual(issues(check => checkPlayerFields(sample, "defaults", choice, results, check)), []);
+assert.deepEqual(issues(check => checkPlayerFields(sample, "locked", [], results, check)), []);
+assert.ok(issues(check => checkPlayerFields(sample, "locked", choice, results, check)).length);
+assert.ok(issues(check => checkPlayerFields(sample, "optional", choice, results, check)).length);
+assert.ok(issues(check => checkPlayerFields(sample, "defaults", choice, [], check)).length);
+
+// Public samples may include a reviewed picture in addition to a terminal result.
+// Only terminal ports belong in inspect. Compare settings and uploads by address.
+const directory = {
+  inputs: [{ nodeId: "source", type: "upload", key: "source.image", field: "image", kind: "image", optional: false }],
+  settings: [{ nodeId: "paint", type: "composite", field: "z3", key: "paint.z3", value: 2, kind: "select", options: ["1", "2"] }],
+  outputs: { review: { type: "vision", primary: { name: "text", type: "text" } } },
+};
+const inspected = {
+  inputs: [{ nodeId: "source", field: "image", kind: "image" }],
+  settings: [{ nodeId: "paint", field: "z3", kind: "number", def: 2 }],
+  outputs: [{ nodeId: "review", type: "vision", ports: [{ name: "text", type: "text" }] }],
+};
+assert.deepEqual(issues(check => inspectApp(spec, directory, inspected, check)), []);
+const program = {
+  v: 1, nodes: [
+    { id: "source", type: "upload", name: "Art", fields: { image: "data:image/jpeg;base64,AAAA" } },
+    { id: "paint", type: "composite", name: "Layers", fields: { z3: 2, modelOpts: { quality: "high" } } },
+    { id: "review", type: "vision", fields: { q: "Compare", model: "example", maxTokens: 77 } },
+  ],
+  links: [{ from: { node: "source", port: "image" }, to: { node: "paint", port: "image3" } }],
+};
+const controls = { ...directory, settings: [...directory.settings,
+  { key: "review.q", kind: "textarea" }, { key: "review.model", kind: "model" }] };
+const firstSurface = graphSurface(program, controls);
+assert.equal(firstSurface.defaults["review.maxTokens"], 77);
+assert.doesNotMatch(JSON.stringify(firstSurface), /base64|Compare/);
+for (const [path, change] of [
+  ["names.paint", p => { p.nodes[1].name = "Photo"; }],
+  ["defaults.paint.z3", p => { p.nodes[1].fields.z3 = 1; }],
+  ["defaults.paint.modelOpts.quality", p => { p.nodes[1].fields.modelOpts.quality = "low"; }],
+  ["defaults.review.model", p => { p.nodes[2].fields.model = "different"; }],
+  ["links", p => { p.links[0].to.port = "image2"; }],
+]) {
+  const draft = structuredClone(program);
+  change(draft);
+  const found = differences("example", firstSurface, graphSurface(draft, controls));
+  assert.ok(found.some(r => r.path.startsWith("example." + path)), path);
+}
+const rearranged = structuredClone(program);
+rearranged.nodes[0].fields.image = "data:image/jpeg;base64,BBBB";
+rearranged.nodes[1].x = 200;
+rearranged.nodes[2].fields.q = "Describe";
+assert.deepEqual(graphSurface(rearranged, controls), firstSurface);
+for (const mutate of [
+  r => { r.inputs[0].optional = true; },
+  r => { r.inputs[0].field = "file"; },
+  r => { r.settings[0].def = 1; },
+  r => { r.settings[0].locked = true; },
+  r => { r.settings = []; },
+  r => { r.outputs.push({ nodeId: "paint", type: "composite", ports: [{ name: "image", type: "image" }] }); },
+  r => { r.outputs[0].ports[0].name = "review"; },
+]) {
+  const changed = structuredClone(inspected);
+  mutate(changed);
+  assert.ok(issues(check => inspectApp(spec, directory, changed, check)).length);
+}
+const { valid, invalid } = overrides(spec, cases);
+assert.deepEqual(issues(check => overrideCoverage(spec, cases, valid, check)), []);
+const reduced = structuredClone(valid);
+for (const fixture of reduced) {
+  for (const { id, type } of fixture.graph.nodes) {
+    if (type === "resize" && fixture.settings[id + ".mode"] === "fill") delete fixture.settings[id + ".mode"];
+    if (type === "resize" && fixture.settings[id + ".focusX"] === "0") delete fixture.settings[id + ".focusX"];
+  }
+}
+const gaps = issues(check => overrideCoverage(spec, cases, reduced, check));
+assert.ok(gaps.some(d => d.path === "resize.mode.fill"));
+assert.ok(gaps.some(d => d.path === "resize.focusX.0"));
+const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
+for (const fixture of valid) {
+  assert.equal(fixture.apiKey, null);
+  assert.equal(fixture.expect.refused, "zz-control");
+  for (const { id, type, fields } of fixture.graph.nodes) for (const field of Object.keys(fields)) {
+    if (Object.hasOwn(fixture.settings, id + "." + field)) untested.delete(type + "." + field);
+  }
+}
+assert.deepEqual([...untested], [], "every setting needs a --set check");
+const offered = valid.find(c => c.name === "design-editable").settings;
+for (const { id, type } of design.graph.nodes) if (design.editable[id]) {
+  for (const { field } of nodes[type].settings) {
+    const key = id + "." + field;
+    const available = design.editable[id].includes(field);
+    assert.equal(Object.hasOwn(offered, key), available, key);
+    assert.equal(invalid.some(c => c.name === "hidden-" + key && Object.hasOwn(c.settings, key)), !available, key);
+  }
+}
+for (const fixture of invalid) {
+  assert.equal(fixture.apiKey, null);
+  assert.deepEqual(fixture.expect.requests, []);
+  assert.notEqual(fixture.expect.refused, "zz-control");
+  if (fixture.expect.runError === "unknown-setting") assert.equal(fixture.expect.refused, true);
+  else assert.ok(fixture.graph.nodes.some(n => n.id === fixture.expect.refused));
+}
+const dynamic = cases.find(c => c.name === "dynamic-settings");
+const fixed = cases.find(c => c.name === "dynamic-locked");
+assert.ok(fixed.graph.nodes.every(n => n.fields.locked === "true"));
+const refusals = settingRefusals(valid, ports);
+const addresses = Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field));
+for (const key of [...addresses, ...dynamic.settings.map(s => s.key)]) {
+  const [type, field] = key.split(".");
+  const locked = refusals.find(c => c.name === "locked-" + key);
+  assert.ok(locked?.graph.nodes.find(n => n.id === locked.expect.refused)?.fields.locked, key);
+  assert.equal(locked.apiKey, null);
+  assert.deepEqual(locked.expect.requests, []);
+  if (ports.inputs[type].includes(field)) {
+    const wired = refusals.find(c => c.name === "wired-" + key);
+    assert.ok(wired?.graph.links.some(l => l.to.node === wired.expect.refused && l.to.port === field), key);
+  }
+}
+assert.deepEqual(dynamic.settings.filter(s => s.key === "vedit.keyframeTime").map(s => s.def), ["0"]);
+for (const slot of [2, 10, 123]) for (const axis of ["x", "y", "scale", "z"]) {
+  const key = "composite." + axis + slot;
+  const option = dynamic.settings.find(s => s.key === key);
+  assert.deepEqual(option.when, ["layout", "layer"]);
+  assert.equal(String(option.def), axis === "z" ? String(slot - 1) : "50", key);
+  assert.ok(valid.some(c => Object.hasOwn(c.settings, key)), key);
+  assert.ok(invalid.some(c => c.settings[key] === "not-a-number"), key);
+}
+for (const key of ["mixaudio.start0", "mixaudio.volume123", "image.customCivitaiAir", "vedit.keyframeTime2"]) {
+  assert.ok(valid.some(c => c.settings[key]), key);
+}
+assert.ok(invalid.some(c => c.settings["vedit.keyframeTime2"] === "not-a-number"));
+const inputs = inputCases(spec);
+const keys = Object.entries(nodes).flatMap(([type, n]) => n.inputs.map(i => type + "." + i.field));
+assert.equal(inputs.count, keys.length);
+assert.equal(inputs.cases.length, 2 * keys.length + 1);
+const batch = inputs.cases.at(-1);
+assert.deepEqual(Object.keys(batch.inputs).sort(), [...keys, "zz-control.text"].sort());
+assert.equal(batch.expect.refused, "zz-control");
+for (const fixture of inputs.cases) {
+  assert.equal(fixture.apiKey, null);
+  assert.deepEqual(fixture.expect.requests, []);
+  if (fixture === batch) continue;
+  const [key] = Object.keys(fixture.inputs);
+  assert.equal(fixture.name, fixture.expect.runError + "-" + key);
+  assert.equal(fixture.expect.refused, key.split(".")[0]);
+}
+for (const key of keys) for (const reason of ["locked", "wired"]) {
+  assert.ok(inputs.cases.some(c => c.name === reason + "-" + key), key);
+}
+for (const { graph } of guardProbes(spec, [...valid, ...invalid, ...inputs.cases])) {
+  const gated = graph.nodes.filter(n => nodes[n.type].runIf).map(n => n.id);
+  if (gated.length) assert.deepEqual(graph.nodes.find(n => n.id === "zz-empty")?.fields, { optional: true, text: "" });
+  assert.deepEqual(graph.links.filter(l => l.from.node === "zz-empty" && l.to.port === "runIf").map(l => l.to.node), gated);
+}
+// A newly declared worker with no gate cannot safely reach run during a
+// validation test, even if it is local and no credentials are available.
+const guardGraph = type => [{ graph: { nodes: [{ id: "test", type }], links: [] } }];
+assert.throws(() => guardProbes({ nodes: { maker: { runIf: false, runs: "local" } } }, guardGraph("maker")), /maker.*runIf/);
+assert.throws(() => guardProbes({ nodes: { ...nodes, spellforge: { ...nodes.spellforge, runIf: false } } },
+  guardGraph("spellforge")), /spellforge.*runIf/);
+assert.deepEqual(guardProbes(spec, guardGraph("upload")), guardGraph("upload"));
+const flagSource = { graph: { nodes: [
+  { id: "p", type: "upload", fields: { image: "{{data:picture}}" } },
+  { id: "t", type: "text", name: "Who", fields: { text: "@you" } },
+  { id: "r", type: "resize", fields: { mode: "fill", focusX: 0, width: 20 } },
+  { id: "u", type: "text", fields: { text: "locked", locked: true } },
+], links: [{ from: { node: "t", port: "text" }, to: { node: "r", port: "width" } }] },
+  assets: { picture: { fixture: "sample.png" } }, expect: { exit: 0 } };
+const replay = replayCases(spec, [
+  { id: "one", path, case: flagSource },
+  { id: "by-name", path, case: { ...flagSource, inputs: { Who: "friend" } } },
+  { id: "already-set", path, case: { ...flagSource, settings: { "r.mode": "fit" } } },
+  { id: "negative", path, case: { ...flagSource, expect: { exit: 1 } } },
+]);
+assert.equal(replay.cases.length, 1);
+assert.equal(replay.inputs, 2);
+assert.equal(replay.settings, 2);
+const transformed = replay.cases[0];
+assert.equal(transformed.name, "one");
+assert.deepEqual(transformed.inputs, { "p.image": "@{{file:picture}}", "t.text": "@@you" });
+assert.deepEqual(transformed.settings, { "r.mode": "fill", "r.focusX": "0" });
+assert.equal(transformed.assets.picture.fixture, fromHere("./executors/sample.png"));
+assert.deepEqual(transformed.graph.nodes.map(n => n.fields), [{}, {}, { width: 20 }, { text: "locked", locked: true }]);
+assert.equal(flagSource.graph.nodes[2].fields.focusX, 0);
+const layers = { nodes: [{ id: "out", type: "composite", fields: { layout: "layer", scale2: 25, x2: 0, z7: "1" } }],
+  links: ["image", "image2", "image7"].map(port => ({ to: { node: "out", port } })) };
+const replayLayers = graph => replayCases(spec, [{ id: "layers", case: { graph } }]).cases[0];
+assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer", "out.scale2": "25", "out.x2": "0", "out.z7": "1" });
+layers.links.pop();
+assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer" });
+const catalog = catalogCases();
+assert.deepEqual(catalog.filter(c => c.name.startsWith("h3-"))
+  .map(c => [c.name, c.expect.requests[0].bodyExact.lora_scale_1]),
+  [["h3-saved", 0.8], ["h3-blank", undefined], ["h3-unsupported", undefined]]);
+for (const type of video.types) for (const source of ["saved", "wired", "override"]) {
+  assert.deepEqual(catalog.filter(c => c.name.startsWith(type + "-" + source))
+    .map(c => c.expect.requests[0].bodyExact.seconds), ["2", "4", "6"]);
+}
+const entry = { id: "job", problems: [], case: {
+  routes: [{ path: "^/api/job$", json: { state: { code: "done" } } }],
+  expect: { requests: [{ path: "/api/job", method: "POST", bodyExact: { picture: { $media: "image/png", width: 20 } } }] },
+} };
+const track = rows => inventory(rows, () => assert.fail("malformed fixture"));
+const scalar = structuredClone(entry);
+scalar.case.expect.requests[0].bodyExact.picture.width = "20";
+assert.deepEqual(track([entry]).http, track([scalar]).http);
+assert.notEqual(track([entry]).cases.job, track([scalar]).cases.job);
+scalar.case = { ...entry.case, note: "wording only", serial: true, killAfterMs: 10 };
+assert.deepEqual(track([entry]), track([scalar]));
+assert.ok(issues(check => inventory([entry, entry], check)).length);
+assert.deepEqual(track([entry]).http["/api/job"], { method: ["POST"], request: ["picture"], reply: ["state", "state.code"] });
+const changed = structuredClone(entry);
+changed.case.routes[0].turns = [{ headers: { "retry-after": 3 }, events: [{ progress: 50 }], status: 202 }];
+changed.case.expect.errors = { $unordered: [{ code: "http" }] };
+changed.case.then = { warnings: [{ code: "download" }], forbidden: [{ path: "/api/job", auth: true }] };
+const index = track([changed]);
+assert.deepEqual(index.groups, { job: 1 });
+assert.deepEqual(index.failures, ["http"]);
+assert.deepEqual(index.warnings, ["download"]);
+assert.deepEqual(index.http["/api/job"].replyHeaders, ["retry-after"]);
+assert.ok(index.http["/api/job"].reply.includes("event[].progress"));
+assert.deepEqual(index.http["/api/job"].forbidden, ["auth", "path"]);
+assert.deepEqual(index.http["/api/job"].status, [202]);
+assert.ok(issues(check => inventory([{ id: "bad", problems: ["bad case"] }], check)).length);
+for (let i = 1; i <= maxFrames; i++) assert.ok(ports.outputs.vframes.includes("frame" + i));
+for (let i = 1; i <= 99; i++) assert.ok(ports.outputs.image.includes("picture" + i));
+assert.ok(cases.find(p => p.name === "options-wired").graph.links.some(l => l.to.port === "image2"));
+assert.ok(cases.some(p => p.warnings.length && p.graph.links.some(l => l.from.port === "frame" + (maxFrames + 1))));
+const wired = { name: "incoming-0", graph: { nodes: [{ id: "x", type: "text" }, { id: "y", type: "choice" }],
+  links: [{ from: { node: "x", port: "text" }, to: { node: "y", port: "selected" } }] } };
+const exposed = { inputs: [{ nodeId: "y", field: "selected" }], settings: [], outputs: [{ nodeId: "x" }] };
+assert.deepEqual(issues(check => wireEffects(spec, wired, exposed, check)).map(d => d.path), ["output.x", "input.y.selected"]);
+assert.deepEqual(issues(check => wireEffects(spec, wired, { inputs: [], settings: [], outputs: [] }, check)), []);
+const probe = { name: "options-0", graph: { nodes: [{ id: "r", type: "resize", fields: { focusX: 0 } }] }, warnings: [] };
+const report = { contract: 1, nodes: [{ id: "r", type: "resize" }], outputs: [], warnings: [], settings: [{ key: "r.focusX", def: 0 }] };
+assert.deepEqual(issues(check => inspectContract(spec, site, probe, report, check)), []);
+report.settings[0].def = 50;
+assert.equal(issues(check => inspectContract(spec, site, probe, report, check))[0].path, "settings.r.focusX");
+
+const mock = { exit: 0, report: { outputs: { pic: { file: "pic.png", url: null, mime: "image/png" } },
+  errors: [], gated: [], warnings: [], nodes: { n: { ms: 123, status: "done" } } } };
+const folded = resultShape(mock, "py", "image", (key, a, b) => assert.deepEqual(b, a, key));
+assert.deepEqual(folded.report.outputs, { pic: "pic.png" });
+assert.deepEqual(folded.report.nodes.n, { status: "done" });
+delete mock.report.outputs.pic.mime;
+assert.ok(issues(check => resultShape(mock, "py", "image", check)).length);
+// An unavailable browser in one CLI must not look like three deleted
+// protocols. Keep comparing the requests that the other CLIs actually sent.
+const sampleRun = path => ({ status: "pass", detail: {
+  exit: 0, requests: [{ method: "POST", path, headers: {} }],
+  report: { nodes: {}, outputs: {}, errors: [], warnings: [], gated: [] },
+} });
+const missingRun = { status: "fail", failures: [{ at: "startup" }] };
+const exampleCase = results => ({
+  commands: ["js", "py", "rs"].map(name => ({ name })), coverage: { js: {}, py: {}, rs: {} },
+  cases: [{ id: "example", results }],
+});
+for (const failed of ["js", "py", "rs"]) {
+  const group = { js: sampleRun("/chat"), py: sampleRun("/chat"), rs: sampleRun("/chat"), [failed]: missingRun };
+  const changed = failed === "rs" ? "py" : "rs";
+  group[changed] = sampleRun("/new");
+  const run = exampleCase(group), differencesSeen = [];
+  assert.ok(issues(check => checkRuns(run, false, check)).length);
+  const traces = await protocols(run, { nodes: {} }, undefined,
+    (k, a, b) => differences(k, a, b, differencesSeen), ["example"]);
+  assert.equal(traces.example?.requests[0].path, "/chat");
+  assert.deepEqual(differencesSeen.map(row => row.path), [changed + ".example.requests[0].path"]);
+}
+const failedCase = exampleCase({ js: missingRun, py: missingRun, rs: missingRun });
+const absent = await protocols(failedCase, { nodes: {} }, undefined, () => {}, ["example"]);
+const oldTraces = { example: "unobserved", removed: "no longer in selection" };
+assert.equal(issues(check => checkRuns(failedCase, false, check)).length, 3);
+assert.deepEqual(differences("traces", comparableTraces(oldTraces, failedCase.cases, absent), absent)
+  .map(({ path, change }) => [path, change]), [["traces.removed", "removed"]]);
+assert.equal(oldTraces.example, "unobserved");
+const refusal = outputs => issues(check => resultShape({ exit: 1, report: {
+  outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "wired" },
+} }, "py", "interface/choice-wires#selection-cli", check));
+assert.deepEqual(refusal({ Pick: null }), []);
+assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Other: null }).length);
+const decoder = async () => ({ w: 1, h: 1, rgba: Buffer.from([20, 40, 60, 255]) });
+assert.deepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:image/png;base64,Ag==", decoder));
+assert.notDeepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:audio/wav;base64,AQ==", decoder));
+
+// Caption pixels must match the local browser. A one-channel edit to
+// either rendered model must still change the persisted trace.
+for (const [id, layout] of Object.entries(surveys)) {
+  const { width, height, request, captions } = layout;
+  const sheet = { width, height, data: Buffer.alloc(width * height * 4) };
+  const exact = (k, a, b) => assert.deepEqual(b, a, k);
+  const dot = (x, y) => 4 * (y * width + x);
+  for (const [, x, y] of captions) sheet.data[dot(x + 10, y + 14)] = 255;
+  const first = surveySignature(layout, sheet, sheet.data, exact);
+  const other = structuredClone(sheet);
+  other.data[dot(13, 14)] = 255;
+  assert.deepEqual(first, surveySignature(layout, other, other.data, exact));
+  assert.equal(issues(check => surveySignature(layout, other, sheet.data, check))[0].path, "label." + captions[0][0]);
+  assert.equal(issues(check => surveySignature(layout, { ...sheet, width: width - 1 }, sheet.data, check))[0].path, "dimensions.width");
+  other.data[dot(365, 170)]++;
+  assert.notDeepEqual(first, surveySignature(layout, other, other.data, exact));
+
+  const url = "data:image/jpeg;base64,/9j/AQ==";
+  const sent = value => {
+    const r = sampleRun("/chat");
+    if (request === 1) r.detail.requests.unshift({ method: "POST", path: "/build", headers: {} });
+    r.detail.requests[request].body = { messages: [{}, { content: [{}, { image_url: { url: value } }] }] };
+    return r;
+  };
+  const run = exampleCase({ js: sent(url), py: sent(url.replace("AQ", "Ag")), rs: sent(url) });
+  run.cases[0].id = id;
+  const mismatches = [];
+  const traces = await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, mismatches), [id]);
+  assert.deepEqual(mismatches.map(row => row.path), ["py." + id + ".requests[" + request + "].body.messages[1].content[1].image_url.url.sha256"]);
+  await verifySurveys(run, traces, { [id]: url }, async () => sheet, exact);
+  assert.deepEqual(traces[id].requests[request].body.messages[1].content[1].image_url.url, first);
+  run.cases[0].results.js = sent("data:image/jpeg;base64,AAAA");
+  const invalid = [];
+  await verifySurveys(run, traces, { [id]: url }, async () => sheet, (k, a, b) => differences(k, a, b, invalid));
+  assert.equal(invalid[0].path, id + ".jpeg");
+}
+
+const partial = { commands: ["js", "py", "rs"].map(name => ({ name })),
+  cases: [{ id: "foo", results: { js: { status: "pass" }, py: { status: "pass" }, rs: { status: "skip", reason: "no browser" } } }] };
+assert.ok(issues(check => checkRuns(partial, false, check)).length);
+partial.cases[0].results.rs.reason = "this command lacks x402";
+assert.deepEqual(issues(check => checkRuns(partial, true, check)), []);
+partial.coverage = { rs: { resize: null } };
+assert.ok(issues(check => checkRuns(partial, true, check)).length);
+
+// A kit fixture may only assert part of a request. A field or type that only
+// one of the three CLIs sends still has to be visible to the full check.
+const trace = {
+  exit: 0,
+  requests: [
+    { method: "POST", path: "/make", auth: true, headers: { authorization: "Bearer" },
+      body: { reference: [{ url: "example media" }], count: 1 } },
+    { method: "GET", path: "/poll?job=7" },
+  ],
+  report: { outputs: { Poster: "file.png" }, nodes: { n: { status: "done", ms: 3 } },
+    extraOutputs: { n: { picture2: "next.png" } }, costUsd: 0.2, costExact: true },
+};
+const capture = detail => ({ status: "pass", observed: observed("job", detail) });
+const pass = capture(trace);
+assert.ok(!JSON.stringify(pass).includes("example media"));
+const repeated = structuredClone(trace);
+repeated.requests.push({ method: "GET", path: "/poll?job=8" }, { method: "GET", path: "/download", record: false });
+repeated.report.nodes.n.ms++;
+assert.deepEqual(capture(repeated), pass);
+const complete = [{ id: "job", results: { js: pass, py: pass, rs: pass } }];
+assert.deepEqual(checkObserved(complete, (key, a, b) => assert.deepEqual(b, a, key)), { http: 1, reports: 1 });
+const rounding = structuredClone(trace);
+rounding.report.costUsd += Number.EPSILON;
+assert.deepEqual(issues(check => checkObserved([{ id: "sum", results: { js: pass, rs: capture(rounding) } }], check)), []);
+const inspection = { exit: 0, requests: [], report: { nodes: [{ id: "n", type: "resize" }],
+  inputs: [], settings: [{ nodeId: "n", field: "width", kind: "number" }],
+  outputs: [{ nodeId: "n", ports: [{ name: "image", type: "image" }] }] } };
+const changedPort = structuredClone(inspection);
+changedPort.report.outputs[0].ports[0].type = "video";
+assert.notDeepEqual(capture(inspection), capture(changedPort));
+const failureTrace = { exit: 1, requests: [], report: { runError: { code: "locked" }, errors: [{ code: "locked", nodeId: "v" }] } };
+const otherError = structuredClone(failureTrace);
+otherError.report.errors[0].code = "wired";
+assert.notDeepEqual(capture(failureTrace), capture(otherError));
+otherError.report.runError.code = "wired";
+assert.notEqual(capture(failureTrace).observed.runError, capture(otherError).observed.runError);
+const fileRecord = structuredClone(trace);
+fileRecord.report.outputs.Poster = { file: "file.png", mime: "image/png", url: null };
+assert.deepEqual(capture(fileRecord), pass);
+const photo = (nodeId, resized) => ({
+  exit: 0,
+  report: { warnings: resized ? [{ code: "image-resized", nodeId }] : [] },
+  requests: [{ path: "/chat", method: "POST", body: { messages: [{ content: [
+    { type: "image_url", image_url: { url: "data:image/jpeg;base64,/9j/" } },
+  ] }] } }],
+});
+const besideClip = (w, h, resized) => issues(check => observed("provider/size-limit#picture-beside-a-clip",
+  photo("n", resized), () => ({ w, h }), check));
+assert.deepEqual(besideClip(1500, 1000, false), []);
+assert.deepEqual(besideClip(1448, 965, true), []);
+assert.equal(besideClip(1500, 1000, true)[0].path, "resizeWarnings");
+assert.equal(besideClip(1448, 965, false)[0].path, "resizeWarnings");
+assert.equal(besideClip(1448, 500, true)[0].path, "shape");
+assert.equal(besideClip(3, 2, true)[0].path, "shape");
+const fakePhoto = photo("n", false);
+fakePhoto.requests[0].body.messages[0].content[0].image_url.url = "data:image/jpeg;base64,eA==";
+assert.equal(issues(check => beforePreview(fakePhoto, () => ({ w: 2600, h: 2000 }), check))[0].path, "sentJpeg");
+fakePhoto.requests[0].body.messages = "changed";
+assert.equal(issues(check => beforePreview(fakePhoto, () => null, check))[0].path, "imageCount");
+const gamePhotos = ["media/game#large-picture", "media/makers-files#linked-picture"];
+const photos = [...gamePhotos, "provider/size-limit#picture-beside-a-clip"].map((id, i) => ({
+  id, case: { assets: { big: { png: [...(i < 2 ? [2600, 2000] : [1500, 1000]), "opaque-noise"] } } },
+}));
+assert.deepEqual(pictureProbe(photos, (k, a, b) => assert.deepEqual(b, a, k)).assets.big, photos[0].case.assets.big);
+photos[0].case.assets.big.png[0] = 100;
+assert.equal(issues(check => pictureProbe(photos, check))[0].path, gamePhotos[0] + ".source.png");
+for (const id of gamePhotos) for (const shrunk of [true, false]) {
+  const measured = shrunk ? { w: 2048, h: 1575 } : { w: 2600, h: 2000 };
+  const seen = beforePreview(photo("n", shrunk), () => measured, (k, a, b) => assert.deepEqual(b, a, k));
+  const outcome = (flag, size) => issues(check => observed(id, photo("g", flag), () => ({ w: 640, h: 492 }), check, size));
+  assert.deepEqual(outcome(shrunk, seen), []);
+  assert.equal(outcome(!shrunk, seen)[0].path, "resizeWarnings");
+  assert.equal(outcome(shrunk, null)[0].path, "measured");
+  const tiny = () => ({ w: 1, h: 1 });
+  assert.equal(issues(check => observed(id, photo("g", shrunk), tiny, check, seen))[0].path, "preview.h");
+  assert.equal(issues(check => beforePreview(photo("n", !shrunk), () => measured, check))[0].path, "resizeWarnings");
+}
+assert.ok(issues(check => checkObserved([{ id: "missing", results: { js: { status: "pass" } } }], check)).length);
+for (const mutate of [
+  d => { d.requests[0].method = "PUT"; },
+  d => { d.requests[1].path = "/poll?task=7"; },
+  d => { d.requests[0].headers.authorization = "present"; },
+  d => { d.requests[0].body.reference[0].caption = "new"; },
+  d => { d.requests[0].body.count = "1"; },
+  d => { d.report.nodes.n.status = "skipped"; },
+  d => { d.report.costExact = false; },
+  d => { d.report.costUsd += 0.00000001; },
+  d => { d.report.costUsd = "0.2"; },
+  d => { d.report.outputs.Poster = null; },
+  d => { d.report.extraOutputs.n.picture2 = null; },
+  d => { d.report.gated = [{ nodeId: "n", yes: 0.2, skipped: ["m"] }]; },
+  d => { d.report.warnings = [{ nodeId: "n", code: "image-resized" }]; },
+  d => { delete d.report.extraOutputs.n.picture2; },
+]) {
+  const changed = structuredClone(trace);
+  mutate(changed);
+  const bad = { id: "job", results: { js: pass, py: capture(changed), rs: pass } };
+  assert.ok(issues(check => checkObserved([bad], check)).some(d => d.path.startsWith("py.job.")));
+}
+
+for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--full"], ["--companions", path], ["--report", path],
+  ["--site", path], ["--site", path, "--site-ref", "main"], ["--site-ref", "bad..ref"],
+  ["--live", "--site", path], ["--live", "--site-ref", "HEAD"]]) {
+  const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--refresh", ...args], { encoding: "utf8" });
+  assert.equal(run.status, 2);
+  assert.equal(JSON.parse(run.stdout).ok, false);
+  assert.equal(readFileSync(path, "utf8"), bytes, "a failed run cannot refresh the baseline");
+}
+const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
+try {
+  // Snapshot local assets for both runs without allowing out-of-tree reads.
+  const kit = join(scratch, "conformance", "cases"), source = join(kit, "item.json");
+  mkdirSync(kit, { recursive: true });
+  const picture = join(kit, "..", "picture.png");
+  writeFileSync(picture, "original");
+  const row = { ...endpoint(mockHost, { assets: { pic: { fixture: "../picture.png" } } }), path: source };
+  const review = track([{ ...row, problems: [] }]);
+  const stage = (r, name, reviewed = review) => {
+    const target = join(scratch, name);
+    mkdirSync(target);
+    return stageCases([r], kit, target, reviewed);
+  };
+  const first = stage(row, "first");
+  assert.deepEqual(first.pending, [row.id]);
+  assert.match(first.files["picture.png"], /^[0-9a-f]{64}$/);
+  review.files = first.files;
+  assert.deepEqual(stage(row, "approved").pending, []);
+  assert.deepEqual(stage(row, "new", { files: first.files }).pending, [row.id]);
+  const changed = structuredClone(row);
+  changed.case.routes = [{ path: "/x", json: { data: [{ url: destination }] } }];
+  assert.deepEqual(stage(changed, "updated").pending, [row.id]);
+  const [staged] = first.selected;
+  assert.equal(staged.case.name, row.id);
+  assert.equal(row.case.assets.pic.fixture, "../picture.png");
+  writeFileSync(picture, "changed");
+  assert.deepEqual(stage(row, "modified").pending, [row.id]);
+  assert.equal(readFileSync(staged.case.assets.pic.fixture, "utf8"), "original");
+  assert.equal(replayCases(spec, [staged]).cases[0].assets.pic.fixture, staged.case.assets.pic.fixture);
+  writeFileSync(join(scratch, "outside"), "");
+  row.case.assets.pic.fixture = "../../outside";
+  assert.throws(() => stageCases([row], kit, scratch), /outside conformance/);
+  const prefixed = "cases#" + row.id;
+  const result = { commands: [{ name: "js" }], cases: [{ id: prefixed, results: {} }],
+    coverage: { js: { endpoint: prefixed, image: null } } };
+  restoreCaseIds(result);
+  assert.equal(caseId(prefixed), row.id);
+  assert.deepEqual(result.coverage.js, { endpoint: row.id, image: null });
+  assert.ok(issues(check => checkRuns(result, false, check)).some(d => d.path === "js." + row.id));
+
+  // A progress file is useful after a long run is interrupted. It must
+  // never look verified and must leave no stale bytes in the final report.
+  const partial = join(scratch, "partial.json");
+  const fd = openSync(partial, "wx", 0o600);
+  try {
+    let time = 0;
+    const record = () => JSON.parse(readFileSync(partial, "utf8"));
+    const save = stage => writeReport(fd, reviewedRun, stage);
+    const update = trackCases("full", 251, save, () => {}, () => time);
+    const emit = (status, name = "js") => update("media/π", { name }, { status, detail: "private request" });
+    assert.equal(record().progress.completed, 0);
+    emit("pass");
+    assert.equal(record().progress.completed, 0);
+    emit("fail", "py");
+    assert.equal(record().progress.failed, 1);
+    assert.equal(record().progress.last.command, "py");
+    time += 60_000;
+    emit("skip", "rs");
+    const stopped = record();
+    assert.equal(stopped.ok, false);
+    assert.equal(stopped.progress.skipped, 1);
+    assert.equal(stopped.progress.last.id, "media/π");
+    assert.doesNotMatch(JSON.stringify(stopped), /private request/);
+    assert.match(markdown(stopped), /compatibility incomplete/);
+    assert.match(markdown(stopped), /3\/251 completed · 1 failed · 1 skipped/);
+    for (let i = 4; i <= 250; i++) emit("pass");
+    assert.equal(record().progress.completed, 250);
+    emit("pass");
+    assert.equal(record().progress.completed, 251);
+    assert.equal(record().ok, false);
+    writeReport(fd, reviewedRun);
+    assert.deepEqual(record(), reviewedRun);
+    assert.equal(markdown(record()), passed);
+  } finally {
+    closeSync(fd);
+  }
+  const drift = [];
+  const installed = await checkLocal({ site: join(scratch, "missing-checkout") },
+    { site: revisions.site, js: { installed: { version: "v0.0.0" } } },
+    [{ name: "js", argv: [process.execPath] }], scratch, undefined,
+    (path, before, after) => differences(path, before, after, drift));
+  assert.equal(installed.js, process.version);
+  assert.deepEqual(drift.map(d => d.path), ["installed.js", "site.checkout.commit", "site.checkout.dirty"]);
+  const stable = await checkLocal({}, { js: { installed: { version: process.version } } },
+    [{ name: "js", argv: [process.execPath] }], scratch, undefined, compareCommit);
+  assert.deepEqual(stable, installed);
+  const files = {
+    "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
+    "play.html": "player", "vendor/njs-engine.js": "engine", "noodle-graph.json": "{}",
+    "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
+    "apps/index.html": "app list", "apps/apps.mjs": "library", "apps/languages.mjs": "labels",
+    "guide/run-headless.html": guide, "vendor/media-tools/media-tools.mjs": "video placement",
+    "vendor/rotoscope-local.mjs": "scene", "vendor/rotoscope-player.js": "scene bundle",
+  };
+  for (const directory of ["vendor/media-tools", "guide", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(scratch, name), content);
+  const liveFiles = { ...files, "apps/": files["apps/index.html"], "/": files["index.html"].replace("dev", "123abcd"),
+    "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"], "guide/run-headless": guide };
+  const request = async (url, options) => {
+    const u = new URL(url);
+    assert.equal(u.origin, "https://nanoodle.com");
+    assert.equal(options.redirect, "error");
+    const key = u.pathname.slice(1) || "/";
+    return Object.hasOwn(liveFiles, key) ? new Response(liveFiles[key]) : new Response("", { status: 404 });
+  };
+  const programs = { app: { path: "/examples/example/graph.json" } };
+  const compareLive = async () => {
+    const changes = [], live = await deployment(request);
+    await verifyDeployment(live, scratch, programs, (k, a, b) => differences(k, a, b, changes), request);
+    return changes.map(d => d.path);
+  };
+  assert.deepEqual(await compareLive(), []);
+  for (const name of ["guide/run-headless.html", "vendor/media-tools/media-tools.mjs", "vendor/rotoscope-local.mjs", "vendor/rotoscope-player.js"]) {
+    const route = name.replace(/\.html$/, "");
+    liveFiles[route] += " old";
+    assert.deepEqual(await compareLive(), [name]);
+    liveFiles[route] = files[name];
+  }
+  liveFiles["noodle-graph.json"] = '{"nodes":[]}';
+  assert.deepEqual(await compareLive(), ["noodle-graph.json"]);
+  liveFiles["noodle-graph.json"] = files["noodle-graph.json"];
+  const start = await deployment(request);
+  await readDirectory(start, scratch, programs, request);
+  liveFiles["apps/"] += " old";
+  liveFiles["apps/apps.mjs"] += " old";
+  const end = await deployment(request);
+  await readDirectory(end, scratch, programs, request);
+  assert.deepEqual(differences("live", start.sha256, end.sha256).map(row => row.path),
+    ["live.apps/apps.mjs", "live.apps/index.html"]);
+  assert.deepEqual(await compareLive(), ["apps/index.html", "apps/apps.mjs"]);
+  liveFiles["apps/"] = files["apps/index.html"];
+  liveFiles["apps/apps.mjs"] = files["apps/apps.mjs"];
+  liveFiles["vendor/njs-engine.js"] += " old";
+  liveFiles["examples/example/graph.json"] = '{"v":2}';
+  assert.deepEqual(await compareLive(), ["vendor/njs-engine.js", "examples/example/graph.json"]);
+  delete liveFiles["examples/example/graph.json"];
+  await assert.rejects(compareLive, /HTTP 404/);
+  liveFiles["sw.js"] = liveFiles["sw.js"].replace("123abcd", "123abce");
+  await assert.rejects(compareLive, /must agree/);
+  liveFiles["/"] = "Missing build stamp";
+  await assert.rejects(compareLive, /missing/);
+
+  const file = join(scratch, "report.json");
+  const run = spawnSync(process.execPath, [fromHere("./executor-contracts.mjs"), "--json", "--site", path, "--report", file],
+    { encoding: "utf8" });
+  assert.equal(run.status, 2);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), JSON.parse(run.stdout));
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}
+console.log("✓ executor contracts catch missing nodes, settings, values, wires, protocol changes and incomplete runs");

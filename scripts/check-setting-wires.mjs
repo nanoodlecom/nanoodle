@@ -277,9 +277,26 @@ await withPage(stub, async ({ open, run, until }) => {
   await everyRun("player", "inPlayer");
   const names = JSON.parse(await run(`JSON.stringify([NoodleApp.deriveInputs(NoodleApp.materialize(${JSON.stringify(ONE_FOR_ALL)})), NoodleApp.deriveSettings(NoodleApp.materialize(${JSON.stringify(ONE_FOR_ALL)}))].map((list) => list.map((x) => (x.node?.id ?? x.id) + "." + (x.field ?? x.key ?? ""))))`));
   ok(names[0].some((x) => x.startsWith("c.")) && names[1].includes("v.duration") && !names[1].includes("v.aspect") && !names[1].includes("i.size"), "an app asks for the Choice and not for the settings it drives: " + JSON.stringify(names));
-  const app = async (g) => {
+  const mount = async (g) => {
     await open("/play.html", "!!window.NoodleApp?.mount");
     await run(`{ document.body.innerHTML = '<div class="run-row"><button id="app-run">Run</button></div><div id="app-inputs"></div><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = ${JSON.stringify(g)}; NoodleApp.mount(); }`);
+  };
+  // Run a local export. Selections from a wire, wired lists and an ordinary
+  // dropdown each have a different public form, and the locks hide both sources.
+  await mount(graph([
+    node("selection", "text", { text: "blue", locked: true }),
+    node("list", "text", { text: "teal\norange", locked: "true" }),
+    node("fixed", "choice", { options: "red\nblue", selected: "red" }),
+    node("dynamic", "choice", { options: "red\nblue", selected: "teal" }),
+    pick("down", "up\ndown"),
+  ], "selection.text > fixed.selected", "list.text > dynamic.options"));
+  const form = await run(`[...document.querySelectorAll("#app-inputs [data-ns=in]")].map(e => e.type + "=" + e.value).sort().join()`);
+  ok(form === "select-one=down,text=teal", "an app offers a text field only for a wired list and keeps both saved choices: " + form);
+  await run(`{ const field = document.querySelector("input[data-ns=in]"); field.value = "orange";
+    field.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#app-run").click(); }`);
+  await until(`["blue", "orange", "down"].every(v => document.querySelector("#app-output").textContent.includes(v))`);
+  const app = async (g) => {
+    await mount(g);
     await until(`/\\$/.test(document.querySelector("#app-runcost")?.textContent)`, 15000);
     return run(`document.querySelector("#app-runcost").textContent`);
   };

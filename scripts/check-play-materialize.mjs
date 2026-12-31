@@ -27,6 +27,17 @@ if (!app || typeof app.materialize !== "function") {
   process.exit(1);
 }
 
+const choice = (port) => app.materialize({ v: 1, nodes: [
+  { id: "src", type: "text", fields: { text: "blue" } },
+  { id: "pick", type: "choice", fields: { options: "red\nblue", selected: "red" } },
+], links: [{ from: { node: "src", port: "text" }, to: { node: "pick", port } }] });
+assert.ok(!app.deriveInputs(choice("selected")).some(i => i.nodeId === "pick"));
+const dynamic = app.deriveInputs(choice("options")).find(i => i.nodeId === "pick");
+assert.equal(dynamic.optional, true);
+assert.equal(dynamic.options.length, 0);
+assert.equal(dynamic.node.fields.selected, "red");
+ok("Choice hides a wired selection and never offers a stale list of wired options");
+
 const g = app.materialize({
   nodes: [
     { id: "n2", type: "audio", x: 0, y: 0, fields: { text: "sing" }, name: "Speak" },

@@ -18,7 +18,8 @@
 // estimateGraphCost (nanoodle-mcp's deposit basis). It used to fall through
 // genericScanUsd and quote $0.65 for a LoRA graph. This check pins LoRA vs
 // non-LoRA at 0, 1, and 2 refs and asserts that forecast equals the client
-// quote (index.html and play.html).
+// quote (index.html and play.html). A blank URL or a saved LoRA on a
+// model that no longer takes one must leave the ordinary rate in place.
 //
 // Margin: the forecast itself is the quote, not a hold. x402 settlement has
 // no extra headroom over payment.amountUsd. nanoodle-mcp gate.mjs priceFor
@@ -29,18 +30,15 @@
 // Offline, no API spend. Skips cleanly when nanoodle-js is not checked out
 // (../nanoodle-js or NANOODLE_JS). CI always has the sibling.
 //
-// Arming: the six-row assert runs only once the sibling's estimate.mjs exports
-// videoLoraOn (nanoodle-js PR: H3 LoRA estimateGraphCost). Until that lands on
-// the sibling's default branch, print a clear skip and exit 0 so this check
-// can merge green ahead of the library fix. Do not patch a temp copy here —
-// the real fix lives in nanoodle-js.
+// Exercise the public estimator. A helper can move between modules without
+// changing the price or disabling this comparison.
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = process.argv[2] === "--site" ? resolve(process.argv[3]) : resolve(HERE, "..");
 const JS_ROOT = process.env.NANOODLE_JS
   ? resolve(process.env.NANOODLE_JS)
   : resolve(HERE, "../../nanoodle-js");
@@ -51,17 +49,8 @@ if (!existsSync(join(JS_ROOT, "src/estimate.mjs"))) {
   process.exit(0);
 }
 
-const siblingEstimate = readFileSync(join(JS_ROOT, "src/estimate.mjs"), "utf8");
-// Assert arms once nanoodle-js lands videoLoraOn on the sibling default branch.
-if (!siblingEstimate.includes("function videoLoraOn(")) {
-  console.log("⊘ skip h3-lora-server-estimate: sibling estimate.mjs has no videoLoraOn yet");
-  console.log("  Assert arms once the nanoodle-js H3 LoRA estimateGraphCost PR merges.");
-  console.log(`  sibling: ${JS_ROOT}`);
-  process.exit(0);
-}
-
 const { estimateGraphCost } = await import(pathToFileURL(join(JS_ROOT, "src/estimate.mjs")).href);
-console.log("✓ sibling estimate.mjs already prices the H3 LoRA tier");
+const { editorVM } = await import(pathToFileURL(join(ROOT, "scripts/lib/editor-vm.mjs")).href);
 
 const LORA = "https://huggingface.co/x/y/resolve/main/a.safetensors";
 const H3_PRICING = {
@@ -91,6 +80,8 @@ const CASES = [
   { lora: true, refs: 0, expect: 0.25 },
   { lora: true, refs: 1, expect: 0.32 },
   { lora: true, refs: 2, expect: 0.34 },
+  { lora: true, refs: 1, blank: true, expect: 0.65 },
+  { lora: true, refs: 1, unsupported: true, expect: 0.65 },
 ];
 
 function loadClient(file, endMarker) {
@@ -100,10 +91,17 @@ function loadClient(file, endMarker) {
   if (start < 0 || end < 0 || end < start) {
     throw new Error(`could not locate the pricing block in ${file}`);
   }
-  const sandbox = {};
+  const sandbox = {}, item = { id: "minimax-h3" };
+  if (file === "index.html") {
+    const catalog = { catItem: (kind, id) => kind === "video" && id === item.id ? item : null };
+    sandbox.modelTakesLora = editorVM(["loraFamily", "modelTakesLora"], catalog).modelTakesLora;
+  }
   vm.createContext(sandbox);
-  vm.runInContext(html.slice(start, end) + "\nthis.videoUnitUsd=videoUnitUsd;", sandbox);
-  return sandbox.videoUnitUsd;
+  vm.runInContext(html.slice(start, end), sandbox);
+  return (fields, refs, params) => {
+    item.lora = !!params.lora_url_1;
+    return sandbox.videoUnitUsd(H3_PRICING, sandbox.videoPriceFields(params, fields), refs, false, "t2v", { params });
+  };
 }
 
 const clients = [
@@ -111,15 +109,9 @@ const clients = [
   ["play.html", loadClient("play.html", "async function nodeUnitUsdPlay(")],
 ];
 
-function clientFields(lora) {
-  const fields = { duration: "5", resolution: "480p" };
-  if (lora) fields.loras = [{ url: LORA, strength: "1" }];
-  return fields;
-}
-
-function serverGraph(refs, lora) {
+function serverGraph({ refs, lora, blank }) {
   const fields = { model: "minimax-h3", duration: "5", resolution: "480p" };
-  if (lora) fields.loras = [{ url: LORA, strength: "1" }];
+  if (lora) fields.loras = [{ url: blank ? "  " : LORA, strength: "1" }];
   const nodes = [{ id: "v1", type: "tvideo", fields }];
   const links = [];
   for (let i = 1; i <= refs; i++) {
@@ -133,26 +125,22 @@ function serverGraph(refs, lora) {
   return { nodes, links };
 }
 
-const catalogs = {
-  video: [{
-    id: "minimax-h3",
-    pricing: H3_PRICING,
-    supported_parameters: { parameters: { duration: {}, resolution: {} } },
-  }],
-};
-
 let failed = 0;
 const fail = (m) => { console.error("✗ " + m); failed++; };
 const ok = (m) => console.log("✓ " + m);
 
 for (const c of CASES) {
-  const label = `${c.lora ? "LoRA" : "non-LoRA"} ${c.refs} ref(s)`;
-  const server = estimateGraphCost(serverGraph(c.refs, c.lora), catalogs).usd;
+  const kind = c.blank ? "blank LoRA" : c.unsupported ? "unsupported LoRA" : c.lora ? "LoRA" : "non-LoRA";
+  const label = `${kind} ${c.refs} ref(s)`;
+  const parameters = { duration: {}, resolution: {} };
+  if (!c.unsupported) parameters.lora_url_1 = {};
+  const row = { id: "minimax-h3", pricing: H3_PRICING, supported_parameters: { parameters } };
+  const server = estimateGraphCost(serverGraph(c), { video: [row] }).usd;
   if (!(Math.abs(server - c.expect) < 1e-9)) {
     fail(`server estimate ${label}: got ${server}, want ${c.expect}`);
   }
-  for (const [name, videoUnitUsd] of clients) {
-    const quote = videoUnitUsd(H3_PRICING, clientFields(c.lora), c.refs);
+  for (const [name, price] of clients) {
+    const quote = price(serverGraph(c).nodes[0].fields, c.refs, parameters);
     if (!(Math.abs(quote - c.expect) < 1e-9)) {
       fail(`${name} quote ${label}: got ${quote}, want ${c.expect}`);
       continue;
