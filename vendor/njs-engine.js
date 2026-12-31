@@ -1,5 +1,5 @@
-/* data-hash=d6113dd0ef1285af */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-29f1c7393cc7 (226 modules)
+/* data-hash=b4a46be8ec9c368e */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-a4f5ad9e2d51 (226 modules)
 
 # Face animation model credits
 
@@ -12860,7 +12860,7 @@ function normalizeFields(node, fields, wired) {
       throw new NanoodleError("node " + node.id + ": Lip Sync 3D needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
     if (node.type === "animated" && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim()))
       throw new NanoodleError("node " + node.id + ": Animated needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
-    if (node.type === "moveset" && kind === "number" && read == null && String(value ?? "").trim())
+    if (node.type === "moveset" && kind === "number" && read == null && (isObject(value) || String(value ?? "").trim()))
       throw new NanoodleError("node " + node.id + ": Moveset needs a number for " + field + ".", { code: "invalid-setting", nodeId: node.id });
     if (read == null && kind !== "text") delete fields[field];
     else fields[field] = read;
@@ -39761,5 +39761,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-29f1c7393cc7";
+  window.NanoodleEngine.version = "src-a4f5ad9e2d51";
 })();
