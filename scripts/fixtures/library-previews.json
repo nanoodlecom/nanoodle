@@ -1,0 +1,141 @@
+{
+  "revision": "18b246e73258ede55484084e8a538853cc41198e",
+  "examples": {
+    "bar-chart-audit": {
+      "graph": "f4d8a6621c06c9fd4df85e0fd8780b5123d0ef356e35d99031f5f1947d023304",
+      "input": "chart",
+      "table": "brief",
+      "files": [
+        {
+          "name": "coffee.png",
+          "label": "Coffee orders chart",
+          "sha256": "19f09e5ee9fcbdbe1d4aaa9d769daa6768e03a73b431dd000f092334b7a814e5"
+        }
+      ]
+    },
+    "barcode-check": {
+      "graph": "d5366df3a1a02a0be772550a71822a30ded11bff38b53c62e552ef2b4b7e0a6f",
+      "input": "photo",
+      "table": "setting",
+      "files": [
+        {
+          "name": "soap.png",
+          "label": "Soap labels",
+          "sha256": "49dff3c30e4ff22453d7d112a9cb64c4217592baa866b58885a59a3dd1e9d7b4"
+        }
+      ]
+    },
+    "metro-map-audit": {
+      "graph": "aacf24842314a0c9a22b9e7dd714175b300647fb87fabaaa4a95019d458de4bc",
+      "input": "map",
+      "files": [
+        {
+          "name": "ternhaven.png",
+          "label": "Ternhaven transit map",
+          "sha256": "88259f44c1ae2c5a3cb443101bbe8bb82acee8a5e64b0a24407e16b28002db46"
+        }
+      ]
+    },
+    "fret-check": {
+      "graph": "e1af58b7bc27509908082983013464e70a719c0ec24e34b128be11fcd644343c",
+      "input": "chart",
+      "files": [
+        {
+          "name": "amber.png",
+          "label": "Amber chord diagram",
+          "sha256": "fe3b8c5f0dfe06d0f2e9d673960b2ebbc53c0419726c03833b1daa9f127983dc"
+        }
+      ]
+    },
+    "focus-check": {
+      "graph": "fe3732717aa06032ee3b40cbcb587bff3be67b8eda914a81d2affef273fd54c7",
+      "files": [
+        {
+          "name": "tide-near.webp",
+          "label": "Focus on the crab",
+          "sha256": "c7eb996dd93febc231280e53ee50dcb33eadb810ccc89a08bbd7a404e60ae882"
+        },
+        {
+          "name": "tide-far.webp",
+          "label": "Focus on the octopus",
+          "sha256": "91828b68456d833e42b474c58151925e7023a064c87f7b500daa83579b44c49e"
+        }
+      ]
+    },
+    "chladni-check": {
+      "graph": "b0ca6d62e976885901db75d197bd260c7157c60d30c1167cb4f5a759bd6f43ea",
+      "files": [
+        {
+          "name": "dust-bloom.webp",
+          "label": "Sand print",
+          "sha256": "7a8955f049e0f0961377f5ae960f19fe9f11fffcc4a6f36157bc8b0f271b631f"
+        },
+        {
+          "name": "dust-bloom-cover.webp",
+          "label": "Album cover",
+          "sha256": "1218aee153cd22ab45dbef7d2bcf4cd48c7fc831a0cc9b329ab250952bf14179"
+        }
+      ]
+    },
+    "anamorphosis-check": {
+      "graph": "bfb545a62aa97f4f4fd6ac88ed684414891fc738737c432feeacd47e67730dec",
+      "files": [
+        {
+          "name": "one-strip.jpg",
+          "label": "Stretched postcard",
+          "sha256": "cd67badb6afb4974c0f07d863ef619252cd5a0e9810dade0738727873cb1e49c"
+        },
+        {
+          "name": "one-reveal.jpg",
+          "label": "Square reveal",
+          "sha256": "508a1a280e38fabd6f3b90be9254744e177f44d5fa61f368db411e4e8b8c244a"
+        }
+      ]
+    },
+    "scale-check": {
+      "graph": "cc44ce756538e4dbe44dcb0a8cbd3a0bf2e44cedb1d5769569a68ce3e0c66eb3",
+      "files": [
+        {
+          "name": "moon-combined.webp",
+          "label": "Paper collage",
+          "sha256": "9ebca55cd8726bcade4921635a72574bbc21dfb29373c13094a9c57a7f04a693"
+        },
+        {
+          "name": "post-office.svg",
+          "label": "Cutting guide · print at 100%",
+          "sha256": "7acdc60589e6601d20c75cf38c29882b06619ffbb9f1cb2b223ea00f95ac3d6c"
+        }
+      ]
+    },
+    "constellation-check": {
+      "graph": "efc260360d7954829c15cf9069e519099bb377a26decf71dfee8ff897303ea48",
+      "files": [
+        {
+          "name": "island.webp",
+          "label": "Pine island",
+          "sha256": "e7492bfd09be03c8013d64eb80d2471c08da084e768a1e859e2c76427ccad2e6"
+        },
+        {
+          "name": "camp.webp",
+          "label": "Back at camp",
+          "sha256": "9d65cb46f5cd93e94e0b3c4b867365aef3bf3c46fcb45a848dd872474ce9642d"
+        }
+      ]
+    },
+    "rewrite-check": {
+      "graph": "e01617dced46f6343ffc4fc1984fff716a7fb8151b5843eff01fcfd78665975c",
+      "files": [
+        {
+          "name": "woodland.webp",
+          "label": "AB/BA",
+          "sha256": "4b38bf357d807058b4513ff21b76d3d9e195d4033d2faf26642249a098609d5f"
+        },
+        {
+          "name": "quarter.webp",
+          "label": "AB/AA",
+          "sha256": "ef7d2b7ab003995a7b6e2a9b57a7d31266c4d8acd56c596668db86b29b743ceb"
+        }
+      ]
+    }
+  }
+}

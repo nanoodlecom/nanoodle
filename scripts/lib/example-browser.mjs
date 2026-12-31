@@ -1,7 +1,8 @@
 // The editor picker is an index over current, reviewed workflows. Do not
 // import EXAMPLE_LINKS here. It also knows how to reopen old downloads.
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, json, articles, alternates, cards, briefs, displayedSamples, galleryStarters } from './workflow-catalog.mjs';
 import { tutorialWorkflows } from './workflow-tutorial.mjs';
@@ -18,16 +19,28 @@ const lead = [
 const picks = [
   'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
   'foxglove', 'gingerbread-train', 'sketch-to-svg', 'clay-kitten', 'moon-scout', 'reframe-the-clip',
-  'crossing-cover', 'ink-transition', 'room-point', 'creator-ad', 'join-two-shots',
+  'crossing-cover', 'focus-check', 'room-point', 'creator-ad', 'join-two-shots',
+  'chladni-check', 'ink-transition', 'bar-chart-audit',
   'particle-morph', 'video-captioner', 'same-shot-three-looks', 'radio-play',
   'glass-prequel', 'quad-beetle', 'slice-3d', 'loop-a-soundtrack', 'photo-to-editable-layers',
   'second-angle', 'direct-a-sprite', 'material-maps', 'dub-the-clip', 'foley-the-clip',
-  'red-pen-edit', 'clean-voice-rescue', 'caption-the-clip', 'bar-chart-audit',
+  'red-pen-edit', 'clean-voice-rescue', 'caption-the-clip', 'barcode-check',
+  'five-writers', 'metro-map-audit', 'scale-check', 'anamorphosis-check', 'rewrite-check', 'constellation-check',
 ];
 
 // The short picker descriptions explain the edit the visitor controls.
 // Keep publication titles, original runs and version notes in the guides.
 const pitches = {
+  'bar-chart-audit': 'The chart says 86 lattes. The order sheet says 68. Compare the sample slide with the source table and find the other four changes.',
+  'barcode-check': 'One soap label has the right digits but scans as another product. Match four labels against the stock list and scanner readings.',
+  'metro-map-audit': 'Can you get from Bell to Reef with one change? Follow the lines on the sample map, then check the route stop by stop.',
+  'chladni-check': 'Draw a rosette in gold and turquoise sand. Use it as the cover of Dust Bloom, then try your own title and layout.',
+  'focus-check': 'Start with the brass key on a windup crab in focus. Shift attention to the octopus behind it and compare the two frames.',
+  'rewrite-check': 'Change one letter in a tile pattern. Watch the foxes and moths swap places in one corner of a 16-tile mural.',
+  'scale-check': 'Build a miniature post office for a rabbit. Compare the paper collage with a printable cutting guide at 1:12 scale.',
+  'constellation-check': 'Connect the five brightest gold stars on each postcard. Two different initials are hidden over the same island. Try yours.',
+  'anamorphosis-check': 'Tilt the long postcard until the red sun looks round. Read the hidden word, then make a postcard with your own message.',
+  'fret-check': 'Try the sample guitar diagram. See where each finger goes, which strings ring open and which to skip.',
   'one-photo-whole-campaign': 'Set the scene, headline and offer once. Get a square post, a wide banner and a portrait poster from the same product shot.',
   'pdf-to-particle-title': 'Find the approved design on page two of the sample brief. Watch the crescent and peony burst into sparks that spell MOONBLOOM.',
   'storyboard-penguin': 'Sketch four shots of a penguin on a runaway sled. Watch the ten-second film with sound beside the original pencil panels.',
@@ -190,7 +203,41 @@ function galleryPhotos(slug, labels) {
     return ['examples/gallery/' + matches[0].src, label];
   });
 }
+// The library keeps its run evidence separate from the downloadable graphs.
+// Pin each set to the reviewed graph and publish the original images locally.
+const librarySets = json('../scripts/fixtures/library-previews.json').examples;
+const libraryViews = {};
+const digest = path => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+for (const [slug, set] of Object.entries(librarySets)) {
+  assert.match(slug, /^[a-z0-9-]+$/);
+  assert(set.files.length, slug + ' needs at least one preview');
+  assert.equal(digest('library/' + slug + '.json'), set.graph, slug + ' needs a review of its sample');
+  libraryViews[slug] = set.files.map(({name, label, sha256}) => {
+    assert.match(name, /^[a-z0-9-]+\.(png|webp|jpg|svg)$/);
+    const file = 'previews/library/' + slug + '/' + name;
+    assert.equal(digest(file), sha256, file);
+    return ['examples/' + file, label];
+  });
+}
+export function libraryInputPhotos(slug) {
+  const id = librarySets[slug]?.input;
+  if (id) return { [id]:libraryViews[slug][0][0] };
+}
+
+// Display the exact comparison data already in the workflow. Keep leading
+// zeroes on product codes, and preserve the row order in the original table.
+function sourceTable(slug, nodes) {
+  const id = librarySets[slug]?.table;
+  if (!id) return;
+  const node = nodes.find(n => n.id === id);
+  assert.equal(node.type, 'text');
+  const stock = slug === 'barcode-check';
+  const rows = node.fields.text.trim().split('\n').map(row => row.split(stock ? ' | ' : ': '));
+  assert(rows.length && rows.every(row => row.length === (stock ? 3 : 2)), slug);
+  return { title:node.name, rows };
+}
 const photos = {
+  ...libraryViews,
   'one-photo-whole-campaign': galleryPhotos('one-photo-whole-campaign', {
     'yuzu-tea.png':'Product photo', 'post.webp':'Square post', 'banner.webp':'Wide banner', 'poster.webp':'Portrait poster',
   }),
@@ -303,7 +350,10 @@ export function buildExampleBrowser(entries, previews, updates) {
     if (titles[slug]) search.push(copy.title);
     const player = playerSlugs.includes(slug);
     const interactive = player ? 'examples/library/play/' + slug + '/' : handsOn[slug];
-    let thumb = player ? 'examples/previews/' + slug + '.webp' : thumbs[slug] || copy.thumb || cards[full]?.thumb;
+    const stills = libraryViews[slug];
+    if (stills) assert.equal(kind, 'library', slug);
+    const cover = stills?.[slug === 'chladni-check' || slug === 'anamorphosis-check' ? 1 : 0][0];
+    let thumb = player ? 'examples/previews/' + slug + '.webp' : cover || thumbs[slug] || copy.thumb || cards[full]?.thumb;
     if (copy.practice) {
       const name = Object.values(copy.practice.files).find(f => f.endsWith('.mp4'))?.split('/').at(-1);
       thumb = previews['examples/practice/' + name]?.poster;
@@ -320,7 +370,7 @@ export function buildExampleBrowser(entries, previews, updates) {
       assert(statSync(join(root, '..', movie)).size <= (gallery ? 4 : 1.5) * 1024**2, slug + ' preview too large');
     }
     for (const [file, label] of photos[slug] || []) {
-      assert(label && /^examples\/(?:gallery|previews)\/[a-z0-9/-]+\.(?:png|webp|jpg)$/.test(file) && existsSync(join(root, '..', file)), file);
+      assert(label && /^examples\/(?:gallery|previews)\/[a-z0-9/-]+\.(?:png|webp|jpg|svg)$/.test(file) && existsSync(join(root, '..', file)), file);
     }
     const galleryTrack = recordings[movie?.replace('examples/gallery/', '')]?.captions;
     const captions = slug === 'pip-radio' ? ['en','es','fr','de','pt','ja']
@@ -344,6 +394,7 @@ export function buildExampleBrowser(entries, previews, updates) {
       related:story?.slug,
       types: embedded ? undefined : types, terms: terms[full || slug], search: search.filter(Boolean).join(' '),
       movie, captions, burned: update?.burned, photoset: photos[slug], audio:slug === 'radio-play' ? radioPlay : undefined,
+      table:sourceTable(slug, nodes),
       demo: copy.demo, practice: copy.practice ? true : undefined,
     });
   }

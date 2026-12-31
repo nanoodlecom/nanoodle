@@ -1,7 +1,7 @@
 # What the Examples previews show
 
-The editor loads a small still as each project comes into view. Selecting
-**Preview** loads the clip or the full images. **Open workflow** opens the
+The editor loads a still as each project comes into view. Selecting
+**Preview** loads the clip or comparison. **Open workflow** opens the
 editable graph. Starting a model is a separate action.
 
 For photo comparisons, choose any image to inspect the original file. The
@@ -13,6 +13,26 @@ recording. Choose a line of the English transcript to hear it from there.
 The [interactive projects](https://nanoodle.com/#examples=interactive) also
 include playable games and scenes with camera or design controls. The two
 generated games open at the gallery’s sandboxed players.
+
+## Library samples
+
+The [library images](library/) come from the
+[saved demonstrations in Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/tree/18b246e73258ede55484084e8a538853cc41198e/evidence).
+The [manifest](../../scripts/fixtures/library-previews.json) pins the original
+graph and each file. Both projects use the [same license](../../LICENSE).
+
+In [Writing & data](https://nanoodle.com/#examples=writing), compare the
+coffee chart with the order sheet or the soap labels with the stock list.
+Both tables come straight from the text in the workflow. Choose **Open
+workflow** and then **Use sample** to add the picture to an empty input.
+This also works with the Ternhaven transit map and the Amber chord diagram.
+
+For [the miniature post office](https://nanoodle.com/#library=scale-check),
+open the [cutting guide](library/scale-check/post-office.svg) and print it at
+100%. Check the 20 mm bar before cutting. The guide accompanies the sample.
+The workflow makes a collage and a cut list.
+
+## Other preview sources
 
 | Project | Source and presentation |
 | --- | --- |

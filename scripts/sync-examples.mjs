@@ -14,7 +14,7 @@ import { allSamples, archivedGallery, archiveBySlug, beforeRunning, briefs, disp
   galleryStarters, openWorkflow, recordedCards } from "./lib/workflow-catalog.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
-import { buildExampleBrowser, workshop, starters, tutorials } from "./lib/example-browser.mjs";
+import { buildExampleBrowser, workshop, starters, tutorials, libraryInputPhotos } from "./lib/example-browser.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -146,7 +146,9 @@ function registerGuide(graph, slug, copy, kind) {
     assert(file.length <= 8192 && file.subarray(0, 5).toString() === "%PDF-", slug + " needs a small sample PDF");
     samplePdf = "data:application/pdf;name=" + copy.samplePdf + ";base64," + file.toString("base64");
   }
-  const current = register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article, samplePdf,
+  const photos = kind === "library" ? libraryInputPhotos(slug) : undefined;
+  if (photos) assert(photos[first] && step.type === "upload" && !step.fields.image && !step.fields.url, slug);
+  const current = register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article, samplePdf, photos,
     result: copy.practice?.result, caution: beforeRunning(copy) });
   // Some articles published an inline share and a JSON download before
   // they had a named link. Recognize only the reviewed original. Reuse

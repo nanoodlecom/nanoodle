@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
   archiveBySlug, reruns, galleryStarters, openWorkflow, briefs, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
-import { workshop, handsOn } from './lib/example-browser.mjs';
+import { workshop, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
@@ -328,6 +328,8 @@ async function exercise(browser, width) {
       else assert.equal(identity.thumb, x.copy.thumb || retired.copy.thumb, x.slug + ' wrong archived preview');
     }
     const related = x.copy.guide ? (retired || cards.find(c => c.slug === x.slug)).copy : x.copy;
+    const librarySample = libraryInputPhotos(x.slug) && libraryWorkflows.some(w =>
+      w.slug === x.slug && JSON.stringify(w.graph) === JSON.stringify(x.graph));
     const issues = await page.evaluate(async ({ g, expired, title, first, also, worked, slug, previous, recipeRef, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
@@ -558,7 +560,7 @@ async function exercise(browser, width) {
       blankInputs: x.blankInputs || [],
       traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
-      hasSample: !!related.practice || !!related.samplePdf || !!Object.keys(related.photos || {}).length ||
+      hasSample: !!librarySample || !!related.practice || !!related.samplePdf || !!Object.keys(related.photos || {}).length ||
         !!retired?.sample.inputs.some(i => i.src),
       runInfo: x.local || related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
@@ -689,7 +691,10 @@ async function exercise(browser, width) {
     assert.deepEqual(await visible(), initial);
     for (const [slug, count, minWidth = 100] of [['one-photo-whole-campaign', 4, 800], ['lantern-night', 2, 800],
       ['restore-the-photo', 2], ['edit-with-references', 5], ['photo-to-editable-layers', 3], ['storyboard-relay', 3],
-      ['stitched-holiday-cards', 4], ['bilingual-tea-poster', 1], ['same-shot-three-looks', 1]]) {
+      ['stitched-holiday-cards', 4], ['bilingual-tea-poster', 1], ['same-shot-three-looks', 1],
+      ['focus-check', 2], ['anamorphosis-check', 2], ['chladni-check', 2], ['scale-check', 2],
+      ['rewrite-check', 2], ['constellation-check', 2], ['bar-chart-audit', 1], ['barcode-check', 1],
+      ['fret-check', 1], ['metro-map-audit', 1]]) {
       await card(slug).locator('.ex-preview').click();
       const stills = page.locator('#examplephotos img');
       assert.equal(await stills.count(), count);
@@ -697,6 +702,11 @@ async function exercise(browser, width) {
         await Promise.all(nodes.map(image => image.decode()));
         return nodes.every(image => image.naturalWidth >= width && image.closest('a').href === image.src);
       }, minWidth), slug);
+      const table = page.locator('#examplephotos table');
+      if (slug === 'bar-chart-audit') assert.match(await table.innerText(), /Latte\s+68/);
+      else if (slug === 'barcode-check') assert.match(await table.innerText(), /Clay Soap\s+004927139027\s+004927138600/);
+      else assert.equal(await table.count(), 0);
+      assert(await page.locator('#examplefilm').evaluate(el => el.scrollWidth <= el.clientWidth), slug);
       await page.keyboard.press('Escape');
       assert.equal(await stills.count(), 0);
     }
@@ -865,8 +875,23 @@ async function exercise(browser, width) {
       await page.waitForFunction(name => exampleGuide?.copy.slug === name, slug);
       assert.equal(await page.evaluate(() => byId('art').fields.size), size);
     }
+    for (const slug of ['bar-chart-audit', 'barcode-check', 'metro-map-audit', 'fret-check']) {
+      const [[id, path]] = Object.entries(libraryInputPhotos(slug));
+      await page.evaluate(() => openExamples());
+      await card(slug).locator('.ex-preview').click();
+      await page.locator('#examplefilmopen').click();
+      await page.waitForFunction(s => exampleGuide?.copy.slug === s, slug);
+      assert(!await page.evaluate(id => byId(id).fields.image, id));
+      await page.locator('#egsample').click();
+      const input = await page.evaluate(async id => {
+        const src = byId(id).fields.image;
+        return [src, (await sampleInput(src, 'image')).startsWith('data:image/png;base64,'), runningNodes.size];
+      }, id);
+      assert.deepEqual(input, [path, true, 0], slug);
+      assert(await page.locator('#egsample').isHidden());
+    }
     assert.deepEqual(errors, []);
-    console.log(width + 'px: project filters, video playback, document sample and protected workspace changes checked');
+    console.log(width + 'px: project filters, playback, comparisons, sample inputs and protected workspace changes checked');
   }
 
   try {

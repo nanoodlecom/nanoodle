@@ -10,7 +10,7 @@ import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { inAllLanguages } from './lib/editor-i18n.mjs';
-import { workshop, starters, tutorials, handsOn } from './lib/example-browser.mjs';
+import { workshop, starters, tutorials, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -304,6 +304,16 @@ for (const card of browser) {
   for (const [src, label] of card.photoset || []) {
     assert(shown.thumb && !movie && !card.audio && existsSync(join(base, src)), src);
     assert(inAllLanguages(label), slug + ' missing image label ' + label);
+    if (src.endsWith('.svg')) {
+      const svg = read('../' + src);
+      assert.match(svg, /width="198mm" height="220mm"/);
+      assert.doesNotMatch(svg, /<(?!\/?(?:svg|title|rect|g|text|line)\b)|\son\w+\s*=|href|url\(/i);
+    }
+  }
+  if (card.table) {
+    assert(libraryInputPhotos(slug) && inAllLanguages(card.table.title), slug);
+    const source = row.graph.nodes.find(n => n.name === card.table.title);
+    assert.equal(card.table.rows.map(r => r.join(r.length === 2 ? ': ' : ' | ')).join('\n'), source.fields.text.trim());
   }
   if (card.audio) {
     assert(shown.thumb && !movie && card.audio.lines.length > 1, slug);
@@ -324,6 +334,10 @@ for (const card of browser) {
     assert.deepEqual(card.types, [...new Set(row.graph.nodes.filter(n => n.type !== 'comment').map(n => n.type))]);
     const record = links[sha(JSON.stringify(row.graph))];
     assert.equal(record.slug, row.full || slug);
+    if (kind === 'library' && libraryInputPhotos(slug)) {
+      assert.deepEqual(record.photos, { [row.copy.first]:card.photoset[0][0] }, slug + ' wrong sample input');
+      assert.equal(record.photos[row.copy.first], card.thumb);
+    }
     if (['workshop', 'starter', 'tutorial'].includes(kind)) {
       checkGraph(row);
       assert.equal(record.exampleFile, row.file);
