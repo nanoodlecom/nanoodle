@@ -879,6 +879,12 @@ for (const [id, layout] of Object.entries(surveys)) {
   other.data[dot(13, 14)] = 255;
   assert.deepEqual(first, surveySignature(layout, other, other.data, exact));
   assert.equal(issues(check => surveySignature(layout, other, sheet.data, check))[0].path, "label." + captions[0][0]);
+  if (layout.ruler) {
+    const changed = structuredClone(sheet);
+    changed.data[dot(captions[1][1] + 12, Math.round(layout.ruler[3][1]))] = 255;
+    assert.equal(issues(check => surveySignature(layout, changed, sheet.data, check))[0].path, "ruler.+X.30");
+    assert.deepEqual(first, surveySignature(layout, changed, changed.data, exact));
+  }
   assert.equal(issues(check => surveySignature(layout, { ...sheet, width: width - 1 }, sheet.data, check))[0].path, "dimensions.width");
   other.data[dot(365, 170)]++;
   assert.notDeepEqual(first, surveySignature(layout, other, other.data, exact));
