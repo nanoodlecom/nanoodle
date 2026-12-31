@@ -301,6 +301,13 @@ async function savedLibrary(browser) {
     await fits(p);
     assert(await p.locator(".editor span").evaluate(el =>
       el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), "split editor label at "+width);
+    assert(await p.locator("#language").evaluate(el => {
+      const target = el.getBoundingClientRect();
+      return target.width >= 44 && [...el.closest("nav").querySelectorAll("a")].every(a => {
+        const link = a.getBoundingClientRect();
+        return link.right <= target.left || link.left >= target.right;
+      });
+    }), "language picker overlaps a link at "+width);
   }
   await p.setViewportSize(desktop);
   await p.locator("#language").selectOption("es");
