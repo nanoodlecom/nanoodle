@@ -28,7 +28,7 @@ ALPHABET = string.ascii_lowercase + "' "
 FRAMES = 49
 
 
-def words(path):
+def words(path, phones=None, *, variant=1):
     if not path.exists():
         subprocess.run(
             [
@@ -43,13 +43,19 @@ def words(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("Check the CMUdict revision and file digest.")
     all_words = {}
+    suffix = f"({variant})" if variant != 1 else ""
     for row in path.read_text().splitlines():
-        word, *phones = row.split("#")[0].split()
+        word, *tokens = row.split("#")[0].split()
+        if suffix:
+            if not word.endswith(suffix):
+                continue
+            word = word.removesuffix(suffix)
         if not re.fullmatch("[a-z][a-z']{0,22}", word):
             continue
         shapes = []
-        for token in phones:
-            k = INDEX[token.lower().rstrip("012")]
+        for token in tokens:
+            label = token.lower().rstrip("012")
+            k = INDEX[label] if phones is None else phones.index("ax" if token == "AH0" else label)
             if not shapes or k != shapes[-1]:
                 shapes.append(k)
         if not shapes or len(shapes) > 2 * len(word) + 1:
@@ -75,7 +81,7 @@ def tensors(rows, device):
     )
 
 
-def model():
+def model(count=len(V)):
     blocks = []
     last = len(ALPHABET)
     for width, dilation in [(5, 1), (3, 2), (3, 3), (3, 1)]:
@@ -86,7 +92,7 @@ def model():
             nn.Dropout(0.12),
         ]
         last = 56
-    return nn.Sequential(*blocks, nn.Conv1d(56, len(V), 1))
+    return nn.Sequential(*blocks, nn.Conv1d(56, count, 1))
 
 
 @torch.no_grad()
@@ -107,13 +113,13 @@ def metric(net, data):
     return dict(words=len(x), exact=round(correct, 6), empty=int((points.sum(1) == 0).sum()))
 
 
-def train(args, data):
+def train(args, data, labels=V, file="words.pt"):
     torch.manual_seed(121)
     root, device = args.out, args.device
     train_set = [(w, seq) for w, seq in data.items() if split(w) == "train"]
     validation = tensors([(w, seq) for w, seq in data.items() if split(w) == "dev"], device)
     train_x, train_y, lengths = tensors(train_set, device)
-    net = model().to(device)
+    net = model(len(labels)).to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=0.003)
     steps = (len(train_set) + args.batch - 1) // args.batch
     schedule = torch.optim.lr_scheduler.OneCycleLR(opt, 0.005, args.epochs * steps, pct_start=0.08)
@@ -153,7 +159,7 @@ def train(args, data):
                     source=REV,
                     dictionarySha256=DIGEST,
                 ),
-                root / "words.pt",
+                root / file,
             )
 
 

@@ -578,7 +578,7 @@ assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), [
 
 // Exercise Game's producer restrictions even against a pre-Network baseline.
 const gameSpec = structuredClone(spec);
-const networks = ["collision", "effects", "steering"];
+const networks = ["collision", "effects", "steering", "voice"];
 gameSpec.nodes.game.inputPorts = networks;
 for (const port of networks) gameSpec.nodes[port + "net"] ??= {
   ...nodes.text, wireableFields: ["seed", "strength", "style", "timeoutMs"], outputs: [{ name: "network", type: "text" }],
@@ -589,7 +589,7 @@ for (const port of networks) {
     graph.links.filter(l => l.to.port === port && graph.nodes.find(n => n.id === l.to.node).type === "game")
       .map(l => graph.nodes.find(n => n.id === l.from.node).type + "." + l.from.port));
   assert.deepEqual(sources("incoming"), [port + "net.network"]);
-  assert.deepEqual(sources("refused").sort(), ["text.text", ...networks.filter(p => p !== port).map(p => p + "net.network")].sort());
+  assert.deepEqual(sources("refused").sort(), ["text.text", "aupload.audio", ...networks.filter(p => p !== port).map(p => p + "net.network")].sort());
   const type = port + "net";
   const pictures = gameWires.filter(c => c.name.startsWith("refused-")).flatMap(({ graph }) =>
     graph.links.filter(l => l.from.port === "image" && graph.nodes.find(n => n.id === l.to.node).type === type).map(l => l.to.port));
@@ -662,9 +662,13 @@ assert.deepEqual(basicCases(savedSettings), savedSettings);
 assert.throws(() => basicCases([newStep]), /new-maker/);
 // A local recipe is just text. A Game can run the embedded model. Do not
 // allow that pairing under a recipe ID or a substring match in basic mode.
-for (const name of ["three-local-recipes", "override-with-text"]) {
-  const id = "run/game-networks#" + name;
-  const graph = { nodes: [{ type: "text" }, { type: "steeringnet" }] };
+for (const [id, network] of [
+  ["run/game-networks#three-local-recipes", "steeringnet"],
+  ["run/game-networks#override-with-text", "steeringnet"],
+  ["run/voice-network#local", "voicenet"],
+  ["run/voice-network#wired-pronunciations", "voicenet"],
+]) {
+  const graph = { nodes: [{ type: "text" }, { type: network }] };
   const c = { id, case: { graph } };
   assert.deepEqual(basicCases([c]), [c]);
   assert.throws(() => basicCases([{ ...c, id: id + "-new" }]), /embedded model/);

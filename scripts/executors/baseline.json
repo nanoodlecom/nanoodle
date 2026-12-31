@@ -303,6 +303,9 @@
       "stageKit": "function",
       "topoSort": "function",
       "tryTimedSoundtrack": "function",
+      "voiceControls": "function",
+      "voicePreview": "function",
+      "voiceSettings": "function",
       "watchLocalVideo": "function",
       "wiredFramesFloor": "function"
     },
@@ -375,6 +378,7 @@
       "videosound",
       "vision",
       "vlettering",
+      "voicenet",
       "vupload"
     ],
     "runners": [
@@ -444,6 +448,7 @@
       "videosound",
       "vision",
       "vlettering",
+      "voicenet",
       "vupload"
     ],
     "settings": {
@@ -948,7 +953,7 @@
       "runs": "network",
       "aliases": [],
       "portAliases": {},
-      "inputPorts": ["audio","collision","effects","game","steering"],
+      "inputPorts": ["audio","collision","effects","game","steering","voice"],
       "inputPortFamilies": ["^image\\d*$","^mesh\\d*$","^vid\\d*$"],
       "unsupportedInputPorts": [],
       "wireableFields": ["model","prompt","reasoningEffort","rounds","timeoutMs"],
@@ -1156,7 +1161,7 @@
       "inputPorts": ["audio","mesh"],
       "inputPortFamilies": [],
       "unsupportedInputPorts": [],
-      "wireableFields": ["blink","cues","dialogue","expression","strength","take","timeoutMs"],
+      "wireableFields": ["blink","cues","dialogue","expression","mode","strength","take","timeoutMs"],
       "runIf": true,
       "outputs": [
         {"name":"model","type":"model3d"},
@@ -1169,10 +1174,11 @@
       ],
       "extraOutputPorts": [],
       "outputPortFamilies": [],
-      "required": [{"ports":["mesh"]},{"ports":["audio"]}],
+      "required": [{"ports":["mesh"]},{"ports":["audio"],"when":"mode is recording (default)"}],
       "needs": ["chrome"],
       "inputs": [],
       "settings": [
+        {"field":"mode","label":"Speech source","kind":"select","options":["recording","game"],"default":"recording"},
         {"field":"take","label":"Gesture take","kind":"number","min":1,"max":8,"default":"1"},
         {"field":"strength","label":"Speech strength","kind":"number","min":0.25,"max":1.5,"default":"1"},
         {"field":"expression","label":"Expression","kind":"select","options":["neutral","happy","worried","surprised","focused"],"default":"neutral"},
@@ -2322,6 +2328,29 @@
         {"field":"backgroundColor","label":"Background color (when no video or background is wired)","kind":"color","default":"#101522"}
       ]
     },
+    "voicenet": {
+      "title": "Voice Network",
+      "runs": "local",
+      "aliases": [{"type":"voicenetwork"}],
+      "portAliases": {},
+      "inputPorts": [],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["delivery","pace","pronunciations","speaker","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"network","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [],
+      "needs": [],
+      "inputs": [],
+      "settings": [
+        {"field":"speaker","label":"Voice","kind":"select","options":["bright","warm"],"default":"bright"},
+        {"field":"delivery","label":"Delivery","kind":"select","options":["natural","upbeat","gentle"],"default":"natural"},
+        {"field":"pace","label":"Pace (%)","kind":"number","min":75,"max":125,"default":"100"},
+        {"field":"pronunciations","label":"Pronunciations","kind":"textarea"}
+      ]
+    },
     "vupload": {
       "title": "Video input",
       "runs": "local",
@@ -2864,7 +2893,7 @@
     },
     "lipsync3d": {
       "title": "Lip Sync 3D",
-      "textPorts": ["take","strength","expression","blink","dialogue","cues"],
+      "textPorts": ["mode","take","strength","expression","blink","dialogue","cues"],
       "inputs": [{"name":"mesh","type":"model3d"},{"name":"audio","type":"audio"}],
       "outputs": [
         {"name":"model","type":"model3d"},
@@ -2875,11 +2904,31 @@
         {"name":"audio","type":"audio"},
         {"name":"cues","type":"text"}
       ],
-      "variants": {},
-      "accepts": ["audio","blink","cues","dialogue","expression","mesh","runIf","strength","take"],
+      "variants": {
+        "recording": [
+          {"name":"model","type":"model3d"},
+          {"name":"image","type":"image"},
+          {"name":"sheet","type":"image"},
+          {"name":"controls","type":"text"},
+          {"name":"report","type":"text"},
+          {"name":"audio","type":"audio"},
+          {"name":"cues","type":"text"}
+        ],
+        "game": [
+          {"name":"model","type":"model3d"},
+          {"name":"image","type":"image"},
+          {"name":"sheet","type":"image"},
+          {"name":"controls","type":"text"},
+          {"name":"report","type":"text"},
+          {"name":"audio","type":"audio"},
+          {"name":"cues","type":"text"}
+        ]
+      },
+      "accepts": ["audio","blink","cues","dialogue","expression","mesh","mode","runIf","strength","take"],
       "produces": ["audio","controls","cues","image","model","report","sheet"],
       "runnable": true,
       "controls": {
+        "mode": [{"type":"select-one","value":"recording","options":["recording","game"]}],
         "take": [{"type":"number","value":"1","min":"1","max":"8","step":"1"}],
         "strength": [{"type":"number","value":"1","min":"0.25","max":"1.5","step":"0.05"}],
         "expression": [{"type":"select-one","value":"neutral","options":["neutral","happy","worried","surprised","focused"]}],
@@ -2888,7 +2937,7 @@
         "cues": [{"type":"textarea","value":""}]
       },
       "sockets": {
-        "in": {"mesh":"model3d","audio":"audio","take":"text","strength":"text","expression":"text","blink":"text","dialogue":"text","cues":"text"},
+        "in": {"mesh":"model3d","audio":"audio","mode":"text","take":"text","strength":"text","expression":"text","blink":"text","dialogue":"text","cues":"text"},
         "out": {"model":"model3d","image":"image","sheet":"image","controls":"text","report":"text","audio":"audio","cues":"text"}
       },
       "saved": {}
@@ -2990,6 +3039,25 @@
       "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"network"}},
       "saved": {}
     },
+    "voicenet": {
+      "title": "Voice Network",
+      "textPorts": ["speaker","delivery","pace","pronunciations"],
+      "inputs": [],
+      "outputs": [{"name":"network","type":"text"}],
+      "variants": {},
+      "accepts": ["delivery","pace","pronunciations","runIf","speaker"],
+      "produces": ["network"],
+      "runnable": true,
+      "controls": {
+        "speaker": [{"type":"select-one","value":"bright","options":["bright","warm"]}],
+        "delivery": [{"type":"select-one","value":"natural","options":["natural","upbeat","gentle"]}],
+        "pace": [{"type":"number","value":"100","min":"75","max":"125","step":"1"}],
+        "pronunciations": [{"type":"textarea","value":""}]
+      },
+      "sockets": {"in":{"speaker":"text","delivery":"text","pace":"text","pronunciations":"text"},"out":{"network":"network"}},
+      "widgets": {"testline":[{"type":"text","value":"Ready to play? Catch three stars!"}]},
+      "saved": {}
+    },
     "game": {
       "title": "Game",
       "modelKind": "chat",
@@ -3001,7 +3069,8 @@
         {"name":"audio","type":"audio"},
         {"name":"collision","type":"text"},
         {"name":"effects","type":"text"},
-        {"name":"steering","type":"text"}
+        {"name":"steering","type":"text"},
+        {"name":"voice","type":"text"}
       ],
       "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
       "variants": {},
@@ -3045,7 +3114,8 @@
         "vid3",
         "vid48",
         "vid9",
-        "vid99"
+        "vid99",
+        "voice"
       ],
       "produces": ["cast","game","image","map","report"],
       "runnable": true,
@@ -5260,7 +5330,8 @@
           {"name":"audio","type":"audio"},
           {"name":"collision","type":"text"},
           {"name":"effects","type":"text"},
-          {"name":"steering","type":"text"}
+          {"name":"steering","type":"text"},
+          {"name":"voice","type":"text"}
         ],
         "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
         "variants": {},
@@ -5304,7 +5375,8 @@
           "vid3",
           "vid48",
           "vid9",
-          "vid99"
+          "vid99",
+          "voice"
         ],
         "produces": ["cast","game","image","map","report"],
         "runnable": true,
@@ -5374,6 +5446,16 @@
         "runnable": true,
         "primary": {"default":["model"]}
       },
+      "voicenet": {
+        "title": "Voice Network",
+        "inputs": [],
+        "outputs": [{"name":"network","type":"text"}],
+        "variants": {},
+        "accepts": ["delivery","pace","pronunciations","runIf","speaker"],
+        "produces": ["network"],
+        "runnable": true,
+        "primary": {"default":["network"]}
+      },
       "lipsync3d": {
         "title": "Lip Sync 3D",
         "inputs": [{"name":"mesh","type":"model3d"},{"name":"audio","type":"audio"}],
@@ -5386,11 +5468,30 @@
           {"name":"audio","type":"audio"},
           {"name":"cues","type":"text"}
         ],
-        "variants": {},
-        "accepts": ["audio","blink","cues","dialogue","expression","mesh","runIf","strength","take"],
+        "variants": {
+          "recording": [
+            {"name":"model","type":"model3d"},
+            {"name":"image","type":"image"},
+            {"name":"sheet","type":"image"},
+            {"name":"controls","type":"text"},
+            {"name":"report","type":"text"},
+            {"name":"audio","type":"audio"},
+            {"name":"cues","type":"text"}
+          ],
+          "game": [
+            {"name":"model","type":"model3d"},
+            {"name":"image","type":"image"},
+            {"name":"sheet","type":"image"},
+            {"name":"controls","type":"text"},
+            {"name":"report","type":"text"},
+            {"name":"audio","type":"audio"},
+            {"name":"cues","type":"text"}
+          ]
+        },
+        "accepts": ["audio","blink","cues","dialogue","expression","mesh","mode","runIf","strength","take"],
         "produces": ["audio","controls","cues","image","model","report","sheet"],
         "runnable": true,
-        "primary": {"default":["model"]}
+        "primary": {"default":["model"],"recording":["model"],"game":["model"]}
       },
       "animated": {
         "title": "Animated",
@@ -6240,7 +6341,14 @@
         {"field":"reasoningEffort","kind":"select","def":"low","options":["default","low","medium","high"]}
       ],
       "facerig": [{"field":"model","kind":"model"},{"field":"reasoningEffort","kind":"select","def":"low","options":["default","low","medium","high"]}],
+      "voicenet": [
+        {"field":"speaker","kind":"select","def":"bright","options":["bright","warm"]},
+        {"field":"delivery","kind":"select","def":"natural","options":["natural","upbeat","gentle"]},
+        {"field":"pace","kind":"number","min":75,"max":125,"step":"1","def":"100"},
+        {"field":"pronunciations","kind":"textarea","placeholder":"Nyx = nicks"}
+      ],
       "lipsync3d": [
+        {"field":"mode","kind":"select","def":"recording","options":["recording","game"]},
         {"field":"take","kind":"number","min":1,"max":8,"step":"1","def":"1"},
         {"field":"strength","kind":"number","min":0.25,"max":1.5,"step":"0.05","def":"1"},
         {"field":"expression","kind":"select","def":"neutral","options":["neutral","happy","worried","surprised","focused"]},
@@ -7548,6 +7656,7 @@
         "lipsync.prompt",
         "lipsync.resolution",
         "lipsync.duration",
+        "lipsync3d.mode",
         "lipsync3d.take",
         "lipsync3d.strength",
         "lipsync3d.expression",
@@ -7712,7 +7821,11 @@
         "vlettering.aspect",
         "vlettering.duration",
         "vlettering.color",
-        "vlettering.backgroundColor"
+        "vlettering.backgroundColor",
+        "voicenet.speaker",
+        "voicenet.delivery",
+        "voicenet.pace",
+        "voicenet.pronunciations"
       ],
       "design-settings": {
         "spellforge-directed": [],
@@ -7763,7 +7876,11 @@
         "audio.voice",
         "audio.language",
         "audio.speed",
-        "audio.instructions"
+        "audio.instructions",
+        "voicenetwork.speaker",
+        "voicenetwork.delivery",
+        "voicenetwork.pace",
+        "voicenetwork.pronunciations"
       ],
       "dynamic-settings": [
         "composite.layout",
@@ -9489,7 +9606,7 @@
           "r": {
             "controls": "{\"version\":1,\"front\":\"+Z\",\"controls\":[\"jawOpen\",\"mouthStretch\",\"mouthPucker\",\"mouthPress\",\"lipBite\",\"tongueUp\",\"upperLipRaise\",\"smile\",\"frown\"],\"gestures\":[\"aa\",\"ee\",\"ih\",\"oh\",\"ou\",\"mbp\",\"fv\",\"ss\",\"sh\",\"l\",\"dd\",\"rr\",\"happy\",\"worried\"]}",
             "image": "{{out}}/r_image.png",
-            "report": "Added a projected mouth. Check its placement from the front and side.\nFace points along +Z. Connect the model and a voice to Lip Sync 3D.\n9 controls · 14 gestures\nNo independent blink controls on this face.",
+            "report": "Added a projected mouth. Check its placement from the front and side.\nFace points along +Z. Connect the model to Lip Sync 3D for Game dialogue or a recording.\n9 controls · 14 gestures\nNo independent blink controls on this face.",
             "sheet": "{{out}}/r_sheet.jpg"
           }
         },
@@ -9643,7 +9760,7 @@
           "auth": true,
           "body": {
             "messages": [
-              {"content":{"length":2851,"sha256":"3b757c2e882f30a26a69fffc3da3d6e50a43a98fdfce18d9853e1fabd1f5960c"},"role":"system"},
+              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
               {"content":"BRIEF\nwalk to the flag","role":"user"}
             ],
             "model": "m",
@@ -9663,7 +9780,7 @@
                 "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
                 "role": "system"
               },
-              {"content":{"length":6218,"sha256":"d6c6295b441f8e46b533f5a3982f9868b2f1bcd9c0aadaa08149c75c15793473"},"role":"user"}
+              {"content":{"length":6327,"sha256":"348238e12a103c9b84933528f9584530ef8b51ed243ac466b135423f3d4e3b3c"},"role":"user"}
             ],
             "model": "m",
             "stream": true,
@@ -10532,6 +10649,65 @@
         "warnings": []
       }
     },
+    "run/voice-network#local": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"n":{"costUsd":null,"error":null,"runId":null,"status":"done"},"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {
+          "Narrator": "{\"version\":1,\"kind\":\"voice\",\"speaker\":\"warm\",\"delivery\":\"upbeat\",\"pace\":86}",
+          "Pilot": "{\"version\":1,\"kind\":\"voice\",\"speaker\":\"bright\",\"delivery\":\"natural\",\"pace\":100}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "run/voice-network#cannot-grant-speech-with-text": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-target-port","name":null,"nodeId":null}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-target-port"},
+        "warnings": [{"code":"invalid-target-port"}]
+      }
+    },
+    "run/voice-network#wired-pronunciations": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"choice":{"costUsd":null,"error":null,"runId":null,"status":"done"},"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {
+          "Narrator": "{\"version\":1,\"kind\":\"voice\",\"speaker\":\"bright\",\"delivery\":\"natural\",\"pace\":100,\"pronunciations\":\"nyx = nicks\\nxp = experience points\"}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "smoke/branch": {
       "requests": [
         {
@@ -11094,7 +11270,7 @@
       "media/drawing": 10,
       "media/encoder": 3,
       "media/extractaudio": 10,
-      "media/face": 13,
+      "media/face": 20,
       "media/framing": 5,
       "media/game-networks": 1,
       "media/game-references": 5,
@@ -11129,6 +11305,7 @@
       "media/value-words": 3,
       "media/vframes": 37,
       "media/vlettering": 19,
+      "media/voice-network": 3,
       "provider/atelier": 2,
       "provider/audio-catalog": 28,
       "provider/audio-extra-json": 10,
@@ -11241,6 +11418,7 @@
       "run/switch-wires": 22,
       "run/undeclared-options": 9,
       "run/value-words": 6,
+      "run/voice-network": 22,
       "run/whole-picture-lists": 21,
       "run/wired-fields": 53,
       "run/wired-values": 6,
@@ -12577,6 +12755,13 @@
       "media/extractaudio#a-sound-that-begins-late": "Nk6mR7ebbkfg9rnDu3CYKvQu0fpZBVQKbIkRsr87WmM",
       "media/face#upload-fit-and-speak": "bmpsWEP0RL3fqv_XclOC7N6NcL3yrpS9JauT-_XEosw",
       "media/face#local-quiet-voice": "q2a53Oe82jtA2_kbCryFuw7lqO0h_-crUS-gdbq3ieI",
+      "media/face#game-dialogue": "Y-1ivN2GErn3bbL9LU3omZ73-JWJHgV0aa--CVXEelw",
+      "media/face#dynamic-speech-with-other-audio": "L0GbA6lgUpy63p95Ht6STyuJcmXqUVtkY4fHJd87dLg",
+      "media/face#face-alone-keeps-captions": "OPe7h3vkUB7QROpbNyv1LnmbE44oE2ryumVR7FbcxbQ",
+      "media/face#transcript-wire-on-game-dialogue": "ab_C2cvdN8QQyno7lzt1qbrJ205LcAhyhZVMy1aAfXo",
+      "media/face#recording-on-game-dialogue": "mtyPnbZwk4KG8TYbaHcVOHoEjzN0uhVJfEli8Is1rts",
+      "media/face#bad-speech-mode-before-fit": "ifVi64IcsuILlgE5zeXzp0HtMyj6XQ3MqLswNw7Zo60",
+      "media/face#no-game-voice-output-before-fit": "4q_XQMETJIoZHkauH8WMewU9mzcJmv1AEg2cIRF0TGs",
       "media/face#local-dialogue": "gxLRhZZvltu6GBidelLB319o1cOc6CaASw7fR7PfGpU",
       "media/face#nested-face": "8tLUtCRr2RgL9RZH7BJNVJRXN1oKfufHqL_pJYK8ExQ",
       "media/face#missing-face": "YyZUEjAxBmd-o37qa_bnpJfeK2gyUjTEeES3DaUtr58",
@@ -13207,6 +13392,9 @@
       "media/vlettering#place-of-the-words": "dFHzkVj_RNOAPNwUWVGyg6U_r98PAlUSCORXgiTUKMI",
       "media/vlettering#no-place-from-a-model": "raqVueUK4_XfOEOzY_SYVrAoYsl0VT4rx1h8BlNfnak",
       "media/vlettering#place-listed": "jF3xugS8niX6jAR9O-nuZcLkH_sk3aqh6F5HWBxPzYg",
+      "media/voice-network#narrator": "JPBi7Tnb9GTL5eR1IqMpD5NynB7erOuOHY2CHVQ3w8s",
+      "media/voice-network#disconnect-speech": "iTJnDj7XCP5IvmcHTyoXpqdARBlVDW78WjrhjuTyCNw",
+      "media/voice-network#open-preview-wire": "hIPEu7XSPJs7oucoIpVGcz54SSJCtxpREp_B5ypCqpg",
       "provider/atelier#portal": "gdbMH2YNUQm0f8vxFEy-5i-bS60INITI4M_Um4w2gX4",
       "provider/atelier#sakura": "MjdX64Wv_nwNQc-pxgrefoz_crsuZBAqTQhDJrcyt9M",
       "provider/audio-catalog#format-key": "Z3xo53x3eInWeVeEFd4IouKQaA3Hafa4piC4Ra5tFxM",
@@ -15210,6 +15398,28 @@
       "run/value-words#decide-mode-in-any-case": "i8hBwrzlvM0Rmh374ypd3YffqriJYx2KLCgfr25ZRCs",
       "run/value-words#inspect-reads-them-too": "c1PmJ3jCDha9Asum_SWmtXHhjcvYY_Ej9eCS-C6r7sQ",
       "run/value-words#gate-stays-strict": "L2wdUGx-vwvWCliMghTiD0KW8KDawgOoXZTJu2ezSHc",
+      "run/voice-network#local": "In2G88iqZkUoIRn7lSLqqeAMdcvsQV4GWi4UwARGCWU",
+      "run/voice-network#invalid-speaker": "W5X74EBSIF9eu7Vtf3dY4KzOkGjPPiXPXn5au-uN7ig",
+      "run/voice-network#invalid-delivery": "dO52lxutvtOHRBGBY_ZITek08UnZmzpSH9bx2TL3Vhw",
+      "run/voice-network#invalid-pace": "x0x4lb_QFRSbOfa01AqA3GbIZS-IIKKUJW9KKZol4W8",
+      "run/voice-network#voice-is-not-a-file": "CVzwK6HzoiZoyL5TsOl6dmDg-WDfYXJPw_VVQ0fJkls",
+      "run/voice-network#cannot-grant-speech-with-text": "tjPiXXp9sgpEtTBEovLbW-rMGl-UBGTZvwXLfX1C5vI",
+      "run/voice-network#only-network-output": "D18MyS_XQob5Nbn-PGNfko0MbN2y8t4kBHr3znx9AJQ",
+      "run/voice-network#competing-voices": "wQc30BhBBjTuJRe04cMjxJNLAAmU8uP3qs34nDsOkQo",
+      "run/voice-network#text-settings": "UdmuhqNgOB6S4yCop8dYOgZWc4YDyJX_cua0HFx3TYM",
+      "run/voice-network#literal-voice": "e9AjNDy5eVmszqgX6a6FYl058-a1SjQFp7bwcX7ZnYo",
+      "run/voice-network#malformed-pace": "oEZE-fWTkxu1PYdfbjJT187H3orbQrD6bywa2RSqBos",
+      "run/voice-network#fractional-pace": "hu7ADH0QMznVJa3qPnb-u1NOocHPBCMqiy3L0PbXtTk",
+      "run/voice-network#wired-pronunciations": "sRUUYLqFv2E8GQmIcu-AB7hPYSat8phKjyNB-atIhuE",
+      "run/voice-network#missing-reading": "dnBuNbw1NblJ4K1nObaLSjOF3QSg1O_CR4N2lkaEcRA",
+      "run/voice-network#duplicate-name": "0Vmhcy_jWWHquqsV5ldWxRsUf2XkhRScKhoOZr1RrnA",
+      "run/voice-network#long-reading": "waiO_jnEWWNKU7Aehz_zJRwV1LBjrfK9UKQzoAeNMVE",
+      "run/voice-network#too-many-names": "ctzWfw20WQL4ocxmQxehpL8Umd7hN-Ncwx4yz7FaN-I",
+      "run/voice-network#invalid-reading": "_tZb7rouV9hHQPtaNXYxNsrVqQMo-mJrEX9gmjRTBVM",
+      "run/voice-network#collision-cannot-supply-voice": "R79qMhJa4FcbVnOfkJzb7TuVyOMEfnk5P2XSyP9xTtU",
+      "run/voice-network#voice-cannot-supply-steering": "YUK-PZ5U_L9V-Qmjrko6H_iN04tBS79BErtxzHLcUHc",
+      "run/voice-network#voice-cannot-supply-effects": "rcNhiyOkt12Fw3WuFUWCQy7cGUm9RWwmE-oktyLWpBg",
+      "run/voice-network#open-preview-recipe": "2tzWpZacPLwHT_96m5esnsBByr3rJ6La-mNJ79bWLmE",
       "run/whole-picture-lists#llm": "IQVOaj_VAUauLUTQKO1Bvtn2ov_hbSeSeTy2rRQSC0I",
       "run/whole-picture-lists#llm-list-of-one": "6zBOcQEBCmOcr7EXP4XVKxjbkAo2XcwseLb4VRXdXt8",
       "run/whole-picture-lists#decide": "VuW5YfLkJfwgEvFn882D3Iinz5okCvWCjLnPZ2b9OlA",
@@ -16413,6 +16623,17 @@
       },
       "case/media/sound-quality": {"request":["messages","messages.content","messages.role"]},
       "case/media/texture": {"request":["imageDataUrl"]},
+      "case/media/voice-network": {
+        "request": [
+          "messages",
+          "messages.content",
+          "messages.content[].image_url",
+          "messages.content[].image_url.url",
+          "messages.content[].text",
+          "messages.content[].type",
+          "messages.role"
+        ]
+      },
       "case/provider/audio-request": {"request":["a","input","model","voice"]},
       "case/provider/decide": {"request":["model","questions","questions.answer","questions.answer.instructions"]},
       "case/provider/decide-images": {

@@ -18,8 +18,8 @@ export async function pack() {
   const { nodes, links, issues } = materialize(graph);
   assert.deepEqual(issues, []);
   assert.deepEqual(JSON.parse(source.split('id="workflow" type="application/json">')[1].split("</script>")[0]), graph);
-  assert.equal(nodes.length, 4);
-  assert.equal(links.length, 3);
+  assert.equal(nodes.length, 5);
+  assert.equal(links.length, 4);
   const networks = {};
   for (const { from, to } of links) {
     const node = nodes.find(n => n.id === from.node);
@@ -28,12 +28,17 @@ export async function pack() {
     assert.equal(node?.type, to.port + "net");
     networks[to.port] = gameNetwork(node.type, node.fields).network;
   }
-  assert.deepEqual(Object.keys(networks), ["collision", "effects", "steering"]);
+  assert.deepEqual(Object.keys(networks), ["collision", "effects", "steering", "voice"]);
   source = await standalone(graph, name => read(name === "./" ? "index.html" : name));
   assert.doesNotMatch(source, /<script[^>]* src=|<link[^>]* href=|NanoodleEngine/);
   const html = gamePage(source, { networks });
   assert(html.slice(0, 1024).includes('<meta charset="utf-8">'));
-  assert.deepEqual(unpackGame(html), { html: source, art: {}, networks });
+  // Voice is granted by a current wire. An imported game keeps only the behavior recipes.
+  const { voice, ...behaviors } = networks;
+  assert(voice && html.includes("function voicePlayer"));
+  assert.deepEqual(unpackGame(html), { html: source, art: {}, networks: behaviors });
+  const silent = gamePage(source, { networks: behaviors });
+  assert(!silent.includes("function voicePlayer"));
   return { html, source, networks, graph };
 }
 

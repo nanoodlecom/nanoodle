@@ -286,8 +286,17 @@ A run of this example uses one paid chat request.
 [Build the crew for free](https://nanoodle.com/examples/motion/moon-scout/workflow/)
 with saved replies, or [edit the graph](https://nanoodle.com/#example=moon-scout)
 to make a new character and radio call with paid models. For your own character, use **Face Rig**
-on a GLB, connect it and a voice to **Lip Sync 3D**, then send the model and
-audio outputs to **Game**. [See the examples and interface](examples/face/).
+on a GLB and connect the fitted face to **Lip Sync 3D**.
+
+For live English speech connect **Voice Network** to the violet **Network**
+input on **Game**. These two nodes are enough for a narrator. For a talking character, also choose **Game dialogue**
+on **Lip Sync 3D** and wire its model to the same Game. Ask it to announce the score
+after each catch or give a hint after a miss. The player synthesizes the lines
+locally with ParticleGAN. For a recorded line, choose **Recording**, supply the
+voice file and send both model and audio to Game.
+[Play Echo Steps](https://nanoodle.com/examples/face/echo-steps/) to switch voices or disconnect the narrator.
+[Play Glimmer Reef](https://nanoodle.com/examples/game-networks/) to combine Voice, Collision, Effects and Steering in one game.
+[See the examples and interface](examples/face/).
 
 [Hosted MCP](https://nanoodle.com/guide/run-headless#hosted-mcp) 0.15.0 or later
 can edit the plan and render the video in one workflow. You pay for model

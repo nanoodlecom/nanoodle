@@ -8,7 +8,7 @@ window.reefNetworks = (() => {
       const n = graph.nodes.find(n => n.id === from.node);
       if (n.type !== to.port + "net" || from.port !== "network") throw Error("Unexpected Network wire.");
       // Only use valid settings for this node. No arbitrary graph, file or code in a link.
-      const m = /^([a-z]+)\.([0-9]{1,3})\.([0-9]{1,4})$/.exec(params.get(to.port) || "");
+      const m = to.port !== "voice" && /^([a-z]+)\.([0-9]{1,3})\.([0-9]{1,4})$/.exec(params.get(to.port) || "");
       if (m) {
         const fields = { style: m[1], strength: Number(m[2]), seed: Number(m[3]) };
         try { engine.gameNetwork(n.type, fields); n.fields = fields; }
@@ -21,6 +21,7 @@ window.reefNetworks = (() => {
   function fragment(graph) {
     const params = new URLSearchParams();
     for (const { from, to } of graph.links) {
+      if (to.port === "voice") continue;
       const { style, strength, seed } = graph.nodes.find(n => n.id === from.node).fields;
       params.set(to.port, [style, strength, seed].join("."));
     }

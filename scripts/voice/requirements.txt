@@ -1,0 +1,4 @@
+# Rebuilding from the aligned audio only. Playback runs in plain JavaScript.
+-r ../face/requirements.txt
+pyworld==0.3.5
+setuptools==80.9.0

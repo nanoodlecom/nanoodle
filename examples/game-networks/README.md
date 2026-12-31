@@ -1,6 +1,8 @@
 # Glimmer Reef
 
-Guide the gold pufferfish through five pearls in 20 seconds. Anemones bounce you away. Each jellyfish sting costs three seconds.
+[Play Glimmer Reef](https://nanoodle.com/examples/game-networks/) · [Try the two-node narrator](https://nanoodle.com/examples/face/echo-steps/)
+
+Guide the gold pufferfish through five pearls in 20 seconds. Anemones bounce you away. Each jellyfish sting costs three seconds. The guide counts down the remaining pearls.
 
 Open [the page](index.html) with the matching Nanoodle site checkout or play the packed HTML file on its own. Both run locally without a key. The fish, coral, jellyfish and playfield are original Canvas drawings. The example is hand-authored using the same game kit available to the Game node.
 
@@ -17,12 +19,13 @@ Start with **Steering Network → Evade**. The jellyfish swims away from you. Sw
 | Collision Network | `collision` | Hold Right from the starting point. Compare how far the first anemone sends you back with Rubber and Gel. |
 | Effects Network | `effects` | Swim straight up to the first pearl. Compare the particles from Sparks and Bloom. |
 | Steering Network | `steering` | Seek, Orbit and Evade change how the jellyfish moves relative to the fish. |
+| Voice Network | `voice` | Tap the waveform to hear the current caption. **Mute** keeps captions on. |
 
 Readouts show the last anemone’s rebound coefficient, the latest burst size and jellyfish speed in game pixels per second.
 
-Each node sends its `network` output to one Game input. The game uses the resulting `window.kitNetwork` methods for contacts, particle launches and jellyfish velocity. Its own rules decide when a pearl counts, how much time a sting costs and who wins. Jellyfish can float over the fixed anemones. Only the bell stings.
+Each node sends its `network` output to one Game input. The game uses the resulting `window.kitNetwork` methods for contacts, particle launches, jellyfish velocity and spoken updates. Its own rules decide when a pearl counts, how much time a sting costs and who wins. Jellyfish can float over the fixed anemones. Only the bell stings.
 
-**Adjust strength and seed** lets you tune each style. Strength runs from 0 to 100. A seed from 0 to 9999 changes the learned variation while keeping it repeatable. **Save workflow** downloads the [four connected nodes](noodle-graph.json) with your chosen styles, strengths and seeds. On the site, **Open in editor** carries those same settings into a new tab. From the offline copy, choose **Load** in a Nanoodle editor with the Network nodes and select the JSON file. The three Network nodes run locally. Running **Game** sends the brief to a paid model and builds a new game. Results will vary. The JSON contains the brief and settings. Keep the packed HTML to replay this exact game.
+**Adjust strength and seed** lets you tune each style. Strength runs from 0 to 100. A seed from 0 to 9999 changes the learned variation while keeping it repeatable. **Save workflow** downloads the [five connected nodes](noodle-graph.json) with your chosen styles, strengths and seeds. On the site, **Open in editor** carries those same settings into a new tab. From the offline copy, choose **Load** in a Nanoodle editor with the Network nodes and select the JSON file. The four Network nodes run locally. Running **Game** sends the brief to a paid model and builds a new game. Results will vary. The JSON contains the brief and settings. Keep the packed HTML to replay this exact game.
 
 ## Pack and check
 
@@ -47,5 +50,5 @@ strength and seed in the URL fragment. Each card ignores invalid settings.
 
 **Save playable game** downloads one self-contained HTML file. The lab uses
 the same source assembler as `pack.mjs` and the same page builder as Game.
-**Save workflow** keeps the four cards and their wires. The links below
-the controls let you open or download the three free cards on their own.
+**Save workflow** keeps all five cards and their wires. The links below
+the controls let you open or download the three movement and effects cards on their own.

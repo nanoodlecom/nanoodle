@@ -6,12 +6,15 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { GENERATORS } from "../vendor/face/gestures.mjs";
+import { PHONES } from "../vendor/face/phones.mjs";
+import { VOICE } from "../vendor/face/voice.mjs";
 
 // If the matching JS checkout is present, also check the two generated
 // pages and the game template against the same sources as the offline kit.
 if (process.env.NANOODLE_JS || existsSync(new URL("../../nanoodle-js/src/game-kit.mjs", import.meta.url))) {
   const { syncSite } = await import("./face/sync-site.mjs");
   await syncSite({ check: true });
+  await import("./voice/motion.mjs");
 }
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url));
 const text = (name) => read(name).toString("utf8").trim();
@@ -21,15 +24,67 @@ const hashes = text("vendor/face/SHA256SUMS")
   .map((line) => line.split("  "));
 assert.deepEqual(
   hashes.map(([, file]) => file),
-  ["acoustic.mjs", "gestures.mjs", "opening.mjs", "words.mjs"],
+  ["acoustic.mjs", "gestures.mjs", "opening.mjs", "phones.mjs", "voice.mjs", "words.mjs"],
 );
-let total = 0;
+let total = 0, voiceBytes = 0;
 for (const [expected, file] of hashes) {
   const bytes = read("vendor/face/" + file);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), expected, file);
   total += bytes.length;
+  if (file === "phones.mjs" || file === "voice.mjs") voiceBytes += bytes.length;
 }
-assert(total <= 512 * 1024, "Review inference size before shipping larger face models");
+// The recorded-line models stay in the editor. Only the new pronunciation
+// and synthesis data ship in games that can say new words.
+assert(total - voiceBytes <= 512 * 1024, "Review inference size before shipping larger face models");
+assert(voiceBytes <= 1200 * 1024, "Review offline game voice size before adding more data");
+const pronunciation = JSON.parse(text("vendor/face/phones.json"));
+assert.equal(pronunciation.sha256, createHash("sha256").update(read("vendor/face/phones.mjs")).digest("hex"));
+assert.equal(PHONES.phones[0], "pau");
+assert.equal(PHONES.shapes.length, PHONES.phones.length);
+const voice = JSON.parse(text("vendor/face/voice.json"));
+const report = JSON.parse(text("scripts/voice/particles-test.json"));
+assert.equal(report.model, voice.sha256, "Measure the exported generators for this release");
+assert.equal(report.split, "test");
+assert.equal(voice.sha256, createHash("sha256").update(read("vendor/face/voice.mjs")).digest("hex"));
+assert.equal(VOICE.hz, 16000);
+assert.equal(voice.words, VOICE.common.trim().split(/\s+/).length / 2);
+for (const group of ["pulses", "fricatives", "delivery"]) {
+  const info = voice.particlegan[group];
+  assert.equal(info.group, group);
+  assert(info.step > 0 && info.step <= info.config.steps && info.config.pg);
+  assert.match(info.config.recipe, /model='gan'/);
+  assert.match(info.config.recipe, /prior_kind='particles'/);
+  assert.match(info.config.recipe, /prior_update='learned'/);
+  assert.match(info.config.recipe, /num_particles=20000\b/);
+  assert(info.shift > 0 && info.quantizationMAE < 0.012);
+  const net = VOICE[group];
+  const rows = { pulses: 128, fricatives: 512, delivery: 36 }[group];
+  const measured = report[group];
+  assert.equal(measured.step, info.step);
+  assert.equal(measured.exported, rows);
+  assert.equal(measured.training.changedRows, rows);
+  assert(measured.exportedRows.quantiles < measured.constant.quantiles, group + " must beat the training mean");
+  assert.equal(net.z, info.config.z);
+  assert.equal(net.gain.length, rows);
+  assert.equal(net.mean.length, info.config.shape[1]);
+  assert.equal(net.scale.length, net.mean.length);
+  assert.equal(Buffer.from(net.prior, "base64").byteLength, rows * net.z);
+  if (group === "delivery") {
+    assert.equal(info.priorIds.length, rows);
+    assert.equal(new Set(info.priorIds).size, rows);
+  } else assert.equal(info.priorIds, rows);
+  assert(net.layers.length >= 2);
+}
+for (const list of ["common", "alternate"]) {
+  assert.equal(Object.keys(PHONES[list]).length, pronunciation[list]);
+  for (const [word, ids] of Object.entries(PHONES[list])) {
+    assert(ids.length && ids.every(id => Number.isInteger(id) && id > 0 && id < PHONES.phones.length), word);
+    if (list === "alternate") {
+      assert(Object.hasOwn(PHONES.common, word), word);
+      assert.notDeepEqual(ids, PHONES.common[word], word);
+    }
+  }
+}
 assert.equal(GENERATORS.length, 18);
 for (const g of GENERATORS) {
   assert.equal(g.labels.length, 1, "One network per gesture");
@@ -39,8 +94,9 @@ for (const g of GENERATORS) {
 const schema = example("game-interface.schema"),
   api = example("pip-speech.controls");
 assert.equal(schema.additionalProperties, false);
-assert.deepEqual(Object.keys(schema.properties), ["version", "front", "controls", "gestures", "clip", "seconds"]);
-assert.deepEqual(Object.keys(api), Object.keys(schema.properties));
+assert.deepEqual(Object.keys(schema.properties), ["version", "front", "controls", "gestures", "clip", "seconds", "dialogue"]);
+assert.deepEqual(Object.keys(api), Object.keys(schema.properties).filter((key) => key !== "dialogue"));
+assert.equal(schema.properties.dialogue.const, true);
 assert.deepEqual(
   GENERATORS.map((g) => g.labels[0]),
   schema.properties.gestures.items.enum,
@@ -99,7 +155,28 @@ const intro = text("guide/run-headless.html").split('id="face-rig"')[1].split("<
 const launch = intro.match(/href="\/play#g=([\w-]+)"/)?.[1];
 assert(launch, "The guide needs a local example");
 assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(launch, "base64url"))), { v: 1, ...example("pip-local") });
-for (const [, file] of intro.matchAll(/href="\/(examples\/face\/[^"]+)"/g)) assert(read(file).length > 0);
+for (const [, file] of intro.matchAll(/href="\/(examples\/face\/[^"]+)"/g)) {
+  assert(read(file.endsWith("/") ? file + "index.html" : file).length > 0);
+}
+const interactive = example("pip-dialogue");
+const local = example("pip-dialogue-local");
+const facePair = g => g.nodes.slice(0, 2).map(n => ({ ...n, y: n.y - g.nodes[0].y }));
+assert.equal(local.nodes.length, 2);
+assert.deepEqual(facePair(local), facePair(interactive));
+assert.deepEqual(local.links, interactive.links.slice(0, 1));
+const [, trial, voicePreview] = [...intro.matchAll(/href="\/play#g=([\w-]+)"/g)];
+assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(trial[1], "base64url"))), { v: 1, ...local });
+assert.equal(interactive.nodes.find(n => n.type === "lipsync3d").fields.mode, "game");
+assert.deepEqual(interactive.links.map(l => l.from.node + "." + l.from.port + ">" + l.to.node + "." + l.to.port),
+  ["rig.model>sync.mesh", "sync.model>game.mesh", "voice.network>game.voice"]);
+assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(voicePreview[1], "base64url"))), { v: 1, ...example("voice-local") });
+assert(intro.includes('href="/examples/face/echo-steps/"'));
+assert(text("examples/face/echo-steps/index.html").includes('sandbox="allow-scripts"'));
+assert(text("examples/face/echo-steps/game.txt").includes("window.kitNetwork?.voice?.()"));
+const narrator = example("voice-game");
+assert.deepEqual(narrator.nodes.map(n => n.type), ["voicenet", "game"]);
+assert.deepEqual(example("voice-local"), { nodes: [narrator.nodes[0]], links: [] });
+assert.deepEqual(narrator.links.map(l => l.from.node + "." + l.from.port + ">" + l.to.node + "." + l.to.port), ["voice.network>game.voice"]);
 const full = example("pip-complete");
 assert.deepEqual(new Set(full.nodes.map((n) => n.type)), new Set(["image", "build3d", "facerig", "tts", "lipsync3d", "game"]));
 const inputs = (id) =>

@@ -2,7 +2,26 @@
 
 [Run the two examples](../../examples/face/README.md) · [Model credits](../../vendor/face/NOTICE.md) · [Build 3D source](pip.js) · [Game source](moon-scout.html)
 
-**Fit the face once.** For each new recording, reuse the fitted GLB, run Lip Sync 3D, then connect its model and audio outputs to Game. Supply the spoken English words when available. Correct names, closures and acting choices in the editable cues. Start with take 1. It uses the voice and neighboring sounds. Takes 2–8 give repeatable fixed alternatives.
+**Fit the face once.** For a recording, reuse the fitted GLB, run Lip Sync 3D in **Recording** mode, then connect its model and audio outputs to Game. Supply the spoken English words when available. Correct names, closures and acting choices in the editable cues. Take 1 uses the voice and neighboring sounds. Takes 2–8 give repeatable alternatives.
+
+## Game dialogue
+
+A game needs one **Voice Network → Game.voice** wire for live speech. This works in a 2D game or a 3D scene. For a talking face, add a second wire from the **model** output of Lip Sync 3D in **Game dialogue** mode to **Game.mesh**. Without the voice wire you can still preview the mouth movement. See the [actor and narrator examples](../../examples/face/README.md#speak-during-play).
+
+In **Examples**, search for **Voice Network** and open **Give a game a narrator**. Change the speaker on the Narrator card, type your own line and press **Try voice**. Trying the voice is free. Building a game can use credits.
+
+[Star Catcher](star-catcher.html) uses the [four-node graph](../../examples/face/pip-dialogue.json). [Echo Steps](https://nanoodle.com/examples/face/echo-steps/) uses the [two-node narrator graph](../../examples/face/voice-game.json). With the matching JavaScript SDK and sandboxed Chrome, run the following commands in order.
+
+```sh
+node scripts/face/make-dialogue.mjs face-runs
+node scripts/face/make-narrator.mjs face-runs
+node scripts/smoke-echo-steps.mjs
+node scripts/face/make-preview.mjs face-runs
+```
+
+The builders supply authored game code in place of paid generation. The games speak on player input, with live captions, and need no connection after export. Use the preview to change one graph setting at a time or disconnect the voice wire.
+
+[phones.py](phones.py) keeps consonants such as M, B and P distinct for sound. It trains with the same CMUdict splits as the recorded-line speller. The quantized model alone matched the complete reference phone sequence for 56.76% of 12,633 [held-out words](../../vendor/face/phones.json). This measures exact dictionary matches. The player also looks up common words and uses nearby words to distinguish phrases such as “two lives left” and “Pip lives here”. Uncommon names can sound wrong. See the [voice training and evaluation notes](../voice/README.md) for the separate ParticleGAN generators and speech filter.
 
 ## What the experiment demonstrates
 
@@ -146,6 +165,8 @@ The free replay runs the editor engine with a saved reference portrait and autho
 
 Run `node scripts/face/check-crew.mjs face-runs` to verify all three editable graphs against local model responses. Each run checks the Game chat request, packaged audio and model, performs the in-game play tests and writes its results into a separate outfit folder. `pirate/speech.glb` and `pirate/speech.controls.json` supply the instant-play assets in `examples/face/`. The supplied pirate line is an original synthetic performance. The free replay uses that same WAV.
 
+Use `node scripts/face/browser.mjs face-runs --narrator --voice-network --dialogue --star-catcher --dialogue-player` to try the actor and narrator wiring, play the game in its sandbox, and test speech in both the signed-out player and its offline export.
+
 After updating the studio or replay, run `node scripts/face/sync-site.mjs` with the matching SDK and esbuild. This rebuilds the hosted HTML, controls, game template and replay files. Use `--check` to verify the sources and checked-in files without esbuild. If you change the sculpture or speech inputs, rerun the example and replay commands below before replacing the matching GLBs in `examples/face`. Keep the original WAV when comparing the results.
 
 ## Reproduce the results
@@ -167,6 +188,7 @@ node scripts/face/toaster.mjs face-runs
 node scripts/face/replay.mjs face-runs
 node scripts/face/change.mjs face-runs
 node scripts/face/check-game.mjs face-runs
+node scripts/face/make-dialogue.mjs face-runs
 node scripts/face/make-steps.mjs face-runs
 node scripts/face/check-steps.mjs face-runs --variants
 node scripts/face/make-studio.mjs face-runs
@@ -209,6 +231,7 @@ python "$p/corpus.py" --fetch
 python "$p/librispeech.py" --fetch
 python "$p/motion_data.py" --fetch
 python "$p/words.py" --test
+python "$p/phones.py" --test
 python "$p/train_timing.py" --width 96 --epochs 36 --seed 61 --cmu .3
 python "$p/speech.py" --export --device cpu --test
 python "$p/opening.py"
@@ -233,17 +256,18 @@ The NumPy archive uses `allow_pickle=False`. It carries 20,000 particles per ges
 
 ### Verify exports and held-out tests
 
-The four checked-in browser modules together use 504,511 bytes before HTTP compression. Run `node scripts/check-face.mjs` from the website checkout to check the hashes, the 512 KiB size limit and the examples after synchronizing the SDK. They are present in the standalone studio. They are absent from the game and its code prompt. To evaluate a new export, use a clean **experimental checkout** and copy its inference files into that checkout before running parity checks. Copying them changes the models it will distribute.
+Run `node scripts/check-face.mjs` from the website checkout to check the hashes, sizes and examples after synchronizing the SDK. The four recording and fitting modules have a combined 512 KiB budget. They stay in the editor and studio. The pronunciation and voice modules have a separate 128 KiB budget and ship in games with dynamic speech. The code prompt receives neither set of modules. To evaluate a new export, use a clean **experimental checkout** and copy its inference files into that checkout before running parity checks. Copying them changes the models it will distribute.
 
 ```sh
 p=scripts/face
 r=face-runs
-for name in acoustic gestures words opening
+for name in acoustic gestures words opening phones
 do
   cp "$r/$name.mjs" "vendor/face/$name.mjs"
   cp "$r/$name.json" "vendor/face/$name.json"
 done
-(cd vendor/face && sha256sum acoustic.mjs gestures.mjs opening.mjs words.mjs > SHA256SUMS)
+
+(cd vendor/face && sha256sum acoustic.mjs gestures.mjs opening.mjs phones.mjs voice.mjs words.mjs > SHA256SUMS)
 (
   cd "$NANOODLE_JS"
   node scripts/page-assets.mjs ../nanoodle

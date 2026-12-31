@@ -870,7 +870,7 @@ function characterSelection(text,take,picks=new Map()){
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
-  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
+  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
   skeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
@@ -892,11 +892,12 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
-  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+  if(/^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type)){
     // Text and Choice can replace saved fields. Check each known value now.
     try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
     catch(error){ return t(error.message); }
   }
+  if(n.type==="game" && String(n.fields.voice ?? "").trim()) return t("Connect Voice Network to Network on Game.");
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -923,7 +924,13 @@ function missingInput(n, links, byId){
     if(n.type==="facerig"){
       if(["prompt","model"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Face Rig takes text here. Connect the GLB to the mesh input.");
     }else{
-      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=value("dialogue"), cues=value("cues");
+      const source=links.find(l=>l.to.node===n.id && l.to.port==="mode"), incoming=source && sureText(source, links, byId);
+      const pending=source && incoming===undefined, mode=String(incoming ?? n.fields.mode ?? "").trim() || "recording";
+      if(!pending && mode!=="game" && mode!=="recording") return t("Choose Recording or Game dialogue in Lip Sync 3D.");
+      const recording=!pending && mode==="recording";
+      if(recording && !wired("audio")) return t("Connect a voice to Lip Sync 3D or choose Game dialogue.");
+      if(!pending && mode==="game" && (wired("audio") || wired("dialogue") || wired("cues") || links.some(l=>l.from.node===n.id && (l.from.port==="audio" || l.from.port==="cues")))) return t("Game dialogue uses the model alone. Disconnect the recording wires or choose Recording.");
+      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=recording && value("dialogue"), cues=recording && value("cues");
       if(take && !(Number.isInteger(+take) && +take>=1 && +take<=8)) return t("Pick a gesture take from 1 to 8.");
       if(strength && !(+strength>=.25 && +strength<=1.5)) return t("Set speech strength from 0.25 to 1.5.");
       if(expression && !/^(neutral|happy|worried|surprised|focused)$/.test(expression)) return t("Use neutral, happy, worried, surprised or focused.");
@@ -1185,7 +1192,12 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
 // Only the matching Network card can provide each optional Game behavior.
 // Its JSON output remains text on every ordinary text wire.
 function gameNetworkWire(source, output, target, input){
-  if(target?.type!=="game" || !/^(collision|effects|steering)$/.test(input)) return "";
+  if(target?.type!=="game") return "";
+  if(!/^(collision|effects|steering|voice)$/.test(input)){
+    if(output==="network" && /^(collision|effects|steering|voice)net$/.test(source?.type) && /^(audio|game|(?:image|mesh|vid)\d*)$/.test(input))
+      return t("Connect this network to Network on Game.");
+    return "";
+  }
   if(source?.type===input+"net" && output==="network") return "";
   return t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES[input+"net"].title));
 }
@@ -1193,7 +1205,7 @@ function networkFields(n, links, find, pending){
   const fields = { ...n.fields };
   for(const wire of links){
     const key = wire.to.port;
-    if(wire.to.node!==n.id || !/^(style|strength|seed)$/.test(key)) continue;
+    if(wire.to.node!==n.id || key==="runIf") continue;
     const value = sureText(wire, links, find);
     if(value===undefined){
       delete fields[key];
@@ -1227,6 +1239,7 @@ function invalidWireMessage(links, byId, ids){
     if(target.type==="game"){
       const issue = gameNetworkWire(source, from.port, target, to.port);
       if(issue){
+        if(!Object.hasOwn(NODE_TYPES,to.port+"net")) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
         const reason = t("{port} takes only the network output of {node}")
           .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
@@ -1235,7 +1248,7 @@ function invalidWireMessage(links, byId, ids){
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -1247,7 +1260,7 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
-      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet)$/.test(target.type)) return t("Connect text to this network setting.");
+      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(target.type)) return t("Connect text to this network setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
@@ -1299,6 +1312,7 @@ function restoreGraphLinks(data){
     if(Number.isFinite(from.node)) from.node = String(from.node);
     if(Number.isFinite(to.node)) to.node = String(to.node);
     const type = types.get(to.node);
+    if(types.get(from.node)==="voicenetwork" && from.port==="voice" && type==="game" && to.port==="voice") from.port="network";
     if(to.port==="text" && (type==="music" || type==="tts" || type==="audio")) to.port="prompt";
     if(to.port==="fit" && type==="particlemorph") to.port="morphFit";
     return { ...link, from, to };

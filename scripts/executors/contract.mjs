@@ -79,8 +79,8 @@ const automatic = new Set(["endpoint.model", "lettering.x", "lettering.y", "vlet
 
 export function verifySite(spec, site, ports, check) {
   const { editor, player } = site;
-  // The empty Network socket represents three named text inputs in saved graphs.
-  // Older deployments expose those three inputs individually.
+  // The empty Network socket represents named text inputs in saved graphs.
+  // Older deployments expose those inputs individually.
   const game = editor.registry.game;
   const grouped = Object.hasOwn(game?.sockets.in ?? {}, "network");
   if (grouped) {

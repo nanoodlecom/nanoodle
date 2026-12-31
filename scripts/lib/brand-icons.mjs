@@ -33,6 +33,7 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   livingworlds: { label: 'Living Worlds', kind: 'model3d', path: 'M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17' },
   artdirector: { label: 'Art Director', kind: 'text', path: 'M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11' },
   facerig: { label: 'Face Rig', kind: 'model3d', path: 'M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14' },
+  voicenet: { label: 'Voice Network', kind: 'network', path: 'M3 10V14M7 6V18M11 3V21M15 7V17M19 9V15M23 11V13' },
   lipsync3d: { label: 'Lip Sync 3D', kind: 'model3d', path: 'M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17' },
   animated: { label: 'Animated', kind: 'model3d', path: 'M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3' } };
 export const { actions } = kit;

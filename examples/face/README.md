@@ -8,13 +8,20 @@ In the [editable version](../teaching/moon-scout.json), change the **Portrait** 
 
 Two examples exercise the same face controls. **Pip** is a small space pilot built with Build 3D. **Toast Flip** uses the [original animated toaster](../motion/toast-flip/kickflip.glb) with a very different face. The original body animations stay in the models.
 
+For [new lines during play](#speak-during-play), connect **Voice Network** to **Game**. Add **Lip Sync 3D** in **Game dialogue** mode for a face. For a spoken recording, keep **Recording**.
+
 ```text
+Live speech
+Voice Network ───────────────────network──▶ Game.Network
+Fitted GLB ──model──▶ Lip Sync 3D ──model──▶ Game.mesh   (optional)
+
+Recording
 Build 3D or uploaded GLB ──model──▶ Face Rig ──model──▶ Lip Sync 3D ──model──▶ Game.mesh
                                                       ▲            └─audio──▶ Game.audio
 Speech or uploaded recording ──────────────────audio───┘
 ```
 
-**Face Rig** asks Patchling to edit a placement plan. Inspect the pose sheet for a wide mouth, a small round mouth, a closed M/B/P and each blink. **Lip Sync 3D** works locally. It uses the recording for timing and ParticleGAN for gestures. The result is a regular GLB with a one-shot morph animation plus the original audio file.
+**Face Rig** asks Patchling to edit a placement plan. Inspect the pose sheet for a wide mouth, a small round mouth, a closed M/B/P and each blink. **Lip Sync 3D** works locally. Game dialogue prepares the poses for words chosen during play. Recording uses the clip for timing and ParticleGAN for gestures. It returns a GLB with a one-shot morph animation plus the original audio file.
 
 ## Pip in Orbit
 
@@ -30,7 +37,7 @@ Connect the rig’s **model** output to **Face rig** and the recording’s **aud
 
 Pick **Face Rig** to inspect a gesture and save the reusable rig, **Lip Sync 3D** to play or scrub the line, or **Game** to play and save the result. Change the timing, expression, blink, take or strength and run again. Expand **Inspect the complete Game chat request** for the exact request body used in that run. Selecting **Original graph** saves the online workflow. Running it in a matching hosted editor can send inputs to models and incur fees.
 
-For a local speech test, save [Pip’s fitted GLB](pip-rig.glb) and [voice](pip.wav), open [the three-step graph](pip-local.json) in the matching editor or player and give it both files. Compare the result with [the pose sheet](pip-rig.jpg). This path needs no account.
+For a local recording test, save [Pip’s fitted GLB](pip-rig.glb) and [voice](pip.wav), open [the three-step graph](pip-local.json) in the matching editor or player and give it both files. Compare the result with [the pose sheet](pip-rig.jpg). This path needs no account.
 
 Use a checkout of the website and the matching JavaScript SDK next to one another. Run the following in the website checkout with Node 24.22.3 or newer on the supported release lines, and sandboxed Chrome or Chromium. Set `NANOODLE_JS` or `NANOODLE_CHROME` if installed elsewhere. Choose an empty working folder. The examples use the supplied code, recorded placement diffs and original voice lines. The initial dependency install uses the npm registry. The replay needs no API key or network model.
 
@@ -43,6 +50,7 @@ node scripts/face/example.mjs face-runs
 node scripts/face/toaster.mjs face-runs
 node scripts/face/replay.mjs face-runs
 node scripts/face/change.mjs face-runs
+node scripts/face/make-dialogue.mjs face-runs
 ```
 
 Open `face-runs/moon-scout.html` in a browser. Press Enter or tap to start. Steer with the arrow keys and press Space to scan, or tap the blue moon. A wrong scan shows worry. Try `moon-scout-surprise.html` to see how one Game code change swaps that reaction. The model and recording remain byte-identical. The guided version from the six-step workflow is `moon-scout-guided.html`.
@@ -88,12 +96,14 @@ Open a JSON file in an editor with Face Rig and Lip Sync 3D support. The graphs 
 | [pip-local.json](pip-local.json) | `pip-rig.glb`, `pip.wav` | Local audio-only timing. Optionally supply [reviewed cues](pip-cues.json). |
 | [pip-guided.json](pip-guided.json) | `pip-rig.glb`, `pip.wav` | Local timing with Pip’s English line. |
 | [toast-guided.json](toast-guided.json) | `toast-rig.glb`, `toast.wav` | Local timing with the toaster’s line. |
+| [pip-dialogue-local.json](pip-dialogue-local.json) | [Fitted GLB](pip-rig.glb) | Local speaking preview. Try a line under the face. |
+| [pip-dialogue.json](pip-dialogue.json) | [Fitted GLB](pip-rig.glb) | Prepare a speaking character locally, then ask Game to write an interactive game. |
 | [pip-game.json](pip-game.json) | Fitted GLB, voice | Local speech, then a Game model call. |
 | [pip-upload.json](pip-upload.json) | Neutral GLB, voice | Face Rig, Lip Sync 3D and Game. |
 | [pip-workflow.json](pip-workflow.json) | Voice | Image, Build 3D, Face Rig, Lip Sync 3D and Game. |
 | [pip-complete.json](pip-complete.json) | No files | Generate a portrait, sculpt and rig a character, synthesize speech, sync and make a game. |
 
-The last four graphs can make billable provider requests when run normally. The local replay of `pip-complete.json` uses the SDK’s loopback test server and never calls a hosted model. A fresh generation can differ from the included example.
+Graphs with a Game node can make billable provider requests when run normally. The local replay of `pip-complete.json` uses the SDK’s loopback test server and never calls a hosted model. A fresh generation can differ from the included example.
 
 For a hosted estimate, ask `price_noodle` to check the downloaded graph with
 your inputs. The paid graphs use Gemini 4 Helium for chat. Image uses Muse Image 2. Speech
@@ -116,13 +126,43 @@ node "$NANOODLE_JS/bin/nanoodle.mjs" run examples/face/pip-local.json \
   --set sync.cues=@examples/face/pip-cues.json --out face-runs/reviewed
 ```
 
-Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install 'path/to/nanoodle-0.18.0-py3-none-any.whl[render3d]'` for a built wheel. Use the matching versions of the SDKs with these new node types.
+Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.24.0"` for the released package. Use the matching versions of the SDKs with these new node types.
 
 ## Animate it in a game
 
-In the editor, drag the model or audio output of Lip Sync 3D onto empty space and select Game. The editor connects both files in one action. Undo removes the new Game and its two wires. Connect directly to an existing Game to replace a single input.
+### Speak during play
 
-Use `model.face` to discover what this character can do. Pass only the control interface to Game’s code model. The [example contract for Pip](pip-speech.controls.json) conforms to the [version 1 schema](game-interface.schema.json). The fitted rig advertises its controls and gestures. Lip Sync 3D adds `clip` and `seconds`. Read values by name, since their order can differ across characters. Nanoodle attaches the GLB and audio to the game locally. No checkpoint or neural network is required to play the finished game.
+[Play Echo Steps](https://nanoodle.com/examples/face/echo-steps/) to try a narrator with two nodes. Switch between Warm and Bright or disconnect Voice Network to keep just the captions. **Save game** downloads a playable HTML file. **Save workflow** keeps the nodes, settings and wires. Both downloads are free.
+
+[Play Glimmer Reef](https://nanoodle.com/examples/game-networks/) to hear the guide count down the pearls while the other three Networks handle collisions, bursts and steering.
+
+**Narrator.** Connect **Voice Network** to a violet **Network** input on Game or open the [Echo Steps graph](voice-game.json). The new wire goes from `voicenet.network` to `game.voice`. Choose a voice, delivery and pace. Type a line and choose **Try voice**. This local audition never changes the graph. You can also run the [voice alone](voice-local.json). A game with this wire can call `kitNetwork.voice().say("Your turn!")` after a tap or key press. Reuse a speaker to keep captions and handle interruptions.
+
+**Talking character.** Open the [Star Catcher graph](pip-dialogue.json) with [Pip’s rig](pip-rig.glb). Select **Game dialogue** on **Lip Sync 3D** and connect its model to **Game → mesh**. Wire **Voice Network** to **Game → Network**. Run the face step, type under the face and press **Speak**. Disconnect Voice Network to preview just the lips. The audio input stays free for other sounds.
+
+**Describe a trigger.** Try “After each catch, say how many stars are left. On a miss, tell me which way to move. Caption every line.” Generating a game can cost money. For a free replay with authored code, open `face-runs/star-catcher.html` from the command above. Type a line, press **Say it**, then tap to play.
+
+```js
+const pilot = kit3d.model(art.model);
+const actor = kitNetwork.voice(pilot);
+
+// Call on an event, starting with a tap or key press.
+function caught(remaining) {
+  actor.say(remaining === 1 ? "One star left!" : remaining + " stars left!");
+}
+// Pass this actor in view.draw's things array every frame.
+const thing = { model: pilot, speech: actor };
+```
+
+The face interface has `dialogue: true`. Use `actor.text` for captions, `actor.active` for activity and `actor.stop()` for an interruption. A new line replaces the current one. `actor.say(text, { muted: true })` animates silently. Use short English lines of at most 320 characters. The English voice runs on the device in Web Audio with embedded ParticleGAN weights. Caption and mouth timing still work when audio is blocked.
+
+Try “Press A to jump”, “Use WASD to move” or “You have 20 XP”. Pip spells out the controls and reads the number aloud. Use the original text for captions so players see the key labels. For unusual names, open **Pronunciations** in Voice Network. Enter `Nyx = nicks` or `XP = experience points`, one per line, and try a line with that name. The game keeps the original spelling in captions. There is room for eight readings. Each can use one to four words with English letters.
+
+### Play a recording
+
+Leave **Speech source** at **Recording** for an exact performance. Drag the **audio** output of Lip Sync 3D onto empty space and select Game to connect both files. Dragging **model** connects the character alone. Existing workflows keep their recording wires. Connect directly to an existing Game to replace a single input.
+
+Use `model.face` to discover what this character can do. Pass only the control interface to Game’s code model. The [example contract for Pip](pip-speech.controls.json) conforms to the [version 1 schema](game-interface.schema.json). The fitted rig advertises its controls and gestures. Recording mode adds `clip` and `seconds`. Read values by name, since their order can differ across characters. Nanoodle attaches the GLB and audio to the game locally.
 
 ```js
 const pilot = kit3d.model(art.model);

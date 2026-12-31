@@ -115,6 +115,7 @@ const eq = (got, want, label) => {
 };
 const ok = (c, m) => { if (!c) failures.push(m); };
 
+
 // dragging FROM an output → consumers of that type
 ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("localskeleton") && keys("in", "model3d").includes("localskeleton"), "Local Skeleton takes and gives a 3D model");
@@ -136,7 +137,7 @@ eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "lipsync3
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering", "voicenet"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
@@ -146,7 +147,7 @@ eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "lipsync3d", "
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision", "voicenet"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -155,7 +156,7 @@ eq(keys("in", "game"), ["game"], "game input → the Game step that built it");
 
 eq(keys("out", "document"), ["llm"], "document output → the LLM, which gets a model that reads PDFs");
 eq(keys("in", "document"), ["dupload"], "document input → Document input");
-eq(keys("in", "network"), ["collisionnet","effectsnet","steeringnet"], "Game Network input → all network producers");
+eq(keys("in", "network"), ["collisionnet","effectsnet","steeringnet","voicenet"], "Game Network input → all network producers");
 eq(keys("out", "network"), keys("out", "text"), "Network output → Game and ordinary JSON text consumers");
 
 // never offer the dragged node's own kind blindly — uploads/text are pure sources, not consumers
@@ -214,7 +215,7 @@ for (const [type, port, from, want] of [
   if (type==="slice-3d") ok(next.added.fields.frames==="12", "Slice the motion into frames");
 }
 
-for (const kind of ["collision","effects","steering"]) {
+for (const kind of ["collision","effects","steering","voice"]) {
   const from = { node:"net", port:"network", dir:"out", ptype:"network", sourceType:kind+"net" };
   const into = { node:"game", port:"network", dir:"in", ptype:"network", sourceType:"game" };
   const game = spawnReal("game", 400, 250, "out", "network", from, fixed([freePort("new1","network")]));
@@ -227,8 +228,9 @@ for (const [port, type] of [["model","model3d"], ["audio","audio"]]) {
   const spoken = spawnReal("game", 500, 300, "out", type,
     { node:"line", port, dir:"out", ptype:type, sourceType:"lipsync3d" },
     fixed([freePort("new1", type === "audio" ? "audio" : "mesh")]));
-  ok(spoken.snapshots === 1 && spoken.wires.every(w => w.fn === "line" && w.tn === "new1"), "Undo the game and both speech wires together");
-  ok(spoken.wires.map(w => w.fp + ">" + w.tp).join(",") === "model>mesh,audio>audio", "Lip Sync 3D " + port + " carries the face and voice to Game");
+  ok(spoken.snapshots === 1 && spoken.wires.every(w => w.fn === "line" && w.tn === "new1"), "Undo the game and its wires together");
+  const expected = port === "audio" ? "audio>audio,model>mesh" : "model>mesh";
+  ok(spoken.wires.map(w => w.fp + ">" + w.tp).join(",") === expected, "Lip Sync 3D " + port + " should connect " + expected);
 }
 
 for (const port of ["sheet", "layout", "image"]) {
@@ -338,6 +340,8 @@ for (const [query,id] of Object.entries({
   "mix audio":"mixaudio", "upload image":"upload", "text to audio":"tts", "remove noise":"cleanvoice"
 })) ok(find(query)[0]===id,`${query} should select ${id}`);
 eq(find("text to speech"),["tts"],"Text to speech makes audio");
+for (const query of ["game voice", "game speech", "narrator", "pronounce"])
+  ok(find(query)[0]==="voicenet",query+" should offer the live Game voice first");
 eq(find("speech-to-text"),["transcribe"],"Speech to text transcribes audio");
 
 if (failures.length) {
@@ -414,7 +418,7 @@ process.stdout.write("✓ Search resolves localized names, reordered terms and c
   pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
   passed(picked===first && !classes.has("open"),"Enter picks the first match");
 
-  const kinds = ["steering","collision","effects"];
+  const kinds = ["steering","collision","voice","effects"];
   for(const [i,kind] of kinds.entries()){
     ctx.byId=id=>({type:id==="g" ? "game" : kind+"net"});
     ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"n",port:"network",dir:"out",ptype:"network"}});

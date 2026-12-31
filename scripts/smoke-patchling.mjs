@@ -208,7 +208,7 @@ await test("Describe: every port takes what its socket on the card takes, and ev
   const bad = await e.page.evaluate(() => {
     const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"] };
     // The shared Network socket routes each producer to its own saved Game input.
-    const networks = { collision:"collisionnet", effects:"effectsnet", steering:"steeringnet" };
+    const networks = { collision:"collisionnet", effects:"effectsnet", steering:"steeringnet", voice:"voicenet" };
     for (const [type, model] of [...Object.keys(NODE_TYPES).map(k => [k]), ["model3d", "hyper3d/rigging"]]) {
       applyGraphData({ v:1, nodes:[{ id:"n1", type, x:0, y:0, fields:model ? { model } : {} }], links:[] });
       for (const { dataset:{ port, ptype } } of byId("n1").el.querySelectorAll('.port[data-dir="in"]')) {

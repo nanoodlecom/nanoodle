@@ -5,32 +5,39 @@
       "id": "reef",
       "type": "collisionnet",
       "name": "Anemone bounce",
-      "x": 40, "y": 30, "w": 365,
+      "x": 40, "y": 565, "w": 365,
       "fields": { "style": "rubber", "strength": 84, "seed": 18 }
     },
     {
       "id": "pearls",
       "type": "effectsnet",
       "name": "Pearl bursts",
-      "x": 40, "y": 605, "w": 365,
+      "x": 40, "y": 1140, "w": 365,
       "fields": { "style": "sparks", "strength": 76, "seed": 52 }
     },
     {
       "id": "jelly",
       "type": "steeringnet",
       "name": "Jellyfish",
-      "x": 40, "y": 1180, "w": 365,
+      "x": 40, "y": 1715, "w": 365,
       "fields": { "style": "seek", "strength": 70, "seed": 36 }
+    },
+    {
+      "id": "voice",
+      "type": "voicenet",
+      "name": "Reef guide",
+      "x": 40, "y": 30, "w": 365,
+      "fields": { "speaker": "bright", "delivery": "upbeat", "pace": 100 }
     },
     {
       "id": "dive",
       "type": "game",
       "name": "Glimmer Reef",
-      "x": 560, "y": 440, "w": 460,
+      "x": 560, "y": 610, "w": 460,
       "fields": {
         "model": "google/gemini-4-helium",
         "rounds": 2,
-        "prompt": "Build Glimmer Reef, a one-screen underwater arcade game. Guide a bright golden pufferfish through a moonlit turquoise reef. Collect five glowing pearls in 20 seconds. Use the connected Collision Network for bounces off three fixed round anemones, the Effects Network for pearl and collision bursts, and the Steering Network to move a pink jellyfish. Its sting costs three seconds. Space lets the fish dash safely through the jellyfish, with a short recharge. Show the pearl count, time and dash charge. Support arrows, WASD, a tap or drag to swim and a touch dash button. Include a title, pause, a clear result and quick retry."
+        "prompt": "Build Glimmer Reef, a one-screen underwater arcade game. Guide a bright golden pufferfish through a moonlit turquoise reef. Collect five glowing pearls in 20 seconds. Use the connected Collision Network for bounces off three fixed round anemones, the Effects Network for pearl and collision bursts, and the Steering Network to move a pink jellyfish. Its sting costs three seconds. Space lets the fish dash safely through the jellyfish, with a short recharge. Show the pearl count, time and dash charge. Support arrows, WASD, a tap or drag to swim and a touch dash button. Include a title, pause, a clear result and quick retry. Caption the start, each sting and the final result. Count down the remaining pearls as you collect them. Read these lines with the connected Voice Network and include a mute button that keeps the captions."
       },
       "sizes": { "prompt": 230 }
     }
@@ -38,6 +45,7 @@
   "links": [
     { "id": "bounce", "from": { "node": "reef", "port": "network" }, "to": { "node": "dive", "port": "collision" } },
     { "id": "burst", "from": { "node": "pearls", "port": "network" }, "to": { "node": "dive", "port": "effects" } },
-    { "id": "follow", "from": { "node": "jelly", "port": "network" }, "to": { "node": "dive", "port": "steering" } }
+    { "id": "follow", "from": { "node": "jelly", "port": "network" }, "to": { "node": "dive", "port": "steering" } },
+    { "id": "count", "from": { "node": "voice", "port": "network" }, "to": { "node": "dive", "port": "voice" } }
   ]
 }

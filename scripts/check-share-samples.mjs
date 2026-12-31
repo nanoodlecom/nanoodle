@@ -242,6 +242,12 @@ ok("S7d", /SAMPLE_IMG_EDGE\s*=\s*\d+/.test(html), "SAMPLE_IMG_EDGE missing");
     ok("S8g", sanitize(many).length === caps.SAMPLE_MAX, "SAMPLE_MAX not enforced");
 
     ok("S8h", sanitize(null).length === 0 && sanitize("x").length === 0, "non-array input → []");
+    for(const type of ["facerig", "lipsync3d"]){
+      const model = { id:"face", type, port:"model", ptype:"model3d", v:"data:model/gltf-binary;base64,Z2xURg…" };
+      const still = { id:"face", type, port:"image", ptype:"image", v:"data:image/jpeg;base64,AAAA" };
+      const saved = sanitize([model, still]);
+      ok("S8i", saved.length===1 && saved[0].v===still.v, type+" previews use a still and drop truncated models");
+    }
   }
 }
 

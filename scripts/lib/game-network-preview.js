@@ -31,11 +31,15 @@ function networkPreviewButton(){
 function networkRecipeDetails(text, recipe){
   let settings;
   try{ settings=JSON.parse(recipe); } catch{ return; }
-  const style = settings?.style;
-  if(typeof style!=="string" || !style || !Number.isInteger(settings.strength) || !Number.isInteger(settings.seed)) return;
+  const voice = settings?.kind==="voice";
+  const labels = voice ? [settings.speaker, settings.delivery] : [settings?.style];
+  if(labels.some(value=>typeof value!=="string" || !value)) return;
+  if(voice ? !Number.isInteger(settings.pace) : !Number.isInteger(settings.strength) || !Number.isInteger(settings.seed)) return;
   const details = document.createElement("details"), label = document.createElement("summary");
   details.dataset.networkRecipe="";
-  label.textContent = t(style[0].toUpperCase()+style.slice(1))+" · "+settings.strength+"% · "+t("Seed")+" "+settings.seed;
+  const title = value=>t(value[0].toUpperCase()+value.slice(1));
+  const parts = voice ? [settings.pace+"%"] : [settings.strength+"%", t("Seed")+" "+settings.seed];
+  label.textContent = [...labels.map(title), ...parts].join(" · ");
   text.replaceWith(details);
   details.append(label,text);
 }
