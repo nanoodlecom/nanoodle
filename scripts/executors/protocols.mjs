@@ -19,6 +19,7 @@ export const samples = [
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
   "provider/vision#default-question", "provider/transition-director#particlemorph",
+  "interface/setting-repair", "interface/setting-values#select-saved-value",
   "interface/atelier", "provider/atelier",
   "interface/game-networks", ...localRecipeSamples,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
@@ -148,6 +149,8 @@ const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
+  ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",
+    "switch-as-text", "switch-as-json"].map(name => ["interface/setting-repair#" + name, { LLM: null }]),
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 

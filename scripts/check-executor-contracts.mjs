@@ -2,6 +2,7 @@
 // Exercise the guard itself without a browser, SDK checkout or provider.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
-import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
+import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
@@ -97,6 +98,88 @@ await assert.rejects(readReleases(async () => new Response(null, { status: 429 }
 for (const bad of [{ name: "another", version: "1.2.3" }, { name: "nanoodle", version: "latest" }]) {
   await assert.rejects(readReleases(async () => Response.json(bad)), /stable nanoodle/);
 }
+// The latest tag can appear before the matching archive reaches the CDN.
+const archiveBytes = "sample";
+const archiveHash = createHash("sha256").update(archiveBytes).digest("hex");
+function publication(edit, get = () => assert.fail("unexpected archive download")) {
+  const data = structuredClone(registries);
+  const [npm, py, rs] = data.values();
+  npm.dist = { tarball: "https://registry.npmjs.org/nanoodle/-/nanoodle-1.2.3.tgz",
+    integrity: "sha512-" + createHash("sha512").update(archiveBytes).digest("base64") };
+  py.urls = ["nanoodle-2.0.0-py3-none-any.whl", "nanoodle-2.0.0.tar.gz"].map((filename, i) => ({
+    filename, packagetype: i ? "sdist" : "bdist_wheel", yanked: false, size: archiveBytes.length,
+    digests: { sha256: archiveHash, blake2b_256: "a".repeat(64) },
+    url: "https://files.pythonhosted.org/packages/aa/aa/" + "a".repeat(60) + "/" + filename,
+  }));
+  rs.versions = [{ crate: "nanoodle", num: published.rs, dl_path: "/api/v1/crates/nanoodle/3.4.5/download",
+    yanked: false, checksum: archiveHash, crate_size: archiveBytes.length }];
+  edit?.(npm, py, rs);
+  return async (url, opts) => {
+    assert.equal(opts.redirect, "error");
+    assert.equal(opts.cache, "no-cache");
+    assert.ok(opts.signal instanceof AbortSignal);
+    return data.has(url) ? Response.json(data.get(url)) : get(url);
+  };
+}
+const downloads = [];
+const start = await readPublication({ download: true }, publication(null, url => {
+  downloads.push(url);
+  return new Response(archiveBytes);
+}));
+assert.deepEqual(start.releases, published);
+assert.deepEqual(downloads, Object.values(start.releaseFiles).map(file => file.url));
+assert.equal(downloads.length, 4);
+assert.equal(downloads[3], "https://static.crates.io/crates/nanoodle/nanoodle-3.4.5.crate");
+assert.deepEqual(await readPublication({}, publication()), start);
+const changedFiles = await readPublication({}, publication((_, py) => { py.urls[0].digests.sha256 = "0".repeat(64); }));
+assert.deepEqual(differences("releaseFiles", start.releaseFiles, changedFiles.releaseFiles).map(d => d.path), ["releaseFiles.wheel.sha256"]);
+const missingDownloads = [];
+await assert.rejects(readPublication({ download: true }, publication(null, url => {
+  missingDownloads.push(url);
+  return new Response(null, { status: 404 });
+})), /nanoodle-1\.2\.3\.tgz.*HTTP 404/);
+assert.deepEqual(missingDownloads, [downloads[0]]);
+await assert.rejects(readPublication({ download: true }, publication(null, () => {
+  throw new TypeError("fetch failed", { cause: new Error("unexpected redirect") });
+})), /nanoodle-1\.2\.3\.tgz.*unexpected redirect/);
+// The report must name each broken archive and keep the published versions
+// for the command and guide checks, even if npm has not served the file yet.
+const archiveIssues = [], attempts = [];
+const withErrors = await readPublication({
+  download: true, check: (path, expected, actual) => differences(path, expected, actual, archiveIssues),
+}, publication(null, url => {
+  attempts.push(url);
+  if (url === downloads[0]) return new Response(null, { status: 404 });
+  if (url === downloads[1]) return new Response("short");
+  if (url === downloads[2]) return new Response("broken");
+  return new Response(archiveBytes);
+}));
+assert.deepEqual(attempts, downloads);
+assert.deepEqual(withErrors, start);
+assert.deepEqual(archiveIssues.map(i => i.path), ["archives.npm", "archives.wheel", "archives.sdist"]);
+assert.match(archiveIssues[0].after, /HTTP 404/);
+assert.match(archiveIssues[1].after, /received 5/);
+assert.match(archiveIssues[2].after, /Digest mismatch/);
+for (const [response, error] of [
+  [new Response(null), /empty response/],
+  [new Response(archiveBytes, { headers: { "Content-Length": 33 * 1024 * 1024 } }), /too large/],
+  [new Response(null, { status: 302 }), /HTTP 302/],
+]) await assert.rejects(readPublication({ download: true }, publication(null, () => response)), error);
+for (const target of downloads) {
+  const damaged = publication(null, url => new Response(url === target ? "broken" : archiveBytes));
+  await assert.rejects(readPublication({ download: true }, damaged), /Digest mismatch/);
+}
+for (const [change, error] of [
+  [npm => { npm.version = "1.2.4"; }, /nanoodle-1\.2\.4\.tgz/],
+  [npm => { npm.dist.tarball = "https://example.invalid/nanoodle-1.2.3.tgz"; }, /registry.npmjs.org/],
+  [npm => { delete npm.dist.integrity; }, /SHA-512/],
+  [(_, py) => { py.urls[0].url += "?redirect"; }, /official URL/],
+  [(_, py) => { py.urls[1].yanked = true; }, /PyPI/],
+  [(_, py) => { py.urls[0].size = 33 * 1024 * 1024; }, /published size/],
+  [(_, py, rs) => { rs.versions[0].num = "3.4.4"; }, /crate/],
+  [(_, py, rs) => { delete rs.versions[0].checksum; }, /SHA-256/],
+]) await assert.rejects(readPublication({}, publication(change)), error);
+await assert.rejects(readReleases(async () => new Response(new Uint8Array(2 * 1024 * 1024 + 1))), /too large/);
 const packages = Object.fromEntries(Object.entries(published).map(([key, version]) => [key, { version }]));
 assert.deepEqual(issues(check => checkReleases(published, packages, advertised, check)), []);
 const instructions = ['npm install --no-save nanoodle@1.2.3', 'python -m pip install "nanoodle[render3d]==2.0.0"',
@@ -563,6 +646,13 @@ for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-fo
     assert.throws(() => basicCases([{ ...c, case: { ...c.case, args } }]), /arguments/);
   }
 }
+// Exercise the CLI's saved-value exception in the basic suite. A stale
+// scalar can be repeated, but a list or object cannot impersonate one.
+const savedSettings = ["setting-repair#replace-object-and-list", "setting-repair#list-as-text",
+  "setting-repair#object-as-json", "setting-values#select-saved-value"].map(suffix => ({
+    id: "interface/" + suffix, case: { graph: { nodes: [{ type: "llm" }] } },
+  }));
+assert.deepEqual(basicCases(savedSettings), savedSettings);
 assert.throws(() => basicCases([newStep]), /new-maker/);
 // A local recipe is just text. A Game can run the embedded model. Do not
 // allow that pairing under a recipe ID or a substring match in basic mode.
@@ -902,6 +992,18 @@ const refusal = outputs => issues(check => resultShape({ exit: 1, report: {
 } }, "py", "interface/choice-wires#selection-cli", check));
 assert.deepEqual(refusal({ Pick: null }), []);
 assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Other: null }).length);
+// SPEC-report requires the exact output keys, each null, on Python refusals.
+// Do not hide a real output, a missing key or a new case in the same file.
+const repairOutputs = (name, outputs, check) => resultShape({ exit: 1, report: {
+  outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "invalid-setting" },
+} }, "py", "interface/setting-repair#" + name, check).report.outputs;
+for (const name of ["bad-replacement", ...["list", "object", "switch"].flatMap(s => [s + "-as-text", s + "-as-json"])]) {
+  assert.deepEqual(repairOutputs(name, { LLM: null }, (key, a, b) => assert.deepEqual(b, a, key)), {});
+  for (const bad of [{}, { LLM: "made" }, { LLM: null, Other: null }]) {
+    assert.ok(issues(check => repairOutputs(name, bad, check)).length);
+  }
+}
+assert.deepEqual(repairOutputs("unreviewed", { LLM: null }, assert.fail), { LLM: null });
 const decoder = async () => ({ w: 1, h: 1, rgba: Buffer.from([20, 40, 60, 255]) });
 assert.deepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:image/png;base64,Ag==", decoder));
 assert.notDeepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:audio/wav;base64,AQ==", decoder));
