@@ -2,6 +2,8 @@
 
 [Foxglove Workshop](../../examples/atelier/README.md) uses an [authored Build 3D fox](../../examples/atelier/apricot.js) and the same two local generators as the editor, app player and command line. Read the recipes for [Spell Forge](spell/README.md) and [Living Worlds](world/README.md). Each has an independent data generator, trainer, packed export, audit and `results.json`. Each uses ParticleGAN 0.20.1, the `unified_v22` recipe and training seed 0. All training examples are generated locally from the included source under the [MIT license](../../LICENSE).
 
+The [Game networks guide](networks/README.md) covers three local ParticleGAN models for contacts, particle bursts and actor movement. [Glimmer Reef](../../examples/game-networks/README.md) shows all three in one playable game.
+
 ## Reproduce the example assets
 
 Use a current Node.js 24 installation and a current Chrome or Chromium with WebGL 2. Set `NANOODLE_CHROME` to the browser executable if needed. Use the matching nanoodle-js checkout in a sibling folder or point `NANOODLE_JS` at it. Install its dependencies with `npm ci`. Run these commands from the site repository.

@@ -17,7 +17,7 @@ const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(
 const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
 // NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
-const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, humanoid | goblin, or all of them
+const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, humanoid | goblin, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -197,6 +197,83 @@ async function saveGame(page, scope) {
 }
 
 const tests = {
+  async networks() {
+    const kinds = ["collision","effects","steering"], styles = ["stone","dust","orbit"];
+    const net = kinds.map((id,i)=>({id,type:id+"net",x:20,y:40+i*640,fields:{style:styles[i],seed:String(10+i)}}));
+    const links = kinds.map(id=>({id:"wire-"+id,from:{node:id,port:"network"},to:{node:"g",port:id}}));
+    const build = { ...graph.nodes[0], x:460, fields:{ ...graph.nodes[0].fields, rounds:"0" } };
+    // Both internal playtests and the visitor's page need real network calls.
+    const reply = GOOD.replace("function draw() { world();", `function draw() { world();\nconst hit = kitNetwork.collision({x:400,y:190,r:12,vx:190}, {x:422,y:190,r:11,mass:0});
+const burst = kitNetwork.effects(hit);
+const steer = kitNetwork.steering({x:10,y:30},{x:90,y:30});
+if (!(hit.impulse > 0 && burst.length > 0 && Number.isFinite(steer.vx))) throw Error("network result");
+x.fillRect(30+steer.vx,160+steer.vy,4,4);`).replace("hero(p.x, p.y, t * 12);", `hero(p.x, p.y, t * 12);
+for(const dot of burst){x.fillStyle=dot.color; x.fillRect(dot.x+dot.vx*.1,dot.y+dot.vy*.1,3,3);}`);
+    for(const path of ["/","/play"]){
+      const e = await open(path,{graph:{v:1,nodes:[...net,build],links}, answer:()=>reply});
+      const editor = path==="/", scope = editor ? e.page.locator('.node[data-id="g"]') : e.page.frameLocator("#appframe");
+      if(editor) await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+      await scope.locator(editor ? 'header [data-act="run"]' : '#app-run').click();
+      const play = scope.locator(editor ? "[data-play]" : "[data-gameplay]");
+      await play.waitFor({timeout:90000}).catch(async()=>{ throw Error("no game: "+await scope.locator(editor ? ".result" : "#app-status").innerText()); });
+      assert.equal(e.asked.length,1);
+      const request = said(e.asked[0]);
+      for(const kind of kinds) assert.ok(request.includes("kitNetwork."+kind),"Game build omitted "+kind);
+      assert.doesNotMatch(request,/data:text\/html|data:application\/octet-stream/);
+      if(editor){
+        assert.match(await scope.locator(".gamestate").innerText(),/^Finished\./);
+        await e.shot("networks-fit");
+        // The resize grip keeps a large hit area even at fit zoom. Check all
+        // four save actions there, before zooming in to play.
+        const buttons = e.page.locator(".node .result .acts :is([data-network-save],[data-dl])");
+        assert.equal(await buttons.count(),4);
+        for(const button of await buttons.all()){
+          await button.click({trial:true,timeout:5000});
+        }
+        const [recipe] = await Promise.all([
+          e.page.waitForEvent("download"),
+          e.page.locator('.node[data-id="collision"] [data-network-save]').click(),
+        ]);
+        assert.equal(recipe.suggestedFilename(),"collisionnet.json");
+        assert.deepEqual(JSON.parse(readFileSync(await recipe.path(),"utf8")),
+          {version:1,kind:"collision",style:"stone",strength:70,seed:10});
+        await play.hover();
+        const oldWidth = (await scope.boundingBox()).width;
+        for(let i=0;i<10;i++) await e.page.mouse.wheel(0,-90);
+        await e.page.waitForFunction(w=>byId("g").el.getBoundingClientRect().width>w*1.6,oldWidth);
+        await e.shot("networks-play");
+      }
+      await play.click();
+      const frame = scope.frameLocator(editor ? ".gamestage iframe" : "#app-output iframe");
+      const check = async (host,effect="dust")=>assert.deepEqual(await host.locator("canvas").evaluate(()=>
+        Object.fromEntries(Object.entries(window.kitNetwork.settings).map(([k,v])=>[k,[v.style,v.seed]]))),
+        {collision:["stone",10],effects:[effect,11],steering:["orbit",12]});
+      await check(frame);
+      const file = await saveGame(e.page,scope);
+      const copy = await file.path().then(from=>{ const to=from+".html"; copyFileSync(from,to); return to; });
+      const standalone = await e.context.newPage();
+      await standalone.goto(pathToFileURL(copy).href);
+      await check(standalone);
+      if(editor){
+        await standalone.close();
+        await e.page.bringToFront();
+        const run = ()=>e.page.evaluate(()=>runGroup(["g"]));
+        const current = ()=>e.page.evaluate(()=>["collision","effects","steering","g"].map(id=>resultStands(byId(id))));
+        await run();
+        assert.equal(e.asked.length,1,"Running the same graph reuses the finished game");
+        assert.deepEqual(await current(),[true,true,true,true]);
+        await e.page.locator('.node[data-id="effects"] [data-f="style"]').selectOption("bloom");
+        assert.deepEqual(await current(),[true,false,true,false],"Changing one recipe invalidates just that card and Game");
+        await run();
+        assert.equal(e.asked.length,2,"The new effect requires exactly one new Game build");
+        assert.deepEqual(await current(),[true,true,true,true]);
+        await play.click();
+        await check(frame,"bloom");
+      }
+      assert.deepEqual(e.errors,[]); await e.close();
+    }
+    return "collision, effects and steering reach a Game build, playtest and saved game from editor and app";
+  },
   async editor() {
     const e = await open("/");
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });

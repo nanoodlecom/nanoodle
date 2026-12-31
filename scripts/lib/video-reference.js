@@ -694,6 +694,11 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+    // Text and Choice can replace saved fields. Check each known value now.
+    try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
+    catch(error){ return t(error.message); }
+  }
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -979,6 +984,27 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
   return null;
 }
 
+// Only the matching Network card can provide each optional Game behavior.
+// Its JSON output remains text on every ordinary text wire.
+function gameNetworkWire(source, output, target, input){
+  if(target?.type!=="game" || !/^(collision|effects|steering)$/.test(input)) return "";
+  if(source?.type===input+"net" && output==="network") return "";
+  return t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES[input+"net"].title));
+}
+function networkFields(n, links, find, pending){
+  const fields = { ...n.fields };
+  for(const wire of links){
+    const key = wire.to.port;
+    if(wire.to.node!==n.id || !/^(style|strength|seed)$/.test(key)) continue;
+    const value = sureText(wire, links, find);
+    if(value===undefined){
+      delete fields[key];
+      if(pending) pending(key);
+    }else if(value!==null) fields[key] = value;
+  }
+  return fields;
+}
+
 // The editor and the app check wire names and types before starting a run.
 function invalidWireMessage(links, byId, ids){
   if(!links?.length) return null;
@@ -1000,10 +1026,18 @@ function invalidWireMessage(links, byId, ids){
       const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
       return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
     }
+    if(target.type==="game"){
+      const issue = gameNetworkWire(source, from.port, target, to.port);
+      if(issue){
+        const reason = t("{port} takes only the network output of {node}")
+          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
+        return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
+      }
+    }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -1015,6 +1049,7 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
+      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet)$/.test(target.type)) return t("Connect text to this network setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";

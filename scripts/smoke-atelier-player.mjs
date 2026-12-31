@@ -3,7 +3,7 @@
 // recorded Google Helium edits and a scripted Build 3D reply. Spell Forge and
 // Living Worlds run without a key.
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -69,10 +69,12 @@ async function appTest(data, test, { paid = false, width = 1280, signed = paid, 
     await page.goto(site + "/play#g=" + gzipSync(JSON.stringify(data)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
     await app.locator("#app-run").waitFor();
-    const standalone = async ()=>{
+    const standalone = async (artifact)=>{
+      if(!await page.locator("#export").isVisible()) await page.locator("#barmore").click();
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       const path = join(temp, "app.html");
       await download.saveAs(path);
+      if(shots && artifact) await download.saveAs(join(shots,artifact));
       await page.close();
       file = true;
       const copy = await context.newPage();
@@ -131,7 +133,85 @@ async function animated(card, clips) {
   }), "the generated clip plays on the card");
   await stage.locator('button[aria-label="pause"]').click();
 }
+async function localNetworks(ui){
+  const fields = ui.locator("[data-design-settings]");
+  assert.equal(await fields.getByLabel("Style").inputValue(), "sparks");
+  await fields.getByLabel("Style").selectOption("dust");
+  await fields.getByLabel("Strength (%)").fill("91");
+  await fields.getByLabel("Seed",{exact:true}).fill("25");
+  await ui.locator("#app-run").click();
+  const card = ui.locator('#app-output [data-node="net"]').last();
+  await card.waitFor();
+  const preview = card.getByRole("button",{name:"Play preview"});
+  await preview.press("Enter");
+  assert(await preview.evaluate(b=>b.hasAttribute("data-playing")));
+  await card.locator("[data-network-preview]:not([data-playing])").waitFor();
+  const recipe = {version:1,kind:"effects",style:"dust",strength:91,seed:25};
+  const details = card.locator("details[data-network-recipe] summary");
+  assert.equal(await details.innerText(),"Dust · 91% · Seed 25");
+  await details.click();
+  assert.deepEqual(JSON.parse(await card.locator(".text").innerText()),recipe);
+  await details.click();
+  assert.deepEqual(await save(card,"Save recipe","effectsnet.json"),recipe);
+}
+
 const tests = {
+  async networks(){
+    await appTest(graph([node("edit","game",{model,prompt:"Change the colors",game:"<!doctype html><canvas></canvas>"})]),async ({page})=>{
+      if(!await page.locator("#agentbtn").isVisible()) await page.locator("#barmore").click();
+      await page.locator("#agentbtn").click();
+      await page.locator("#agentraw").filter({hasText:" inspect "}).waitFor({state:"attached"});
+      await page.locator("#agentcopy:enabled").waitFor({state:"attached"});
+      assert.match(await page.locator("#agentraw").textContent(),/^npx nanoodle@\d+\.\d+\.\d+ inspect /);
+      await page.locator("#agentmode").selectOption("run");
+      await page.locator("#agentraw").filter({hasText:"@game1.html"}).waitFor({state:"attached"});
+      await page.locator("#agentcopy:enabled").waitFor({state:"attached"});
+      assert.match(await page.locator("#agentraw").textContent(),/^npx nanoodle@\d+\.\d+\.\d+ run /);
+    });
+    await appTest(graph([node("net","effectsnet")]), async ({page,app,calls,standalone})=>{
+      await localNetworks(app);
+      await shot(page,"local-network");
+      await localNetworks(await standalone());
+      assert.equal(calls.length,0);
+    },{ width:390, still:true });
+  },
+  async networkCards(){
+    const reef = JSON.parse(await readFile(join(root,"examples/game-networks/noodle-graph.json"),"utf8"));
+    // Arrange the free cards side by side so fitting the workflow leaves the controls readable.
+    const controls = reef.nodes.filter(n=>n.type!=="game").map((n,i)=>({...n,name:"",x:60+416*i,y:239}));
+    assert.deepEqual(controls.map(n=>n.type),["collisionnet","effectsnet","steeringnet"]);
+    const help = { ...node("help","comment",{
+      text:"Game networks\n\nChange a style, strength or seed. Choose Run to compare previews and save recipes as JSON.\n\nStart with Rubber and Gel to compare bounces.",
+    }),name:"Start here",x:245,y:30,w:827 };
+    const local = graph([help,...controls]);
+    if(shots) await writeFile(join(shots,"network-cards.json"),JSON.stringify(local,null,2)+"\n");
+    await appTest(local,async ({app,standalone})=>{
+      const preview = async ui=>{
+        assert.equal(await ui.locator("[data-design-settings]").count(),controls.length);
+        await ui.locator("#app-run").click();
+        for(const {id,type,fields} of controls){
+          const card = ui.locator('#app-output [data-node="'+id+'"]').last();
+          await card.locator("[data-network-preview]").waitFor();
+          const kind = type.slice(0,-3);
+          assert.deepEqual(await save(card,"Save recipe",type+".json"),{version:1,kind,...fields});
+        }
+      };
+      await preview(app);
+      const file = await standalone("network-cards.html");
+      // The file route rejects every HTTP request. WebKit also rejects file:
+      // navigation in offline mode, so switch it offline immediately after reload.
+      if(engine!=="webkit") await file.context().setOffline(true);
+      await file.reload();
+      if(engine==="webkit") await file.context().setOffline(true);
+      await file.locator("#app-run").waitFor();
+      await preview(file);
+      if(shots){
+        await file.setViewportSize({width:1280,height:1440});
+        await file.locator("#app-title").scrollIntoViewIfNeeded();
+        await file.screenshot({path:join(shots,"network-cards.png")});
+      }
+    },{still:true});
+  },
   language: ()=>appTest(graph([node("design","artdirector",{
     model, target:"livingworlds", prompt:"Quiero una isla con cerezos.",
   })]), async ({app,calls})=>{

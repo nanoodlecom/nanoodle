@@ -14,6 +14,7 @@ const artwork = new Set([
   'examples/atelier/foxglove/index.html',
   'examples/gallery/build-a-3d-game/game.html',
   'examples/gallery/idea-to-playable-game/game.html',
+  'examples/game-networks/index.html',
   'grimpack-v2/index.html',
 ]);
 const standalone = new Set(playerSlugs.map(slug => 'examples/library/play/' + slug + '/index.html'));

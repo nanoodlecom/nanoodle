@@ -1,0 +1,53 @@
+{
+  "kind": "effects",
+  "recipe": "unified_v22",
+  "seed": 0,
+  "batch": 256,
+  "latent": 8,
+  "width": 48,
+  "outputs": 36,
+  "steps": 6000,
+  "particles": 20000,
+  "train": 16384,
+  "device": "cpu",
+  "train_sha256": "6242d11a6e7c3d4aa00a895fc8f3abb2e09a720850a79dd0a72441730783c26e",
+  "particlegan": "0.20.1",
+  "torch": "2.16.0+cpu",
+  "numpy": "2.6.0",
+  "step": 6000,
+  "served_rows": 512,
+  "held": 4096,
+  "held_sha256": "ea4fe86c14742438890b0799959f493920a520b70e08777320f88eac18c9ac9a",
+  "bytes": 11904,
+  "sha256": "7f93463b23564ecea053043a3f3084e474cc730da3c636abe891abb99d9ba5c5",
+  "file_bytes": 16048,
+  "file_sha256": "27acf84d87aab279522d8ea1b08bf43f688ebc3d434c67e06482ee02471418b0",
+  "mean_median_nearest_rms": 0.966935,
+  "table": {
+    "count": 322,
+    "median_nearest_rms": 0.485776,
+    "mean_abs_correlation_error": 0.02836,
+    "mean_std_ratio": 0.9976,
+    "minimum_std_ratio": 0.963599
+  },
+  "training_subset": {
+    "median_nearest_rms": 0.450457,
+    "mean_abs_correlation_error": 0.025882,
+    "mean_std_ratio": 0.988223,
+    "minimum_std_ratio": 0.944185
+  },
+  "uncalibrated": {
+    "median_nearest_rms": 0.43629,
+    "mean_abs_correlation_error": 0.074017,
+    "mean_std_ratio": 0.867989,
+    "minimum_std_ratio": 0.777606
+  },
+  "packed": {
+    "median_nearest_rms": 0.455271,
+    "mean_abs_correlation_error": 0.013454,
+    "mean_std_ratio": 0.996163,
+    "minimum_std_ratio": 0.978369
+  },
+  "packing_rms": 0.014804,
+  "packing_max_abs": 0.075672
+}

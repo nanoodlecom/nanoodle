@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-e37073afb9d6</id>
+    <title type="text">Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-e37073afb9d6"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="html">Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/game-networks/&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-9f0d2437d1f2</id>
     <title type="text">Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-9f0d2437d1f2"/>

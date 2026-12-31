@@ -41,6 +41,30 @@ for(const [name,type] of Object.entries(nets)) {
   bytes += size;
   for (const choice of E.SETTING_SPECS[type][0].options) samples.add(type+"-"+choice+".webp");
 }
+// Game helpers share the editor engine, exported apps and its local-only budget.
+// Verify the delivered source as well as the decoded int8 data.
+for (const kind of ["collision", "effects", "steering"]) {
+  const receipt = JSON.parse(read("scripts/atelier/networks/results/" + kind + ".json"));
+  assert.deepEqual([receipt.kind, receipt.recipe, receipt.seed, receipt.step, receipt.steps, receipt.particlegan],
+    [kind, "unified_v22", 0, 6000, 6000, "0.20.1"]);
+  const start = '__def("atelier/networks/' + kind + '.mjs", function (__x, __req) {\n';
+  assert.equal(bundle.split(start).length, 2, kind);
+  const source = bundle.split(start)[1].split("\n\n__x.")[0].replace(/^const /gm, "export const ") + "\n";
+  assert.equal(Buffer.byteLength(source), receipt.file_bytes, kind);
+  assert.equal(sha(source), receipt.file_sha256, kind);
+  assert(receipt.file_bytes <= 16 * 1024, kind + " module size");
+  const net = JSON.parse(source.split(" = ")[1].split(";")[0]);
+  const payload = Buffer.from(net.data, "base64");
+  assert.equal(payload.length, receipt.bytes);
+  assert.equal(sha(payload), receipt.sha256, kind);
+  assert(receipt.packed.median_nearest_rms < receipt.table.median_nearest_rms);
+  assert(receipt.packed.mean_abs_correlation_error < .05);
+  const { network } = E.gameNetwork(kind + "net");
+  const kit = E.gameKit({ [kind]: network });
+  assert.equal(typeof kit[kind], "function");
+  assert.deepEqual(Object.keys(kit.settings), [kind]);
+  bytes += receipt.file_bytes;
+}
 assert(bytes<=192*1024,"Review the embedded parameter size before increasing it");
 const recipe = JSON.parse(read(base+"foxglove/index.html").split('id="recipes">')[1].split("</script>")[0]);
 const scratch = {};

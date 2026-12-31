@@ -26,8 +26,8 @@ const browser = await chromium.launch({
   executablePath:process.env.NANOODLE_CHROMIUM || undefined,
   args:["--mute-audio","--use-angle=swiftshader","--enable-unsafe-swiftshader"],
 });
-async function open(nodes,links=[],signed=false,answer=()=>recording.reply){
-  const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100}});
+async function open(nodes,links=[],signed=false,answer=()=>recording.reply,device={}){
+  const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100},...device});
   await context.addInitScript(({site,signed})=>{
     // A sandboxed renderer has no service worker. Remove the getter before
     // any startup code checks availability, as in the motion replay harness.
@@ -63,6 +63,10 @@ async function open(nodes,links=[],signed=false,answer=()=>recording.reply){
   const page = await context.newPage();
   page.on("pageerror",error=>errors.push(error.message));
   page.setDefaultTimeout(120000);
+  if(typeof nodes==="string"){
+    await page.goto(origin+nodes);
+    return page;
+  }
   if(!nodes){
     await page.goto(origin+"/examples/atelier/");
     await page.waitForSelector("#stage canvas");
@@ -137,6 +141,11 @@ async function menus(){
       }));
       await info.click();
     }
+    await filter("Game");
+    const gameChoices = await listed();
+    for(const kind of ["collisionnet","effectsnet","steeringnet"]) assert(gameChoices.includes(kind));
+    assert.ok(await menu.locator(".workshop-link").isVisible());
+    assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/game-networks/");
     await filter("Game assets");
     assert.deepEqual(await listed(),["build3d", ...types]);
     assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
@@ -513,6 +522,144 @@ async function render(page,ids){
   assert.deepEqual(asks,[]);
 }
 
+async function networks(){
+  const kinds = ["collision","effects","steering"];
+  const page = await open(kinds.map((k,i)=>node(k,k+"net",10+380*i)));
+  await page.waitForFunction(()=>[...document.querySelectorAll("[data-network-preview]")].filter(b=>b.recipe).length===3);
+  await noOverlap(page,"network previews");
+  await screenshot(page,"networks");
+  await page.locator("#addbtn").click();
+  await page.locator('#addgroup label:has(input[value="Game"])').click();
+  const menu = await page.locator("#addlist button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type));
+  assert.equal(await page.locator("#addpop .workshop-link").getAttribute("href"), "/examples/game-networks/");
+  for(const k of kinds) assert.ok(menu.includes(k+"net"), "Game menu needs "+k);
+  await page.locator("#addsearch").press("Escape");
+  for(const k of kinds){
+    const preview = card(page,k).getByRole("button",{name:"Play preview"});
+    await preview.press("Enter");
+    assert(await preview.evaluate(b=>b.hasAttribute("data-playing")),k+" replays from the keyboard");
+  }
+  await card(page,"effects").getByLabel("Style",{exact:true}).selectOption("bloom");
+  if(process.env.NANOODLE_EDITOR_SHOTS){
+    await page.locator("[data-network-preview][data-playing]").first().waitFor({state:"hidden"});
+    await screenshot(page,"networks-bloom");
+  }
+  await card(page,"steering").getByRole("button",{name:"Try another seed"}).click();
+  const recipes = await page.evaluate(async kinds=>{
+    const power = addNode("text",10,880,{text:" 42 "});
+    connect(power.id,"text","collision","strength");
+    await runGroup(kinds);
+    return kinds.map(id=>{
+      const n = byId(id), text=n.out.network;
+      if(!text) throw Error(id+" missing output: "+n.el.innerText);
+      if(n.el.querySelector(".rtext")?.textContent!==text || n.el.querySelector("[data-network-preview]").recipe!==text)
+        throw Error(id+" disagrees with its preview or saved recipe");
+      return JSON.parse(text);
+    });
+  },kinds);
+  assert.deepEqual(recipes,[
+    {version:1,kind:"collision",style:"rubber",strength:42,seed:1},
+    {version:1,kind:"effects",style:"bloom",strength:70,seed:1},
+    {version:1,kind:"steering",style:"seek",strength:70,seed:2},
+  ]);
+  const wiring = await page.evaluate(kinds=>{
+    const game = addNode("game",1220,20), rows=[];
+    for(const kind of kinds){
+      const port = game.el.querySelector('[data-dir="in"][data-port="'+kind+'"]');
+      openQuickAdd(400,300,port);
+      const choices = [...document.querySelectorAll("#quickadd button[data-type]")].map(b=>b.dataset.type);
+      closeQuickAdd();
+      const wrong = connect(kind==="effects" ? "collision":"effects","network",game.id,kind);
+      const right = connect(kind,"network",game.id,kind);
+      rows.push({choices:[...new Set(choices)],wrong,right});
+    }
+    const saved = serializeGraph();
+    return {rows,links:saved.links.filter(l=>l.to.node===game.id).map(l=>l.from.node+"."+l.from.port+" → "+l.to.port)};
+  },kinds);
+  assert.deepEqual(wiring.rows,kinds.map(k=>({choices:[k+"net"],wrong:false,right:true})));
+  assert.deepEqual(wiring.links,kinds.map(k=>k+".network → "+k));
+  assert.deepEqual(asks,[]);
+  await page.context().close();
+  const game = node("game","game",450,{model,prompt:"Bounce a ball."});
+  // Reopen a single Game with default placement. Adding a Network must
+  // leave both sockets on screen for the drag shown in the Updates video.
+  const link = gzipSync(JSON.stringify({v:1,nodes:[game],links:[]})).toString("base64url");
+  for(const device of [{},{hasTouch:true,isMobile:true,viewport:{width:375,height:667}}]){
+    const adding = await open("/#g="+link,[],false,undefined,device);
+    await adding.waitForFunction(()=>typeof byId==="function" && byId("game")?.el && !wsRestorePending);
+    for(const [i,kind] of kinds.entries()){
+      await adding.locator("#addbtn").click();
+      await adding.locator('#addgroup label:has(input[value="Game"])').click();
+      await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
+      const id = await adding.evaluate(k=>graph.nodes.find(n=>n.type===k+"net").id,kind);
+      const output = card(adding,id).locator('.port[data-dir="out"][data-port="network"]');
+      const input = card(adding,"game").locator('.port[data-dir="in"][data-port="'+kind+'"]');
+      assert.equal(await adding.evaluate(()=>graph.links.length),i);
+      if(!device.hasTouch) assert(await adding.evaluate(()=>graphFitsViewport(1)),kind+" and Game visible without Fit");
+      // A port can be visible yet covered by a neighbouring touch target.
+      for(const port of [input,output]){
+        await port.hover({trial:true,timeout:10000});
+        assert(await port.evaluate(el=>{
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }),kind+" socket reachable");
+      }
+      await output.dragTo(input,{timeout:10000});
+      assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
+        kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
+    }
+    await noOverlap(adding,"Networks added to Game");
+    await adding.context().close();
+  }
+
+  const collision = node("collision","collisionnet",10,{strength:101});
+  const invalid = await open([collision,game],[wire("collision","network","game","collision")],true);
+  await invalid.waitForFunction(()=>!!catItem("chat",byId("game").fields.model));
+  const error = await invalid.evaluate(async()=>{
+    await runGroup(["game"]);
+    return byId("game").el.querySelector(".err")?.textContent || byId("collision").el.querySelector(".err")?.textContent;
+  });
+  assert.match(error,/strength must be a whole number/);
+  assert.deepEqual(asks,[],"invalid network blocked before a Game request");
+  await invalid.context().close();
+  const doc = node("doc","dupload",20,{document:"data:text/plain;name=power.txt;base64,MTAx"});
+  const fromFile = await open([doc,node("effects","effectsnet",420),game],
+    [wire("doc","text","effects","strength"),wire("effects","network","game","effects")],true);
+  await fromFile.waitForFunction(()=>!!catItem("chat",byId("game").fields.model));
+  const fileError = await fromFile.evaluate(async()=>{
+    await runGroup(["game"]);
+    return byId("game").el.querySelector(".err")?.textContent || byId("effects").el.querySelector(".err")?.textContent;
+  });
+  assert.match(fileError,/strength must be a whole number/);
+  assert.deepEqual(asks,[],"held text rejected before spending");
+  await fromFile.context().close();
+
+  // Load exactly the four-card graph saved by the playable demo.
+  const reef = JSON.parse(await readFile(join(root,"examples/game-networks/noodle-graph.json"),"utf8"));
+  const demo = await open("/examples/game-networks/");
+  await demo.locator('label[for="steering-orbit"]').click();
+  const [example] = await Promise.all([demo.context().waitForEvent("page"),demo.locator("#edit").click()]);
+  example.on("pageerror",error=>errors.push(error.message));
+  await demo.close(); // The animated game has handed off to the editor.
+  await example.waitForFunction(()=>[...document.querySelectorAll("[data-network-preview]")].filter(b=>b.recipe).length===3);
+  assert.equal(await example.evaluate(()=>byId("jelly").fields.style),"orbit");
+  await noOverlap(example,"Glimmer Reef");
+  const restored = await example.evaluate(()=>serializeGraph().links.map(l=>[l.from,l.to]));
+  assert.deepEqual(restored,reef.links.map(l=>[l.from,l.to]));
+  await example.waitForFunction(()=>appWorkspaceReady && !wsRestorePending && graphFitsViewport(2));
+  // Confirm that the editor consumed the share link and saved Orbit before testing restore.
+  await example.waitForFunction(()=>!location.hash && !saveT && (!wsValues || wsRevision===wsSavedRevision)
+    && JSON.parse(workspaceStorage.getItem("noodle_graph") || "null")?.nodes?.find(n=>n.id==="jelly")?.fields?.style==="orbit");
+  await example.waitForLoadState("networkidle");
+  await example.reload();
+  await example.waitForFunction(()=>appWorkspaceReady && !wsRestorePending && byId("jelly")?.fields.style==="orbit");
+  assert(await example.evaluate(()=>graphFitsViewport(2)),"The connected game should still fit on reload");
+  assert.deepEqual(await example.evaluate(()=>serializeGraph().links.map(l=>[l.from,l.to])),restored);
+  await screenshot(example,"glimmer-reef");
+  assert.deepEqual(asks,[]);
+  await example.context().close();
+}
+
 async function imports(){
   const unknown = node("old","retired-asset",10,{seed:12,notes:"authored locally"});
   const director = node("desk","artdirector",480,{prompt:"New spell",model});
@@ -628,10 +775,11 @@ async function direct(){
 }
 
 try{
-  const all = ["menus","workshop","layouts","controls","imports","spell","island","director","lesson"];
+  const all = ["menus","networks","workshop","layouts","controls","imports","spell","island","director","lesson"];
   const names = process.argv.length>2 ? process.argv.slice(2) : all;
   for(const name of names) assert.ok(all.includes(name),"Unknown test: "+name);
   if(names.includes("menus")){ await menus(); console.log("✓ Browse a group and search on five screen widths"); }
+  if(names.includes("networks")){ await networks(); console.log("✓ Network previews, Game wiring and checks before spend"); }
   if(names.includes("workshop")){ await workshop(); console.log("✓ Workshop opens the edited designs and linked lesson without a request"); }
   if(names.includes("layouts")){
     await layouts();

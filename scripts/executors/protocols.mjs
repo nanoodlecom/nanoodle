@@ -4,6 +4,11 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { caseDigest } from "./inventory.mjs";
 import { checkUploads } from "./probes.mjs";
 
+// These two workflows only serialize settings. Never let the basic run turn a
+// Network recipe into a Game, even if a fixture gains a new node or wire.
+const localRecipeSamples = new Set(["run/game-networks#three-local-recipes", "run/game-networks#override-with-text"]);
+const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steeringnet"]);
+
 // Each filter must match at least one case. The kit uses substring filters.
 // These are canned HTTP replies and local media, including negative and polling paths.
 export const samples = [
@@ -15,6 +20,7 @@ export const samples = [
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
   "provider/vision#default-question", "provider/transition-director#particlemorph",
   "interface/atelier", "provider/atelier",
+  "interface/game-networks", ...localRecipeSamples,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
@@ -94,7 +100,8 @@ export function basicCases(entries) {
       }
     }
     checkUploads(fixture.graph.nodes, id);
-    const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
+    const allowed = localRecipeSamples.has(id) ? localRecipeTypes : basicTypes;
+    const step = fixture.graph.nodes.find(n => !allowed.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
   }
   return selected;

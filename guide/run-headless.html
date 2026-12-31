@@ -110,7 +110,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       Select <strong>Inspect inputs and outputs</strong> to check the steps without running them.
       Select <strong>Run workflow</strong> and copy the command to try it in a terminal with Node.js.
       This greeting runs locally and prints <samp>Hello, world!</samp>.</p>
-      <p>For the greeting, both commands start with <code>npx nanoodle@0.35.0</code>. This runs the JavaScript
+      <p>For the greeting, both commands start with <code>npx nanoodle@0.36.1</code>. This runs the JavaScript
       CLI on your computer. Check the <a href="#media-runner">runner requirements</a>
       before trying a game, drawing or video.</p>
       <p>The command uses the saved workflow. If you typed <code>everyone!</code>
@@ -133,7 +133,7 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       <p>Open <a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">the greeting workflow</a> in the editor and choose
       <strong>Share workflow</strong>. Copy the full link. In a Bash terminal, run <code>read -r link</code>,
       paste the link on the next line and press Enter. Then choose one command.</p>
-<pre><code>npx nanoodle@0.35.0 inspect "$link"</code></pre>
+<pre><code>npx nanoodle@0.36.1 inspect "$link"</code></pre>
 <pre><code>python -m nanoodle inspect "$link"</code></pre>
       <p>Look for two text inputs and one output named <strong>Greeting</strong>.
       JavaScript and Python decode <code>#g=</code>, <code>#j=</code> and <code>#a=</code>
@@ -147,21 +147,21 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     <section>
       <h2 id="current-runner">Check your runner before you start</h2>
       <p>Using the website? Skip this setup. To check the release used for the greeting by the
-      <strong>Agent</strong> button, run <code>npx nanoodle@0.35.0 --version</code>.
+      <strong>Agent</strong> button, run <code>npx nanoodle@0.36.1 --version</code>.
       If you already have a project, check its version with <code>npx nanoodle --version</code>
       or <code>python -m nanoodle --version</code>.</p>
       <details>
         <summary>Install a tested release for the examples</summary>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.35.0">JavaScript 0.35.0</a>,
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.36.1">JavaScript 0.36.1</a>,
         use Node.js 22.23.5+, 24.22.3+ or 26.13.1+. Run this in your example folder
         to use the shorter <code>npx nanoodle</code> commands below.</p>
-<pre><code>npm install --no-save nanoodle@0.35.0</code></pre>
-        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.22.1">Python 0.22.1</a>,
+<pre><code>npm install --no-save nanoodle@0.36.1</code></pre>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.23.1">Python 0.23.1</a>,
         activate a virtual environment with Python 3.11 or newer first.</p>
-<pre><code>python -m pip install "nanoodle[render3d]==0.22.1"</code></pre>
-        <p>For <a href="https://docs.rs/crate/nanoodle/0.16.1">Rust 0.16.1</a>,
+<pre><code>python -m pip install "nanoodle[render3d]==0.23.1"</code></pre>
+        <p>For <a href="https://docs.rs/crate/nanoodle/0.17.1">Rust 0.17.1</a>,
         install the CLI with Cargo and run <code>nanoodle-rs --version</code> to check it.</p>
-<pre><code>cargo install nanoodle --locked --version 0.16.1</code></pre>
+<pre><code>cargo install nanoodle --locked --version 0.17.1</code></pre>
       </details>
       <p>To check which options your runner supports, use <code>npx nanoodle --help</code>
       or <code>python -m nanoodle run --help</code>. Look for <code>--save-step</code>
@@ -410,10 +410,10 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
 
     <section>
       <h2 id="media-runner">Runner requirements for the Agent command</h2>
-      <p>The Agent command uses <code>npx nanoodle@0.35.0</code> for all workflows,
+      <p>The Agent command uses <code>npx nanoodle@0.36.1</code> for all workflows,
       including <a href="#humanoid">Local Skeleton, Skeleton and Moveset</a>,
       <a href="#face-rig">Face Rig and Lip Sync 3D</a>, Game and Motion Director. If needed, <code>npx</code> downloads the
-      <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.35.0">tested release</a> from npm.
+      <a href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v0.36.1">tested release</a> from npm.
       Use a <a href="#current-runner">supported Node.js version</a>.
       Choose <strong>Inspect inputs and outputs</strong> to read the graph without calling a model.</p>
       <ul>
@@ -432,7 +432,7 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
         needs no browser. Animate 2D, Transition image and Particle backdrop need
         both a browser and FFmpeg with an H.264 encoder.</li>
       </ul>
-      <p><a href="https://github.com/nanoodlecom/nanoodle-js/blob/v0.35.0/docs/SPEC-engine.md#programs-that-local-steps-need">Check the tools for each step</a>
+      <p><a href="https://github.com/nanoodlecom/nanoodle-js/blob/v0.36.1/docs/SPEC-engine.md#programs-that-local-steps-need">Check the tools for each step</a>
       before a paid run. On <a href="#hosted-mcp">hosted MCP</a>, the server supplies these tools.</p>
       <p>For 3D generation (<code>model3d</code>) and Depth Shift (<code>depthshift</code>),
       the shared app’s Run button stays off. Choose <strong>Agent</strong> to inspect the workflow
@@ -457,9 +457,9 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
 
       <h2 id="what-runs-where">What runs where</h2>
       <h3 id="humanoid">Local Skeleton, Skeleton and Moveset</h3>
-      <p>Use JavaScript 0.35.0, Python 0.22.1 or Rust 0.16.1 or later with Chrome or Chromium.
+      <p>Use JavaScript 0.36.1, Python 0.23.1 or Rust 0.17.1 or later with Chrome or Chromium.
       Keep the browser sandbox enabled. The <strong>Agent</strong> button uses
-      <code>npx nanoodle@0.35.0</code>.</p>
+      <code>npx nanoodle@0.36.1</code>.</p>
       <p>Try <a href="/examples/humanoid/moveset.noodle-graph.json" download>the local workflow</a>
       with <a href="/examples/humanoid/bracken-skeleton.glb" download>Bracken’s fitted GLB</a>.
       Supply it to the 3D input named <code>body</code>. Moveset runs its three small ParticleGANs in the browser or
@@ -513,11 +513,45 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       <p><code>spellforge</code> makes a transparent sprite sheet and a layout for Animate 2D.
       <code>livingworlds</code> grows an island with a map. Both run locally in Chrome or Chromium.
       The <a href="/examples/atelier/trio-local.json">free CLI example</a> uses these steps and the hosted fox GLB.
-      Run <code>npx nanoodle@0.35.0 run trio-local.json --out game-art</code> to save the assets.</p>
+      Run <code>npx nanoodle@0.36.1 run trio-local.json --out game-art</code> to save the assets.</p>
       <p><code>artdirector</code> edits a plan for Spell Forge or Living Worlds with one paid chat call.
       Patchling applies the edit. Wire the plan to the matching maker. Replay the recorded edits in
       the workshop for free. The <a href="/examples/atelier/trio.json">three briefs</a> run three paid steps
       in parallel, one Build 3D and two Art Directors. Check <code>noodle_guide</code> before running them on hosted MCP.</p>
+      <h3 id="game-networks">Connect movement, collisions and effects</h3>
+      <p>Use JavaScript 0.36.1+, Python 0.23.1+ or Rust 0.17.1+.
+      The Agent command uses the JavaScript runner. Check it with <code>npx nanoodle@0.36.1 --version</code>.</p>
+      <p><a href="/examples/game-networks/">Play Glimmer Reef</a>,
+      <a href="/examples/game-networks/lab/">compare styles and save an offline copy</a> or
+      <a href="/examples/game-networks/noodle-graph.json" download>download the connected Game workflow</a>.
+      Each Network step returns a small JSON recipe as text on its <code>network</code> output.
+      Creating the recipe requires no model call or browser. Connect any combination of these
+      outputs to the matching inputs on a <a href="#patchling">Game</a> step.</p>
+      <ul>
+        <li>Wire <code>collisionnet</code> to <code>collision</code>. Ask Game to bounce a ball off
+        circular bumpers. Try <code>rubber</code>, <code>stone</code> or <code>gel</code>.</li>
+        <li>Wire <code>effectsnet</code> to <code>effects</code>. Ask for a burst on each hit
+        or pickup. Try <code>sparks</code>, <code>dust</code> or <code>bloom</code>.</li>
+        <li>Wire <code>steeringnet</code> to <code>steering</code>. Give a character a target
+        to approach, circle or avoid with <code>seek</code>, <code>orbit</code> or <code>evade</code>.</li>
+      </ul>
+      <p>Set <code>style</code> to one of the three names in lowercase. The first is the default.
+      Choose a whole-number <code>strength</code> from 0 to 100 (default 70)
+      and <code>seed</code> from 0 to 9999 (default 1). Use the same seed to repeat a variation.
+      A Text or Choice wire can supply any setting. Only the matching Network output can feed each Game socket.</p>
+      <p>The saved game includes the connected functions in <code>window.kitNetwork</code>.
+      <code>kitNetwork.collision(a, b)</code> checks two bodies centered at <code>x, y</code>.
+      Give each a radius <code>r</code> for a circle or a width and height <code>w, h</code> for an
+      axis-aligned box. Use <code>mass: 0</code> for a fixed bumper.</p>
+      <p>For fast objects, set velocities <code>vx, vy</code> in units per second and call
+      <code>kitNetwork.collision(a, b, {dt})</code> before moving either body.
+      A <code>null</code> result means you can advance both by the full <code>dt</code> seconds.
+      On contact, apply <code>Object.assign(a, hit.a)</code> and <code>Object.assign(b, hit.b)</code>.
+      These updates take both bodies to the first impact. Move them with their new velocities
+      for the remaining <code>dt - hit.time</code> seconds.</p>
+      <p>Pass a new impact to <code>kitNetwork.effects(hit)</code> to get particles.
+      Use the velocity from <code>kitNetwork.steering(actor, target)</code> to move a character each frame.
+      Building a Game needs the browser sandbox and uses model credit. Playing the downloaded game is local.</p>
       <h3 id="game-assets">Use an animation or sound in a game</h3>
       <p>Connect the <strong>sheet</strong> output of Draw 2D to a Game picture input.
       Name the clip in your prompt. For example, ask the game to play “jump” when the player leaves
@@ -609,8 +643,8 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       <code>audio</code>. The Game model gets the <a href="/examples/face/pip-speech.controls.json">face control interface</a>
       (<a href="/examples/face/game-interface.schema.json">schema</a>). The playable game includes the GLB
       and voice. Making or revising the game can cost money.</p>
-      <p>Use <code>npx nanoodle@0.35.0</code>, Python 0.22.1 with <code>render3d</code> or
-      <a href="https://docs.rs/crate/nanoodle/0.16.1">Rust 0.16.1</a> or later.
+      <p>Use <code>npx nanoodle@0.36.1</code>, Python 0.23.1 with <code>render3d</code> or
+      <a href="https://docs.rs/crate/nanoodle/0.17.1">Rust 0.17.1</a> or later.
       Keep Chromium’s sandbox enabled. Lip Sync 3D works locally. Face Rig uses one chat request and
       can send a contact sheet and part names to the fitting model.</p>
       <h3 id="hosted-mcp">Run a workflow on hosted MCP</h3>
@@ -644,8 +678,9 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
   }
 }</code></pre>
       <h3 id="hosted-steps">Check a score without calling a model</h3>
-      <p>On <strong>nanoodle-mcp 0.21.0 or later</strong>, custom workflows can use the 65 executor
-      node types, including <a href="#humanoid">Local Skeleton, Skeleton and Moveset</a>.
+      <p>On <strong>nanoodle-mcp 0.22.0 or later</strong>, custom workflows can use the 68 executor
+      node types, including the <a href="#game-networks">Collision, Effects and Steering</a> networks.
+      Version 0.21.0 supports 65, including <a href="#humanoid">Local Skeleton, Skeleton and Moveset</a>.
       Version 0.20.0 supports 62 and 0.18.0 supports 59, including Animated, Face Rig and Lip Sync 3D.
       Version 0.17.0 supports 57 types and 0.16.0 supports 56.
       A workflow that returns only Text, Choice or Join needs 0.16.1 or later.
@@ -803,7 +838,7 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
 <pre><code>- uses: nanoodlecom/run-noodle-action@v1.3.0
   with:
     graph: greeting.json
-    nanoodle-version: "0.35.0"</code></pre>
+    nanoodle-version: "0.36.1"</code></pre>
       <p>With v1.1.0 or later, omit <code>api-key</code> for local workflows like this one.
       Look for <samp>Hello, world!</samp> in <code>nanoodle-out/nanoodle-result.json</code>.
       For model calls, pass a NanoGPT key from a GitHub Actions secret. These calls spend credit.</p>

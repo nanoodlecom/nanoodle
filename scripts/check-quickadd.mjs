@@ -136,7 +136,7 @@ eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "lipsync3
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
@@ -146,7 +146,7 @@ eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "lipsync3d", "
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -210,6 +210,16 @@ for (const [type, port, from, want] of [
     ok(f.mode==="video" && f.duration===want && f.animClip==="0" && f.turntable==="0", "Film the new clip from a fixed camera for " + want + " s");
   }
   if (type==="slice-3d") ok(next.added.fields.frames==="12", "Slice the motion into frames");
+}
+
+for (const kind of ["collision","effects","steering"]) {
+  const from = { node:"net", port:"network", dir:"out", ptype:"text", sourceType:kind+"net" };
+  const into = { node:"game", port:kind, dir:"in", ptype:"text", sourceType:"game" };
+  const game = spawnReal("game", 400, 250, "out", "text", from,
+    fixed(["prompt","collision","effects","steering"].map(p=>freePort("new1",p))));
+  ok(game.connected?.tp===kind, kind+" network goes to the named Game socket");
+  const net = spawnReal(kind+"net", 500, 500, "in", "text", into, fixed([freePort("new1","network")]));
+  ok(net.connected?.fp==="network" && net.connected?.tp===kind, "Fill Game."+kind+" with its network");
 }
 
 for (const [port, type] of [["model","model3d"], ["audio","audio"]]) {
@@ -359,14 +369,14 @@ process.stdout.write("✓ Search resolves localized names, reordered terms and c
   };
   Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
     $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
-    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",
+    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",switchSocket:()=>false,
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
     panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,buildingPorts:false,graph:{links:[]},
     portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
     getComputedStyle:()=>({getPropertyValue:()=>""}),
     _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
   });
-  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve"];
+  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve","suggestedRows"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
   ctx.byId=()=>null;
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
@@ -402,6 +412,16 @@ process.stdout.write("✓ Search resolves localized names, reordered terms and c
   ctx.quickSpawn=k=>{picked=k;};
   pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
   passed(picked===first && !classes.has("open"),"Enter picks the first match");
+
+  for(const kind of ["collision","effects","steering"]){
+    ctx.byId=id=>({type:id==="g" ? "game" : kind+"net"});
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"n",port:"network",dir:"out",ptype:"text"}});
+    passed(rows[0].dataset.type==="game" && rows.some(r=>r.dataset.type==="join"),kind+" can send to Game first, then other text inputs");
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"g",port:kind,dir:"in",ptype:"text"}});
+    passed(rows.length===1 && rows[0].dataset.type===kind+"net","Game "+kind+" offers only its matching network");
+    ctx.closeQuickAdd();
+  }
+  ctx.byId=()=>null;
 
   const listeners={};
   const listen=(name,cb)=>{listeners[name]=cb;};

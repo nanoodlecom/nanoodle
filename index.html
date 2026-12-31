@@ -1688,8 +1688,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body:has([data-plan-note]) .two:not(:has(> :not([hidden]))){ display:none }
   .body [data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.25rem; text-align:center; }
   .body [data-motion-preview] .fhint:empty{ display:none; }
-  /* Add node frames the card before the pictures are decoded. Reserve the
-     preview now so the last controls stay above the bottom toolbar. */
+  /* The first Fit can run before the motion tools load or pictures decode.
+     Reserve space for the canvas until a preview or a hint takes its place. */
+  .body [data-motion-preview]:not([data-image-preview]):has([data-play-particles][hidden] ~ [data-motion-hint]:empty){ min-height:160px }
   .body [data-image-preview]{ --still-height:160px }
   .body [data-image-preview] [data-play-particles]:not([data-pair]) canvas{ max-height:var(--still-height) }
   .body:not(:has([data-morph-action][data-invalid])) [data-image-preview]:has([data-play-particles][hidden] + [data-motion-hint]:empty){ min-height:var(--still-height) }
@@ -1933,6 +1934,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .acts{ display:flex; gap:.35rem; margin-top:.4rem; align-items:center }
   .result .acts:has([data-markup],[data-design-save]){ flex-wrap:wrap }
   .result .acts:has([data-design-save]) button{ flex:none; max-width:100% }
+  /* The resize handle keeps a full screen-sized hit area as the graph zooms out.
+     Give the corner some room and keep the controls above its invisible edges. */
+  .result:has(.gamestage,[data-network-save]) .acts{ flex-wrap:wrap; padding-inline-end:1rem }
+  .result:has(.gamestage,[data-network-save]) .acts button{ position:relative; z-index:7; max-width:100% }
   .result .acts button{ padding:.25rem .5rem; font-size:.74rem }
   .result .acts .sndbadge{ font-size:.85rem; line-height:1; cursor:default }
   .spin{ display:inline-block; width:16px;height:16px; border:2px solid #ffffff22; border-top-color:var(--warn); border-radius:50%; animation:sp .8s linear infinite; vertical-align:middle }
@@ -2643,6 +2648,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-localskeleton" data-kind="model3d" d="M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6"/>
   <path id="step-drawing-moveset" data-kind="model3d" d="M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
+  <path id="step-drawing-collisionnet" data-kind="text" d="M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21"/>
+  <path id="step-drawing-effectsnet" data-kind="text" d="M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21"/>
+  <path id="step-drawing-steeringnet" data-kind="text" d="M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z"/>
   <path id="step-drawing-spellforge" data-kind="image" d="M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"/>
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
   <path id="step-drawing-artdirector" data-kind="text" d="M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"/>
@@ -8113,6 +8121,11 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+    // Text and Choice can replace saved fields. Check each known value now.
+    try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
+    catch(error){ return t(error.message); }
+  }
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -8398,6 +8411,27 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
   return null;
 }
 
+// Only the matching Network card can provide each optional Game behavior.
+// Its JSON output remains text on every ordinary text wire.
+function gameNetworkWire(source, output, target, input){
+  if(target?.type!=="game" || !/^(collision|effects|steering)$/.test(input)) return "";
+  if(source?.type===input+"net" && output==="network") return "";
+  return t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES[input+"net"].title));
+}
+function networkFields(n, links, find, pending){
+  const fields = { ...n.fields };
+  for(const wire of links){
+    const key = wire.to.port;
+    if(wire.to.node!==n.id || !/^(style|strength|seed)$/.test(key)) continue;
+    const value = sureText(wire, links, find);
+    if(value===undefined){
+      delete fields[key];
+      if(pending) pending(key);
+    }else if(value!==null) fields[key] = value;
+  }
+  return fields;
+}
+
 // The editor and the app check wire names and types before starting a run.
 function invalidWireMessage(links, byId, ids){
   if(!links?.length) return null;
@@ -8419,10 +8453,18 @@ function invalidWireMessage(links, byId, ids){
       const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
       return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
     }
+    if(target.type==="game"){
+      const issue = gameNetworkWire(source, from.port, target, to.port);
+      if(issue){
+        const reason = t("{port} takes only the network output of {node}")
+          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
+        return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
+      }
+    }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -8434,6 +8476,7 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
+      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet)$/.test(target.type)) return t("Connect text to this network setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
@@ -8582,6 +8625,7 @@ const WIRE_INPUT_FIELDS = {
   transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
+  collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
@@ -8786,11 +8830,18 @@ function writtenText(src){
   const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
   return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
 }
-// The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+// The text a wire is sure to bring, known before the run: from a Choice, Text or held document that no other step fills, on the only wire into its port.
 // "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
 function sureText(wire, links, find){
   if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
-  const src = find(wire.from.node), text = writtenText(src);
+  const src = find(wire.from.node);
+  if(src?.type==="dupload" && wire.from.port==="text"){
+    const doc = src.fields?.document && documentParts(src.fields.document);
+    const held = doc && documentText(doc);
+    if(held!=null && held.trim()) return held;
+    return optNode(src) ? null : doc && held!=null ? "" : undefined;
+  }
+  const text = writtenText(src);
   return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
 }
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
@@ -9729,6 +9780,183 @@ function ensureVoiceBrowserStyle(){
     "@media(max-width:440px){ .voicebrowser .vb-filters{ flex-wrap:wrap } .voicebrowser :is(input,select){ width:100%; flex:auto; max-width:none } }",
   ].join(" ");
   document.head.append(style);
+}
+// A single shot on demand. The editor and saved apps play the same local kit
+// that Game receives. Reopening a card leaves a still, with no animation loop.
+function ensureNetworkPreviewStyle(){
+  if(document.getElementById("network-preview-style")) return;
+  const style = document.createElement("style");
+  style.id = "network-preview-style";
+  style.textContent = [
+    "button[data-network-preview]{ display:block; width:100%; max-width:32rem; padding:0; margin:0 auto; border:1px solid #33425c; border-radius:.6rem; overflow:hidden; cursor:pointer; position:relative; background:#0d1323 }",
+    "button[data-network-preview]:is(:hover,:focus-visible){ border-color:var(--accent); outline:2px solid var(--accent); outline-offset:1px }",
+    "button[data-network-preview] canvas{ display:block; width:100%; height:auto }",
+    "button[data-network-preview] span{ position:absolute; bottom:.42rem; right:.42rem; background:#202b42; color:#e4eefb; font-size:.8rem; line-height:1.75rem; width:1.75rem; text-align:center; border-radius:50% }",
+    "button[data-network-preview]:is([data-playing],[hidden]) span, button[data-network-preview][hidden]{ display:none }",
+    "button[data-network-preview][data-still]{ cursor:default }",
+    "button[data-network-preview][data-still] span{ inset:0; display:grid; place-items:center; width:auto; padding:.75rem; line-height:1.4; background:none }",
+    "details[data-network-recipe] summary{ cursor:pointer; font-size:.83rem; padding:.45rem 0 .15rem; font-weight:600; color:var(--ink) }",
+    "details[data-network-recipe] summary:hover{ color:var(--accent) }",
+    "details[data-network-recipe] :is(.rtext,.text){ margin-top:.35rem; overflow-wrap:anywhere; font:.78rem/1.55 ui-monospace,monospace }"
+  ].join("\n");
+  document.head.append(style);
+}
+
+function networkPreviewButton(){
+  ensureNetworkPreviewStyle();
+  const label = esc(t("Play preview"));
+  return '<button type="button" data-network-preview title="'+label+'" aria-label="'+label+'">'
+    + '<canvas width="640" height="224" aria-hidden="true"></canvas><span aria-hidden="true">▶</span></button>';
+}
+
+// Keep raw JSON available for inspection and copy, without wrapping it
+// over the controls on narrow cards.
+function networkRecipeDetails(text, recipe){
+  let settings;
+  try{ settings=JSON.parse(recipe); } catch{ return; }
+  const style = settings?.style;
+  if(typeof style!=="string" || !style || !Number.isInteger(settings.strength) || !Number.isInteger(settings.seed)) return;
+  const details = document.createElement("details"), label = document.createElement("summary");
+  details.dataset.networkRecipe="";
+  label.textContent = t(style[0].toUpperCase()+style.slice(1))+" · "+settings.strength+"% · "+t("Seed")+" "+settings.seed;
+  text.replaceWith(details);
+  details.append(label,text);
+}
+
+function networkPreview(button, type, recipe, animate=false){
+  if(button.stopNetwork) button.stopNetwork();
+  const kind = type.slice(0,-3);
+  const kit = window.NanoodleEngine.gameKit({[kind]:recipe});
+  const c = button.querySelector("canvas").getContext("2d");
+  const tau = Math.PI*2, cyan = "#65e9d0", gold = "#ffbe73";
+  c.setTransform(2,0,0,2,0,0);
+  const dot = (x,y,r,color)=>{
+    c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle=color; c.fill();
+  };
+  const ring = (x,y,r,color,width=1.7)=>{
+    c.beginPath(); c.arc(x,y,r,0,tau); c.strokeStyle=color; c.lineWidth=width; c.stroke();
+  };
+  const grid = ()=>{
+    c.fillStyle="#0d1323"; c.fillRect(0,0,320,112);
+    c.fillStyle="#202b42";
+    for(let y=8;y<112;y+=16) for(let x=16;x<320;x+=16) c.fillRect(x-.75,y-.75,1.5,1.5);
+  };
+  // At zero strength steering starts at rest and effects emit no particles.
+  // An empty panel here looks like a broken preview.
+  const idle = kind!=="collision" && !kit.settings[kind].strength;
+  const label = idle ? t("Raise Strength (%) to see motion.") : t("Play preview");
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.toggleAttribute("data-still",idle);
+  button.querySelector("span").textContent = idle ? label : "▶";
+  button.disabled = idle;
+  if(idle){ grid(); button.onclick = null; return; }
+  let draw, still, length;
+  if(kind==="collision"){
+    const a = { x:46, y:56, vx:206, vy:0, r:15 }, b = { x:220, y:56, r:23, mass:0 };
+    const when = (b.x-b.r-a.r-a.x)/a.vx;
+    const hit = kit.collision({ ...a, x:b.x-b.r-a.r }, b);
+    const position = time=>time<when ? a.x+a.vx*time : hit.a.x+hit.a.vx*(time-when);
+    still=when+Math.min(.062,hit.duration*.42); length=1.45;
+    draw = time=>{
+      const elapsed = time-when, progress = elapsed/Math.max(.01,hit.duration);
+      const squash = progress>0 && progress<1 ? hit.squash*Math.sin(Math.PI*progress) : 0;
+      for(let i=8;i>0;i--) dot(position(Math.max(0,time-i*.047)),a.y,12-i,cyan+"60");
+      dot(b.x,b.y,b.r,"#4b362e"); ring(b.x,b.y,b.r,gold,2);
+      ring(b.x,b.y,15,gold+"80"); dot(b.x,b.y,4,gold);
+      if(elapsed>0 && elapsed<.28) ring(hit.x,hit.y,6+elapsed*126,"rgba(255,215,150,"+(1-elapsed/.28)+")",2);
+      c.save(); c.translate(position(time),a.y); c.scale(1-squash,1+squash);
+      dot(0,0,a.r,cyan); dot(-4,-5,4,"#ccfff5"); c.restore();
+    };
+  }else if(kind==="effects"){
+    const style = kit.settings.effects.style, scale = {sparks:1.2, dust:1.38, bloom:1.32}[style];
+    const burst = kit.effects({x:160,y:56,energy:1},{scale});
+    // Fast sparks dissipate while the slower dust cloud is still opening.
+    still={sparks:.165, dust:.4, bloom:.31}[style];
+    length=Math.max(still,...burst.map(p=>p.delay+p.life))+.1;
+    const glow = (x,y,r,color)=>{
+      const g = c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,color); g.addColorStop(1,color.slice(0,7)+"00");
+      dot(x,y,r,g);
+    };
+    const px = (p,t)=>p.x+t*(p.vx+.5*p.ax*t), py = (p,t)=>p.y+t*(p.vy+.5*p.ay*t);
+    draw = time=>{
+      c.save(); c.lineCap="round";
+      c.globalAlpha = 1-time/length;
+      glow(160,56,58,{sparks:"#ff6e3380", dust:"#c5987480", bloom:"#5fccff80"}[style]);
+      for(const p of burst){
+        const t=time-p.delay;
+        if(t<0 || t>=p.life) continue;
+        const fade=1-t/p.life, r=p.size*fade, x=px(p,t), y=py(p,t);
+        c.globalAlpha=Math.min(1,fade*2);
+        if(style==="dust"){
+          // Soft overlapping puffs follow the particle as it settles.
+          glow(x,y,r*4,p.color); glow(x+r*1.7,y-r,r*2.8,p.color+"c0");
+          dot(x,y,r*.75,p.color);
+        }else if(style==="bloom"){
+          // Point each petal along its own direction of travel.
+          glow(x,y,r*4,p.color+"90");
+          c.save(); c.translate(x,y); c.rotate(Math.atan2(p.vy+t*p.ay,p.vx+t*p.ax));
+          c.fillStyle=p.color; c.beginPath(); c.moveTo(-r*3,0);
+          c.quadraticCurveTo(0,-r*2.6,r*2,0); c.quadraticCurveTo(0,r*2.6,-r*3,0); c.fill();
+          dot(0,0,r*.6,"#fff"); c.restore();
+        }else{
+          const before=Math.max(0,t-.068);
+          glow(x,y,r*4,p.color+"b0");
+          c.strokeStyle=p.color; c.lineWidth=Math.max(.5,r*1.8);
+          c.beginPath(); c.moveTo(px(p,before),py(p,before)); c.lineTo(x,y); c.stroke();
+          dot(x,y,r*1.12,"#fff7da");
+        }
+      }
+      c.restore();
+    };
+  }else{
+    const mode = kit.settings.steering.style;
+    const target={x:mode==="seek" ? 234 : 160,y:56};
+    const a={x:mode==="seek" ? 54 : 121,y:60,vx:0,vy:0};
+    const trail=[{...a}], dt=1/60;
+    length=mode==="evade" ? 1.22 : 2.4;
+    still=length*.6;
+    // Integrate at the game's fixed time step, independent of screen refresh.
+    draw = time=>{
+      const frame=Math.floor(time/dt);
+      while(trail.length<=frame){
+        const v=kit.steering(a,target,{time:(trail.length-1)*dt,speed:96,radius:36,dt});
+        Object.assign(a,v); a.x+=a.vx*dt; a.y+=a.vy*dt; trail.push({...a});
+      }
+      ring(target.x,target.y,36,gold+"75"); ring(target.x,target.y,10,gold,2); dot(target.x,target.y,4,gold);
+      const here=trail[frame];
+      c.save();
+      for(let i=0;i<frame;i+=5){
+        c.globalAlpha=.35+.65*i/frame; dot(trail[i].x,trail[i].y,2.5,cyan);
+      }
+      c.globalAlpha=1;
+      c.translate(here.x,here.y); c.rotate(Math.atan2(here.vy,here.vx));
+      c.fillStyle=cyan; c.beginPath(); c.moveTo(14,0); c.lineTo(-10,10); c.lineTo(-5,0); c.lineTo(-10,-10); c.fill();
+      c.restore();
+    };
+  }
+  const paint = time=>{ grid(); draw(time); };
+  let frame;
+  button.stopNetwork = ()=>{
+    if(frame) cancelAnimationFrame(frame);
+    delete button.dataset.playing;
+  };
+  const play = button.onclick = ()=>{
+    button.stopNetwork();
+    const start=performance.now();
+    button.dataset.playing="";
+    const tick = stamp=>{
+      if(!button.isConnected){ button.stopNetwork(); return; }
+      const time=Math.max(0,(stamp-start)/1000);
+      if(time>=length){ paint(still); button.stopNetwork(); return; }
+      paint(time);
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+  };
+  paint(still);
+  if(animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) play();
 }
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
@@ -12607,7 +12835,8 @@ function designBody(n){
   };
   const choice = (key,label,names,initial=names[0])=>{
     const options = names.map(v=>[v,t(v[0].toUpperCase()+v.slice(1))]);
-    const selected = String(fields[key] || "").trim().toLowerCase() || initial;
+    const value = String(fields[key] ?? "").trim() || initial;
+    const selected = key==="style" ? value : value.toLowerCase();
     const invalid = names.includes(selected) ? "" : `<option selected disabled>${esc(selected)}</option>`;
     return field(key,label,`<select id="${id(key)}" data-f="${key}">${invalid}${optsHTML(options,selected)}</select>`);
   };
@@ -12615,6 +12844,13 @@ function designBody(n){
     `<textarea id="${id(key)}" data-f="${key}" rows="1" spellcheck="false" placeholder="${esc(example)}">${esc(fields[key]||"")}</textarea>`);
   const reroll = esc(t("Try another seed"));
   const seed = number("seed","Seed",1,0,9999,`<button type="button" class="ubtn" data-design-seed title="${reroll}" aria-label="${reroll}">↻</button>`);
+  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+    const styles = { collisionnet:["rubber","stone","gel"], effectsnet:["sparks","dust","bloom"], steeringnet:["seek","orbit","evade"] };
+    return networkPreviewButton() + '<div class="fhint" role="status" data-network-note hidden></div>'
+      + pair(choice("style","Style",styles[n.type]),seed)
+      + number("strength","Strength (%)",70)
+      + '<div class="fhint">'+esc(t("Preview on this device. Wire network to the matching Game input. Game uses credit."))+'</div>';
+  }
   const color = field("color","Accent color",`<input id="${id("color")}" data-f="color" type="text" spellcheck="false" placeholder="${esc(t("Auto"))}" value="${esc(fields.color||"")}"/><input type="color" data-design-color aria-label="${esc(t("Accent color"))}"/>`);
   let controls, example, hint;
   if(n.type==="spellforge"){
@@ -12635,6 +12871,53 @@ function designBody(n){
   return `<div class="fhint">${esc(hint)}</div>${controls}
     ${json("plan","Design plan",example)}
     <div class="fhint" data-design-note hidden></div>`;
+}
+function refreshNetworkCard(n, result, animate=false){
+  const card = n.el, button = card?.querySelector("[data-network-preview]");
+  if(!button) return;
+  const seed = card.querySelector("[data-design-seed]"), note = card.querySelector("[data-network-note]");
+  seed.hidden = graph.links.some(l=>l.to.node===n.id && l.to.port==="seed");
+  function wait(message){
+    button.stopNetwork?.();
+    delete button.recipe;
+    button.hidden = true;
+    note.hidden = false;
+    note.textContent = message;
+  }
+  const engine = window.NanoodleEngine;
+  if(!engine && njsLoading) return;
+  if(!engine?.gameNetwork || !engine?.gameKit) return wait(t("Could not load the design tools. Check your connection and run again."));
+  try{
+    let pending = false;
+    const fields = networkFields(n,graph.links,byId,()=>{ pending=true; });
+    if(pending && !result && !resultStands(n)) return wait(t("Run this node to preview the wired settings."));
+    const recipe = result || (pending ? n.out.network : engine.gameNetwork(n.type,fields).network);
+    note.hidden = true;
+    if(button.recipe===recipe) return;
+    button.hidden = false;
+    networkPreview(button,n.type,recipe,animate);
+    button.recipe = recipe;
+  }catch(error){ wait(t(error.message)); }
+}
+function mountNetworkCard(n){
+  const node = n.el, control = key=>node.querySelector('[data-f="'+key+'"]');
+  const slider = node.querySelector("[data-design-scale]"), seed = control("seed"), strength = control("strength");
+  const update = (input,value)=>{
+    input.value = value;
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  slider.oninput = ()=>update(strength,slider.value);
+  strength.addEventListener("input",()=>{ slider.value = strength.value || "70"; });
+  const reroll = node.querySelector("[data-design-seed]");
+  reroll.onclick = ()=>{
+    if(runningNodes.has(n.id) || seed.disabled || reroll.hidden) return;
+    pushUndo();
+    update(seed, (Math.max(0,Math.trunc(Number(seed.value || 1)))+1)%10000);
+  };
+  control("style").addEventListener("change",()=>refreshNetworkCard(n,null,true));
+  seed.addEventListener("input",()=>refreshNetworkCard(n,null,true));
+  strength.addEventListener("input",()=>refreshNetworkCard(n));
+  loadNjsEngine().then(()=>{ if(node===n.el && node.isConnected) refreshNetworkCard(n); });
 }
 function refreshDesignCard(n){
   if(!n.el) return;
@@ -13524,11 +13807,30 @@ const NODE_TYPES = {
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
   },
+  collisionnet: {
+    em:"💥", title:"Collision Network", desc:"Give impacts a rubber bounce, a stone thud or a soft wobble", group:"Game",
+    kw:"game network local free particlegan particle gan collision physics impact contacts hit bounce rebound rubber stone gel squash circle box swept collision",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
+  },
+  effectsnet: {
+    em:"✴", title:"Effects Network", desc:"Release sparks, dust or a burst of light on impact", group:"Game",
+    kw:"game network local free particlegan particle gan vfx fx emitter burst explosion effects sparks dust bloom particles",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
+  },
+  steeringnet: {
+    em:"➤", title:"Steering Network", desc:"Let a character chase, circle or dodge a target", group:"Game",
+    kw:"game network local free particlegan particle gan movement steering controller npc enemy behavior seek chase follow orbit evade flee dodge",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
+  },
   game: {
     em:"🎮", title:"Game", desc:"An idea → a browser game that a model builds, plays and repairs", group:"Game",
     kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
     modelKind:"chat",
-    inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"}],
+    inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"},
+      {name:"collision",type:"text",label:"Collision Network"},{name:"effects",type:"text",label:"Effects Network"},{name:"steering",type:"text",label:"Steering Network"}],
     meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
     imageInputs:{multi:true},   // pictures the game can use: image, image2, …
     outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
@@ -14681,6 +14983,8 @@ function addNode(type, x, y, fields){
   if(type==="model3d" && !(n.w>0)) n.w = 440;   // 4/3 viewer needs the width; 300px reads as a thumbnail
   if(type==="mupload" && !(n.w>0)) n.w = 360;
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
+  // A card placed left of the origin must keep the width used to find its slot.
+  if(/^(collision|effects|steering)net$/.test(type)) n.w = 300;
   if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds"].includes(type) && !(n.w>0)) n.w = 400;
   if((type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
@@ -15706,7 +16010,7 @@ function addFieldPorts(n){
   const sels = n.type==="endpoint"
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
-      + (/^(spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
+      + (/^(collisionnet|effectsnet|steeringnet|spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
       + (n.type==="lipsync3d" ? ', input[data-f="take"], input[data-f="strength"], input[data-f="blink"], select[data-f="expression"]' : "")
       + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
@@ -19212,7 +19516,7 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : preview==="compare" ? compareSummary(n.out) : n.type==="artdirector" ? n.out.plan || "" : n.out.text ?? "";
+    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : preview==="compare" ? compareSummary(n.out) : n.type==="artdirector" ? n.out.plan || "" : n.out.network ?? n.out.text ?? "";
     const thinking = !rows && n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
     r.innerHTML = thinking + `<div class="rtext">${rows?.length>1 ? rows.map(([k, v])=> `<b>${esc(k)}</b>\n${esc(v)}`).join("\n\n") : esc(text)}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
@@ -19220,6 +19524,16 @@ function showResult(n){
       b.textContent = await copyText(text) ? t("✓ copied") : t("copy failed");
       setTimeout(()=> b.textContent=o, 1200);
     };
+    if(n.out.network && /^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+      const save = document.createElement("button");
+      networkRecipeDetails(r.querySelector(".rtext"),text);
+      save.dataset.networkSave = "";
+      save.dataset.dl = "";
+      save.textContent = "⬇ " + t("Save recipe");
+      save.onclick = ()=>downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(text), n.type+".json");
+      r.querySelector(".acts").append(save);
+      refreshNetworkCard(n, text);
+    }
     // A standalone copy can be tweaked and rerolled without another chat call.
     if(n.type==="artdirector" && text){
       const local = document.createElement("button"), type = n.fields.target || "spellforge";
@@ -19475,6 +19789,7 @@ function refreshPortFills(){
   if(typeof refreshQrCards==="function") refreshQrCards();
   if(typeof refreshLetteringCards==="function") refreshLetteringCards();
   for(const n of graph.nodes) if(n.type==="moveset") n.el?.querySelector(".movetakes")?.refreshWires?.();
+  if(typeof refreshNetworkCard==="function") for(const n of graph.nodes) if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)) refreshNetworkCard(n);
   if(typeof refreshDesignCard==="function") for(const n of graph.nodes) if(/^(spellforge|livingworlds)$/.test(n.type)) refreshDesignCard(n);
   if(typeof refreshMotionCard==="function") for(const n of graph.nodes) if(n.type==="animate2d" || n.type==="particles" || n.type==="transitionimage") refreshMotionCard(n);
   try{ syncRunFailPort(); }catch(_){}
@@ -19814,6 +20129,12 @@ function startWire(port, e){
   if(adir==="out" && typeof refreshLetteringCards==="function") refreshLetteringCards(ptype);
   const fixed = portCenter(anchor);
   let targets = compatiblePorts(adir, ptype, anode);
+  if(ptype==="text" && typeof gameNetworkWire==="function"){
+    const here = byId(anode);
+    targets = targets.filter(({dataset:p})=> adir==="out"
+      ? !gameNetworkWire(here,anchor.dataset.port,byId(p.node),p.port)
+      : !gameNetworkWire(byId(p.node),p.port,here,anchor.dataset.port));
+  }
   if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   if(!answer && pickup?.to.port!=="runIf") targets = targets.filter(p=> p.dataset.port!=="runIf");   // an ordinary text says nothing about running
   if(answer) targets = targets.filter(p=> !switchSocket(p));
@@ -19961,6 +20282,10 @@ function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   if(fromPort==="images" && sendsSeveral(fromNode) && !takesSeveral(byId(toNode), toPort)){ toast(t("That input takes one picture. Wire the “{port}” output instead.").replace("{port}", t("image")), "warn"); return false; }
   const into = byId(toNode), fields = into && typeof isSettingPort==="function" && isSettingPort(into.type, toPort) && effectiveModelFields(into);
+  if(into?.type==="game"){
+    const issue = gameNetworkWire(byId(fromNode), fromPort, into, toPort);
+    if(issue){ toast(issue, "warn"); return false; }
+  }
   const wrong = fields && answerAtSwitch({ from:{ node:fromNode, port:fromPort }, to:{ node:toNode, port:toPort } }, settingKit(into.type, fields.model), fields, byId);
   if(wrong){ toast(wrong, "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
@@ -20099,6 +20424,8 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
   if(!originPort) return openAddMenu($("addbtn"), { clientX, clientY, wx, wy });
   const { dir, ptype:type } = originPort.dataset;
+  const gameSocket = dir==="in" && /^(collision|effects|steering)$/.test(originPort.dataset.port)
+    && byId(originPort.dataset.node)?.type==="game";
   let cands = quickAddCandidates(dir, type);
   // A yes or no also lets a step run that has no text input: Combine, Resize, Mask.
   if(dir==="out" && isAnswer({ from:originPort.dataset }, byId)) cands = Object.entries(NODE_TYPES).filter(([k])=> takesRunIf(k));
@@ -20107,6 +20434,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     cands = cands.filter(([k])=> k!=="motiondirector");
   if(originPort && type==="text"){
     const node = byId(originPort.dataset.node), port = originPort.dataset.port;
+    if(gameSocket) cands = cands.filter(([key])=>key===port+"net");
     const local = key=>/^(spellforge|livingworlds)$/.test(key);
     const target = node?.type==="artdirector" ? node.fields.target || "spellforge" : node?.type;
     const motion = key=>/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(key);
@@ -20144,10 +20472,13 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
   for(const [k,t] of cands){ const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]); }
   let html = `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
-  const map = wireDropHintMap(originPort, cands) || addHintMap();
+  // A recipe can also go to any text field. Put the matching Game first.
+  const map = dir==="out" && originPort.dataset.port==="network"
+    ? { order:["game"], byType:{ game:{ type:"game" } } }
+    : wireDropHintMap(originPort, cands) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
   const sugSet = new Set(sugIds);
-  const branches = branchRows(wireBranchQuery(originPort), computeNow);
+  const branches = !gameSocket ? branchRows(wireBranchQuery(originPort), computeNow) : [];
   if(sugIds.length) html += suggestedRows(sugIds, map.byType);
   // Below the first group, so the row that Enter picks never moves.
   let branchHtml = branchGroup(branches);
@@ -20396,6 +20727,10 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
       // Scene selectors belong on Particles. Paths and generated plans
       // still land on Motion plan, the first text input.
       let scene;
+      if(dir==="out" && typeKey==="game" && start.port==="network"){
+        const sender = byId(start.node)?.type;
+        scene = ports.find(p=>p.dataset.port+"net"===sender);
+      }
       if(dir==="out" && receiver?.type==="motiondirector") scene = ports.find(p=>p.dataset.port==="plan");
       if(dir==="out" && type==="text" && /^(artdirector|spellforge|livingworlds)$/.test(typeKey)){
         const src = byId(start.node), value = src?.type==="choice" ? src.fields.selected || src.fields.options : src?.type==="text" ? src.fields.text : "";
@@ -22855,6 +23190,15 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   updateRunButtons();
   try{
+    if(graph.nodes?.some(n=> /^(collisionnet|effectsnet|steeringnet)$/.test(n.type) && ids.has(n.id))){
+      const engine = await loadNjsEngine();
+      if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
+      // Check again on first load when the engine might not have arrived for stepProblem.
+      for(const n of graph.nodes) if(sure.has(n.id) && /^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+        const problem = engine?.gameNetwork ? missingInput(n,graph.links,byId) : t("Could not load the design tools. Check your connection and run again.");
+        if(problem){ seedSet.forEach(id=>setStatus(byId(id), "error", problem)); return; }
+      }
+    }
     if(graph.nodes?.some(n=> /^(spellforge|livingworlds|artdirector)$/.test(n.type) && ids.has(n.id))){
       // Scripts are lazy. Check the first run too, before a chat upstream can be paid for.
       const engine = await loadNjsEngine();
@@ -25915,7 +26259,7 @@ function geoOverlap(a, b, gap){
   const g = gap || 0;
   return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
 }
-function geoFreeSlot(anchor, size, obstacles, gap, side, downOnly=false){
+function geoFreeSlot(anchor, size, obstacles, gap, side, downOnly=false, rows=10){
   const g = gap == null ? 36 : gap;
   const dir = side < 0 ? -1 : 1;
   const w = size.w, h = size.h;
@@ -25925,7 +26269,7 @@ function geoFreeSlot(anchor, size, obstacles, gap, side, downOnly=false){
   const list = obstacles || [];
   for(let col = 0; col < 14; col++){
     const x = Math.round(baseX + dir * col * stepX);
-    for(let row = 0; row < 10; row++){
+    for(let row = 0; row < rows; row++){
       const yOff = downOnly ? row : (row % 2 ? (row + 1) / 2 : -(row / 2));
       const y = Math.round(baseY + yOff * stepY);
       const box = { x:x, y:y, w:w, h:h };
@@ -26159,7 +26503,7 @@ function geoSettleNew(n, spec){
   }
   if(!nudged && anchor && anchor.el){
     const a = measured.find(b => b.id === anchor.id) || { x:anchor.x, y:anchor.y, w:anchor.el.offsetWidth, h:anchor.el.offsetHeight };
-    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1, true);
+    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1, spec.downOnly!==false, spec.rows);
   } else if(!nudged) {
     const cur = { x:n.x, y:n.y, w:mine.w, h:mine.h };
     let blocked = false;
@@ -26757,7 +27101,12 @@ function filterAddMenu(){
   reset.hidden = total>0;
   reset.value = counts.size ? "all" : "clear";
   reset.textContent = counts.size ? t("Search all nodes")+" · "+counts.get("") : t("Clear search");
-  $("addpop").querySelector(".workshop-link").hidden = !!q || category!=="Game assets";
+  const example = $("addpop").querySelector(".workshop-link");
+  example.hidden = !!q || (category!=="Game assets" && category!=="Game");
+  if(!example.hidden){
+    example.href = category==="Game" ? "/examples/game-networks/" : "/examples/atelier/";
+    example.textContent = t(category==="Game" ? "Play Glimmer Reef ↗" : "Try Foxglove Workshop ↗");
+  }
   list.parentElement.scrollTop = list.scrollTop = 0;
   translateTree(list);
   list.querySelectorAll("button").forEach((row,i)=>{
@@ -27003,11 +27352,42 @@ function spawnCenter(type, effect){
     spawnN++;
     dismissHint();
     const fields = effect ? { ...NODE_TYPES[type].fresh, effect } : undefined;
+    // Stack Network cards to the left of a selected Game, or the only
+    // Game in a workflow of Networks. Leave the actual wiring to the user.
+    const layout = typeof geoOn==="function" && geoOn();
+    const network = /^(collision|effects|steering)net$/;
+    let game = null;
+    if(layout && network.test(type)){
+      const other = graph.nodes.filter(n=>n.type!=="comment" && !network.test(n.type));
+      if(placeAnchor?.type==="game") game = placeAnchor;
+      else if(other.length===1 && other[0].type==="game") game = other[0];
+      if(game && graph.links.some(l=>l.to.node===game.id && l.to.port===type.slice(0,-3))) game = null;
+    }
     const n = addNode(type, Math.round(cx), Math.round(cy), fields);
-    separateOnAdd(n);
+    if(!game) separateOnAdd(n);
     rememberAdd(type);
     select(n);
-    if(typeof geoOn==="function" && geoOn()) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
+    if(game){
+      const touch = matchMedia("(pointer:coarse)").matches;
+      // On a short landscape screen another row would put the two ends of
+      // the wire farther apart than the height of the canvas.
+      const rows = touch && editor.clientHeight<n.el.offsetHeight ? 1 : 10;
+      geoSettleNew(n, { dir:"in", anchor:game, downOnly:false, rows, wire:()=>false });
+      if(!touch && graph.nodes.every(card=>card===game || network.test(card.type))) fitView();
+      else revealAddedNode(n, game);
+      if(touch && scale<.5){
+        // Below half scale the adjacent inputs' touch targets can overlap.
+        // Frame the sockets instead of fitting the full height of both cards.
+        const a = portCenter(n.el.querySelector('.port[data-dir="out"][data-port="network"]'));
+        const b = portCenter(game.el.querySelector('.port[data-dir="in"][data-port="'+type.slice(0,-3)+'"]'));
+        panX = editor.clientWidth/2 + (panX-(a.x+b.x)/2)*.5/scale;
+        panY = (editor.clientHeight-$("controlbar").offsetHeight)/2 + (panY-(a.y+b.y)/2)*.5/scale;
+        scale = .5;
+        applyWorld(); redraw(); save();
+      }
+      return;
+    }
+    if(layout) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
     else redraw();
     revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
@@ -35740,11 +36120,17 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"Use Build 3D for Draw 3D requests or animated 3D characters. A chat model builds a low-poly GLB with named parts and animations. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    collisionnet:{ fields:{ style:"rubber (default)|stone|gel", strength:"0–100 (default 70)", seed:"0–9999 (default 1)" },
+      note:"Local collisions between circles and axis-aligned boxes, including fast impacts. Connect network to game.collision." },
+    effectsnet:{ fields:{ style:"sparks (default)|dust|bloom", strength:"0–100 (default 70)", seed:"0–9999 (default 1)" },
+      note:"Local particle bursts. Connect network to game.effects." },
+    steeringnet:{ fields:{ style:"seek (default)|orbit|evade", strength:"0–100 (default 70)", seed:"0–9999 (default 1)" },
+      note:"Local character movement. Connect network to game.steering." },
     game:{ main:"prompt", fields:{
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a playable browser game. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Optional inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
+    }, note:"One step makes a playable browser game. Only wire collisionnet.network to collision, effectsnet.network to effects and steeringnet.network to steering. All three are optional. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Optional inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
@@ -36177,6 +36563,10 @@ $("signout").onclick = ()=> setKey(null);
         errs.push(`a wire ends at a port “${t}.${tp}” that a ${toN.type} node doesn't have`);
       else if(out && toN && NODE_TYPES[toN.type] && !inPortType(toN.type, tp).split(" or ").includes(out.type))
         errs.push(`a wire carries ${out.type} from “${l.from}” into “${l.to}”, which takes ${inPortType(toN.type, tp)}`);
+      else if(out && toN?.type==="game"){
+        const problem = gameNetworkWire(fromN, fp, toN, tp);
+        if(problem) errs.push(problem);
+      }
       else if(out && toN && (fp==="plan" || /^(artdirector|spellforge|livingworlds)$/.test(toN.type))){
         const problem = globalThis.NanoodleEngine?.checkDesignLink?.(fromN,fp,toN,tp);
         if(problem) errs.push(problem);

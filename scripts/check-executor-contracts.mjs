@@ -564,6 +564,19 @@ for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-fo
   }
 }
 assert.throws(() => basicCases([newStep]), /new-maker/);
+// A local recipe is just text. A Game can run the embedded model. Do not
+// allow that pairing under a recipe ID or a substring match in basic mode.
+for (const name of ["three-local-recipes", "override-with-text"]) {
+  const id = "run/game-networks#" + name;
+  const graph = { nodes: [{ type: "text" }, { type: "steeringnet" }] };
+  const c = { id, case: { graph } };
+  assert.deepEqual(basicCases([c]), [c]);
+  assert.throws(() => basicCases([{ ...c, id: id + "-new" }]), /embedded model/);
+  for (const type of ["game", "llm", "localskeleton"]) {
+    const expanded = { nodes: [...graph.nodes, { type }] };
+    assert.throws(() => basicCases([{ id, case: { graph: expanded } }]), /embedded model/);
+  }
+}
 // The hosted Skeleton fixture must never silently pick up either local model.
 for (const type of ["localskeleton", "moveset"]) {
   const graph = { nodes: [{ id: "fit", type: "skeleton" }, { id: "local", type }] };

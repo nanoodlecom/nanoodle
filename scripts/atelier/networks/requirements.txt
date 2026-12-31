@@ -1,0 +1,4 @@
+# Install the CPU PyTorch wheel first, as in README.md.
+torch==2.16.0
+numpy==2.6.0
+particlegan==0.20.1

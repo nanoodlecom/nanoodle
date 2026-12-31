@@ -3,6 +3,7 @@
 // Offline, spends nothing. Run after scripts/gen-js-engine.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadEngine } from "./play-engine.mjs";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -25,8 +26,52 @@ const ports = [...engine.NODE_TYPES.game.outputs].map((p) => p.name).join();
 for (const [name, html] of [["index.html", editor], ["play.html", player]]) {
   const at = html.search(/\n\s+game: ?\{\s*\n?\s*em:"🎮"/);
   assert.ok(at > 0, name + " has the Game step");
+  const inputs = html.slice(at, at+2500).match(/inputs:\[(.*?)\](?=,)/s)[1];
+  assert.deepEqual([...inputs.matchAll(/name:"(\w+)"/g)].map(m=>m[1]),engine.NODE_TYPES.game.inputs,name+" has the engine’s Game inputs");
   const outputs = html.slice(at, at + 2500).match(/outputs:\[(.*?)\](?=,)/s)[1];
   assert.equal([...outputs.matchAll(/name:"(\w+)"/g)].map((m) => m[1]).join(), ports, name + " has the engine's outputs");
+}
+
+// Recipes can run in a downloaded app without a key, Chrome or a provider.
+// Supply the real browser engine to the same runtime used by saved apps.
+{
+  const app = loadEngine(ctx=>{
+    ctx.NanoodleEngine = engine;
+    ctx.localStorage._k = "";
+    ctx.fetch = ()=>assert.fail("a local network requested a file or model");
+  });
+  const nodes = ["collision","effects","steering"].map(id=>({id,type:id+"net",fields:{}}));
+  const game = {id:"game",type:"game",fields:{prompt:"Orbit the ball."}};
+  const text = {id:"power",type:"text",fields:{text:" 42 "}};
+  const link = (a,port,b,input)=>({id:a+"-"+b,from:{node:a,port},to:{node:b,port:input}});
+  const graph = app.materialize({v:1,nodes:[...nodes,text],links:[link("power","text","effects","strength")]});
+  const result = new Map();
+  assert.equal(app.runRequirements(graph).local,true);
+  assert.equal(app.deriveSettings(graph).length,8,"the power wire replaces one control");
+  await app.runGraph(graph,{onResult:n=>result.set(n.id,n.out)});
+  for(const {id,type} of nodes){
+    const settings = app.deriveSettings(graph).filter(s=>s.nodeId===id);
+    const expected = { version:1, kind:id, style:engine.SETTING_SPECS[type][0].def, strength:id==="effects"?42:70, seed:1 };
+    assert.deepEqual(JSON.parse(result.get(id).network),expected);
+    assert.equal(settings.length,id==="effects"?2:3);
+    assert.equal(app.NODE_TYPES[type].title,engine.NODE_TYPES[type].title);
+    const wrong = app.materialize({v:1,nodes:[text,game],links:[link("power","text","game",id)]});
+    await assert.rejects(app.runGraph(wrong),{message:"wire power.text → game."+id+": "+id+" takes only the network output of "+engine.NODE_TYPES[type].title});
+    const kit = engine.gameKit({[id]:result.get(id).network});
+    assert.equal(typeof kit[id],"function");
+    if(id==="collision"){
+      const ball = {x:0,y:10,r:4,vx:120}, box = {x:20,y:10,w:8,h:12,mass:0};
+      assert.equal(kit.collision(ball,box),null);
+      const hit = kit.collision(ball,box,{dt:.2});
+      assert.equal(hit.time,.1);
+      assert.equal(hit.a.x,12);
+      assert.equal(hit.b.x,20);
+      assert.equal(ball.x,0,"the game applies the patch and advances dt - hit.time");
+    }
+    assert.equal(Object.keys(kit.settings).length,1);
+  }
+  const invalid = app.materialize({v:1,nodes:[{id:"net",type:"effectsnet",fields:{seed:-1}}],links:[]});
+  await assert.rejects(app.runGraph(invalid), /seed must be a whole number/);
 }
 
 // 3. A model wrote the game. Neither page may give it their own origin.

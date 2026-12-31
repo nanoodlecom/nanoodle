@@ -1,5 +1,5 @@
-/* data-hash=b4a46be8ec9c368e */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-a4f5ad9e2d51 (226 modules)
+/* data-hash=e0c4bcdf6934d6fb */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-01d36467bc9f (233 modules)
 
 # Face animation model credits
 
@@ -219,6 +219,8 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("nodes.mjs"); __x.RUNNERS = __m.RUNNERS; __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; } // per-node executors — the play delegation shim drives these directly
 { const __m = __req("model-rules.mjs"); __x.CRAFT_EFFORT = __m.CRAFT_EFFORT; __x.CRAFT_ROUNDS = __m.CRAFT_ROUNDS; __x.GAME_BUILDERS = __m.GAME_BUILDERS; __x.GAME_ROUNDS = __m.GAME_ROUNDS; } // the model picker marks these
 { const __m = __req("live-panel.mjs"); __x.liveLine = __m.liveLine; __x.livePanel = __m.livePanel; } // how one of these steps is coming along
+{ const __m = __req("game-networks.mjs"); __x.gameNetwork = __m.gameNetwork; __x.gameKit = __m.gameKit; }
+{ const __m = __req("game-kit.mjs"); __x.gamePage = __m.gamePage; }
 { const __m = __req("atelier/settings.mjs"); __x.designSettings = __m.designSettings; __x.checkDesignLink = __m.checkDesignLink; }
 { const __m = __req("face/settings.mjs"); __x.lipSettings = __m.lipSettings; }
 { const __m = __req("stage-kit.mjs"); __x.stageKit = __m.stageKit; }
@@ -249,7 +251,7 @@ const { DEFAULT_MAX_CONCURRENCY, executeGraph, isMediaValue, noFile, TEXT_PORT, 
 const { inBrowserPage } = __req("browser-host.mjs");
 const { missingTool, neededTools } = __req("tools.mjs");
 const { headless } = __req("ffmpeg.mjs");
-const { MOTION_STEPS } = __req("io-specs.mjs");
+const { GAME_NETWORK_STEPS, MOTION_STEPS } = __req("io-specs.mjs");
 const { DESIGN_STEPS } = __req("atelier/settings.mjs");
 const { hasTimes } = __req("lettering.mjs");
 const { isLocalLink } = __req("local-link.mjs");
@@ -761,7 +763,7 @@ class Workflow {
     // the other fields for a film, which may stand behind steps that cost money. The other steps named here are free, and
     // what they cannot do is certain. So is a blank text for every step.
     const bringsEarly = (n) => {
-      const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, ...DESIGN_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
+      const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, ...DESIGN_STEPS, ...GAME_NETWORK_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
       const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port) || broughtTo(port, wires, textOf)?.trim() === "");
       const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
       return Object.hasOwn(brought, "frames") ? withWiredFrames(n, brought, outbound.get(n.id)) : brought; // a "0" beside a wire from frame5 is 5
@@ -2709,7 +2711,7 @@ __x.MOST_PARTS = MOST_PARTS; __x.PaidParts = PaidParts; __x.inParts = inParts; _
 });
 __def("graph.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
-const { ASSET_STEPS, INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
+const { ASSET_STEPS, GAME_NETWORKS, INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
 const { RUN_IF, planBranches, takesRunIf } = __req("branches.mjs");
 const { modelId } = __req("catalog.mjs");
 const { COMPETING_INPUT_WIRES, competingInputIssues } = __req("input-wires.mjs");
@@ -2833,7 +2835,10 @@ const NODE_TYPES = {
   split:   { title: "Split text",      inputs: ["text"], outputs: [], local: true }, // an output for each of its names (outputPorts)
   compare: { title: "Compare",         inputs: ["text"], outputs: [{ name: "yes", type: "text" }, { name: "no", type: "text" }], local: true }, // the text comes out of one of the two
   llm:     { title: "LLM",             inputs: ["audio", "video", "document"], outputs: [{ name: "text", type: "text" }], network: true },
-  game:    { title: "Game",            inputs: ["game", "audio"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE), mesh, mesh2, … 3D models (MESH_PORT_RE), vid1, vid2, … videos (VID_PORT_RE)
+  collisionnet: { title: "Collision Network", inputs: [], outputs: [{ name: "network", type: "text" }], local: true },
+  effectsnet: { title: "Effects Network", inputs: [], outputs: [{ name: "network", type: "text" }], local: true },
+  steeringnet: { title: "Steering Network", inputs: [], outputs: [{ name: "network", type: "text" }], local: true },
+  game:    { title: "Game",            inputs: ["game", "audio", "collision", "effects", "steering"], outputs: [{ name: "game", type: "game" }, { name: "image", type: "image" }, { name: "map", type: "image" }, { name: "cast", type: "image" }, { name: "report", type: "text" }], network: true }, // image, image2, … pictures to use (EDIT_IMG_RE), mesh, mesh2, … 3D models (MESH_PORT_RE), vid1, vid2, … videos (VID_PORT_RE)
   draw2d:  { title: "Draw 2D",         inputs: ["drawing"], outputs: [{ name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "layout", type: "text" }, { name: "report", type: "text" }], network: true }, // image, image2, … what it should look like (EDIT_IMG_RE)
   skeleton: { title: "Skeleton",       inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true },
   localskeleton: { title: "Local Skeleton", inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], local: true },
@@ -2988,6 +2993,11 @@ function wireIssue({ from, to }, byId) {
   }
   if (!target.unknown && !isTargetPort(target, to.port)) {
     return { code: "invalid-target-port", message: `Node "${dst}" has no input port "${to.port || "(missing)"}". Reconnect its wire from node "${src}".` };
+  }
+  if (!source.unknown && target.type === "game" && Object.hasOwn(GAME_NETWORKS, to.port)) {
+    const step = GAME_NETWORKS[to.port];
+    if (source.type !== step || from.port !== "network")
+      return { code: "invalid-target-port", message: `${wire}: ${to.port} takes only the network output of ${NODE_TYPES[step].title}` };
   }
   const wrong = !source.unknown && !target.unknown && wrongMotionWire({ from, to }, source, target, outputPorts(source));
   if (wrong) return { code: "invalid-target-port", message: `${wire}: ${wrong}` };
@@ -3249,8 +3259,9 @@ const { portName, shotsForPrompt, soundKey, videoEntry, videoFilled, videoJobOpt
 const { withVoiceSample } = __req("voice-sample.mjs");
 const { browserLocal } = __req("browser-host.mjs");
 const { canPlayInFrame, framePlayer } = __req("game-frame.mjs");
+const { gameNetwork } = __req("game-network-settings.mjs");
 const { GAME_REPAIR_MODEL } = __req("game.mjs");
-const { SETTING_SPECS } = __req("io-specs.mjs");
+const { GAME_NETWORKS, GAME_NETWORK_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
 const { DESIGN_STEPS } = __req("atelier/settings.mjs");
 const { make } = __req("makers.mjs");
 const { runDirector } = __req("motion-director.mjs");
@@ -3486,10 +3497,13 @@ function makerJob(type, n, inp, ctx) {
   const inline = async (url, page = false) => (isDataUrl(url) ? url : ctx.fetchMedia(url, { page }));
   // The game to change is wired in, or kept in the step: as a data URL, or as the text of a saved page.
   if (type === "game" && !files.game && filledText(n.fields.game)) files.game = String(n.fields.game);
+  const networks = type === "game" && Object.fromEntries(Object.keys(GAME_NETWORKS)
+    .filter((port) => inp[port] != null && inp[port] !== "").map((port) => [port, inp[port]]));
   const each = (port, read) => Promise.all([files[port]].flat().filter(Boolean).map(read));
   return {
     job: {
       type, model, prompt: promptOf(n, inp), rounds: jsNumber(n.fields.rounds), effort: n.fields.reasoningEffort, sees: chatModelCan(ctx.catalog, model, "vision"),
+      ...(networks && Object.keys(networks).length && { networks }),
       ...(DESIGN_STEPS.includes(type) && Object.fromEntries(SETTING_SPECS[type].filter(({ f }) => f !== "model").map(({ f }) => [f, n.fields[f]]))),
       ...(type === "lipsync3d" && { take: n.fields.take, strength: n.fields.strength, expression: n.fields.expression, blink: n.fields.blink, dialogue: n.fields.dialogue, cues: n.fields.cues }),
       ...(type === "animated" && { clip: n.fields.clip, duration: n.fields.duration, loop: n.fields.loop }),
@@ -3854,6 +3868,10 @@ const STEPS = {
     return thinking ? { text, thinking } : { text };
   },
 
+  collisionnet: (n) => gameNetwork("collisionnet", n.fields),
+  effectsnet: (n) => gameNetwork("effectsnet", n.fields),
+  steeringnet: (n) => gameNetwork("steeringnet", n.fields),
+
   /** A model builds a browser game, the host plays it, and the model repairs its page. With a game wired in, the prompt is a change to make to it. */
   game: (n, inp, ctx) => runMaker("game", n, inp, ctx),
 
@@ -4127,10 +4145,13 @@ const STEPS = {
  */
 const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [type, async (n, inp = {}, ctx) => {
   // A browser host can supply settings on input wires without running the graph scheduler.
-  if (DESIGN_STEPS.includes(type)) {
+  if (DESIGN_STEPS.includes(type) || GAME_NETWORK_STEPS.includes(type)) {
     const fields = { ...n.fields };
     for (const { f } of SETTING_SPECS[type]) if (f !== "target" && inp[f] != null) fields[f] = inp[f];
     if (type === "artdirector" && inp.prompt != null) fields.prompt = inp.prompt;
+    // Network steps have settings only. Never coerce an incoming object to
+    // a string in deliveredPorts before the settings validator can reject it.
+    if (GAME_NETWORK_STEPS.includes(type)) inp = {};
     n = { ...n, fields };
   }
   // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
@@ -4452,6 +4473,282 @@ function livePanel(host, { type = "game", t = (text) => text, since = Date.now()
 }
 
 __x.liveLine = liveLine; __x.livePanel = livePanel;
+});
+__def("game-networks.mjs", function (__x, __req) {
+/** The same on-device inference in the editor, Game playtests and saved HTML. */
+const { unpackGenerator } = __req("atelier/particle-generator.mjs");
+const { COLLISION_NET } = __req("atelier/networks/collision.mjs");
+const { EFFECTS_NET } = __req("atelier/networks/effects.mjs");
+const { STEERING_NET } = __req("atelier/networks/steering.mjs");
+const { gameBehaviors } = __req("game-behaviors.mjs");
+const { readNetworks } = __req("game-network-settings.mjs");
+const { GAME_NETWORKS, SETTING_SPECS } = __req("io-specs.mjs");
+const { NanoodleError } = __req("errors.mjs");
+
+{ const __m = __req("game-network-settings.mjs"); __x.gameNetwork = __m.gameNetwork; }
+
+const NETS = { collision: COLLISION_NET, effects: EFFECTS_NET, steering: STEERING_NET };
+
+// Include only the selected model data. Never use weights or code supplied
+// by the workflow, even if the Game input is a hand-edited HTML file.
+function modelsFor(settings) {
+  return Object.fromEntries(Object.keys(settings).map((kind) => [kind, {
+    net: NETS[kind], styles: SETTING_SPECS[GAME_NETWORKS[kind]][0].options,
+  }]));
+}
+
+function gameKit(recipes) {
+  const settings = readNetworks(recipes);
+  return gameBehaviors(settings, modelsFor(settings), unpackGenerator);
+}
+
+const NETWORK_TAG = '<script id="nanoodle-files-networks">';
+const PREFIX = NETWORK_TAG + "window.kitNetwork=(()=>{const settings=";
+const SUFFIX = ";})();";
+
+function networkScript(recipes) {
+  const settings = readNetworks(recipes);
+  if (!Object.keys(settings).length) return "";
+  const text = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
+  return `${PREFIX}${text(settings)};return (${gameBehaviors})(settings,${text(modelsFor(settings))},${unpackGenerator})${SUFFIX}<\/script>`;
+}
+
+/** Recover only the small, validated settings. The old script never enters an edit prompt. */
+function savedNetworks(script) {
+  const end = script.indexOf(";", PREFIX.length);
+  if (script.startsWith(PREFIX) && script.endsWith(SUFFIX) && end > 0 && end < 1024) {
+    let settings;
+    try { settings = JSON.parse(script.slice(PREFIX.length, end)); } catch { /* malformed export */ }
+    if (settings && typeof settings === "object" && !Array.isArray(settings)) {
+      const recipes = Object.fromEntries(Object.entries(settings).map(([key, obj]) => [key, JSON.stringify(obj)]));
+      readNetworks(recipes);
+      return recipes;
+    }
+  }
+  throw new NanoodleError("Connect the original Game page with its network settings.", { code: "invalid-input" });
+}
+
+__x.gameKit = gameKit; __x.NETWORK_TAG = NETWORK_TAG; __x.networkScript = networkScript; __x.savedNetworks = savedNetworks;
+});
+__def("game-kit.mjs", function (__x, __req) {
+const { NETWORK_TAG, networkScript, savedNetworks } = __req("game-networks.mjs");
+const { assetSurvey } = __req("asset-survey.mjs");
+const { spriteKit } = __req("sprite-kit.mjs");
+const { stageKitSource } = __req("stage-kit.mjs");
+const { videoKit } = __req("video-kit.mjs");
+
+/** The host sends the whole page as base64 in a 100 MB Chromium message.
+ * Leave space for the game and its kits alongside the files. */
+const GAME_FILES_MAX = 78_000_000;
+
+/**
+ * The play kit: runs inside a game's page, before the game's own code. It collects errors, and for a
+ * playtest it replaces the clock, the timers and Math.random, so that a minute of play takes about a
+ * second and gives the same result every time. It presses keys, reads window.game and takes pictures.
+ *
+ * It is sent to the page as text, so it can use nothing from outside this function.
+ */
+function playKit(playtest, survey) {
+  const errors = [], real = { raf: requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), DateNow: Date.now };
+  const note = m => { m = String(m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
+  addEventListener("error", e => note(e.target && e.target !== window ? "failed to load " + (e.target.src || e.target.href || e.target.tagName).slice(0, 120) : (e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
+  addEventListener("unhandledrejection", e => note("unhandled rejection: " + (e.reason?.stack || e.reason)));
+  const ce = console.error; console.error = (...a) => { note("console.error: " + a.join(" ")); ce.apply(console, a); };
+  if (!playtest) return;
+  let now = 0, id = 1, seed = 1234567; const t0 = 1.8e12, timers = new Map(), frames = new Map(), images = new Set();
+  Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  performance.now = () => now; Date.now = () => t0 + now;
+  window.requestAnimationFrame = f => (frames.set(id, f), id++); window.cancelAnimationFrame = i => frames.delete(i);
+  const later = every => (f, ms = 0, ...a) => (timers.set(id, { f: typeof f === "function" ? f : () => (0, eval)(f), at: now + Math.max(every ? 1 : 0, +ms || 0), every: every ? Math.max(1, +ms || 0) : 0, a }), id++);
+  window.setTimeout = later(false); window.setInterval = later(true); window.clearTimeout = window.clearInterval = i => timers.delete(i);
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { images.add(this); src.set.call(this, v); } });
+  // A scripted key is not a person's, so the browser would refuse to play sound. Stay silent and note that the game plays a file.
+  let sound = false; HTMLMediaElement.prototype.play = async () => { sound = true; };
+  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { sound = true; return decode.apply(this, a); };
+  window.alert = m => note("alert(): " + m); window.confirm = () => true; window.prompt = () => "";
+  const guard = (f, ...a) => { try { f(...a); } catch (e) { note(e?.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e); } };
+  const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  const DT = 1000 / 60, MAX = 300000; let ticks = 0;
+  // Nobody sees most frames of a long play. Skip painting the visible canvas until just before a picture.
+  let quiet = false, driving = false; const seen = canvasOf => quiet && canvasOf === canvas(); window.__nanoodleQuiet = () => quiet;
+  for (const m of ["fillRect", "strokeRect", "clearRect", "fill", "stroke", "drawImage", "fillText", "strokeText", "putImageData"]) { const f = CanvasRenderingContext2D.prototype[m]; CanvasRenderingContext2D.prototype[m] = function (...a) { if (!seen(this.canvas)) return f.apply(this, a); }; }
+  // Long waits and autopilots use longer frames, never above the 50 ms that a game has to accept.
+  async function step(ms, dt = ms > 3000 ? 50 : DT) {
+    const end = now + ms;
+    while (now < end - .01) {
+      if (ms > 1000) quiet = end - now > 250; else if (window.kit3d && !driving) quiet = end - now > 60; // 3D is slow to paint without a graphics card
+      now += Math.min(dt, end - now);
+      for (const [i, t] of [...timers]) if (timers.has(i) && t.at <= now) { if (t.every) t.at += t.every; else timers.delete(i); guard(t.f, ...t.a); }
+      const due = [...frames.values()]; frames.clear(); for (const f of due) guard(f, now);
+      if (++ticks % 6 === 0) await breathe();
+    }
+  }
+  const canvas = () => document.querySelector("canvas#game") || document.querySelector("canvas");
+  const LEGACY = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, Escape: 27, ShiftLeft: 16 };
+  function key(type, code) {
+    const k = code === "Space" ? " " : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : code.replace(/(Left|Right)$/, m => /^Arrow/.test(code) ? m : "");
+    const e = new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }), kc = LEGACY[code] || (/^Key/.test(code) ? code.charCodeAt(3) : 0);
+    Object.defineProperty(e, "keyCode", { get: () => kc }); Object.defineProperty(e, "which", { get: () => kc });
+    guard(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement : canvas() || document.body).dispatchEvent(e));
+  }
+  function pointer(type, x, y) {
+    const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(), o = { clientX: r.left + x / c.width * r.width, clientY: r.top + y / c.height * r.height, bubbles: true, cancelable: true, button: 0, buttons: /up|click/.test(type) ? 0 : 1, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    guard(() => c.dispatchEvent(/^pointer/.test(type) ? new PointerEvent(type, o) : new MouseEvent(type, o)));
+  }
+  async function act(steps) {
+    for (const s of Array.isArray(steps) ? steps : []) {
+      const [a, b, c] = Array.isArray(s) ? s : [s];
+      if (a === "wait") await step(Math.min(MAX, +b || 0));
+      else if (a === "tap") { key("keydown", b); await step(80); key("keyup", b); await step(60); }
+      else if (a === "click") { for (const t of ["pointerdown", "mousedown"]) pointer(t, b, c); await step(60); for (const t of ["pointerup", "mouseup", "click"]) pointer(t, b, c); await step(60); }
+      else { const ks = String(a).split("+"); ks.forEach(k => key("keydown", k)); await step(Math.min(MAX, +b || 100)); ks.forEach(k => key("keyup", k)); await step(DT); }
+    }
+  }
+  // An autopilot: called every 100 ms of game time with the state, returns the keys to hold, null to stop.
+  // How often the hero of a 3D game could not be seen: looks, outside the picture, looks for something in the way, behind something.
+  const saw = [0, 0, 0, 0];
+  function watch(i) {
+    const s = state(), p = s?.player; if (!window.kit3d || s?.scene !== "play" || !Number.isFinite(p?.x) || !Number.isFinite(p?.z)) return;
+    const behind = i % 3 === 0, r = window.kit3d.sight([p.x, +p.y || 0, p.z], behind); if (r === null) return;
+    saw[0]++; if (r === "outside") saw[1]++; else if (behind) { saw[2]++; if (r) saw[3]++; }
+  }
+  async function drive(next, seconds, film) {
+    quiet = !film; driving = true; const held = new Set(), log = [], n = Math.min(MAX / 100, Math.round((+seconds || 120) * 10));
+    for (let i = 0; i < n; i++) {
+      let want = next(i); if (want === null || want === undefined) break; want = [].concat(want).flatMap(k => String(k).split("+")).filter(Boolean); log.push(want.join("+"));
+      for (const k of [...held]) if (!want.includes(k)) { held.delete(k); key("keyup", k); } for (const k of want) if (!held.has(k)) { held.add(k); key("keydown", k); }
+      quiet = !film || film > 2 && (i + 1) % film > 0 && (i + 1) % film < film - 1; // of a film, only what leads up to a picture is painted
+      await step(100, 100 / 3); watch(i);
+    }
+    for (const k of held) key("keyup", k); quiet = driving = false; await step(200); return log;
+  }
+  function shot(w = 640) { const c = canvas(); if (!c || !c.width) return null; const o = document.createElement("canvas"); o.width = w; o.height = Math.round(w * c.height / c.width); const x = o.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingEnabled = c.width > w; try { x.drawImage(c, 0, 0, o.width, o.height); } catch (e) { note(e); } return o; }
+  function look(o) { if (!o) return { colors: 0 }; const s = document.createElement("canvas"); s.width = 96; s.height = 54; const x = s.getContext("2d", { willReadFrequently: true }); x.drawImage(o, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data, set = new Set(); for (let i = 0; i < d.length; i += 4) set.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return { colors: set.size, d }; }
+  const differ = (a, b) => { if (!a.d || !b.d) return 0; let n = 0; for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 24) n++; return n / (a.d.length / 4); };
+  const clone = v => { try { return v === undefined ? null : JSON.parse(JSON.stringify(v)); } catch (e) { return { unreadable: String(e) }; } };
+  const state = () => { let s = null; guard(() => { s = clone(window.game?.state?.()); }); return s; };
+  async function ready() {
+    for (let i = 0; i < 100 && document.readyState !== "complete"; i++) await new Promise(r => real.st(r, 20));
+    for (let i = 0; i < 100 && [...images].some(m => !m.complete); i++) await new Promise(r => real.st(r, 20));
+    await breathe(); await step(400);
+  }
+  // The 3D files and videos that the game has shown so far, by their names in window.art.
+  const shown = () => {
+    const names = Object.keys(window.art || {}).filter(name => window.kit3d?.drawn.has(window.art[name]) || window.kitVideo?.used.has(name));
+    if (window.kitNetwork?.used instanceof Set) for (const kind of window.kitNetwork.used) names.push("kitNetwork." + kind);
+    return names;
+  };
+  window.__kit = {
+    async info() { await ready(); const g = window.game || {}; return { canvas: canvas() ? [canvas().width, canvas().height] : null, state: state(), plays: (Array.isArray(g.plays) ? g.plays : []).map(p => String(p?.name || "play")), views: ["map", "cast"].filter(() => typeof g.show === "function"), errors }; },
+    // The page's own checks, which the game cannot influence: painted, moves by itself, answers the keys.
+    async basics() {
+      await ready(); const a = shot(), la = look(a), s0 = state(); await step(700); const lb = look(shot());
+      const out = { title: a?.toDataURL("image/jpeg", .85), colors: la.colors, idle: differ(la, lb) };
+      await act([["tap", "Enter"], ["wait", 300], ["tap", "Space"], ["wait", 900]]); const b = shot(), l0 = look(b), s1 = state(); out.start = b?.toDataURL("image/jpeg", .85); out.colors = Math.max(out.colors, l0.colors);
+      const px = s => { const p = s?.player; return p && Number.isFinite(p.x) ? [p.x, p.y] : null; }; let moved = 0, seen = 0;
+      for (const k of ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]) { const p = px(state()), l = look(shot()); await act([[k, 500]]); const q = px(state()); if (p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3) moved++; if (differ(l, look(shot())) > .01) seen++; }
+      return { ...out, moved, seen, sound, shown: shown(), end: shot()?.toDataURL("image/jpeg", .85), s0, s1, s2: state(), errors };
+    },
+    async play(i) {
+      await ready(); const p = window.game?.plays?.[i]; const before = state(), t = real.now(); let ok = false, why = "";
+      let log = null; if (typeof p?.steps === "function") log = await drive(i => { try { return p.steps(state(), i); } catch (e) { note("autopilot threw " + e); return null; } }, p.seconds); else await act(p?.steps); const after = state();
+      try { const r = p.check(before, after); ok = r === true; why = ok ? "" : String(r).slice(0, 300); } catch (e) { why = "check threw " + e; }
+      return { name: String(p?.name), log, ok, why, sound, shown: shown(), lost: saw[0] > 10 ? saw[1] / saw[0] : 0, hidden: saw[2] > 5 ? saw[3] / saw[2] : 0, before, after, picture: shot()?.toDataURL("image/jpeg", .85), seconds: now / 1000, realMs: Math.round(real.now() - t), errors };
+    },
+    // The recorded keys again on a fresh page, without the autopilot: a win that was not played does not repeat.
+    async replay(log, every = 0) { await ready(); const film = []; await drive(i => { if (every && i % every === 0) film.push(shot().toDataURL("image/jpeg", .8)); return i < log.length ? log[i] : null; }, log.length / 10 + 1, every); return { state: state(), picture: shot()?.toDataURL("image/jpeg", .85), film, errors }; },
+    async view(name) { await ready(); let ok = true; try { const r = window.game.show(name); if (r?.then) await r; } catch (e) { ok = false; note("show(" + name + ") threw " + e); } if (frames.size && ok) { /* the picture is what show() left on the canvas */ } return { name, ok, picture: shot(960)?.toDataURL("image/jpeg", .88), colors: look(shot()).colors, errors }; },
+    ...(survey && { survey }),
+    // One picture of everything a playtest saw: [label, data URL] pairs.
+    async sheet(tiles, width = 520) {
+      const all = (await Promise.all(tiles.map(async ([label, src]) => { const image = new Image(); image.src = src; try { await image.decode(); return { label, image }; } catch { return null; } }))).filter(Boolean);
+      if (!all.length) return null;
+      const cols = Math.min(3, all.length), tall = i => Math.round(width * i.height / i.width), h = Math.max(...all.map(t => tall(t.image))) + 24;
+      const c = document.createElement("canvas"); c.width = width * cols; c.height = h * Math.ceil(all.length / cols);
+      const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height); x.font = "15px sans-serif";
+      all.forEach(({ label, image }, k) => { const left = k % cols * width, top = Math.floor(k / cols) * h; x.drawImage(image, left + 2, top + 22, width - 4, tall(image) - 4); x.fillStyle = /^FAIL/.test(label) ? "#f77" : "#fff"; x.fillText(label.slice(0, 64), left + 6, top + 16); });
+      return c.toDataURL("image/jpeg", .85);
+    },
+  };
+  // In a frame the player asks by message. In a page of its own it calls the kit itself.
+  if (parent !== window) {
+    const kit = window.__kit, tell = m => parent.postMessage(m, "*");
+    addEventListener("message", async e => {
+      if (e.source !== parent || !Object.hasOwn(kit, e.data?.kit)) return;
+      try { tell({ kit: "done", value: await kit[e.data.kit](...e.data.args) }); } catch (error) { tell({ kit: "failed", message: String(error) }); }
+    });
+    tell({ kit: "ready" });
+  }
+}
+
+/** Nothing in a game's page may load or send anything. */
+const GAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:";
+
+/** The names in window.art that hold 3D files. A page that has any also gets the 3D kit. */
+const modelNames = (art) => Object.keys(art).filter((name) => /^model\d*$/.test(name));
+const KIT_INFO = '<script id="nanoodle-info">';
+const KIT_SPRITE = '<script id="nanoodle-sprite">';
+const KIT_3D = '<script id="nanoodle-3d">', KIT_VIDEO = '<script id="nanoodle-video">', END = "<\/script>";
+/** The names in window.art that hold videos. */
+const videoNames = (art) => Object.keys(art).filter((name) => /^video\d*$/.test(name));
+
+/**
+ * Where the doctype of a page ends, or 0. Only spaces and comments may stand before it, read as a browser reads them:
+ * "\x3c!-->" is a whole comment, and after any other character the page has begun and its rules would not count.
+ */
+function afterDoctype(html) {
+  const space = /[\t\n\f\r ]*/y, comment = /--!?>/g, doctype = /<!doctype[^>]*>/iy;
+  for (let at = 0; ;) {
+    space.lastIndex = at; space.exec(html); at = space.lastIndex;
+    if (!html.startsWith("\x3c!--", at)) { doctype.lastIndex = at; return doctype.test(html) ? doctype.lastIndex : 0; }
+    comment.lastIndex = at + 2;
+    if (!comment.test(html)) return 0;
+    at = comment.lastIndex;
+  }
+}
+
+/**
+ * The page with the kit, or only its wired files under window.art, in front of everything else.
+ * videos: name → { width, height, seconds, stills }, for the videos in art. A playtest shows the stills and never gets the files.
+ */
+function gamePage(html, { art = {}, videos = {}, sprites = {}, artInfo = {}, networks = {}, playtest = false, survey = false } = {}) {
+  const text = (value) => JSON.stringify(value).replace(/</g, "\\u003c"), clips = videoNames(art).filter((name) => videos[name]);
+  const files = text(playtest ? { ...art, ...Object.fromEntries(clips.map((name) => [name, "data:video/mp4;base64," + name])) } : art);
+  const facts = Object.fromEntries(clips.map((name) => { const { stills, ...plain } = videos[name]; return [name, playtest ? { ...plain, stills } : plain]; }));
+  const info = Object.keys(artInfo).length ? `${KIT_INFO}window.artInfo=${text(artInfo)};<\/script>` : "";
+  const sheets = Object.keys(sprites).length ? `${KIT_SPRITE}(${spriteKit})(${text(sprites)})<\/script>` : "";
+  // An embedded network can push the game's own charset beyond the HTML
+  // sniffing window. Declare UTF-8 before the files in a local download.
+  const head = `${Object.keys(networks).length ? '<meta charset="utf-8">' : ""}<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true${survey ? ", " + assetSurvey : ""})` : ""}<\/script>${info}${sheets}${networkScript(networks)}${modelNames(art).length ? `<script id="nanoodle-3d">${stageKitSource()}<\/script>` : ""}${clips.length ? `<script id="nanoodle-video">(${videoKit})(${text(facts)})<\/script>` : ""}`;
+  html = html.replace(/^\ufeff/, ""); // the mark of a text file. Inside a page it would be a character
+  const cut = afterDoctype(html);
+  return (cut ? html.slice(0, cut) : "<!doctype html>") + head + html.slice(cut);
+}
+
+/** A page from gamePage() taken apart again: what the model wrote, and the files that came with it. */
+function unpackGame(page) {
+  const head = /(?:<meta charset="utf-8">)?<meta http-equiv="Content-Security-Policy" content="[^"]*"><script id="nanoodle-files">window\.art=/.exec(page);
+  const from = head && head.index + head[0].length, to = head ? page.indexOf(";" + END, from) : -1;
+  if (to < 0) return { html: page, art: {} };
+  let art = {};
+  try { art = JSON.parse(page.slice(from, to)) ?? {}; } catch { /* not ours after all */ }
+  const without = (html, start) => { const at = html.indexOf(start), end = at < 0 ? -1 : html.indexOf(END, at); return end < 0 ? html : html.slice(0, at) + html.slice(end + END.length); };
+  let html = page.slice(0, head.index) + page.slice(to + 1 + END.length);
+  if (html.startsWith(KIT_INFO, head.index)) html = without(html, KIT_INFO);
+  if (html.startsWith(KIT_SPRITE, head.index)) html = without(html, KIT_SPRITE);
+  let networks;
+  if (html.startsWith(NETWORK_TAG, head.index)) {
+    const end = html.indexOf(END, head.index);
+    networks = savedNetworks(html.slice(head.index, end < 0 ? head.index : end));
+    html = without(html, NETWORK_TAG);
+  }
+  if (modelNames(art).length) html = without(html, KIT_3D);
+  if (videoNames(art).length) html = without(html, KIT_VIDEO);
+  return { html, art, ...(networks && { networks }) };
+}
+
+__x.GAME_FILES_MAX = GAME_FILES_MAX; __x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.modelNames = modelNames; __x.videoNames = videoNames; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
 });
 __def("atelier/settings.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -8636,7 +8933,7 @@ const { fillWiredSettings } = __req("wired-settings.mjs");
 const DEFAULT_MAX_CONCURRENCY = 32;
 
 /** The data inputs that take text, with the address and the kind of result of a custom endpoint, or a document, which is never a link. All others take media, whose links must be checked, so a port that is missing here is refused and not let through. */
-const TEXT_PORT = /^(?:a|b|text|document|url|mode|multi_prompt|keyframes|element_list)$/;
+const TEXT_PORT = /^(?:a|b|text|document|url|mode|multi_prompt|keyframes|element_list|collision|effects|steering)$/;
 /** The error for a value on such an input that is neither a link nor a file. `from`: the name of the step that brings it. */
 const noFile = (port, from) => new NanoodleError(`the ${port} port needs a link to a file or the file itself, but ${from} gave something else`, { code: "invalid-input" });
 /** What a file has to be for a port that takes one: the first part of its type. */
@@ -9870,12 +10167,21 @@ const SCENE_SETTINGS = [
   { f: "seed", label: "Pattern seed", kind: "number", min: 0, max: 9999, def: "1" },
 ];
 
+// The Game input name and the one step that produces its recipe.
+const GAME_NETWORKS = { collision: "collisionnet", effects: "effectsnet", steering: "steeringnet" };
+const GAME_NETWORK_STEPS = Object.values(GAME_NETWORKS);
 const ASSET_STEPS = ["spellforge", "livingworlds"];
 const SEED = { f: "seed", label: "Seed", kind: "number", min: 0, max: 9999, def: "1" };
 const COLOR = { f: "color", label: "Accent color", kind: "text", def: "" };
 const PLAN = { f: "plan", label: "Design plan", kind: "textarea" };
 const SPELLS = ["portal", "fireball", "lightning", "bloom", "frost", "nova", "void", "tide"];
 const percent = (f, label, def) => ({ f, label, kind: "number", min: 0, max: 100, def: String(def) });
+
+const gameSettings = (options) => [
+  { f: "style", label: "Style", kind: "select", options, def: options[0] },
+  percent("strength", "Strength (%)", 70),
+  SEED,
+];
 
 const CRAFT_SETTINGS = [
   { f: "model", label: "Model", kind: "model" },
@@ -9898,6 +10204,9 @@ const SETTING_SPECS = {
     { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: "default" },
     { f: "showThinking", label: "Show thinking", kind: "boolean" },
   ],
+  collisionnet: gameSettings(["rubber", "stone", "gel"]),
+  effectsnet: gameSettings(["sparks", "dust", "bloom"]),
+  steeringnet: gameSettings(["seek", "orbit", "evade"]),
   game: [
     { f: "model", label: "Model", kind: "model" },
     { f: "rounds", label: "Repairs at most", kind: "number", def: String(GAME_ROUNDS) },
@@ -10277,7 +10586,7 @@ function mixSettings(port) {
   ];
 }
 
-__x.INPUT_SPECS = INPUT_SPECS; __x.VIDEO_TRANSITIONS = VIDEO_TRANSITIONS; __x.MOTION_FILMS = MOTION_FILMS; __x.IMAGE_TRANSITIONS = IMAGE_TRANSITIONS; __x.INK_DEFAULTS = INK_DEFAULTS; __x.MOTION_STEPS = MOTION_STEPS; __x.ASSET_STEPS = ASSET_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
+__x.INPUT_SPECS = INPUT_SPECS; __x.VIDEO_TRANSITIONS = VIDEO_TRANSITIONS; __x.MOTION_FILMS = MOTION_FILMS; __x.IMAGE_TRANSITIONS = IMAGE_TRANSITIONS; __x.INK_DEFAULTS = INK_DEFAULTS; __x.MOTION_STEPS = MOTION_STEPS; __x.GAME_NETWORKS = GAME_NETWORKS; __x.GAME_NETWORK_STEPS = GAME_NETWORK_STEPS; __x.ASSET_STEPS = ASSET_STEPS; __x.SETTING_SPECS = SETTING_SPECS; __x.keyframeSetting = keyframeSetting; __x.mixSettings = mixSettings;
 });
 __def("lettering.mjs", function (__x, __req) {
 /**
@@ -11616,7 +11925,8 @@ const { countPictures } = __req("picture-sets.mjs");
 const { inputMedia } = __req("public-link.mjs");
 const { checkQrPicture, checkSides, qrContents } = __req("qr-code.mjs");
 const { resizeTarget } = __req("image-ops.mjs");
-const { MOTION_FILMS, MOTION_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
+const { networkSettings } = __req("game-network-settings.mjs");
+const { GAME_NETWORK_STEPS, MOTION_FILMS, MOTION_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
 const { checkHeldLength } = __req("sound-limit.mjs");
 const { render3dPlan, RENDER3D_CHECKED } = __req("render3d-plan.mjs");
 const { leastSound } = __req("sound-files.mjs");
@@ -11814,6 +12124,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     const full = type !== "artdirector" && writers.length && writers.every((s) => DESIGN_STEPS.includes(s.type) && s.port === "plan");
     designSettings(type, f, (key) => !full && known(key) && !ports.has(key));
   }
+  if (GAME_NETWORK_STEPS.includes(type)) networkSettings(type, f, known);
   if (type === "facerig") faceSettings(f, known);
   if (type === "lipsync3d") lipSettings(f, known);
   if (type === "animated") animationSettings(f, known);
@@ -12740,7 +13051,7 @@ __def("values.mjs", function (__x, __req) {
 const { normalizeTimeoutMs } = __req("deadline.mjs");
 const { coerceDocument } = __req("documents.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ASSET_STEPS, INPUT_SPECS, MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
+const { ASSET_STEPS, GAME_NETWORK_STEPS, INPUT_SPECS, MOTION_FILMS, SETTING_SPECS } = __req("io-specs.mjs");
 const { designTarget, targetProblem: designTargetProblem } = __req("atelier/settings.mjs");
 const { safeJson } = __req("json-depth.mjs");
 const { coerceMediaInput } = __req("media.mjs");
@@ -12773,7 +13084,7 @@ function knownWord(words, value) {
 /** type → Map(field → "text" | "number" | "color" | the words it knows). Other kinds keep whatever the graph stores. */
 const FIELD_KINDS = new Map();
 for (const type of new Set([...Object.keys(INPUT_SPECS), ...Object.keys(SETTING_SPECS), ...Object.keys(UNLISTED_TEXT)])) {
-  if (MOTION_FILMS.includes(type) || type === "transitionvideo") continue; // These steps validate what was saved.
+  if (MOTION_FILMS.includes(type) || GAME_NETWORK_STEPS.includes(type) || type === "transitionvideo") continue; // These steps validate what was saved.
   const kinds = new Map((UNLISTED_TEXT[type] || []).map((field) => [field, "text"]));
   for (const spec of [...(INPUT_SPECS[type] || []), ...(SETTING_SPECS[type] || [])]) {
     const { f, kind } = spec, words = wordsOf(spec);
@@ -12958,8 +13269,8 @@ function settingValueProblem(entry, value, node) {
   if (node?.type === "motiondirector" && entry.field === "target") return targetWord(value) ? null : `setting "${entry.key}": ${targetProblem}`;
   if (value == null) return null;
   if (isObject(value)) return `setting "${entry.key}" expects a scalar — got ${describe(value)}`;
-  const s = String(value).trim();
-  if (s === "" || s === String(node?.fields?.[entry.field] ?? "").trim()) return null;
+  const s = String(value).trim(), stored = node?.fields?.[entry.field];
+  if (s === "" || (!isObject(stored) && s === String(stored ?? "").trim())) return null;
   const shown = JSON.stringify(String(value));
   if (READERS[entry.kind]?.[0](s) === null) {
     return `setting "${entry.key}" expects ${READERS[entry.kind][1]} — got ${shown}`;
@@ -14928,7 +15239,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.35.0";
+const VERSION = "0.36.1";
 
 __x.VERSION = VERSION;
 });
@@ -14939,7 +15250,7 @@ __def("motion-wires.mjs", function (__x, __req) {
  */
 const { NanoodleError } = __req("errors.mjs");
 const { RUN_IF } = __req("branches.mjs");
-const { ASSET_STEPS, IMAGE_TRANSITIONS, MOTION_STEPS } = __req("io-specs.mjs");
+const { ASSET_STEPS, GAME_NETWORK_STEPS, IMAGE_TRANSITIONS, MOTION_STEPS } = __req("io-specs.mjs");
 const { checkDesignLink } = __req("atelier/settings.mjs");
 const { directorTarget } = __req("values.mjs");
 
@@ -14955,6 +15266,10 @@ function unlistedKind(source, port) {
 /** The website's words about a wire of the wrong kind into one of these steps, or undefined. `outputs`: those that the list of the source has. */
 function wrongMotionWire({ from, to }, source, target, outputs) {
   if (to.port === RUN_IF) return undefined;
+  if (GAME_NETWORK_STEPS.includes(target.type)) {
+    const kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
+    return kind === "text" ? undefined : "Connect text to this network setting.";
+  }
   if (ASSET_STEPS.includes(target.type) || target.type === "artdirector") {
     const kind = outputs.find(({ name }) => name === from.port)?.type ?? unlistedKind(source, from.port);
     if (to.port === "image") return kind === "image" ? undefined : "Connect a picture to Palette image.";
@@ -18558,6 +18873,59 @@ function framePlayer({ document, signal }) {
 
 __x.canPlayInFrame = canPlayInFrame; __x.framePlayer = framePlayer;
 });
+__def("game-network-settings.mjs", function (__x, __req) {
+/** Recipes cross the graph as small strings. Never interpret them as files or source. */
+const { NanoodleError } = __req("errors.mjs");
+const { GAME_NETWORKS, SETTING_SPECS } = __req("io-specs.mjs");
+
+const invalid = (message) => { throw new NanoodleError(message, { code: "invalid-input" }); };
+
+/** A field that awaits a wire will be checked when the step runs. */
+function networkSettings(type, fields = {}, known = () => true) {
+  const kind = Object.keys(GAME_NETWORKS).find((key) => GAME_NETWORKS[key] === type);
+  if (!kind) invalid("Choose a Game network.");
+  const title = kind[0].toUpperCase() + kind.slice(1) + " Network";
+  const recipe = { version: 1, kind };
+  for (const { f, def, options, max } of SETTING_SPECS[type]) {
+    if (!known(f)) continue;
+    let value = fields[f];
+    if (typeof value === "string") value = value.trim();
+    if (value == null || value === "") value = def;
+    if (options) {
+      if (!options.includes(value)) invalid(`${title}: choose ${options.slice(0, -1).join(", ")} or ${options.at(-1)}`);
+    } else {
+      if (typeof value === "string" && /^\d+$/.test(value)) value = Number(value);
+      if (!Number.isInteger(value) || value < 0 || value > max) invalid(`${title}: ${f} must be a whole number from 0 to ${max}`);
+    }
+    recipe[f] = value;
+  }
+  return recipe;
+}
+
+function gameNetwork(type, fields) {
+  return { network: JSON.stringify(networkSettings(type, fields)) };
+}
+
+/** The same whitelist applies to the editor, the maker bridge and an untrusted saved page. */
+function readNetworks(recipes = {}) {
+  const fail = () => invalid("Connect a valid Game network recipe to its matching input.");
+  if (!recipes || typeof recipes !== "object" || Array.isArray(recipes)) fail();
+  const settings = {};
+  for (const [port, text] of Object.entries(recipes)) {
+    if (!Object.hasOwn(GAME_NETWORKS, port) || typeof text !== "string" || text.length > 512) fail();
+    let data;
+    try { data = JSON.parse(text); } catch { fail(); }
+    if (data?.version !== 1 || data.kind !== port || Object.keys(data).length !== 5 ||
+        (text.match(/:/g) || []).length !== 5) fail();
+    const recipe = networkSettings(GAME_NETWORKS[port], data);
+    if (Object.keys(recipe).some((key) => recipe[key] !== data[key])) fail();
+    settings[port] = recipe;
+  }
+  return settings;
+}
+
+__x.networkSettings = networkSettings; __x.gameNetwork = gameNetwork; __x.readNetworks = readNetworks;
+});
 __def("game.mjs", function (__x, __req) {
 /**
  * The Game step: a model builds a whole browser game, the host plays it, and the model repairs its own
@@ -18680,8 +19048,8 @@ function gamePageOf(reply) {
 }
 
 /** Play a page and say what holds. `play` is the host's. seen(label, picture) hears of each picture as it comes in. */
-async function playtestGame(play, html, { art = {}, videos = {}, sprites = {}, artInfo = {}, speech, signal, seen } = {}) {
-  const page = gamePage(html, { art, videos, sprites, artInfo, playtest: true });
+async function playtestGame(play, html, { art = {}, videos = {}, sprites = {}, artInfo = {}, networks = {}, speech, signal, seen } = {}) {
+  const page = gamePage(html, { art, videos, sprites, artInfo, networks, playtest: true });
   let gone = "";
   const call = async (method, ...args) => {
     signal?.throwIfAborted();
@@ -18715,6 +19083,10 @@ async function playtestGame(play, html, { art = {}, videos = {}, sprites = {}, a
     : "art.audio is there and no playtest heard it: play it in a loop after the first key press");
   for (const name of modelNames(art)) if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes(name))) errors.push(`art.${name} is there and no playtest saw it: draw it with kit3d`);
   for (const name of videoNames(art)) if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes(name))) errors.push(`art.${name} is there and no playtest saw it: show it with kitVideo(art.${name}) and draw its picture`);
+  for (const kind of Object.keys(networks)) {
+    if (!basics.failed && ![basics, ...plays].some((r) => r.shown?.includes("kitNetwork." + kind)))
+      errors.push(`no playtest used kitNetwork.${kind}: use it in gameplay and add a play that reaches it`);
+  }
   const part = (share, name) => `for ${Math.round(share * 100)}% of the play "${name}"`;
   for (const p of plays) {
     if (p.lost > .1) errors.push(`the hero was outside the picture ${part(p.lost, p.name)}. Point the camera's look at the hero, and check it at every wall and corner of the world`);
@@ -18814,7 +19186,7 @@ ${withoutMedia(missed.join("\n"))}`;
  * @param {(html: string, method: string, args: any[]) => Promise<any>} job.play
  * @param {() => Promise<object>} job.patchling
  */
-async function buildGame({ brief, start, art = {}, images = {}, three = null, videos = {}, clips = {}, rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal }) {
+async function buildGame({ brief, start, art = {}, images = {}, three = null, videos = {}, clips = {}, networks = {}, rounds = GAME_ROUNDS, sees = true, chat: send, play, patchling, progress = () => {}, live: tell, signal }) {
   const changing = !!start, live = liveReport(tell, "game", { signal });
   // A playtest can echo the whole character via pictures, names, errors or
   // state. A face rig has a closed set of public controls and yes/no checks.
@@ -18822,7 +19194,7 @@ async function buildGame({ brief, start, art = {}, images = {}, three = null, vi
   const feedback = (r) => three?.face ? {
     checks: Object.fromEntries(Object.keys(CHECKS).map(k => [k, r.checks[k] === true])), plays: [], errors: [],
   } : r;
-  const { sprites, artInfo, forCall } = await gameReferences({ art, images, three, videos, clips, sees, play, signal, kit3d: kit3dNote(three?.moveset) });
+  const { sprites, artInfo, forCall } = await gameReferences({ art, images, three, videos, clips, networks, sees, play, signal, kit3d: kit3dNote(three?.moveset) });
   const chat = (...request) => send(...request).catch((error) => {
     if (error?.code === "empty-result") error.message = EMPTY; // it keeps what the error knows about the bill
     throw error;
@@ -18837,7 +19209,7 @@ async function buildGame({ brief, start, art = {}, images = {}, three = null, vi
     html = gamePageOf(reply);
     if (!html) throw new NanoodleError(reply.trim() ? "the model answered without a page. Choose a model that builds games on its own" : EMPTY, { code: "empty-result" });
   }
-  const test = (page) => playtestGame(play, page, { art, videos, sprites, artInfo, speech: three?.speech, signal, seen: live.picture });
+  const test = (page) => playtestGame(play, page, { art, videos, sprites, artInfo, networks, speech: three?.speech, signal, seen: live.picture });
   progress("playing it…"); live.stage("look");
   let best = { html, result: await test(html) }, trouble = "", wish = changing ? brief : "";
   // Without the browser no repair can be checked, so none is paid for.
@@ -18919,6 +19291,7 @@ __def("makers.mjs", function (__x, __req) {
  * @property {number|null} rounds the setting, null when it is empty
  * @property {unknown} effort the setting reasoningEffort, as it stands in the step
  * @property {boolean} sees the model takes pictures
+ * @property {Record<string, string>} [networks] Game's local recipes, keyed by input name
  * @property {string[]} ports the ports that bring something. `game` is also there for a game kept in the step
  *
  * @typedef {object} Host
@@ -18944,6 +19317,7 @@ const { bytesToBase64, dataUrlBytes, isDataUrl } = __req("data-url.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { makeFace } = __req("face/maker.mjs");
 const { faceInterface } = __req("face/sync.mjs");
+const { readNetworks } = __req("game-network-settings.mjs");
 const { buildGame, GAME_ROUNDS_MAX, gameFinished, gameReport } = __req("game.mjs");
 const { GAME_FILES_MAX, gamePage, modelNames, unpackGame, videoNames } = __req("game-kit.mjs");
 const { describeModel, pictureReferences } = __req("asset-references.mjs");
@@ -19089,8 +19463,12 @@ async function makeGame(job, host) {
   const start = ports.includes("game") ? [await host.file("game")].flat()[0] : "";
   const page = /^\s*</.test(start) ? start : start && new TextDecoder().decode(dataUrlBytes(start).bytes);
   const before = page ? unpackGame(page) : null, art = filesIn(before?.art);
+  const networks = { ...before?.networks, ...job.networks };
+  readNetworks(networks);
   // A truncated or hand-edited export can leave the asset block behind.
   // Never present raw embedded models or the generated file table as code.
+  if (before && /<script\b[^>]*\bid\s*=\s*["']?nanoodle-files-networks\b|window\s*\.\s*kitNetwork\s*=\s*\(\s*\(\s*\)\s*=>\s*\{\s*const\s+settings\b|"rows"\s*:\s*\d+\s*,\s*"data"\s*:\s*"[A-Za-z0-9+/]{1024}/i.test(before.html))
+    throw new NanoodleError("Connect the original Game page with its network settings.", { code: "invalid-input" });
   if (before && /<script\b[^>]*\bid\s*=\s*["']?nanoodle-files\b|data:model\/gltf-binary[;,]/i.test(before.html))
     throw new NanoodleError("Connect the original Game page and wire 3D models to its mesh input.", { code: "invalid-input" });
   if (ports.includes("audio")) [art.audio] = [await host.file("audio")].flat();
@@ -19108,11 +19486,11 @@ async function makeGame(job, host) {
     const three = models.length ? await surveyMeshes(play, art, models, sees ? newModels : [], true) : null;
     const { videos, clips } = await surveyVideos(play, art, newVideos, host, sees);
     const { html, result, stopped, sprites, artInfo } = await buildGame({
-      brief: prompt, start: before?.html, art, images, three, videos, clips, signal: host.signal, progress: host.progress, live, play, sees, rounds: roundsOf(job, !!before),
+      brief: prompt, start: before?.html, art, images, three, videos, clips, networks, signal: host.signal, progress: host.progress, live, play, sees, rounds: roundsOf(job, !!before),
       chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
     });
     return {
-      game: "data:text/html;base64," + bytesToBase64(new TextEncoder().encode(gamePage(html, { art, videos, sprites, artInfo }))),
+      game: "data:text/html;base64," + bytesToBase64(new TextEncoder().encode(gamePage(html, { art, videos, sprites, artInfo, networks }))),
       image: result.basics.start || result.basics.title, map: result.map.picture, cast: result.cast.picture,
       report: reportOf(gameFinished(result), gameReport(result), stopped),
     };
@@ -19296,6 +19674,664 @@ function liveReport(send, type, { signal } = {}) {
 }
 
 __x.USUAL_SECONDS = USUAL_SECONDS; __x.liveFraction = liveFraction; __x.liveReport = liveReport;
+});
+__def("atelier/particle-generator.mjs", function (__x, __req) {
+// The learned prior and three linear layers use a separate scale for each
+// int8 row. Biases and the inverse training transform stay in float32.
+function unpackGenerator({ latent, width, outputs, rows, data }, { clamp = true, retain = .8 } = {}) {
+  const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  function floats(n) {
+    const result = new Float32Array(n);
+    for (let i = 0; i < n; i++, offset += 4) result[i] = view.getFloat32(offset, true);
+    return result;
+  }
+  function matrix(n, m) {
+    const scales = floats(n);
+    return Array.from(scales, (scale) => {
+      const row = new Float32Array(m);
+      for (let i = 0; i < m; i++) row[i] = scale * view.getInt8(offset++);
+      return row;
+    });
+  }
+  function layer(inputs, count) {
+    const weights = matrix(count, inputs), bias = floats(count);
+    return (x, final) => weights.map((w, r) => {
+      let z = bias[r];
+      for (let i = 0; i < inputs; i++) z += w[i] * x[i];
+      return final || z > 0 ? z : z * 0.2;
+    });
+  }
+  const particles = matrix(rows, latent);
+  const first = layer(latent, width), second = layer(width, width), last = layer(width, outputs);
+  const mean = floats(outputs), scale = floats(outputs);
+  if (offset !== bytes.length) throw new Error("Wrong generator size.");
+  return (seed) => {
+    // The first bank serves the trained rows as-is. Higher banks make
+    // relatives by moving one fifth of the way to a second learned row.
+    const row = seed % rows, bank = Math.floor(seed / rows);
+    const a = particles[row], b = particles[(row + bank * 61) % rows];
+    const z = bank === 0 ? a : a.map((v, i) => retain * v + .2 * b[i]);
+    return last(second(first(z)), true).map((v, i) => {
+      const restored = mean[i] + scale[i] * v;
+      return clamp ? Math.max(-1, Math.min(1, restored)) : restored;
+    });
+  };
+}
+
+__x.unpackGenerator = unpackGenerator;
+});
+__def("atelier/networks/collision.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/networks/export.py from original synthetic data.
+const COLLISION_NET = {"latent":8,"width":48,"outputs":36,"rows":512,"data":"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"};
+
+__x.COLLISION_NET = COLLISION_NET;
+});
+__def("atelier/networks/effects.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/networks/export.py from original synthetic data.
+const EFFECTS_NET = {"latent":8,"width":48,"outputs":36,"rows":512,"data":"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"};
+
+__x.EFFECTS_NET = EFFECTS_NET;
+});
+__def("atelier/networks/steering.mjs", function (__x, __req) {
+// Generated by nanoodle/scripts/atelier/networks/export.py from original synthetic data.
+const STEERING_NET = {"latent":8,"width":48,"outputs":36,"rows":512,"data":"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"};
+
+__x.STEERING_NET = STEERING_NET;
+});
+__def("game-behaviors.mjs", function (__x, __req) {
+/** This function also runs inside the standalone HTML page. Keep it self-contained.
+ * Each trained generator gives 12 controls per style, with a shared actor or event.
+ * Distances are game units, times are seconds, positive y points down. */
+function gameBehaviors(settings, models, unpack) {
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const tau = 2 * Math.PI;
+  const used = new Set();
+  const kit = { settings: Object.freeze(settings), used };
+  // Bound inputs too. Bad coordinates must not turn every subsequent frame into NaN.
+  function number(x, fallback, lo = -1e9, hi = 1e9) {
+    if (x == null && fallback !== undefined) return fallback;
+    if (!Number.isFinite(x)) throw new TypeError("kitNetwork needs finite numbers.");
+    return clamp(x, lo, hi);
+  }
+  function point(p) {
+    return { x: number(p.x), y: number(p.y), vx: number(p.vx, 0), vy: number(p.vy, 0) };
+  }
+  function random(seed) {
+    let state = seed;
+    return () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  // Cache a bounded number of event profiles. Steering an actor every frame
+  // is just a curve lookup after the first tick. A miss never runs inference.
+  function sampler(kind) {
+    const defaults = Object.freeze(settings[kind]);
+    const { net, styles } = models[kind];
+    const cache = new Map();
+    // A flock can be larger than the shared cache. Keep a moving actor's
+    // last profile for its lifetime without retaining the actor itself.
+    const actors = kind === "steering" && new WeakMap();
+    let generate;
+    return (options, actor) => {
+      const style = styles.indexOf(options.style ?? defaults.style);
+      if (style < 0) throw new TypeError("Unknown " + kind + " style.");
+      const seed = Math.trunc(number(options.seed, defaults.seed, 0, 9999));
+      const event = Math.trunc(number(options.event, 0));
+      const key = (seed + (Math.imul(event, 2654435761) >>> 0)) % 10000;
+      const last = actor && actors.get(actor);
+      let entry = last?.key === key ? last : cache.get(key);
+      if (!entry) {
+        // The second particle has weight .2 in later banks. Keep the
+        // sum of squared weights at one so these variants stay as lively.
+        generate ??= unpack(net, { clamp: false, retain: Math.sqrt(.96) });
+        if (cache.size === 64) cache.delete(cache.keys().next().value);
+        const profile = generate(key);
+        entry = { key, curves: styles.map((_, i) => profile.slice(i * 12, i * 12 + 12)) };
+        cache.set(key, entry);
+      }
+      if (actor && last !== entry) actors.set(actor, entry);
+      return { style, key, strength: number(options.strength, defaults.strength, 0, 100) / 100, p: entry.curves[style] };
+    };
+  }
+
+  if (settings.collision) {
+    const sample = sampler("collision");
+    function shape(body) {
+      if (body.r != null) return { r: number(body.r, undefined, 0), w: 0, h: 0 };
+      if (!(body.w > 0 && body.h > 0)) throw new TypeError("Use a radius r or a positive width w and height h.");
+      return { r: 0, w: number(body.w) / 2, h: number(body.h) / 2 };
+    }
+
+    // In relative coordinates every pair is a point against a rectangle
+    // with rounded corners. Its straight edges end exactly where the arcs
+    // begin. A ray against the bounding box alone would report corner misses.
+    function sweep(x, y, vx, vy, w, h, r) {
+      let first = Infinity;
+      if (vx) {
+        const t = (-Math.sign(vx) * (w + r) - x) / vx;
+        if (t >= 0 && Math.abs(y + t * vy) <= h) first = t;
+      }
+      if (vy) {
+        const t = (-Math.sign(vy) * (h + r) - y) / vy;
+        if (t >= 0 && Math.abs(x + t * vx) <= w) first = Math.min(first, t);
+      }
+      const speed2 = vx * vx + vy * vy;
+      if (r && speed2) {
+        for (const cx of w ? [-w, w] : [0]) for (const cy of h ? [-h, h] : [0]) {
+          const sx = x - cx, sy = y - cy;
+          const cross = sx * vy - sy * vx;
+          const chord2 = r * r - cross * cross / speed2;
+          if (chord2 < 0) continue;
+          const t = -(sx * vx + sy * vy) / speed2 - Math.sqrt(chord2 / speed2);
+          if (t >= 0) first = Math.min(first, t);
+        }
+      }
+      return first;
+    }
+
+    const inverse = (mass) => mass === 0 ? 0 : 1 / number(mass, 1, 1e-6, 1e6);
+    const mid = (x, y, a, b) => (Math.max(x - a, y - b) + Math.min(x + a, y + b)) / 2;
+    kit.collision = (a, b, options = {}) => {
+      used.add("collision");
+      const u = point(a), v = point(b);
+      const A = shape(a), B = shape(b), w = A.w + B.w, h = A.h + B.h, r = A.r + B.r;
+      const ax = u.vx - v.vx, ay = u.vy - v.vy;
+      let x = u.x - v.x, y = u.y - v.y, time = 0;
+      if (Math.hypot(Math.max(0, Math.abs(x) - w), Math.max(0, Math.abs(y) - h)) > r) {
+        const dt = number(options.dt, 0, 0, 1);
+        if (!dt) return null;
+        time = sweep(x, y, ax, ay, w, h, r);
+        // A quadratic root at the exact end of a tick can round up by a
+        // few ulps. Never advance the returned patches past that tick.
+        if (time > dt * (1 + 16 * Number.EPSILON)) return null;
+        time = Math.min(dt, time);
+        x += time * ax;
+        y += time * ay;
+      }
+      const dx = x - clamp(x, -w, w), dy = y - clamp(y, -h, h), d = Math.hypot(dx, dy);
+      let nx, ny, depth = time ? 0 : Math.max(0, r - d);
+      if (d && r) {
+        nx = dx / d; ny = dy / d;
+      } else if (w || h) {
+        // On or inside the rectangle, choose the nearest exit face.
+        const left = w - Math.abs(x), top = h - Math.abs(y);
+        let horizontal = left < top || (left === top && Math.abs(ax) >= Math.abs(ay));
+        // A box corner can graze the other body and immediately leave
+        // along one axis. Resolve along that axis to avoid a false bounce.
+        const epsilon = 8 * Number.EPSILON * Math.max(w, h, Math.abs(time * ax), Math.abs(time * ay));
+        if (!r && Math.abs(left) <= epsilon && Math.abs(top) <= epsilon) {
+          if (x * ax >= 0) horizontal = true;
+          else if (y * ay >= 0) horizontal = false;
+        }
+        nx = horizontal ? Math.sign(x) || -Math.sign(ax) || 1 : 0;
+        ny = horizontal ? 0 : Math.sign(y) || -Math.sign(ay) || 1;
+        if (!time) depth += Math.max(0, Math.min(left, top));
+      } else {
+        // Coincident centers: resolve along approach or a stable axis.
+        const relative = Math.hypot(ax, ay);
+        nx = relative ? -ax / relative : 1; ny = relative ? -ay / relative : 0;
+      }
+      const ia = inverse(a.mass), ib = inverse(b.mass), total = ia + ib;
+      const speed = Math.max(0, -ax * nx - ay * ny);
+      const energy = Math.min(1, speed / 320);
+      const { p, strength } = sample(options);
+      const i = Math.min(2, Math.floor(3 * energy)), t = 3 * energy - i;
+      const restitution = strength * clamp(mix(p[i], p[i + 1], t), 0, 1);
+      const friction = strength * clamp(mix(p[4], p[5], energy), 0, 1);
+      const squash = strength * clamp(mix(p[6 + i], p[7 + i], t), 0, .45) * Math.min(1, speed / 32);
+      const duration = clamp(mix(p[10], p[11], energy), .03, .6);
+
+      // Equal and opposite impulses with Coulomb friction. Never bounce a
+      // separating pair, even when the position correction is still needed.
+      const impulse = total ? (1 + restitution) * speed / total : 0;
+      const limit = friction * impulse;
+      const drag = total ? clamp((ax * ny - ay * nx) / total, -limit, limit) : 0;
+      const jx = nx * impulse - ny * drag, jy = ny * impulse + nx * drag;
+      function patch(body, weight) {
+        const delta = total ? weight * depth / total : 0;
+        return {
+          x: body.x + body.vx * time + nx * delta, y: body.y + body.vy * time + ny * delta,
+          vx: body.vx + jx * weight, vy: body.vy + jy * weight,
+        };
+      }
+      const first = patch(u, ia), second = patch(v, -ib);
+      return {
+        x: A.r ? first.x - nx * A.r : B.r ? second.x + nx * B.r : mid(first.x, second.x, A.w, B.w),
+        y: A.r ? first.y - ny * A.r : B.r ? second.y + ny * B.r : mid(first.y, second.y, A.h, B.h),
+        time, nx, ny, depth, speed, energy, impulse,
+        restitution, friction, squash, duration, a: first, b: second,
+      };
+    };
+  }
+
+  if (settings.effects) {
+    const sample = sampler("effects");
+    const palettes = [
+      ["#fff9da", "#ffde70", "#ff9846", "#ff5b3f"],
+      ["#fff2cf", "#e9c99c", "#be9478", "#987677"],
+      ["#f7ffff", "#9dffdd", "#54e2ff", "#c6a1ff"],
+    ];
+    kit.effects = (hit, options = {}) => {
+      used.add("effects");
+      const x = number(hit.x), y = number(hit.y);
+      const energy = number(hit.energy, 1, 0, 1), scale = number(options.scale, 1, 0, 1000);
+      if (!energy || !scale) return [];
+      const { p, style, key, strength } = sample(options);
+      if (!strength) return [];
+      const rnd = random(key), power = Math.sqrt(strength * energy);
+      const count = clamp(Math.round(p[0] * power), 1, 64);
+      const nx = number(hit.nx, 0), ny = number(hit.ny, 0);
+      const center = Math.atan2(ny, nx) + p[10];
+      const cone = nx || ny ? clamp(p[1], .15, Math.PI) : Math.PI;
+      const colors = palettes[style];
+      return Array.from({ length: count }, (_, i) => {
+        // Stratified directions avoid large holes in low-count radial bursts.
+        const angle = center + cone * (2 * (i + rnd()) / count - 1);
+        const late = rnd() < clamp(p[11], 0, .8);
+        const roll = () => 2 * rnd() - 1;
+        const speed = clamp(p[2], 10, 600) * power * scale * (1 + roll() * clamp(p[3], 0, .85)) * (late ? .68 : 1);
+        return {
+          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          ax: clamp(p[5], -420, 420) * scale, ay: clamp(p[4], -240, 800) * scale,
+          life: clamp(p[6] * (1 + roll() * p[7]), .08, 1.6),
+          size: clamp(p[8] * (.65 + .7 * rnd()), .5, 12) * scale * (.45 + .55 * power),
+          color: colors[Math.floor(rnd() * colors.length)],
+          delay: clamp(p[9], 0, .32) * (late ? .66 + .34 * rnd() : .35 * rnd()),
+        };
+      });
+    };
+  }
+
+  if (settings.steering) {
+    const sample = sampler("steering");
+    kit.steering = (actor, target, options = {}) => {
+      used.add("steering");
+      const a = point(actor), b = point(target);
+      const { p, strength, style, key } = sample(options, actor);
+      const speed = number(options.speed, 120, 0, 1e6), radius = number(options.radius, 80, .001, 1e6);
+      const dt = number(options.dt, 1 / 60, 0, 1), time = number(options.time, 0);
+      // Sample a periodic gait. Use the caller's time so replay and pause
+      // never depend on a wall clock, frame rate or another actor's calls.
+      const phase = time * clamp(p[0], .25, 3.5);
+      const k = 8 * (phase - Math.floor(phase)), i = Math.floor(k) % 8;
+      const bend = clamp(mix(p[4 + i], p[4 + (i + 1) % 8], k - Math.floor(k)), -.95, .95);
+      const lead = clamp(p[2], 0, .55) * strength;
+      const dx = b.x + lead * b.vx - a.x, dy = b.y + lead * b.vy - a.y;
+      const d = Math.hypot(dx, dy);
+      let heading = d ? Math.atan2(dy, dx) : key * tau / 10000;
+      const rate = clamp(p[3], 1, 24) * strength;
+      let cruise = speed * clamp(p[1], .35, 1);
+      if (style === 0) {
+        const approach = Math.min(d / radius, 1);
+        cruise *= approach;
+        heading += bend * approach;
+      } else if (style === 1) {
+        // Circle at the desired distance, closing in or peeling away on
+        // either side. Limit weave so the radial correction stays in charge.
+        const error = clamp((d - radius) / radius, -1, 1);
+        // Steering lags a moving tangent. Lead it by the angle between
+        // the sideways velocity and the inward acceleration it requires.
+        const sideways = d ? Math.abs((a.vx - b.vx) * dy - (a.vy - b.vy) * dx) / d : 0;
+        const inward = Math.atan2(Math.min(cruise, sideways), radius * rate);
+        const arc = Math.max(0, Math.PI / 2 - inward - 1.32 * error);
+        heading += (key % 2 ? 1 : -1) * arc + bend * .5;
+      } else {
+        heading += Math.PI + bend;
+      }
+      const turn = 1 - Math.exp(-rate * dt);
+      const vx = mix(a.vx, Math.cos(heading) * cruise, turn);
+      const vy = mix(a.vy, Math.sin(heading) * cruise, turn);
+      const length = Math.hypot(vx, vy);
+      const factor = length > speed ? speed / length : 1;
+      return { vx: vx * factor, vy: vy * factor };
+    };
+  }
+  return Object.freeze(kit);
+}
+
+__x.gameBehaviors = gameBehaviors;
+});
+__def("asset-survey.mjs", function (__x, __req) {
+/**
+ * Runs in an empty, offline browser page. Only measurements and optional
+ * reduced pictures come back. Nothing from the game runs in this page.
+ */
+async function assetSurvey(previews = {}, videos = {}) {
+  const round = (n) => +n.toFixed(3);
+  function canvas(image, side) {
+    const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    return c.getContext("2d", { willReadFrequently: true });
+  }
+  function pixels(image, side) {
+    const ctx = canvas(image, side);
+    const { width, height } = ctx.canvas;
+    ctx.drawImage(image, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  }
+  // Estimate the occupied rectangle and palette without ever reading back a
+  // full-size canvas. Transparent padding should not count as a black border.
+  function appearance(image) {
+    const { data, width: w, height: h } = pixels(image, 96);
+    const colors = new Map();
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, visible = 0, alpha = false;
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 255) alpha = true;
+      if (a < 12) continue;
+      const x = (i / 4) % w, y = Math.floor(i / 4 / w);
+      x0 = Math.min(x, x0); y0 = Math.min(y, y0);
+      x1 = Math.max(x + 1, x1); y1 = Math.max(y + 1, y1);
+      visible++;
+      const key = (data[i] >> 5) * 64 + (data[i + 1] >> 5) * 8 + (data[i + 2] >> 5);
+      const bucket = colors.get(key) || [0, 0, 0, 0];
+      bucket[0] += a;
+      for (let c = 0; c < 3; c++) bucket[1 + c] += a * data[i + c];
+      colors.set(key, bucket);
+    }
+    const palette = [...colors.values()].sort((a, b) => b[0] - a[0]).slice(0, 4)
+      .map(([n, ...rgb]) => "#" + rgb.map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join(""));
+    const sx = image.naturalWidth / w, sy = image.naturalHeight / h;
+    const bounds = visible ? [Math.floor(x0 * sx), Math.floor(y0 * sy), Math.ceil(x1 * sx), Math.ceil(y1 * sy)] : null;
+    return { palette, alpha, bounds, coverage: round(visible / (w * h)) };
+  }
+  async function picture(name, src) {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const info = { width: image.naturalWidth, height: image.naturalHeight };
+    try { Object.assign(info, appearance(image)); } catch { /* still know the dimensions */ }
+    if (!Object.hasOwn(previews, name)) return info;
+    try {
+      if (previews[name]) { image.src = previews[name]; await image.decode(); }
+      const ctx = canvas(image, 640), { width, height } = ctx.canvas;
+      ctx.fillStyle = "#888";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(image, 0, 0, width, height);
+      info.preview = ctx.canvas.toDataURL("image/jpeg", .82);
+    } catch { /* the model can still have the complete prepared picture */ }
+    return info;
+  }
+  // Read the authored cue table in source sample units, before Web Audio
+  // resamples or takes ownership of the buffer. Skip arbitrary comment data.
+  function wave(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    const tag = (i) => String.fromCharCode(...bytes.subarray(i, i + 4));
+    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return {};
+    const uint = (i) => view.getUint32(i, true);
+    const end = Math.min(bytes.length, 8 + uint(4));
+    const points = [], labels = new Map();
+    let rate, stride, size, channels, pcm;
+    for (let p = 12; p + 8 <= end;) {
+      const key = tag(p), len = uint(p + 4), a = p + 8, b = a + len;
+      if (b > end) break;
+      if (key === "fmt " && len >= 16) {
+        pcm = [1, 3, 65534].includes(view.getUint16(a, true));
+        channels = view.getUint16(a + 2, true);
+        rate = uint(a + 4);
+        stride = view.getUint16(a + 12, true);
+      } else if (key === "data") size = len;
+      else if (key === "cue " && len >= 4) {
+        const count = Math.min(uint(a), 256 - points.length);
+        for (let i = 0, k = a + 4; i < count && k + 24 <= b; i++, k += 24)
+          if (tag(k + 8) === "data") points.push([uint(k), uint(k + 20)]);
+      } else if (key === "LIST" && len >= 4 && tag(a) === "adtl") {
+        for (let k = a + 4; k + 8 <= b && labels.size < 256;) {
+          const n = uint(k + 4), next = k + 8 + n;
+          if (next > b) break;
+          if (tag(k) === "labl" && n > 4 && n <= 132) {
+            const label = new TextDecoder().decode(bytes.subarray(k + 12, next)).replace(/\0+$/, "").trim();
+            if (/^[\p{L}\p{N} _.,'-]{1,40}$/u.test(label)) labels.set(uint(k + 8), label);
+          }
+          k = next + (n & 1);
+        }
+      }
+      p = b + (len & 1);
+    }
+    if (!rate || !channels || !stride || !size || !pcm) return {};
+    const seconds = size / stride / rate;
+    const cues = points.filter(([, sample]) => sample <= size / stride).map(([id, sample]) => ({
+      id, time: round(sample / rate), ...(labels.has(id) && { label: labels.get(id) }),
+    })).sort((a, b) => a.time - b.time);
+    return { seconds: round(seconds), channels, ...(cues.length && { cues }) };
+  }
+  // Ten-millisecond RMS windows across all channels. These are estimates of
+  // activity and sharp attacks, not a transcription, musical beats or words.
+  function levels(buffer) {
+    const step = Math.max(1, Math.round(buffer.sampleRate / 100));
+    const samples = Array.from({ length: buffer.numberOfChannels }, (_, j) => buffer.getChannelData(j));
+    const frames = new Float32Array(Math.ceil(buffer.length / step));
+    let peak = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const a = i * step, b = Math.min(buffer.length, a + step);
+      let power = 0;
+      for (const channel of samples) for (let j = a; j < b; j++) power += channel[j] ** 2;
+      frames[i] = Math.sqrt(power / ((b - a) * samples.length));
+      peak = Math.max(peak, frames[i]);
+    }
+    if (!Number.isFinite(peak)) return {};
+    const seconds = (i) => round(Math.min(i * step / buffer.sampleRate, buffer.duration));
+    const energy = Array.from({ length: Math.min(16, frames.length) }, (_, i) => {
+      const n = Math.min(16, frames.length), start = Math.floor(i * frames.length / n), stop = Math.floor((i + 1) * frames.length / n);
+      let sum = 0;
+      for (let j = start; j < stop; j++) sum += frames[j] ** 2;
+      return peak ? Math.round(9 * Math.sqrt(sum / (stop - start)) / peak) : 0;
+    });
+    const gate = Math.max(0.001, peak * .08), runs = [], attacks = [];
+    let previous = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const value = frames[i];
+      if (value >= gate) {
+        const last = runs.at(-1);
+        if (!last || i - last[1] >= 10) runs.push([i, i + 1]);
+        else last[1] = i + 1;
+        if (value - previous > .14 * peak && value > previous * 1.7 && i - (attacks.at(-1) ?? -100) >= 10) attacks.push(i);
+      }
+      previous = Math.max(value, previous * .75);
+    }
+    // Cover the entire file, including a quiet ending, even on long tracks.
+    const spread = (all, cap) => all.length <= cap ? all : Array.from({ length: cap }, (_, i) => all[Math.round(i * (all.length - 1) / (cap - 1))]);
+    return { energy, activity: spread(runs, 128).map((r) => r.map(seconds)), onsets: spread(attacks, 256).map(seconds) };
+  }
+  // A metadata-only read gives a usable clock for long or compressed audio
+  // without allocating the decoded waveform. The playtest clock is frozen.
+  async function duration(src) {
+    const audio = new Audio();
+    audio.preload = "metadata";
+    try {
+      return await new Promise((resolve) => {
+        const finish = () => resolve(Number.isFinite(audio.duration) && audio.duration > 0 ? { seconds: round(audio.duration) } : {});
+        audio.onloadedmetadata = audio.onerror = finish;
+        AbortSignal.timeout(2500).addEventListener("abort", finish, { once: true });
+        audio.src = src;
+      });
+    } finally {
+      audio.onerror = audio.onloadedmetadata = null;
+      audio.removeAttribute("src");
+      audio.load();
+    }
+  }
+  async function sound(src) {
+    const comma = src.indexOf(",");
+    if (comma < 0 || !/;base64$/i.test(src.slice(0, comma))) return duration(src);
+    const wav = src.slice(comma + 1, comma + 6) === "UklGR"; // RIFF
+    const meta = wav ? {} : await duration(src);
+    // Use a lower file-size limit for compressed files of unknown duration.
+    if (meta.seconds > 600 || !wav && !meta.seconds && src.length > 16 * 1024 * 1024) return meta;
+    const raw = atob(src.slice(comma + 1)), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+    const info = wav ? wave(bytes) : meta;
+    if (info.seconds > 600 || !info.seconds && bytes.length > 12 * 1024 * 1024) return info.seconds ? info : duration(src);
+    try {
+      const context = new OfflineAudioContext(1, 1, 16000);
+      const audio = await context.decodeAudioData(bytes.buffer);
+      if (!(audio.duration > 0) || !audio.numberOfChannels) return info;
+      info.seconds = round(audio.duration);
+      info.channels = audio.numberOfChannels;
+      if (audio.duration <= 600) Object.assign(info, levels(audio));
+    } catch { /* still use the metadata and the original playable audio */ }
+    return info;
+  }
+  async function movie({ stills, seconds }) {
+    const changes = [];
+    let previous;
+    for (let i = 0; i < stills.length; i++) {
+      const frame = new Image();
+      frame.src = stills[i];
+      await frame.decode();
+      const { data } = pixels(frame, 32);
+      if (previous && data.length === previous.length) {
+        let sum = 0;
+        for (let k = 0; k < data.length; k += 4)
+          for (let c = 0; c < 3; c++) sum += Math.abs(data[k + c] - previous[k + c]);
+        const change = sum / (data.length * .75 * 255);
+        if (change >= .06) changes.push([round(i * seconds / stills.length), round(change)]);
+      }
+      previous = data;
+    }
+    return { samples: stills.length, changes: changes.sort((a, b) => b[1] - a[1]).slice(0, 6).sort((a, b) => a[0] - b[0]) };
+  }
+  const result = {};
+  for (const [name, src] of Object.entries(window.art)) {
+    try { result[name] = name === "audio" ? await sound(src) : await picture(name, src); }
+    catch { /* a failed measurement must not drop a usable reference */ }
+  }
+  for (const [name, video] of Object.entries(videos)) {
+    try { result[name] = await movie(video); } catch { /* duration and dimensions remain */ }
+  }
+  return result;
+}
+
+__x.assetSurvey = assetSurvey;
+});
+__def("sprite-kit.mjs", function (__x, __req) {
+/** The page receives validated layouts, never a drawing script from a PNG.
+ * This function runs as text in both playtests and downloaded games. */
+function spriteKit(sheets) {
+  const cache = new Map();
+  window.kitSprite = (src) => {
+    const name = Object.keys(sheets).find((key) => window.art[key] === src);
+    if (!name) throw new Error("kitSprite needs a sprite sheet from window.art");
+    if (cache.has(name)) return cache.get(name);
+    const { cell: [width, height], clips } = sheets[name];
+    const image = new Image();
+    image.src = src;
+    const sprite = {
+      width, height, clips, ready: image.decode(),
+      draw(ctx, clip, time, x, y, w = width, h = height) {
+        const c = clips.find((item) => item.name === clip);
+        if (!c) throw new Error("Unknown clip on art." + name + ": " + clip);
+        if (!image.naturalWidth) return;
+        const tick = Math.floor(Math.max(0, time) / c.seconds * c.frames);
+        const frame = c.loop ? tick % c.frames : Math.min(tick, c.frames - 1);
+        ctx.drawImage(image, frame * width, c.row * height, width, height, x, y, w, h);
+      },
+    };
+    cache.set(name, sprite);
+    return sprite;
+  };
+}
+
+/** A PNG can come from anywhere. Keep only fields that fit this sheet. */
+function spriteLayout(text, width, height) {
+  let layout;
+  try { layout = JSON.parse(text); } catch { return null; }
+  if (!Array.isArray(layout?.cell) || !layout.clips || typeof layout.clips !== "object" || Array.isArray(layout.clips)) return null;
+  const [w, h] = layout.cell, entries = Object.entries(layout.clips);
+  if (![w, h, width, height].every((n) => Number.isInteger(n) && n > 0) || !entries.length || entries.length > 16 ||
+      height !== h * entries.length || width % w || width / w > 32) return null;
+  const clips = [];
+  for (const [name, c] of entries) {
+    if (!name || name.length > 128 || !Number.isInteger(c?.row) || c.row < 0 || c.row >= entries.length || clips[c.row] ||
+        !Number.isInteger(c.frames) || c.frames < 1 || c.frames * w > width ||
+        !Number.isFinite(c.seconds) || c.seconds <= 0 || c.loop !== undefined && typeof c.loop !== "boolean") return null;
+    clips[c.row] = { name, row: c.row, frames: c.frames, seconds: c.seconds, loop: c.loop !== false };
+  }
+  return { cell: [w, h], clips };
+}
+
+__x.spriteKit = spriteKit; __x.spriteLayout = spriteLayout;
+});
+__def("video-kit.mjs", function (__x, __req) {
+/**
+ * Videos in a game: runs inside the game's page, before the game's own code, and gives it
+ * window.kitVideo. In real play a <video> element shows the file. In a playtest the clock is not the
+ * real one and Chromium may lack the decoder, so still pictures taken beforehand stand in for it and
+ * fade into each other: the same moment always looks the same.
+ *
+ * It is sent to the page as text, so it can use nothing from outside this function.
+ *
+ * info: { video: { width, height, seconds, stills?: [data URL, …] }, … } by the names in window.art.
+ * With stills, they are spread evenly over the clip, the first one at 0.
+ */
+function videoKit(info) {
+  const used = new Set(), files = new Map(), nameOf = (src) => (Object.hasOwn(info, src) ? src : Object.keys(info).find((name) => window.art[name] === src));
+  const pictures = {}; for (const name in info) if (info[name].stills) pictures[name] = info[name].stills.map((src) => { const image = new Image(); image.src = src; return image; });
+  function fileOf(name) {
+    if (files.has(name)) return files.get(name);
+    const [head, data] = window.art[name].split(","), text = atob(data), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: head.slice(5).split(";")[0] })); files.set(name, url); return url;
+  }
+  /** The clip on the playtest's clock. */
+  function still(name) {
+    const { width, height, seconds } = info[name], list = pictures[name], canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+    canvas.width = list[0]?.naturalWidth || 480; canvas.height = list[0]?.naturalHeight || Math.round(480 * height / width);
+    let from = 0, since = null, loop = false;
+    const time = () => { const t = from + (since === null ? 0 : (performance.now() - since) / 1000); return loop ? t % seconds : Math.min(seconds, t); };
+    const clip = {
+      name, width, height, seconds,
+      get time() { return time(); }, get playing() { return since !== null && (loop || time() < seconds); }, get ended() { return !loop && time() >= seconds; },
+      play(how = {}) { const t = clip.ended ? 0 : time(); loop = !!how.loop; from = t; since = performance.now(); return clip; },
+      pause() { from = time(); since = null; return clip; },
+      seek(t) { from = Math.max(0, Math.min(seconds, +t || 0)); if (since !== null) since = performance.now(); return clip; },
+      get picture() {
+        used.add(name); if (window.__nanoodleQuiet?.()) return canvas;
+        const at = time() / seconds * list.length, i = Math.min(list.length - 1, Math.floor(at)), next = list[i + 1] || (loop ? list[0] : null);
+        ctx.globalAlpha = 1; if (list[i]) ctx.drawImage(list[i], 0, 0, canvas.width, canvas.height); if (next && at > i) { ctx.globalAlpha = Math.min(1, at - i); ctx.drawImage(next, 0, 0, canvas.width, canvas.height); } return canvas;
+      },
+    };
+    return clip;
+  }
+  /** The clip as a person sees and hears it. */
+  function real(name) {
+    const { width, height, seconds } = info[name], video = document.createElement("video");
+    video.playsInline = true; video.preload = "auto"; video.src = fileOf(name); video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"; (document.body || document.documentElement).append(video); // some browsers decode only what is in the page
+    // The last frame stays: a clip that has ended, or is being sought, still gives a picture.
+    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"); let wanted = false; canvas.width = width; canvas.height = height;
+    const clip = {
+      name, width, height, seconds,
+      get time() { return video.currentTime; }, get playing() { return wanted && !video.ended; }, get ended() { return video.ended; },
+      play(how = {}) {
+        wanted = true; video.loop = !!how.loop; video.muted = how.sound === false; video.volume = Math.max(0, Math.min(1, how.volume ?? 1)); if (video.ended) video.currentTime = 0;
+        // A browser refuses sound before the first key press or click. Then the picture runs without it.
+        video.play().catch(() => { if (!wanted) return; video.muted = true; video.play().catch(() => {}); }); return clip;
+      },
+      pause() { wanted = false; video.pause(); return clip; },
+      seek(t) { video.currentTime = Math.max(0, Math.min(seconds, +t || 0)); return clip; },
+      get picture() { used.add(name); if (video.readyState >= 2 && !video.seeking) ctx.drawImage(video, 0, 0, width, height); return canvas; },
+    };
+    return clip;
+  }
+  window.kitVideo = Object.assign((src) => { const name = nameOf(src); if (!name) throw new Error("kitVideo: this is not a video of window.art. Use kitVideo(art.video)"); return (pictures[name] ? still : real)(name); }, { used });
+}
+
+/** How the model reads about it. */
+const VIDEO_KIT = `VIDEO KIT
+The page already has window.kitVideo. It plays these videos. Never make a <video> element yourself.
+  const clip = kitVideo(art.video);      // { width, height, seconds, time, playing, ended }. One for each place that shows it, made once
+  clip.play({ loop: false, sound: true, volume: 1 }); clip.pause(); clip.seek(seconds);      // sound can start only after a key press or click
+  ctx.drawImage(clip.picture, x, y, w, h);      // in every frame that shows it: clip.picture is a canvas with the current picture. Keep the clip's shape
+Pick the use that the brief asks for. Without a word about it, use a video where it fits what it shows: behind the title, as a cutscene before the start or after the win, as a living background, or on a screen in the world.
+A cutscene runs once, the game waits until it has ended, and Enter or Space skips it. state().scene names it, for example "intro", and the plays get through it too. Dark or blur nothing that the player has to see: text over a video stands on a box of its own.`;
+
+__x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
 });
 __def("face/fit.mjs", function (__x, __req) {
 /** Patchling edits a small placement plan. Geometry, stored Build 3D code,
@@ -20049,53 +21085,14 @@ function transitions({ measure, curve, at, mul, sub, dot, unit, cross, trs, sler
 __x.transitions = transitions;
 });
 __def("atelier/spell/score.mjs", function (__x, __req) {
+const { unpackGenerator } = __req("atelier/particle-generator.mjs");
 const { SPELL_NET } = __req("atelier/spell/net.mjs");
-
-// The learned prior and three linear layers use a separate scale for each
-// int8 row. Biases and the inverse training transform stay in float32.
-function unpack({ latent, width, outputs, rows, data }) {
-  const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
-  const view = new DataView(bytes.buffer);
-  let offset = 0;
-  function floats(n) {
-    const result = new Float32Array(n);
-    for (let i = 0; i < n; i++, offset += 4) result[i] = view.getFloat32(offset, true);
-    return result;
-  }
-  function matrix(n, m) {
-    const scales = floats(n);
-    return Array.from(scales, (scale) => {
-      const row = new Float32Array(m);
-      for (let i = 0; i < m; i++) row[i] = scale * view.getInt8(offset++);
-      return row;
-    });
-  }
-  function layer(inputs, count) {
-    const weights = matrix(count, inputs), bias = floats(count);
-    return (x, final) => weights.map((w, r) => {
-      let z = bias[r];
-      for (let i = 0; i < inputs; i++) z += w[i] * x[i];
-      return final || z > 0 ? z : z * 0.2;
-    });
-  }
-  const particles = matrix(rows, latent);
-  const first = layer(latent, width), second = layer(width, width), last = layer(width, outputs);
-  const mean = floats(outputs), scale = floats(outputs);
-  return (seed) => {
-    // The first bank serves the trained rows as-is. Higher banks make
-    // relatives by moving one fifth of the way to a second learned row.
-    const row = seed % rows, bank = Math.floor(seed / rows);
-    const a = particles[row], b = particles[(row + bank * 61) % rows];
-    const z = bank === 0 ? a : a.map((v, i) => 0.8 * v + 0.2 * b[i]);
-    return last(second(first(z)), true).map((v, i) => Math.max(-1, Math.min(1, mean[i] + scale[i] * v)));
-  };
-}
 
 let generateScore;
 
 /** Sixteen shape and palette controls followed by four 12-knot motion curves. */
 function score(seed) {
-  generateScore ??= unpack(SPELL_NET);
+  generateScore ??= unpackGenerator(SPELL_NET);
   return generateScore(seed);
 }
 
@@ -27480,213 +28477,6 @@ function orientImage(image, tag) {
 
 __x.pngOrientation = pngOrientation; __x.takeJpegOrientation = takeJpegOrientation; __x.orientImage = orientImage;
 });
-__def("game-kit.mjs", function (__x, __req) {
-const { assetSurvey } = __req("asset-survey.mjs");
-const { spriteKit } = __req("sprite-kit.mjs");
-const { stageKitSource } = __req("stage-kit.mjs");
-const { videoKit } = __req("video-kit.mjs");
-
-/** The host sends the whole page as base64 in a 100 MB Chromium message.
- * Leave space for the game and its kits alongside the files. */
-const GAME_FILES_MAX = 78_000_000;
-
-/**
- * The play kit: runs inside a game's page, before the game's own code. It collects errors, and for a
- * playtest it replaces the clock, the timers and Math.random, so that a minute of play takes about a
- * second and gives the same result every time. It presses keys, reads window.game and takes pictures.
- *
- * It is sent to the page as text, so it can use nothing from outside this function.
- */
-function playKit(playtest, survey) {
-  const errors = [], real = { raf: requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), DateNow: Date.now };
-  const note = m => { m = String(m).slice(0, 400); if (errors.length < 12 && !errors.includes(m)) errors.push(m); };
-  addEventListener("error", e => note(e.target && e.target !== window ? "failed to load " + (e.target.src || e.target.href || e.target.tagName).slice(0, 120) : (e.message || e.error) + (e.lineno ? " (line " + e.lineno + ":" + e.colno + ")" : "")), true);
-  addEventListener("unhandledrejection", e => note("unhandled rejection: " + (e.reason?.stack || e.reason)));
-  const ce = console.error; console.error = (...a) => { note("console.error: " + a.join(" ")); ce.apply(console, a); };
-  if (!playtest) return;
-  let now = 0, id = 1, seed = 1234567; const t0 = 1.8e12, timers = new Map(), frames = new Map(), images = new Set();
-  Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  performance.now = () => now; Date.now = () => t0 + now;
-  window.requestAnimationFrame = f => (frames.set(id, f), id++); window.cancelAnimationFrame = i => frames.delete(i);
-  const later = every => (f, ms = 0, ...a) => (timers.set(id, { f: typeof f === "function" ? f : () => (0, eval)(f), at: now + Math.max(every ? 1 : 0, +ms || 0), every: every ? Math.max(1, +ms || 0) : 0, a }), id++);
-  window.setTimeout = later(false); window.setInterval = later(true); window.clearTimeout = window.clearInterval = i => timers.delete(i);
-  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
-  Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { images.add(this); src.set.call(this, v); } });
-  // A scripted key is not a person's, so the browser would refuse to play sound. Stay silent and note that the game plays a file.
-  let sound = false; HTMLMediaElement.prototype.play = async () => { sound = true; };
-  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { sound = true; return decode.apply(this, a); };
-  window.alert = m => note("alert(): " + m); window.confirm = () => true; window.prompt = () => "";
-  const guard = (f, ...a) => { try { f(...a); } catch (e) { note(e?.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e); } };
-  const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
-  const DT = 1000 / 60, MAX = 300000; let ticks = 0;
-  // Nobody sees most frames of a long play. Skip painting the visible canvas until just before a picture.
-  let quiet = false, driving = false; const seen = canvasOf => quiet && canvasOf === canvas(); window.__nanoodleQuiet = () => quiet;
-  for (const m of ["fillRect", "strokeRect", "clearRect", "fill", "stroke", "drawImage", "fillText", "strokeText", "putImageData"]) { const f = CanvasRenderingContext2D.prototype[m]; CanvasRenderingContext2D.prototype[m] = function (...a) { if (!seen(this.canvas)) return f.apply(this, a); }; }
-  // Long waits and autopilots use longer frames, never above the 50 ms that a game has to accept.
-  async function step(ms, dt = ms > 3000 ? 50 : DT) {
-    const end = now + ms;
-    while (now < end - .01) {
-      if (ms > 1000) quiet = end - now > 250; else if (window.kit3d && !driving) quiet = end - now > 60; // 3D is slow to paint without a graphics card
-      now += Math.min(dt, end - now);
-      for (const [i, t] of [...timers]) if (timers.has(i) && t.at <= now) { if (t.every) t.at += t.every; else timers.delete(i); guard(t.f, ...t.a); }
-      const due = [...frames.values()]; frames.clear(); for (const f of due) guard(f, now);
-      if (++ticks % 6 === 0) await breathe();
-    }
-  }
-  const canvas = () => document.querySelector("canvas#game") || document.querySelector("canvas");
-  const LEGACY = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, Escape: 27, ShiftLeft: 16 };
-  function key(type, code) {
-    const k = code === "Space" ? " " : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : code.replace(/(Left|Right)$/, m => /^Arrow/.test(code) ? m : "");
-    const e = new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }), kc = LEGACY[code] || (/^Key/.test(code) ? code.charCodeAt(3) : 0);
-    Object.defineProperty(e, "keyCode", { get: () => kc }); Object.defineProperty(e, "which", { get: () => kc });
-    guard(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement : canvas() || document.body).dispatchEvent(e));
-  }
-  function pointer(type, x, y) {
-    const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(), o = { clientX: r.left + x / c.width * r.width, clientY: r.top + y / c.height * r.height, bubbles: true, cancelable: true, button: 0, buttons: /up|click/.test(type) ? 0 : 1, pointerId: 1, pointerType: "mouse", isPrimary: true };
-    guard(() => c.dispatchEvent(/^pointer/.test(type) ? new PointerEvent(type, o) : new MouseEvent(type, o)));
-  }
-  async function act(steps) {
-    for (const s of Array.isArray(steps) ? steps : []) {
-      const [a, b, c] = Array.isArray(s) ? s : [s];
-      if (a === "wait") await step(Math.min(MAX, +b || 0));
-      else if (a === "tap") { key("keydown", b); await step(80); key("keyup", b); await step(60); }
-      else if (a === "click") { for (const t of ["pointerdown", "mousedown"]) pointer(t, b, c); await step(60); for (const t of ["pointerup", "mouseup", "click"]) pointer(t, b, c); await step(60); }
-      else { const ks = String(a).split("+"); ks.forEach(k => key("keydown", k)); await step(Math.min(MAX, +b || 100)); ks.forEach(k => key("keyup", k)); await step(DT); }
-    }
-  }
-  // An autopilot: called every 100 ms of game time with the state, returns the keys to hold, null to stop.
-  // How often the hero of a 3D game could not be seen: looks, outside the picture, looks for something in the way, behind something.
-  const saw = [0, 0, 0, 0];
-  function watch(i) {
-    const s = state(), p = s?.player; if (!window.kit3d || s?.scene !== "play" || !Number.isFinite(p?.x) || !Number.isFinite(p?.z)) return;
-    const behind = i % 3 === 0, r = window.kit3d.sight([p.x, +p.y || 0, p.z], behind); if (r === null) return;
-    saw[0]++; if (r === "outside") saw[1]++; else if (behind) { saw[2]++; if (r) saw[3]++; }
-  }
-  async function drive(next, seconds, film) {
-    quiet = !film; driving = true; const held = new Set(), log = [], n = Math.min(MAX / 100, Math.round((+seconds || 120) * 10));
-    for (let i = 0; i < n; i++) {
-      let want = next(i); if (want === null || want === undefined) break; want = [].concat(want).flatMap(k => String(k).split("+")).filter(Boolean); log.push(want.join("+"));
-      for (const k of [...held]) if (!want.includes(k)) { held.delete(k); key("keyup", k); } for (const k of want) if (!held.has(k)) { held.add(k); key("keydown", k); }
-      quiet = !film || film > 2 && (i + 1) % film > 0 && (i + 1) % film < film - 1; // of a film, only what leads up to a picture is painted
-      await step(100, 100 / 3); watch(i);
-    }
-    for (const k of held) key("keyup", k); quiet = driving = false; await step(200); return log;
-  }
-  function shot(w = 640) { const c = canvas(); if (!c || !c.width) return null; const o = document.createElement("canvas"); o.width = w; o.height = Math.round(w * c.height / c.width); const x = o.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingEnabled = c.width > w; try { x.drawImage(c, 0, 0, o.width, o.height); } catch (e) { note(e); } return o; }
-  function look(o) { if (!o) return { colors: 0 }; const s = document.createElement("canvas"); s.width = 96; s.height = 54; const x = s.getContext("2d", { willReadFrequently: true }); x.drawImage(o, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data, set = new Set(); for (let i = 0; i < d.length; i += 4) set.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return { colors: set.size, d }; }
-  const differ = (a, b) => { if (!a.d || !b.d) return 0; let n = 0; for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 24) n++; return n / (a.d.length / 4); };
-  const clone = v => { try { return v === undefined ? null : JSON.parse(JSON.stringify(v)); } catch (e) { return { unreadable: String(e) }; } };
-  const state = () => { let s = null; guard(() => { s = clone(window.game?.state?.()); }); return s; };
-  async function ready() {
-    for (let i = 0; i < 100 && document.readyState !== "complete"; i++) await new Promise(r => real.st(r, 20));
-    for (let i = 0; i < 100 && [...images].some(m => !m.complete); i++) await new Promise(r => real.st(r, 20));
-    await breathe(); await step(400);
-  }
-  // The 3D files and videos that the game has shown so far, by their names in window.art.
-  const shown = () => Object.keys(window.art || {}).filter(name => window.kit3d?.drawn.has(window.art[name]) || window.kitVideo?.used.has(name));
-  window.__kit = {
-    async info() { await ready(); const g = window.game || {}; return { canvas: canvas() ? [canvas().width, canvas().height] : null, state: state(), plays: (Array.isArray(g.plays) ? g.plays : []).map(p => String(p?.name || "play")), views: ["map", "cast"].filter(() => typeof g.show === "function"), errors }; },
-    // The page's own checks, which the game cannot influence: painted, moves by itself, answers the keys.
-    async basics() {
-      await ready(); const a = shot(), la = look(a), s0 = state(); await step(700); const lb = look(shot());
-      const out = { title: a?.toDataURL("image/jpeg", .85), colors: la.colors, idle: differ(la, lb) };
-      await act([["tap", "Enter"], ["wait", 300], ["tap", "Space"], ["wait", 900]]); const b = shot(), l0 = look(b), s1 = state(); out.start = b?.toDataURL("image/jpeg", .85); out.colors = Math.max(out.colors, l0.colors);
-      const px = s => { const p = s?.player; return p && Number.isFinite(p.x) ? [p.x, p.y] : null; }; let moved = 0, seen = 0;
-      for (const k of ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]) { const p = px(state()), l = look(shot()); await act([[k, 500]]); const q = px(state()); if (p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3) moved++; if (differ(l, look(shot())) > .01) seen++; }
-      return { ...out, moved, seen, sound, shown: shown(), end: shot()?.toDataURL("image/jpeg", .85), s0, s1, s2: state(), errors };
-    },
-    async play(i) {
-      await ready(); const p = window.game?.plays?.[i]; const before = state(), t = real.now(); let ok = false, why = "";
-      let log = null; if (typeof p?.steps === "function") log = await drive(i => { try { return p.steps(state(), i); } catch (e) { note("autopilot threw " + e); return null; } }, p.seconds); else await act(p?.steps); const after = state();
-      try { const r = p.check(before, after); ok = r === true; why = ok ? "" : String(r).slice(0, 300); } catch (e) { why = "check threw " + e; }
-      return { name: String(p?.name), log, ok, why, sound, shown: shown(), lost: saw[0] > 10 ? saw[1] / saw[0] : 0, hidden: saw[2] > 5 ? saw[3] / saw[2] : 0, before, after, picture: shot()?.toDataURL("image/jpeg", .85), seconds: now / 1000, realMs: Math.round(real.now() - t), errors };
-    },
-    // The recorded keys again on a fresh page, without the autopilot: a win that was not played does not repeat.
-    async replay(log, every = 0) { await ready(); const film = []; await drive(i => { if (every && i % every === 0) film.push(shot().toDataURL("image/jpeg", .8)); return i < log.length ? log[i] : null; }, log.length / 10 + 1, every); return { state: state(), picture: shot()?.toDataURL("image/jpeg", .85), film, errors }; },
-    async view(name) { await ready(); let ok = true; try { const r = window.game.show(name); if (r?.then) await r; } catch (e) { ok = false; note("show(" + name + ") threw " + e); } if (frames.size && ok) { /* the picture is what show() left on the canvas */ } return { name, ok, picture: shot(960)?.toDataURL("image/jpeg", .88), colors: look(shot()).colors, errors }; },
-    ...(survey && { survey }),
-    // One picture of everything a playtest saw: [label, data URL] pairs.
-    async sheet(tiles, width = 520) {
-      const all = (await Promise.all(tiles.map(async ([label, src]) => { const image = new Image(); image.src = src; try { await image.decode(); return { label, image }; } catch { return null; } }))).filter(Boolean);
-      if (!all.length) return null;
-      const cols = Math.min(3, all.length), tall = i => Math.round(width * i.height / i.width), h = Math.max(...all.map(t => tall(t.image))) + 24;
-      const c = document.createElement("canvas"); c.width = width * cols; c.height = h * Math.ceil(all.length / cols);
-      const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height); x.font = "15px sans-serif";
-      all.forEach(({ label, image }, k) => { const left = k % cols * width, top = Math.floor(k / cols) * h; x.drawImage(image, left + 2, top + 22, width - 4, tall(image) - 4); x.fillStyle = /^FAIL/.test(label) ? "#f77" : "#fff"; x.fillText(label.slice(0, 64), left + 6, top + 16); });
-      return c.toDataURL("image/jpeg", .85);
-    },
-  };
-  // In a frame the player asks by message. In a page of its own it calls the kit itself.
-  if (parent !== window) {
-    const kit = window.__kit, tell = m => parent.postMessage(m, "*");
-    addEventListener("message", async e => {
-      if (e.source !== parent || !Object.hasOwn(kit, e.data?.kit)) return;
-      try { tell({ kit: "done", value: await kit[e.data.kit](...e.data.args) }); } catch (error) { tell({ kit: "failed", message: String(error) }); }
-    });
-    tell({ kit: "ready" });
-  }
-}
-
-/** Nothing in a game's page may load or send anything. */
-const GAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:";
-
-/** The names in window.art that hold 3D files. A page that has any also gets the 3D kit. */
-const modelNames = (art) => Object.keys(art).filter((name) => /^model\d*$/.test(name));
-const KIT_INFO = '<script id="nanoodle-info">';
-const KIT_SPRITE = '<script id="nanoodle-sprite">';
-const KIT_3D = '<script id="nanoodle-3d">', KIT_VIDEO = '<script id="nanoodle-video">', END = "<\/script>";
-/** The names in window.art that hold videos. */
-const videoNames = (art) => Object.keys(art).filter((name) => /^video\d*$/.test(name));
-
-/**
- * Where the doctype of a page ends, or 0. Only spaces and comments may stand before it, read as a browser reads them:
- * "\x3c!-->" is a whole comment, and after any other character the page has begun and its rules would not count.
- */
-function afterDoctype(html) {
-  const space = /[\t\n\f\r ]*/y, comment = /--!?>/g, doctype = /<!doctype[^>]*>/iy;
-  for (let at = 0; ;) {
-    space.lastIndex = at; space.exec(html); at = space.lastIndex;
-    if (!html.startsWith("\x3c!--", at)) { doctype.lastIndex = at; return doctype.test(html) ? doctype.lastIndex : 0; }
-    comment.lastIndex = at + 2;
-    if (!comment.test(html)) return 0;
-    at = comment.lastIndex;
-  }
-}
-
-/**
- * The page with the kit, or only its wired files under window.art, in front of everything else.
- * videos: name → { width, height, seconds, stills }, for the videos in art. A playtest shows the stills and never gets the files.
- */
-function gamePage(html, { art = {}, videos = {}, sprites = {}, artInfo = {}, playtest = false, survey = false } = {}) {
-  const text = (value) => JSON.stringify(value).replace(/</g, "\\u003c"), clips = videoNames(art).filter((name) => videos[name]);
-  const files = text(playtest ? { ...art, ...Object.fromEntries(clips.map((name) => [name, "data:video/mp4;base64," + name])) } : art);
-  const facts = Object.fromEntries(clips.map((name) => { const { stills, ...plain } = videos[name]; return [name, playtest ? { ...plain, stills } : plain]; }));
-  const info = Object.keys(artInfo).length ? `${KIT_INFO}window.artInfo=${text(artInfo)};<\/script>` : "";
-  const sheets = Object.keys(sprites).length ? `${KIT_SPRITE}(${spriteKit})(${text(sprites)})<\/script>` : "";
-  const head = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><script id="nanoodle-files">window.art=${files};${playtest ? `(${playKit})(true${survey ? ", " + assetSurvey : ""})` : ""}<\/script>${info}${sheets}${modelNames(art).length ? `<script id="nanoodle-3d">${stageKitSource()}<\/script>` : ""}${clips.length ? `<script id="nanoodle-video">(${videoKit})(${text(facts)})<\/script>` : ""}`;
-  html = html.replace(/^\ufeff/, ""); // the mark of a text file. Inside a page it would be a character
-  const cut = afterDoctype(html);
-  return (cut ? html.slice(0, cut) : "<!doctype html>") + head + html.slice(cut);
-}
-
-/** A page from gamePage() taken apart again: what the model wrote, and the files that came with it. */
-function unpackGame(page) {
-  const head = /<meta http-equiv="Content-Security-Policy" content="[^"]*"><script id="nanoodle-files">window\.art=/.exec(page);
-  const from = head && head.index + head[0].length, to = head ? page.indexOf(";" + END, from) : -1;
-  if (to < 0) return { html: page, art: {} };
-  let art = {};
-  try { art = JSON.parse(page.slice(from, to)) ?? {}; } catch { /* not ours after all */ }
-  const without = (html, start) => { const at = html.indexOf(start), end = at < 0 ? -1 : html.indexOf(END, at); return end < 0 ? html : html.slice(0, at) + html.slice(end + END.length); };
-  let html = page.slice(0, head.index) + page.slice(to + 1 + END.length);
-  if (html.startsWith(KIT_INFO, head.index)) html = without(html, KIT_INFO);
-  if (html.startsWith(KIT_SPRITE, head.index)) html = without(html, KIT_SPRITE);
-  if (modelNames(art).length) html = without(html, KIT_3D);
-  if (videoNames(art).length) html = without(html, KIT_VIDEO);
-  return { html, art };
-}
-
-__x.GAME_FILES_MAX = GAME_FILES_MAX; __x.playKit = playKit; __x.GAME_CSP = GAME_CSP; __x.modelNames = modelNames; __x.videoNames = videoNames; __x.gamePage = gamePage; __x.unpackGame = unpackGame;
-});
 __def("asset-references.mjs", function (__x, __req) {
 /** Small views for the maker chats. The originals live in the host or page.
  * An attachment number always refers to this request, including retries. */
@@ -27877,6 +28667,7 @@ __def("game-references.mjs", function (__x, __req) {
  * only gets the descriptions and the pictures selected for that turn.
  * A reference must say how to use the file even on a text-only repair. */
 const { attachments, pictureNotes, pictureReferences, survey } = __req("asset-references.mjs");
+const { readNetworks } = __req("game-network-settings.mjs");
 const { gamePage } = __req("game-kit.mjs");
 const { VIDEO_KIT } = __req("video-kit.mjs");
 
@@ -27936,6 +28727,19 @@ async function timelines(audio, videos, play, signal) {
   return info;
 }
 
+/** Only the callable interface enters a chat. An edit needs the same information as a build. */
+function networkNotes(networks) {
+  const kits = Object.entries(readNetworks(networks));
+  if (!kits.length) return "";
+  const how = {
+    collision: "const hit=kitNetwork.collision(a,b,{event}); a,b use {x,y,r,vx,vy,mass} or centered boxes with w,h instead of r (default mass 1, 0 fixed). Null on a miss. For fast bodies pass dt BEFORE moving. Contact occurs at hit.time seconds, then integrate the remainder. On contact Object.assign(a,hit.a); Object.assign(b,hit.b). Use hit.x,y,nx,ny,energy for effects, hit.squash and hit.duration for a brief visual compression. Trigger once on approach (hit.impulse>0).",
+    effects: "const burst=kitNetwork.effects({x,y,energy:1},{event,scale:1}); or pass a collision hit. For each particle p wait p.delay, then at age t<p.life draw at p.x+p.vx*t+p.ax*t*t/2 and likewise y. Fade p.color (hex) and radius p.size over its life.",
+    steering: "const v=kitNetwork.steering(actor,target,{speed:120,radius:80,time,dt,event}); actor and target have x,y,vx,vy. Use elapsed time and frame dt. Keep event stable per actor. Assign v.vx,v.vy, then advance x,y by velocity times dt.",
+  };
+  const notes = kits.map(([name, { style, strength }]) => `- ${name} (${style}, ${strength}%): ${how[name]}`);
+  return "\n\nGAME NETWORKS\nUse each wired window.kitNetwork method during play. Test them in your plays. They return data without changing arguments. Use seconds, game units, +y down and an integer event number for repeatable variation. The helpers are already installed.\n" + notes.join("\n");
+}
+
 /**
  * Prepare once per job. forCall makes a fresh attachment list
  * for each call, so an edit can't refer to a picture from an earlier chat.
@@ -27945,7 +28749,8 @@ async function timelines(audio, videos, play, signal) {
  * @param {Record<string,string|Array<[string,string]>>} job.clips contact sheets or individual stills for new videos
  * @param {{words:string,look?:string}|null} job.three surveyed model interface
  */
-async function gameReferences({ art, images, three, videos, clips, sees, play, signal, kit3d }) {
+async function gameReferences({ art, images, three, videos, clips, networks, sees, play, signal, kit3d }) {
+  const local = networkNotes(networks);
   const pictures = await pictureReferences(art, sees ? images : {}, play, signal);
   const names = Object.keys(videos);
   const artInfo = {
@@ -27990,7 +28795,7 @@ async function gameReferences({ art, images, three, videos, clips, sees, play, s
       if (pictures.some((p) => p.details.animation?.durations))
         text += " animation.durations holds individual frame delays in seconds.";
     }
-    return { text, urls, playtest };
+    return { text: text + local, urls, playtest };
   }
   return { sprites, artInfo, forCall };
 }
@@ -32119,343 +32924,6 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 }
 
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
-});
-__def("asset-survey.mjs", function (__x, __req) {
-/**
- * Runs in an empty, offline browser page. Only measurements and optional
- * reduced pictures come back. Nothing from the game runs in this page.
- */
-async function assetSurvey(previews = {}, videos = {}) {
-  const round = (n) => +n.toFixed(3);
-  function canvas(image, side) {
-    const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    c.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    return c.getContext("2d", { willReadFrequently: true });
-  }
-  function pixels(image, side) {
-    const ctx = canvas(image, side);
-    const { width, height } = ctx.canvas;
-    ctx.drawImage(image, 0, 0, width, height);
-    return ctx.getImageData(0, 0, width, height);
-  }
-  // Estimate the occupied rectangle and palette without ever reading back a
-  // full-size canvas. Transparent padding should not count as a black border.
-  function appearance(image) {
-    const { data, width: w, height: h } = pixels(image, 96);
-    const colors = new Map();
-    let x0 = w, y0 = h, x1 = 0, y1 = 0, visible = 0, alpha = false;
-    for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3];
-      if (a < 255) alpha = true;
-      if (a < 12) continue;
-      const x = (i / 4) % w, y = Math.floor(i / 4 / w);
-      x0 = Math.min(x, x0); y0 = Math.min(y, y0);
-      x1 = Math.max(x + 1, x1); y1 = Math.max(y + 1, y1);
-      visible++;
-      const key = (data[i] >> 5) * 64 + (data[i + 1] >> 5) * 8 + (data[i + 2] >> 5);
-      const bucket = colors.get(key) || [0, 0, 0, 0];
-      bucket[0] += a;
-      for (let c = 0; c < 3; c++) bucket[1 + c] += a * data[i + c];
-      colors.set(key, bucket);
-    }
-    const palette = [...colors.values()].sort((a, b) => b[0] - a[0]).slice(0, 4)
-      .map(([n, ...rgb]) => "#" + rgb.map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join(""));
-    const sx = image.naturalWidth / w, sy = image.naturalHeight / h;
-    const bounds = visible ? [Math.floor(x0 * sx), Math.floor(y0 * sy), Math.ceil(x1 * sx), Math.ceil(y1 * sy)] : null;
-    return { palette, alpha, bounds, coverage: round(visible / (w * h)) };
-  }
-  async function picture(name, src) {
-    const image = new Image();
-    image.src = src;
-    await image.decode();
-    const info = { width: image.naturalWidth, height: image.naturalHeight };
-    try { Object.assign(info, appearance(image)); } catch { /* still know the dimensions */ }
-    if (!Object.hasOwn(previews, name)) return info;
-    try {
-      if (previews[name]) { image.src = previews[name]; await image.decode(); }
-      const ctx = canvas(image, 640), { width, height } = ctx.canvas;
-      ctx.fillStyle = "#888";
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(image, 0, 0, width, height);
-      info.preview = ctx.canvas.toDataURL("image/jpeg", .82);
-    } catch { /* the model can still have the complete prepared picture */ }
-    return info;
-  }
-  // Read the authored cue table in source sample units, before Web Audio
-  // resamples or takes ownership of the buffer. Skip arbitrary comment data.
-  function wave(bytes) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-    const tag = (i) => String.fromCharCode(...bytes.subarray(i, i + 4));
-    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return {};
-    const uint = (i) => view.getUint32(i, true);
-    const end = Math.min(bytes.length, 8 + uint(4));
-    const points = [], labels = new Map();
-    let rate, stride, size, channels, pcm;
-    for (let p = 12; p + 8 <= end;) {
-      const key = tag(p), len = uint(p + 4), a = p + 8, b = a + len;
-      if (b > end) break;
-      if (key === "fmt " && len >= 16) {
-        pcm = [1, 3, 65534].includes(view.getUint16(a, true));
-        channels = view.getUint16(a + 2, true);
-        rate = uint(a + 4);
-        stride = view.getUint16(a + 12, true);
-      } else if (key === "data") size = len;
-      else if (key === "cue " && len >= 4) {
-        const count = Math.min(uint(a), 256 - points.length);
-        for (let i = 0, k = a + 4; i < count && k + 24 <= b; i++, k += 24)
-          if (tag(k + 8) === "data") points.push([uint(k), uint(k + 20)]);
-      } else if (key === "LIST" && len >= 4 && tag(a) === "adtl") {
-        for (let k = a + 4; k + 8 <= b && labels.size < 256;) {
-          const n = uint(k + 4), next = k + 8 + n;
-          if (next > b) break;
-          if (tag(k) === "labl" && n > 4 && n <= 132) {
-            const label = new TextDecoder().decode(bytes.subarray(k + 12, next)).replace(/\0+$/, "").trim();
-            if (/^[\p{L}\p{N} _.,'-]{1,40}$/u.test(label)) labels.set(uint(k + 8), label);
-          }
-          k = next + (n & 1);
-        }
-      }
-      p = b + (len & 1);
-    }
-    if (!rate || !channels || !stride || !size || !pcm) return {};
-    const seconds = size / stride / rate;
-    const cues = points.filter(([, sample]) => sample <= size / stride).map(([id, sample]) => ({
-      id, time: round(sample / rate), ...(labels.has(id) && { label: labels.get(id) }),
-    })).sort((a, b) => a.time - b.time);
-    return { seconds: round(seconds), channels, ...(cues.length && { cues }) };
-  }
-  // Ten-millisecond RMS windows across all channels. These are estimates of
-  // activity and sharp attacks, not a transcription, musical beats or words.
-  function levels(buffer) {
-    const step = Math.max(1, Math.round(buffer.sampleRate / 100));
-    const samples = Array.from({ length: buffer.numberOfChannels }, (_, j) => buffer.getChannelData(j));
-    const frames = new Float32Array(Math.ceil(buffer.length / step));
-    let peak = 0;
-    for (let i = 0; i < frames.length; i++) {
-      const a = i * step, b = Math.min(buffer.length, a + step);
-      let power = 0;
-      for (const channel of samples) for (let j = a; j < b; j++) power += channel[j] ** 2;
-      frames[i] = Math.sqrt(power / ((b - a) * samples.length));
-      peak = Math.max(peak, frames[i]);
-    }
-    if (!Number.isFinite(peak)) return {};
-    const seconds = (i) => round(Math.min(i * step / buffer.sampleRate, buffer.duration));
-    const energy = Array.from({ length: Math.min(16, frames.length) }, (_, i) => {
-      const n = Math.min(16, frames.length), start = Math.floor(i * frames.length / n), stop = Math.floor((i + 1) * frames.length / n);
-      let sum = 0;
-      for (let j = start; j < stop; j++) sum += frames[j] ** 2;
-      return peak ? Math.round(9 * Math.sqrt(sum / (stop - start)) / peak) : 0;
-    });
-    const gate = Math.max(0.001, peak * .08), runs = [], attacks = [];
-    let previous = 0;
-    for (let i = 0; i < frames.length; i++) {
-      const value = frames[i];
-      if (value >= gate) {
-        const last = runs.at(-1);
-        if (!last || i - last[1] >= 10) runs.push([i, i + 1]);
-        else last[1] = i + 1;
-        if (value - previous > .14 * peak && value > previous * 1.7 && i - (attacks.at(-1) ?? -100) >= 10) attacks.push(i);
-      }
-      previous = Math.max(value, previous * .75);
-    }
-    // Cover the entire file, including a quiet ending, even on long tracks.
-    const spread = (all, cap) => all.length <= cap ? all : Array.from({ length: cap }, (_, i) => all[Math.round(i * (all.length - 1) / (cap - 1))]);
-    return { energy, activity: spread(runs, 128).map((r) => r.map(seconds)), onsets: spread(attacks, 256).map(seconds) };
-  }
-  // A metadata-only read gives a usable clock for long or compressed audio
-  // without allocating the decoded waveform. The playtest clock is frozen.
-  async function duration(src) {
-    const audio = new Audio();
-    audio.preload = "metadata";
-    try {
-      return await new Promise((resolve) => {
-        const finish = () => resolve(Number.isFinite(audio.duration) && audio.duration > 0 ? { seconds: round(audio.duration) } : {});
-        audio.onloadedmetadata = audio.onerror = finish;
-        AbortSignal.timeout(2500).addEventListener("abort", finish, { once: true });
-        audio.src = src;
-      });
-    } finally {
-      audio.onerror = audio.onloadedmetadata = null;
-      audio.removeAttribute("src");
-      audio.load();
-    }
-  }
-  async function sound(src) {
-    const comma = src.indexOf(",");
-    if (comma < 0 || !/;base64$/i.test(src.slice(0, comma))) return duration(src);
-    const wav = src.slice(comma + 1, comma + 6) === "UklGR"; // RIFF
-    const meta = wav ? {} : await duration(src);
-    // Use a lower file-size limit for compressed files of unknown duration.
-    if (meta.seconds > 600 || !wav && !meta.seconds && src.length > 16 * 1024 * 1024) return meta;
-    const raw = atob(src.slice(comma + 1)), bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
-    const info = wav ? wave(bytes) : meta;
-    if (info.seconds > 600 || !info.seconds && bytes.length > 12 * 1024 * 1024) return info.seconds ? info : duration(src);
-    try {
-      const context = new OfflineAudioContext(1, 1, 16000);
-      const audio = await context.decodeAudioData(bytes.buffer);
-      if (!(audio.duration > 0) || !audio.numberOfChannels) return info;
-      info.seconds = round(audio.duration);
-      info.channels = audio.numberOfChannels;
-      if (audio.duration <= 600) Object.assign(info, levels(audio));
-    } catch { /* still use the metadata and the original playable audio */ }
-    return info;
-  }
-  async function movie({ stills, seconds }) {
-    const changes = [];
-    let previous;
-    for (let i = 0; i < stills.length; i++) {
-      const frame = new Image();
-      frame.src = stills[i];
-      await frame.decode();
-      const { data } = pixels(frame, 32);
-      if (previous && data.length === previous.length) {
-        let sum = 0;
-        for (let k = 0; k < data.length; k += 4)
-          for (let c = 0; c < 3; c++) sum += Math.abs(data[k + c] - previous[k + c]);
-        const change = sum / (data.length * .75 * 255);
-        if (change >= .06) changes.push([round(i * seconds / stills.length), round(change)]);
-      }
-      previous = data;
-    }
-    return { samples: stills.length, changes: changes.sort((a, b) => b[1] - a[1]).slice(0, 6).sort((a, b) => a[0] - b[0]) };
-  }
-  const result = {};
-  for (const [name, src] of Object.entries(window.art)) {
-    try { result[name] = name === "audio" ? await sound(src) : await picture(name, src); }
-    catch { /* a failed measurement must not drop a usable reference */ }
-  }
-  for (const [name, video] of Object.entries(videos)) {
-    try { result[name] = await movie(video); } catch { /* duration and dimensions remain */ }
-  }
-  return result;
-}
-
-__x.assetSurvey = assetSurvey;
-});
-__def("sprite-kit.mjs", function (__x, __req) {
-/** The page receives validated layouts, never a drawing script from a PNG.
- * This function runs as text in both playtests and downloaded games. */
-function spriteKit(sheets) {
-  const cache = new Map();
-  window.kitSprite = (src) => {
-    const name = Object.keys(sheets).find((key) => window.art[key] === src);
-    if (!name) throw new Error("kitSprite needs a sprite sheet from window.art");
-    if (cache.has(name)) return cache.get(name);
-    const { cell: [width, height], clips } = sheets[name];
-    const image = new Image();
-    image.src = src;
-    const sprite = {
-      width, height, clips, ready: image.decode(),
-      draw(ctx, clip, time, x, y, w = width, h = height) {
-        const c = clips.find((item) => item.name === clip);
-        if (!c) throw new Error("Unknown clip on art." + name + ": " + clip);
-        if (!image.naturalWidth) return;
-        const tick = Math.floor(Math.max(0, time) / c.seconds * c.frames);
-        const frame = c.loop ? tick % c.frames : Math.min(tick, c.frames - 1);
-        ctx.drawImage(image, frame * width, c.row * height, width, height, x, y, w, h);
-      },
-    };
-    cache.set(name, sprite);
-    return sprite;
-  };
-}
-
-/** A PNG can come from anywhere. Keep only fields that fit this sheet. */
-function spriteLayout(text, width, height) {
-  let layout;
-  try { layout = JSON.parse(text); } catch { return null; }
-  if (!Array.isArray(layout?.cell) || !layout.clips || typeof layout.clips !== "object" || Array.isArray(layout.clips)) return null;
-  const [w, h] = layout.cell, entries = Object.entries(layout.clips);
-  if (![w, h, width, height].every((n) => Number.isInteger(n) && n > 0) || !entries.length || entries.length > 16 ||
-      height !== h * entries.length || width % w || width / w > 32) return null;
-  const clips = [];
-  for (const [name, c] of entries) {
-    if (!name || name.length > 128 || !Number.isInteger(c?.row) || c.row < 0 || c.row >= entries.length || clips[c.row] ||
-        !Number.isInteger(c.frames) || c.frames < 1 || c.frames * w > width ||
-        !Number.isFinite(c.seconds) || c.seconds <= 0 || c.loop !== undefined && typeof c.loop !== "boolean") return null;
-    clips[c.row] = { name, row: c.row, frames: c.frames, seconds: c.seconds, loop: c.loop !== false };
-  }
-  return { cell: [w, h], clips };
-}
-
-__x.spriteKit = spriteKit; __x.spriteLayout = spriteLayout;
-});
-__def("video-kit.mjs", function (__x, __req) {
-/**
- * Videos in a game: runs inside the game's page, before the game's own code, and gives it
- * window.kitVideo. In real play a <video> element shows the file. In a playtest the clock is not the
- * real one and Chromium may lack the decoder, so still pictures taken beforehand stand in for it and
- * fade into each other: the same moment always looks the same.
- *
- * It is sent to the page as text, so it can use nothing from outside this function.
- *
- * info: { video: { width, height, seconds, stills?: [data URL, …] }, … } by the names in window.art.
- * With stills, they are spread evenly over the clip, the first one at 0.
- */
-function videoKit(info) {
-  const used = new Set(), files = new Map(), nameOf = (src) => (Object.hasOwn(info, src) ? src : Object.keys(info).find((name) => window.art[name] === src));
-  const pictures = {}; for (const name in info) if (info[name].stills) pictures[name] = info[name].stills.map((src) => { const image = new Image(); image.src = src; return image; });
-  function fileOf(name) {
-    if (files.has(name)) return files.get(name);
-    const [head, data] = window.art[name].split(","), text = atob(data), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: head.slice(5).split(";")[0] })); files.set(name, url); return url;
-  }
-  /** The clip on the playtest's clock. */
-  function still(name) {
-    const { width, height, seconds } = info[name], list = pictures[name], canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-    canvas.width = list[0]?.naturalWidth || 480; canvas.height = list[0]?.naturalHeight || Math.round(480 * height / width);
-    let from = 0, since = null, loop = false;
-    const time = () => { const t = from + (since === null ? 0 : (performance.now() - since) / 1000); return loop ? t % seconds : Math.min(seconds, t); };
-    const clip = {
-      name, width, height, seconds,
-      get time() { return time(); }, get playing() { return since !== null && (loop || time() < seconds); }, get ended() { return !loop && time() >= seconds; },
-      play(how = {}) { const t = clip.ended ? 0 : time(); loop = !!how.loop; from = t; since = performance.now(); return clip; },
-      pause() { from = time(); since = null; return clip; },
-      seek(t) { from = Math.max(0, Math.min(seconds, +t || 0)); if (since !== null) since = performance.now(); return clip; },
-      get picture() {
-        used.add(name); if (window.__nanoodleQuiet?.()) return canvas;
-        const at = time() / seconds * list.length, i = Math.min(list.length - 1, Math.floor(at)), next = list[i + 1] || (loop ? list[0] : null);
-        ctx.globalAlpha = 1; if (list[i]) ctx.drawImage(list[i], 0, 0, canvas.width, canvas.height); if (next && at > i) { ctx.globalAlpha = Math.min(1, at - i); ctx.drawImage(next, 0, 0, canvas.width, canvas.height); } return canvas;
-      },
-    };
-    return clip;
-  }
-  /** The clip as a person sees and hears it. */
-  function real(name) {
-    const { width, height, seconds } = info[name], video = document.createElement("video");
-    video.playsInline = true; video.preload = "auto"; video.src = fileOf(name); video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"; (document.body || document.documentElement).append(video); // some browsers decode only what is in the page
-    // The last frame stays: a clip that has ended, or is being sought, still gives a picture.
-    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"); let wanted = false; canvas.width = width; canvas.height = height;
-    const clip = {
-      name, width, height, seconds,
-      get time() { return video.currentTime; }, get playing() { return wanted && !video.ended; }, get ended() { return video.ended; },
-      play(how = {}) {
-        wanted = true; video.loop = !!how.loop; video.muted = how.sound === false; video.volume = Math.max(0, Math.min(1, how.volume ?? 1)); if (video.ended) video.currentTime = 0;
-        // A browser refuses sound before the first key press or click. Then the picture runs without it.
-        video.play().catch(() => { if (!wanted) return; video.muted = true; video.play().catch(() => {}); }); return clip;
-      },
-      pause() { wanted = false; video.pause(); return clip; },
-      seek(t) { video.currentTime = Math.max(0, Math.min(seconds, +t || 0)); return clip; },
-      get picture() { used.add(name); if (video.readyState >= 2 && !video.seeking) ctx.drawImage(video, 0, 0, width, height); return canvas; },
-    };
-    return clip;
-  }
-  window.kitVideo = Object.assign((src) => { const name = nameOf(src); if (!name) throw new Error("kitVideo: this is not a video of window.art. Use kitVideo(art.video)"); return (pictures[name] ? still : real)(name); }, { used });
-}
-
-/** How the model reads about it. */
-const VIDEO_KIT = `VIDEO KIT
-The page already has window.kitVideo. It plays these videos. Never make a <video> element yourself.
-  const clip = kitVideo(art.video);      // { width, height, seconds, time, playing, ended }. One for each place that shows it, made once
-  clip.play({ loop: false, sound: true, volume: 1 }); clip.pause(); clip.seek(seconds);      // sound can start only after a key press or click
-  ctx.drawImage(clip.picture, x, y, w, h);      // in every frame that shows it: clip.picture is a canvas with the current picture. Keep the clip's shape
-Pick the use that the brief asks for. Without a word about it, use a video where it fits what it shows: behind the title, as a cutscene before the start or after the win, as a living background, or on a screen in the world.
-A cutscene runs once, the game waits until it has ended, and Enter or Space skips it. state().scene names it, for example "intro", and the plays get through it too. Dark or blur nothing that the player has to see: text over a video stands on a box of its own.`;
-
-__x.videoKit = videoKit; __x.VIDEO_KIT = VIDEO_KIT;
 });
 __def("picture-animation.mjs", function (__x, __req) {
 /** Timing from the original file. A provider may only accept a still PNG.
@@ -39761,5 +40229,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-a4f5ad9e2d51";
+  window.NanoodleEngine.version = "src-01d36467bc9f";
 })();
