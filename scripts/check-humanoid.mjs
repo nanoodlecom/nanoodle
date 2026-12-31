@@ -79,6 +79,22 @@ for (const play of [false, true]) {
   });
   if (play) vm.runInContext(src.match(/^\s*const SETTING_MODEL_KIND = \{[\s\S]*?^  \};/m)[0], ctx);
   if (!play) {
+    const tab = { id: "w1", name: "Sketch → story" };
+    const memory = {
+      graph, readWorkspaces: () => ({ active: tab.id, tabs: [tab] }),
+      wsT: s => s, WS_INDEX_KEY: "tabs", wsSnapshotKey: () => ({}),
+      writeWorkspaces: () => {}, uniqueWorkspaceName: s => s,
+    };
+    const name = vm.runInNewContext(lift("purposeName") + "\n(" + lift("noteFreshWorkspaceName") + ")", memory);
+    name(null, true);
+    assert.equal(tab.name, "Moveset");
+    tab.name = "My project";
+    name(null, true);
+    assert.equal(tab.name, "My project");
+    tab.name = "Sketch → story";
+    name();
+    assert.equal(tab.name, "Sketch → story");
+
     // Recover a missing editor module with the same packaged Patchling.
     // Neither failure may turn into a provider request or an API key hint.
     assert.match(src, /RUNNERS\.localskeleton\(n,inp,\{[^}]*patchling:loadFitPatchling/);

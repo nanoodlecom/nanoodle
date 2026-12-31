@@ -28705,6 +28705,8 @@ function purposeName(json){
       const tn = nodes.find(n => n && n.id===l.to.node);
       return fn && tn && fn.type===a && tn.type===b;
     });
+    if(nodes.length<=3 && (linked("localskeleton","moveset") || linked("skeleton","moveset") || linked("mupload","moveset")))
+      return "Moveset";
     if((linked("text","image") || (nodes.length<=3 && has("text") && has("image"))) && !has("llm") && !has("tvideo") && !has("ivideo"))
       return "Text to image";
     if((linked("text","llm") || (nodes.length<=3 && has("text") && has("llm"))) && !has("image"))
@@ -30210,12 +30212,13 @@ try{ addEventListener("hashchange", ()=>{
 try{ addEventListener("storage", e=>{
   if(e.key===WS_INDEX_KEY && !wsValues && !wsRestorePending) renderWorkspaces();
 }); }catch(_){}
-function noteFreshWorkspaceName(exampleTitle){
+function noteFreshWorkspaceName(exampleTitle, emptyStarter=false){
   const d = readWorkspaces();
   if(!d) return;
   const cur = d.tabs.find(t => t.id===d.active) || d.tabs[0];
   if(!cur) return;
-  if(cur.name!=="Workflow" && cur.name!==wsT("Workflow")) return;
+  const starter = emptyStarter && !cur.app && d.tabs.length===1 && cur.name===wsT("Sketch → story");
+  if(!starter && cur.name!=="Workflow" && cur.name!==wsT("Workflow")) return;
   const named = exampleTitle ? {name:wsT(exampleTitle)} : (graph.nodes||[]).find(n => n && n.name && String(n.name).trim() && !WS_GENERIC_NAME.test(String(n.name).trim()));
   if(!named){
     const purpose = purposeName({ nodes:graph.nodes, links:graph.links });
@@ -30536,6 +30539,10 @@ async function loadFromHash(){
     if(example){
       startExampleGuide(example);
       if(!shelved) noteFreshWorkspaceName(example.title);
+    }else if(!ga && !shelved && !had && storedGraph===null && typeof purposeName==="function" && purposeName(graphData)==="Moveset"){
+      // Updates can open the link after the starter tab acquired a name
+      // but before there is a saved graph to put on a separate tab.
+      noteFreshWorkspaceName(null, true);
     }
     window.resetDescribeVersions?.();   // a shared/handoff graph replaces the workflow → drop the old describe-version chips
     if(!shelved && prev){
