@@ -6,23 +6,33 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run the complete executor suite, including slow cases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  # Two halves that need nothing from each other, side by side. One after the other they take about 25 minutes.
+  # Keep example replays and compatibility checks independent. A failed
+  # contract or an opt-in full run must not block the gallery results.
   checks:
-    name: ${{ matrix.part == 'suite' && 'checks' || 'example replays' }}
+    name: ${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
-        part: [suite, replays]
+        include:
+          - { part: suite, label: checks, companions: suite }
+          - { part: replays, label: example replays, companions: replays }
+          - { part: executors, label: executor compatibility, companions: replays }
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Only the opt-in full run executes the slow and serial media cases.
+    timeout-minutes: ${{ matrix.part == 'executors' && inputs.full && 330 || 40 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,20 +41,21 @@ jobs:
         with:
           node-version: "24.22.3"
 
-      - name: Fetch the PR revisions or test current upstreams on main and manual runs
-        run: node scripts/ci-companions.mjs checkout ${{ matrix.part }} "$RUNNER_TEMP/companions" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
+      - name: Fetch pinned revisions for PRs and current upstreams for pushes and manual runs
+        run: node scripts/ci-companions.mjs checkout ${{ matrix.companions }} "$RUNNER_TEMP/companions" ${{ github.event_name != 'pull_request' && '--latest' || '' }}
 
       - name: Install the JavaScript runner's image decoders from its lockfile
-        if: matrix.part == 'replays'
+        if: matrix.companions == 'replays'
         working-directory: ${{ runner.temp }}/companions/nanoodle-js
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build the Rust CLI from its lockfile
-        if: matrix.part == 'replays'
+        if: matrix.companions == 'replays'
         working-directory: ${{ runner.temp }}/companions/nanoodle-rs
         run: |
           rustup toolchain install 1.95.0 --profile minimal
-          cargo +1.95.0 build --locked --bin nanoodle-rs
+          cargo +1.95.0 build --locked --bin nanoodle-rs ${{ matrix.part == 'executors' && inputs.full && '--release' || '' }}
+          echo "NANOODLE_RS=$PWD/target/${{ matrix.part == 'executors' && inputs.full && 'release' || 'debug' }}/nanoodle-rs" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v5
         with:
@@ -65,12 +76,35 @@ jobs:
           "$chrome" --version
           echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
 
+      - name: Verify the editor, exported player and all three executors with local fixtures
+        if: matrix.part == 'executors'
+        env:
+          NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
+          NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
+        run: >-
+          node scripts/executor-contracts.mjs ${{ inputs.full && '--full' || '--basic' }} --report "$RUNNER_TEMP/executors.json"
+          ${{ github.event_name != 'pull_request' && '--check-heads' || '' }}
+
+      - name: Summarize executor checks and changes by area
+        if: ${{ !cancelled() && matrix.part == 'executors' }}
+        run: |
+          if [ -s "$RUNNER_TEMP/executors.json" ]; then
+            node scripts/executors/summary.mjs "$RUNNER_TEMP/executors.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the complete executor report, including differences on failure
+        if: ${{ !cancelled() && matrix.part == 'executors' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: executor-contracts
+          path: ${{ runner.temp }}/executors.json
+          if-no-files-found: ignore
+
       - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
         if: matrix.part == 'replays'
         env:
           NANOODLE_JS: ${{ runner.temp }}/companions/nanoodle-js
           NANOODLE_PY: ${{ runner.temp }}/companions/nanoodle-py
-          NANOODLE_RS: ${{ runner.temp }}/companions/nanoodle-rs/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
           node scripts/smoke-workflow-runs.mjs --all-runners

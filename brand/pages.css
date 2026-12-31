@@ -1,0 +1,170 @@
+/* Nanoodle around an example, app or article. Keep the artwork, games
+   and editor independent of the page theme. */
+@import url("./nanoodle-v1.0.0/tokens/tokens.css");
+@import url("./nanoodle-v1.0.0/fonts/fonts.css");
+
+:root {
+  color-scheme: dark;
+  --bg: var(--nano-color-canvas);
+  --panel: var(--nano-color-panel);
+  --panel2: var(--nano-color-raised);
+  --ink: var(--nano-color-ink);
+  --muted: var(--nano-color-muted);
+  --dim: var(--nano-color-dim);
+  --line: var(--nano-color-line);
+  --accent: var(--nano-color-accent);
+  --accent2: var(--nano-color-image-port);
+  --accent-ink: var(--nano-color-accent-ink);
+  --cyan: var(--nano-color-wordmark-start);
+  --mono: var(--nano-font-mono);
+  --page-bar-height: 72px;
+  background: var(--bg);
+  color: var(--ink);
+  accent-color: var(--accent);
+  font: 500 100%/1.6 var(--nano-font-body);
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow-wrap: anywhere; }
+:where(a) { color: var(--accent-ink); text-underline-offset: .22em; }
+:where(a:hover) { color: var(--ink); }
+:where(button, input, select, textarea) { color: inherit; font: inherit; }
+:where(a, button, select, summary) { cursor: pointer; touch-action: manipulation; }
+:where(code, kbd, pre, output) { font-family: var(--mono); }
+:focus-visible { outline: var(--nano-control-focus-width) solid var(--accent-ink); outline-offset: 3px; }
+h1 { font-family: var(--nano-font-display); font-weight: 400; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+
+h1 .grad { color: var(--accent-ink); }
+
+/* The same connector and lowercase lockup as the editor. Keep the whole
+   name in the document even when a compact toolbar only shows the icon. */
+a.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nano-space-2);
+  flex: none;
+  min-height: var(--nano-control-height);
+  color: var(--ink);
+  font: 400 1.4rem/1.2 var(--nano-font-display);
+  letter-spacing: .01em;
+  text-decoration: none;
+}
+.logo::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  flex: none;
+  background: url("./nanoodle-v1.2.0/connector.svg") center / contain no-repeat;
+}
+.logo .nano {
+  background: linear-gradient(90deg, var(--cyan), var(--accent) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.page-bar, .page-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--nano-space-6);
+}
+.wrap > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.page-bar, .wrap > header {
+  min-height: var(--page-bar-height);
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: var(--nano-control-height);
+  color: var(--muted);
+  font: 700 .925rem/1.35 var(--nano-font-body);
+  text-decoration: none;
+}
+.page-links a:hover { color: var(--ink); text-decoration: underline; }
+.page-links .page-tool, header > a.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: var(--nano-control-height);
+  border: 1px solid var(--line);
+  border-radius: var(--nano-radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  padding: .5rem .875rem;
+  font: 700 .925rem/1.35 var(--nano-font-body);
+  text-decoration: none;
+}
+.page-links .page-tool:hover, header > a.ghost:hover {
+  border-color: var(--nano-color-control-line);
+  background: var(--panel2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.page-action, a.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: var(--nano-control-height);
+  padding: .75rem 1.125rem;
+  border-radius: var(--nano-radius-control);
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--nano-color-on-accent);
+  font: 800 1rem/1.4 var(--nano-font-body);
+  text-decoration: none;
+}
+.page-action:hover, a.cta:hover {
+  background: var(--accent-ink);
+  color: var(--nano-color-on-accent);
+  text-decoration: none;
+}
+.page-label {
+  display: flex;
+  gap: var(--nano-space-2);
+  align-items: center;
+  font: 400 .8125rem/1.5 var(--mono);
+  color: var(--accent-ink);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.page-label img { width: 20px; height: 20px; flex: none; }
+
+@media (max-width: 40rem) {
+  :root { --page-bar-height: 64px; }
+  .page-bar { gap: 0 .5rem; }
+  .page-links { gap: 0 1rem; }
+  .page-links a, header > a.ghost { font-size: .85rem; }
+  .page-links .page-tool, header > a.ghost { padding-inline: .65rem; }
+  a.logo { gap: .375rem; }
+  .logo::before { width: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(a, button, select, summary) {
+    transition: color var(--nano-motion-quick), background-color var(--nano-motion-quick), border-color var(--nano-motion-quick);
+  }
+}
+@media (forced-colors: active) {
+  .logo .nano { background: none; color: CanvasText; }
+  :focus-visible { outline-color: Highlight; }
+  .page-action, a.cta { border-color: LinkText; }
+}
+@media (max-width: 27rem) {
+  .page-links { gap: 0 .75rem; }
+  .page-links .page-tool { gap: .25rem; padding-inline: .5rem; }
+  .page-links .optional { display: none; }
+}
+@media (max-width: 23rem) {
+  .page-links .page-tool > [aria-hidden] { display: none; }
+  .page-links { gap: 0 .5rem; }
+  .page-links a { font-size: .8rem; }
+  .page-links .page-tool { padding-inline: .35rem; }
+  header > a.ghost { font-size: .78rem; padding-inline: .45rem; }
+}

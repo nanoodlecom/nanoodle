@@ -1,0 +1,219 @@
+{
+  "network": {
+    "travel": {
+      "bytes": 108608,
+      "values": 110592,
+      "meanDifference": 7.5321e-8,
+      "maxDifference": 8.34465e-7
+    },
+    "gesture": {
+      "bytes": 144256,
+      "values": 82944,
+      "meanDifference": 7.10923e-8,
+      "maxDifference": 9.53674e-7
+    },
+    "action": {
+      "bytes": 265280,
+      "values": 138240,
+      "meanDifference": 8.44136e-8,
+      "maxDifference": 0.00000119209
+    }
+  },
+  "rigSha256": "9910eaa33571590d4ae4fafae43a208f872b8d3faded27d095f3b43534c659ed",
+  "firstGLBBytes": 764280,
+  "poses": 6144,
+  "clips": [
+    {
+      "name": "Idle",
+      "loop": true,
+      "minFloor": -0.00058719,
+      "maxFloor": 2.98078e-8,
+      "maxAngle": 4.26525,
+      "takes": 8
+    },
+    {
+      "name": "Walk",
+      "loop": true,
+      "minFloor": -0.00105664,
+      "maxFloor": 3.0581e-8,
+      "maxAngle": 20.8508,
+      "takes": 8
+    },
+    {
+      "name": "Run",
+      "loop": true,
+      "minFloor": -0.00106986,
+      "maxFloor": 0.0137924,
+      "maxAngle": 17.1539,
+      "takes": 8
+    },
+    {
+      "name": "Jump",
+      "loop": false,
+      "minFloor": -0.000922439,
+      "maxFloor": 0.0994208,
+      "maxAngle": 16.5862,
+      "takes": 8
+    },
+    {
+      "name": "Punch",
+      "loop": false,
+      "minFloor": -0.000650279,
+      "maxFloor": 3.04003e-8,
+      "maxAngle": 17.5649,
+      "takes": 8
+    },
+    {
+      "name": "Kick",
+      "loop": false,
+      "minFloor": -0.000585309,
+      "maxFloor": 3.09265e-8,
+      "maxAngle": 28.8171,
+      "takes": 8
+    },
+    {
+      "name": "Slash",
+      "loop": false,
+      "minFloor": -0.000892968,
+      "maxFloor": 2.89743e-8,
+      "maxAngle": 8.89038,
+      "takes": 8
+    },
+    {
+      "name": "Block",
+      "loop": false,
+      "minFloor": -0.000186189,
+      "maxFloor": 3.09004e-8,
+      "maxAngle": 15.8096,
+      "takes": 8
+    },
+    {
+      "name": "Dodge",
+      "loop": false,
+      "minFloor": -0.00113401,
+      "maxFloor": 2.73644e-8,
+      "maxAngle": 12.3,
+      "takes": 8
+    },
+    {
+      "name": "Flinch",
+      "loop": false,
+      "minFloor": -0.00110807,
+      "maxFloor": 2.83206e-8,
+      "maxAngle": 9.01427,
+      "takes": 8
+    },
+    {
+      "name": "Jab",
+      "loop": false,
+      "minFloor": -0.0004748,
+      "maxFloor": 3.38274e-8,
+      "maxAngle": 15.5537,
+      "takes": 8
+    },
+    {
+      "name": "Duck",
+      "loop": false,
+      "minFloor": -0.00039395,
+      "maxFloor": 2.88004e-8,
+      "maxAngle": 31.4688,
+      "takes": 8
+    },
+    {
+      "name": "Sneak",
+      "loop": true,
+      "minFloor": -0.000453339,
+      "maxFloor": 3.93336e-8,
+      "maxAngle": 12.6698,
+      "takes": 8
+    },
+    {
+      "name": "Limp",
+      "loop": true,
+      "minFloor": -0.000553072,
+      "maxFloor": 3.52838e-8,
+      "maxAngle": 13.1464,
+      "takes": 8
+    },
+    {
+      "name": "Backpedal",
+      "loop": true,
+      "minFloor": -0.000918264,
+      "maxFloor": 2.92216e-8,
+      "maxAngle": 21.4204,
+      "takes": 8
+    },
+    {
+      "name": "Sidestep",
+      "loop": true,
+      "minFloor": -0.000283149,
+      "maxFloor": 3.0442e-8,
+      "maxAngle": 16.892,
+      "takes": 8
+    },
+    {
+      "name": "Look",
+      "loop": true,
+      "minFloor": -0.000567393,
+      "maxFloor": 2.92048e-8,
+      "maxAngle": 6.35972,
+      "takes": 8
+    },
+    {
+      "name": "Wave",
+      "loop": false,
+      "minFloor": -6.59492e-9,
+      "maxFloor": 2.85158e-8,
+      "maxAngle": 14.5495,
+      "takes": 8
+    },
+    {
+      "name": "Recoil",
+      "loop": false,
+      "minFloor": -0.00103342,
+      "maxFloor": 2.81668e-8,
+      "maxAngle": 15.6449,
+      "takes": 8
+    },
+    {
+      "name": "Stagger",
+      "loop": false,
+      "minFloor": -0.00108013,
+      "maxFloor": 2.96208e-8,
+      "maxAngle": 23.9269,
+      "takes": 8
+    },
+    {
+      "name": "Throw",
+      "loop": false,
+      "minFloor": -0.000466105,
+      "maxFloor": 2.87757e-8,
+      "maxAngle": 21.089,
+      "takes": 8
+    },
+    {
+      "name": "Taunt",
+      "loop": false,
+      "minFloor": -0.000891626,
+      "maxFloor": 2.79796e-8,
+      "maxAngle": 25.7196,
+      "takes": 8
+    },
+    {
+      "name": "Laugh",
+      "loop": false,
+      "minFloor": -0.00100712,
+      "maxFloor": 2.8929e-8,
+      "maxAngle": 17.246,
+      "takes": 8
+    },
+    {
+      "name": "Bow",
+      "loop": false,
+      "minFloor": -0.000997246,
+      "maxFloor": 2.79763e-8,
+      "maxAngle": 20.1263,
+      "takes": 8
+    }
+  ]
+}

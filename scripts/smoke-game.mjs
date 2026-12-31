@@ -4,7 +4,8 @@
 // Draw 2D and a model from Build 3D that a 3D game uses. Offline: no key, no spending.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -16,7 +17,7 @@ const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(
 const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
 // NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
-const only = process.argv[2]; // editor | app | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, or all of them
+const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, humanoid | goblin, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -32,7 +33,7 @@ const server = createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;
-const browser = await playwright[engine].launch(engine === "chromium" ? { executablePath:process.env.NANOODLE_CHROMIUM || undefined } : {});
+const browser = await playwright[engine].launch({ executablePath:process.env["NANOODLE_"+engine.toUpperCase()] || undefined });
 
 const GOOD = readFileSync(join(ROOT, "scripts/fixtures/small-game.html"), "utf8"), WIN = "if (p.x >= GOAL)", NEVER = "if (p.x >= 2 * GOAL && p.x < 0)";
 assert.ok(GOOD.includes(WIN));
@@ -40,23 +41,24 @@ const line = GOOD.split("\n").find(l => l.includes(WIN));
 const REPAIR = `--- a/index.html\n+++ b/index.html\n@@ -20,3 +20,3 @@\n     left -= dt;\n-${line.replace(WIN, NEVER)}\n+${line}\n   }\n`;
 const MODEL = "offline/builder", graph = { v:1, nodes:[{ id:"g", type:"game", x:60, y:40, name:"My game", fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[] };
 
-// A Draw 2D sheet and a Build 3D walker playing together in Game.
-const in3d = [
+// The Build 3D test wires a Draw 2D sheet too. The humanoid graph has only a model.
+const in3d = ({ clip = "walk", sprite = true } = {}) => [
   ["function draw() { world();", "function draw() { world3(p.x);"],
-  ["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", 'kitSprite(window.art.image).draw(x, "bounce", t, 400, 40, 80, 80);'], ["let scene = ", `const { group, box } = kit3d.build, view = kit3d.view(960, 540), figure = kit3d.model(window.art.model), land = kit3d.make(group({}, box([20, .2, 6], { color: "#5a9a48" }, { at: [8, -.1, 0] })));
-function world3(px) { world(); x.drawImage(view.draw({ eye: [px / 60, 3, 7], look: [px / 60, .5, 0], things: [{ model: land }, { model: figure, at: [px / 60, 0, 0], turn: 90, scale: .6, clip: "walk", time: t }] }), 0, 0); }
+  ["if (art.image) x.drawImage(art.image, 400, 40, 80, 80);", sprite ? 'kitSprite(window.art.image).draw(x, "bounce", t, 400, 40, 80, 80);' : ""],
+  ["let scene = ", `const { group, box } = kit3d.build, view = kit3d.view(960, 540), figure = kit3d.model(window.art.model), land = kit3d.make(group({}, box([20, .2, 6], { color: "#5a9a48" }, { at: [8, -.1, 0] })));
+function world3(px) { world(); x.drawImage(view.draw({ eye: [px / 60, 3, 7], look: [px / 60, .5, 0], things: [{ model: land }, { model: figure, at: [px / 60, 0, 0], turn: 90, scale: .6, clip: ${JSON.stringify(clip)}, time: t }] }), 0, 0); }
 let scene = `]].reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
 const craftGraph = { v:1, nodes:[{ id:"d", type:"draw2d", x:40, y:40, fields:{ model:MODEL, prompt:"a bouncing ball" } }, { id:"b", type:"build3d", x:40, y:700, fields:{ model:MODEL, prompt:"a small walker" } }, { id:"g", type:"game", x:560, y:300, fields:{ model:MODEL, prompt:"walk to the flag" } }], links:[{ id:"l", from:{ node:"b", port:"model" }, to:{ node:"g", port:"mesh" } }, { id:"sprite", from:{ node:"d", port:"sheet" }, to:{ node:"g", port:"image" } }] };
 const said = body => body.messages.map(m => typeof m.content === "string" ? m.content : m.content.map(c => c.text || "").join("\n")).join("\n");
 // Apps show only the final steps. Keep a standalone drawing alongside the one wired into Game.
 const appGraph = { ...craftGraph, nodes:[...craftGraph.nodes, { id:"ball", type:"draw2d", x:560, y:940, fields:{ model:MODEL, prompt:"a second ball" } }] };
-const craftAnswers = () => {
+const craftAnswers = (scene = in3d()) => {
   const built = new Set();
   return body => {
     const text = said(body), step = appGraph.nodes.find(n => text.includes(n.fields.prompt))?.id;
     if (!step || built.has(step)) return "DONE";
     built.add(step);
-    return step === "g" ? "```html\n" + in3d + "\n```" : "```js\n" + (step === "b" ? WALKER : BALL) + "\n```";
+    return step === "g" ? "```html\n" + scene + "\n```" : "```js\n" + (step === "b" ? WALKER : BALL) + "\n```";
   };
 };
 // A second step adds a clip without making another copy of the walk cycle or modifying the original GLB.
@@ -146,9 +148,9 @@ async function showsProgress(run, panel, shot) {
   await panel.getByText(/Repair 1 of 3 · \d of 9 checks hold/).waitFor({ timeout:60000 }); await shot("repairing"); await saw(3);
 }
 
-async function open(path, { graph:shown = graph, answer, locale = "en-US" } = {}) {
+async function open(path, { graph:shown = graph, answer, locale = "en-US", key=true } = {}) {
   const context = await browser.newContext({ viewport:{ width:1280, height:900 }, locale }), asked = [], errors = [];
-  await context.addInitScript(() => { if (window.top === window) localStorage.ngpt_key = "offline-key"; });
+  if (key) await context.addInitScript(() => { if (window.top === window) localStorage.ngpt_key = "offline-key"; });
   await context.addInitScript(streaming);
   await context.route(origin + "/sw.js", r => r.abort());   // not serviceWorkers:"block": its script fails inside the game's sandbox, and the step counts that as an error of the game
   await context.route(url => /^https?:$/.test(url.protocol) && url.origin !== origin, r => {
@@ -195,6 +197,83 @@ async function saveGame(page, scope) {
 }
 
 const tests = {
+  async networks() {
+    const kinds = ["collision","effects","steering"], styles = ["stone","dust","orbit"];
+    const net = kinds.map((id,i)=>({id,type:id+"net",x:20,y:40+i*640,fields:{style:styles[i],seed:String(10+i)}}));
+    const links = kinds.map(id=>({id:"wire-"+id,from:{node:id,port:"network"},to:{node:"g",port:id}}));
+    const build = { ...graph.nodes[0], x:460, fields:{ ...graph.nodes[0].fields, rounds:"0" } };
+    // Both internal playtests and the visitor's page need real network calls.
+    const reply = GOOD.replace("function draw() { world();", `function draw() { world();\nconst hit = kitNetwork.collision({x:400,y:190,r:12,vx:190}, {x:422,y:190,r:11,mass:0});
+const burst = kitNetwork.effects(hit);
+const steer = kitNetwork.steering({x:10,y:30},{x:90,y:30});
+if (!(hit.impulse > 0 && burst.length > 0 && Number.isFinite(steer.vx))) throw Error("network result");
+x.fillRect(30+steer.vx,160+steer.vy,4,4);`).replace("hero(p.x, p.y, t * 12);", `hero(p.x, p.y, t * 12);
+for(const dot of burst){x.fillStyle=dot.color; x.fillRect(dot.x+dot.vx*.1,dot.y+dot.vy*.1,3,3);}`);
+    for(const path of ["/","/play"]){
+      const e = await open(path,{graph:{v:1,nodes:[...net,build],links}, answer:()=>reply});
+      const editor = path==="/", scope = editor ? e.page.locator('.node[data-id="g"]') : e.page.frameLocator("#appframe");
+      if(editor) await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+      await scope.locator(editor ? 'header [data-act="run"]' : '#app-run').click();
+      const play = scope.locator(editor ? "[data-play]" : "[data-gameplay]");
+      await play.waitFor({timeout:90000}).catch(async()=>{ throw Error("no game: "+await scope.locator(editor ? ".result" : "#app-status").innerText()); });
+      assert.equal(e.asked.length,1);
+      const request = said(e.asked[0]);
+      for(const kind of kinds) assert.ok(request.includes("kitNetwork."+kind),"Game build omitted "+kind);
+      assert.doesNotMatch(request,/data:text\/html|data:application\/octet-stream/);
+      if(editor){
+        assert.match(await scope.locator(".gamestate").innerText(),/^Finished\./);
+        await e.shot("networks-fit");
+        // The resize grip keeps a large hit area even at fit zoom. Check all
+        // four save actions there, before zooming in to play.
+        const buttons = e.page.locator(".node .result .acts :is([data-network-save],[data-dl])");
+        assert.equal(await buttons.count(),4);
+        for(const button of await buttons.all()){
+          await button.click({trial:true,timeout:5000});
+        }
+        const [recipe] = await Promise.all([
+          e.page.waitForEvent("download"),
+          e.page.locator('.node[data-id="collision"] [data-network-save]').click(),
+        ]);
+        assert.equal(recipe.suggestedFilename(),"collisionnet.json");
+        assert.deepEqual(JSON.parse(readFileSync(await recipe.path(),"utf8")),
+          {version:1,kind:"collision",style:"stone",strength:70,seed:10});
+        await play.hover();
+        const oldWidth = (await scope.boundingBox()).width;
+        for(let i=0;i<10;i++) await e.page.mouse.wheel(0,-90);
+        await e.page.waitForFunction(w=>byId("g").el.getBoundingClientRect().width>w*1.6,oldWidth);
+        await e.shot("networks-play");
+      }
+      await play.click();
+      const frame = scope.frameLocator(editor ? ".gamestage iframe" : "#app-output iframe");
+      const check = async (host,effect="dust")=>assert.deepEqual(await host.locator("canvas").evaluate(()=>
+        Object.fromEntries(Object.entries(window.kitNetwork.settings).map(([k,v])=>[k,[v.style,v.seed]]))),
+        {collision:["stone",10],effects:[effect,11],steering:["orbit",12]});
+      await check(frame);
+      const file = await saveGame(e.page,scope);
+      const copy = await file.path().then(from=>{ const to=from+".html"; copyFileSync(from,to); return to; });
+      const standalone = await e.context.newPage();
+      await standalone.goto(pathToFileURL(copy).href);
+      await check(standalone);
+      if(editor){
+        await standalone.close();
+        await e.page.bringToFront();
+        const run = ()=>e.page.evaluate(()=>runGroup(["g"]));
+        const current = ()=>e.page.evaluate(()=>["collision","effects","steering","g"].map(id=>resultStands(byId(id))));
+        await run();
+        assert.equal(e.asked.length,1,"Running the same graph reuses the finished game");
+        assert.deepEqual(await current(),[true,true,true,true]);
+        await e.page.locator('.node[data-id="effects"] [data-f="style"]').selectOption("bloom");
+        assert.deepEqual(await current(),[true,false,true,false],"Changing one recipe invalidates just that card and Game");
+        await run();
+        assert.equal(e.asked.length,2,"The new effect requires exactly one new Game build");
+        assert.deepEqual(await current(),[true,true,true,true]);
+        await play.click();
+        await check(frame,"bloom");
+      }
+      assert.deepEqual(e.errors,[]); await e.close();
+    }
+    return "collision, effects and steering reach a Game build, playtest and saved game from editor and app";
+  },
   async editor() {
     const e = await open("/");
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
@@ -541,6 +620,275 @@ const tests = {
     await stage.getByRole("button", { name:"Play", exact:true }).waitFor({ timeout:20000 });
     assert.deepEqual(e.errors, []); await e.close();
     return "a downloaded app animates with bundled Patchling, then re-runs with Loop off";
+  },
+  async goblin() {
+    const card = (id,type,y) => ({ id,type,x:500,y,w:390,fields:type==="moveset"?{moves:"All",take:"1",speed:"1"}:{model:MODEL} });
+    const e = await open("/", {key:false, graph:{v:1,nodes:[card("clips","moveset",35),card("fit","skeleton",800)],links:[]}});
+    try {
+      const page=e.page;
+      await page.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+      for(const id of ["clips","fit"]){
+        const button=page.locator('.node[data-id="'+id+'"] [data-bracken]');
+        await button.evaluate(b=>b.click());
+        await page.waitForFunction(id=>graph.links.some(l=>l.to.node===id&&l.to.port==="mesh"),id,{timeout:20000});
+        assert.equal(await button.isVisible(),false);
+        const name=await page.evaluate(id=>byId(graph.links.find(l=>l.to.node===id).from.node)._glbName,id);
+        assert.equal(name,id==="fit"?"bracken.glb":"bracken-skeleton.glb");
+      }
+      // No API key is set. Loading the examples must never run a fit.
+      await page.evaluate(()=>runGroup([graph.links.find(l=>l.to.node==="clips").from.node,"clips"]));
+      await page.waitForFunction(()=>["error","done"].includes(byId("clips").el.dataset.status),null,{timeout:120000});
+      assert.equal(await page.evaluate(()=>byId("clips").el.dataset.status),"done",await page.locator('.node[data-id="clips"]').innerText());
+      assert.match(await page.evaluate(()=>byId("clips").out.report),/24 clips/);
+      assert.deepEqual(e.asked,[]);
+      assert.deepEqual(e.errors,[]);
+      await e.shot("goblin");
+      const clips=page.locator('.node[data-id="clips"]');
+      await clips.locator('select[data-f="take"]').selectOption("0");
+      // The user can interrupt the slowest export while motions are being
+      // generated, then run the same card again with the original input.
+      await clips.locator("[data-act=run]").evaluate(b=>b.click());
+      const stopped=await page.waitForFunction(()=>{
+        const n=byId("clips"), button=n.el.querySelector("[data-act=run]");
+        if(!/\d+ of 192 motions locally/.test(n._runMsg||"") || !playBusy("clips")) return false;
+        const message=n._runMsg;
+        button.click();
+        return message;
+      },null,{polling:10,timeout:30000});
+      assert.match(await stopped.jsonValue(),/of 192 motions/);
+      await page.waitForFunction(()=>!playBusy("clips") && byId("clips").el.dataset.status==="idle",null,{timeout:30000});
+      assert.match(await clips.innerText(),/stopped/i);
+      assert.deepEqual(e.asked,[]);
+      await page.evaluate(()=>runGroup([graph.links.find(l=>l.to.node==="clips").from.node,"clips"]));
+      await page.waitForFunction(()=>byId("clips").out?.report?.includes("192 clips") || byId("clips").el.dataset.status==="error",null,{timeout:120000});
+      assert.match(await page.evaluate(()=>byId("clips").out?.report),/192 clips · all 8 takes/);
+      await clips.locator(".craftstage select").selectOption({label:"Walk 8"});
+      assert.equal(await clips.locator(".craftstage select option").count(),192);
+      assert.deepEqual(e.asked,[]);
+      assert.deepEqual(e.errors,[]);
+      return "sample goblin, stop and restart the local 192-clip export, no model calls";
+    } finally { await e.close(); }
+  },
+  async localSkeleton() {
+    // Build a portable, keyless player using the same graph a user can download.
+    const graph = JSON.parse(readFileSync(join(ROOT,"examples/humanoid/fit-locally.noodle-graph.json"),"utf8"));
+    const f = await open("/play",{graph});
+    try {
+      await f.page.frameLocator("#appframe").locator("#app-run").waitFor();
+      const [file] = await Promise.all([f.page.waitForEvent("download"),f.page.locator("#export").click()]);
+      const from=await file.path(), path=from+".html";
+      copyFileSync(from,path);
+      const ctx=await browser.newContext({ viewport:{width:1160,height:960} });
+      try {
+        const requested=[];
+        await ctx.route(/^https?:/,r=>{requested.push(r.request().url().split("?")[0]);return r.abort();});
+        const page=await ctx.newPage();
+        page.on("pageerror",e=>{if(!/sandboxed/.test(e.message)) f.errors.push(e.message);});
+        await page.goto(pathToFileURL(path).href);
+        assert.equal(await page.locator("#app-title").innerText(),"Local Skeleton and Moveset");
+        const take=page.locator('details.opt select').filter({has:page.locator("option",{hasText:"All 8 takes"})});
+        assert.deepEqual(await take.locator("option").allTextContents(),["1","2","3","4","5","6","7","8","All 8 takes"]);
+        await page.locator('input[type="file"][accept*="glb"]').first().setInputFiles(join(ROOT,"examples/humanoid/bracken.glb"));
+        await page.locator("#app-run").click();
+        const sel=page.locator('[data-node="clips"] [data-craftstage] select');
+        await sel.waitFor({timeout:120000}).catch(async()=>{
+          throw Error(f.errors.join("; ")+" "+(await page.locator("body").innerText()).slice(-1100));
+        });
+        const names = await sel.locator("option").allTextContents();
+        assert.equal(names.length,24);
+        for(const name of ["Idle","Walk","Run","Jump","Punch","Flinch"]) assert.ok(names.includes(name));
+        await sel.selectOption({label:"Run"});
+        if(shots) {
+          await page.screenshot({path:join(shots,"local-skeleton.png"),fullPage:true});
+          copyFileSync(path,join(shots,"Local-Skeleton.html"));
+        }
+        await page.locator("[data-open-lane]").first().click();
+        const fit=page.locator('#noodle-steps [data-node="bones"]');
+        await fit.waitFor();
+        assert.match(await fit.innerText(),/Patchling fit from measurements/);
+        assert.match(await fit.innerText(),/Local Skeleton/);
+        const [rig] = await Promise.all([page.waitForEvent("download"),fit.locator(".dl").first().click()]);
+        const bytes=readFileSync(await rig.path());
+        assert.equal(bytes.readUInt32LE(0),0x46546c67);
+        const skeleton=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+        assert.equal(skeleton.skins[0].joints.length,19);
+        assert.equal(skeleton.animations?.length || 0,0);
+        if(shots) await page.screenshot({path:join(shots,"local-steps.png")});
+        await page.keyboard.press("Escape");
+        await page.locator("details.opt > summary").click();
+        await take.selectOption({label:"All 8 takes"});
+        await page.locator("#app-run").click();
+        const library=page.locator('#app-output [data-node="clips"] [data-craftstage] select').first();
+        await page.waitForFunction(()=>[...document.querySelectorAll('#app-output [data-node="clips"] select')].some(s=>s.options.length===192),null,{timeout:180000});
+        assert.equal(await library.locator("option").count(),192);
+        await library.selectOption({label:"Run 8"});
+        const card=page.locator('#app-output [data-node="clips"]').first();
+        const [download]=await Promise.all([page.waitForEvent("download"),card.locator(".dlrow .dl").first().click()]);
+        const full=readFileSync(await download.path());
+        const animated=JSON.parse(full.subarray(20,20+full.readUInt32LE(12)).toString());
+        assert.equal(animated.skins[0].joints.length,19);
+        assert.equal(animated.animations.length,192);
+        assert.equal(new Set(animated.animations.map(a=>a.name)).size,192);
+        if(shots) await page.screenshot({path:join(shots,"local-catalog.png"),fullPage:true});
+        assert.deepEqual(f.asked,[]);
+        assert.deepEqual(requested,[]);
+        assert.deepEqual(f.errors,[]);
+      } finally { await ctx.close(); }
+    } finally { await f.close(); }
+    return "standing Bracken through Local Skeleton and downloads of the rig and the 192-clip catalog in an app with networking blocked";
+  },
+
+  async orchard() {
+    // Export, close the creator and run the saved file with the network blocked.
+    const graph = JSON.parse(readFileSync(join(ROOT,"examples/humanoid/orchard-takes.noodle-graph.json"),"utf8"));
+    const tmp=shots || mkdtempSync(join(tmpdir(),"nanoodle-orchard-"));
+    try {
+      const f=await open("/play",{graph});
+      const path=join(tmp,"Orchard-Takes.html");
+      try {
+        await f.page.frameLocator("#appframe").locator("#app-run").waitFor();
+        const [file]=await Promise.all([f.page.waitForEvent("download"),f.page.locator("#export").click()]);
+        copyFileSync(await file.path(),path);
+        assert.deepEqual(f.asked,[]);
+        assert.deepEqual(f.errors,[]);
+      } finally { await f.close(); }
+      const ctx=await browser.newContext({viewport:{width:1160,height:960}});
+      try {
+        const errors=[];
+        await ctx.route(/^https?:/,r=>{errors.push(r.request().url().split("?")[0]);return r.abort();});
+        const page=await ctx.newPage();
+        page.on("pageerror",e=>{if(!/sandboxed/.test(e.message)) errors.push(e.message);});
+        await page.goto(pathToFileURL(path).href);
+        await page.locator('input[type="file"][accept*="glb"]').first().setInputFiles(join(ROOT,"examples/humanoid/bracken.glb"));
+        await page.locator("#app-run").click();
+        const card=page.locator('#app-output [data-node="clips"]').first();
+        await card.locator("[data-craftstage] select").first().waitFor({timeout:180000}).catch(async()=>{
+          throw Error(errors.join(", ")+" "+(await page.locator("body").innerText()).slice(-1100));
+        });
+        const [download]=await Promise.all([page.waitForEvent("download"),card.locator(".dlrow .dl").first().click()]);
+        const bytes=readFileSync(await download.path());
+        const glb=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+        const takes={Idle:5,Walk:3,Jump:7,Punch:4,Kick:7};
+        assert.equal(glb.animations.length,24);
+        assert.deepEqual(glb.animations.slice(0,6).map(c=>c.name),["Idle","Walk","Run","Jump","Punch","Kick"]);
+        for (const clip of glb.animations) assert.equal(clip.extras.take,takes[clip.name] || 1);
+        if(shots) await page.screenshot({path:join(shots,"orchard-picks.png"),fullPage:true});
+        assert.deepEqual(errors,[]);
+      } finally {
+        await ctx.close();
+      }
+    } finally {
+      if(!shots) rmSync(tmp,{force:true,recursive:true});
+    }
+    return "exported local character app keeps all five chosen takes in a single Moveset with no network requests";
+  },
+
+  async humanoid() {
+    const node = (id,type,x,fields) => ({ id,type,x,y:45,w:374,fields });
+    const mesh = (from,to) => ({id:from+"-"+to,from:{node:from,port:"model"},to:{node:to,port:"mesh"}});
+    const source = node("body","mupload",30,{}), fit = node("bones","skeleton",440,{model:MODEL});
+    const library = node("clips","moveset",900,{moves:"All",take:1,speed:1});
+    const scene = node("g","game",1360,{model:MODEL,prompt:"walk to the flag"});
+    const shown = {v:1,nodes:[source,fit,library,scene],links:[mesh("body","bones"),mesh("bones","clips"),mesh("clips","g")]};
+    const edit = '--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{"fit":null}\n+{"fit":{"facing":"+Z","hips":35,"shoulders":58,"neck":65,"wrists":34,"reach":24.3}}';
+    const game = craftAnswers(in3d({clip:"Walk", sprite:false}));
+    const e = await open("/", {graph:shown,answer:body=>said(body).includes("Measured candidate") ? edit : game(body)});
+    const card = id => e.page.locator('.node[data-id="'+id+'"]');
+    const check = async id=>{
+      await e.page.waitForFunction(id=>["done","error"].includes(byId(id).el.dataset.status),id,{timeout:120000});
+      const state = await card(id).evaluate(el=>[el.dataset.status,el.innerText.slice(-560)]);
+      assert.equal(state[0],"done",state[1]);
+    };
+    try {
+      await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+      await e.page.evaluate(()=>{ scale=.78;panX=65;panY=98;applyWorld();redraw(); });
+      await card("body").locator("input[data-upfile]").setInputFiles(join(ROOT,"examples/humanoid/bracken.glb"));
+      await e.page.waitForFunction(()=>byId("body")._glbBytes || byId("body").fields.model);
+      await card("clips").locator("[data-movepack]").selectOption("Starter");
+      await card("clips").locator(".movecatalog summary").click();
+      await card("clips").locator('[data-moveclip="Wave"]').click();
+      assert.equal(await card("clips").locator("[data-movecount]").textContent(),"11 / 24");
+      await card("clips").locator("[data-movepack]").selectOption("All");
+      await card("clips").locator(".movecatalog summary").click();
+      await card("clips").locator(".movetakes summary").click();
+      await card("clips").locator("[data-orchard]").click();
+      await card("clips").locator("[data-pickclip]").selectOption("Walk");
+      assert.equal(await card("clips").locator("[data-picktake]").inputValue(),"3");
+      await card("clips").locator("[data-picktake]").selectOption("2");
+      assert.equal(await card("clips").locator('[data-f="moves"]').inputValue(),"All, Idle@5, Walk@2, Jump@7, Punch@4, Kick@7");
+      await card("clips").locator("[data-clear-picks]").click();
+      assert.equal(await card("clips").locator('[data-f="moves"]').inputValue(),"All");
+      await card("clips").locator(".movetakes summary").click();
+      await e.page.evaluate(()=>runGroup(["body","bones","clips"]));
+      await check("bones");await check("clips");
+      assert.equal(e.asked.length,1);
+      assert.match(said(e.asked[0]),/measured candidate/i);
+      assert.ok(!JSON.stringify(e.asked).includes("model/gltf-binary"),"the mesh stays out of the chat request");
+      const stage = card("clips").locator(".craftstage");
+      await stage.locator("select").waitFor({timeout:30000});
+      const names = await stage.locator("select option").allTextContents();
+      assert.equal(names.length,24);
+      assert.ok(names.includes("Walk") && names.includes("Flinch"));
+      await stage.locator("select").selectOption({label:"Walk"});
+      await e.shot("humanoid");
+      const [rig] = await Promise.all([e.page.waitForEvent("download"),card("bones").locator(".acts [data-dl]").evaluate(b=>b.click())]);
+      const input = {name:"goblin.glb",mimeType:"model/gltf-binary",buffer:readFileSync(await rig.path())};
+      await e.page.evaluate(()=>{
+        scale=.88;panX=50-byId("clips").x*scale;panY=90;applyWorld();redraw();
+        return runGroup(["g"]);
+      });
+      await check("g");
+      assert.match(await card("g").locator(".gamestate").innerText(), /^Finished\./);
+      assert.ok(e.asked.length>1);
+      const brief=said(e.asked[1]);
+      for(const name of names) assert.ok(brief.includes('"'+name+'" ('), name);
+      assert.match(brief,/"Walk" \(1.08 s, loop, travel \[/);
+      assert.match(brief,/"Jump" \(1.15 s, once\)/);
+      await card("g").getByRole("button", { name:"Play" }).click();
+      const frame = card("g").frameLocator(".gamestage iframe");
+      await win(e.page,frame);
+      const info = await frame.locator("canvas").evaluate(() => window.artInfo.model.clips);
+      assert.deepEqual(info.map(c => c.name), names);
+      const walk = info.find(c => c.name === "Walk"), jump = info.find(c => c.name === "Jump");
+      assert.ok(walk.loop && Math.abs(walk.seconds - 1.08) < .001 && walk.travel[2] > 0);
+      assert.ok(!jump.loop && Math.abs(jump.seconds - 1.15) < .001);
+      await e.shot("humanoid-game");
+      assert.deepEqual(e.errors,[]);
+      await e.close();
+
+      // Run a fresh saved rig in a downloaded player, with all requests blocked.
+      const offline = {v:1,nodes:[source,{...library,fields:{moves:"Walk, Kick",take:3,speed:1.5}}],links:[mesh("body","clips")]};
+      const f = await open("/play",{graph:offline});
+      try {
+        await f.page.frameLocator("#appframe").locator("#app-run").waitFor();
+        const [file] = await Promise.all([f.page.waitForEvent("download"), f.page.locator("#export").click()]);
+        const path = await file.path().then(from=>{const to=from+".html";copyFileSync(from,to);return to;});
+        const ctx = await browser.newContext({ viewport:{width:1080,height:840} });
+        const asked=[];
+        await ctx.route(/^https?:/,r=>{asked.push(r.request().url().split("?")[0]);return r.abort();});
+        const page=await ctx.newPage();
+        page.on("pageerror",x=>{ if(!/sandboxed/.test(x.message)) f.errors.push(x.message); });
+        await page.goto(pathToFileURL(path).href);
+        await page.locator('input[type="file"][accept*="glb"]').first().setInputFiles(input);
+        await page.locator("#app-run").click();
+        const sel=page.locator('[data-node="clips"] [data-craftstage] select');
+        await sel.waitFor({timeout:60000}).catch(async()=>{throw Error((await page.locator("body").innerText()).slice(-800));});
+        assert.deepEqual(await sel.locator("option").allTextContents(),["Walk","Kick"]);
+        assert.deepEqual(f.asked,[]);
+        assert.deepEqual(f.errors,[]);
+        assert.deepEqual(asked,[]);
+        if(shots) await page.screenshot({path:join(shots,"moveset-offline.png")});
+        await ctx.close();
+      } finally { await f.close(); }
+      return "one Patchling fit, 24 local clips, a playable Game, a rig download, then two new clips in an offline file";
+    } catch (error) {
+      console.error("humanoid errors",e.errors.slice(-2));
+      if(!e.page.isClosed()) {
+        await e.shot("humanoid-error");
+        console.error((await e.page.locator("body").innerText()).slice(-580));
+      }
+      throw error;
+    } finally { if(!e.page.isClosed()) await e.close(); }
   },
   async craftEditor() {
     const e = await open("/", { graph:craftGraph, answer:craftAnswers() }), card = id => e.page.locator(`.node[data-id="${id}"]`);

@@ -60,7 +60,11 @@ function dataUrl(blob) {
   });
 }
 
-const number = (value, fallback) => Number.isFinite(parseFloat(value)) ? parseFloat(value) : fallback;
+const number = (value, fallback) => {
+  if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
 const nameOrIndex = value => /^-?\d+$/.test(String(value).trim()) ? Number(value) : value;
 const checked = value => value === true || value === "true";
 

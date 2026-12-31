@@ -174,8 +174,18 @@
       the server runs supported media processors at no extra charge. For example, connect
       Motion director’s <code>text</code> to Animate 2D’s <code>plan</code> to get a video
       from the same graph. Only the plan edit uses a paid model in this pair.</p>
+      <p id="humanoid"><b>Give a character a set of moves.</b> Add Moveset, click <b>Load a rigged goblin</b> and run it.
+      Change the take or choose individual clips and run again. Everything on this card runs in the browser.
+      To use another character, connect 3D input or 3D model → Local Skeleton → Moveset → Game, using the
+      <code>model</code> output and <code>mesh</code> input each time. Start with a single uncompressed, Y-up GLB,
+      standing with legs apart and arms clear of the body. Leave out the floor and any weapons.
+      On Local Skeleton, a small model writes a Patchling edit from measurements and any short fitting notes
+      such as <code>lower wrists 2 points</code>. This step and Moveset need no key. Game uses a model to write the game.
+      If you need a chat or vision model for fitting, choose Skeleton. Each Skeleton run asks the selected chat model for one Patchling edit, using dimensions and, for a vision model,
+      four rendered views. Check the joint sheet. Save the fitted GLB to reuse it in Moveset without another model call.
+      <a href="/guide/run-headless#humanoid">Files, clip names and local execution</a>.</p>
       <p>On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in hosted custom graphs.
-      Before including Animated, check that <code>noodle_guide</code> lists <code>animated</code> on your server.
+      Check <code>noodle_guide</code> on your server for <code>animated</code>, <code>skeleton</code>, <code>localskeleton</code> and <code>moveset</code> before using them.
       See how to <a href="/guide/run-headless#hosted-steps">try Split text and Compare</a>
       without a model, <a href="/guide/run-headless#hosted-inputs">supply a file</a> or
       <a href="/guide/custom-endpoint#hosted-mcp">call a public HTTPS service</a>.
@@ -183,12 +193,22 @@
       <p><a href="#transitions">Transition image</a> and <a href="#video-transitions">Transition video</a> run in the editor, apps
       and current JavaScript, Python and Rust executors. The executors also support Animate 2D, Particle backdrop and Motion director.
       See <a href="/guide/run-headless#patchling">how to run Game, Draw 2D, Build 3D and Animated</a> and which steps need a local browser.</p>
-      <p>In <a href="/examples/atelier/">Foxglove Workshop</a>, choose a design and select
-      <strong>Open Nanoodle workflow</strong> to take your edits into the editor.
+      <p>In <a href="/examples/atelier/">Foxglove Workshop</a>, select
+      <strong>Open Nanoodle workflow</strong> to open the connected workflow with edits from all three tabs.
+      Use <strong>Open only</strong> below a design to open it on its own.
       In <a href="/#example=foxglove">One spell, three game assets</a>, Art Director edits
-      a Spell Forge plan. Wire the spell’s <code>image</code> to Build 3D for the fox’s scarf
-      and to Living Worlds for the island rooftops. Build 3D sends a reference picture to its model.
+      a Spell Forge plan. The spell’s <code>image</code> feeds Build 3D for the fox’s scarf
+      and Living Worlds for the island rooftops. Build 3D sends a reference picture to its model.
       Living Worlds samples the palette locally. Art Director and Build 3D use paid chat calls.</p>
+      <p><a href="/examples/game-networks/">Play Glimmer Reef</a> to try three networks together for free.
+      Save the workflow to keep your settings and the wires into Game.</p>
+      <p>In <strong>Add node</strong>, choose <strong>Game</strong> to find three local networks.
+      Select the preview to play it, then try a different style or seed. Drag the
+      <code>network</code> output to empty space and choose Game to connect the matching socket.
+      You can also connect all three to the same Game. For example, ask for a drone that circles
+      the player, bounces off rocks and throws sparks on contact. Each
+      <a href="/guide/run-headless#game-networks">network recipe</a> runs locally.
+      Building or changing a Game uses paid chat calls.</p>
       <p><a href="/guide/run-headless#face-rig">Face Rig and Lip Sync 3D</a> connect Build 3D or a GLB input to Game.
       Rig the neutral face once. For each new line, provide the fitted GLB and voice to Lip Sync 3D.
       Drag its model or audio output onto empty space and add Game to connect both files together.
@@ -242,7 +262,10 @@
         <tr><td><code>tvideo</code></td><td>Text→Video</td><td>NanoGPT</td><td>ref1… (image)</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>ivideo</code></td><td>Image→Video</td><td>NanoGPT</td><td>image, endframe</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>model3d</code></td><td>3D model</td><td>NanoGPT</td><td>image, text or a 3D model, depending on the selected model</td><td>model (<code>model3d</code>)</td><td><code>model</code>, <code>prompt</code>, <code>modelOpts</code></td></tr>
-        <tr><td><code>game</code></td><td>Game</td><td>NanoGPT</td><td>image, image2, …, audio, mesh, mesh2, … (<code>model3d</code>), vid1, vid2, … (<code>video</code>), game (a game to change); field port <code>prompt</code></td><td>game (<code>game</code>), image, map, cast, report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (repairs at most), <code>reasoningEffort</code></td></tr>
+        <tr><td><code>collisionnet</code></td><td>Collision Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>collision</code> input)</td><td><code>style</code> (rubber, stone, gel), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
+        <tr><td><code>effectsnet</code></td><td>Effects Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>effects</code> input)</td><td><code>style</code> (sparks, dust, bloom), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
+        <tr><td><code>steeringnet</code></td><td>Steering Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>steering</code> input)</td><td><code>style</code> (seek, orbit, evade), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
+        <tr><td><code>game</code></td><td>Game</td><td>NanoGPT</td><td>image, image2, …, audio, mesh, mesh2, … (<code>model3d</code>), vid1, vid2, … (<code>video</code>), game (a game to change), optional <code>collision</code>, <code>effects</code> and <code>steering</code> from the matching Network cards, field port <code>prompt</code></td><td>game (<code>game</code>), image, map, cast, report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (repairs at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>motiondirector</code></td><td>Motion director</td><td>NanoGPT</td><td>field ports <code>prompt</code>, <code>plan</code> (optional starting plan)</td><td>text (motion plan in JSON)</td><td><code>model</code>, <code>target</code>, <code>prompt</code>, <code>plan</code></td></tr>
         <tr><td><code>particles</code></td><td>Particle backdrop</td><td>local</td><td>background (optional image), field port <code>effect</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>density</code>, <code>seed</code>, <code>cycles</code>, <code>duration</code>, <code>aspect</code></td></tr>
         <tr><td><code>transitionimage</code></td><td>Transition image</td><td>local</td><td>image, image2 (optional images), field ports <code>effect</code>, <code>word</code>, <code>plan</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>mode</code>, <code>morphFit</code>, <code>word</code>, <code>scatter</code>, <code>backdrop</code>, <code>direction</code>, <code>detail</code>, <code>fit</code>, <code>color</code>, <code>playback</code>, <code>hold</code>, <code>seed</code>, <code>duration</code>, <code>aspect</code>, <code>plan</code></td></tr>
@@ -252,6 +275,9 @@
         <tr><td><code>livingworlds</code></td><td>Living Worlds</td><td>local</td><td>image (palette), plan</td><td>model (animated GLB), image, sheet (image), map (JSON), plan, report</td><td><code>biome</code>, <code>seed</code>, <code>relief</code>, <code>forest</code>, <code>village</code>, <code>river</code>, <code>color</code>, <code>plan</code></td></tr>
         <tr><td><code>artdirector</code></td><td>Art Director</td><td>NanoGPT</td><td>prompt (brief), optional starting plan</td><td>plan (JSON for the selected generator)</td><td><code>model</code>, <code>prompt</code>, <code>target</code> (spellforge by default, or livingworlds), <code>plan</code></td></tr>
         <tr><td><code>draw2d</code></td><td>Draw 2D</td><td>NanoGPT</td><td>image, image2, …, drawing (a drawing to change); field port <code>prompt</code></td><td>image, sheet (image), layout (<code>text</code>, JSON), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
+        <tr><td><code>localskeleton</code></td><td>Local Skeleton</td><td>local</td><td>mesh (one standing, unrigged humanoid GLB), field port <code>prompt</code></td><td>model (<code>model3d</code>, skinned GLB), image, sheet (joint views), report (<code>text</code>)</td><td><code>prompt</code> (short fitting notes or pins)</td></tr>
+        <tr><td><code>skeleton</code></td><td>Skeleton</td><td>NanoGPT (one fit)</td><td>mesh (one standing, unrigged humanoid GLB), field port <code>prompt</code></td><td>model (<code>model3d</code>, skinned GLB), image, sheet (joint views), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code> (optional fitting notes)</td></tr>
+        <tr><td><code>moveset</code></td><td>Moveset</td><td>local</td><td>mesh (a GLB from Local Skeleton or Skeleton)</td><td>model (<code>model3d</code>, animated GLB), image, sheet (poses), report (<code>text</code>)</td><td><code>moves</code> (pack or clip names), <code>take</code> (1–8 or 0 for all), <code>speed</code> (0.25–3)</td></tr>
         <tr><td><code>build3d</code></td><td>Build 3D</td><td>NanoGPT</td><td>image, image2, …, mesh (a 3D model to change); field port <code>prompt</code></td><td>model (<code>model3d</code>, GLB with its animations), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>animated</code></td><td>Animated</td><td>NanoGPT</td><td>mesh (one GLB), image, image2, … (optional pose references), field ports <code>prompt</code>, <code>clip</code>, <code>duration</code>, <code>loop</code></td><td>model (<code>model3d</code>, new clip first), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>clip</code>, <code>duration</code> (0.25–30 seconds), <code>loop</code> (default true), <code>rounds</code> (0–6 repairs), <code>reasoningEffort</code></td></tr>
         <tr><td><code>facerig</code></td><td>Face Rig</td><td>NanoGPT</td><td>mesh (one neutral GLB), optional <code>prompt</code> for placement</td><td>model (fitted GLB), image, sheet, controls (JSON), report</td><td><code>model</code>, <code>prompt</code>, <code>reasoningEffort</code></td></tr>

@@ -194,5 +194,11 @@
     "article": "duel-extend",
     "url": "https://media.nanoodle.com/subnano/2026-12-22-extend-the-duel/input-duel-6s-v2.mp4",
     "seconds": 6
+  },
+  "66-moonbloom.pdf": {
+    "sha256": "8b4844118a71c86c650eb704d4468bc80c1c3d4d0720cd809b36df33f051786a",
+    "bytes": 3342,
+    "article": "pdf-to-particle-title",
+    "url": "https://media.nanoodle.com/subnano/2026-12-29-pdf-to-particle-title/input-moonbloom-brief.pdf"
   }
 }

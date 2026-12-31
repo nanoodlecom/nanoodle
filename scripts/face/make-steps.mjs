@@ -22,12 +22,16 @@ const files = {
   "/*PATCHLING*/": source("../../vendor/patchling-app.js"),
   "/*REPLAY*/": source("steps.mjs"),
   "/*PORTRAIT*/": read(example("scout-portrait.jpg"), "base64"),
-  "/*MANROPE*/": font("manrope-latin-variable"),
-  "/*PLEX*/": font("ibm-plex-mono-latin-400"),
+  "/*NANOODLE*/": [
+    read("../../brand/nanoodle-v1.0.0/tokens/tokens.css"),
+    `@font-face{font-family:Manrope;font-weight:200 800;src:url(data:font/woff2;base64,${font("manrope-latin-variable")}) format("woff2")}`,
+    `@font-face{font-family:"IBM Plex Mono";src:url(data:font/woff2;base64,${font("ibm-plex-mono-latin-400")}) format("woff2")}`,
+    `@font-face{font-family:Righteous;src:url(data:font/woff2;base64,${font("righteous-latin")}) format("woff2")}`,
+  ].join("\n"),
   "/*NOTICES*/": [
     "../../LICENSE",
     "../../vendor/face/NOTICE.md",
-    ...["Manrope", "IBM-Plex-Mono"].map(
+    ...["Manrope", "IBM-Plex-Mono", "Righteous"].map(
       (font) => "../../brand/nanoodle-v1.0.0/fonts/" + font + "-OFL.txt",
     ),
   ]

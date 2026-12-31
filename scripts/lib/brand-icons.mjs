@@ -21,7 +21,13 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   animate2d: { label: 'Animate 2D', kind: 'video', path: 'M3 5H21V19H3ZM6 13Q10 6 14 12Q17 15 19 11M15 10L19 11L18 15' },
   motiondirector: { label: 'Motion director', kind: 'text', path: 'M4 17L10 7L20 13M2 15H6V19H2ZM8 5H12V9H8ZM18 11H22V15H18Z' },
   draw2d: { label: 'Draw 2D', kind: 'image', path: 'M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21' },
+  skeleton: { label: 'Skeleton', kind: 'model3d', path: 'M15 4.5A3 3 0 1 1 9 4.5A3 3 0 1 1 15 4.5ZM12 8V15M3 13L6 9L12 10L18 9L21 13M6 22L8 17L12 15L16 17L18 22M10 12H14' },
+  localskeleton: { label: 'Local Skeleton', kind: 'model3d', path: 'M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6' },
+  moveset: { label: 'Moveset', kind: 'model3d', path: 'M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5' },
   build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' },
+  collisionnet: { label: 'Collision Network', kind: 'text', path: 'M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21' },
+  effectsnet: { label: 'Effects Network', kind: 'text', path: 'M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21' },
+  steeringnet: { label: 'Steering Network', kind: 'text', path: 'M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z' },
   spellforge: { label: 'Spell Forge', kind: 'image', path: 'M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21' },
   livingworlds: { label: 'Living Worlds', kind: 'model3d', path: 'M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17' },
   artdirector: { label: 'Art Director', kind: 'text', path: 'M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11' },
@@ -84,4 +90,13 @@ export function syncConnector(html) {
     .replace('<svg ',`<svg data-nano-connector="${size}" aria-hidden="true" focusable="false" `)
     .replace('width="512" height="512"',`width="${size}" height="${size}"`)
     .replaceAll('id="','id="nanoodle-').replaceAll('url(#','url(#nanoodle-'));
+}
+
+// The recovery page and standalone activities cannot fetch the display font.
+// Embed the published outlines and keep their gradient ID local to the logo.
+export function inlineWordmark() {
+  const svg = readFileSync(new URL('../nanoodle-v1.0.0/assets/wordmark-gradient.svg', file), 'utf8').trim();
+  if (!svg.startsWith('<svg ') || /<script|<foreignObject|href=/i.test(svg)) throw Error('Invalid wordmark');
+  return svg.replace('<svg ', '<svg data-nano-wordmark="" width="96" height="17" ')
+    .replaceAll('id="', 'id="nanoodle-').replaceAll('url(#', 'url(#nanoodle-');
 }

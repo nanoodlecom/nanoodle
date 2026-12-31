@@ -114,6 +114,15 @@ function article(note) {
   }
   const practice = libraryWorkflows.filter(x => x.copy.practice?.story === slug)
     .map(x => out('/examples/library/#' + x.slug, x.copy.title)).join(' · ');
+  const resources = [];
+  if (c.samplePdf) {
+    assert(/^\d{2}-[a-z0-9-]+\.pdf$/.test(c.samplePdf));
+    resources.push(out('/examples/field-notes/media/' + c.samplePdf, 'Sample brief (PDF)'));
+  }
+  for (const [label, url] of Object.entries(c.resources || {})) {
+    assert(/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9-]+\.(mp4|pdf|webp|jpg)$/.test(url));
+    resources.push(out(url, label + ' ↗'));
+  }
   if (c.referenceAudio) assert(/^\d{2}-[a-z0-9-]+\.mp3$/.test(c.referenceAudio), slug);
   const reference = c.referenceAudio
     ? `  <p class="wf-hint"><b>Listen first</b> This recording goes into the video step.</p>
@@ -128,7 +137,7 @@ function article(note) {
   <p>${esc(c.task)}</p>
 ${reference}  <p class="wf-hint"><b>Try</b> ${esc(c.edit)}</p>
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>
-${practice ? '  <p class="wf-hint"><b>Practice without a key</b> ' + practice + '</p>' : ''}
+${resources.length ? '  <p class="wf-hint"><b>Compare</b> ' + resources.join(' · ') + '</p>\n' : ''}${practice ? '  <p class="wf-hint"><b>Practice without a key</b> ' + practice + '</p>' : ''}
   <details><summary>About this version</summary><p>${esc(c.change)}</p>
     <p><b>On Subnano</b> <cite>${esc(c.articleTitle)}</cite></p>
 ${models.length ? '    <p><b>Models in the workflow' + (c.variants ? 's' : '') + '</b></p>' + modelList(models) : ''}
@@ -170,6 +179,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
 <title>${title} · Nanoodle</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${title} · Nanoodle">
@@ -191,7 +201,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <body>
 <div class="wrap wf-page" id="top">
 <header><a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a><span class="spacer"></span><a class="ghost" href="/">Open editor</a></header>
-<nav class="wf-links" aria-label="Example resources">${out('/guide/examples/', 'Step-by-step guides')} ${out('/examples/gallery/', 'Saved runs')} ${links}</nav>
+<nav class="wf-links" aria-label="Example resources">${out('/#examples', 'All examples')} ${out('/guide/examples/', 'Step-by-step guides')} ${out('/examples/gallery/', 'Saved runs')} ${links}</nav>
 <main>
 <div class="guide-intro">
 <h1>${title}</h1>

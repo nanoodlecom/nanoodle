@@ -2,7 +2,7 @@
 // Keep local drawings, standalone exports and public previews in sync offline.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { types, siteTypes, actions, nodes, syncPreviewSymbols, syncStepSymbols, syncConnector } from './lib/brand-icons.mjs';
+import { types, siteTypes, actions, nodes, syncPreviewSymbols, syncStepSymbols, syncConnector, inlineWordmark } from './lib/brand-icons.mjs';
 
 const read = (name, encoding='utf8') => readFileSync(new URL('../'+name, import.meta.url), encoding);
 const editor = read('index.html'), player = read('play.html'), cards = read('share-card.mjs');
@@ -14,6 +14,7 @@ for (const html of [editor,player]) {
 for (const html of [player,read('workspace-recovery.html')]) {
   assert.ok(syncConnector(html)===html,'Stale offline connector. Run node scripts/sync-brand-icons.mjs');
 }
+assert.ok(read('workspace-recovery.html').includes(inlineWordmark()),'Stale offline wordmark. Run node scripts/sync-brand-icons.mjs');
 for (const source of [cards,player]) {
   assert.ok(syncPreviewSymbols(source)===source,'Stale port symbols. Run node scripts/sync-brand-icons.mjs');
 }

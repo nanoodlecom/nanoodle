@@ -97,7 +97,8 @@ jobs:
   browser:
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     name: ${{ matrix.journey }} ${{ matrix.group }}
-    timeout-minutes: 25
+    # Opening every shared app on desktop and phone can take over 25 minutes.
+    timeout-minutes: ${{ matrix.group == 'apps' && 35 || 25 }}
     env:
       NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || matrix.browser || 'chromium' }}
     strategy:
@@ -212,6 +213,8 @@ jobs:
         run: |
           node scripts/smoke-game.mjs
           node scripts/smoke-motion.mjs
+          node scripts/smoke-atelier-editor.mjs workshop networks
+          node scripts/smoke-atelier-player.mjs networks networkCards
       - name: Check model samples, voice playback and interactive cropping
         if: matrix.journey == 'workflow-pages'
         env:

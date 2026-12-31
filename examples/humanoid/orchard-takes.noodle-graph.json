@@ -1,0 +1,74 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "readme",
+      "type": "comment",
+      "name": "Your 24 moves",
+      "x": 40,
+      "y": 620,
+      "w": 350,
+      "fields": {
+        "color": "green",
+        "text": "Choose a standing GLB. Local Skeleton asks Patchling to fit it each run. Adjust Fit notes for this body if needed. In Moveset, open Individual takes to change any choice. Save the model or connect it to Game. This graph contains no character, provider call or saved fit."
+      }
+    },
+    {
+      "id": "body",
+      "type": "mupload",
+      "name": "Your standing GLB",
+      "x": 40,
+      "y": 45,
+      "w": 340,
+      "fields": {}
+    },
+    {
+      "id": "bones",
+      "type": "localskeleton",
+      "name": "Fit the joints locally",
+      "x": 456,
+      "y": 45,
+      "w": 380,
+      "fields": {
+        "prompt": ""
+      }
+    },
+    {
+      "id": "clips",
+      "type": "moveset",
+      "name": "Your 24 moves",
+      "x": 912,
+      "y": 45,
+      "w": 380,
+      "fields": {
+        "moves": "All, Idle@5, Walk@3, Jump@7, Punch@4, Kick@7",
+        "take": "1",
+        "speed": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "bones",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "bones",
+        "port": "model"
+      },
+      "to": {
+        "node": "clips",
+        "port": "mesh"
+      }
+    }
+  ]
+}

@@ -1,0 +1,714 @@
+[
+  {
+    "group": "travel",
+    "heads": 1,
+    "z": 16,
+    "width": 96,
+    "rank": 48,
+    "recipe": "unified_v22",
+    "particleGAN": "0.20.1",
+    "torch": "2.13.0+cu130",
+    "seed": 0,
+    "data": "6e32434fcf14c0e7aa11e6819bf30c851e696d9095260299321d14a526b45269",
+    "steps": 7000,
+    "seconds": 1121.46,
+    "batch": 512,
+    "training_trials": 89,
+    "held_trials": 22,
+    "training_windows": 611,
+    "augmented_windows": 3055,
+    "held_windows": 113,
+    "held_classes": [
+      "Backpedal",
+      "Idle",
+      "Limp",
+      "Look",
+      "Run",
+      "Sidestep",
+      "Sneak",
+      "Walk"
+    ],
+    "payload": 108608,
+    "sha256": "c5a2bc959d1cface0a6ef1b325a6f43ba37a9c059b02477824ddf32fc8ad3e84",
+    "quantization_mae": 0.0027204668149352074,
+    "quantization_max": 0.029758036136627197,
+    "held_median_distance": {
+      "mean": 0.25890040397644043,
+      "catalog": 0.14290884137153625,
+      "full": 0.11515526473522186,
+      "train": 0.13181504607200623
+    },
+    "same_label": {
+      "Idle": {
+        "train": 112,
+        "held": 22,
+        "take_separation": 0.28905,
+        "mean": 0.22119,
+        "first": 0.40851,
+        "catalog": 0.14149,
+        "train_nearest": 0.13915
+      },
+      "Look": {
+        "train": 46,
+        "held": 12,
+        "take_separation": 0.3534,
+        "mean": 0.29221,
+        "first": 0.35061,
+        "catalog": 0.30736,
+        "train_nearest": 0.29245
+      },
+      "Walk": {
+        "train": 175,
+        "held": 20,
+        "take_separation": 0.15341,
+        "mean": 0.13426,
+        "first": 0.14448,
+        "catalog": 0.10351,
+        "train_nearest": 0.05804
+      },
+      "Run": {
+        "train": 32,
+        "held": 9,
+        "take_separation": 0.1562,
+        "mean": 0.1679,
+        "first": 0.17232,
+        "catalog": 0.10577,
+        "train_nearest": 0.08796
+      },
+      "Sneak": {
+        "train": 94,
+        "held": 3,
+        "take_separation": 0.24659,
+        "mean": 0.13536,
+        "first": 0.23489,
+        "catalog": 0.14828,
+        "train_nearest": 0.13418
+      },
+      "Limp": {
+        "train": 115,
+        "held": 2,
+        "take_separation": 0.38219,
+        "mean": 0.28783,
+        "first": 0.45299,
+        "catalog": 0.14569,
+        "train_nearest": 0.12689
+      },
+      "Backpedal": {
+        "train": 22,
+        "held": 36,
+        "take_separation": 0.10653,
+        "mean": 0.12406,
+        "first": 0.14512,
+        "catalog": 0.12593,
+        "train_nearest": 0.1283
+      },
+      "Sidestep": {
+        "train": 15,
+        "held": 9,
+        "take_separation": 0.31721,
+        "mean": 0.26668,
+        "first": 0.38691,
+        "catalog": 0.15487,
+        "train_nearest": 0.16639
+      }
+    },
+    "actions": {
+      "Idle": {
+        "candidates": 2683,
+        "screened": 160,
+        "rejected": 0,
+        "rows": [
+          5092,
+          1002,
+          18386,
+          5080,
+          18982,
+          8481,
+          19429,
+          15050
+        ],
+        "median_training_distance": 0.07803
+      },
+      "Look": {
+        "candidates": 1557,
+        "screened": 219,
+        "rejected": 0,
+        "rows": [
+          2131,
+          17064,
+          11491,
+          154,
+          4675,
+          877,
+          19964,
+          10679
+        ],
+        "median_training_distance": 0.07394
+      },
+      "Walk": {
+        "candidates": 3969,
+        "screened": 190,
+        "rejected": 0,
+        "rows": [
+          5335,
+          10127,
+          13029,
+          6900,
+          13924,
+          19301,
+          6043,
+          14505
+        ],
+        "median_training_distance": 0.05895
+      },
+      "Run": {
+        "candidates": 2046,
+        "screened": 160,
+        "rejected": 0,
+        "rows": [
+          14005,
+          12520,
+          10580,
+          17035,
+          5462,
+          9973,
+          5741,
+          4866
+        ],
+        "median_training_distance": 0.05629
+      },
+      "Sneak": {
+        "candidates": 2144,
+        "screened": 155,
+        "rejected": 0,
+        "rows": [
+          55,
+          10911,
+          5501,
+          14769,
+          5638,
+          15750,
+          631,
+          12266
+        ],
+        "median_training_distance": 0.09822
+      },
+      "Limp": {
+        "candidates": 777,
+        "screened": 114,
+        "rejected": 11,
+        "rows": [
+          15448,
+          11487,
+          596,
+          8544,
+          18053,
+          14317,
+          5751,
+          3744
+        ],
+        "median_training_distance": 0.09153
+      },
+      "Backpedal": {
+        "candidates": 4262,
+        "screened": 191,
+        "rejected": 0,
+        "rows": [
+          16781,
+          14625,
+          1582,
+          19213,
+          2454,
+          2093,
+          16452,
+          6732
+        ],
+        "median_training_distance": 0.04167
+      },
+      "Sidestep": {
+        "candidates": 2562,
+        "screened": 241,
+        "rejected": 0,
+        "rows": [
+          8894,
+          12512,
+          12351,
+          7308,
+          16469,
+          5578,
+          16443,
+          12316
+        ],
+        "median_training_distance": 0.04621
+      }
+    }
+  },
+  {
+    "group": "gesture",
+    "heads": 6,
+    "z": 32,
+    "width": 112,
+    "rank": 48,
+    "recipe": "unified_v22",
+    "particleGAN": "0.20.1",
+    "torch": "2.13.0+cu130",
+    "seed": 0,
+    "data": "812cf180c0f93ab23422e3396cbfd82f3d9739485689cd16dade7c6015a07a07",
+    "steps": 7000,
+    "seconds": 1003.86,
+    "batch": 256,
+    "training_trials": 16,
+    "held_trials": 4,
+    "training_windows": 67,
+    "augmented_windows": 335,
+    "held_windows": 17,
+    "held_classes": [
+      "Laugh",
+      "Taunt",
+      "Throw"
+    ],
+    "payload": 144256,
+    "sha256": "25876e4d1958a76f457bb94271a4919bc5bf42c28f979735c045d0ce7a06997b",
+    "quantization_mae": 0.0028923507779836655,
+    "quantization_max": 0.03131210803985596,
+    "held_median_distance": {
+      "mean": 0.47448667883872986,
+      "catalog": 0.42577293515205383,
+      "full": 0.3543609380722046,
+      "train": 0.44441235065460205
+    },
+    "same_label": {
+      "Recoil": {
+        "train": 12,
+        "held": 0,
+        "take_separation": 0.43848
+      },
+      "Stagger": {
+        "train": 8,
+        "held": 0,
+        "take_separation": 0.65487
+      },
+      "Throw": {
+        "train": 9,
+        "held": 7,
+        "take_separation": 0.48323,
+        "mean": 0.42635,
+        "first": 0.55372,
+        "catalog": 0.34474,
+        "train_nearest": 0.34731
+      },
+      "Taunt": {
+        "train": 8,
+        "held": 2,
+        "take_separation": 0.49242,
+        "mean": 0.47639,
+        "first": 0.61397,
+        "catalog": 0.52021,
+        "train_nearest": 0.59336
+      },
+      "Laugh": {
+        "train": 18,
+        "held": 8,
+        "take_separation": 0.37906,
+        "mean": 0.4592,
+        "first": 0.57996,
+        "catalog": 0.45783,
+        "train_nearest": 0.47454
+      },
+      "Bow": {
+        "train": 12,
+        "held": 0,
+        "take_separation": 0.5826
+      }
+    },
+    "actions": {
+      "Recoil": {
+        "candidates": 3333,
+        "screened": 92,
+        "rejected": 0,
+        "rows": [
+          3320,
+          1555,
+          1534,
+          2264,
+          786,
+          2000,
+          2237,
+          1901
+        ],
+        "median_training_distance": 0.08176
+      },
+      "Stagger": {
+        "candidates": 3333,
+        "screened": 60,
+        "rejected": 16,
+        "rows": [
+          2377,
+          596,
+          3311,
+          1296,
+          3036,
+          930,
+          1123,
+          1511
+        ],
+        "median_training_distance": 0.0927
+      },
+      "Throw": {
+        "candidates": 3333,
+        "screened": 76,
+        "rejected": 13,
+        "rows": [
+          2102,
+          1491,
+          1454,
+          481,
+          345,
+          2970,
+          74,
+          2447
+        ],
+        "median_training_distance": 0.0728
+      },
+      "Taunt": {
+        "candidates": 3333,
+        "screened": 92,
+        "rejected": 0,
+        "rows": [
+          55,
+          2724,
+          1769,
+          2021,
+          1001,
+          3029,
+          561,
+          3153
+        ],
+        "median_training_distance": 0.07388
+      },
+      "Laugh": {
+        "candidates": 3333,
+        "screened": 64,
+        "rejected": 1,
+        "rows": [
+          403,
+          1640,
+          1878,
+          1045,
+          2330,
+          2032,
+          1322,
+          1042
+        ],
+        "median_training_distance": 0.19185
+      },
+      "Bow": {
+        "candidates": 3333,
+        "screened": 64,
+        "rejected": 0,
+        "rows": [
+          228,
+          892,
+          1760,
+          1420,
+          1743,
+          511,
+          1294,
+          951
+        ],
+        "median_training_distance": 0.03692
+      }
+    }
+  },
+  {
+    "group": "action",
+    "heads": 10,
+    "z": 48,
+    "width": 160,
+    "rank": 64,
+    "recipe": "unified_v22",
+    "particleGAN": "0.20.1",
+    "torch": "2.13.0+cu130",
+    "seed": 0,
+    "data": "9862750d2a58dafd3e970acca7d1ade22cd80e7dd104b2e4c412e1148b464dd9",
+    "steps": 7000,
+    "seconds": 1568.12,
+    "batch": 256,
+    "training_trials": 51,
+    "held_trials": 19,
+    "training_windows": 220,
+    "augmented_windows": 1100,
+    "held_windows": 108,
+    "held_classes": [
+      "Block",
+      "Duck",
+      "Flinch",
+      "Jab",
+      "Jump",
+      "Kick",
+      "Punch",
+      "Slash",
+      "Wave"
+    ],
+    "payload": 265280,
+    "sha256": "b8979ad4831277a728a785e0ca249a4e4169bad7f4187d3b4495d4900f8ebce2",
+    "quantization_mae": 0.002893998520448804,
+    "quantization_max": 0.029531508684158325,
+    "held_median_distance": {
+      "mean": 0.4485727846622467,
+      "catalog": 0.16636541485786438,
+      "full": 0.13093440234661102,
+      "train": 0.15327703952789307
+    },
+    "same_label": {
+      "Jump": {
+        "train": 66,
+        "held": 12,
+        "take_separation": 0.22048,
+        "mean": 0.18441,
+        "first": 0.24408,
+        "catalog": 0.1711,
+        "train_nearest": 0.13993
+      },
+      "Punch": {
+        "train": 45,
+        "held": 8,
+        "take_separation": 0.35908,
+        "mean": 0.26243,
+        "first": 0.38128,
+        "catalog": 0.26996,
+        "train_nearest": 0.26076
+      },
+      "Jab": {
+        "train": 41,
+        "held": 42,
+        "take_separation": 0.25189,
+        "mean": 0.17495,
+        "first": 0.22561,
+        "catalog": 0.1265,
+        "train_nearest": 0.11884
+      },
+      "Kick": {
+        "train": 21,
+        "held": 18,
+        "take_separation": 0.26479,
+        "mean": 0.19996,
+        "first": 0.22549,
+        "catalog": 0.14383,
+        "train_nearest": 0.13087
+      },
+      "Slash": {
+        "train": 10,
+        "held": 8,
+        "take_separation": 0.41843,
+        "mean": 0.49054,
+        "first": 0.51761,
+        "catalog": 0.44874,
+        "train_nearest": 0.44619
+      },
+      "Block": {
+        "train": 14,
+        "held": 7,
+        "take_separation": 0.28864,
+        "mean": 0.20244,
+        "first": 0.23096,
+        "catalog": 0.17564,
+        "train_nearest": 0.18102
+      },
+      "Dodge": {
+        "train": 6,
+        "held": 0,
+        "take_separation": 0.46156
+      },
+      "Duck": {
+        "train": 4,
+        "held": 4,
+        "take_separation": 0.31588,
+        "mean": 0.27545,
+        "first": 0.40453,
+        "catalog": 0.21314,
+        "train_nearest": 0.21618
+      },
+      "Flinch": {
+        "train": 10,
+        "held": 6,
+        "take_separation": 0.32565,
+        "mean": 0.52142,
+        "first": 0.59241,
+        "catalog": 0.48863,
+        "train_nearest": 0.47237
+      },
+      "Wave": {
+        "train": 3,
+        "held": 3,
+        "take_separation": 0.04147,
+        "mean": 0.34106,
+        "first": 0.34551,
+        "catalog": 0.32525,
+        "train_nearest": 0.32555
+      }
+    },
+    "actions": {
+      "Jump": {
+        "candidates": 2000,
+        "screened": 131,
+        "rejected": 10,
+        "rows": [
+          911,
+          1777,
+          1923,
+          52,
+          650,
+          1606,
+          624,
+          175
+        ],
+        "median_training_distance": 0.12164
+      },
+      "Punch": {
+        "candidates": 2000,
+        "screened": 135,
+        "rejected": 14,
+        "rows": [
+          982,
+          1462,
+          51,
+          1335,
+          928,
+          837,
+          752,
+          1046
+        ],
+        "median_training_distance": 0.12316
+      },
+      "Jab": {
+        "candidates": 2000,
+        "screened": 88,
+        "rejected": 0,
+        "rows": [
+          544,
+          891,
+          1477,
+          750,
+          670,
+          463,
+          1030,
+          650
+        ],
+        "median_training_distance": 0.07649
+      },
+      "Kick": {
+        "candidates": 2000,
+        "screened": 463,
+        "rejected": 416,
+        "rows": [
+          317,
+          1967,
+          1364,
+          1447,
+          483,
+          191,
+          1807,
+          236
+        ],
+        "median_training_distance": 0.10428
+      },
+      "Slash": {
+        "candidates": 2000,
+        "screened": 92,
+        "rejected": 0,
+        "rows": [
+          319,
+          509,
+          356,
+          983,
+          1317,
+          62,
+          701,
+          1315
+        ],
+        "median_training_distance": 0.07496
+      },
+      "Block": {
+        "candidates": 2000,
+        "screened": 139,
+        "rejected": 0,
+        "rows": [
+          1678,
+          1499,
+          664,
+          1121,
+          783,
+          593,
+          62,
+          1068
+        ],
+        "median_training_distance": 0.09153
+      },
+      "Dodge": {
+        "candidates": 2000,
+        "screened": 64,
+        "rejected": 0,
+        "rows": [
+          357,
+          536,
+          1036,
+          1208,
+          815,
+          1516,
+          1589,
+          397
+        ],
+        "median_training_distance": 0.07515
+      },
+      "Duck": {
+        "candidates": 2000,
+        "screened": 122,
+        "rejected": 57,
+        "rows": [
+          1548,
+          739,
+          884,
+          618,
+          66,
+          977,
+          375,
+          1123
+        ],
+        "median_training_distance": 0.09184
+      },
+      "Flinch": {
+        "candidates": 2000,
+        "screened": 91,
+        "rejected": 0,
+        "rows": [
+          434,
+          551,
+          704,
+          647,
+          1675,
+          1280,
+          953,
+          776
+        ],
+        "median_training_distance": 0.10132
+      },
+      "Wave": {
+        "candidates": 2000,
+        "screened": 94,
+        "rejected": 0,
+        "rows": [
+          1260,
+          1089,
+          614,
+          1732,
+          118,
+          961,
+          70,
+          627
+        ],
+        "median_training_distance": 0.04168
+      }
+    }
+  }
+]

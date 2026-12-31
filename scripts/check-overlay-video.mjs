@@ -28,6 +28,11 @@ const placePortrait = (fitInside, scale = 50) => where({ scale, fitInside }, lan
 same([undefined, false, "false", true, "true"].map((fit) => placePortrait(fit)), ["640,-418,640,1138", "640,-418,640,1138", "640,-418,640,1138", "875,0,405,720", "875,0,405,720"], "old cards keep the width, Fit inside keeps the whole portrait in view");
 same(placePortrait(true, 30), placePortrait(false, 30), "a picture which fits does not grow");
 same(where({ scale: 400, fitInside: true, x: 0, y: 25 }, portrait, landscape), "0,219,720,405", "a wide picture respects the other edge and exact position");
+const square = { width: 64, height: 64 };
+same(where({ scale: 30, x: 70, y: "70", fitInside: true }, square, square), "32,32,19,19", "70% of 45 pixels rounds up from 31.5 on both axes");
+const hundred = { width: 100, height: 100 };
+same(["0x20", " 1e1 ", "25px", "", false, [10]].map(x => where({ x, scale: 50 }, hundred, hundred)),
+  ["16,50,50,50", "5,50,50,50", ...Array(4).fill("50,50,50,50")], "only complete numbers override the saved place");
 
 // ---- what shows when ---------------------------------------------------------------------
 const moments = (ending) => [0, .99, 1, 2.5, 3, 4.25, 9].map((t) => { const m = tools.overlayMoment(t, { start: 1, ending, seconds: 2 }); return m == null ? null : +m.toFixed(3); });
@@ -167,7 +172,7 @@ async function browser({ run, open, until, web }) {
     await run(`localStorage.setItem("njs_engine", "${engine}"); applyGraphData(${GRAPH}), 0`);
     await until(`byId("wired").el.querySelector("[data-overlay-preview]").textContent.includes("160 × 90 px")`, 10000);
     for (let round = 1; round < 5; round++) {
-      await run(`runGroup(${ids}).then(() => 0)`);
+      await run(`runGroup(${ids}, undefined, true).then(() => 0)`);
       await run(`window.got = Object.fromEntries(${ids}.map((id) => { const n = byId(id); return [id, { out: n.out, error: n.el.dataset.status === "done" ? "" : n.el.querySelector(".result")?.innerText.replace(/^⚠ /, "") }]; })), 0`);
       if (round === 1 || round === 4) await judge(`editor, engine ${engine}, run ${round}`, "editor"); else same(await run(`got.corner.out.video`), first.editor, `editor, engine ${engine}, run ${round}: the same file`);
     }

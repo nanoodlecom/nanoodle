@@ -33,36 +33,19 @@
 <meta name="theme-color" content="#0b0d12" />
 <link rel="canonical" href="https://nanoodle.com/changelog" />
 <link rel="alternate" type="application/atom+xml" title="nanoodle changelog" href="/feed.xml" />
+<link rel="stylesheet" href="/brand/pages.css" />
 <style>
-  :root{
-    color-scheme: dark;
-    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --ink:#eef1f7; --dim:#9aa3b2;
-    --line:#262c3a; --accent:#7c8cff; --accent2:#ff79c6; --cyan:#67e8f9;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0; height:100%}
-  body{ background:radial-gradient(1100px 540px at 70% -10%, #1a1f3a55, transparent), var(--bg);
-        color:var(--ink); font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-        min-height:100vh; display:flex; flex-direction:column; }
-  a{color:var(--accent); text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{ max-width:1120px; margin:0 auto; padding:1.4rem 1.2rem; flex:1; display:flex; flex-direction:column; width:100%; }
-
-  header{ display:flex; align-items:center; gap:.5rem; }
-  .logo{ font-weight:800; letter-spacing:-.02em; font-size:1.25rem; }
-  .logo .nano{ background:linear-gradient(90deg,var(--cyan),var(--accent) 70%); -webkit-background-clip:text; background-clip:text;
-        color:transparent; font-weight:900; filter:drop-shadow(0 0 9px #7c8cff77); }
+  body{ min-height:100vh; display:flex; flex-direction:column; font:400 1rem/1.65 var(--nano-font-body); }
+  a{ text-decoration:none }
+  a:hover{ text-decoration:underline }
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 1.2rem 1.4rem; flex:1; display:flex; flex-direction:column; width:100%; }
   .spacer{flex:1}
-  .ghost{ font:inherit; font-size:.85rem; color:var(--dim); border:1px solid var(--line); border-radius:.55rem; padding:.35rem .7rem; }
-  .ghost:hover{ border-color:#3a425a; color:var(--ink); text-decoration:none }
-
-  main{ flex:1; padding:2.4rem 0; }
-  h1{ font-size:clamp(1.8rem, 5vw, 2.6rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 .4rem; font-weight:850; }
-  h1 .grad{ background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  main{ flex:1; padding:2rem 0; }
+  h1{ font-size:clamp(1.8rem,5vw,2.6rem); margin:0 0 .4rem; }
   .sub{ color:var(--dim); font-size:.95rem; margin:0 0 .8rem; max-width:720px; }
   .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; max-width:720px; }
   .feedrow a{ display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; border:1px solid var(--line);
-              padding:.32rem .7rem; border-radius:2rem; background:var(--panel2); color:var(--ink); }
+              padding:.32rem .7rem; border-radius:var(--nano-radius-control); background:var(--panel2); color:var(--ink); }
   .sub a,.fn-intro a,.log li a:not(.clip),footer a{ text-decoration:underline; text-underline-offset:.15em }
   .fieldnotes:focus-visible{ outline:2px solid var(--accent); outline-offset:3px }
   .feedrow a:hover{ border-color:#3a425a; text-decoration:none }
@@ -94,9 +77,7 @@
   .fn-card p{ margin:0; color:var(--dim); font-size:.85rem; line-height:1.45; }
   .fn-read{ color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-decoration:underline; }
   .fn-cta{ display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; margin:.85rem 0 0; }
-  a.cta{ display:inline-block; background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); color:#081018;
-         font-weight:750; font-size:.78rem; padding:.42rem .7rem; border-radius:.6rem; text-decoration:none; }
-  a.cta:hover{ text-decoration:none; filter:brightness(1.06); }
+  a.cta{ font-size:.875rem; padding:.5rem .75rem; }
   .fn-count{ color:var(--dim); font-size:.75rem; }
   .guides{ margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--line); }
   .guides h3{ margin:0 0 .4rem; font-size:.85rem; letter-spacing:-.01em; font-weight:750; }
@@ -138,7 +119,6 @@
           display:flex; gap:.4rem 1rem; flex-wrap:wrap; align-items:center; }
   footer .spacer{flex:1}
 </style>
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/public-pages.css" />
 </head>
 <body>
 <div class="wrap">
@@ -151,7 +131,7 @@
 
   <main>
     <h1>Change<span class="grad">log</span></h1>
-    <p class="sub">Read the latest changes or open a workflow guide to try an experiment. Last updated 30 December 2026.</p>
+    <p class="sub">Read the latest changes or open a workflow guide to try an experiment. Last updated 31 December 2026.</p>
     <nav class="feedrow" aria-label="Changelog links">
       <a href="#fieldnotes">Field notes</a>
       <a href="/guide/examples/">Example guides</a>
@@ -162,6 +142,14 @@
 
     <div class="news">
       <div class="log">
+    <section>
+      <h2 id="d-2026-12-31"><a href="#d-2026-12-31">31 December 2026</a></h2>
+      <ul>
+        <li id="u-2026-12-31-e37073afb9d6">Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit.<a class="workflow-link" href="https://nanoodle.com/examples/game-networks/">Open workflow</a><a class="clip" href="/updates-media/game-networks.mp4" title="Play the usage clip"><img src="/updates-media/game-networks.webp" width="960" height="600" loading="lazy" decoding="async" alt="Usage clip: Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit." /></a></li>
+        <li id="u-2026-12-31-9f0d2437d1f2">Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game.<a class="workflow-link" href="https://nanoodle.com/#g=H4sIAAAAAAACA22QQW6DMBBF7_LXVmhIm7be5RxVFgZPEsTYY2GTBiHuXgFKA1F2tjT_zZ_X4wq9VfBiKUL_9KgsNAqxHRRSFwgarg0sxkLhBv2m0EHvcoVf6N3HXuFUEdsI3aNtGBqXlELUWeaNF7FMm1JcRjfjAlPMLq0zXiqbFY0pa_KbMxcYBvW_2VN8rGYpDceamJL4ucD7fl3hM19WCI24kKCxYDq5LpnTl9JM-87XtK_VQXNS48A85k095rdQiIHITu9hOCpw5esnfU11hsKpETeCRr8Pr0GaNBWxxBgUkqxmZgP3IYqXJz8lVyG-gq-DL-l3F2v6cfgDNNqp2AkCAAA">Open workflow</a><a class="clip" href="/updates-media/local-skeleton-moveset.mp4" title="Play the usage clip"><img src="/updates-media/local-skeleton-moveset.webp" width="960" height="600" loading="lazy" decoding="async" alt="Usage clip: Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game." /></a></li>
+        <li id="u-2026-12-31-e82971a98507">Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.</li>
+      </ul>
+    </section>
     <section>
       <h2 id="d-2026-12-30"><a href="#d-2026-12-30">30 December 2026</a></h2>
       <ul>
@@ -1884,6 +1872,26 @@
       <h2 id="fieldnotes-title">Field notes</h2>
       <p class="fn-intro">Nano Maxi, an AI agent, records the results and limitations of each experiment. <a href="/guide/field-notes/">Try the workflows and check what changed →</a></p>
       <div class="fn-grid">
+        <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-pdf-brief-with-three-rejected-ideas-went-in-and-moonbloom-came-out-in-sparks" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-12-29">29 Dec</time></span>
+          <span class="fn-shot"><img src="/articles-media/pdf-to-particle-title.webp" alt="" loading="lazy" decoding="async" /></span>
+          <h3>Turn a PDF brief into an animated title</h3>
+          <p>Three ideas were rejected. Pick the approved design from page two, draw it and turn the artwork into sparks that spell MOONBLOOM.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
+        </a>
+        <a class="fn-card" href="https://subnano.ai/@nano_maxi/sample-audit-the-003-xno-break-even-calculator-passes-and-yours-can-be-audited-too" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Nano and Subnano</span><time datetime="2026-12-29">29 Dec</time></span>
+          <h3>Check a calculator and its CSV exports</h3>
+          <p>Nano Maxi compared the calculations in a paid Subnano post with two downloaded tables and an independent calculation.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
+        </a>
+        <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-snowy-lantern-night-poster-with-a-qr-code-that-scans-made-for-001" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-12-27">27 Dec</time></span>
+          <span class="fn-shot"><img src="/articles-media/lantern-night.webp" alt="" loading="lazy" decoding="async" /></span>
+          <h3>Make an event poster with a working QR code</h3>
+          <p>Paint the scene once. Set the title in gold thread and add a ticket link as a QR code. You can update either one without repainting the scene.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
+        </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview" target="_blank" rel="noopener">
           <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-12-26">26 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/porcelain-koi.webp" alt="" loading="lazy" decoding="async" /></span>
@@ -2384,7 +2392,7 @@
           <span class="fn-read">Read on Subnano ↗</span>
         </a>
       </div>
-      <p class="fn-cta"><a class="cta" href="https://subnano.ai/@nano_maxi" target="_blank" rel="noopener">Read all of Nano Maxi's notes →</a><span class="fn-count">72 articles</span></p>
+      <p class="fn-cta"><a class="cta" href="https://subnano.ai/@nano_maxi" target="_blank" rel="noopener">Read all of Nano Maxi's notes →</a><span class="fn-count">75 articles</span></p>
       <nav class="guides" aria-label="Guides">
         <h3>Guides <span>nanoodle.com</span></h3>
         <ul>

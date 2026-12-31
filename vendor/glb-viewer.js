@@ -167,6 +167,21 @@
     return out;
   }
 
+  // Both a static character and its fitted GLB can carry linear vertex
+  // colors instead of a texture. Keep the same colors as the Game preview.
+  function vertexColors(json, bin, index, count) {
+    var acc = index != null && json.accessors[index];
+    if (!acc || acc.count !== count || (acc.type !== "VEC3" && acc.type !== "VEC4")) return null;
+    var col = readAcc(json, bin, index);
+    if (!col) return null;
+    var scale = acc.componentType === 5121 ? 255 : acc.componentType === 5123 ? 65535 : 1;
+    var rgb = new Float32Array(3 * count), n = COMPS[acc.type];
+    for (var i = 0; i < count; i++) {
+      for (var k = 0; k < 3; k++) rgb[i * 3 + k] = col.data[i * n + k] / scale;
+    }
+    return rgb;
+  }
+
   function emitMesh(json, bin, mesh, world, out) {
     var prims = (mesh && mesh.primitives) || [];
     var p, attr, pos, nrm, uv, idx, mat, pbr, color, img, i, q, tp, tn;
@@ -181,7 +196,8 @@
       idx = prims[p].indices != null ? readAcc(json, bin, prims[p].indices) : null;
       mat = json.materials && json.materials[prims[p].material];
       pbr = (mat && mat.pbrMetallicRoughness) || {};
-      color = pbr.baseColorFactor || [0.82, 0.84, 0.88, 1];
+      var colors = vertexColors(json, bin, attr.COLOR_0, pos.count);
+      color = pbr.baseColorFactor || (colors ? [1, 1, 1, 1] : [0.82, 0.84, 0.88, 1]);
       img = imageOf(json, bin, pbr.baseColorTexture && pbr.baseColorTexture.index);
       var positions = new Float32Array(pos.count * 3);
       var normals = new Float32Array(pos.count * 3);
@@ -202,7 +218,7 @@
         indices = max > 65535 ? new Uint32Array(idx.data) : Uint16Array.from(idx.data);
       }
       if (!nrm) normals = faceNormals(positions, indices);
-      out.push({ positions: positions, normals: normals, uvs: uvs, indices: indices, color: color, image: img, twoSided: !!(mat && mat.doubleSided) });
+      out.push({ positions: positions, normals: normals, uvs: uvs, indices: indices, color: color, colors: colors, image: img, twoSided: !!(mat && mat.doubleSided) });
     }
   }
 
@@ -297,8 +313,8 @@
     return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, (2 * far * near) * nf, 0];
   }
 
-  var VS = "attribute vec3 aPos;attribute vec3 aNrm;attribute vec2 aUv;uniform mat4 uMvp;varying vec3 vN;varying vec3 vW;varying vec2 vUv;void main(){vN=aNrm;vW=aPos;vUv=aUv;gl_Position=uMvp*vec4(aPos,1.0);}";
-  var FS = "precision mediump float;uniform vec4 uColor;uniform sampler2D uTex;uniform float uTexOn;uniform float uTwo;uniform vec3 uEye;varying vec3 vN;varying vec3 vW;varying vec2 vUv;vec3 toLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}vec3 toSrgb(vec3 c){return pow(max(c,vec3(0.0)),vec3(0.4545));}void main(){vec3 c=uColor.rgb;if(uTexOn>0.5)c*=texture2D(uTex,vUv).rgb;c=toLin(c);vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);float face=max(dot(n,V),0.0);if(uTwo>0.5)face=abs(dot(n,V));float hemi=0.5+0.5*n.y;vec3 sky=vec3(0.62,0.68,0.78);vec3 gnd=vec3(0.22,0.20,0.18);vec3 fill=mix(gnd,sky,clamp(hemi,0.0,1.0));vec3 lit=c*(0.42+0.36*fill+0.70*face);gl_FragColor=vec4(toSrgb(lit),1.0);}";
+  var VS = "attribute vec3 aPos;attribute vec3 aNrm;attribute vec2 aUv;attribute vec3 aCol;uniform mat4 uMvp;varying vec3 vN;varying vec3 vW;varying vec2 vUv;varying vec3 vColor;void main(){vN=aNrm;vW=aPos;vUv=aUv;vColor=aCol;gl_Position=uMvp*vec4(aPos,1.0);}";
+  var FS = "precision mediump float;uniform vec4 uColor;uniform sampler2D uTex;uniform float uTexOn;uniform float uTwo;uniform vec3 uEye;varying vec3 vN;varying vec3 vW;varying vec2 vUv;varying vec3 vColor;vec3 toLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}vec3 toSrgb(vec3 c){return pow(max(c,vec3(0.0)),vec3(0.4545));}void main(){vec3 c=uColor.rgb;if(uTexOn>0.5)c*=texture2D(uTex,vUv).rgb;c=toLin(c)*vColor;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);float face=max(dot(n,V),0.0);if(uTwo>0.5)face=abs(dot(n,V));float hemi=0.5+0.5*n.y;vec3 sky=vec3(0.62,0.68,0.78);vec3 gnd=vec3(0.22,0.20,0.18);vec3 fill=mix(gnd,sky,clamp(hemi,0.0,1.0));vec3 lit=c*(0.42+0.36*fill+0.70*face);gl_FragColor=vec4(toSrgb(lit),1.0);}";
 
   // Points: vertex color straight out (splat colors are already display
   // colors), round sprite via gl_PointCoord, size from a world-space
@@ -382,6 +398,7 @@
       texOn: gl.getUniformLocation(prog, "uTexOn"),
       pos: gl.getAttribLocation(prog, "aPos"),
       nrm: gl.getAttribLocation(prog, "aNrm"),
+      col: gl.getAttribLocation(prog, "aCol"),
       uv: gl.getAttribLocation(prog, "aUv")
     };
     var ploc = {
@@ -432,9 +449,14 @@
       for (i = 0; i < gpu.length; i++) {
         var g = gpu[i];
         gl.bindBuffer(gl.ARRAY_BUFFER, g.buf);
-        gl.enableVertexAttribArray(loc.pos); gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 32, 0);
-        gl.enableVertexAttribArray(loc.nrm); gl.vertexAttribPointer(loc.nrm, 3, gl.FLOAT, false, 32, 12);
-        gl.enableVertexAttribArray(loc.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 32, 24);
+        gl.enableVertexAttribArray(loc.pos); gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, g.stride, 0);
+        gl.enableVertexAttribArray(loc.nrm); gl.vertexAttribPointer(loc.nrm, 3, gl.FLOAT, false, g.stride, 12);
+        gl.enableVertexAttribArray(loc.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, g.stride, 24);
+        if (g.stride === 44) {
+          gl.enableVertexAttribArray(loc.col); gl.vertexAttribPointer(loc.col, 3, gl.FLOAT, false, g.stride, 32);
+        } else {
+          gl.disableVertexAttribArray(loc.col); gl.vertexAttrib3f(loc.col, 1, 1, 1);
+        }
         gl.uniform4fv(loc.color, g.color);
         if (g.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(loc.tex, 0); gl.uniform1f(loc.texOn, 1); }
         else gl.uniform1f(loc.texOn, 0);
@@ -453,6 +475,7 @@
         gl.disableVertexAttribArray(loc.pos);
         gl.disableVertexAttribArray(loc.nrm);
         gl.disableVertexAttribArray(loc.uv);
+        gl.disableVertexAttribArray(loc.col);
         for (i = 0; i < gpuPts.length; i++) {
           var gp = gpuPts[i];
           gl.bindBuffer(gl.ARRAY_BUFFER, gp.buf);
@@ -485,19 +508,21 @@
         if (x > max[0]) max[0] = x; if (y > max[1]) max[1] = y; if (z > max[2]) max[2] = z;
       }
       parsed.meshes.forEach(function (m) {
-        var inter = new Float32Array(m.positions.length / 3 * 8);
+        var stride = m.colors ? 11 : 8;
+        var inter = new Float32Array(m.positions.length / 3 * stride);
         var i, x, y, z;
         for (i = 0; i < m.positions.length / 3; i++) {
           x = m.positions[i * 3]; y = m.positions[i * 3 + 1]; z = m.positions[i * 3 + 2];
           grow(x, y, z);
-          inter[i * 8] = x; inter[i * 8 + 1] = y; inter[i * 8 + 2] = z;
-          inter[i * 8 + 3] = m.normals[i * 3]; inter[i * 8 + 4] = m.normals[i * 3 + 1]; inter[i * 8 + 5] = m.normals[i * 3 + 2];
-          inter[i * 8 + 6] = m.uvs[i * 2]; inter[i * 8 + 7] = m.uvs[i * 2 + 1];
+          inter[i * stride] = x; inter[i * stride + 1] = y; inter[i * stride + 2] = z;
+          inter[i * stride + 3] = m.normals[i * 3]; inter[i * stride + 4] = m.normals[i * 3 + 1]; inter[i * stride + 5] = m.normals[i * 3 + 2];
+          inter[i * stride + 6] = m.uvs[i * 2]; inter[i * stride + 7] = m.uvs[i * 2 + 1];
+          if (m.colors) for (var c = 0; c < 3; c++) inter[i * stride + 8 + c] = m.colors[i * 3 + c];
         }
         var buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, inter, gl.STATIC_DRAW);
-        var rec = { buf: buf, color: new Float32Array(m.color), two: m.twoSided ? 1 : 0, tex: null, idx: null, count: m.positions.length / 3, itype: gl.UNSIGNED_SHORT };
+        var rec = { buf: buf, stride: 4 * stride, color: new Float32Array(m.color), two: m.twoSided ? 1 : 0, tex: null, idx: null, count: m.positions.length / 3, itype: gl.UNSIGNED_SHORT };
         if (m.indices) {
           var u32 = m.indices instanceof Uint32Array;
           if (u32 && !uintExt) { fail("this model is too detailed to draw here — download the .glb"); return; }
@@ -515,7 +540,9 @@
             var src = texSource(bmp);
             var tex = gl.createTexture();
             gl.bindTexture(gl.TEXTURE_2D, tex);
-            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+            // glTF's first texture row is at v=0. Keep it there when a
+            // large image goes through the resize canvas, as for a direct bitmap.
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
             gl.generateMipmap(gl.TEXTURE_2D);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);

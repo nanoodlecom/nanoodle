@@ -41,6 +41,8 @@ specific limitation visible, even if a review step gives the result a passing sc
 | Community library | Edit the graph, catalog and worked check in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
+| Motion, character or design demo | Register an existing downloadable graph in `examples/workshop.json`. Include the first control to change and a result the reader can check. |
+| Examples in the editor | Edit the featured order, short descriptions, project filters and search terms in `scripts/lib/example-browser.mjs`. See [preview sources](examples/previews/README.md) for the media. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
 | Hosted MCP download | Keep an exact copy of each public graph in `scripts/fixtures/mcp/`. Review its editor notes in `scripts/lib/mcp-workflows.mjs`. |
 
@@ -50,6 +52,15 @@ the card. Avoid changing a captured run to match a newer provider catalog.
 Label references with how they were made. Keep the original prompts,
 prices, ratings and downloads together at `#<slug>--recorded`. Check that
 the editor recognizes both workflows when you import their JSON files.
+
+The editor builds [Examples](https://nanoodle.com/#examples) from the current
+catalogs. The first six picks are followed by the three most recent other
+field workflows. A post about an existing example links from that card.
+Archived downloads keep their guides but stay out of the list. A gallery
+starter has its own link, such as `#example=sketch-to-svg-starter`, because
+its inputs differ from the full workflow. Run `node scripts/sync-examples.mjs`
+after changing any of these sources, including an article video in
+`updates.json`. Keep the original title and model names searchable.
 
 When a field note suggests running a workflow through hosted MCP, check
 the exact share link and named inputs with the free `price_noodle` tool.
@@ -100,7 +111,7 @@ with a recipe note. Use the complete English sentence or paragraph that
 `check-i18n-coverage.mjs` prints as the key.
 
 The editor recognizes named links, exact portable copies and downloaded
-examples. A named library or article link also verifies the public file’s
+examples. A named link to a downloadable workflow verifies the public file’s
 digest before opening it. Regenerate all outputs together after editing a file.
 
 The [Nano](https://nano.nanoodle.com/) and [NEAR](https://near.nanoodle.com/)
@@ -156,6 +167,13 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
+For a quick check of Examples on phone and desktop, run
+`NANOODLE_TEST_GROUP=picker node scripts/smoke-examples.mjs`. Check the
+result previews, the first edit and the filter labels in the editor as well.
+Translate the card title and the sentence about what you can do in each
+`i18n/` file. Search matches the displayed wording as well as the English
+original. `node scripts/check-workflow-library.mjs` checks both labels.
+
 Run `node scripts/smoke-offline.mjs` to check a first visit. The test opens
 a hosted example, a field note and a library workflow in separate browser
 profiles. It edits an input, stops its local server and reloads the editor.
@@ -164,6 +182,32 @@ stay unchanged. Open **Updates** to see the field-note text. External
 articles, media and remote model calls still need a connection. This test
 also checks a stalled service worker installation. Set `NANOODLE_TEST_BROWSER`
 to `firefox` or `webkit` to repeat the test in those engines.
+
+### Public page styles
+
+Use [Nanoodle’s brand guide](https://branding.nanoodle.com/) and load
+`/brand/pages.css` before the page’s own styles. Guides and welcome pages
+already import it. The shared file supplies the dark canvas, local typefaces,
+connector, wordmark, navigation, actions and keyboard focus. Copy the header
+from [Toast Flip](examples/motion/toast-flip/index.html) and use
+`#0b0d12` for the browser theme color. Keep the artwork’s colors inside the
+preview. The editor and player keep their own styles.
+
+See [Toast Flip on desktop](docs/media/toast-flip-brand.webp) and
+[Toast Flip, Apps and the gallery on a phone](docs/media/nanoodle-pages-phone.webp).
+
+For generated pages, edit the source template and run its sync script.
+Standalone activities embed the brand without network requests. Run
+`node scripts/sync-recipe-players.mjs` to rebuild those pages from the
+reviewed copies. The sync checks the original bytes before adding the
+navigation and styles.
+
+Run `node scripts/check-public-brand.mjs` to check page coverage. Run
+`NANOODLE_BRAND_PART=pages node scripts/smoke-brand.mjs` to check rendered
+backgrounds, fonts, home links and controls at desktop and phone widths.
+Set `NANOODLE_TEST_BROWSER` to `firefox` or `webkit` to repeat the checks.
+
+### Editor and player styles
 
 To try a change to the noodles, export the CSS from the
 [brand studio](https://branding.nanoodle.com/studio/) and add it after
@@ -336,10 +380,19 @@ video in a browser with H.264 support. Omit the slugs to check the whole
 collection. This makes live requests for public content and can transfer
 hundreds of megabytes. It needs no login and makes no generation calls.
 
+For a post with an inline `#g=` link and its own JSON download, preserve
+the original bytes in `scripts/fixtures/subnano/<slug>.json`. Add the
+download URL and SHA-256 under `published` in the field note. The live
+check compares both copies with the fixture. The sync script checks that
+the editable steps still match before sharing the guide and inputs.
+
 Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
 servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
 sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
-interfaces and execute the free tutorial. With FFmpeg and ffprobe installed it
+interfaces and execute the free tutorial. Set `NANOODLE_RS` to the Rust CLI
+to include its `inspect --json` results for every workflow. This checks settings,
+defaults, conditions, locks and output ports even for code-writing examples.
+With FFmpeg and ffprobe installed it
 also replays all five local video edits and checks the resulting files. Keep
 practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
@@ -521,6 +574,7 @@ call. They read what is on the canvas and send nothing anywhere.
 | `vendor/texture/` | Draws seamless materials | Two small GANs trained with ParticleGAN's published recipe: `texture-net-2.json` for new textures, `texture-net.json` for those saved before it |
 | [`vendor/studio/`](vendor/studio/README.md) | Marks up images, relights surfaces, composes posters, animates strokes and times product shots | Twelve model readers and 18 measured Poly Haven environments loaded on demand. The studio uses standard Image input, Video input, Text and Edit cards |
 | [`vendor/face/`](scripts/face/README.md) | Fits an animated performance to a voice in Lip Sync 3D | 18 ParticleGAN gesture generators and three networks for audio timing, English spelling and jaw motion. Run `node scripts/check-face.mjs` to check the model files and examples. |
+| [Game networks](scripts/atelier/networks/README.md) | Controls contact response, particle bursts and actor movement in Game | Three ParticleGAN generators in nanoodle-js. Run `node scripts/atelier/networks/audit.mjs` and `node scripts/check-atelier.mjs` to verify their receipts. |
 | `vendor/layout/` | Untangles wires after Describe changes | Geometry search with an optional second starting order from the previously shipped ParticleGAN ranker |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
@@ -763,7 +817,8 @@ If it lists changes and exits 1, compare the same candidate with the new
 revisions. Add `--latest` to the checkout command in a fresh directory, or
 run **checks**, **engine parity** and **First visitor journey** manually in
 Actions on the candidate branch. Manual runs and pushes to `main` test
-the latest upstreams. The browser workflow keeps its path filters on pushes.
+the latest upstreams. The checks workflow also tests them on pushes to
+`develop`. The browser workflow keeps its path filters on pushes.
 If the latest run alone fails, investigate the shared change in one update.
 
 To refresh the pins, run `node scripts/ci-companions.mjs update`. It
@@ -772,6 +827,30 @@ reproduce the PR with the new pins, and regenerate the bundle and
 `llms-full.txt` as needed. Include the revisions and corresponding site
 changes together. Run `node scripts/check-ci-companions.mjs` for the
 offline drift test.
+
+### Check executor compatibility
+
+Run `node scripts/executor-contracts.mjs` after changing a card, a saved
+graph, the player, a request, or a CLI. It reads this checkout alongside
+the JS, Python and Rust repositories. It uses a local browser and mock
+servers. The basic check needs no provider key or inference. Pass `--latest`
+to fetch the current executor upstreams or `--full` to include every
+conformance case, including the embedded models. Both modes use recorded
+provider replies.
+Add `--site DIR` for a local worktree or `--site-ref BRANCH` to test a remote
+site branch without switching your checkout. Use `--site-ref HEAD --latest`
+to compare all four current upstreams. Use `--pinned --installed` to check
+the CLI packages on PATH against the versions selected for review.
+To compare the build currently served by nanoodle.com with the latest SDKs,
+run `node scripts/executor-contracts.mjs --live --latest`. Add `--installed`
+to exercise the releases on PATH and `--check-releases` to require the current
+npm, PyPI and crates.io versions. The basic check also verifies the links
+and commands offered by the editor, the player and the Apps directory.
+
+The [executor check](scripts/executors/README.md) explains setup, reviewing
+changed fields and updating the baseline. The **executor compatibility**
+job runs it on pull requests, pushes to `main` and `develop`, and manual
+checks. The site checks and example replays run independently.
 
 ## Regenerating the engine bundle
 

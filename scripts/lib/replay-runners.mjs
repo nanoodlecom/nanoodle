@@ -60,7 +60,7 @@ export function replayUploads(graph, origin, uploads = {}) {
 
 function prepare(graph, origin, inline, uploads) {
   const copy = structuredClone(graph);
-  const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' };
+  const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model', dupload: 'document' };
   for (const { id, type, fields } of copy.nodes) {
     // The Rust CLI reads the fields directly. Keep the saved article
     // references sent to models and supply the bundled fox for local 3D.

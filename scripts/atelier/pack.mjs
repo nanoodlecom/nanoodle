@@ -13,7 +13,7 @@ const json = path => JSON.parse(read(path + ".json"));
 const out = resolve(process.argv[2] || "foxglove-workshop.html");
 const scratch = mkdtempSync(join(tmpdir(),"foxglove-"));
 const saved = json("helium");
-const kit = { saved, fox:json("apricot"), code:read("apricot.js"), graphs:{} };
+const kit = { saved, fox:json("apricot"), lesson:json("../teaching/foxglove"), code:read("apricot.js"), graphs:{} };
 try {
   const name = join(scratch,"game.html");
   execFileSync(process.execPath,[join(root,"foxglove/pack.mjs"), name, "--compact"]);
@@ -30,13 +30,25 @@ for (const id of Object.keys(saved)) {
 const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'none'";
 const fonts = "../../brand/nanoodle-v1.0.0/fonts/";
 const credits = ["../../LICENSE", "../../vendor/face/NOTICE.md", "../../vendor/patchling/LICENSE",
-  fonts+"Righteous-OFL.txt", fonts+"Manrope-OFL.txt"].map(file=>read(file)).join("\n\n")
+  fonts+"Righteous-OFL.txt", fonts+"Manrope-OFL.txt", fonts+"IBM-Plex-Mono-OFL.txt"].map(file=>read(file)).join("\n\n")
   .replaceAll("&","&amp;").replaceAll("<","&lt;");
-const css = read("workshop.css").replace(/url\("([^"]+\.woff2)"\)/g,
-  (_,path) => 'url("data:font/woff2;base64,'+read(path,"base64")+'")');
+// Resolve the shared stylesheet relative to its own location. The
+// downloadable workshop must work with file: URLs and no network.
+function inlineStyle(file) {
+  const local = path => join(dirname(file), path);
+  return read(file)
+    .replace(/@import url\("([^"]+)"\);/g, (_, path) => inlineStyle(local(path)))
+    .replace(/url\("([^"]+\.(woff2|svg))"\)/g, (_, path, extension) => {
+      const mime = extension === "woff2" ? "font/woff2" : "image/svg+xml";
+      return 'url("data:'+mime+';base64,'+read(local(path),"base64")+'")';
+    });
+}
 const page = read("index.html")
   .replace('<meta charset="utf-8">', tag => tag+'\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
-  .replace('<link rel="stylesheet" href="workshop.css">', () => "<style>"+css+"</style>")
+  .replace('href="/favicon.ico"', 'href="data:,"')
+  .replace('href="/"', 'href="https://nanoodle.com/"')
+  .replace('<link rel="stylesheet" href="/brand/pages.css">', () => "<style>"+inlineStyle("../../brand/pages.css")+"</style>")
+  .replace('<link rel="stylesheet" href="workshop.css">', () => "<style>"+inlineStyle("workshop.css")+"</style>")
   .replace('href="foxglove/"', 'href="#game"')
   .replaceAll('href="/#example=foxglove"', 'href="https://nanoodle.com/#example=foxglove"')
   .replace(/<div id="credits">.*?<\/div>/,()=>'<pre id="credits">'+credits+'</pre>')

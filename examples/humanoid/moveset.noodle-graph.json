@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "readme",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 650,
+      "w": 335,
+      "fields": {
+        "text": "Local, no key\n\nLoad bracken-skeleton.glb or your saved Skeleton result. Run Moveset. Pick a clip in the preview. Change Take and run again for another performance or choose All 8 takes for 192 clips. Save the GLB with all the clips.",
+        "color": "green"
+      }
+    },
+    {
+      "id": "body",
+      "type": "mupload",
+      "name": "Your saved Skeleton GLB",
+      "x": 40,
+      "y": 40,
+      "w": 340,
+      "fields": {}
+    },
+    {
+      "id": "clips",
+      "type": "moveset",
+      "name": "Make a moveset",
+      "x": 472,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "moves": "All",
+        "take": "1",
+        "speed": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "clips",
+        "port": "mesh"
+      }
+    }
+  ]
+}

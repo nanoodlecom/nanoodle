@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "readme",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 775,
+      "w": 335,
+      "fields": {
+        "text": "From an idea to a game\n\nRun one stage at a time. Image, 3D model, Skeleton and Game use paid models. Check for an upright, unrigged GLB with both arms and legs separate. Check the joint sheet before making a game. Moveset runs locally.",
+        "color": "green"
+      }
+    },
+    {
+      "id": "concept",
+      "type": "image",
+      "name": "Design a goblin",
+      "x": 40,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "prompt": "Original stylized 3D character design of a small green goblin scout with golden eyes, a teal tunic, red scarf, brown wrist wraps and short leather boots. One full-body character seen straight from the front on a plain light background. Calm, symmetric, relaxed standing pose. Feet apart, both pointing forward. Arms hanging slightly out with a clear gap all the way from the armpits to the hands. No props, no weapon, no floor or base, no shadow. Keep all toes and ears in frame.",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "body",
+      "type": "model3d",
+      "name": "Generate the mesh",
+      "x": 522,
+      "y": 40,
+      "w": 440,
+      "fields": {
+        "model": "wavespeed-ai/trellis-2/image-to-3d",
+        "prompt": "",
+        "modelOpts": {
+          "resolution": "1024",
+          "texture_size": "1024",
+          "target_face_count": 80000
+        }
+      }
+    },
+    {
+      "id": "bones",
+      "type": "skeleton",
+      "name": "Fit the joints",
+      "x": 1054,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Fit this upright character in its relaxed standing pose. Check the toes for the front. Keep the shoulders below the neck, with the wrists near the hips. Use the visible proportions."
+      }
+    },
+    {
+      "id": "clips",
+      "type": "moveset",
+      "name": "Make a moveset",
+      "x": 1536,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "moves": "All",
+        "take": "1",
+        "speed": "1"
+      }
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Make a game",
+      "x": 2018,
+      "y": 40,
+      "w": 460,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": "1",
+        "prompt": "Make Moss Gate, a beautiful short 3D race for the animated goblin. One HTML page. Use the supplied hero and only these simple props. The title has a large Idle goblin on the right. Put the title, goal and controls in a panel on the left. Keep the title moving immediately, with six small fireflies near the top edge. Draw the lights with ctx between y=10 and y=42 on every title frame. Keep them above the panel and away from all words.\n\nUse this scene and follow the player with the camera. Use k.view(960,540,{antialias:false}). Set the pixel dimensions on the HTML canvas itself. Scale it to fit the screen with CSS, including on small phones. Start the page with these exact tags.\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\nhtml,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0e2524 }\nbody { display:grid; place-items:center }\n#game { display:block; width:min(100vw,177.7777vh); height:auto; touch-action:none; user-select:none }\n</style>\n<canvas id=\"game\" width=\"960\" height=\"540\"></canvas>\nDraw to this canvas at 960 by 540. Keep the width and height attributes fixed. Include the drawWorld helper below in full, then call drawWorld(s.player, s.player.x) inside play.\nconst blocks=[];\nfor(let i=-8;i<=20;i++){\n const h=2.2+.35*(i*i%5),x=1.9*i+.67*Math.sin(i*23),z=-4.3+.72*Math.cos(i*11);\n blocks.push(\n  tube(.09,.2,h,{color:\"#704537\"},{at:[x,h/2,z]}),\n  tube(.05,.88,h,{color:\"#23665e\"},{at:[x,1.2+h/2,z]}),\n  tube(.04,.78,h*.87,{color:\"#368775\"},{at:[x,2.1+h/2,z]}),\n  tube(0,2,h+4,{color:\"#245861\"},{at:[x+1,h/2+2,-8]}),\n  ball([.79,.35+.22*Math.cos(i*4),.59],{color:i%2?\"#58934a\":\"#87a743\"},{at:[i,.08,-2.4+.43*Math.sin(i*8)]}),\n  box([.94,.12,1.85],{color:i%2?\"#dba967\":\"#d09858\"},{at:[i,-.06,0],round:.04}),\n  box([.15,.025,.22],{color:\"#b78553\"},{at:[i+.24*Math.sin(i),.01,.64*Math.cos(i*6.7)],turn:i*53})\n );\n if(i%3===1||i%4===0)blocks.push(\n  tube(.06,.085,.22,{color:\"#eedcad\"},{at:[i+.25,.07,-1.68]}),\n  ball([.19,.13,.19],{color:\"#ed5d38\"},{at:[i+.25,.22,-1.68]})\n );\n}\nconst blue={color:\"#3489cf\"};\nconst land=k.make(group({},\n box([36,.24,18],{color:\"#799a42\"},{at:[6,-.15,-4]}),\n ...blocks,\n ...[-1,1].map(z=>box([.41,2.42,.41],blue,{at:[12.25,1.2,z],round:.06})),\n box([.52,.32,2.62],blue,{at:[12.25,2.5,0],round:.04}),\n ball(.23,{color:\"#ffcc46\",glow:\"#feb227\"},{at:[12.25,2.9,0]})\n));\nconst pod=k.make(group({},\n ball([.28,.36,.28],{color:\"#81249b\"},{at:[0,.34,0]}),\n tube(.06,.31,.18,{color:\"#a649c7\"},{at:[0,.49,0],turn:[0,0,16]}),\n ball(.13,{color:\"#fff058\",glow:\"#fc851c\"},{at:[0,.72,0]})\n));\nconst air={sky:[\"#518ea5\",\"#fff4b1\"],fog:{color:\"#b4d4bd\",near:6,far:14},sun:{from:[4,6,4],color:\"#ffe3ad\",power:2.3}};\nconst drawWorld=(p,x)=>ctx.drawImage(view.draw({...air,eye:[x,2,5],look:[x,1,0],things:[\n {model:land},...[3,6,9].slice(p.seeds).map(u=>({model:pod,at:[u,0,0]})),\n {model:hero,at:[p.x,p.y,0],scale:1.7/hero.size[1],turn:p.face||90,clip:p.clip,time:p.clipTime,from:p.previous,blend:Math.min(1,(p.fade||0)/.13)}\n]}),0,0);\n\nDraw the full 3D background first on title, won and lost. Use this exact camera so the hero is visible on the right. Then add moving lights and text in canvas pixels. No text over the character. Say “Reach the blue gate” without any metres or coordinates.\nfunction portrait(){\n  ctx.drawImage(view.draw({...air,eye:[0,1.45,4],look:[0,1,0],flat:2.6,sky:[\"#173552\",\"#ddac68\"],things:[\n    {model:land,at:[-6,0,0]},\n    {model:hero,at:[1.08,0,.4],turn:-22,scale:1.86/hero.size[1],clip:\"Idle\",time:s.age}\n  ]}),0,0);\n}\n\nEnter or tap starts immediately from title, won or lost. Track held keys with e.code. Buttons use pointerdown and pointerup, tracking several fingers. Always update with requestAnimationFrame. A new run starts at x=0 with 15 seconds. Track player.x in metres and player.seeds from 0 to 3. Run left or right at this character’s own speed, Shift walks. Clamp x to 0–12. Up jumps. Hold Space while running to stop at each purple pod, attack it, then run on. Alternate Punch and Kick with feet planted. A hit within 0.8 metre collects a seed. Otherwise bumping a pod makes you Flinch briefly. Win with three seeds at x>=11.5. Lose on timeout. Show the count and remaining time. Use the real Idle, Walk, Run, Jump, Punch, Kick and Flinch animations.\n\nThe model and engine are already available. Use this input structure in addition to actual touch controls. Keep pressed keys between frames. Use an independent monotonic age for idle motion, animated lights and title screens. Draw the title character at least 280 pixels tall. Do not freeze during the title.\nconst s={scene:\"title\",age:0,left:15,player:{x:0,y:0,seeds:0,clip:\"Idle\",clipTime:0,previous:null,fade:0,face:90,buffer:0,bumped:-1,hit:false,kicking:false}};\nconst keys = {};\nwindow.addEventListener(\"keydown\", e=>{\n  e.preventDefault();\n  keys[e.code]=true;\n  if(e.code===\"Enter\" && !e.repeat && s.scene!==\"play\") start();\n});\nwindow.addEventListener(\"keyup\", e=>{keys[e.code]=false});\nfunction start() {\n  s.scene=\"play\";s.left=15;\n  Object.assign(s.player,{x:0,y:0,vy:0,seeds:0,clip:\"Idle\",clipTime:0,previous:null,fade:0,face:90,buffer:0,bumped:-1,hit:false,kicking:false,lastStride:\"\",lastStrideTime:0});\n}\nlet prev=null;\nfunction loop(ms) {\n  const dt=prev==null?0:Math.max(0,Math.min(.05,(ms-prev)*.001));prev=ms;\n  s.age+=dt;\n  if(s.scene===\"play\")update(dt);\n  else {s.player.clip=\"Idle\";s.player.clipTime=s.age;}\n  paint();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\nwindow.game.state must be a function returning JSON with scene and player. Implement paint in full. Use real input.\n\nUse this exact update function so animations, physics and collection agree. Use hero.clips, never make up different lengths. The Jump clip already lifts this goblin, so draw the model at ground height. Let Game loop each gait. Keep clipTime advancing past one cycle. Let Game loop each gait. Keep clipTime advancing past one cycle. Releasing Space lets the strike finish. Use play(name) to save a fixed pose at each change. Pass previous and the blend fraction to the player as shown in drawWorld.\nconst duration=Object.fromEntries(hero.clips.map(c=>[c.name,c.seconds]));\nconst rate=name=>name===\"Walk\"?1.15:name===\"Run\"?1.5:1;\nfunction speed(name){\n  const c=hero.clips.find(m=>m.name===name);\n  const stride=Math.abs(c.travel?.[2]||0)*1.7/hero.size[1];\n  return stride?stride*rate(name)/c.seconds:name===\"Walk\" ? .85 : 1.8;\n}\nfunction update(dt) {\n  const p=s.player;\n  s.left-=dt;\n  const gait=keys.ShiftLeft||keys.ShiftRight?\"Walk\":\"Run\";\n  const dir=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA));\n  p.fade+=dt;\n  if(p.fade>=.13)p.previous=null;\n  p.clipTime+=dt*rate(p.clip);\n  p.buffer=keys.Space ? .18:Math.max(0,p.buffer-dt);\n  function play(name){\n    p.previous={clip:p.clip,time:p.clipTime};\n    p.clip=name;p.clipTime=0;p.fade=0;\n  }\n  const near=p.seeds<3&&Math.abs(p.x-3-3*p.seeds)<.8;\n  const busy=[\"Jump\",\"Kick\",\"Punch\",\"Flinch\"].includes(p.clip)&&p.clipTime<duration[p.clip];\n  if(!busy){\n    if(dir)p.face=90*dir;\n    if(p.buffer>0&&(near||!dir)){\n      play(p.kicking?\"Kick\":\"Punch\");p.kicking=!p.kicking;\n      if(near)p.face=p.x<3+3*p.seeds?90:-90;\n      p.hit=near;p.buffer=0;\n    }else if(keys.ArrowUp||keys.KeyW)play(\"Jump\");\n    else if(near&&p.bumped!==p.seeds){p.bumped=p.seeds;play(\"Flinch\");}\n    else {\n      const next=dir?gait:\"Idle\";\n      if(next!==p.clip)play(next);\n    }\n  }\n  if(p.hit&&p.clipTime>=.36*duration[p.clip]){p.seeds++;p.hit=false;}\n  if(p.clip===\"Walk\"||p.clip===\"Run\"){\n    p.x+=dir*speed(p.clip)*dt;\n    p.lastStride=p.clip;p.lastStrideTime=p.clipTime;\n  }\n  if(p.clip===\"Jump\")p.x+=dir*speed(gait)*dt;\n  p.x=Math.max(0,Math.min(12,p.x));\n  if(p.seeds===3&&p.x>=11.5)s.scene=\"won\";\n  else if(s.left<=0)s.scene=\"lost\";\n}\nAfter drawWorld and before the touch buttons, call drawHUD(). Use s.player.seeds for the score, since the player owns the collected seeds. Keep the time and score on one line inside this panel.\nfunction drawHUD(){\n  ctx.save();\n  ctx.fillStyle=\"#102427e8\";\n  ctx.beginPath();ctx.roundRect(18,16,280,54,14);ctx.fill();\n  ctx.textBaseline=\"middle\";ctx.textAlign=\"left\";ctx.font=\"bold 22px sans-serif\";\n  ctx.fillStyle=\"#ffffff\";ctx.fillText(s.left.toFixed(1)+\" s\",40,43);\n  ctx.fillStyle=\"#ffdf7e\";ctx.fillText(\"Seeds \"+s.player.seeds+\" / 3\",146,43);\n  ctx.restore();\n}\n\nUse state:()=>structuredClone(s) for window.game. Each held key test ends with one extra frame after release. The lastStride fields record which motion actually played and how far it advanced before returning to Idle. In show(\"map\") draw this clear overhead view without fog. The camera is beyond the fog limit.\nctx.drawImage(view.draw({...air,fog:null,flat:10,eye:[6,15,4],look:[6,0,0],things:[\n {model:land},...[3,6,9].map(u=>({model:pod,at:[u,0,0]}))\n]}),0,0);\nIn show(\"cast\") draw one group portrait of the six poses.\nctx.drawImage(view.draw({...air,fog:null,flat:4,eye:[0,1.5,5],look:[0,1,0],things:[\"Idle\",\"Walk\",\"Run\",\"Jump\",\"Punch\",\"Kick\"].map((clip,i)=>({model:hero,at:[(i-2.5)*1.1,0,0],turn:22,scale:1.55/hero.size[1],clip,time:0.28}))}),0,0);\n Use the five variables k, hero, view, ctx, s exactly as defined. Keep the canvas in 16:9. Start and restart on pointerdown anywhere. Do not reset clipTime in paint. Use on-screen controls for left, right, jump, attack with a separate pointer ID per button. Use touch-action:none and setPointerCapture. Release on pointerup or pointercancel by id even when the finger has moved. Never clear all keys when just one finger lifts.\n\n\nUse these real tests in window.game.plays. The host runs the tests on fresh pages.\n[\n {name:\"movement\",steps:[[\"tap\",\"Enter\"],[\"ArrowRight\",500]],check:(a,b)=>ctx.canvas.width!==960||ctx.canvas.height!==540?\"Set width=960 and height=540 on the canvas\":(Math.abs(b.player.x-speed(\"Run\")*.5)<.18 && b.player.lastStride===\"Run\" && b.player.lastStrideTime>0.2)||\"expected a running stride\"},\n {name:\"walk\",steps:[[\"tap\",\"Enter\"],[\"ArrowRight+ShiftLeft\",500]],check:(a,b)=>(b.player.lastStride===\"Walk\" && b.player.lastStrideTime>0.2 && Math.abs(b.player.x-speed(\"Walk\")*.5)<.14)||\"walk without freezing\"},\n {name:\"edge\",steps:[[\"tap\",\"Enter\"],[\"ArrowLeft\",500]],check:(a,b)=>(b.scene===\"play\" && b.player.x===0)||\"left edge\"},\n {name:\"strike\",steps:[[\"tap\",\"Enter\"],[\"ArrowRight+Space\",2200]],check:(a,b)=>b.player.seeds>=1||\"expected the first seed\"},\n {name:\"timeout\",steps:[[\"tap\",\"Enter\"],[\"wait\",16000]],check:(a,b)=>b.scene===\"lost\"||\"expected timeout\"},\n {name:\"win\",seconds:18,steps:s=>s.scene===\"title\"?[\"Enter\"]:s.scene===\"play\"?[\"ArrowRight\",\"Space\"]:null,check:(a,b)=>b.scene===\"won\"||\"missed the gate\"}\n]\nAlways call portrait() on ALL of title, won and lost. Draw the scene panel on the left each time. Keep the code small. The helpers above are complete. Copy each one once. Keep all scenery outside the animation loop."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "body",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "bones",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "bones",
+        "port": "model"
+      },
+      "to": {
+        "node": "clips",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "clips",
+        "port": "model"
+      },
+      "to": {
+        "node": "game",
+        "port": "mesh"
+      }
+    }
+  ]
+}

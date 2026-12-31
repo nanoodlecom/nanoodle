@@ -62,7 +62,7 @@ const INPUT_KINDSSrc = (() => {
 })();
 
 const elStub = () => {
-  const run = { disabled: false, textContent: "▶", title: "" };
+  const run = { disabled: false, textContent: "▶", title: "", classList: { toggle() {} }, setAttribute() {} };
   return {
     dataset: {},
     querySelector: (sel) => {
@@ -152,7 +152,7 @@ function bindWorld(world, opts = {}) {
       }
       return world.dom[id];
     },
-    paintRunLive: () => {},
+    paintRunLive: () => {}, currentResult: () => false, stoppedSeeds: new Set(),
     refreshRunEstimate: () => {},
     flash: () => {},
     setStatus: (n, s, message) => { n.el.dataset.status = s; n._st = s; n._message = message; },
@@ -165,7 +165,7 @@ function bindWorld(world, opts = {}) {
     graph: { links: world.links, nodes: Object.values(world.nodes) },
     catalogs: {}, catItem: () => null,   // no catalog here, so no wire can be judged
     imgSpec: (n) => ({ re: n.type === "touchup" ? /^image\d*$/ : /never/, capable: true, cap: 1 }), VID_PORT_RE: /^vid\d+$/,
-    nodeSig: opts.nodeSig || (() => 0), isSeeded: () => false, showResult: () => {}, rerenderNode: () => {}, CTX: {},
+    nodeSig: opts.nodeSig || (() => 0), showResult: () => {}, rerenderNode: () => {}, CTX: {},
     // prompt-length caps (PROMPT LENGTH CAPS): identity here — this harness is about stale inputs
     // reaching a paid call, not about how long the prompt that reaches it is.
     withPromptBudget: (rn) => rn, withFittedPrompt: (rn) => ({ rn, trimmed: null }), announcePromptFit: () => {},
@@ -178,7 +178,7 @@ function bindWorld(world, opts = {}) {
     wireInputFieldsSrc + "\n" + declaresWireOutputSrc + "\n" + declaresWireInputSrc + "\n" + invalidWireMessageSrc + "\n" +
     inputConflictSrc + "\n" + malformedNodeRecordErrorSrc + "\n" +
     isPaidNanoTypeSrc + "\n" + assertRunCredentialSrc + "\n" + paidOutputCredentialsSrc + "\n" + ancestorsSrc + "\n" + topoOrderSrc + "\n" +
-    groupBusySrc + "\n" + playBusySrc + "\n" + updateRunButtonsSrc + "\n" +
+    groupBusySrc + "\n" + playBusySrc + "\n" + extractFn(SRC, "nodeAction") + "\n" + extractFn(SRC, "refreshNodeAction") + "\n" + updateRunButtonsSrc + "\n" +
     dropWorkHolderSrc + "\n" + stopSeedRunSrc + "\n" + runGroupSrc +
     "\nglobalThis.runGroup = runGroup;" +
     "\nglobalThis.groupBusy = groupBusy;" +
@@ -433,8 +433,8 @@ for (const [endpoint, edit, expected] of [
 
 // 6) Retry reuse: after a downstream failure the user re-runs (or per-node Runs the failed node).
 //    Succeeded UPSTREAM nodes — even ones with no visible seed (LLM, video) — that still hold their
-//    output at an unchanged signature must be REUSED, not re-executed and re-charged. Only the node
-//    the user explicitly targeted (the seedIds) is re-run. Here n0,n1 already succeeded (out + _sig
+//    output at an unchanged signature must be REUSED, not re-executed and re-charged. Only the missing
+//    result is made. Here n0,n1 already succeeded (out + _sig
 //    present); n2 is the retried target. n1 is a PAID edit node, so a reuse miss would re-charge it.
 {
   const w = makeWorld(3, false);
@@ -448,17 +448,19 @@ for (const [endpoint, edit, expected] of [
   ok(w.nodes.n1._st === "done", `reused upstream node shown 'done' (status=${w.nodes.n1._st})`);
 }
 
-// 7) Preserved re-roll: a per-node Run on a node the user explicitly targets ALWAYS re-executes it,
-//    even when its signature is unchanged and it still holds output — that's an intentional re-roll.
-//    Its own upstream is still reused (not re-charged), so the two rules coexist.
+// 7) A completed target is just as reusable as an intermediate. Start with a
+// real success so both the signature and the owner of the paid output match.
 {
   const w = makeWorld(2, false);
-  w.nodes.n0._sig = 0;                                   // n0 succeeded previously (unchanged) → reusable
-  w.nodes.n1._sig = 0; w.nodes.n1.out = { image: "PRIOR_n1" };   // n1 also already has an output…
-  await run(w, "n1");                                    // …but the user explicitly re-runs n1
-  ok(w.runs.n1 === 1, `explicitly targeted node re-rolls despite unchanged sig + present output (run count=${w.runs.n1})`);
-  ok(!w.runs.n0, `the targeted node's own upstream is still reused, not re-charged (n0=${w.runs.n0 || 0})`);
-  ok(w.nodes.n1.out.image === "EDITED_n1", `the re-roll produced fresh output (got ${w.nodes.n1.out.image})`);
+  const ctx = bindWorld(w);
+  await ctx.runGroup(["n1"]);
+  const out = w.nodes.n1.out;
+  await ctx.runGroup(["n1"]);
+  ok(w.runs.n0 === 1 && w.runs.n1 === 1 && w.paid.length === 1 && w.nodes.n1.out === out,
+    "an unchanged target reuses the whole branch, including the final paid result");
+  await ctx.runGroup(["n1"], undefined, true);
+  ok(w.runs.n0 === 2 && w.runs.n1 === 2 && w.paid.length === 2 && w.nodes.n1.out !== out,
+    "an explicit full run refreshes the whole branch once");
 }
 
 // Even identical intermediate outputs must not cause a fresh run to skip a
@@ -477,12 +479,10 @@ for (const [endpoint, edit, expected] of [
     "fresh rerun reached the failing intermediate despite an identical input, and skipped its consumer");
   ctx.NODE_TYPES.edit.run = edit;
   await ctx.runGroup(["n2"]);
-  ok(w.runs.n0 === 2 && w.runs.n1 === 2 && w.runs.n2 === 2, "retry reuses the successful input, never the failed node's previous output");
+  ok(w.runs.n0 === 2 && w.runs.n1 === 2 && w.runs.n2 === 1 && w.nodes.n2._st === "done",
+    "retry repeats the failed step, then reuses the consumer when its actual input is identical");
   await ctx.runGroup(["n2"], undefined, true);
-  ok(w.runs.n0 === 3 && w.runs.n1 === 3 && w.runs.n2 === 3, "a fresh run repeats the whole unseeded chain once");
-  ctx.isSeeded = n => n.id === "n0";
-  await ctx.runGroup(["n2"], undefined, true);
-  ok(w.runs.n0 === 3 && w.runs.n1 === 4 && w.runs.n2 === 4, "only a fixed seed with matching inputs avoids another call");
+  ok(w.runs.n0 === 3 && w.runs.n1 === 3 && w.runs.n2 === 2, "a fresh run repeats the whole chain once");
 }
 
 // 8) Parallel sibling Plays: A→B, A→C. Play on B must NOT claim C. Both branches
@@ -711,7 +711,7 @@ for (const [endpoint, edit, expected] of [
   let aBegan;
   const aBeganP = new Promise((r) => { aBegan = r; });
   const nodes = {
-    nA: { id: "nA", type: "img", fields: {}, out: { image: "STALE_PRIOR" }, el: elStub() },
+    nA: { id: "nA", type: "img", fields: {}, out: {}, el: elStub() },
     nB: { id: "nB", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
     nC: { id: "nC", type: "edit", fields: { prompt: "brighter" }, out: {}, el: elStub() },
   };
@@ -719,6 +719,7 @@ for (const [endpoint, edit, expected] of [
   const NODE_TYPES = {
     img: { inputs: [], async run(n) {
       runs[n.id] = (runs[n.id] || 0) + 1;
+      if (runs[n.id] === 1) return { image: "STALE_PRIOR" };
       aBegan();
       await aHold;
       throw new Error("nano-gpt 500 — transient");
@@ -735,12 +736,15 @@ for (const [endpoint, edit, expected] of [
   ];
   const w = { nodes, ids: ["nA", "nB", "nC"], runs, paid, NODE_TYPES, links };
   const ctx = bindWorld(w);
-  const pB = ctx.runGroup(["nB"]);
+  await ctx.runGroup(["nA"]);   // a valid previous success, same request and same owner
+  const pB = ctx.runGroup(["nB"], undefined, true);
   await aBeganP;
   const pC = ctx.runGroup(["nC"]);
+  await new Promise(r=>setImmediate(r));
+  ok(!paid.length, "the joining branch waits instead of reading the old success");
   aGo();
   await Promise.all([pB, pC]);
-  ok(w.runs.nA === 1, `shared A ran once and failed (nA=${w.runs.nA || 0})`);
+  ok(w.runs.nA === 2, `shared A reran once and failed (nA=${w.runs.nA || 0})`);
   ok(!w.runs.nB && !w.runs.nC, `neither sibling billed on leftover A out (nB=${w.runs.nB || 0}, nC=${w.runs.nC || 0})`);
   ok(w.paid.length === 0, `zero paid calls on stale input after joined failure (paid=${JSON.stringify(w.paid)})`);
   ok(w.nodes.nA._st === "error", `failed A shown error (st=${w.nodes.nA._st})`);
@@ -794,4 +798,4 @@ for (const resolvesAfterStop of [false, true]) {
 }
 
 if (fail) { console.error(`\n✗ stale-input-charge: ${fail} assertion(s) failed.`); process.exit(1); }
-console.log("\n✓ stale-input-charge: failed/cyclic upstream poisons dependents — no stale-input charge; succeeded upstream is reused (not re-charged) on retry while the explicit target re-rolls; sibling Plays stay enabled while a shared ancestor is in flight and join it without double-charging A; Stop on B after C joined keeps A alive; a joined sibling does not bill on leftover .out when the shared run fails; input kinds have no Play; healthy graphs unaffected.");
+console.log("\n✓ stale-input-charge: failed/cyclic upstream poisons dependents — no stale-input charge; retries keep successful steps and repeat only failed or changed requests; sibling Plays stay enabled while a shared ancestor is in flight and join it without double-charging A; Stop on B after C joined keeps A alive; a joined sibling does not bill on leftover .out when the shared run fails; input kinds have no Play; healthy graphs unaffected.");

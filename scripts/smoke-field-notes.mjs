@@ -4,6 +4,8 @@
 //   node scripts/smoke-field-notes.mjs [--play] [--desktop] [slug ...]
 // See CONTRIBUTING.md for browser setup and the scope of the checks.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -35,6 +37,25 @@ function destinations({ copy, href, file, slug }) {
   const path = file || files.get(href);
   assert(path && href, 'No download for ' + copy.title);
   return [origin + href, origin + '/examples/' + path];
+}
+
+// Some posts linked the complete graph before the editor had a named
+// field note. Both the visible link and the public download must still
+// contain exactly the graph whose guide was reviewed.
+async function checkPublishedGraph(page, { slug, copy }, links) {
+  const { url, sha256 } = copy.published;
+  assert.match(url, /^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/graph\.json$/);
+  assert(links.includes(url), 'Missing original download');
+  const bytes = readFileSync(new URL('./fixtures/subnano/' + slug + '.json', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
+  const prefix = origin + '/#g=';
+  const shares = links.filter(href => href.startsWith(prefix));
+  assert.equal(shares.length, 1, 'Expected one portable workflow');
+  const payload = Buffer.from(shares[0].slice(prefix.length), 'base64url');
+  assert(gunzipSync(payload, { maxOutputLength: bytes.length }).equals(bytes), 'Published editor link changed');
+  const file = await page.request.get(url, { maxRedirects: 0 });
+  assert.equal(file.status(), 200, url);
+  assert((await file.body()).equals(bytes), 'Published JSON changed');
 }
 
 async function checkKnightDownload(page, graph) {
@@ -100,7 +121,8 @@ async function inspect(page, note) {
   assert.equal(data.title, note.copy.articleTitle, 'Refresh the searchable title for ' + note.slug);
   assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), url, 'Wrong canonical URL');
   assert(!data.wide, 'Page or table needs horizontal scrolling');
-  for (const link of destinations(note)) assert(data.links.includes(link), 'Missing visible link to ' + link);
+  if (note.copy.published) await checkPublishedGraph(page, note, data.links);
+  else for (const link of destinations(note)) assert(data.links.includes(link), 'Missing visible link to ' + link);
   assert(!data.clips.some(src => !media.has(new URL(src).origin)), 'Unexpected video host');
   assert.equal(await buttons.count(), data.clips.length, 'Play buttons and video links disagree');
   // The author header and purchase card have their own avatars.

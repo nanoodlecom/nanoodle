@@ -32,13 +32,18 @@ function handler(src,anchor){const start=src.indexOf(anchor);assert(start>=0,anc
 function evt(overrides={}){return {key:'Enter',ctrlKey:false,metaKey:false,altKey:false,shiftKey:false,repeat:false,isComposing:false,keyCode:13,defaultPrevented:false,stopped:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.stopped=true;},...overrides};}
 const element=tagName=>({tagName,isContentEditable:false});
 await test('editor Enter, Ctrl/Cmd+Enter and IME stay with the composer',()=>{
- const input=element('INPUT'),ctx={document:{activeElement:input},applies:0,runs:0,busy:false,selected:null,runningNodes:new Set(),submit(){ctx.applies++;},runAll(){ctx.runs++;},fitView(){},geoOn:()=>false};
+ const input=element('INPUT'),ctx={document:{activeElement:input},applies:0,runs:0,busy:false,selected:null,runningNodes:new Set(),submit(){ctx.applies++;},runAll(fresh){assert.equal(fresh,true);ctx.runs++;},fitView(){},geoOn:()=>false};
  vm.createContext(ctx);
  vm.runInContext('var local='+handler(editor,'input.addEventListener("keydown",')+'; var global='+handler(editor.slice(editor.indexOf('// delete selected node with keyboard')),'window.addEventListener("keydown",')+';',ctx);
  for(const keys of [{},{ctrlKey:true},{metaKey:true}]){ctx.applies=ctx.runs=0;const e=evt({target:input,...keys});ctx.local(e);if(!e.stopped)ctx.global(e);assert.equal(ctx.applies,1);assert.equal(ctx.runs,0,'typing must never run the canvas');}
  for(const flags of [{isComposing:true},{keyCode:229},{repeat:true},{defaultPrevented:true}]){ctx.applies=ctx.runs=0;const e=evt({target:input,...flags});ctx.local(e);if(!e.stopped)ctx.global(e);assert.equal(ctx.applies,0);assert.equal(ctx.runs,0);}
  for(const target of [element('INPUT'),element('TEXTAREA'),element('SELECT'),{...element('DIV'),isContentEditable:true}]){ctx.document.activeElement=target;ctx.runs=0;ctx.global(evt({target,ctrlKey:true}));assert.equal(ctx.runs,0);}
- const canvas=element('DIV');ctx.document.activeElement=canvas;ctx.runs=0;ctx.global(evt({target:canvas,ctrlKey:true}));assert.equal(ctx.runs,1,'canvas shortcut remains available');
+ const canvas=element('DIV');ctx.document.activeElement=canvas;ctx.runs=0;for(const keys of [{ctrlKey:true},{metaKey:true}]){
+  const e=evt({target:canvas,...keys});ctx.global(e);assert.ok(e.defaultPrevented);
+  const held=evt({target:element('BUTTON'),repeat:true,...keys});ctx.global(held);assert.ok(held.defaultPrevented);
+  for(const flags of [{isComposing:true},{keyCode:229},{defaultPrevented:true}]) ctx.global(evt({target:canvas,...keys,...flags}));
+ }
+ assert.equal(ctx.runs,2,'Ctrl and Cmd each start exactly one fresh workflow');
 });
 await test('builder Enter applies once and Shift+Enter, IME, repeat and canceled keys do not submit',()=>{
  const ctx={busy:false,count:0,applyCustomize(){ctx.count++;}};vm.createContext(ctx);vm.runInContext('var handler='+handler(play,'$("goal").addEventListener("keydown",')+';',ctx);

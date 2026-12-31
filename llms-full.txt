@@ -25,16 +25,35 @@ and viewing saved results are free. To run models, sign in with
 
 ### Try one change
 
+Open [Examples](https://nanoodle.com/#examples) or go straight to
+[products and ads](https://nanoodle.com/#examples=product),
+[photos and design](https://nanoodle.com/#examples=design),
+[film and motion](https://nanoodle.com/#examples=motion),
+[3D and games](https://nanoodle.com/#examples=game),
+[sound and voice](https://nanoodle.com/#examples=sound) or
+[writing and data](https://nanoodle.com/#examples=writing).
+
+Choose **Preview** to play a clip or compare images before you open the workflow.
+Try [workflows that run locally](https://nanoodle.com/#examples=local)
+without signing in, or [browse the projects from Subnano](https://nanoodle.com/#examples=field).
+In [Interactive](https://nanoodle.com/#examples=interactive), choose **Try sample**
+to [follow a cable car with a vertical crop](https://nanoodle.com/examples/library/play/reframe-the-clip/)
+or [time a subtitle](https://nanoodle.com/examples/library/play/caption-the-clip/) for free.
+
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
+| Launch a product in three formats | [Open the campaign](https://nanoodle.com/#example=one-photo-whole-campaign). Choose **Use sample** and change the offer once. | [Compare the square post, wide banner and portrait poster](https://nanoodle.com/examples/gallery/#one-photo-whole-campaign). Does each crop keep the label readable? |
+| Turn a client brief into opening titles | [Open the PDF workflow](https://nanoodle.com/#field=pdf-to-particle-title). Choose **Use sample**. Only the design on page two was approved. | [Watch the two titles](https://nanoodle.com/guide/field-notes/#pdf-to-particle-title). The same workflow spells MOONBLOOM in sparks and TIDECLOCK in a second film. |
+| Direct a 3D character locally | [Open Pip’s radio call](https://nanoodle.com/#example=pip-radio). Set **Mood** to worried, run, then try happy with the same recording. | Watch the eyebrows and the two lip closures in “Pip”. Is the timing the same in both takes? |
+| Change a ticket link after the artwork is approved | [Open Lantern Night](https://nanoodle.com/#field=lantern-night). Replace the URL in the QR step. | Scan the exported poster at print size. [Compare the two codes](https://nanoodle.com/guide/field-notes/#lantern-night) on the original posters. |
 | Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). In **Outline**, use the magnifier beside **Second word**. Replace `world!` with `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
-| Make a looping background | [Download Particle backdrop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-backdrop.noodle-graph.json), load it and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
-| Turn one picture into another | In **Transition image**, choose [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) or [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
-| Blend two clips | Load [Transition video](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
-| Animate a drawing locally | [Download a motion workflow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
+| Make a looping background | [Open Particle backdrop](https://nanoodle.com/#example=particle-backdrop) and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
+| Turn one picture into another | In **Transition image**, choose [Particle morph](https://nanoodle.com/#example=particle-morph) or [Ink transition](https://nanoodle.com/#example=ink-transition). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Blend two clips | Open [Transition video](https://nanoodle.com/#example=transition-video) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
+| Animate a drawing locally | [Open the jellyfish animation](https://nanoodle.com/#example=moon-jelly). Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
@@ -48,6 +67,11 @@ If you use [ComfyUI](https://nanoodle.com/nanoodle-vs-comfyui) or
 [n8n](https://nanoodle.com/nanoodle-vs-n8n), try a local exercise to see
 which steps carry over. [Pick frames without a dedicated GPU](https://nanoodle.com/comfyui-alternative-no-gpu)
 or [join two camera angles](https://nanoodle.com/comfyui-alternative).
+
+Already have the artwork? In [Quick starts](https://nanoodle.com/#examples=starter),
+search for `logo` to [trace a PNG as an SVG](https://nanoodle.com/#example=sketch-to-svg-starter)
+or use [two approved photos](https://nanoodle.com/#example=day-to-night-starter)
+as the opening and closing frames of a video.
 
 In **Examples**, search for a task or model. Choose **Search the library**
 for recipes or **Search field notes** for articles. Each opens the same
@@ -228,7 +252,7 @@ Replace the code with your own (or delete the parameter and use bare
 ### Run workflows from code
 
 Download [greeting.json](https://nanoodle.com/guide/greeting.json). Its two text inputs
-feed one Join step. Run either pair of commands in the download directory.
+feed one Join step. In the download directory, run the pair for your language.
 The result is `Hello, world!` with no API key or model calls.
 
 ```bash
@@ -239,10 +263,14 @@ npx nanoodle run greeting.json
 # Python after python -m pip install nanoodle
 python -m nanoodle inspect greeting.json
 python -m nanoodle run greeting.json
+
+# Rust after cargo install nanoodle --locked
+nanoodle-rs inspect greeting.json
+nanoodle-rs run greeting.json
 ```
 
 For your own workflow, save the graph from the editor and inspect that file.
-JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
+Each CLI also accepts a quoted share link (`#g=`, `#j=` or `#a=`) in place of the file.
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
 
@@ -306,12 +334,19 @@ Find the source on [GitHub](https://github.com/nanoodlecom).
 | [noodle-embed](https://github.com/nanoodlecom/noodle-embed) | `<noodle-embed>` web component — use when a page should render a workflow read-only |
 | [mp4cat](https://github.com/nanoodlecom/mp4cat) | Lossless mp4 concat, browser or Node — use when you just need to join clips, no ffmpeg |
 
-Naming note: the package is `nanoodle` on **both** registries while the repos are
-`nanoodle-js` / `nanoodle-py` — so it's `npm install nanoodle` and `pip install nanoodle`.
+The package is `nanoodle` on npm, PyPI and crates.io. The installed commands
+are `nanoodle` for JavaScript, `nanoodle-py` for Python and `nanoodle-rs` for Rust.
 
 ### Development
 
 No build step. Edit the HTML files, refresh the browser.
+
+To check this checkout against the latest JavaScript, Python and Rust
+executors, run `node scripts/executor-contracts.mjs --basic --latest`.
+It opens the editor, inspects the exported player and tests real CLI commands
+with recorded replies. It reports changed nodes, ports, settings, requests
+and results without running inference. See the [executor check](https://github.com/nanoodlecom/nanoodle/blob/main/scripts/executors/README.md)
+for setup, testing nanoodle.com and reviewing a difference.
 
 `scripts/check-*.mjs` are offline pre-commit checks (wired via
 `.githooks/`, `git config core.hooksPath .githooks`) covering the export
@@ -357,7 +392,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 61 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 67 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -374,6 +409,9 @@ The editor registers 61 node types. Titles and one-line descriptions below are t
 - `slice-3d` — 🧩 Slice 3D: Turn a 3D model into still or animated pixel slices
 - `sprite-stack-render` — 🎞️ Sprite stack render: Render pixel slices as a still, animated clip or turntable
 - `render3d` — 🧊 Render 3D: Render a self-contained 3D model in the browser
+- `localskeleton` — 🦴 Local Skeleton: Fit a standing humanoid in this browser with Patchling
+- `skeleton` — 🦴 Skeleton: Fit a standing humanoid with Patchling and check its joints
+- `moveset` — 🏃 Moveset: Generate a local ParticleGAN motion library for a rigged character
 - `build3d` — 🧱 Build 3D: A chat model builds an animated 3D model as code, or adds to one
 - `facerig` — 🙂 Face Rig: Fit a GLB face for speech, blinking and expressions with Patchling
 - `lipsync3d` — 🗣️ Lip Sync 3D: Animate a fitted face to a voice with local ParticleGAN gestures
@@ -413,6 +451,9 @@ The editor registers 61 node types. Titles and one-line descriptions below are t
 
 ### Game
 
+- `collisionnet` — 💥 Collision Network: Give impacts a rubber bounce, a stone thud or a soft wobble
+- `effectsnet` — ✴ Effects Network: Release sparks, dust or a burst of light on impact
+- `steeringnet` — ➤ Steering Network: Let a character chase, circle or dodge a target
 - `game` — 🎮 Game: An idea → a browser game that a model builds, plays and repairs
 
 ### Video
@@ -551,7 +592,7 @@ npx nanoodle run noodle-graph.json --input "Text=A ramen shop on a rainy night, 
 | `--out DIR` | Where files go. Default `./noodle-out`. Nothing is ever overwritten. |
 | `--save-step ID` | Also keep the results of a step in the middle. |
 | `--json` | No progress lines, just the report. |
-| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. |
+| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. Use `npx nanoodle -- run graph.json --env-file .env` so only Nanoodle reads the file. |
 | `--timeout-ms N` | Stop after this time. |
 | `--catalog FILE` | A saved list of models, for better checks and for settings that only some models take. |
 
@@ -638,9 +679,9 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
-| local 3D rendering and game assets | slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds |
-| local media† | resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
+| local 3D rendering and game assets | slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, collisionnet, effectsnet, steeringnet |
+| local media† | localskeleton, moveset, resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
@@ -667,6 +708,12 @@ for that answer.
   have [ports for those](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#what-a-3d-job-returns).
 - § **cleanvoice**, **splitsong** (a song into voice, drums, bass and more) and **videosound** (a clip
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
+- **localskeleton** fits a static standing humanoid GLB in the browser. A bundled model writes
+  a Patchling edit from the measurements and short notes such as `lower wrists 2 points` or
+  `wrists=41`. Check the joint sheet before animating. For a chat or vision model, choose
+  **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
+  locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
+  Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. See below.
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
@@ -726,6 +773,49 @@ See [asset references](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs
 Wire 3D models (GLB files) into `mesh`, `mesh2` and so on for a 3D game. It uses their
 animations. Wire videos into `vid1`, `vid2` and so on: behind the title, as a cutscene, or on a
 screen in the game's world. That needs `ffmpeg`.
+
+#### Connect a Game network
+
+Each of these steps makes a small recipe on your device. Wire its `network` output
+to the matching Game input. Try one on its own or connect all three.
+
+| Step | Game input | Style | Use it for |
+| --- | --- | --- | --- |
+| Collision Network (`collisionnet`) | `collision` | rubber, stone, gel | Circle and box contacts, bounce, friction and squash |
+| Effects Network (`effectsnet`) | `effects` | sparks, dust, bloom | A directional impact or a radial pickup burst |
+| Steering Network (`steeringnet`) | `steering` | seek, orbit, evade | An opponent, a companion or a fleeing animal |
+
+The first style in each row is the default. Choose a strength from 0 to 100
+and a seed from 0 to 9999. The Network steps are free. Game still calls the
+selected chat model to build or edit a game. It tries the resulting page in
+Chromium and reports any wired method the plays missed. The downloaded HTML
+contains the selected ParticleGAN generators and runs offline.
+
+To try the runtime in a browser project without building a game, use the same
+recipes with `gameKit`. The resulting methods also live on `window.kitNetwork`
+inside Game. Positions are in game units and time is in seconds.
+
+```js
+import { gameNetwork, gameKit } from "nanoodle/browser";
+
+const kit = gameKit({
+  collision: gameNetwork("collisionnet", { style: "rubber", seed: 18 }).network,
+  effects: gameNetwork("effectsnet", { style: "sparks" }).network,
+});
+const ball = { x: 30, y: 50, r: 10, vx: 150, vy: 0 };
+const bumper = { x: 59, y: 50, r: 20, mass: 0 };
+const hit = kit.collision(ball, bumper);
+if (hit) Object.assign(ball, hit.a);
+const burst = hit?.impulse > 0 ? kit.effects(hit) : [];
+```
+
+To save a game you wrote, import `gamePage` from `nanoodle/browser` and call
+`gamePage(html, { networks: recipes })`. Pass trusted, self-contained HTML and the
+same recipe strings you would pass to `gameKit`. Save the returned string as an
+HTML file. Your scripts can call the selected methods on `window.kitNetwork` offline.
+
+See [Game networks](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#game-networks) for the inputs, effects
+and movement controls.
 
 #### Draw a sprite sheet or build a 3D model
 
@@ -1125,9 +1215,9 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 
 | runs | node types |
 |---|---|
-| local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, endpoint (POST to a URL in the graph; no NanoGPT key) |
-| local media† | resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, facerig¶, motiondirector, artdirector¶ |
+| local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, collisionnet, effectsnet, steeringnet, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, endpoint (POST to a URL in the graph; no NanoGPT key) |
+| local media† | localskeleton, moveset, resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1153,6 +1243,14 @@ its depth map with FFmpeg.
   have [ports for those](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#what-a-3d-job-returns).
 - § **cleanvoice**, **splitsong** (a song into voice, drums, bass and more) and **videosound** (a clip
   gets the sounds you describe) need a public `http(s)` link to the sound or video.
+- **localskeleton** fits a static standing humanoid GLB in the browser. A bundled model writes
+  a Patchling edit from the measurements and short notes such as `lower wrists 2 points` or
+  `wrists=41`. Check the joint sheet before animating. For a chat or vision model, choose
+  **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
+  locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
+  For a **build3d** input, ask for a standing character with separate feet, hands clear
+  of the waist, no ground and `clips: {}`. Pass the model to **localskeleton**, then **moveset**.
+  Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
 - ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
@@ -1235,6 +1333,21 @@ Few models can do this. Those that did it in our test are in `GAME_BUILDERS` in
 Wire 3D models (GLB files) into `mesh`, `mesh2` and so on for a 3D game. It uses their
 animations. Wire videos into `vid1`, `vid2` and so on: behind the title, as a cutscene, or on a
 screen in the game's world. Videos need FFmpeg.
+
+To add a local network, connect its `network` output to the matching input on Game.
+For example, connect `effectsnet.network` to `game.effects`, choose `bloom` and ask
+Game to show a burst of petals whenever the frog lands.
+
+| Local step | Game input | Choices for `style`, default first |
+| --- | --- | --- |
+| `collisionnet` | `collision` | `rubber`, `stone`, `gel` |
+| `effectsnet` | `effects` | `sparks`, `dust`, `bloom` |
+| `steeringnet` | `steering` | `seek`, `orbit`, `evade` |
+
+All three accept a whole-number `strength` from 0 to 100 (default 70) and a `seed`
+from 0 to 9999 (default 1). Running just these steps makes repeatable JSON recipes
+without a browser or API key. Game still uses paid chat for the build. The saved
+page runs the selected networks locally through `window.kitNetwork`.
 
 The game is code that a model wrote, so it runs in Chromium's own sandbox and reaches no
 network. Where that sandbox cannot start, as in most containers, the step says so. Set

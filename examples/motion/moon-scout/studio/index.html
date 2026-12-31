@@ -4,41 +4,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
 <link rel="icon" href="/favicon.ico">
 <link rel="canonical" href="https://nanoodle.com/examples/motion/moon-scout/studio/">
+<link rel="stylesheet" href="/brand/pages.css">
 <title>Pip · Voice studio</title>
 <style>
-:root { color-scheme: dark; --ink:#f8f7ee; --dim:#adc0d5; --night:#081421; --panel:#101f31; --edge:#2a4056; --mint:#5ce6cd; --gold:#ffd16a; --blue:#9bc6ff; --mono:ui-monospace,Consolas,monospace }
+.page-bar{margin-bottom:1.5rem}
+.page-bar .page-links{margin-inline-start:auto}
+@media(max-width:45rem){.page-bar .page-links{width:100%;justify-content:space-between}}
+:root { color-scheme:dark; --ink:var(--nano-color-ink); --dim:var(--nano-color-dim); --night:var(--nano-color-canvas); --panel:var(--nano-color-panel); --edge:var(--nano-color-line); --accent:var(--nano-color-accent); --accent-ink:var(--nano-color-accent-ink); --mono:var(--nano-font-mono) }
 * { box-sizing:border-box }
-body { margin:0; font:15px/1.45 system-ui, sans-serif; background:radial-gradient(ellipse at 32% 24%,#192f4a 0,transparent 59%),var(--night); min-height:100vh; color:var(--ink) }
+body { margin:0; font:500 .9375rem/1.45 var(--nano-font-body); background:var(--night); min-height:100vh; color:var(--ink) }
 body,button,input,select,textarea { -webkit-font-smoothing:antialiased }
-button,select,.button { font:inherit; color:var(--ink); background:#1c3046; border:1px solid #354c64; border-radius:11px; cursor:pointer; padding:.57rem .86rem; font-size:14px; font-weight:600; line-height:1.28; min-height:38px; display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; text-decoration:none }
+button,select,.button { font:inherit; color:var(--ink); background:var(--nano-color-raised); border:1px solid var(--nano-color-control-line); border-radius:var(--nano-radius-control); cursor:pointer; padding:.57rem .86rem; font-size:14px; font-weight:600; line-height:1.28; min-height:var(--nano-control-height); display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; text-decoration:none }
 select { padding-right:6px }
-button:hover:not(:disabled),.button:hover,select:hover { background:#29425d; border-color:#52718f }
-button[aria-pressed=true],.primary,button.primary:hover:not(:disabled) { color:#071f26; background:var(--mint); border-color:var(--mint) }
-button[aria-pressed=true]:hover:not(:disabled) { background:#a2f9e5; color:#051f2a }
+button:hover:not(:disabled),.button:hover,select:hover { background:var(--edge); border-color:var(--accent-ink) }
+button[aria-pressed=true],.primary,#play,#game { color:var(--nano-color-on-accent); background:var(--accent); border-color:var(--accent) }
+button[aria-pressed=true]:hover:not(:disabled),button.primary:hover:not(:disabled),#play:hover,#game:hover { background:var(--accent-ink); border-color:var(--accent-ink) }
 button:disabled,option:disabled { cursor:default; opacity:.42 }
-:focus-visible { outline:3px solid var(--gold); outline-offset:3px }
-input[type=range] { min-width:0; accent-color:var(--mint); cursor:pointer; margin:0 }
-input[type=checkbox] { accent-color:var(--mint); width:17px; height:17px; margin:0 }
+:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px }
+input[type=range] { min-width:0; accent-color:var(--accent); cursor:pointer; margin:0 }
+input[type=checkbox] { accent-color:var(--accent); width:17px; height:17px; margin:0 }
 input[type=file] { position:absolute; opacity:0; width:1px; height:1px; overflow:hidden }
-.button:focus-within { outline:3px solid var(--gold) }
-textarea { display:block; width:100%; padding:12px; color:var(--ink); background:#071726; border:1px solid #38506a; border-radius:12px; font:13px/1.45 var(--mono); resize:vertical; margin:.85rem 0; min-height:130px }
+.button:focus-within { outline:2px solid var(--accent-ink) }
+textarea { display:block; width:100%; padding:12px; color:var(--ink); background:var(--night); border:1px solid var(--nano-color-control-line); border-radius:12px; font:13px/1.45 var(--mono); resize:vertical; margin:.85rem 0; min-height:130px }
 h1,h2,h3,p { margin:0 }
-h1 { font-size:clamp(22px,3vw,30px); line-height:1.1; letter-spacing:-.04em }
+h1 { font:400 clamp(1.75rem,3vw,2.5rem)/1.1 var(--nano-font-display); letter-spacing:-.02em }
 h2 { font-size:20px; letter-spacing:-.025em; line-height:1.2 }
 h3 { font-size:15px; font-weight:670 }
 small,.note,details p { color:var(--dim); font-size:13px }
 code,pre,output,.label { font-family:var(--mono); font-variant-numeric:tabular-nums }
-pre { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:13px; max-height:300px; overflow:auto; color:#c7dcf0 }
-.label { font-size:11px; font-weight:700; letter-spacing:.125em; color:var(--mint); text-transform:uppercase }
-.container { max-width:1216px; margin:auto; padding:24px 28px 20px }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:13px; max-height:300px; overflow:auto; color:var(--nano-color-muted) }
+.label { font-size:11px; font-weight:700; letter-spacing:.125em; color:var(--accent-ink); text-transform:uppercase }
+.container { max-width:1216px; margin:auto; padding:0 28px 20px }
 .row { display:flex; align-items:center; flex-wrap:wrap; gap:9px }
 .split { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px }
-header { margin-bottom:19px }
-.logo { width:53px; height:53px; margin-right:4px }
+header { margin:20px 0 19px }
+.planet { width:53px; height:53px; margin-right:4px }
 main { display:grid; grid-template-columns:minmax(340px,1fr) minmax(475px,1.08fr); gap:16px }
-.card { border:1px solid var(--edge); background:#102033ee; border-radius:23px; padding:21px; min-width:0 }
+.card { border:1px solid var(--edge); background:var(--panel); border-radius:var(--nano-radius-card); padding:21px; min-width:0 }
 #viewer { position:relative; isolation:isolate; overflow:hidden; display:grid; place-items:center; min-height:428px; padding:0; background:radial-gradient(ellipse at 47% 40%,#375176 0,#1c3352 51%,#112139 90%); border-color:#395572 }
 #viewer::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0c1d31bd,transparent 18%,transparent 73%,#09172dad); pointer-events:none; z-index:-1 }
 #stars { position:absolute; inset:0; width:100%; height:100%; z-index:-2; pointer-events:none }
@@ -52,72 +57,70 @@ main { display:grid; grid-template-columns:minmax(340px,1fr) minmax(475px,1.08fr
 .bottom { bottom:15px }
 .tag { background:#071a2ddb; border:1px solid #42627d99; padding:7px 12px; border-radius:12px; backdrop-filter:blur(8px); display:inline-flex; align-items:center; gap:9px; max-width:80%; font-size:14px; font-weight:650; line-height:1.28 }
 #name,#filename { max-width:35ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.dot { display:inline-block; width:8px; height:8px; flex-shrink:0; background:var(--mint); border-radius:50%; box-shadow:0 0 9px #5ce6cd77 }
-#indicator { color:var(--gold); min-width:63px; text-align:center; font:bold 14px var(--mono); letter-spacing:.07em; justify-content:center }
+.dot { display:inline-block; width:8px; height:8px; flex-shrink:0; background:var(--nano-color-success); border-radius:50% }
+#indicator { color:var(--nano-color-warning); min-width:63px; text-align:center; font:bold 14px var(--mono); letter-spacing:.07em; justify-content:center }
 #caption { position:absolute; bottom:15%; left:10px; right:10px; text-align:center; font-size:clamp(16px,1.75vw,22px); font-weight:700; pointer-events:none; text-shadow:0 2px 4px #000,0 0 15px #000; letter-spacing:-.02em }
 #center { background:#0e1d32be; min-height:34px; padding:6px 11px }
 #motion { padding:5px 8px; min-height:34px; font-size:13px; max-width:130px; background-color:#0e1d32be }
 #rigOrigin { max-width:21ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--dim); font-size:12px }
-#anchorEditor { margin:10px 0; padding:12px; border-radius:14px; background:var(--night); border:1px solid #38506a }
+#anchorEditor { margin:10px 0; padding:12px; border-radius:14px; background:var(--night); border:1px solid var(--nano-color-control-line) }
 #anchorEditor label { color:var(--dim); font-size:13px; display:grid; gap:6px; min-width:0 }
 #anchorEditor .axes { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px }
 #anchorEditor select { width:100%; max-width:100%; text-overflow:ellipsis }
 #mouthGuide { display:block; width:100%; margin:12px auto; max-width:358px; cursor:crosshair; touch-action: none; border-radius:10px }
 #anchorEditor input { width:100% }
-#anchorEditor .error { color:#ffbd91 }
-#anchorEditor output { color: var(--gold); font-size:13px }
+#anchorEditor .error { color:var(--nano-color-error) }
+#anchorEditor output { color: var(--nano-color-warning); font-size:13px }
 #controls { display:grid; gap:17px; align-content:start }
 .rule { border-top:1px solid var(--edge); padding-top:16px }
 .settings { display:grid; grid-template-columns:minmax(65px,.6fr) minmax(100px,1fr) auto; gap:12px }
-.settings label,.vertical { display:grid; gap:6px; font-size:13px; font-weight:590; color:#bbcee0 }
+.settings label,.vertical { display:grid; gap:6px; font-size:13px; font-weight:590; color:var(--nano-color-muted) }
 .settings select { width:100% }
-.settings .box { display:flex; align-items:center; align-self:end; min-height:38px; font-size:14px; color:var(--ink) }
+.settings .box { display:flex; align-items:center; align-self:end; min-height:var(--nano-control-height); font-size:14px; color:var(--ink) }
 .gain { display:grid; grid-template-columns:auto 1fr 58px; align-items:center; gap:13px; margin-top:12px; font-size:14px }
-.gain output { color:var(--mint); text-align:right }
+.gain output { color:var(--accent-ink); text-align:right }
 .pads { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-top:11px }
 .pads button { position:relative; display:flex; gap:3px; flex-direction:column; padding:9px 0; min-width:0; font:700 15px var(--mono); letter-spacing:.02em }
-.pads button small { font:500 12px system-ui,sans-serif; letter-spacing:0 }
-.pads button[aria-pressed=true] small { color:#1c514d }
-.pads button.current { border-color:var(--gold); color:var(--gold); background:#383b37 }
-#emotions button { font:600 12.5px system-ui,sans-serif; letter-spacing:-.02em; padding:9px 1px }
+.pads button small { font:500 12px var(--nano-font-body); letter-spacing:0 }
+.pads button[aria-pressed=true] small { color:var(--nano-color-on-accent) }
+.pads button.current { border-color:var(--nano-color-warning); color:var(--nano-color-warning); background:#383b37 }
+#emotions button { font:600 12.5px var(--nano-font-body); letter-spacing:-.02em; padding:9px 1px }
 .flat { background:transparent; min-height:29px; padding:4px 9px; font-size:13px; color:var(--dim) }
 #meters { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:12px }
 .meter { font-size:12px; color:var(--dim); font-weight:550 }
-.meter div { height:5px; border-radius:3px; overflow:hidden; background:#28415a; margin-top:5px }
-.meter span { display:block; height:100%; border-radius:3px; background:var(--mint); transform-origin:left; transform:scaleX(0) }
-.meter:nth-child(even) span { background:var(--gold) }
+.meter div { height:5px; border-radius:3px; overflow:hidden; background:var(--edge); margin-top:5px }
+.meter span { display:block; height:100%; border-radius:3px; background:var(--accent-ink); transform-origin:left; transform:scaleX(0) }
+.meter:nth-child(even) span { background:var(--nano-color-warning) }
 #transport { margin-top:16px; padding:16px 21px 18px }
-#play { background:var(--gold); border-color:var(--gold); color:#2c2415; font-size:15px; min-width:95px; padding:11px }
-#play:hover { background:#ffe29b }
-#timing { color:var(--mint); font-variant-numeric:tabular-nums }
-#timeline { position:relative; height:91px; margin:12px 0 5px; background:#091827; border:1px solid #273c53; border-radius:12px; overflow:hidden }
+#play { font-size:15px; min-width:95px; padding:11px }
+#timing { color:var(--accent-ink); font-variant-numeric:tabular-nums }
+#timeline { position:relative; height:91px; margin:12px 0 5px; background:var(--night); border:1px solid var(--edge); border-radius:12px; overflow:hidden }
 #timeline canvas,#scrub { position:absolute; width:100%; height:100%; inset:0; touch-action:none }
 #scrub { opacity:0; cursor:ew-resize }
-#timeline:focus-within { outline:3px solid var(--gold) }
+#timeline:focus-within { outline:2px solid var(--accent-ink) }
 #range { position:absolute; top:0; bottom:0; background:#ffd16a1f; border-inline:1px solid #f7d06b; pointer-events:none }
-#cueBox { margin-top:8px; padding:12px; background:#0a192a; border:1px solid var(--edge); border-radius:14px }
+#cueBox { margin-top:8px; padding:12px; background:var(--night); border:1px solid var(--edge); border-radius:14px }
 #cueBox .row { gap:8px }
 #cueBox label { display:flex; flex-direction:column; gap:5px; min-width:0 }
-#cueBox input { font:600 14px var(--mono); background:#1c3046; color:var(--ink); border:1px solid #354c64; border-radius:10px; width:100%; min-width:0; padding:10px 8px; font-variant-numeric:tabular-nums }
-#cueBox select, #cueBox button { font-size:13px; min-width:0; min-height:38px }
+#cueBox input { font:600 14px var(--mono); background:var(--nano-color-raised); color:var(--ink); border:1px solid var(--nano-color-control-line); border-radius:10px; width:100%; min-width:0; padding:10px 8px; font-variant-numeric:tabular-nums }
+#cueBox select, #cueBox button { font-size:13px; min-width:0; min-height:var(--nano-control-height) }
 #cueBox .fields { margin:11px 0; display:grid; grid-template-columns:1.05fr 1.25fr 1fr 1fr; gap:12px; max-width:740px }
 #cueBox .fields select { min-height:40px; text-overflow:ellipsis }
 #cueTip { font-size:13px; color:var(--dim) }
-#cueTip.error { color:#ffbe92 }
-#editCue { font-size:13px; color:var(--mint); background:none; padding:6px 10px }
-#editCue[aria-pressed=true] { background:var(--mint); color:var(--night) }
+#cueTip.error { color:var(--nano-color-error) }
+#editCue { font-size:13px; color:var(--accent-ink); background:none; padding:6px 10px }
+#editCue[aria-pressed=true] { background:var(--accent); color:var(--night) }
 #needle { width:2px; position:absolute; height:100%; background:#ffda87; left:0; box-shadow:0 0 8px #ffbb3f; pointer-events:none }
-#needle::before { content:""; display:block; width:10px; height:10px; margin:-4px 0 0 -4px; transform:rotate(45deg); background:var(--gold) }
+#needle::before { content:""; display:block; width:10px; height:10px; margin:-4px 0 0 -4px; transform:rotate(45deg); background:var(--nano-color-warning) }
 #status { font-size:13px; color:var(--dim); margin:12px 0 8px; min-height:20px }
 #guide { margin:11px 0 0; padding:9px 1px 0; border:0; border-top:1px solid var(--edge) }
 #guide summary { color:var(--dim); font-size:13px; padding:0 }
-#dialogue { font:15px/1.45 system-ui,sans-serif; min-height:64px; margin:.65rem 0 }
-#guideMessage { font-size:13px; color:var(--gold) }
-#status.error { color:#ffb799 }
+#dialogue { font:15px/1.45 var(--nano-font-body); min-height:64px; margin:.65rem 0 }
+#guideMessage { font-size:13px; color:var(--nano-color-warning) }
+#status.error { color:var(--nano-color-error) }
 #exports { padding:16px 0; gap:14px }
 #exports button { font-size:13px }
-#game { background:var(--gold); color:var(--night); border-color:var(--gold); white-space:nowrap; font-weight:740 }
-#game:hover { background:#ffe092 }
+#game { white-space:nowrap; font-weight:740 }
 #preview { color:var(--ink); width:min(1010px,96vw); max-width:96vw; max-height:96vh; border-radius:20px; background:var(--panel); border:1px solid var(--edge); padding:16px; overflow:auto }
 #preview::backdrop { background:rgba(3,10,19,.9) }
 #screen { width:min(100%,124vh); aspect-ratio:16/9; margin:14px auto; background:var(--night); border-radius:12px; overflow:hidden }
@@ -127,18 +130,18 @@ main { display:grid; grid-template-columns:minmax(340px,1fr) minmax(475px,1.08fr
 #preview button { padding:.6em .7em; font-size:13px }
 details { padding:15px 0; border-top:1px solid var(--edge) }
 details details { margin-top:8px; padding-bottom:2px }
-summary { cursor:pointer; font-weight:620; font-size:15px; color:#c8dcf3 }
+summary { cursor:pointer; font-weight:620; font-size:15px; color:var(--nano-color-muted) }
 details[open] summary { margin-bottom:10px }
 .editors { margin-top:3px; display:grid; grid-template-columns:1fr 1fr; gap:22px }
 #manual { padding-bottom:0 }
 #sliders { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; margin:18px auto }
 #sliders label { display:grid; grid-template-columns:1fr auto; gap:7px; min-width:0; font-size:13px }
 #sliders input { grid-column:span 2; width:100% }
-#sliders output { color:var(--mint) }
-#interface { background:#0a192a; padding:18px; border-radius:12px }
+#sliders output { color:var(--accent-ink) }
+#interface { background:var(--night); padding:18px; border-radius:12px }
 footer { padding:16px 0 6px; color:var(--dim); font-size:12px }
 @media(max-width:925px) {
- .container { max-width:740px; padding:17px }
+ .container { max-width:740px; padding:0 17px 17px }
  main { grid-template-columns:1fr; gap:12px }
  #viewer { min-height:0; height:clamp(310px,66vw,462px) }
  #transport { margin-top:0; grid-row:2; padding:16px }
@@ -150,12 +153,12 @@ footer { padding:16px 0 6px; color:var(--dim); font-size:12px }
 }
 @media(min-width:926px) { #transport { grid-column:span 2; margin:0 } }
 @media(max-width:600px) {
- .container { padding:12px }
- .logo { width:43px; height:43px; margin:0 }
+ .container { padding:0 12px 12px }
+ .planet { width:43px; height:43px; margin:0 }
  #files { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px }
  button,.button,select { font-size:13px; padding:.55rem .62rem }
  header { margin-bottom:12px }
- .card { padding:14px; border-radius:18px }
+ .card { padding:14px }
  #viewer { height:clamp(310px,86vw,385px) }
  #stage canvas { height:100% }
  .hud { left:10px; right:10px }
@@ -173,7 +176,7 @@ footer { padding:16px 0 6px; color:var(--dim); font-size:12px }
  .settings label { min-width:0 }
  #meters { gap:9px }
  #controls { gap:13px }
- #play { min-width:83px; min-height:38px; padding:8px }
+ #play { min-width:83px; min-height:var(--nano-control-height); padding:8px }
  #exports .row { display:grid; grid-template-columns:1fr 1fr; width:100% }
  #preview { padding:10px }
  #cueBox .fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px }
@@ -197,18 +200,15 @@ footer { padding:16px 0 6px; color:var(--dim); font-size:12px }
 @media(min-width:926px) {
  main:has(#manual[open]) #viewer { align-self:start; height:clamp(350px,67svh,578px); min-height:0; position:sticky; top:16px }
 }
-.jump{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem;padding:0 0 1.1rem}
-.jump a{font:650 .9rem/1.5 system-ui;color:#88efde;text-underline-offset:4px;text-decoration:underline;text-decoration-color:#357771}
-.jump a:hover{color:#ffda83}
 </style>
 </head>
 <body>
 <div class="container">
-<nav class="jump" aria-label="Moon Scout"><a href="../">← Moon Scout</a><a id="editPilot" href="/#example=moon-scout">Edit in Nanoodle · paid runs ↗</a><a href="../workflow/">Run six steps →</a></nav>
+<nav class="page-bar" aria-label="Moon Scout"><a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a><a href="../">← Moon Scout</a><div class="page-links"><a id="editPilot" href="/#example=moon-scout">Edit <span>· paid runs ↗</span></a><a class="page-tool" href="../workflow/">Run six steps</a></div></nav>
 <header class="split">
  <div class="row">
-  <svg class="logo" viewBox="0 0 58 58" aria-hidden="true"><g fill="none" transform="rotate(-27 29 29)"><circle cx="29" cy="29" r="17" fill="#5ce6cd"/><ellipse cx="29" cy="29" rx="29" ry="9" stroke="#ffd16a" stroke-width="3"/><path d="M13 25a17 17 0 0 1 32 0" fill="#5ce6cd"/></g><circle cx="21" cy="23" r="2.4" fill="#091827"/><circle cx="33" cy="23" r="2.4" fill="#091827"/><circle cx="45" cy="9" r="3.5" fill="#ffd16a"/></svg>
-  <div><div class="label">Nanoodle / 3D</div><h1>Voice studio</h1></div>
+  <svg class="planet" viewBox="0 0 58 58" aria-hidden="true"><g fill="none" transform="rotate(-27 29 29)"><circle cx="29" cy="29" r="17" fill="#5ce6cd"/><ellipse cx="29" cy="29" rx="29" ry="9" stroke="#ffd16a" stroke-width="3"/><path d="M13 25a17 17 0 0 1 32 0" fill="#5ce6cd"/></g><circle cx="21" cy="23" r="2.4" fill="#091827"/><circle cx="33" cy="23" r="2.4" fill="#091827"/><circle cx="45" cy="9" r="3.5" fill="#ffd16a"/></svg>
+  <div><div class="label">Lip Sync 3D</div><h1>Voice studio</h1></div>
  </div>
  <div id="files" inert class="row">
   <label class="button"><input type="file" accept=".glb,model/gltf-binary" id="mesh">Open GLB</label>
@@ -353,7 +353,7 @@ const thing = { model: actor, speech: voice.currentTime, face: { happy: .5 } };<
 <script id="inputs" type="application/json">{"cues":"{\n  \"duration\": 7.95,\n  \"mouthCues\": [\n    {\"start\": 0.0, \"end\": 0.32, \"value\": \"rest\"},\n    {\"start\": 0.32, \"end\": 0.36, \"value\": \"dd\"},\n    {\"start\": 0.36, \"end\": 0.49, \"value\": \"ee\"},\n    {\"start\": 0.49, \"end\": 0.54, \"value\": \"rest\"},\n    {\"start\": 0.54, \"end\": 0.64, \"value\": \"mbp\"},\n    {\"start\": 0.64, \"end\": 0.76, \"value\": \"aa\"},\n    {\"start\": 0.76, \"end\": 0.85, \"value\": \"l\"},\n    {\"start\": 0.85, \"end\": 0.97, \"value\": \"ih\"},\n    {\"start\": 0.97, \"end\": 1.04, \"value\": \"dd\"},\n    {\"start\": 1.04, \"end\": 1.32, \"value\": \"rest\"},\n    {\"start\": 1.32, \"end\": 1.48, \"value\": \"aa\"},\n    {\"start\": 1.48, \"end\": 1.63, \"value\": \"mbp\"},\n    {\"start\": 1.63, \"end\": 1.83, \"value\": \"ih\"},\n    {\"start\": 1.83, \"end\": 1.94, \"value\": \"mbp\"},\n    {\"start\": 1.94, \"end\": 2.33, \"value\": \"rest\"},\n    {\"start\": 2.33, \"end\": 2.42, \"value\": \"mbp\"},\n    {\"start\": 2.42, \"end\": 2.54, \"value\": \"aa\"},\n    {\"start\": 2.54, \"end\": 2.7, \"value\": \"mbp\"},\n    {\"start\": 2.7, \"end\": 2.86, \"value\": \"aa\"},\n    {\"start\": 2.86, \"end\": 3.02, \"value\": \"mbp\"},\n    {\"start\": 3.02, \"end\": 3.09, \"value\": \"l\"},\n    {\"start\": 3.09, \"end\": 3.24, \"value\": \"ou\"},\n    {\"start\": 3.24, \"end\": 3.35, \"value\": \"ee\"},\n    {\"start\": 3.35, \"end\": 3.44, \"value\": \"ou\"},\n    {\"start\": 3.44, \"end\": 3.69, \"value\": \"ee\"},\n    {\"start\": 3.69, \"end\": 3.86, \"value\": \"ih\"},\n    {\"start\": 3.86, \"end\": 4.23, \"value\": \"rest\"},\n    {\"start\": 4.23, \"end\": 4.3, \"value\": \"dd\"},\n    {\"start\": 4.3, \"end\": 4.38, \"value\": \"aa\"},\n    {\"start\": 4.38, \"end\": 4.44, \"value\": \"dd\"},\n    {\"start\": 4.44, \"end\": 4.48, \"value\": \"ih\"},\n    {\"start\": 4.48, \"end\": 4.55, \"value\": \"ou\"},\n    {\"start\": 4.55, \"end\": 4.69, \"value\": \"fv\"},\n    {\"start\": 4.69, \"end\": 4.85, \"value\": \"aa\"},\n    {\"start\": 4.85, \"end\": 4.95, \"value\": \"dd\"},\n    {\"start\": 4.95, \"end\": 5.03, \"value\": \"l\"},\n    {\"start\": 5.03, \"end\": 5.09, \"value\": \"ee\"},\n    {\"start\": 5.09, \"end\": 5.18, \"value\": \"mbp\"},\n    {\"start\": 5.18, \"end\": 5.25, \"value\": \"l\"},\n    {\"start\": 5.25, \"end\": 5.4, \"value\": \"ou\"},\n    {\"start\": 5.4, \"end\": 5.54, \"value\": \"mbp\"},\n    {\"start\": 5.54, \"end\": 5.68, \"value\": \"ou\"},\n    {\"start\": 5.68, \"end\": 5.75, \"value\": \"dd\"},\n    {\"start\": 5.75, \"end\": 5.81, \"value\": \"mbp\"},\n    {\"start\": 5.81, \"end\": 5.88, \"value\": \"ih\"},\n    {\"start\": 5.88, \"end\": 6.0, \"value\": \"fv\"},\n    {\"start\": 6.0, \"end\": 6.14, \"value\": \"oh\"},\n    {\"start\": 6.14, \"end\": 6.26, \"value\": \"rr\"},\n    {\"start\": 6.26, \"end\": 6.35, \"value\": \"ou\"},\n    {\"start\": 6.35, \"end\": 6.47, \"value\": \"ih\"},\n    {\"start\": 6.47, \"end\": 6.55, \"value\": \"rr\"},\n    {\"start\": 6.55, \"end\": 6.69, \"value\": \"aa\"},\n    {\"start\": 6.69, \"end\": 6.81, \"value\": \"dd\"},\n    {\"start\": 6.81, \"end\": 6.91, \"value\": \"aa\"},\n    {\"start\": 6.91, \"end\": 6.97, \"value\": \"ou\"},\n    {\"start\": 6.97, \"end\": 7.02, \"value\": \"ee\"},\n    {\"start\": 7.02, \"end\": 7.18, \"value\": \"fv\"},\n    {\"start\": 7.18, \"end\": 7.28, \"value\": \"ih\"},\n    {\"start\": 7.28, \"end\": 7.43, \"value\": \"ou\"},\n    {\"start\": 7.43, \"end\": 7.52, \"value\": \"ee\"},\n    {\"start\": 7.52, \"end\": 7.64, \"value\": \"l\"},\n    {\"start\": 7.64, \"end\": 7.95, \"value\": \"rest\"}\n  ],\n  \"expressions\": [\n    {\"start\": 0.12, \"end\": 1.05, \"value\": \"happy\"},\n    {\"start\": 1.35, \"end\": 2.1, \"value\": \"happy\"},\n    {\"start\": 2.24, \"end\": 3.13, \"value\": \"worried\"},\n    {\"start\": 3.19, \"end\": 3.96, \"value\": \"surprised\"},\n    {\"start\": 4.12, \"end\": 4.99, \"value\": \"focused\"},\n    {\"start\": 5.02, \"end\": 5.82, \"value\": \"happy\"},\n    {\"start\": 6.26, \"end\": 7.73, \"value\": \"worried\"}\n  ]\n}\n","diff":"--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{\"fit\":null}\n+{\"fit\":{\"front\":\"+Z\",\"parts\":{\"head\":20,\"mouth\":21,\"upperLip\":22,\"lowerLip\":23,\"teeth\":24,\"tongue\":25,\"rightEye\":28,\"rightBrow\":36,\"leftEye\":51,\"leftBrow\":59},\"keys\":[],\"anchor\":null}}\n","toast":{"diff":"```diff\n--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{\"fit\":null}\n+{\"fit\":{\"front\":\"+Z\",\"parts\":{\"eyes\":3,\"mouth\":[1,7,720]},\"keys\":[],\"anchor\":null}}\n```"},"credits":"MIT License\n\nCopyright (c) 2026 nanoodle contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\nMIT License\n\nCopyright (c) 2026 255BITS\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\n# Face animation model credits\n\nThe files `acoustic.mjs`, `words.mjs`, `opening.mjs` and `gestures.mjs` are local inference models.\nModifications by Nanoodle include signal features, the phoneme grouping, training,\nquantization and export. The speech classifier uses CMU ARCTIC 0.95 and LibriSpeech data.\nThe gesture generators use authored pose and expression distributions, with\nduration, neighbouring labels and audio energy derived from CMU ARCTIC.\nNo source recordings or original speakers' voices are bundled here.\n\n## LibriSpeech\n\nThe speech timing model uses [LibriSpeech ASR corpus](https://www.openslr.org/12/)\nby Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur (2015),\nbased on recordings from LibriVox, and [LibriSpeech Alignments](https://doi.org/10.5281/zenodo.2619474)\nby Loren Lugosch (2019). Both datasets are licensed under\n[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).\nNanoodle filtered examples, converted audio to log-mel features and phone\nintervals to visual speech categories, trained a model and quantized its weights.\n\n## USC-TIMIT\n\nThe local jaw timing model in `opening.mjs` uses the [USC-TIMIT database](https://sail.usc.edu/span/usc-timit/)\nfrom the [Zenodo distribution](https://zenodo.org/records/19422914).\nCredit to Shrikanth Narayanan, Asterios Toutios, Vikram Ramanarayanan, Adam Lammert,\nJangwon Kim, Sungbok Lee, Krishna Nayak, Yoon-Chul Kim, Yinghua Zhu, Louis Goldstein,\nDani Byrd, Erik Bresch, Prasanta Ghosh, Athanasios Katsamanis and Michael Proctor\n([2014](https://doi.org/10.1121/1.4890284)). The [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)\nlicense applies to the dataset. Nanoodle resampled EMA recordings and sensor positions,\ncomputed relative lip separation, grouped phones into visual categories and trained\nand quantized a temporal model. The packaged examples contain no recordings,\ntrajectories or transcripts from the corpus.\n\n## CMU ARCTIC\n\nSee [John Kominek and Alan W. Black, The CMU Arctic Speech Databases](https://www.isca-archive.org/ssw_2004/kominek04b_ssw.html).\nThe following notices accompany the original distributions.\n\n## SLT, BDL, AWB, JMK\n\n```text\nThis voice is free for use for any purpose (commercial or otherwise)\nsubject to the pretty light restrictions detailed below.\n\n############################################################################\n###                                                                       ##\n###                     Carnegie Mellon University                        ##\n###                         Copyright (c) 2003                            ##\n###                        All Rights Reserved.                           ##\n###                                                                       ##\n###  Permission to use, copy, modify,  and licence this software and its  ##\n###  documentation for any purpose, is hereby granted without fee,        ##\n###  subject to the following conditions:                                 ##\n###   1. The code must retain the above copyright notice, this list of    ##\n###      conditions and the following disclaimer.                         ##\n###   2. Any modifications must be clearly marked as such.                ##\n###   3. Original authors' names are not deleted.                         ##\n###                                                                       ##\n###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##\n###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##\n###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##\n###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##\n###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##\n###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##\n###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##\n###  THIS SOFTWARE.                                                       ##\n###                                                                       ##\n############################################################################\n###                                                                       ##\n###  See http://www.festvox.org/cmu_arctic/ for more details              ##\n###                                                                       ##\n############################################################################\n```\n\n## RMS\n\n```text\nThis voice is free for use for any purpose (commercial or otherwise)\nsubject to the pretty light restrictions detailed below.\n\n############################################################################\n###                                                                       ##\n###                     Carnegie Mellon University                        ##\n###                         Copyright (c) 2004                            ##\n###                        All Rights Reserved.                           ##\n###                                                                       ##\n###  Permission to use, copy, modify,  and licence this software and its  ##\n###  documentation for any purpose, is hereby granted without fee,        ##\n###  subject to the following conditions:                                 ##\n###   1. The code must retain the above copyright notice, this list of    ##\n###      conditions and the following disclaimer.                         ##\n###   2. Any modifications must be clearly marked as such.                ##\n###   3. Original authors' names are not deleted.                         ##\n###                                                                       ##\n###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##\n###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##\n###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##\n###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##\n###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##\n###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##\n###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##\n###  THIS SOFTWARE.                                                       ##\n###                                                                       ##\n############################################################################\n###                                                                       ##\n###  See http://www.festvox.org/cmu_arctic/ for more details              ##\n###                                                                       ##\n############################################################################\n```\n\n## CLB, KSP\n\n```text\nThis voice is free for use for any purpose (commercial or otherwise)\nsubject to the pretty light restrictions detailed below.\n\n############################################################################\n###                                                                       ##\n###                     Carnegie Mellon University                        ##\n###                         Copyright (c) 2005                            ##\n###                        All Rights Reserved.                           ##\n###                                                                       ##\n###  Permission to use, copy, modify,  and licence this software and its  ##\n###  documentation for any purpose, is hereby granted without fee,        ##\n###  subject to the following conditions:                                 ##\n###   1. The code must retain the above copyright notice, this list of    ##\n###      conditions and the following disclaimer.                         ##\n###   2. Any modifications must be clearly marked as such.                ##\n###   3. Original authors' names are not deleted.                         ##\n###                                                                       ##\n###  THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO      ##\n###  THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY   ##\n###  AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY         ##\n###  SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES            ##\n###  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN   ##\n###  AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,          ##\n###  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF       ##\n###  THIS SOFTWARE.                                                       ##\n###                                                                       ##\n############################################################################\n###                                                                       ##\n###  See http://www.festvox.org/cmu_arctic/ for more details              ##\n###                                                                       ##\n############################################################################\n```\n\n## CMUdict\n\nNanoodle converted pronunciations from [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) to ordered mouth shapes. The file `words.mjs` contains a small dictionary and a trained, quantized spelling model for English dialogue.\n\n```text\nCopyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions\nare met:\n\n1. Redistributions of source code must retain the above copyright\n   notice, this list of conditions and the following disclaimer.\n   The contents of this file are deemed to be source code.\n\n2. Redistributions in binary form must reproduce the above copyright\n   notice, this list of conditions and the following disclaimer in\n   the documentation and/or other materials provided with the\n   distribution.\n\nThis work was supported in part by funding from the Defense Advanced\nResearch Projects Agency, the Office of Naval Research and the National\nScience Foundation of the United States of America, and by member\ncompanies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge\nthe contributions of many volunteers to the expansion and improvement of\nthis dictionary.\n\nTHIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND\nANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,\nTHE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR\nPURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY\nNOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n```\n"}</script>
 <script type="module" src="../open.js"></script>
 <!-- SHA-256
-1fb4bc96c6b6f45d5ff8890f09aed1effb452f09659d1f16a68b0608a4171b1c  studio/controls.js
+e4ccf094fc3b500779592068941c8155081fe1c917dc25f92b598edef0cbac03  studio/controls.js
 7053507b3ac232eb3f6a8b967698711b1fdfa1d2f31b9d03ed72ead904b4c959  studio.mjs
 fe6f109540d16728050e05b9f1e0df41ae47d12c9125ba51f2c6d5b26fa2cff9  placement.mjs
 1a04d9113db8fea3a4fb885c9dc21a83436f68d6e3b671885514297e7d95dc62  track-edit.mjs

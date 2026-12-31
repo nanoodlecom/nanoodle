@@ -82,48 +82,11 @@
   ]
 }
 </script>
-<style>
-  :root{
-    color-scheme: dark;
-    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --ink:#eef1f7; --dim:#aeb7c8; --muted:#c3c9d6;
-    --line:#262c3a; --accent:#7c8cff; --accent2:#ff79c6;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{ background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center;
-        font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:2rem 1.1rem 3rem; }
-  a{ color:var(--accent); text-decoration:underline } a:hover{ text-decoration-thickness:2px }
-  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
-  main{ width:100%; max-width:660px }
-  .logo{ font-weight:900; font-size:1.5rem; letter-spacing:.01em; margin:0 0 1.6rem }
-  .logo .nano{ background:linear-gradient(90deg,#67e8f9,#7c8cff 70%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .logo .ui{ color:var(--dim); font-weight:700; font-size:.62rem; letter-spacing:.14em; margin-left:.35rem; vertical-align:.14em; text-transform:uppercase; }
-  h1{ font-size:2rem; line-height:1.2; margin:0 0 .6rem; letter-spacing:-.01em }
-  .tagline{ color:var(--muted); font-size:1.05rem; margin:0 0 1.6rem }
-  .shots{ display:grid; gap:.8rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:1.2rem }
-  figure{ margin:0 }
-  img{ display:block; width:100%; height:auto; border-radius:.65rem }
-  figcaption{ margin-top:.4rem; color:var(--muted); font-size:.95rem; line-height:1.45 }
-  ol{ padding-inline-start:1.4rem; margin:0 0 .95rem }
-  li + li{ margin-top:.5rem }
-  @media (max-width:30rem){ .shots{ grid-template-columns:1fr } h1{ font-size:1.65rem } }
-  @media (forced-colors:active){ .logo .nano{ -webkit-text-fill-color:CanvasText } .cta{ border:1px solid LinkText } }
-  p{ color:var(--ink); margin:0 0 1.1rem }
-  .faq{ background:var(--panel); border:1px solid var(--line); border-radius:.7rem; padding:.9rem 1.1rem; margin:.4rem 0 1.8rem }
-  .faq .q{ font-weight:700; margin:0 0 .3rem } .faq .a{ color:var(--muted); margin:0 }
-  .cta{ display:inline-block; text-decoration:none; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12;
-        font-weight:800; font-size:1.05rem; padding:.8rem 1.15rem; border-radius:.6rem; }
-  .cta:hover{ text-decoration:none; filter:brightness(1.05) }
-  footer{ margin-top:2.4rem; color:var(--dim); font-size:.92rem; line-height:1.95 }
-  footer a{ color:var(--dim) } footer a:hover{ color:var(--ink) }
-  footer .langs strong{ color:var(--ink) }
-  footer .sep{ margin:0 .5rem; opacity:.5 }
-</style>
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/public-pages.css" />
+<link rel="stylesheet" href="/brand/welcome.css" />
 </head>
 <body>
 <main>
-  <p class="logo"><span><span class="nano">nano</span>odle</span></p>
+  <a class="logo" href="/?lang=de"><span><span class="nano">nano</span>odle</span></a>
   <h1>Mach aus zwei Aufnahmen einen Film</h1>
   <p class="tagline">Jeder Block im Editor hat eine Aufgabe. Hier liefern zwei Blöcke jeweils ein Video. Der dritte fügt beide zusammen. Probier es kostenlos ohne Konto oder API-Schlüssel aus.</p>
   <p><a class="cta" href="/?lang=de#library=join-two-shots">Beispiel öffnen&nbsp;→</a></p>

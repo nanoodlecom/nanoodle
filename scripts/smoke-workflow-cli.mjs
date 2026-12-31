@@ -6,10 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { edits, changes } from './lib/practice.mjs';
+import { differences, preview } from './executors/contract.mjs';
 import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, read, json, samples, codeStep } from './lib/workflow-catalog.mjs';
+import { root, read, json, samples } from './lib/workflow-catalog.mjs';
 
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
@@ -22,6 +23,7 @@ const run = (command, args, input) => execFileSync(command, args, {
 });
 assert(existsSync(resolve(py, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
 const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
+const { CONTRACT } = await import(pathToFileURL(resolve(js, 'bin/report.mjs')));
 
 const { greeting, link, cli } = greetingTutorial();
 // The download beside a recording can describe an earlier run. Check that
@@ -38,22 +40,27 @@ const fixtures = [
   ...archived.map(file => ({ slug: 'original/' + file, graph: json(file) })),
   { slug: 'conditional-execution', graph: json('conditional-execution/noodle-graph.json') },
 ];
-const shared = fixtures.filter(({ graph }) => !graph.nodes.some(codeStep));   // what Python and Rust run too
+// Opening a graph never runs its steps. Include every example, even when
+// the separate execution tests run its code-writing steps in JavaScript only.
 const interfaces = {};
 for (const { slug, graph } of fixtures) {
   const wf = Workflow.fromJSON(graph, { apiKey: '', quiet: true });
   assert.deepEqual(wf.warnings, [], slug);
   assert.equal(wf.graph.nodes.length, graph.nodes.length, slug);
   assert.equal(wf.graph.links.length, graph.links.length, slug);
-  interfaces[slug] = {
-    inputs: wf.inputs.map(({ key, nodeId, field }) => [key, nodeId, field]),
-    outputs: wf.outputs.map(({ key, nodeId }) => [key, nodeId]),
-  };
+  // Compare the JSON that inspect exposes, including option order, defaults,
+  // bounds, conditions, locks and every output port. Omit undefined values.
+  interfaces[slug] = JSON.parse(JSON.stringify({
+    contract: CONTRACT, inputs: wf.inputs, outputs: wf.outputs, settings: wf.settings,
+    nodes: wf.graph.nodes.map(({ id, type, name = null }) => ({ id, type, name })),
+    warnings: wf.loadWarnings,
+  }));
 }
 assert.equal(Object.keys(interfaces).length, fixtures.length);
 const pyInterfaces = JSON.parse(run(pyBin, ['-c', `
 import json, sys
 from nanoodle import Workflow
+from nanoodle.cli.report import inspect_report
 
 checks = {}
 for case in json.load(sys.stdin):
@@ -61,13 +68,11 @@ for case in json.load(sys.stdin):
     wf = Workflow.from_dict(graph, api_key='')
     if wf.warnings:
         raise ValueError((slug, wf.warnings))
-    checks[slug] = {
-        'inputs': [[i.key, i.node_id, i.field] for i in wf.inputs],
-        'outputs': [[o.key, o.node_id] for o in wf.outputs],
-    }
+    checks[slug] = inspect_report(wf)
 print(json.dumps(checks))
-`], JSON.stringify(shared)));
-for (const { slug } of shared) assert.deepEqual(pyInterfaces[slug], interfaces[slug], slug);
+`], JSON.stringify(fixtures)));
+const mismatches = [];
+for (const { slug } of fixtures) differences('python.' + slug, interfaces[slug], pyInterfaces[slug], mismatches);
 
 // The same offline scene, including its license, must ship in both executors.
 const scenes = [resolve(js, 'src/render3d-assets'), resolve(py, 'src/nanoodle/render3d_assets')];
@@ -83,14 +88,15 @@ for (const file of assets(scenes[0])) {
 const project = mkdtempSync(resolve(tmpdir(), 'nanoodle-tutorial-'));
 try {
   if (rust) {
-    // Rust reports the node inventory and warnings on load. It has no
-    // equivalent of the JS/Python named input and output inspection API.
+    // Keep the load checks as well as the CLI's full inspection report.
     const file = resolve(project, 'workflow.json');
-    const invoke = mode => JSON.parse(execFileSync(rust, [mode, file], {
-      cwd: project, encoding: 'utf8', timeout: 30000, env: { PATH: env.PATH, HOME: project },
+    const invoke = (mode, ...args) => JSON.parse(execFileSync(rust, [mode, file, ...args], {
+      cwd: project, encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024,
+      env: { PATH: env.PATH, HOME: project },
     }));
-    for (const { slug, graph } of shared) {
+    for (const { slug, graph } of fixtures) {
       writeFileSync(file, JSON.stringify(graph));
+      differences('rust.' + slug, interfaces[slug], invoke('inspect', '--json'), mismatches);
       const { loadOnly, loadWarnings } = invoke('load');
       assert.deepEqual(loadWarnings, [], slug);
       // A saved decide-branch loads as a Decide with its branch option on.
@@ -105,7 +111,14 @@ try {
       assert.deepEqual(result.errors, []);
       assert.equal(result.cost, 0);
     }
-    console.log(`Rust loaded ${shared.length} of ${fixtures.length} cases and ran both greetings at zero model cost.`);
+    console.log(`Rust loaded and inspected all ${fixtures.length} cases and ran both greetings at zero model cost.`);
+  }
+  if (mismatches.length) {
+    const brief = value => JSON.stringify(value)?.slice(0, 120) ?? '(absent)';
+    for (const { path, change, before, after } of preview(mismatches)) {
+      console.error(`${change} ${path}  ${brief(before)} → ${brief(after)}`);
+    }
+    assert.fail(`${mismatches.length} workflow interface differences from JavaScript`);
   }
   const [node, python] = snippets(cli);
   const keep = snippets(cli.split('<h2 id="save-step">')[1].split('</section>')[0]);

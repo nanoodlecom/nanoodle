@@ -743,6 +743,10 @@ try {
     await restOfYear(390,'Europe/Berlin','de',false);
     await yearMoves();
   }
+  if (wants('pages')) {
+    const { checkPageStyles } = await import('./lib/check-page-styles.mjs');
+    await checkPageStyles(browser);
+  }
   if (wants('apps')) {
     const { checkAppDirectory } = await import('./smoke-app-directory.mjs');
     await checkAppDirectory(browser);

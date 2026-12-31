@@ -129,6 +129,15 @@ function parse(bytes, opts) {
   ok(cmax > 0.9 && cmax <= 1.0, "the Idol sample colors are normalized (max " + cmax.toFixed(3) + ")");
 }
 
+// The same vertex colors must reach the triangle viewer before and after fitting.
+{
+  const body = name => parse(new Uint8Array(readFileSync(join(ROOT, "examples/humanoid/" + name + ".glb")))).meshes[0];
+  const raw = body("bracken"), fitted = body("bracken-skeleton");
+  ok(raw.colors?.length === raw.positions.length && raw.colors.some((v,i) => i % 3 === 1 && v > raw.colors[i-1] + .15),
+    "Bracken's green skin appears in 3D input");
+  ok(raw.colors?.every((v,i) => fitted.colors[i] === v), "the fitted mesh keeps all its colors");
+}
+
 // --- render path pins ---
 ok(VIEWER.includes("gl.POINTS"), "the viewer draws gl.POINTS");
 ok(VIEWER.includes("gl_PointSize"), "the point size is set in the vertex shader");

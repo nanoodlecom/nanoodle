@@ -17,6 +17,7 @@ function savedVideoSounds(n){
 // take this path. Older entries use different terms for the same mode names.
 function videoSourceJob(p, fields){
   const o = fields?.modelOpts || {}, mode = o.mode && o.mode!=="auto" ? o.mode : o.task || "";
+  if(typeof mode!=="string") return null;
   const key = /^(video-)?extend$/.test(mode) ? "video_extend" : mode==="motion-control" ? "motion_control"
     : /^(auto|(video-)?edit)?$/.test(mode) ? "video_edit" : null;
   const rule = key && p?.[key]?.billing;
@@ -62,7 +63,11 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
       && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
   const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
   const source = link && g.nodes?.find(s=> s.id===link.from.node);
-  const url = source?.fields?.video || (source?.fields?.url && openedLink(source)) || source?.out?.video;
+  // An editor can still show the previous result after a setting changed.
+  // Its measured duration applies only when Run can reuse that result.
+  const held = source?.out?.video;
+  const url = source?.fields?.video || (source?.fields?.url && openedLink(source))
+    || (held && (typeof currentResult!=="function" || currentResult(source)) ? held : "");
   // A Choice or Text may have changed the source duration since the card
   // was saved. Use the same fitted settings as the source's own quote.
   const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
@@ -646,7 +651,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -697,11 +702,44 @@ function linkProblem(n, it, links, byId){
 }
 // What a step can't do without: the inputs that can bring it, how many wires, what to say, and the fields of its own that can hold it instead.
 const NO_PICTURE = [/^image$/, 1, "Connect a picture."], NO_VIDEO = [/^video$/, 1, "Connect a video first."], NO_SOUND = [/^audio$/, 1, "Connect at least one sound."], NO_WORDS = [/^text$/, 1, "Type some words first.", "text"];
+// Same names and order as nanoodle-js/src/humanoid/catalog.mjs. The editor
+// and a downloaded player can check wired choices before any chat request.
+const CHARACTER_PACKS = {
+  All:"Idle Walk Run Jump Punch Kick Slash Block Dodge Flinch Jab Duck Sneak Limp Backpedal Sidestep Look Wave Recoil Stagger Throw Taunt Laugh Bow",
+  Starter:"Idle Walk Run Jump Punch Kick Slash Block Dodge Flinch",
+  Travel:"Idle Walk Run Sneak Backpedal Sidestep Limp Look",
+  Combat:"Punch Jab Kick Slash Block Dodge Duck Flinch Throw",
+  Reactions:"Block Dodge Duck Flinch Limp Recoil Stagger",
+  Gestures:"Look Wave Taunt Laugh Bow",
+};
+const CHARACTER_CLIPS = CHARACTER_PACKS.All.split(" ");
+const CHARACTER_CHOICES = Object.keys(CHARACTER_PACKS).concat(CHARACTER_CLIPS);
+function characterNumber(v){
+  return v==null ? 1 : typeof v==="number" ? v : typeof v==="string" ? +(v.trim() || "1") : NaN;
+}
+function characterSelection(text,take,picks=new Map()){
+  const selected = new Set();
+  for(const item of (String(text ?? "").trim() || "All").split(",")){
+    const part=item.trim().toLowerCase(), pin=part.match(/^([a-z]+)@([1-8])$/);
+    const key = CHARACTER_CHOICES.find(name=>name.toLowerCase()===(pin ? pin[1] : part));
+    if(!key) return null;
+    if(pin){
+      if(!CHARACTER_CLIPS.includes(key) || (String(take ?? "").trim() && +take===0)) return null;
+      if(picks.has(key) && picks.get(key)!==pin[2]) return null;
+      picks.set(key,pin[2]);
+    }
+    for(const name of (CHARACTER_PACKS[key] || key).split(" ")) selected.add(name);
+  }
+  return selected;
+}
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
   lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
+  localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
+  skeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
+  moveset:[[/^mesh$/, 1, "Connect the model from Skeleton to Moveset."]],
   dupload:[[/^$/, 1, "no document — upload one first", "document"]], choice:[[/^$/, 1, ()=> NO_OPTIONS, "options"]],   // each page has its own words for that
   upload:[[/^$/, 1, "no image — upload or capture one first", "image", "url", "texture"]], aupload:[[/^$/, 1, "no audio — upload a clip first", "audio", "url"]], vupload:[[/^$/, 1, "no video — upload a clip first", "video", "url"]],
   edit:[[/^image\d*$/, 1, NO_PICTURE[2]]], inpaint:[[...NO_PICTURE, "image"]], resize:[NO_PICTURE], mask:[NO_PICTURE], vision:[NO_PICTURE], ivideo:[NO_PICTURE], composite:[[/^image\d*$/, 2, "Connect at least two pictures."]],
@@ -719,6 +757,11 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
+  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+    // Text and Choice can replace saved fields. Check each known value now.
+    try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
+    catch(error){ return t(error.message); }
+  }
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -771,6 +814,22 @@ function missingInput(n, links, byId){
     if(!wired("loop") && n.fields.loop!=null && typeof n.fields.loop==="object" || loop && !/^(true|false|yes|no|on|off|1|0)$/i.test(loop)) return t("Set Loop to true or false.");
     if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
     if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
+  }
+  if(n.type==="skeleton" || n.type==="localskeleton" || n.type==="moveset"){
+    const known = key=>{
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      const text = wire ? sureText(wire, links, byId) : null;
+      return (text===null ? n.fields[key] : text) ?? "";
+    };
+    if(n.type==="skeleton" || n.type==="localskeleton"){
+      if(["prompt","model"].map(known).some(v=> typeof v!=="string" || /\b(?:data:[^\s,]*,|blob:)|^\s*data:/i.test(v))) return t("Use text for Skeleton’s model and fitting notes.");
+    }else{
+      // Check the original shapes before coercion. [] would become a blank and [2] a valid take.
+      const moves = known("moves"), take = characterNumber(known("take")), speed = characterNumber(known("speed"));
+      if(typeof moves!=="string" || !characterSelection(moves,take)) return t("Choose a pack or list clips. Use Walk@3 for a single take. Clear individual takes before choosing all 8.");
+      if(!(Number.isInteger(take) && take>=0 && take<=8)) return t("Choose a take from 1 to 8 or select all takes.");
+      if(!(speed>=.25 && speed<=3)) return t("Choose a speed from 0.25 to 3.");
+    }
   }
   if(n.type==="transitionvideo"){
     const field = name=>{
@@ -829,7 +888,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -988,6 +1047,27 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
   return null;
 }
 
+// Only the matching Network card can provide each optional Game behavior.
+// Its JSON output remains text on every ordinary text wire.
+function gameNetworkWire(source, output, target, input){
+  if(target?.type!=="game" || !/^(collision|effects|steering)$/.test(input)) return "";
+  if(source?.type===input+"net" && output==="network") return "";
+  return t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES[input+"net"].title));
+}
+function networkFields(n, links, find, pending){
+  const fields = { ...n.fields };
+  for(const wire of links){
+    const key = wire.to.port;
+    if(wire.to.node!==n.id || !/^(style|strength|seed)$/.test(key)) continue;
+    const value = sureText(wire, links, find);
+    if(value===undefined){
+      delete fields[key];
+      if(pending) pending(key);
+    }else if(value!==null) fields[key] = value;
+  }
+  return fields;
+}
+
 // The editor and the app check wire names and types before starting a run.
 function invalidWireMessage(links, byId, ids){
   if(!links?.length) return null;
@@ -1009,10 +1089,18 @@ function invalidWireMessage(links, byId, ids){
       const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
       return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
     }
+    if(target.type==="game"){
+      const issue = gameNetworkWire(source, from.port, target, to.port);
+      if(issue){
+        const reason = t("{port} takes only the network output of {node}")
+          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
+        return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
+      }
+    }
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -1024,7 +1112,8 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
-      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : "Connect a GLB model to Animated.";
+      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet)$/.test(target.type)) return t("Connect text to this network setting.");
+      if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
       if(kind!==wanted) return wanted==="text" ? "Connect a text output to this motion setting." : "Connect a picture to this animation input.";

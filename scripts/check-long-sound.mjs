@@ -208,11 +208,11 @@ async function browser({ run, open, until }) {
   ok(book[0].join() === "This text goes in 3 parts, one paid request each. All together: ~$11.20.,11.20" && /too long for this model/.test(book[1][0]) && !book[2][0] && !book[3][0], "the card tells how many requests a text takes, and what they cost: " + JSON.stringify(book));
   const usd = await run(`["ogg", "small", "late"].map((id) => nodeUnitUsd(byId(id)).toFixed(3)).join()`);
   ok(usd === "1.300,0.050,0.200", `the price goes by the length of the recording (${usd})`);
-  await rounds("editor", `runGroup(${ids}).then(() => 0)`,
+  await rounds("editor", `runGroup(${ids}, undefined, true).then(() => 0)`,
     `Promise.all(${ids}.map(async (id) => { const n = byId(id), done = n.el.dataset.status === "done"; return [id, await facts(done ? n.out : {}, done ? "" : n.el.querySelector(".err")?.textContent || "", [...n.el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "))]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
 
   // ---- Stop while the second part is on its way: its answer is kept, and the next run sends what is left
-  await run(`(async () => { sends.length = 0; let go; window.hold = null; const run = runGroup(["ogg"]); while (sends.length < 1) await new Promise((r) => setTimeout(r, 5)); window.hold = new Promise((r) => { go = r; }); while (sends.length < 2) await new Promise((r) => setTimeout(r, 5)); stopNodeRun("ogg"); await run; go(); window.hold = null; })()`);
+  await run(`(async () => { sends.length = 0; let go; window.hold = null; const run = runGroup(["ogg"], undefined, true); while (sends.length < 1) await new Promise((r) => setTimeout(r, 5)); window.hold = new Promise((r) => { go = r; }); while (sends.length < 2) await new Promise((r) => setTimeout(r, 5)); stopNodeRun("ogg"); await run; go(); window.hold = null; })()`);
   const stopped = await run(`sends.length`); await run(`runGroup(["ogg"]).then(() => 0)`);
   const after = JSON.parse(await run(`JSON.stringify([sends.length, sends.reduce((sum, s) => sum + s.seconds, 0), byId("ogg").out.text])`));
   ok(stopped === 2 && after[0] === 3 && Math.abs(after[1] - 130) < .05 && after[2] === "text 1. text 2. text 3.", `Stop loses no part (${stopped}, ${after})`);

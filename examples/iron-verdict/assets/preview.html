@@ -2,41 +2,40 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Compare the character poses</title>
+<title>Compare the character poses · Iron Verdict · Nanoodle</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/brand/pages.css">
 <style>
-* { box-sizing:border-box }
-body { margin:0; background:#10151b; color:#ede8da; font:15px/1.5 system-ui,sans-serif }
-main { max-width:1180px; margin:auto; padding:28px 30px 44px }
-h1 { font-size:clamp(25px,4vw,38px); letter-spacing:-.035em; line-height:1.2; margin:0 0 8px }
+main { max-width:1180px; margin:auto; padding:0 30px 44px }
+h1 { font-size:clamp(1.9rem,4vw,2.8rem); margin:1.8rem 0 .5rem }
 h2 { font-size:19px; margin:24px 0 6px }
-p { color:#bcc7cd; max-width:76ch; margin:6px 0 }
-a { color:#e5bf8b; text-underline-offset:.18em }
+p { color:var(--muted); max-width:76ch; margin:6px 0 }
 nav { display:flex; gap:6px 20px; flex-wrap:wrap; margin-top:12px }
-nav a { display:flex; align-items:center; min-height:44px }
+nav a { display:flex; align-items:center; min-height:var(--nano-control-height) }
 .toolbar,.controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:18px 0 12px }
-button,select { font:inherit; border:1px solid #5b7181; border-radius:7px; background:#1c2731; color:#e6e4db; min-height:44px; padding:7px 15px; cursor:pointer }
-button:hover { border-color:#e5bf8b }
-button[aria-pressed=true] { background:#d9b47e; color:#151c23; border-color:#d9b47e }
-:focus-visible { outline:3px solid #80c9c0; outline-offset:3px }
+button,select { font-weight:700; border:1px solid var(--nano-color-control-line); border-radius:var(--nano-radius-control); background:var(--panel2); min-height:var(--nano-control-height); padding:7px 15px }
+button:hover,select:hover { border-color:var(--accent-ink) }
+button[aria-pressed=true] { background:var(--accent); color:var(--nano-color-on-accent); border-color:var(--accent) }
 #pause { margin-left:auto }
-.stage { border:1px solid #384550; border-radius:12px; overflow:hidden; background:#151e27 }
+.stage { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel) }
 #stage { display:block; width:100%; height:auto; outline-offset:-4px }
-.stage-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; padding:10px 14px; background:#1a252f; border-top:1px solid #34414c; color:#bdcbd3; font-size:14px }
-#status,kbd { color:#efd6ae; font:inherit }
-.controls { gap:8px 20px; margin:10px 0; font-size:14px; color:#bdcbd3 }
+.stage-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; padding:10px 14px; background:var(--panel); border-top:1px solid var(--line); color:var(--muted); font-size:14px }
+#status,kbd { color:var(--ink); font:inherit }
+.controls { gap:8px 20px; margin:10px 0; font-size:14px; color:var(--muted) }
 label { display:flex; gap:6px; align-items:center; min-height:44px }
-input { accent-color:#d9b47e }
 input[type=range] { max-width:34vw }
 input[type=checkbox] { width:18px; height:18px }
 .frames { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:12px }
-.frame { padding:0; background:#17232d; overflow:hidden }
+.frame { padding:0; background:var(--panel); overflow:hidden }
 .frame canvas { width:100%; height:auto; display:block }
-.frame span { display:block; padding:5px 0; font-size:14px; border-top:1px solid #34434f }
-.frame small { display:block; padding:0 0 8px; font:12px ui-monospace,monospace; overflow-wrap:anywhere }
-#dimensions { font:13px ui-monospace,monospace }
-#error { color:#ffae95; white-space:pre-wrap; overflow-wrap:anywhere }
+.frame span { display:block; padding:5px 0; font-size:14px; border-top:1px solid var(--line) }
+.frame small { display:block; padding:0 0 8px; font:12px var(--mono); overflow-wrap:anywhere }
+#dimensions { font:13px var(--mono) }
+#error { color:var(--nano-color-error); white-space:pre-wrap; overflow-wrap:anywhere }
 @media(max-width:640px) {
-  main { padding:16px 14px 30px }
+  main { padding:0 14px 30px }
   .toolbar,.controls { gap:6px; margin:10px 0 }
   .toolbar button,select { font-size:14px; padding:6px 10px }
   .frames { gap:6px }
@@ -47,6 +46,10 @@ input[type=checkbox] { width:18px; height:18px }
 @media(max-width:460px) { .frame small { display:none } }
 </style>
 <main>
+  <header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <div class="page-links"><a class="page-tool" href="../">← Iron Verdict</a></div>
+  </header>
   <h1>Compare the character poses</h1>
   <p>Choose <strong>Walk</strong>, then <strong>Play</strong> if paused. Follow one foot. Does it slide along the ground when it should stay still?</p>
   <div class="toolbar" role="group" aria-label="Animation">

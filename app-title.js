@@ -36,7 +36,8 @@ function deriveTitle(graph){
     if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
   }
   if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
-  const assets = { build3d:"Build 3D", spellforge:"Spell Forge", livingworlds:"Living Worlds" };
+  const assets = { collisionnet:"Collision Network", effectsnet:"Effects Network", steeringnet:"Steering Network",
+    build3d:"Build 3D", spellforge:"Spell Forge", livingworlds:"Living Worlds" };
   const makers = new Set(nodes.filter(n=>Object.hasOwn(assets,n.type)).map(n=>assets[n.type]));
   if(makers.size) return makers.size===1 ? [...makers][0] : "Game assets";
   if(nodes.some(n=>n.type==="artdirector")) return "Art Director";

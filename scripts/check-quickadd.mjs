@@ -15,6 +15,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { runRules } from "./lib/editor-vm.mjs";
+import { langMaps } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -91,7 +92,7 @@ const bundle =
   SRC.match(/^const SONG_PARTS = [^\n]*\n/m)[0] +
   SRC.match(/^const SPLIT_MAX = [^\n]*\n[^\n]*\n(const splitNames = [^\n]*\n)/m)[0] + "\n" +
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
-  "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Game','Notes'];\n" +
+  SRC.match(/^const ADD_GROUPS = \[.*?\];/m)[0] + "\n" +
   SRC.match(/^const MAX_FRAMES = \d+;$/m)[0] + "\n" +
   extractFn(SRC, "framePorts") + "\n" +              // dynamic image ports (vframes)
   extractFn(SRC, "nodeOutputs") + "\n" +             // resolves static-array OR function-valued outputs
@@ -116,6 +117,10 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 
 // dragging FROM an output → consumers of that type
 ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
+ok(keys("out", "model3d").includes("localskeleton") && keys("in", "model3d").includes("localskeleton"), "Local Skeleton takes and gives a 3D model");
+ok(keys("out", "model3d").includes("skeleton"), "3D output offers Skeleton");
+ok(keys("out", "model3d").includes("moveset"), "3D output offers Moveset");
+ok(keys("in", "model3d").includes("skeleton") && keys("in", "model3d").includes("moveset"), "Both give 3D models");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 ok(keys("out", "model3d").includes("animated"), "3D output offers Animated");
 for(const type of ["build3d", "livingworlds"]) ok(keys("in", "model3d").includes(type),type+" provides a 3D model");
@@ -131,17 +136,17 @@ eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "lipsync3
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "compare", "decide", "draw2d", "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "model3d", "motiondirector", "music", "particles", "qr", "remix", "slice-3d", "spellforge", "split", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
+eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
-eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "facerig", "game", "image", "inpaint", "lettering", "lipsync3d", "livingworlds", "mask", "qr", "render3d", "resize", "slice-3d", "spellforge", "sprite-stack-render", "upload", "vframes"],
+eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "facerig", "game", "image", "inpaint", "lettering", "lipsync3d", "livingworlds", "localskeleton", "mask", "moveset", "qr", "render3d", "resize", "skeleton", "slice-3d", "spellforge", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "lipsync3d", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "compare", "decide", "draw2d", "dupload", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "motiondirector", "slice-3d", "spellforge", "split", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
@@ -205,6 +210,16 @@ for (const [type, port, from, want] of [
     ok(f.mode==="video" && f.duration===want && f.animClip==="0" && f.turntable==="0", "Film the new clip from a fixed camera for " + want + " s");
   }
   if (type==="slice-3d") ok(next.added.fields.frames==="12", "Slice the motion into frames");
+}
+
+for (const kind of ["collision","effects","steering"]) {
+  const from = { node:"net", port:"network", dir:"out", ptype:"text", sourceType:kind+"net" };
+  const into = { node:"game", port:kind, dir:"in", ptype:"text", sourceType:"game" };
+  const game = spawnReal("game", 400, 250, "out", "text", from,
+    fixed(["prompt","collision","effects","steering"].map(p=>freePort("new1",p))));
+  ok(game.connected?.tp===kind, kind+" network goes to the named Game socket");
+  const net = spawnReal(kind+"net", 500, 500, "in", "text", into, fixed([freePort("new1","network")]));
+  ok(net.connected?.fp==="network" && net.connected?.tp===kind, "Fill Game."+kind+" with its network");
 }
 
 for (const [port, type] of [["model","model3d"], ["audio","audio"]]) {
@@ -301,11 +316,35 @@ ok(upgradeCase.connected && upgradeCase.connected.fn === "src2" && upgradeCase.c
 // sanity: when the socket is already enabled, no needless model upgrade happens
 ok(outCase.ensured === 0, "spawn(out,text): an already-enabled socket must NOT trigger a model upgrade");
 
+// The full picker and wire search share the registry. Every name shown
+// on a card should take priority over partial matches and suggestions.
+vm.runInContext(extractFn(SRC,"addMatchRank"),ctx);
+const find = q => Object.entries(ctx.__qa.NODE_TYPES)
+  .map(([id,type])=>[id,ctx.addMatchRank(type,q.toLowerCase())])
+  .filter(([,rank])=>rank>=0).sort((a,b)=>a[1]-b[1]).map(([id])=>id);
+for (const [lang,labels] of Object.entries({en:new Map(),...langMaps})){
+  ctx.LANG=lang;
+  ctx.i18nLookup=s=>labels.get(s);
+  for (const [id,{title}] of Object.entries(ctx.__qa.NODE_TYPES)){
+    const label=labels.get(title)||title;
+    ok(find(label)[0]===id,`${lang}: ${label} should select ${id}`);
+  }
+}
+ctx.LANG="en";
+for (const [query,id] of Object.entries({
+  "image to video":"ivideo", "text -> video":"tvideo", "video trim":"trimvideo",
+  "video to image":"vframes", "video to audio":"extractaudio", "image to 3d":"model3d",
+  "mix audio":"mixaudio", "upload image":"upload", "text to audio":"tts", "remove noise":"cleanvoice"
+})) ok(find(query)[0]===id,`${query} should select ${id}`);
+eq(find("text to speech"),["tts"],"Text to speech makes audio");
+eq(find("speech-to-text"),["transcribe"],"Speech to text transcribes audio");
+
 if (failures.length) {
   process.stderr.write("✗ quick-add candidate filtering is wrong:\n\n- " + failures.join("\n- ") + "\n");
   process.exit(1);
 }
 process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, and wires new nodes with the right orientation.\n");
+process.stdout.write("✓ Search resolves localized names, reordered terms and conversions in both directions.\n");
 // Exercise the port menu and its visible wire using the actual editor handlers.
 {
   const classes=new Set();
@@ -330,20 +369,23 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   };
   Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
     $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
-    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",addMatchRank:()=>-1,
+    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",switchSocket:()=>false,
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
     panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,buildingPorts:false,graph:{links:[]},
     portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
     getComputedStyle:()=>({getPropertyValue:()=>""}),
     _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
   });
-  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve"];
+  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve","suggestedRows"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
   ctx.byId=()=>null;
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
   ctx.openQuickAdd(1198,230,origin);
   function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }
   passed(focus===filter,"filter has focus on open");
+  filter.value="image";filter.oninput();
+  passed(["image","edit"].every(id=>rows.some(row=>row.dataset.type===id && !row.hidden)),
+    "A group search on a text wire keeps compatible image tools");
   filter.value="vid";filter.oninput();
   const hits=rows.filter(r=>!r.hidden);
   passed(hits.length>0 && hits.every(r=>/video/i.test(ctx.__qa.NODE_TYPES[r.dataset.type].title+" "+ctx.__qa.NODE_TYPES[r.dataset.type].group)),"vid filters to video matches");
@@ -371,6 +413,16 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
   passed(picked===first && !classes.has("open"),"Enter picks the first match");
 
+  for(const kind of ["collision","effects","steering"]){
+    ctx.byId=id=>({type:id==="g" ? "game" : kind+"net"});
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"n",port:"network",dir:"out",ptype:"text"}});
+    passed(rows[0].dataset.type==="game" && rows.some(r=>r.dataset.type==="join"),kind+" can send to Game first, then other text inputs");
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"g",port:kind,dir:"in",ptype:"text"}});
+    passed(rows.length===1 && rows[0].dataset.type===kind+"net","Game "+kind+" offers only its matching network");
+    ctx.closeQuickAdd();
+  }
+  ctx.byId=()=>null;
+
   const listeners={};
   const listen=(name,cb)=>{listeners[name]=cb;};
   ctx.editor.addEventListener=listen;
@@ -386,15 +438,21 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
     SRC.slice(SRC.indexOf('window.addEventListener("keydown"',SRC.indexOf('// delete selected node with keyboard')),SRC.indexOf('window.addEventListener("resize"',SRC.indexOf('// delete selected node with keyboard'))),
   ];
   vm.runInContext(handlers.join("\n"),ctx);
+  // Bare canvas opens the shared catalog. Keep the requested graph
+  // position distinct from the screen position of the clamped menu.
+  const catalog={classList:{contains:k=>k==="open",toggle(){}},offsetWidth:656,offsetHeight:600,
+    style:{setProperty(k,v){this[k]=v;}}};
+  const previous=ctx.$;
+  ctx.$=id=>id==="addpop"?catalog:id==="addbtn"?{getBoundingClientRect:()=>({left:200})}:previous(id);
+  ctx.innerHeight=900;
+  vm.runInContext(extractFn(SRC,"positionAddMenu"),ctx);
+  ctx.openAddMenu=(_,point)=>{ ctx.addPoint=point; ctx.positionAddMenu(); };
+  ctx.panX=32; ctx.panY=12; ctx.scale=2;
   for(const [event,x,y] of [["dblclick",150,185],["keydown",640,450]]){
     listeners[event]({target:ctx.editor,key:"/",clientX:x,clientY:y,preventDefault(){}});
-    const box=pop.getBoundingClientRect();
-    // Tall menus may shift up at the lower edge. The chosen graph position
-    // must still use the original pointer / center even when the menu shifts.
-    let args;
-    ctx.quickSpawn=(...a)=>{args=a;};
-    rows[0].click();
-    passed(box.left===x && args[1]===x && args[2]===y-80 && !args[5] && !fits,
+    const { wx, wy }=ctx.addPoint;
+    passed(parseFloat(catalog.style["--add-left"])===x && parseFloat(catalog.style["--add-top"])===Math.min(y,212) &&
+      wx===(x-32)/2 && wy===(y-80-12)/2 && !classes.has("open") && !fits,
       event==="dblclick"?"Double-click opens at the pointer":"Slash opens at canvas centre");
   }
 }

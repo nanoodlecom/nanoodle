@@ -1,0 +1,43 @@
+{
+  "name": "local-skeleton-moveset",
+  "entry": "Give a standing character 24 moves in your browser.",
+  "source": "bracken-take.mp4",
+  "sourceNote": "Record the linked graph in the editor. Start at 1440 × 900, dismiss the hint, press Run and fit the completed graph in a 1500 × 1320 viewport. Show the fitted joints from both sides, then the Moveset preview. Play Walk at 5.90 s, Run at 7.35 s, Jump at 8.70 s and Wave at 10.25 s. Allow the jump to finish. The cut shortens waits, follows the controls and adds a pointer to the Run click. Bracken speaks in character using two dry Sound takes supplied with --voice-dir.",
+  "width": 960,
+  "fps": 20,
+  "crf": 24,
+  "title": "Local Skeleton + Moveset",
+  "subtitle": "Give one character 24 moves in your browser",
+  "titleFrameAt": 11.2,
+  "titleZoom": {
+    "cy": 242
+  },
+  "voice": {
+    "model": "recorded",
+    "voice": "Bracken"
+  },
+  "cues": [
+    {
+      "at": 0.72,
+      "text": "Press Run to fit my skeleton.",
+      "i18n": {
+        "es": "Pulsa Ejecutar para ajustar mi esqueleto.",
+        "fr": "Clique sur Exécuter pour ajuster mon squelette.",
+        "de": "Klicke auf Ausführen, um mein Skelett anzupassen.",
+        "pt": "Clique em Executar para ajustar meu esqueleto.",
+        "ja": "「実行」を押して僕に骨格を付けてね。"
+      }
+    },
+    {
+      "at": 5.55,
+      "text": "I've got twenty-four moves. Watch me jump!",
+      "i18n": {
+        "es": "Tengo 24 movimientos. ¡Mira cómo salto!",
+        "fr": "Je sais faire 24 mouvements. Regarde-moi sauter !",
+        "de": "Ich kann 24 Bewegungen. Schau, wie ich springe!",
+        "pt": "Sei fazer 24 movimentos. Olha só o meu salto!",
+        "ja": "24通りも動けるよ。僕のジャンプを見て！"
+      }
+    }
+  ]
+}

@@ -11,7 +11,11 @@ const WIRE_INPUT_FIELDS = {
   transitionimage:"effect word plan mode scatter morphFit direction detail fit backdrop color playback duration aspect hold seed",
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
+  collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  skeleton:"model prompt",
+  localskeleton:"prompt",
+  moveset:"moves take speed",
   animated:"model prompt clip duration loop rounds reasoningEffort",
   facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
   vision:"model q", decide:"model mode question options levels gate",
@@ -43,7 +47,8 @@ function designWires(n, links, byId){
   const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
-    return source && !optNode(source);
+    // Only a picture upload can leave this wire empty through the optional checkbox.
+    return source && !(source.type==="upload" && optNode(source));
   });
   return { complete, palette };
 }
@@ -211,11 +216,18 @@ function writtenText(src){
   const f = src?.fields || {}, opts = src?.type==="choice" ? String(f.options || "").split("\n").map(s=> s.trim()).filter(Boolean) : [];
   return String((src?.type==="text" ? f.text : opts.includes(f.selected) ? f.selected : opts[0]) ?? "");
 }
-// The text a wire is sure to bring, known before the run: from a Choice or Text that no other step fills, on the only wire into its port.
+// The text a wire is sure to bring, known before the run: from a Choice, Text or held document that no other step fills, on the only wire into its port.
 // "" from a blank Text, null from an optional one that is blank (it changes nothing), undefined when only the run can tell.
 function sureText(wire, links, find){
   if(links.some(l=> l.to.node===wire.from.node || l!==wire && l.to.node===wire.to.node && l.to.port===wire.to.port)) return undefined;
-  const src = find(wire.from.node), text = writtenText(src);
+  const src = find(wire.from.node);
+  if(src?.type==="dupload" && wire.from.port==="text"){
+    const doc = src.fields?.document && documentParts(src.fields.document);
+    const held = doc && documentText(doc);
+    if(held!=null && held.trim()) return held;
+    return optNode(src) ? null : doc && held!=null ? "" : undefined;
+  }
+  const text = writtenText(src);
   return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
 }
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it

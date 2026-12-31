@@ -9,6 +9,7 @@ const edits = ["thunder-gate", "sakura"];
 const process = document.querySelector(".process");
 const exportsMenu = document.querySelector(".saves");
 const game = document.querySelector(".play");
+const original = $("open").href;
 const titleCase = text => text.slice(0,1).toUpperCase() + text.slice(1);
 const current = {};
 let kit, key, stage, latest, timer, busy = false;
@@ -43,10 +44,10 @@ async function load() {
     if (!response.ok) throw Error("Could not load " + file);
     return response.json();
   };
-  const [saved, fox, ...originals] = await Promise.all([
-    get("helium.json"), get("apricot.json"), ...edits.map(id => get(id + ".json")),
+  const [saved, fox, lesson, ...originals] = await Promise.all([
+    get("helium.json"), get("apricot.json"), get("../teaching/foxglove.json"), ...edits.map(id => get(id + ".json")),
   ]);
-  return { saved, fox, graphs:Object.fromEntries(edits.map((id,i) => [id, originals[i]])) };
+  return { saved, fox, lesson, graphs:Object.fromEntries(edits.map((id,i) => [id, originals[i]])) };
 }
 async function replay(id) {
   const rec = kit.saved[id];
@@ -71,13 +72,45 @@ function encode(value) {
   return engine.bytesToBase64(new TextEncoder().encode(JSON.stringify(value)))
     .replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
 }
-// Put the current design in the editor's URL fragment. No upload, API or round trip.
+// Keep edits in the URL fragment. No upload, API or round trip.
 const editor = graph => (window.FOXGLOVE ? "https://nanoodle.com" : "") + "/#j=" + encode(graph);
+function changes(id) {
+  const { plan, initial } = current[id];
+  return Object.entries(plan).filter(([field,value]) => value !== initial[field]);
+}
+function workflow() {
+  if (!keys.some(id => changes(id).length)) return original;
+  // Start fresh so resetting one tab also restores its original wires and brief.
+  const graph = structuredClone(kit.lesson);
+  const { fox, design, spell, biome, world, note } = Object.fromEntries(graph.nodes.map(n => [n.id,n.fields]));
+  if (changes("apricot").length) fox.prompt = current.apricot.plan.prompt;
+  const spellEdits = changes("thunder-gate");
+  if (spellEdits.length) {
+    // A wired plan wins over Spell Forge's own controls. Give Art Director
+    // the recorded starting point and the edits, and keep the controls in sync
+    // for anyone who disconnects the plan to run Spell Forge locally.
+    design.plan = JSON.stringify(current["thunder-gate"].initial,null,2);
+    design.prompt = "Change only these spell settings. Keep all other values unchanged.\n" +
+      spellEdits.map(([name,value]) => name + " = " + JSON.stringify(value)).join(", ");
+    Object.assign(spell,current["thunder-gate"].plan);
+  }
+  const { biome:selected, color, ...terrain } = current.sakura.plan;
+  biome.selected = selected;
+  Object.assign(world,terrain);
+  // An image overrides the island accent. An explicit custom color should win.
+  if (color && color !== current.sakura.initial.color) {
+    graph.links = graph.links.filter(l => !(l.to.node === "world" && l.to.port === "image"));
+    world.color = color;
+    note.text = "One spell, three game assets\n\nThe spell guides the fox’s scarf. The island keeps your chosen roof color. Connect the spell image to Living Worlds to match the roofs too.\n\nArt Director and Build 3D use paid Google Helium calls.";
+  }
+  return editor(graph);
+}
 function handoff() {
-  const { node, plan, initial } = current[key];
+  const { node, plan } = current[key];
   const step = { ...node, x:35, y:40, fields:plan };
-  $("open").href = editor({ v:1, nodes:[step], links:[] });
-  $("reset").hidden = Object.keys(initial).every(field => plan[field] === initial[field]);
+  $("open").href = workflow();
+  $("solo").href = editor({ v:1, nodes:[step], links:[] });
+  $("reset").hidden = !changes(key).length;
   // The game only needs the two bounded local designs. Keep the prompt here.
   if (!kit.game) game.href = "foxglove/#kit=" + encode(recipes());
 }
@@ -252,9 +285,10 @@ function activate(id) {
   document.documentElement.style.setProperty("--glow",getComputedStyle(tab).getPropertyValue("--tint"));
   const title = engine.NODE_TYPES[node.type].title;
   $("title").textContent = title;
+  $("solo").textContent = "Open only " + title + " ↗";
   $("info").textContent = node.type === "build3d" ?
-    "The preview shows a hand-built example. Your prompt opens in Nanoodle. Running Build 3D uses paid Google Helium calls." :
-    "Your settings open in " + title + ". It runs locally for free.";
+    "The fox is a hand-built sample. Build 3D uses paid Google Helium calls to make a new fox from your prompt." :
+    "Run " + title + " on its own for free with these exact settings.";
   exportsMenu.open = false;
   showBrief(kit.saved[key]);
   populate();

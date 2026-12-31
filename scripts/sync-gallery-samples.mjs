@@ -257,7 +257,7 @@ const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
 <h1>What do you<br>want to <span>make?</span></h1>
-<p class="lead">Design a sleeve, build a prop or plan a shot. Start with a brief or inspect a saved run, then try your own edit.</p>
+<p class="lead">Launch a product in three formats, prototype a lamp in 3D or light a film set at dusk. See the brief, the result and the steps behind it.</p>
 <div class="actions"><a class="button primary" href="#workflow-index">Browse ${samples.length} tasks <span aria-hidden="true">↓</span></a><a class="button secondary" href="#sketch-to-svg">Design a mark</a><a class="button quiet" href="/examples/gallery/ranking/?sort=utility&order=desc">See rankings</a></div>
 <p class="billing">Open for free. Running models uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
@@ -322,8 +322,7 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#0b0d12">
 <link rel="canonical" href="https://nanoodle.com/examples/gallery/">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/tokens/tokens.css">
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+<link rel="stylesheet" href="/brand/pages.css">
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="recording.css">
 <script src="gallery.js" defer></script>
@@ -333,9 +332,9 @@ const html = `<!doctype html>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-<div class="site-bar">
+<div class="site-bar page-bar">
 <a class="gallery-brand" href="/" aria-label="nanoodle home"><img src="/favicon-32.png" width="32" height="32" alt=""><img src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg" width="102" height="18" alt=""></a>
-<nav aria-label="Site"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button secondary" href="/app">Open editor <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Site"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button secondary" href="/#examples">All examples <span aria-hidden="true">↗</span></a></nav>
 </div>
 </header>
 <main id="main" tabindex="-1">

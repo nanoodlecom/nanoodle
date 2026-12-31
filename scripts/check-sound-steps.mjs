@@ -372,7 +372,7 @@ async function browser() {
     PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
     const still = `NODE_TYPES.render3d.run = async () => ({ image: "data:image/png;base64,iVBORw0KGgo=" }), 0`;
     await run(`applyGraphData(graphs(${JSON.stringify([...CASES, ...refusals])})), ${still}`);
-    await results("editor", `runGroup(${ids}).then(() => 0)`,
+    await results("editor", `runGroup(${ids}, undefined, true).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`,
       (id) => `runGroup(["${id}"]).then(() => byId("${id}").el.querySelector(".err")?.textContent || "")`);
     // The voice can be picked until the sample's input holds something, on the card and in the app's form.

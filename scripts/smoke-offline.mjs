@@ -23,7 +23,7 @@ const beetle = await json('examples/field-notes/quad-beetle.json');
 const library = await json('examples/library/humanize-comment.json');
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript',
   '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
-  '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
+  '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
 
 // file: is different from a cached site. In WebKit the worker could not open a Blob stream in
 // the downloaded page. Draw a small swatch with the exported worker and block every HTTP request.
@@ -81,7 +81,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const install = Promise.withResolvers();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|apps\/|(?:brand|vendor|i18n|apps)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|apps\/|guide\/guide\.css|(?:brand|vendor|i18n|apps)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
     if ((stalled || early || pathForHash) && path === '/sw.js') await install.promise;
@@ -121,6 +121,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     '/vendor/next-action/deoverlap.mjs', '/vendor/next-action/auto-tidy.mjs',
     '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/branch.mjs', '/vendor/next-action/branch-data.mjs',
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
+    '/brand/pages.css', '/brand/nanoodle-v1.2.0/connector.svg', '/guide/guide.css',
   ];
   if (upgrade) required.push('/', '/play', '/vendor/next-action/schema.json',
     ...['anti-slop', 'frequency-tables', 'model-suggest', 'port-suggest', 'recipes']
@@ -301,8 +302,13 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       await apps.locator('#save[href^="data:image/jpeg"]').waitFor();
       assert.equal(await apps.locator('#picture').getAttribute('alt'), 'Café');
       assert.ok(await apps.locator('#cards a').count());
+      assert.equal(await apps.locator('html').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(11, 13, 18)');
+      const legal = await apps.goto(origin + '/legal');
+      assert.ok(legal.fromServiceWorker(), 'missing offline legal page');
+      assert.equal(await apps.locator('html').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(11, 13, 18)');
+      assert.match(await apps.locator('a.logo').evaluate(el => getComputedStyle(el, '::before').backgroundImage), /connector\.svg/);
       await apps.close();
-      console.log(engine, 'edited and rendered a new patch offline');
+      console.log(engine, 'edited a new patch and opened the styled Apps and legal pages offline');
     }
     console.log(engine, width, title, 'restored with', notes, 'field notes', upgrade ? 'after upgrade' : 'after one visit');
   } finally {
