@@ -27350,11 +27350,28 @@ function spawnCenter(type, effect){
     spawnN++;
     dismissHint();
     const fields = effect ? { ...NODE_TYPES[type].fresh, effect } : undefined;
+    // Stack Network cards to the left of a selected Game, or the only
+    // Game in a workflow of Networks. Leave the actual wiring to the user.
+    const layout = typeof geoOn==="function" && geoOn();
+    const network = /^(collision|effects|steering)net$/;
+    let game = null;
+    if(layout && network.test(type)){
+      const other = graph.nodes.filter(n=>n.type!=="comment" && !network.test(n.type));
+      if(placeAnchor?.type==="game") game = placeAnchor;
+      else if(other.length===1 && other[0].type==="game") game = other[0];
+      if(game && graph.links.some(l=>l.to.node===game.id && l.to.port===type.slice(0,-3))) game = null;
+    }
     const n = addNode(type, Math.round(cx), Math.round(cy), fields);
-    separateOnAdd(n);
+    if(!game) separateOnAdd(n);
     rememberAdd(type);
     select(n);
-    if(typeof geoOn==="function" && geoOn()) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
+    if(game){
+      geoSettleNew(n, { dir:"in", anchor:game, wire:()=>false });
+      if(graph.nodes.every(card=>card===game || network.test(card.type))) fitView();
+      else revealAddedNode(n, game);
+      return;
+    }
+    if(layout) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
     else redraw();
     revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }

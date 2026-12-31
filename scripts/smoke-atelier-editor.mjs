@@ -581,6 +581,27 @@ async function networks(){
   assert.deepEqual(asks,[]);
   await page.context().close();
   const game = node("game","game",450,{model,prompt:"Bounce a ball."});
+  // Reopen a single Game with default placement. Adding a Network must
+  // leave both sockets on screen for the drag shown in the Updates video.
+  const link = gzipSync(JSON.stringify({v:1,nodes:[game],links:[]})).toString("base64url");
+  const adding = await open("/#g="+link);
+  await adding.waitForFunction(()=>typeof byId==="function" && byId("game")?.el && !wsRestorePending);
+  for(const [i,kind] of kinds.entries()){
+    await adding.locator("#addbtn").click();
+    await adding.locator('#addgroup label:has(input[value="Game"])').click();
+    await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
+    const id = await adding.evaluate(k=>graph.nodes.find(n=>n.type===k+"net").id,kind);
+    const output = card(adding,id).locator('.port[data-dir="out"][data-port="network"]');
+    const input = card(adding,"game").locator('.port[data-dir="in"][data-port="'+kind+'"]');
+    assert.equal(await adding.evaluate(()=>graph.links.length),i);
+    assert(await adding.evaluate(()=>graphFitsViewport(1)),kind+" and Game visible without Fit");
+    await output.dragTo(input,{timeout:10000});
+    assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
+      kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
+  }
+  await noOverlap(adding,"Networks added to Game");
+  await adding.context().close();
+
   const collision = node("collision","collisionnet",10,{strength:101});
   const invalid = await open([collision,game],[wire("collision","network","game","collision")],true);
   await invalid.waitForFunction(()=>!!catItem("chat",byId("game").fields.model));
