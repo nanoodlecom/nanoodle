@@ -9,6 +9,15 @@
     "thumb": "examples/previews/pip-radio.webp",
     "demo": "examples/face/pip-in-orbit/"
   },
+  "echo-steps": {
+    "file": "examples/face/voice-game.json",
+    "title": "Give a game a narrator",
+    "task": "Have a memory game say a new sequence of numbers each round. Connect Voice Network to Game without a recording or character.",
+    "first": "voice",
+    "edit": "In Narrator, choose Bright or Warm. Type a line and press Try voice for free. Running Game uses credits to build the game.",
+    "check": "Play a round. Do the numbers you hear match the pads that light up? Replay the clue, then try it with sound muted.",
+    "thumb": "examples/previews/echo-steps.webp"
+  },
   "particle-morph": {
     "file": "examples/motion/particle-morph.noodle-graph.json",
     "title": "Turn a butterfly into a wordmark",

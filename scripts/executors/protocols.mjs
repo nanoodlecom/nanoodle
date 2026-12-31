@@ -4,10 +4,13 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { caseDigest } from "./inventory.mjs";
 import { checkUploads } from "./probes.mjs";
 
-// These two workflows only serialize settings. Never let the basic run turn a
+// These workflows only serialize settings. Never let the basic run turn a
 // Network recipe into a Game, even if a fixture gains a new node or wire.
-const localRecipeSamples = new Set(["run/game-networks#three-local-recipes", "run/game-networks#override-with-text"]);
-const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steeringnet"]);
+const localRecipeSamples = new Set([
+  "run/game-networks#three-local-recipes", "run/game-networks#override-with-text",
+  "run/voice-network#local", "run/voice-network#wired-pronunciations",
+]);
+const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steeringnet", "voicenet"]);
 
 // Each filter must match at least one case. The kit uses substring filters.
 // These are canned HTTP replies and local media, including negative and polling paths.
@@ -30,6 +33,7 @@ export const samples = [
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
   "media/game#blind-model", "media/craft#draw2d-effort", "media/animated#build-and-bow", "media/face#fit-only", "media/humanoid#fit-below-the-collar",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
+  "run/voice-network#cannot-grant-speech-with-text",
   "run/setting-wires#speech", "run/setting-wires#shape-under-another-name", "run/setting-wires#quiet-text",
 ];
 
@@ -147,6 +151,7 @@ export function restoreCaseIds(result) {
 const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);
 const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
+  ["run/voice-network#cannot-grant-speech-with-text", { Game: null }],
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
   ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",

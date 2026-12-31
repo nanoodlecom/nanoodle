@@ -129,6 +129,9 @@ async function menus(){
       // Toggling descriptions should keep our place even if the selected
       // row has been scrolled off screen.
       const list = menu.locator("#addlist");
+      // Opening the menu reveals the keyboard selection in a ResizeObserver.
+      // Let that first layout finish before simulating a user's scroll.
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
       const firstVisible = await list.evaluate(el=>{
         el.scrollTop = Math.round(el.scrollHeight / 2);
         const top = el.getBoundingClientRect().top;
@@ -143,9 +146,12 @@ async function menus(){
     }
     await filter("Game");
     const gameChoices = await listed();
-    for(const kind of ["collisionnet","effectsnet","steeringnet"]) assert(gameChoices.includes(kind));
+    for(const kind of ["collisionnet","effectsnet","steeringnet","voicenet"]) assert(gameChoices.includes(kind));
     assert.ok(await menu.locator(".workshop-link").isVisible());
     assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/game-networks/");
+    await box.fill("Voice Network");
+    assert.equal((await listed())[0],"voicenet");
+    await box.fill("");
     await filter("Game assets");
     assert.deepEqual(await listed(),["build3d", ...types]);
     assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
@@ -524,7 +530,8 @@ async function render(page,ids){
 
 async function networks(){
   const kinds = ["collision","effects","steering"];
-  const page = await open(kinds.map((k,i)=>node(k,k+"net",10+380*i)));
+  const all = ["collision","effects","voice","steering"];
+  const page = await open(all.map((k,i)=>node(k,k+"net",10+380*i)));
   await page.waitForFunction(()=>[...document.querySelectorAll("[data-network-preview]")].filter(b=>b.recipe).length===3);
   await noOverlap(page,"network previews");
   await screenshot(page,"networks");
@@ -532,7 +539,7 @@ async function networks(){
   await page.locator('#addgroup label:has(input[value="Game"])').click();
   const menu = await page.locator("#addlist button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type));
   assert.equal(await page.locator("#addpop .workshop-link").getAttribute("href"), "/examples/game-networks/");
-  for(const k of kinds) assert.ok(menu.includes(k+"net"), "Game menu needs "+k);
+  for(const k of all) assert.ok(menu.includes(k+"net"), "Game menu needs "+k);
   await page.locator("#addsearch").press("Escape");
   for(const k of kinds){
     const preview = card(page,k).getByRole("button",{name:"Play preview"});
@@ -562,9 +569,9 @@ async function networks(){
     {version:1,kind:"effects",style:"bloom",strength:70,seed:1},
     {version:1,kind:"steering",style:"seek",strength:70,seed:2},
   ]);
-  const order = ["steering","collision","effects"];
+  const order = ["steering","collision","voice","effects"];
   const wiring = await page.evaluate(kinds=>{
-    const game = addNode("game",1220,20), rows=[];
+    const game = addNode("game",1600,20), rows=[];
     const slots = ()=>[...game.el.querySelectorAll('.col.in .port[data-ptype="network"]')];
     const labels = ()=>slots().map(p=>p.nextElementSibling.textContent);
     const initial = labels();
@@ -592,14 +599,14 @@ async function networks(){
   assert.deepEqual(wiring.initial,["Network"]);
   assert.deepEqual(wiring.rows,order.map((_,i)=>({
     choices:order.slice(i).map(k=>k+"net").sort(),wrong:false,right:true,
-    labels:["Network 1","Network 2","Network 3"].slice(0,i+2)
+    labels:["Network 1","Network 2","Network 3","Network 4"].slice(0,i+2)
   })));
   assert(wiring.full);
   assert.deepEqual(wiring.links.map(l=>l.from.node+"."+l.from.port+" → "+l.to.port),order.map(k=>k+".network → "+k));
-  assert.deepEqual(wiring.compacted,[["steering","Network 1"],["effects","Network 2"],["network","Network 3"]]);
+  assert.deepEqual(wiring.compacted,[["steering","Network 1"],["voice","Network 2"],["effects","Network 3"],["network","Network 4"]]);
   assert.equal(wiring.text,false);
   assert.equal(wiring.duplicate,false);
-  assert.deepEqual(wiring.remaining,[wiring.links[0],wiring.links[2]]);
+  assert.deepEqual(wiring.remaining,[wiring.links[0],...wiring.links.slice(2)]);
   assert.deepEqual(wiring.restored,order);
   assert.deepEqual(asks,[]);
   await page.context().close();
@@ -610,7 +617,14 @@ async function networks(){
   for(const device of [{},{hasTouch:true,isMobile:true,viewport:{width:375,height:667}}]){
     const adding = await open("/#g="+link,[],false,undefined,device);
     await adding.waitForFunction(()=>typeof byId==="function" && byId("game")?.el && !wsRestorePending);
-    for(const [i,kind] of kinds.entries()){
+    const slot = adding.locator('.network-inputs .port[data-port="network"]');
+    if(device.hasTouch) await adding.locator('.network-inputs .port[data-port="network"] + span').tap();
+    else await slot.click();
+    const choices = adding.locator("#quickadd button[data-type]");
+    await choices.first().waitFor({timeout:5000});
+    assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(), all.map(k=>k+"net").sort());
+    await adding.keyboard.press("Escape");
+    for(const [i,kind] of all.entries()){
       await adding.locator("#addbtn").click();
       await adding.locator('#addgroup label:has(input[value="Game"])').click();
       await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
@@ -631,15 +645,15 @@ async function networks(){
       if(i===1) await input.dragTo(output,{timeout:10000});
       else await output.dragTo(input,{timeout:10000});
       assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
-        kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
+        all.slice(0,i+1).map(k=>[k+"net","network","game",k]));
     }
     const palette = await adding.evaluate(()=>{
       const colors = sel=>[...document.querySelectorAll(sel)].map(p=>getComputedStyle(p).backgroundColor);
       return {ports:colors(".port.network.filled"), other:colors(".port:not(.network)"),
         wires:[...document.querySelectorAll("#wires path.wire")].map(p=>getComputedStyle(p).stroke)};
     });
-    assert.equal(palette.ports.length,6);
-    assert.equal(palette.wires.length,3);
+    assert.equal(palette.ports.length,8);
+    assert.equal(palette.wires.length,4);
     assert.equal(new Set([...palette.ports,...palette.wires]).size,1);
     assert(!palette.other.includes(palette.ports[0]),"Network has its own color");
     await noOverlap(adding,"Networks added to Game");
@@ -663,13 +677,13 @@ async function networks(){
       await output.dragTo(open);
       assert.deepEqual(await links(),before);
       await output.dragTo(card(adding,"game").locator('.port[data-port="collision"]'));
-      assert.deepEqual((await links()).map(l=>[l.from.node,l.to.port]),[[second,"collision"],[before[1].from.node,"effects"]]);
+      assert.deepEqual((await links()).map(l=>[l.from.node,l.to.port]),[[second,"collision"],[before[1].from.node,"effects"],[before[2].from.node,"voice"]]);
       await adding.evaluate(()=>undo());
       assert.deepEqual(await links(),before);
       await open.press("/");
       assert.deepEqual(await adding.locator("#quickadd button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type)),["steeringnet"]);
       await adding.locator("#quickadd input").press("Enter");
-      assert.deepEqual((await links()).map(l=>l.to.port),kinds);
+      assert.deepEqual((await links()).map(l=>l.to.port),all);
     }
     await adding.context().close();
   }
@@ -696,7 +710,7 @@ async function networks(){
   assert.deepEqual(asks,[],"held text rejected before spending");
   await fromFile.context().close();
 
-  // Load exactly the four-card graph saved by the playable demo.
+  // Load exactly the five-card graph saved by the playable demo.
   const reef = JSON.parse(await readFile(join(root,"examples/game-networks/noodle-graph.json"),"utf8"));
   const demo = await open("/examples/game-networks/");
   await demo.locator('label[for="steering-orbit"]').click();
@@ -705,6 +719,7 @@ async function networks(){
   await demo.close(); // The animated game has handed off to the editor.
   await example.waitForFunction(()=>[...document.querySelectorAll("[data-network-preview]")].filter(b=>b.recipe).length===3);
   assert.equal(await example.evaluate(()=>byId("jelly").fields.style),"orbit");
+  assert.equal(await example.evaluate(()=>byId("voice").fields.speaker),"bright");
   await noOverlap(example,"Glimmer Reef");
   const restored = await example.evaluate(()=>serializeGraph().links.map(l=>[l.from,l.to]));
   assert.deepEqual(restored,reef.links.map(l=>[l.from,l.to]));
@@ -827,7 +842,8 @@ async function direct(){
   // The legacy runner switch must still use the same editor, once per edit.
   const another = await page.evaluate(async()=>{
     localStorage.setItem("njs_engine","0");
-    await runGroup(["design"]);
+    // Exercise the second runner even when the first run has a reusable result.
+    await runGroup(["design"], undefined, true);
     return {status:byId("design").el.dataset.status,plan:JSON.parse(byId("design").out.plan)};
   });
   assert.deepEqual(another,{status:"done",plan:recording.plan});

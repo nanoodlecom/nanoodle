@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Catcher · Pip</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080c1c;color:#f7f3e2;display:grid;place-items:center;min-height:100svh;font:500 1rem system-ui,sans-serif}
+main{width:min(1120px,100vw,calc((100svh - 70px)*16/9))}canvas{display:block;width:100%;touch-action:none;outline:none}
+#radio{display:flex;align-items:center;gap:9px;margin:10px;max-width:700px;margin-inline:auto;padding-inline:10px}
+input,button{font:inherit;color:inherit;border:1px solid #455071;background:#151e38;min-width:0;padding:10px 15px;border-radius:14px}
+input{flex:1}button{cursor:pointer;font-weight:730;color:#161933;background:#76e4cf;border-color:transparent;flex:none;white-space:nowrap}
+button:hover{background:#acffea}input:focus-visible,button:focus-visible{outline:2px solid #ffd369;outline-offset:2px}
+input::placeholder{color:#b0bad3}output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-aspect-ratio:4/5){main{width:min(100vw,calc((100svh - 66px)*540/870))}}
+@media(max-width:580px){button,input{padding:9px 12px}}
+@media(min-height:361px){button,input{min-height:44px}}
+/* Even a small editor card leaves most of the window for play. */
+@media(max-height:360px) and (min-aspect-ratio:4/5){
+  body{font-size:clamp(9px,4.8svh,14px)}
+  main{width:min(100vw,calc(84svh*16/9))}
+  #radio{height:16svh;gap:2svh;margin:0 auto;padding:0}
+  input,button{padding:0 .72em;height:clamp(13px,12svh,36px)}
+}
+</style>
+<main>
+  <canvas id="game" width="960" height="540" tabindex="0" aria-label="Star Catcher. Press Enter to start. Use the left and right arrows to move. Space gives your score. R restarts."></canvas>
+  <div role="group" id="radio"><input id="line" type="text" maxlength="140" autocomplete="off" aria-label="Give Pip a line in English" placeholder="Type an English line for Pip…" value="Ready for launch?"><button type="button">Say it</button></div>
+  <output id="caption" aria-live="polite"></output>
+</main>
+<script>
+"use strict";
+const canvas=document.querySelector("#game"), c=canvas.getContext("2d");
+const pip=kit3d.model(art.model), speaker=window.kitNetwork?.voice?.(pip), view=kit3d.view(384,384);
+const heading=({"+Z":0,"-Z":Math.PI,"+X":Math.PI/2,"-X":-Math.PI/2})[pip.face.front]||0;
+const middle=pip.min.map((x,i)=>x+pip.size[i]/2), span=Math.max(...pip.size);
+const idle=pip.clips.find(clip=>/^idle$/i.test(clip.name));
+const ivory="#fff7df",gold="#ffcf56",ink="#151a39",mint="#78f2d1",dim="#b6c5ec",tau=Math.PI*2;
+const portraitWindow=matchMedia("(max-aspect-ratio: 4/5)");
+let tall=false;
+function fitWindow(){
+  tall=portraitWindow.matches;
+  canvas.width=tall?540:960;
+  canvas.height=tall?870:540;
+}
+const lanes=[446,636,826], sequence=[2,0,1,2,1,0];
+let scene="title", muted=false, score=0, misses=0, lane=1, round=0, fall=0;
+let time=0, last, nextDraw=0, message="", bounce=0, special="", frame;
+function say(text) {
+  message=text;
+  document.querySelector("#caption").textContent=text;
+  speaker?.say(text,{muted});
+}
+const welcome="Welcome! Catch three stars.";
+function scoreLine(points) {
+  if(points===3) return "You did it! All "+points+" stars are yours.";
+  const left=3-points;
+  return left+" "+(left===1?"star":"stars")+" left!";
+}
+// Prepare likely lines in the background. Only a game event speaks them.
+speaker?.prepare(welcome);
+function reset() {
+  speaker?.stop();
+  scene="play";score=0;misses=0;lane=1;round=0;fall=-.25;bounce=0;
+  say(welcome);
+  if(!muted)speaker?.prepare(scoreLine(1));
+}
+function mute(){
+  if(!speaker)return;
+  muted=!muted;
+  speaker?.stop();
+  document.querySelector("#radio button").textContent=muted?"Lip sync":"Say it";
+  if(!muted) say("Sound is on.");
+}
+function update(dt) {
+  time+=dt;bounce=Math.max(0,bounce-dt);
+  if(scene!=="play")return;
+  fall+=dt/(2.25-score*.18);
+  if(fall<1)return;
+  const target=sequence[round%sequence.length];
+  if(lane===target){
+    score++;
+    if(score===3)scene="won";
+    say(scoreLine(score));
+    if(!muted&&score<3)speaker?.prepare(scoreLine(score+1));
+  }else{
+    misses++;
+    say("Move "+(lane<target?"right":"left")+" to catch it.");
+  }
+  if(lane===target) round++;
+  bounce=.56;fall=-.23;
+}
+function press(code){
+  if(code==="KeyM")return mute();
+  if(code==="KeyR")return reset();
+  if(scene!=="play"){
+    if(code==="Enter"||code==="Space")reset();
+    return;
+  }
+  if(code==="ArrowRight"||code==="KeyD")lane=Math.min(2,lane+1);
+  if(code==="ArrowLeft"||code==="KeyA")lane=Math.max(0,lane-1);
+  if(code==="Space")say(score ? "You collected "+score+(score===1?" star.":" stars.") : "No stars yet.");
+}
+addEventListener("keydown",e=>{
+  if(e.target.closest?.("#radio")||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(e.code==="KeyM"&&!speaker)return;
+  if(/^(Enter|Space|Key[ADMR]|ArrowLeft|ArrowRight)$/.test(e.code)){e.preventDefault();press(e.code);}
+});
+canvas.addEventListener("pointerdown",e=>{
+  const r=canvas.getBoundingClientRect(), x=(e.clientX-r.left)*canvas.width/r.width, y=(e.clientY-r.top)*canvas.height/r.height;
+  canvas.focus();
+  if(speaker&&x>canvas.width-94&&y<88)return mute();
+  if(scene!=="play"){reset();return;}
+  if(tall?y<302:x<350)say("You have "+score+" of the 3 stars.");
+  else lane=Math.max(0,Math.min(2,Math.round(((tall?(x+302)/.9:x)-lanes[0])/190)));
+});
+function tryLine(){
+  const text=document.querySelector("#line").value.trim();
+  if(text){say(text);canvas.focus();}
+}
+if(speaker)canvas.setAttribute("aria-label",canvas.getAttribute("aria-label")+" M toggles sound.");
+else document.querySelector("#radio button").textContent="Caption";
+document.querySelector("#radio button").addEventListener("click",tryLine);
+document.querySelector("#line").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.isComposing){e.preventDefault();tryLine();}
+});
+function box(x,y,w,h,r,fill,edge){
+  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
+  if(edge){c.strokeStyle=edge;c.lineWidth=1.5;c.stroke();}
+}
+function circle(x,y,r,fill){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill();}
+function words(str,x,y,size,color=ivory,weight=700,align="center"){
+  c.textAlign=align;c.textBaseline="middle";c.fillStyle=color;
+  c.font=weight+" "+size+"px system-ui,sans-serif";c.fillText(str,x,y);
+}
+function ring(x,y,w,h,turn,color,weight=1){
+  c.beginPath();c.ellipse(x,y,w,h,turn,0,tau);c.strokeStyle=color;c.lineWidth=weight;c.stroke();
+}
+function glow(x,y,r,color){
+  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"transparent");circle(x,y,r,g);
+}
+function star(x,y,r,turn=0,bright=true) {
+  c.save();c.translate(x,y);c.rotate(turn);
+  if(bright)glow(0,0,r*2.25,"#ffc25763");
+  c.beginPath();
+  for(let k=0;k<10;k++){
+    const u=k*tau/10, size=r*(k%2?.52:1);
+    c.lineTo(Math.sin(u)*size,-Math.cos(u)*size);
+  }
+  c.closePath();c.lineJoin="round";c.lineWidth=r*.17;c.strokeStyle=bright?"#ffac37":"#415178";c.stroke();
+  const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,"#fff4a9");g.addColorStop(1,"#ffb638");
+  c.fillStyle=bright?g:"#27345b";c.fill();
+  if(r>25&&bright)for(const side of [-1,1])circle(side*.23*r,0,.066*r,ink);
+  c.restore();
+}
+const sky=document.createElement("canvas");sky.width=960;sky.height=540;
+{
+  const g=c.createLinearGradient(40,20,880,520);
+  g.addColorStop(0,"#13204a");g.addColorStop(.5,"#151634");g.addColorStop(1,"#281c4b");
+  c.fillStyle=g;c.fillRect(0,0,960,540);
+  glow(80,340,410,"#1d64736e");glow(910,40,315,"#60408785");
+  for(let i=1;i<219;i++){
+    const a=(i*.754877666%1)*960,b=(i**1.27*.54%1)*540;
+    circle(a,b,i%5===1?1.4:.73,i%4?"#a7dbff78":"#fff1b9bc");
+  }
+  for(let i=1;i<=4;i++)ring(710,1115,665+i*13,640+i*9,-.12,"#a175bd23");
+  sky.getContext("2d").drawImage(canvas,0,0);
+}
+function portrait(x,y,size,smile=0){
+  const angle=heading+.1*Math.sin(.93*time)-.14;
+  const pic=view.draw({
+    eye:[middle[0]+span*3*Math.sin(angle),middle[1],middle[2]+span*3*Math.cos(angle)],look:middle,
+    flat:Math.max(pip.size[Math.abs(heading)===Math.PI/2?2:0],pip.size[1])*1.08,near:.001*span,far:6*span,shadows:false,
+    sun:{from:[-4,4,6],power:1.9,color:"#fff2dd"},light:["#ddedff","#cbb9cf"],
+    things:[{model:pip,clip:idle?.name,time,speech:speaker,face:smile?{happy:smile}:undefined}]
+  });
+  c.drawImage(pic,x-size/2,y-size/2+Math.sin(time*2)*4,size,size);
+}
+function badge(){
+  if(!speaker)return;
+  box(872,24,65,44,22,"#0f1634c7","#56628b");
+  c.fillStyle=ivory;c.beginPath();
+  for(const [x,y] of [[890,42],[895,42],[902,36],[902,56],[895,50],[890,50]])c.lineTo(x,y);
+  c.fill();c.lineWidth=2.4;c.lineCap="round";c.strokeStyle=muted?"#ff9679":ivory;
+  if(muted){c.beginPath();c.moveTo(909,41);c.lineTo(919,51);c.moveTo(909,51);c.lineTo(919,41);c.stroke();}
+  else for(const r of [7,13]){c.beginPath();c.arc(905,46,r,-.78,.78);c.stroke();}
+}
+function caption(x,y,w){
+  if(!message)return;
+  const text=speaker?.text||message;
+  const lines=[], limit=Math.floor(w/10);let row="";
+  for(const word of text.split(/\s+/)){
+    if(row&&(row+" "+word).length>limit){lines.push(row);row="";}
+    // A long name should wrap instead of shrinking the whole caption.
+    const chars=Array.from(word);
+    while(chars.length>limit)lines.push(chars.splice(0,limit).join(""));
+    row+=(row?" ":"")+chars.join("");
+  }
+  if(row)lines.push(row);
+  const size=Math.min(18,(w-26)/Math.max(...lines.map(l=>l.length))/.63,80/lines.length);
+  const h=lines.length*size*1.35+23;
+  box(x-w/2,y-h/2,w,h,17,"#101c3fed","#476686");
+  lines.forEach((line,i)=>words(line,x,y+(i-(lines.length-1)/2)*size*1.35,size,ivory,640));
+}
+function playfield(){
+  c.save();
+  if(tall){
+    words("P I P   /   C O M M S",28,46,17,mint,700,"left");
+    circle(131,184,115,"#193e57");ring(131,184,115,115,0,"#387b8a",2);
+    portrait(131,181,216,bounce*.9);
+    caption(388,177,252);
+    words("Tap Pip for your score",388,262,18,dim,560);
+    c.translate(-302,299);
+    c.scale(.9,1.03);
+  }else{
+  words("P I P   /   C O M M S",175,51,14,mint);
+  circle(175,228,143,"#193e57");ring(175,228,143,143,0,"#387b8a",2);
+  portrait(175,227,270,bounce*.9);
+  if(message)caption(175,428,303);
+  words(speaker&&!muted?"Tap Pip to hear your score":"Tap Pip to see your score",175,504,15,dim,550);
+  }
+  box(350,94,571,385,29,"#09132eaf","#495379");
+  const x=lanes[lane], fx=lanes[sequence[round%sequence.length]], fy=135+Math.max(0,fall)*277;
+  for(let i=0;i<3;i++){
+    star(391+i*48,47,16,0,i<score);
+    if(i===lane)box(lanes[i]-86,104,172,365,20,"#77deff11");
+    if(i<2){c.setLineDash([4,8]);ring(lanes[i]+95,288,.3,161,0,"#b5bcff28");c.setLineDash([]);}
+  }
+  words(score+" / 3",556,49,22);
+  if(fall>=0){
+    for(let i=7;i>0;i--)circle(fx+6*Math.sin(i+time*6),fy-i*6,10-i,"#ffc84525");
+    star(fx,fy,30,.15*Math.sin(6*time));
+  }
+  const cy=426-12*Math.sin(bounce*5.6);
+  box(x-53,cy,106,22,11,mint);
+  box(x-63,cy-11,126,22,11,"#238faa",mint);
+  box(x-40,cy-6,80,6,4,"#103b61");
+  if(bounce>0)for(let i=0;i<12;i++)circle(x+Math.sin(tau*i/12)*(1-bounce)*88,cy-12+Math.cos(tau*i/12)*(1-bounce)*46,5*bounce,gold);
+  c.restore();
+  if(tall)words("Tap a lane to move the basket",270,830,22,dim,600);
+  else words("←   Move the basket   →     ·     Or tap a lane",636,506,17,dim,600);
+}
+function title(){
+  const win=scene==="won";
+  c.save();
+  if(tall)c.translate(38,-30);
+  const left=232;
+  circle(left,249,185,"#173552");ring(left,249,188,188,0,"#55a7ad7a",2);
+  ring(left,249,222,164,-.85,"#80eddf44",2);ring(left,249,213,149,-.85,"#80eddf22");
+  star(69,363,18,time*.17);star(391,119,25,-.16+time*.1);
+  portrait(left,240,352,win?.7:0);
+  if(message)caption(left,475,409);
+  else words("P I P    /    P I L O T",left,478,14,mint);
+  c.restore();
+  c.save();
+  if(tall)c.translate(-407,355);
+  const x=677;
+  if(!tall&&win)for(let i=-1;i<=1;i++)star(x+i*66,117+Math.abs(i)*12,24,i*.18);
+  else if(!tall)words("P I P ' S    O R B I T    •    0 3",x,110,14,mint);
+  words(win?"YOU":"STAR",x,181,80,ivory,950);
+  words(win?"WIN!":"CATCHER",x,257,74,gold,950);
+  words(win?"All three stars are home.":"Help Pip bring three stars home.",x,324,21,ivory,560);
+  box(x-155,371,310,66,32,"#318f91");
+  box(x-155,366,310,66,32,mint);
+  words(win?"Play again":"Start mission",x,398,24,ink,820);
+  words(tall?"Tap to play":"Press Enter or tap to play",x,470,tall?20:16,dim,600);
+  c.restore();
+}
+function paint(){
+  c.drawImage(sky,0,0,canvas.width,canvas.height);
+  for(let i=1;i<=16;i++){
+    const x=21+i*173%923,y=30+i*107%480,r=2+2*Math.sin(time*2+i);
+    circle(x,y,r,"#faf3c8a0");
+  }
+  if(special){
+    c.save();
+    if(tall){ c.translate(0,284);c.scale(.5625,.5625); }
+    if(special==="map"){
+      words("CATCH ROUTE",480,84,35);
+      for(let i=0;i<3;i++){
+        const x=220+260*i,y=[242,337,222][i];
+        ring(x,y,94,94,0,"#78f2d146",2);star(x,y,51);words(["Right","Left","Middle"][i],x,y+125,22);
+      }
+    }else{
+      portrait(241,236,325,.6);star(677,248,103,.18);
+      words("Pip",241,447,29);words("Falling star",677,447,29,gold);
+    }
+    c.restore();
+    return;
+  }
+  if(scene==="play")playfield();else title();
+  c.save();
+  if(tall)c.translate(-420,0);
+  badge();
+  c.restore();
+}
+function tick(now) {
+  update(Math.min(.1,(now-(last??now))/1000));
+  last=now;
+  if(now>=nextDraw&&!window.__nanoodleQuiet?.()){paint();nextDraw=now+1000/30;}
+  frame=requestAnimationFrame(tick);
+}
+function state(){return {scene,player:{x:lanes[lane],y:426},lane,score,misses,target:sequence[round%sequence.length],muted};}
+window.game={state,show(name){cancelAnimationFrame(frame);speaker?.stop();special=name;paint();},plays:[
+  {name:"Start and move",steps:[["tap","Enter"],["tap","ArrowLeft"]],check:(_,s)=>s.scene==="play"&&s.lane===0},
+  {name:"Touch and catch",steps:[["click",673,396],["click",832,326],["wait",3120],["tap","Space"]],check:(_,s)=>s.score===1&&message==="You collected 1 star."},
+  {name:"Ask for help",steps:[["tap","Enter"],["wait",3190]],check:(_,s)=>s.misses===1&&s.score===0},
+  {name:"Win",seconds:13,steps:(s,i)=>s.scene==="title"?["Enter"]:s.scene==="won"?null:i%2?[]:s.lane<s.target?["ArrowRight"]:s.lane>s.target?["ArrowLeft"]:[],check:(_,s)=>s.scene==="won"}
+]};
+portraitWindow.addEventListener("change",()=>{fitWindow();paint();});
+fitWindow();
+paint();
+frame=requestAnimationFrame(tick);
+</script>
+</html>

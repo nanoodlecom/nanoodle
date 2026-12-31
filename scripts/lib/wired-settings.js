@@ -17,7 +17,7 @@ const WIRE_INPUT_FIELDS = {
   localskeleton:"prompt",
   moveset:"moves take speed",
   animated:"model prompt clip duration loop rounds reasoningEffort",
-  facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
+  facerig:"model prompt reasoningEffort", lipsync3d:"mode take strength expression blink dialogue cues", voicenet:"speaker delivery pace pronunciations",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",

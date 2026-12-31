@@ -107,6 +107,7 @@ const titles = {
   'fox-view': 'Photograph a 3D model from a new angle',
 };
 const terms = {
+  'echo-steps': 'Voice Network narration speech spoken words pronounce ParticleGAN English local audio offline memory game',
   'one-photo-whole-campaign': 'ecommerce e-commerce store listing product photography paid media social advertising ad creative packaging launch campaign',
   'pdf-to-particle-title': 'MOONBLOOM TIDECLOCK logo reveal event brand intro lettering opening titles motion graphics',
   'lantern-night': 'flyer flier print event tickets brand',
@@ -152,8 +153,8 @@ const subjects = {
   product: 'one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
   design: 'pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
   motion: 'pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
-  sound: 'pip-radio moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
-  game: 'pip-radio moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
+  sound: 'pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
+  game: 'pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
   writing: 'humanize-comment five-writers custom-endpoint caption-the-clip bar-chart-audit barcode-check say-it-back greeting choose-a-writer',
 };
 const groups = {

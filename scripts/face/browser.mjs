@@ -27,6 +27,7 @@ const mime = {
   ".glb": "model/gltf-binary",
   ".wav": "audio/wav",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
 };
 const headers = read("_headers").split("\n");
 const policy = (path) =>
@@ -55,6 +56,7 @@ const origin = "http://localhost:" + server.address().port;
 const link = (path, draft) => origin + path + "#g=" + gzipSync(JSON.stringify(draft)).toString("base64url");
 const browser = await chromium.launch({
   executablePath: process.env.NANOODLE_CHROME || undefined,
+  chromiumSandbox: true,
   args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 const model = "offline/placement";
@@ -67,7 +69,10 @@ const setup = async (editor, recorded) => {
   context.setDefaultTimeout(75000);
   if (editor)
     await context.addInitScript((site) => {
-      if (self === top && location.origin === site) localStorage.ngpt_key = "offline-key";
+      if (self === top && location.origin === site) {
+        localStorage.ngpt_key = "offline-key";
+        localStorage.noodle_hide_holidays = "1";
+      }
     }, origin);
   await context.route(/^https?:/, (r) => {
     const request = r.request(),
@@ -239,7 +244,7 @@ async function editor() {
     await p.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
     if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
     const card = p.locator('.node[data-id="sync"]');
-    for (const field of ["take", "strength", "blink", "expression", "cues", "dialogue", "audio", "mesh"]) {
+    for (const field of ["mode", "take", "strength", "blink", "expression", "cues", "dialogue", "audio", "mesh"]) {
       assert.equal(await card.locator('.port[data-dir="in"][data-port="' + field + '"]').count(), 1, field);
     }
     await p.locator('.node[data-id="draw"] input[type="file"][accept*=".glb"]').first().setInputFiles(input("pip.glb"));
@@ -266,19 +271,42 @@ async function editor() {
     assert.doesNotMatch(text, /data:model|data:audio|window\.sculpture|bufferViews/);
     await play(card.locator(".craftstage"));
     await p.screenshot({ path: input("face-editor.png") });
-    const ports = await p.evaluate(async () => {
-      const origin = byId("sync").el.querySelector('.port[data-dir="out"][data-port="model"]');
-      quickSpawn("game", 1520, 170, "out", "model3d", origin);
+    const ports = async (port) => p.evaluate(async (port) => {
+      const origin = byId("sync").el.querySelector('.port[data-dir="out"][data-port="' + port + '"]');
+      quickSpawn("game", 1520, 170, "out", port === "audio" ? "audio" : "model3d", origin);
       for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
-      const game = graph.nodes.find((n) => n.type === "game");
+      const game = graph.nodes.findLast((n) => n.type === "game");
       return graph.links
         .filter((l) => l.from.node === "sync" && l.to.node === game?.id)
         .map((l) => l.from.port + ">" + l.to.port)
         .sort();
-    });
-    assert.deepEqual(ports, ["audio>audio", "model>mesh"]);
+    }, port);
+    assert.deepEqual(await ports("model"), ["model>mesh"]);
+    assert.deepEqual(await ports("audio"), ["audio>audio", "model>mesh"]);
     assert.equal(requests.length, 1);
-    console.log("A single drag passed the animated GLB and audio to a new Game.");
+    console.log("A model drag left audio free. Dragging the recording passed the GLB as well.");
+    // Changing an existing recording must not silently destroy user wires.
+    const snapshot = () => p.evaluate(() => ({
+      nodes: graph.nodes.map(n => n.id).sort(),
+      wires: graph.links.map(l => [l.from.node, l.from.port, l.to.node, l.to.port].join(".")).sort(),
+      transcript: byId("sync").fields.dialogue,
+    }));
+    const original = await snapshot();
+    const remove = card.locator("[data-unwirevoice]");
+    await card.locator('select[data-f="mode"]').selectOption("game");
+    assert.match(await card.locator("[data-voicecost]").innerText(), /Run all.*credits/);
+    assert.deepEqual(await snapshot(), original);
+    await remove.click();
+    assert.equal(await remove.isVisible(), false);
+    assert.equal(await card.locator("[data-voicecost]").isVisible(), false);
+    const kept = original.wires.filter(w => !w.includes(".audio."));
+    assert.equal(kept.length, original.wires.length - 2);
+    assert.deepEqual(await snapshot(), { ...original, wires: kept });
+    await p.evaluate(() => undo());
+    await remove.waitFor();
+    assert.deepEqual(await snapshot(), original);
+    assert.equal(requests.length, 1);
+    console.log("Removed both recording wires in one edit. Undo kept all nodes and the typed dialogue.");
   } catch (err) {
     console.log(
       await p.evaluate(() =>
@@ -292,6 +320,177 @@ async function editor() {
     );
     await p.screenshot({ path: input("face-editor-error.png") });
     throw err;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// Exercise the offline path even on machines with local system voices.
+function observeSpeech() {
+  Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => [] } });
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    document.documentElement.dataset.voiced = String(this.buffer.getChannelData(0).some(x => Math.abs(x) > 0.05));
+    return start.apply(this, args);
+  };
+}
+
+// A fresh drag from an unvoiced Lip Sync card needs no recording. Run
+// only the free part of this graph and try a line without changing it.
+async function dialogue() {
+  const ctx = await setup(true), p = await ctx.newPage();
+  const g = graph("pip-dialogue-local"), before = requests.length;
+  delete g.nodes[1].fields.mode;
+  try {
+    await p.addInitScript(observeSpeech);
+    await p.goto(link("/", g), { waitUntil: "domcontentloaded" });
+    await p.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
+    if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    const card = p.locator('.node[data-id="sync"]'), mode = card.locator('select[data-f="mode"]');
+    assert.equal(await mode.inputValue(), "recording");
+    // A user can wire the destination before connecting their voice source.
+    await p.evaluate(() => {
+      const origin = byId("sync").el.querySelector('.port[data-dir="out"][data-port="audio"]');
+      quickSpawn("game", 1490, 70, "out", "audio", origin);
+    });
+    await p.waitForFunction(() => graph.links.length === 3);
+    assert.equal(await mode.inputValue(), "recording");
+    await p.evaluate(() => undo());
+    await p.waitForFunction(() => graph.links.length === 1 && !graph.nodes.some(n => n.type === "game"));
+    await p.evaluate(() => {
+      const origin = byId("sync").el.querySelector('.port[data-dir="out"][data-port="model"]');
+      quickSpawn("game", 1490, 70, "out", "model3d", origin);
+    });
+    await p.waitForFunction(() => byId("sync").fields.mode === "game");
+    assert.equal(await mode.inputValue(), "game");
+    assert.equal(await card.locator('.port[data-port="audio"]:visible').count(), 0);
+    assert.equal(await card.locator('textarea[data-f="dialogue"]').isVisible(), false);
+    assert.equal(await card.locator("[data-livevoice]").isVisible(), true);
+    assert.equal(await p.locator('.port.network[data-dir="in"]:not(.filled)').count(), 1);
+    assert.equal(await p.locator('.port[data-ptype="voice"]').count(), 0);
+    const wires = await p.evaluate(() => graph.links.map(l => l.from.port + ">" + l.to.port));
+    assert.deepEqual(wires, ["model>mesh", "model>mesh"]);
+    await mode.selectOption("recording");
+    assert.equal(await card.locator('.port[data-port="audio"]:visible').count(), 2);
+    await mode.selectOption("game");
+    await p.locator('.node[data-id="rig"] input[type="file"][accept*=".glb"]').first()
+      .setInputFiles(resolve(root, "examples/face/pip-rig.glb"));
+    await p.waitForFunction(() => byId("rig").fields.model || byId("rig")._glbBytes);
+    await p.evaluate(() => {
+      scale = 0.82;
+      panX = -295;
+      panY = 15;
+      applyWorld();
+      redraw();
+      return runGroup(["rig", "sync"]);
+    });
+    const result = await p.evaluate(() => {
+      const n = byId("sync");
+      return [n.el.dataset.status, n.out?.report || n.el.querySelector(".err")?.innerText, Object.keys(n.out || {})];
+    });
+    assert.equal(result[0], "done", JSON.stringify(result));
+    assert.match(result[1], /Game dialogue/);
+    assert(!result[2].includes("audio") && !result[2].includes("cues"));
+    const line = card.locator('.craftstage input[type="text"]');
+    await line.waitFor();
+    await line.fill("Look at my lips.");
+    await line.press("Enter");
+    await card.getByRole("button", { name:"Stop", exact:true }).waitFor();
+    await card.getByRole("button", { name:"Preview lips", exact:true }).waitFor();
+    assert.equal(await p.locator("html[data-voiced]").count(), 0);
+    const attach = async () => {
+      await p.locator('.node .port[data-dir="in"][data-port="network"]').press("/");
+      await p.locator('#quickadd button[data-type="voicenet"]').click();
+      await p.waitForFunction(() => graph.links.some(l => l.to.port==="voice" && byId(l.from.node).type==="voicenet" && byId(l.to.node).type==="game"));
+      assert.equal(await p.locator('.node .port.network.filled').count(), 2);
+    };
+    await attach();
+    await p.evaluate(() => undo());
+    await p.waitForFunction(() => graph.links.length===2 && !graph.nodes.some(n => n.type==="voicenet"));
+    await attach();
+    await card.getByRole("button", { name:"Speak", exact:true }).waitFor();
+    await line.fill("You found 3 stars!");
+    await line.press("Enter");
+    await p.locator('html[data-voiced="true"]').waitFor({ state: "attached" });
+    assert.equal(await p.evaluate(() => JSON.stringify(byId("sync").fields).includes("You found")), false);
+    assert.equal(requests.length, before);
+    await p.screenshot({ path: input("face-dialogue.png") });
+    console.log("A face alone moved silently. Adding Voice Network enabled local speech and undid in one step.");
+  } catch (err) {
+    await p.screenshot({ path: input("face-dialogue-error.png") });
+    throw err;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// Run the full four-node graph, substituting authored HTML for one chat
+// response. The game itself runs inside the editor's normal sandbox.
+async function starCatcher() {
+  const g = graph("pip-dialogue");
+  const recorded = { model: g.nodes.at(-1).fields.model, chats: [], tts: [], images: [],
+    replies: [read("scripts/face/star-catcher.html")] };
+  const ctx = await setup(true, recorded);
+  await ctx.addInitScript(observeSpeech);
+  const p = await ctx.newPage();
+  try {
+    await p.setViewportSize({ width: 1700, height: 1660 });
+    await p.goto(link("/", g), { waitUntil: "domcontentloaded" });
+    await p.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
+    if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    await p.locator('.node[data-id="rig"] input[type="file"][accept*=".glb"]').first()
+      .setInputFiles(resolve(root, "examples/face/pip-rig.glb"));
+    await p.waitForFunction(() => byId("rig").fields.model || byId("rig")._glbBytes);
+    await p.evaluate(() => {
+      scale = .96;
+      panX = -431;
+      panY = 15;
+      applyWorld();
+      redraw();
+      return runGroup(["rig", "sync", "voice", "game"]);
+    });
+    const reports = await p.evaluate(() => graph.nodes.map(n =>
+      [n.id, n.el.dataset.status, n.out?.report || n.el.querySelector(".err")?.innerText]));
+    assert(reports.every(row => row[1] === "done"), JSON.stringify(reports));
+    const report = reports.find(([id]) => id === "game")[2];
+    assert.match(report, /^finished/);
+    assert.match(report, /ok\s+each Game dialogue character speaks/);
+    assert.deepEqual([recorded.chats.length, recorded.tts.length, recorded.images.length], [1, 0, 0]);
+    const prompt = JSON.stringify(recorded.chats[0].messages);
+    assert.match(prompt, /kitNetwork\.voice/);
+    assert.doesNotMatch(prompt, /data:(audio|model|image)|mouthCues|nanoodleFace|\.currentTime/);
+    const stage = p.locator('.node[data-id="game"] .gamestage');
+    await stage.locator("[data-play]").click();
+    const game = stage.frameLocator("iframe");
+    const line = game.locator("#line");
+    await line.fill("Next level is 4!");
+    await line.press("Enter");
+    await game.locator('html[data-voiced="true"]').waitFor({ state: "attached" });
+    assert.equal(await game.locator("#caption").textContent(), "Next level is 4!");
+    assert(await line.evaluate(el => el.clientWidth >= 155 && document.querySelector("#game").clientWidth >= 310));
+    assert.deepEqual(await line.evaluate(() => [self.origin, !!window.art.audio, window.artInfo.model.face.dialogue]),
+      ["null", false, true]);
+    const clip = await p.evaluate(() => {
+      const boxes = graph.nodes.map(n => n.el.getBoundingClientRect());
+      for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+          throw Error("Two cards overlap after a Voice Network game run.");
+      }
+      const x = Math.floor(Math.min(...boxes.map(b => b.x))) - 18;
+      const y = Math.floor(Math.min(...boxes.map(b => b.y))) - 18;
+      return { x, y, width: Math.ceil(Math.max(...boxes.map(b => b.right))) + 18 - x,
+        height: Math.ceil(Math.max(...boxes.map(b => b.bottom))) + 18 - y };
+    });
+    assert.ok(clip.y + clip.height < await p.locator("#describebar").evaluate(el => el.getBoundingClientRect().top));
+    await p.screenshot({ path: input("star-catcher-editor.png"), clip });
+    await game.locator("#game").press("m");
+    await line.evaluate(() => delete document.documentElement.dataset.voiced);
+    await line.fill("Silent practice");
+    await game.getByRole("button", { name: "Lip sync" }).click();
+    assert.deepEqual(await line.evaluate(() => [
+      window.game.state().muted, document.querySelector("#caption").textContent, !!document.documentElement.dataset.voiced,
+    ]), [true, "Silent practice", false]);
+    console.log("Star Catcher used the connected voice in the sandbox with a fitted face and one authored Game reply.");
   } finally {
     await ctx.close();
   }
@@ -507,23 +706,161 @@ async function complete() {
   }
 }
 
-async function player() {
+// A signed-out maker can find the reusable two-card example by its node
+// name and audition a narrator before deciding to build a game.
+async function narrator() {
+  const ctx = await setup(false), before = requests.length;
+  await ctx.addInitScript(observeSpeech);
+  const p = await ctx.newPage();
+  try {
+    await p.goto(origin + "/#examples", { waitUntil: "domcontentloaded" });
+    await p.locator("#examplessearch").fill("Voice Network");
+    const card = p.locator('#exampleslist [data-slug="echo-steps"]');
+    await card.waitFor();
+    await card.locator("button").click();
+    await p.waitForFunction(() => exampleGuide?.copy.slug === "echo-steps");
+    const box = p.locator('.node[data-id="voice"]');
+    await box.locator("[data-speakline]:enabled").waitFor();
+    const loaded = await p.evaluate(() => ({
+      types: graph.nodes.map(n => n.type), links: graph.links.map(({ from, to }) => ({ from, to })),
+    }));
+    const file = graph("voice-game");
+    assert.deepEqual(loaded.types, ["voicenet", "game"]);
+    assert.deepEqual(loaded.links, file.links.map(({ from, to }) => ({ from, to })));
+    await box.locator('[data-f="speaker"]').selectOption("bright");
+    await box.locator("[data-testline]").fill("Listen to these numbers.");
+    await box.locator("[data-speakline]").click();
+    await p.locator('html[data-voiced="true"]').waitFor({ state: "attached" });
+    assert.equal(requests.length, before);
+    await p.screenshot({ path: input("echo-steps-editor.png") });
+    console.log("Opened the narrator example, confirmed the Network wire and auditioned a new line for free.");
+
+    // A downloaded, edited graph has no matching gallery guide. The camera
+    // should fit it on this phone unless the file saved a view explicitly.
+    await p.setViewportSize({ width: 390, height: 844 });
+    const game = { ...file.nodes.find(n => n.type === "game"), x: 3200, y: -1800 };
+    const load = async data => {
+      const prev = await p.evaluateHandle(() => graph);
+      await p.locator("#loadfile").setInputFiles({
+        name: "echo.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
+      });
+      await p.waitForFunction(old => graph !== old, prev);
+      await prev.dispose();
+    };
+    const silent = { v: 1, nodes: [game], links: [] };
+    await load(silent);
+    assert(await p.evaluate(() => graphFitsViewport(1)));
+    await p.locator('.node .port[data-dir="in"][data-port="network"]').press("/");
+    await p.locator('#quickadd button[data-type="voicenet"]').click();
+    await p.locator(".node [data-speakline]:enabled").waitFor();
+    await p.locator(".node [data-testline]").fill("Another private audition.");
+    await p.locator("#undo").click();
+    assert.deepEqual(await p.evaluate(() => graph.nodes.map(n => n.type)), ["game"]);
+    assert.equal(await p.locator('.node textarea[data-f="prompt"]').inputValue(), game.fields.prompt);
+    const view = { panX: 91, panY: 33, scale: 0.75 };
+    await load({ ...silent, view });
+    assert.deepEqual(await p.evaluate(() => ({ panX, panY, scale })), view);
+    assert.equal(requests.length, before);
+    console.log("A portable file fit the phone. One Undo removed the speaker after a private audition. A saved camera stayed put.");
+  } catch (err) {
+    await p.screenshot({ path: input("echo-steps-error.png") });
+    throw err;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// A single Voice Network is a free audition in the editor, the player and
+// the exported app. Its preview text never enters a saved workflow.
+async function voiceNetwork() {
+  const ctx = await setup(false), before = requests.length;
+  await ctx.addInitScript(observeSpeech);
+  const p = await ctx.newPage();
+  const g = graph("voice-local");
+  const say = async (app, line) => {
+    await line.fill("We found nine coins.");
+    await line.press("Enter");
+    await app.locator('html[data-voiced="true"]').waitFor({ state: "attached" });
+  };
+  async function run(app) {
+    await app.locator("#app-run").click();
+    const line = app.locator("#app-output .voice-test input").first();
+    await line.waitFor().catch(async () => { throw Error((await app.locator("body").innerText()).slice(-780)); });
+    await say(app, line);
+  }
+  try {
+    await p.goto(link("/", g), { waitUntil:"domcontentloaded" });
+    await p.locator('#emptycanvas[data-ready="1"]').waitFor({ state: "attached" });
+    if (await p.locator("#hintx").isVisible()) await p.locator("#hintx").click();
+    const box = p.locator('.node[data-id="voice"]');
+    await box.locator('[data-speakline]:enabled').waitFor();
+    await box.locator('[data-f="speaker"]').selectOption("bright");
+    await box.locator('[data-f="delivery"]').selectOption("gentle");
+    await box.locator('[data-f="pace"]').fill("85");
+    const rules = box.locator('[data-f="pronunciations"]');
+    await box.locator("details").filter({ has: p.locator('[data-f="pronunciations"]') }).locator("summary").click();
+    await rules.fill("Nyx = nicks");
+    await say(p, box.locator("[data-testline]"));
+    const fields = await p.evaluate(() => byId("voice").fields);
+    assert.deepEqual(fields, { speaker:"bright", delivery:"gentle", pace:"85", pronunciations:"Nyx = nicks" });
+    await p.evaluate(() => runGroup(["voice"]));
+    const result = await p.evaluate(() => byId("voice").out);
+    assert.deepEqual(Object.keys(result), ["network"]);
+    assert.deepEqual(JSON.parse(result.network), { version:1, kind:"voice", speaker:"bright", delivery:"gentle", pace:85, pronunciations:"nyx = nicks" });
+    await p.goto(link("/play", g), { waitUntil:"domcontentloaded" });
+    await run(p.frameLocator("#appframe"));
+    const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#export").click()]);
+    await file.saveAs(input("voice-player.html"));
+    assert.doesNotMatch(readFileSync(input("voice-player.html"), "utf8"), /We found nine coins/);
+    offline = true;
+    const tab = await ctx.newPage();
+    await tab.goto(pathToFileURL(input("voice-player.html")).href);
+    await run(tab);
+    assert.equal(requests.length, before);
+    console.log("Voice Network played locally in the editor, signed-out player and offline export.");
+  } catch (err) {
+    await p.screenshot({ path: input("voice-player-error.png") });
+    throw err;
+  } finally {
+    offline = false;
+    await ctx.close();
+  }
+}
+
+async function player(live = false) {
+  const sample = live ? "pip-dialogue-local" : "pip-local";
+  const prefix = live ? "dialogue" : "face";
   const ctx = await setup(false),
     p = await ctx.newPage();
+  if (live) await ctx.addInitScript(observeSpeech);
   const run = async (app, page) => {
     const m = app.locator('#app-inputs input[type="file"][accept*=".glb"]');
     await m.setInputFiles(input("pip-rig.glb"));
-    await app.locator('#app-inputs input[type="file"][accept*="audio"]').setInputFiles(input("pip.wav"));
+    const voice = app.locator('#app-inputs input[type="file"][accept*="audio"]');
+    if (live) {
+      assert.equal(await voice.count(), 0);
+      const mode = app.locator('select:has(option[value="game"])').first();
+      assert.equal(await mode.inputValue(), "game");
+      const transcript = app.locator('.field:has(> label:text-is("English dialogue"))').first();
+      assert.equal(await transcript.evaluate(row => row.hidden), true);
+    } else await voice.setInputFiles(input("pip.wav"));
     await app.locator("#app-run").click();
     const stage = app.locator("#app-output [data-craftstage]").first();
     await stage.waitFor({ timeout: 135000 }).catch(async () => {
       throw Error((await app.locator("body").innerText()).slice(-780));
     });
-    await play(stage);
-    await page.screenshot({ path: input(offline ? "face-offline.png" : "face-player.png") });
+    if (live) {
+      const line = stage.locator('input[type="text"]');
+      await line.fill("I have seven stars!");
+      await stage.getByRole("button", { name: "Preview lips", exact: true }).click();
+      await stage.getByRole("button", { name: "Stop", exact: true }).waitFor();
+      await stage.getByRole("button", { name: "Preview lips", exact: true }).waitFor();
+      assert.equal(await app.locator("html[data-voiced]").count(), 0);
+    } else await play(stage);
+    await page.screenshot({ path: input(prefix + (offline ? "-offline.png" : "-player.png")) });
   };
   try {
-    await p.goto(link("/play", graph("pip-local")), { waitUntil: "domcontentloaded" });
+    await p.goto(link("/play", graph(sample)), { waitUntil: "domcontentloaded" });
     const f = p.frameLocator("#appframe");
     await f.locator("#app-run").waitFor();
     const frame = await p
@@ -535,11 +872,12 @@ async function player() {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.ok(command.startsWith('npx nanoodle@0.36.2 run "'));
+    assert.ok(command.startsWith('npx nanoodle@0.37.0 run "'));
     assert.match(command, /^npx nanoodle@[\d.]+ run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
-    assert.match(command, /--input "[^"]+=@audio1\.mp3"/);
-    assert.equal(command.match(/--input /g)?.length, 2);
+    if (live) assert.doesNotMatch(command, /@audio/);
+    else assert.match(command, /--input "[^"]+=@audio1\.mp3"/);
+    assert.equal(command.match(/--input /g)?.length, live ? 1 : 2);
     const hint = await p.locator("#agenthint").textContent();
     assert.match(hint, /without an API key/);
     assert.match(hint, /sandbox enabled/);
@@ -548,29 +886,38 @@ async function player() {
     assert.equal(await p.locator("#agentgraphdl").isVisible(), true);
     const [graphFile] = await Promise.all([p.waitForEvent("download"), p.locator("#agentgraphdl").click()]);
     const saved = JSON.parse(readFileSync(await graphFile.path(), "utf8"));
-    assert.deepEqual(saved.links, graph("pip-local").links);
+    assert.deepEqual(saved.links, graph(sample).links);
     assert.equal(saved.nodes.find((n) => n.id === "sync").type, "lipsync3d");
     assert.doesNotMatch(JSON.stringify(saved), /data:|offline-key|\.wav|\.glb/);
-    writeFileSync(input("face-command.txt"), command + "\n");
+    writeFileSync(input(prefix + "-command.txt"), command + "\n");
     await p.keyboard.press("Escape");
-    console.log("Agent offered the release, both file inputs and the clean graph.");
+    console.log("Agent offered the release, required file inputs and the clean graph.");
     await run(f, p);
     const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#export").click()]);
-    await file.saveAs(input("face-player.html"));
+    await file.saveAs(input(prefix + "-player.html"));
     offline = true;
     const tab = await ctx.newPage();
-    await tab.goto(pathToFileURL(input("face-player.html")).href);
+    await tab.goto(pathToFileURL(input(prefix + "-player.html")).href);
     console.log("Exported app with network blocked");
+    const still = tab.locator("#app-output .nd-sample img.rmain").first();
+    await still.waitFor();
+    await still.evaluate(img => img.decode());
+    assert.ok(await still.evaluate(img => img.naturalWidth > 0 && img.src.startsWith("data:image/")));
+    assert.equal(await tab.locator("#app-output [data-craftstage]").count(), 0);
+    assert.doesNotMatch(await tab.locator("#app-output").innerText(), /Not finished/);
+    assert.deepEqual(await tab.evaluate(() => window.NOODLE_SAMPLES.map(s => [s.type,s.port,s.ptype])),
+      [["lipsync3d", "image", "image"]]);
     await run(tab, tab);
   } catch (err) {
-    await p.screenshot({ path: input("face-player-error.png") });
+    await p.screenshot({ path: input(prefix + "-player-error.png") });
     throw err;
   } finally {
+    offline = false;
     await ctx.close();
   }
 }
 try {
-  const checks = { lesson, editor, complete, crew, player };
+  const checks = { lesson, editor, narrator, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
   const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
   for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);

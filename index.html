@@ -1526,6 +1526,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .network-inputs{ display:contents }
   .port.network{ background:var(--network-port); box-shadow:0 0 7px color-mix(in srgb,var(--network-port) 45%,transparent) }
   .port.network + span{ color:var(--network-port) }
+  .network-inputs .port[data-port="network"] + span{ cursor:pointer; touch-action:none }
+  .network-inputs .port[data-port="network"] + span::after{ content:" ＋"; font-weight:700 }
   .network-inputs .step-symbol{ width:1em; height:1em; color:var(--network-port) }
   .port.document{ background:var(--document-port) }
   .port.filled{ box-shadow:0 0 0 3px #ffffff22 }
@@ -2665,6 +2667,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
   <path id="step-drawing-artdirector" data-kind="text" d="M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"/>
   <path id="step-drawing-facerig" data-kind="model3d" d="M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14"/>
+  <path id="step-drawing-voicenet" data-kind="network" d="M3 10V14M7 6V18M11 3V21M15 7V17M19 9V15M23 11V13"/>
   <path id="step-drawing-lipsync3d" data-kind="model3d" d="M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17"/>
   <path id="step-drawing-animated" data-kind="model3d" d="M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3"/>
 </defs></svg>
@@ -8314,7 +8317,7 @@ function characterSelection(text,take,picks=new Map()){
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
-  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."], [/^audio$/, 1, "Connect a voice to Lip Sync 3D."]],
+  lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
   skeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
@@ -8336,11 +8339,12 @@ function missingInput(n, links, byId){
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
-  if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+  if(/^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type)){
     // Text and Choice can replace saved fields. Check each known value now.
     try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
     catch(error){ return t(error.message); }
   }
+  if(n.type==="game" && String(n.fields.voice ?? "").trim()) return t("Connect Voice Network to Network on Game.");
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -8367,7 +8371,13 @@ function missingInput(n, links, byId){
     if(n.type==="facerig"){
       if(["prompt","model"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Face Rig takes text here. Connect the GLB to the mesh input.");
     }else{
-      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=value("dialogue"), cues=value("cues");
+      const source=links.find(l=>l.to.node===n.id && l.to.port==="mode"), incoming=source && sureText(source, links, byId);
+      const pending=source && incoming===undefined, mode=String(incoming ?? n.fields.mode ?? "").trim() || "recording";
+      if(!pending && mode!=="game" && mode!=="recording") return t("Choose Recording or Game dialogue in Lip Sync 3D.");
+      const recording=!pending && mode==="recording";
+      if(recording && !wired("audio")) return t("Connect a voice to Lip Sync 3D or choose Game dialogue.");
+      if(!pending && mode==="game" && (wired("audio") || wired("dialogue") || wired("cues") || links.some(l=>l.from.node===n.id && (l.from.port==="audio" || l.from.port==="cues")))) return t("Game dialogue uses the model alone. Disconnect the recording wires or choose Recording.");
+      const take=value("take"), strength=value("strength"), expression=value("expression"), blink=value("blink"), dialogue=recording && value("dialogue"), cues=recording && value("cues");
       if(take && !(Number.isInteger(+take) && +take>=1 && +take<=8)) return t("Pick a gesture take from 1 to 8.");
       if(strength && !(+strength>=.25 && +strength<=1.5)) return t("Set speech strength from 0.25 to 1.5.");
       if(expression && !/^(neutral|happy|worried|surprised|focused)$/.test(expression)) return t("Use neutral, happy, worried, surprised or focused.");
@@ -8629,7 +8639,12 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
 // Only the matching Network card can provide each optional Game behavior.
 // Its JSON output remains text on every ordinary text wire.
 function gameNetworkWire(source, output, target, input){
-  if(target?.type!=="game" || !/^(collision|effects|steering)$/.test(input)) return "";
+  if(target?.type!=="game") return "";
+  if(!/^(collision|effects|steering|voice)$/.test(input)){
+    if(output==="network" && /^(collision|effects|steering|voice)net$/.test(source?.type) && /^(audio|game|(?:image|mesh|vid)\d*)$/.test(input))
+      return t("Connect this network to Network on Game.");
+    return "";
+  }
   if(source?.type===input+"net" && output==="network") return "";
   return t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES[input+"net"].title));
 }
@@ -8637,7 +8652,7 @@ function networkFields(n, links, find, pending){
   const fields = { ...n.fields };
   for(const wire of links){
     const key = wire.to.port;
-    if(wire.to.node!==n.id || !/^(style|strength|seed)$/.test(key)) continue;
+    if(wire.to.node!==n.id || key==="runIf") continue;
     const value = sureText(wire, links, find);
     if(value===undefined){
       delete fields[key];
@@ -8671,6 +8686,7 @@ function invalidWireMessage(links, byId, ids){
     if(target.type==="game"){
       const issue = gameNetworkWire(source, from.port, target, to.port);
       if(issue){
+        if(!Object.hasOwn(NODE_TYPES,to.port+"net")) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
         const reason = t("{port} takes only the network output of {node}")
           .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
@@ -8679,7 +8695,7 @@ function invalidWireMessage(links, byId, ids){
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
       const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
@@ -8691,7 +8707,7 @@ function invalidWireMessage(links, byId, ids){
         if(wanted==="image" && (kind!=="image" || from.port==="images")) return "Connect a picture to Palette image.";
         if(kind!==wanted) return "Connect text to this design setting.";
       }
-      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet)$/.test(target.type)) return t("Connect text to this network setting.");
+      if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(target.type)) return t("Connect text to this network setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
@@ -8743,6 +8759,7 @@ function restoreGraphLinks(data){
     if(Number.isFinite(from.node)) from.node = String(from.node);
     if(Number.isFinite(to.node)) to.node = String(to.node);
     const type = types.get(to.node);
+    if(types.get(from.node)==="voicenetwork" && from.port==="voice" && type==="game" && to.port==="voice") from.port="network";
     if(to.port==="text" && (type==="music" || type==="tts" || type==="audio")) to.port="prompt";
     if(to.port==="fit" && type==="particlemorph") to.port="morphFit";
     return { ...link, from, to };
@@ -8846,7 +8863,7 @@ const WIRE_INPUT_FIELDS = {
   localskeleton:"prompt",
   moveset:"moves take speed",
   animated:"model prompt clip duration loop rounds reasoningEffort",
-  facerig:"model prompt reasoningEffort", lipsync3d:"take strength expression blink dialogue cues",
+  facerig:"model prompt reasoningEffort", lipsync3d:"mode take strength expression blink dialogue cues", voicenet:"speaker delivery pace pronunciations",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
@@ -10029,11 +10046,15 @@ function networkPreviewButton(){
 function networkRecipeDetails(text, recipe){
   let settings;
   try{ settings=JSON.parse(recipe); } catch{ return; }
-  const style = settings?.style;
-  if(typeof style!=="string" || !style || !Number.isInteger(settings.strength) || !Number.isInteger(settings.seed)) return;
+  const voice = settings?.kind==="voice";
+  const labels = voice ? [settings.speaker, settings.delivery] : [settings?.style];
+  if(labels.some(value=>typeof value!=="string" || !value)) return;
+  if(voice ? !Number.isInteger(settings.pace) : !Number.isInteger(settings.strength) || !Number.isInteger(settings.seed)) return;
   const details = document.createElement("details"), label = document.createElement("summary");
   details.dataset.networkRecipe="";
-  label.textContent = t(style[0].toUpperCase()+style.slice(1))+" · "+settings.strength+"% · "+t("Seed")+" "+settings.seed;
+  const title = value=>t(value[0].toUpperCase()+value.slice(1));
+  const parts = voice ? [settings.pace+"%"] : [settings.strength+"%", t("Seed")+" "+settings.seed];
+  label.textContent = [...labels.map(title), ...parts].join(" · ");
   text.replaceWith(details);
   details.append(label,text);
 }
@@ -13390,6 +13411,62 @@ function mountMoveset(n){
   };
   refresh();
 }
+
+function voiceFields(n){
+  const fields = {};
+  for(const key of ["speaker","delivery","pace","pronunciations"]) fields[key]=wiredFieldValue(n,key) ?? n.fields[key];
+  return fields;
+}
+// Audition only a voice actually feeding this character's game. A face can
+// belong to multiple games with different voices. Preview lips alone then.
+function attachedVoice(n){
+  if(n.type!=="lipsync3d") return;
+  const games=new Set(graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && /^mesh\d*$/.test(l.to.port) && byId(l.to.node)?.type==="game").map(l=> l.to.node));
+  const voices=new Set(graph.links.filter(l=> games.has(l.to.node) && l.to.port==="voice" && l.from.port==="network" && byId(l.from.node)?.type==="voicenet").map(l=> l.from.node));
+  if(voices.size!==1) return;
+  const fields=voiceFields(byId([...voices][0]));
+  try{ return globalThis.NanoodleEngine?.voiceSettings?.(fields); }catch(_){ return; }
+}
+async function mountVoiceNetwork(n){
+  const line=n.el.querySelector("[data-testline]"), button=n.el.querySelector("[data-speakline]");
+  button.disabled=true;
+  const engine=await loadNjsEngine();
+  if(!line.isConnected) return;
+  button.disabled=false;
+  if(!engine?.voiceControls){
+    button.onclick=()=>toast(t("Could not load Voice Network. Reload the app and try again."),"warn");
+    return;
+  }
+  const stop=engine.voiceControls(line, button, ()=>voiceFields(n), {
+    play:t("Try voice"), stop:t("Stop"), onError:error=>toast(t(error.message),"warn")
+  });
+  for(const control of n.el.querySelectorAll("[data-f]")) control.addEventListener("input",stop);
+}
+// Keep a connected socket visible until its wire is removed. Switching
+// back to Recording restores the typed transcript and cue overrides.
+function refreshSpeechCard(n){
+  if(!n?.el || n.type!=="lipsync3d") return;
+  const game=String(wiredFieldValue(n,"mode") ?? n.fields.mode ?? "").trim()==="game";
+  const wired=(dir,port)=>graph.links.some(l=>l[dir].node===n.id && l[dir].port===port);
+  let conflict=false;
+  for(const p of n.el.querySelectorAll('.prow .port[data-port="audio"], .prow .port[data-port="cues"]')){
+    const used=wired(p.dataset.dir==="in"?"to":"from",p.dataset.port);
+    if(used) conflict=true;
+    p.closest(".prow").hidden=game && !used;
+    p.classList.toggle("disabled",game && !used);
+  }
+  for(const row of n.el.querySelectorAll("[data-recording]")){
+    const field=row.querySelector("[data-f]")?.dataset.f, used=field && wired("to",field);
+    if(used) conflict=true;
+    row.hidden=game && !used;
+    const port=row.querySelector(".fieldport");
+    if(port) port.classList.toggle("disabled",game && !used);
+  }
+  n.el.querySelector("[data-livevoice]").hidden=!game;
+  n.el.querySelector("[data-voiceconflict]").hidden=!(game && conflict);
+  const stage=n.el.querySelector(".craftstage[data-network]");
+  if(stage && stage.dataset.network!==JSON.stringify(attachedVoice(n) || null)) showResult(n);
+}
 function refreshGameOpts(n){
   if(!/^(game|draw2d|build3d|animated|facerig)$/.test(n.type) || !n.el) return;
   const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh" }[n.type];
@@ -13970,13 +14047,20 @@ const NODE_TYPES = {
     run:runGameNode
   },
   lipsync3d: {
-    em:"🗣️", title:"Lip Sync 3D", desc:"Animate a fitted face to a voice with local ParticleGAN gestures", group:"3D",
+    em:"🗣️", title:"Lip Sync 3D", desc:"Move a face with Game dialogue or a recording", group:"3D",
     kw:"lipsync lip sync audio voice speech talking face character gesture expressions mouth blink viseme rhubarb phoneme rig 3d glb particlegan game",
-    textPorts:["take","strength","expression","blink","dialogue","cues"],
+    textPorts:["mode","take","strength","expression","blink","dialogue","cues"],
     inputs:[{name:"mesh",type:"model3d",label:"Face rig"},{name:"audio",type:"audio",label:"Voice"}],
     outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"controls",type:"text"},{name:"report",type:"text"},{name:"audio",type:"audio"},{name:"cues",type:"text"}], preview:"craft",
     body:n=>`
-      <div class="fhint">Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.</div>
+      <div><label>Speech source</label><select data-f="mode">${optsHTML([["recording","Recording"],["game","Game dialogue"]],n.fields.mode||"recording")}</select></div>
+      <div class="fhint" data-livevoice hidden>Connect model to Game for mouth movement. Connect Voice Network to the same Game to hear the words.</div>
+      <div class="fhint" data-recording>Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.</div>
+      <div data-voiceconflict hidden>
+        <div class="fhint">Game dialogue uses the model alone. Disconnect the recording wires or choose Recording.</div>
+        <div class="fhint" data-voicecost>Disconnecting keeps all nodes. Run all can still spend credits on Speech.</div>
+        <button type="button" data-unwirevoice>Disconnect recording wires</button>
+      </div>
       <div class="two">
         <div><label>Gesture take</label><input data-f="take" type="number" min="1" max="8" step="1" value="${esc(n.fields.take??1)}"/></div>
         <div><label>Speech strength</label><input data-f="strength" type="number" min="0.25" max="1.5" step="0.05" value="${esc(n.fields.strength??1)}"/></div>
@@ -13985,13 +14069,26 @@ const NODE_TYPES = {
         <div><label>Expression</label><select data-f="expression">${optsHTML(["neutral","happy","worried","surprised","focused"].map(v=>[v,v]),n.fields.expression||"neutral")}</select></div>
         <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" data-f="blink"${/^(true|1|yes|on)$/i.test(String(n.fields.blink??"").trim()||"true")?" checked":""}/><span>Blink</span></label></div>
       </div>
-      <div><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(n.fields.dialogue||"")}</textarea></div>
-      <details><summary>Mouth cues (JSON)</summary>
+      <div data-recording><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(n.fields.dialogue||"")}</textarea></div>
+      <details data-recording><summary>Mouth cues (JSON)</summary>
         <div><textarea data-f="cues" aria-label="${esc(t("Mouth cues (JSON)"))}" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(n.fields.cues||"")}</textarea></div>
         <div class="fhint">Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.</div>
       </details>
-      <div class="fhint">Connect model and audio to Game. Press Play to hear the voice with the face.</div>`,
-    mount(n){ if(n.out?.model) showResult(n); },
+      <div class="fhint" data-recording>For a recorded line in Game, connect both model and audio. To speak new lines as you play, choose Game dialogue.</div>`,
+    mount(n){
+      const cut=n.el.querySelector("[data-unwirevoice]");
+      cut.addEventListener("pointerdown", e=>e.stopPropagation());
+      cut.addEventListener("click", ()=>{
+        const stale=graph.links.filter(l=>l.to.node===n.id && ["audio","dialogue","cues"].includes(l.to.port)
+          || l.from.node===n.id && ["audio","cues"].includes(l.from.port));
+        if(!stale.length) return;
+        pushUndo();
+        const muted=undoMuted; undoMuted=true;
+        try{ stale.forEach(l=>removeLink(l.id)); }finally{ undoMuted=muted; }
+      });
+      refreshSpeechCard(n);
+      if(n.out?.model) showResult(n);
+    },
     async run(n,inp){
       const engine = await loadNjsEngine();
       if(!engine?.RUNNERS?.lipsync3d) throw new Error("Could not load the local face player. Reload the app and try again.");
@@ -14045,12 +14142,33 @@ const NODE_TYPES = {
     textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
     body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
+  voicenet: {
+    em:"🔉", title:"Voice Network", desc:"Give Game a voice for new lines during play", group:"Game",
+    kw:"game network local free game voice game speech narrator pronounce speak talk dialogue offline ParticleGAN Lip Sync",
+    textPorts:["speaker","delivery","pace","pronunciations"],
+    inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
+    body:n=>`
+      <div class="fhint">Connect to Network on Game. Describe what to say and when. English speech runs on this device.</div>
+      <div class="two">
+        <div><label>Speaker</label><select data-f="speaker">${optsHTML([["bright","Bright"],["warm","Warm"]],n.fields.speaker||"bright")}</select></div>
+        <div><label>Delivery</label><select data-f="delivery">${optsHTML([["natural","Natural"],["upbeat","Upbeat"],["gentle","Gentle"]],n.fields.delivery||"natural")}</select></div>
+      </div>
+      <div><label>Pace (%)</label><input data-f="pace" type="number" min="75" max="125" step="1" value="${esc(n.fields.pace??100)}"></div>
+      <details><summary>Pronunciations</summary>
+        <div class="fhint">Spell a name the way it sounds, like Nyx = nicks. Use one line per name, up to eight.</div>
+        <div><label>Names and readings</label><textarea data-f="pronunciations" rows="2" spellcheck="false" placeholder="Nyx = nicks">${esc(n.fields.pronunciations??"")}</textarea></div>
+      </details>
+      <div><label>Try an English line</label><input type="text" data-testline data-no-i18n maxlength="320" aria-label="Try an English line" value="Ready to play? Catch three stars!"></div>
+      <button type="button" data-speakline aria-pressed="false">Try voice</button>`,
+    mount(n){ mountVoiceNetwork(n); },
+    run:(n,inp)=>runDesignNode(n,inp)
+  },
   game: {
     em:"🎮", title:"Game", desc:"An idea → a browser game that a model builds, plays and repairs", group:"Game",
     kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
     modelKind:"chat",
     inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"},
-      {name:"collision",type:"text",socket:"network"},{name:"effects",type:"text",socket:"network"},{name:"steering",type:"text",socket:"network"}],
+      {name:"collision",type:"text",socket:"network"},{name:"effects",type:"text",socket:"network"},{name:"steering",type:"text",socket:"network"},{name:"voice",type:"text",socket:"network"}],
     meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
     imageInputs:{multi:true},   // pictures the game can use: image, image2, …
     outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
@@ -14063,7 +14181,10 @@ const NODE_TYPES = {
         <div data-gameeffort></div></div>
       <div class="fhint">Connect a Draw 2D or Spell Forge sheet to a picture input and name its clips in your prompt. The game keeps the files. The model gets previews and details such as 3D bounds, clip timings and audio cues when available.</div>
       <div class="fhint">The step plays the game after each build. A repair costs another model call. It stops as soon as every check holds.</div></details>`,
-    mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.game) showResult(n); },
+    mount(n){
+      refreshGameOpts(n);
+      if(n.fields.sample || n.out?.game) showResult(n);
+    },
     run:runGameNode
   },
 
@@ -15206,7 +15327,7 @@ function addNode(type, x, y, fields){
   // A card placed left of the origin must keep the width used to find its slot.
   if(/^(collision|effects|steering)net$/.test(type)) n.w = 300;
   if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds"].includes(type) && !(n.w>0)) n.w = 400;
-  if((type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
+  if((type==="voicenet" || type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
   graph.nodes.push(n);
@@ -15326,6 +15447,7 @@ function refreshNetworkInputs(n){
     row.title = role ? title(role) : free.map(title).join(" · ");
     if(role) row.insertAdjacentHTML("beforeend",stepSymbol(role+"net"));
     port.addEventListener("pointerdown", e=>startWire(port,e));
+    if(!role) port.nextElementSibling.addEventListener("pointerdown", e=>startWire(port,e));
   });
 }
 
@@ -15473,6 +15595,7 @@ function buildNodeEl(n){
       }
       n.fields[f] = inp.type==="checkbox" ? inp.checked : inp.value;
       if(n.type==="render3d" && f==="mode") refreshStepInk(n);
+      if((n.type==="lipsync3d" && f==="mode") || n.type==="voicenet"){ refreshPortFills(); redraw(); }
       save();
       if(n.type==="choice"){
         refreshPortFills();
@@ -16265,7 +16388,9 @@ function addFieldPorts(n){
     ? "textarea[data-f], textarea[data-pf], input[data-f=\"url\"], input[data-f=\"model\"], select[data-f=\"mode\"]"
     : "textarea[data-f], textarea[data-pf], input[data-f=\"model\"]" + (n.type==="vlettering" ? ", input[data-f=\"finish\"]" : "")
       + (/^(collisionnet|effectsnet|steeringnet|spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
-      + (n.type==="lipsync3d" ? ', input[data-f="take"], input[data-f="strength"], input[data-f="blink"], select[data-f="expression"]' : "")
+      + (/^(spellforge|livingworlds)$/.test(n.type) ? ", input[data-f], select[data-f]" : "")
+      + (n.type==="voicenet" ? ', select[data-f], input[data-f="pace"]' : "")
+      + (n.type==="lipsync3d" ? ', select[data-f="mode"], input[data-f="take"], input[data-f="strength"], input[data-f="blink"], select[data-f="expression"]' : "")
       + (n.type==="animated" ? ', input[data-f="clip"], input[data-f="duration"], input[data-f="loop"]' : "")
       + (NODE_TYPES[n.type].textPorts?.includes("effect") ? ', select[data-f="effect"]' : "");
   n.el.querySelectorAll(sels).forEach(ta=>{
@@ -19687,7 +19812,7 @@ function showResult(n){
     const is3d = ["build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","livingworlds"].includes(n.type), sample = is3d && !["skeleton","localskeleton","moveset"].includes(n.type) && !n.out?.model && SAMPLE_GLB_RE.test(n.fields.sample||"") && !String(n.fields.sample).includes("..") ? n.fields.sample : "";
     const main = sample || (is3d ? n.out?.model : n.out?.image), report = n.out?.report || "";
     if(!main){ r.classList.remove("show"); r.innerHTML=""; return; }
-    const finished = ["skeleton","localskeleton","moveset"].includes(n.type) || !!n.out?.controls || !!n.out?.plan || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause") };
+    const finished = ["skeleton","localskeleton","moveset"].includes(n.type) || !!n.out?.controls || !!n.out?.plan || /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length, words = { clip:t("animation"), play:t("Play"), pause:t("pause"), dialogue:t("Game dialogue"), line:t("Try an English line"), speak:t("Speak"), lips:t("Preview lips"), stop:t("Stop") };
     r.innerHTML = `<div class="glb-stage craftstage">${sample ? `<div class="glb-wait"><span class="spin"></span> ${esc(t("loading model…"))}</div>` : `<img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/>`}</div>
       ${sample ? `<div class="fhint">${esc(t(n.type==="animated" ? "Sample · Run to animate your model" : "sample — ▶ Run to build yours"))}</div>` : finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
       <div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button>${n.out?.sheet ? `<button data-sheet>⬇ ${esc(t((n.type==="skeleton" || n.type==="localskeleton") ? "Save joint fit" : n.type==="livingworlds" ? "Save sheet" : is3d ? "save poses" : "save sprite sheet"))}</button>` : ""}${n.out?.layout ? `<button data-layout>⬇ ${esc(t("Save layout"))}</button>` : ""}</div>
@@ -19712,7 +19837,9 @@ function showResult(n){
     const moves = is3d || n.out.layout && Object.values(JSON.parse(n.out.layout).clips).some(c=> c.frames>1);
     if(moves) Promise.all([loadNjsEngine(), sample ? fetch(sample).then(f=> f.ok ? f.arrayBuffer() : null) : main]).then(([E, model])=>{
       if(!E || !model || !stage.isConnected) return;
-      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words, audio:n.out?.audio }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
+      const voiceNetwork=attachedVoice(n);
+      if(n.type==="lipsync3d") stage.dataset.network=JSON.stringify(voiceNetwork || null);
+      try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words, audio:n.out?.audio, voiceNetwork }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
     }).catch(()=>{});
   } else if(preview==="game"){
     const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
@@ -19778,7 +19905,7 @@ function showResult(n){
       b.textContent = await copyText(text) ? t("✓ copied") : t("copy failed");
       setTimeout(()=> b.textContent=o, 1200);
     };
-    if(n.out.network && /^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+    if(n.out.network && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type)){
       const save = document.createElement("button");
       networkRecipeDetails(r.querySelector(".rtext"),text);
       save.dataset.networkSave = "";
@@ -20047,6 +20174,7 @@ function refreshPortFills(){
   for(const n of graph.nodes) if(n.type==="moveset") n.el?.querySelector(".movetakes")?.refreshWires?.();
   if(typeof refreshNetworkCard==="function") for(const n of graph.nodes) if(/^(collisionnet|effectsnet|steeringnet)$/.test(n.type)) refreshNetworkCard(n);
   if(typeof refreshDesignCard==="function") for(const n of graph.nodes) if(/^(spellforge|livingworlds)$/.test(n.type)) refreshDesignCard(n);
+  if(typeof refreshSpeechCard==="function") for(const n of graph.nodes) if(n.type==="lipsync3d") refreshSpeechCard(n);
   if(typeof refreshMotionCard==="function") for(const n of graph.nodes) if(n.type==="animate2d" || n.type==="particles" || n.type==="transitionimage") refreshMotionCard(n);
   try{ syncRunFailPort(); }catch(_){}
 }
@@ -20474,6 +20602,12 @@ function startWire(port, e){
     }
     if(!connected && pickup) removeLink(pickup.id);   // dragged the wire loose → detach it (input freed, stays freed)
     redraw();
+    // Tapping the empty Network row opens the same filtered menu as dragging it into empty space.
+    if(!connected && !pickup && dir==="in" && ptype==="network" && port.dataset.port==="network"
+        && Math.hypot(ev.clientX-sx, ev.clientY-sy) <= 6){
+      openQuickAdd(ev.clientX,ev.clientY,port);
+      return;
+    }
     // dropped a wire into empty canvas → offer to create a node that fits this port, right here
     if(!connected && Math.hypot(ev.clientX-sx, ev.clientY-sy) > 6){
       const tgt = document.elementFromPoint(ev.clientX, ev.clientY);
@@ -20559,7 +20693,7 @@ function connect(fromNode, fromPort, toNode, toPort){
     const source = byId(fromNode);
     const role = gameNetworkSlots(toNode).free.find(key=>key+"net"===source?.type);
     if(!role || fromPort!=="network"){
-      toast(t("Game accepts one network each for collisions, effects and steering."), "warn");
+      toast(t("Game accepts one network of each kind."), "warn");
       return false;
     }
     toPort = role;
@@ -20588,6 +20722,17 @@ function connect(fromNode, fromPort, toNode, toPort){
   });
   if(replaced<0) graph.links.push(link);
   else graph.links.splice(replaced,0,link);   // preserve the Network slot number when changing its source
+  // Pick dialogue only on making a fresh connection. Never change an
+  // explicit choice, a recording in progress or a graph being loaded.
+  const speaker=byId(fromNode);
+  if(speaker?.type==="lipsync3d" && fromPort==="model" && into?.type==="game" && /^mesh\d*$/.test(toPort)
+    && !speaker.fields.mode && !speaker.fields.dialogue && !speaker.fields.cues
+    && !graph.links.some(l=>l.to.node===fromNode && ["audio","dialogue","cues","mode"].includes(l.to.port)
+      || l.from.node===fromNode && (l.from.port==="audio" || l.from.port==="cues"))){
+    speaker.fields.mode="game";
+    const select=speaker.el?.querySelector('select[data-f="mode"]');
+    if(select) select.value="game";
+  }
   if(fork) toast(t("Both wires stay: {name} runs only one side.").replace("{name}", ()=>liveNodeLabel(fork).name));
   const tn = byId(toNode);
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
@@ -20997,11 +21142,13 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
       }
       ports = ports.filter(p=> !p.classList.contains("disabled"));
       const start = originPort.dataset;
-      // Give a new Game the speaking character and its matching clock.
-      // A manual connection to an existing Game still changes just one wire.
-      if(dir==="out" && typeKey==="game" && (start.port==="model" || start.port==="audio") && byId(start.node)?.type==="lipsync3d"){
-        if(!connect(start.node, "model", n.id, "mesh")) return false;
-        const paired = connect(start.node, "audio", n.id, "audio");
+      // Dragging the recording requests its matching character as well.
+      // A model drag keeps the game's independent audio slot free.
+      if(dir==="out" && typeKey==="game" && start.port==="audio" && byId(start.node)?.type==="lipsync3d"){
+        // Connect audio first. Even if the user has yet to supply a voice,
+        // the model connection can now see that they chose a recording.
+        if(!connect(start.node, "audio", n.id, "audio")) return false;
+        const paired = connect(start.node, "model", n.id, "mesh");
         if(paired) dismissConnectHint();
         return paired;
       }
@@ -21099,7 +21246,7 @@ function branchReady(id){
   if(type==="choice") return typed("options");
   if(type==="join") return wired("a") || wired("b");
   if(type==="skeleton" || type==="localskeleton" || type==="moveset") return wired("mesh");
-  if(type==="lipsync3d" && !wired("audio")) return false;
+  if(type==="lipsync3d" && fields.mode!=="game" && !wired("mode") && !wired("audio")) return false;
   if(["animated","facerig","lipsync3d"].includes(type) && !wired("mesh")) return false;   // not in the branch training set
   if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
   return BRANCH_NEEDS.split(" ").every(need=> !need.startsWith(type+".") || wired(need.slice(type.length+1)));
@@ -21920,6 +22067,8 @@ editor.addEventListener("focusin", e=>{
 editor.addEventListener("input", e=>{
   if(e.target!==fieldUndoArmed) return;
   fieldUndoArmed = null;
+  // Auditions change no graph field. Keep Undo and Redo for actual edits.
+  if(e.target.hasAttribute("data-testline")) return;
   pushUndo();
 }, true);
 
@@ -23481,11 +23630,11 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   updateRunButtons();
   try{
-    if(graph.nodes?.some(n=> /^(collisionnet|effectsnet|steeringnet)$/.test(n.type) && ids.has(n.id))){
+    if(graph.nodes?.some(n=> /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type) && ids.has(n.id))){
       const engine = await loadNjsEngine();
       if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
       // Check again on first load when the engine might not have arrived for stepProblem.
-      for(const n of graph.nodes) if(sure.has(n.id) && /^(collisionnet|effectsnet|steeringnet)$/.test(n.type)){
+      for(const n of graph.nodes) if(sure.has(n.id) && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type)){
         const problem = engine?.gameNetwork ? missingInput(n,graph.links,byId) : t("Could not load the design tools. Check your connection and run again.");
         if(problem){ seedSet.forEach(id=>setStatus(byId(id), "error", problem)); return; }
       }
@@ -27646,7 +27795,7 @@ function spawnCenter(type, effect){
     // Stack Network cards to the left of a selected Game, or the only
     // Game in a workflow of Networks. Leave the actual wiring to the user.
     const layout = typeof geoOn==="function" && geoOn();
-    const network = /^(collision|effects|steering)net$/;
+    const network = /^(collision|effects|steering|voice)net$/;
     let game = null;
     if(layout && network.test(type)){
       const other = graph.nodes.filter(n=>n.type!=="comment" && !network.test(n.type));
@@ -28018,7 +28167,7 @@ function shareableGraph(graph){          // no arg → the canvas; pass a stored
       return {...n, fields:{...n.fields, model:"", modelFile:{name,size,key:null}}};
     }
     if(Object.hasOwn(UPLOAD_FIELD, n.type)){ const fields = {...n.fields, [UPLOAD_FIELD[n.type]]:""}; delete fields.url; return {...n, fields}; }
-    if(n.type==="audio" || n.type==="decide-branch" || n.type==="particlemorph" || n.type==="inktransition" || Object.hasOwn(NODE_TYPES, n.type)) return n;
+    if(n.type==="audio" || n.type==="voicenetwork" || n.type==="decide-branch" || n.type==="particlemorph" || n.type==="inktransition" || Object.hasOwn(NODE_TYPES, n.type)) return n;
     // An unsupported schema may contain private media or results anywhere in its record.
     const {id,type,name,x,y,w} = n;
     return {id,type,name,x,y,w,fields:{}};
@@ -28076,7 +28225,7 @@ function applyGraphData(d, opts){
   if(typeof geoAnim!=="undefined" && geoAnim){ cancelAnimationFrame(geoAnim); geoAnim = 0; }
   graph = { nodes:[], links:[] };
   if(d.view){ panX=d.view.panX??panX; panY=d.view.panY??panY; scale=d.view.scale??scale; applyWorld(); }
-  const ALIAS = { audio:"tts", "decide-branch":"decide", particlemorph:"transitionimage", inktransition:"transitionimage" };
+  const ALIAS = { audio:"tts", voicenetwork:"voicenet", "decide-branch":"decide", particlemorph:"transitionimage", inktransition:"transitionimage" };
   buildPortsTogether(()=>{
     for(const sn of (d.nodes||[])){
       const id = String(sn.id);
@@ -28436,6 +28585,9 @@ function loadFile(file){
       // canvas is still active. Large private backups never need hashing.
       const guide = typeof linkedExample==="function" && r.result.length<250000 ? linkedExample(parsed) : null;
       setPendingApp(null); applyGraphData(parsed); window.resetDescribeVersions?.();
+      // Portable graphs can omit the camera. Don't strand their cards at
+      // the previous workflow's pan and zoom. Backups keep their own view.
+      if(!parsed.view && typeof fitView==="function") fitView();
       if(typeof flushSave==="function"){
         if(!flushSave()) throw new Error("Couldn’t store the loaded workflow");
       }else save();
@@ -32235,7 +32387,8 @@ const EXAMPLE_STEP_TIPS = {
   "moveset": "Preview the clips, then use their names in Game.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
   "facerig": "Check the closed mouth, blinks and rig poses before wiring a voice.",
-  "lipsync3d": "Listen with the animation. Check mouth closure on M, B and P.",
+  "lipsync3d": "For a speaking face, connect its model and a Voice Network to Game. For a recording, check mouth closure on M, B and P.",
+  "voicenet": "Try an English line. Connect to Network on Game, then describe when to speak.",
   "artdirector": "Read the design plan. Choose Edit locally to try variations without more chat calls.",
   "spellforge": "Watch the loop. Mix in a second spell or change its intensity.",
   "livingworlds": "Turn the landscape. Change the river, village or forest and compare the same seed.",
@@ -34049,6 +34202,7 @@ const EXAMPLE_LINKS = {
   "a2d9dcfd161955e284eca9ebfa523db66e5340d20ed50e259526d2cf03304bd8":{"kind":"field","slug":"robot-lantern","first":"first-brief","edit":"Describe a robot holding a lantern. Ask for one movement and specify what must stay the same.","article":{"title":"A lighthouse robot lit the lamp one frame too soon","url":"https://subnano.ai/@nano_maxi/a-robot-a-lantern-and-a-relay-of-models-nanoodles-storyboard-relay-for-8-cents-of-nano","change":"The starting text was reconstructed from the article. The link opens the maintained storyboard example. The saved frames in the article are from an earlier run."}},
   "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "b3b632a6d5b9fedd0aba326bd21b60efb5214613484b3b42880799f1f631944f":{"title":"Lip-sync a 3D pilot to a recording","task":"Watch Pip deliver the same line twice, happy on the left and worried on the right. Try a third take with your own recording.","first":"mood","edit":"Choose worried in Mood and run. Press Play on Lip Sync 3D. Try happy with the same recording.","check":"Watch the eyebrows change and the lips close on both P sounds in “Pip”. If you replace the recording, replace or clear the dialogue too.","thumb":"examples/previews/pip-radio.webp","demo":"examples/face/pip-in-orbit/","slug":"pip-radio","exampleFile":"examples/face/pip-radio.json"},
+  "c798380944334fbf2525e4e36a7d090e1e09ac3d93b69c753cc139cb44d00127":{"title":"Give a game a narrator","task":"Have a memory game say a new sequence of numbers each round. Connect Voice Network to Game without a recording or character.","first":"voice","edit":"In Narrator, choose Bright or Warm. Type a line and press Try voice for free. Running Game uses credits to build the game.","check":"Play a round. Do the numbers you hear match the pads that light up? Replay the clue, then try it with sound muted.","thumb":"examples/previews/echo-steps.webp","slug":"echo-steps","exampleFile":"examples/face/voice-game.json"},
   "2f7a0c71082ec89787d613aabb28adf08a3794cebd158ea465217d3f09cf87cb":{"title":"Turn a butterfly into a wordmark","task":"Scatter the wings into gold threads that spell a name, then gather them back into a butterfly for a looping title.","first":"mark","edit":"Replace Luna in Lettering. Leave its backing transparent so the particles follow each letter.","check":"Read the word at full speed. If the letters disappear too quickly, extend the hold.","thumb":"examples/previews/particle-morph.webp","slug":"particle-morph","exampleFile":"examples/motion/particle-morph.noodle-graph.json"},
   "0ce69e3dee5f1894da9483e2c4240b0d71fc2543a62a0e3f854e0f4a73ea511a":{"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","first":"film","edit":"In Studio cam, change Azimuth from 24 to −35 and run both views again.","check":"The angle should change in the studio film. Check the toast still lands at the same moment in the pixel loop.","thumb":"examples/previews/film-the-flip.webp","demo":"examples/motion/toast-flip/","slug":"film-the-flip","exampleFile":"examples/motion/toast-flip/film-the-flip.json"},
   "d2172007c56ab60a62ec495406a48c0dd3563c826da7861741f0b4554bbf19af":{"title":"Cut a festival cover and a press still","task":"Frame a ferry print for two placements. Move the square crop to save the sun without disturbing the wider press shot.","first":"cover","edit":"Show the file in Travel print. In Square cover, set Left to right (%) to 78 and run.","check":"Look for open water ahead of the ferry and the whole sun in the square. Check that the 4:3 still stayed put.","thumb":"demo-sample.jpg","demo":"guide/last-crossing#cover","slug":"crossing-cover","exampleFile":"guide/crossing-cover.json"},
@@ -34476,6 +34630,7 @@ const EXAMPLE_BROWSER = [
   {"slug":"sketch-to-svg-starter","kind":"starter","full":"sketch-to-svg","topics":["design"],"title":"Turn an existing logo into an SVG","task":"Bring a flat logo or a PNG sketch. Trace it into shapes you can recolor in a vector editor and enlarge for print.","thumb":"examples/gallery/sketch-to-svg/southbound/preview.webp","types":["upload","edit"],"terms":"brand identity logo vectorize icon print","search":"Turn a record label mark into an SVG trace vectorise vectorize raster bitmap png jpg drawing line art illustration scalable graphics logo badge icon sticker convert to vector paths print album cover vinyl swift sleeve branding Drawing or logo Vectorize (SVG) ideogram/vector Trace a drawing as an SVG"},
   {"slug":"tiny-world-film-starter","kind":"starter","full":"tiny-world-film","topics":["motion","sound"],"title":"Add sound to your silent footage","task":"Give a five-second clip a soundtrack of its own. Listen for a footstep or a door closing on the right frame.","thumb":"examples/gallery/tiny-world-film/preview.webp","types":["vupload","text","vedit"],"terms":"sound effects SFX foley","search":"Add sound effects to silent footage dub video audio foley sfx effects ambient noise ambience soundscape silent muted sync synchronized match action soundtrack mp4 Silent clip Sound cues Clip with sound effects mirelo-ai/sfx1.6/video-to-video Add sound effects to a silent clip"},
   {"slug":"custom-endpoint","kind":"example","topics":["writing"],"search":"Receipt Path POST"},
+  {"slug":"echo-steps","kind":"workshop","topics":["sound","game"],"title":"Give a game a narrator","task":"Have a memory game say a new sequence of numbers each round. Connect Voice Network to Game without a recording or character.","thumb":"examples/previews/echo-steps.webp","types":["voicenet","game"],"terms":"Voice Network narration speech spoken words pronounce ParticleGAN English local audio offline memory game","search":"Narrator Echo steps google/gemini-4-helium"},
   {"slug":"foxglove-local","kind":"workshop","topics":["game"],"title":"Carry a portal’s colors into a game world","task":"Mix two spells and see the island rooftops pick up the portal color. Switch biomes and inspect the village in 3D.","thumb":"examples/atelier/samples/livingworlds-sakura.webp","interactive":"examples/atelier/#sakura","types":["choice","spellforge","mupload","livingworlds"],"search":"Island biome Thunder Gate Apricot · 3D example Portal Island","demo":"examples/atelier/"},
   {"slug":"transition-video","kind":"workshop","topics":["motion"],"title":"Cut from a title into an opening shot","task":"Dissolve a particle title into a landscape as the sky fills with ink. Compare a crossfade with a wipe on the same two clips.","thumb":"examples/previews/transition-video.webp","types":["transitionimage","transitionvideo"],"terms":"opening titles post production video editing transition","search":"","movie":"examples/previews/transition-video.mp4"},
   {"slug":"animate-a-knight","kind":"workshop","topics":["motion","game"],"title":"Direct a bow on a 3D character","task":"Give a knight a courtly bow. Specify when the helmet dips, where the sword goes and whether the final pose holds.","thumb":"examples/motion/once.webp","types":["mupload","animated"],"search":"Knight Courtly bow google/gemini-4-helium","movie":"examples/motion/animate-a-knight.mp4"},
@@ -36386,11 +36541,14 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.facerig[0]+")",
       prompt:"optional placement notes about the head and its parts", reasoningEffort:"default|low|medium|high"
     }, note:"Connect a GLB face to mesh. Prefer Build 3D with named Head, Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Patchling edits the fit. Connect model to lipsync3d.mesh." },
+    voicenet:{ fields:{ speaker:"bright (default) or warm", delivery:"natural (default), upbeat or gentle", pace:"75 to 125 percent, whole number (default 100)", pronunciations:"optional, up to eight lines like Nyx = nicks. Use English letters and one to four words per reading." },
+      note:"Connect network to game.voice for local ParticleGAN speech, with or without a face. Put lines and triggers in Game." },
     lipsync3d:{ fields:{
+      mode:"game for lines spoken during play, recording (default) to follow a voice",
       take:"1 to 8", strength:"0.25 to 1.5", expression:"neutral|happy|worried|surprised|focused", blink:"boolean",
       dialogue:"optional exact spoken words in English, including punctuation and numbers spelled out",
       cues:"optional JSON with ordered mouthCues using start, end (seconds) and value. Takes priority over dialogue"
-    }, note:"Connect facerig.model to mesh and a recorded voice or tts.audio to audio. Local. Connect its model to game.mesh and audio to game.audio. Game uses model.face and speech in seconds." },
+    }, note:"Connect facerig.model to mesh. For live mouth movement set mode to game and connect model to game.mesh. Also connect voicenet.network to game.voice for sound. Describe the spoken English lines and triggers in the Game prompt. For a recorded line use recording, connect a voice or tts.audio to audio and pass both model and audio to Game for playback in sync." },
     animated:{ main:"prompt", fields:{
       model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.animated[0]+")",
       prompt:"describe the motion, poses and timing", clip:"new clip name (default Motion)", duration:"0.25–30 seconds (default 2)", loop:"true to return to the start (default), false to play once and hold",
@@ -36422,7 +36580,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a playable browser game. Only wire collisionnet.network to collision, effectsnet.network to effects and steeringnet.network to steering. All three are optional. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Optional inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
+    }, note:"One step makes a playable browser game. Wire the network output of collisionnet, effectsnet, steeringnet or voicenet to the matching role (collision, effects, steering or voice). Each is optional. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Use voicenet.network to game.voice to enable English speech, even for a narrator without a model. Ask for words and triggers. Other inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",

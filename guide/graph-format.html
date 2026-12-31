@@ -205,19 +205,27 @@
       Living Worlds samples the palette locally. Art Director and Build 3D use paid chat calls.</p>
       <p><a href="/examples/game-networks/">Play Glimmer Reef</a> to try three networks together for free.
       Save the workflow to keep your settings and the wires into Game.</p>
-      <p>In <strong>Add node</strong>, choose <strong>Game</strong> to find three local networks.
-      Select a preview to play it, then try a different style or seed. Drag its
+      <p>In <strong>Add node</strong>, choose <strong>Game</strong> to find four local networks.
+      Play a preview, or type a line and choose <strong>Try voice</strong>. Drag its
       <strong>Network</strong> output to the violet <strong>Network</strong> input on Game,
       or drop it on empty space and choose Game. A new slot appears for the next network.
       Connect up to one of each kind in any order. The saved file names the inputs
-      <code>collision</code>, <code>effects</code> and <code>steering</code> by their role.
+      <code>collision</code>, <code>effects</code>, <code>steering</code> and <code>voice</code> by their role.
       For example, ask for a drone that circles the player, bounces off rocks and throws sparks on contact. Each
       <a href="/guide/run-headless#game-networks">network recipe</a> runs locally.
       Building or changing a Game uses paid chat calls.</p>
-      <p><a href="/guide/run-headless#face-rig">Face Rig and Lip Sync 3D</a> connect Build 3D or a GLB input to Game.
-      Rig the neutral face once. For each new line, provide the fitted GLB and voice to Lip Sync 3D.
-      Drag its model or audio output onto empty space and add Game to connect both files together.
-      To update just one input, wire it directly to an existing Game.</p>
+      <p>Choose <strong>Voice Network</strong> for a Network slot. The file connects <code>voicenet.network</code> to <code>game.voice</code>.
+      You can combine speech with any of the other networks. Ask Game to read the score after each catch. Game can now pronounce new English lines locally with ParticleGAN.
+      The <a href="/examples/face/voice-game.json">two-node narrator example</a> needs no face.
+      Game’s <code>audio</code> input stays free for other sounds.</p>
+      <p>For a <a href="/examples/face/pip-dialogue.json">talking character</a>, also connect the fitted face from
+      <a href="/guide/run-headless#face-rig">Face Rig</a> to <code>lipsync3d.mesh</code>.
+      Choose <strong>Game dialogue</strong> (<code>mode</code> set to <code>game</code>) and send
+      <code>lipsync3d.model</code> to <code>game.mesh</code> for mouth movement.
+      Disconnecting Voice Network leaves the next build silent unless you supply audio separately.</p>
+      <p>For <strong>Recording</strong>, the default, supply both the fitted face and a voice file to Lip Sync 3D.
+      Drag its <code>audio</code> output onto empty space and add Game to connect both files.
+      Dragging <code>model</code> alone connects just the character.</p>
       <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video, Overlay video,
       Document input, Split text, Compare, Split song and Sound for video also run in all three executors.
       Use <code>layer</code> on Composite images to place one picture over another, or
@@ -267,10 +275,11 @@
         <tr><td><code>tvideo</code></td><td>Text→Video</td><td>NanoGPT</td><td>ref1… (image)</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>ivideo</code></td><td>Image→Video</td><td>NanoGPT</td><td>image, endframe</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>model3d</code></td><td>3D model</td><td>NanoGPT</td><td>image, text or a 3D model, depending on the selected model</td><td>model (<code>model3d</code>)</td><td><code>model</code>, <code>prompt</code>, <code>modelOpts</code></td></tr>
+        <tr><td><code>voicenet</code></td><td>Voice Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>voice</code> input)</td><td><code>speaker</code> (bright or warm), <code>delivery</code> (natural, upbeat or gentle), <code>pace</code> (75–125%), <code>pronunciations</code> (up to eight names)</td></tr>
         <tr><td><code>collisionnet</code></td><td>Collision Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>collision</code> input)</td><td><code>style</code> (rubber, stone, gel), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
         <tr><td><code>effectsnet</code></td><td>Effects Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>effects</code> input)</td><td><code>style</code> (sparks, dust, bloom), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
         <tr><td><code>steeringnet</code></td><td>Steering Network</td><td>local</td><td>Optional text wires to any field</td><td><code>network</code> (JSON text for Game’s <code>steering</code> input)</td><td><code>style</code> (seek, orbit, evade), <code>strength</code> (0–100), <code>seed</code> (0–9999)</td></tr>
-        <tr><td><code>game</code></td><td>Game</td><td>NanoGPT</td><td>image, image2, …, audio, mesh, mesh2, … (<code>model3d</code>), vid1, vid2, … (<code>video</code>), game (a game to change), optional <code>collision</code>, <code>effects</code> and <code>steering</code> from the matching Network cards, field port <code>prompt</code></td><td>game (<code>game</code>), image, map, cast, report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (repairs at most), <code>reasoningEffort</code></td></tr>
+        <tr><td><code>game</code></td><td>Game</td><td>NanoGPT</td><td>image, image2, …, audio, mesh, mesh2, … (<code>model3d</code>), vid1, vid2, … (<code>video</code>), game (a game to change), optional <code>collision</code>, <code>effects</code>, <code>steering</code> and <code>voice</code> from the matching Network cards, field port <code>prompt</code></td><td>game (<code>game</code>), image, map, cast, report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (repairs at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>motiondirector</code></td><td>Motion director</td><td>NanoGPT</td><td>field ports <code>prompt</code>, <code>plan</code> (optional starting plan)</td><td>text (motion plan in JSON)</td><td><code>model</code>, <code>target</code>, <code>prompt</code>, <code>plan</code></td></tr>
         <tr><td><code>particles</code></td><td>Particle backdrop</td><td>local</td><td>background (optional image), field port <code>effect</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>density</code>, <code>seed</code>, <code>cycles</code>, <code>duration</code>, <code>aspect</code></td></tr>
         <tr><td><code>transitionimage</code></td><td>Transition image</td><td>local</td><td>image, image2 (optional images), field ports <code>effect</code>, <code>word</code>, <code>plan</code></td><td>video (silent MP4)</td><td><code>effect</code>, <code>mode</code>, <code>morphFit</code>, <code>word</code>, <code>scatter</code>, <code>backdrop</code>, <code>direction</code>, <code>detail</code>, <code>fit</code>, <code>color</code>, <code>playback</code>, <code>hold</code>, <code>seed</code>, <code>duration</code>, <code>aspect</code>, <code>plan</code></td></tr>
@@ -286,7 +295,7 @@
         <tr><td><code>build3d</code></td><td>Build 3D</td><td>NanoGPT</td><td>image, image2, …, mesh (a 3D model to change); field port <code>prompt</code></td><td>model (<code>model3d</code>, GLB with its animations), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>animated</code></td><td>Animated</td><td>NanoGPT</td><td>mesh (one GLB), image, image2, … (optional pose references), field ports <code>prompt</code>, <code>clip</code>, <code>duration</code>, <code>loop</code></td><td>model (<code>model3d</code>, new clip first), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>clip</code>, <code>duration</code> (0.25–30 seconds), <code>loop</code> (default true), <code>rounds</code> (0–6 repairs), <code>reasoningEffort</code></td></tr>
         <tr><td><code>facerig</code></td><td>Face Rig</td><td>NanoGPT</td><td>mesh (one neutral GLB), optional <code>prompt</code> for placement</td><td>model (fitted GLB), image, sheet, controls (JSON), report</td><td><code>model</code>, <code>prompt</code>, <code>reasoningEffort</code></td></tr>
-        <tr><td><code>lipsync3d</code></td><td>Lip Sync 3D</td><td>local</td><td>mesh (fitted GLB), audio (0.05–60 seconds)</td><td>model (animated GLB), audio, image, sheet, controls and cues (JSON), report</td><td><code>take</code> (1–8), <code>strength</code> (0.25–1.5), <code>expression</code>, <code>blink</code>, <code>dialogue</code> (English), <code>cues</code> (overrides dialogue)</td></tr>
+        <tr><td><code>lipsync3d</code></td><td>Lip Sync 3D</td><td>local</td><td>mesh (fitted GLB). Recording also needs audio (0.05–60 seconds)</td><td>model (GLB), image, sheet, controls (JSON), report. Recording adds audio and cues (JSON)</td><td><code>mode</code> (<code>game</code> or <code>recording</code>, default), <code>take</code> (1–8), <code>strength</code> (0.25–1.5), <code>expression</code>, <code>blink</code>. For recordings, <code>dialogue</code> (English) and <code>cues</code> (overrides dialogue)</td></tr>
         <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video, plus <code>keyframe</code>, <code>keyframe2</code> …, <code>look</code> or <code>background</code> when supported</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code>, and the seconds of the keyframes: <code>keyframeTime</code>, <code>keyframeTime2</code> …</td></tr>
         <tr><td><code>vframes</code></td><td>Video → frames</td><td>local</td><td>video</td><td>frame1…frameN (image)</td><td><code>frames</code>, <code>gap</code>, <code>dir</code>, <code>stride</code>, <code>startSec</code>, <code>endSec</code></td></tr>
         <tr><td><code>combine</code></td><td>Combine videos</td><td>local</td><td>clip1… (video)</td><td>video</td><td><code>dedup</code></td></tr>

@@ -46,6 +46,8 @@ async function monitor(ctx, sandbox = false) {
   }
   await ctx.route("**/*", async route => {
     const url = new URL(route.request().url());
+    // WebKit exposes the in-memory speech worker to request routing.
+    if (url.protocol === "blob:" && route.request().method() === "GET") return route.continue();
     if (!sandbox && offline && url.href === address) return route.continue();
     if (!sandbox && !offline && url.origin === origin) {
       const file = siteFiles.get(url.pathname);
@@ -54,7 +56,7 @@ async function monitor(ctx, sandbox = false) {
           headers: { "Content-Security-Policy": policy } });
       }
     }
-    errors.push("Unexpected request to " + url.origin);
+    errors.push("Unexpected " + url.protocol + " request to " + url.origin + url.pathname.slice(0, 80));
     await route.abort();
   });
 }
@@ -62,7 +64,7 @@ const dimensions = async p => {
   assert(await p.evaluate(() => {
     const d = document.documentElement;
     const buttons = [...document.querySelectorAll("button,label")];
-    return d.scrollWidth <= innerWidth && buttons.length === 13 && buttons.every(b => b.clientWidth >= b.scrollWidth && b.clientHeight >= 39);
+    return d.scrollWidth <= innerWidth && buttons.length === 15 && buttons.every(b => b.clientWidth >= b.scrollWidth && b.clientHeight >= 39);
   }), "the page and labels must fit at " + p.viewportSize().width + "px");
 };
 const picture = (p, name) => shots && p.screenshot({ path: resolve(shots, name + ".png"), fullPage: true });
@@ -85,6 +87,15 @@ try {
   // Capture the bounce after the network readouts have all reported a sample.
   if (shots) await p.waitForFunction(() => window.game.state().bounces && window.game.state().player.y < 305);
   await picture(p, "reef");
+  assert.equal(await p.textContent("#status"), "Collect all five!");
+  assert.equal(await p.evaluate(() => window.kitNetwork.voice.spoken), false);
+  await p.click("#repeat");
+  await p.waitForFunction(() => window.kitNetwork.voice.spoken);
+  await p.click("#mute");
+  assert(await p.isDisabled("#repeat"));
+  await p.click("#mute");
+  assert(await p.isEnabled("#repeat"));
+  await p.focus("#game");
   await p.keyboard.press("Enter");
   await p.keyboard.down("ArrowUp");
   await p.waitForFunction(() => window.game.state().score === 1);
@@ -114,7 +125,9 @@ try {
   assert.equal(download.suggestedFilename(), "glimmer-reef.json");
   const saved = JSON.parse(await readFile(await download.path(), "utf8"));
   const expected = structuredClone(graph);
-  for (const { from, to } of expected.links) expected.nodes.find(n => n.id === from.node).fields.style = styles[to.port];
+  for (const { from, to } of expected.links) {
+    if (to.port !== "voice") expected.nodes.find(n => n.id === from.node).fields.style = styles[to.port];
+  }
   expected.nodes.find(n => n.type === "collisionnet").fields.strength = 92;
   expected.nodes.find(n => n.type === "effectsnet").fields.seed = 732;
   expected.nodes.find(n => n.type === "steeringnet").fields.seed = 9999;
@@ -195,7 +208,9 @@ try {
 
     const packed = await download("#saveGame", "glimmer-reef.html");
     const restored = unpackGame(packed);
-    assert.deepEqual(restored.networks, chosen);
+    const { voice, ...behaviors } = chosen;
+    assert(voice && packed.includes("function voicePlayer"));
+    assert.deepEqual(restored.networks, behaviors);
     assert.doesNotMatch(restored.html, /<script[^>]* src=|<link[^>]* href=|NanoodleEngine/);
     assert.match(restored.html, /Copyright .*nanoodle contributors/);
     const blocked = await browser.newContext({ offline: true });

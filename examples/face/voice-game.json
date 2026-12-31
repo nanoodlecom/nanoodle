@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "voice",
+      "type": "voicenet",
+      "name": "Narrator",
+      "x": 40,
+      "y": 60,
+      "fields": {
+        "speaker": "warm",
+        "delivery": "natural",
+        "pace": 95
+      },
+      "w": 350
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Echo steps",
+      "x": 500,
+      "y": 60,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": 2,
+        "prompt": "Create a memory game with four big colored pads labeled 1 to 4. After a tap or key press, show a short sequence one number at a time. Caption each number and light its pad. If a voice is connected, speak in sync and offer mute. Keep the timing when muted. Without a voice, use captions alone. Let players repeat the sequence by tapping the pads or pressing number keys. Offer replay and a hint on mistakes. Win after four correct numbers in order. No 3D assets needed."
+      },
+      "w": 400
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "voice",
+        "port": "network"
+      },
+      "to": {
+        "node": "game",
+        "port": "voice"
+      }
+    }
+  ]
+}

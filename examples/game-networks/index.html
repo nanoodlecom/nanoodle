@@ -28,6 +28,18 @@
     <canvas id="game" width="960" height="540" tabindex="0" aria-label="Glimmer Reef. Press Enter or tap to start." aria-describedby="rules keys">
       Use a browser that supports Canvas to play.
     </canvas>
+    <div id="narration">
+      <div>
+        <div id="route">Voice Network → Game</div>
+        <p id="status" role="status">Collect all five!</p>
+      </div>
+      <button type="button" id="repeat" title="Hear this line" aria-label="Hear this line">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9">
+          <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/>
+        </svg>
+      </button>
+      <button type="button" id="mute">Mute</button>
+    </div>
     <div class="controls">
       <p id="keys"><span class="wide"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or WASD to swim</span><span class="touch">Tap or drag to swim</span></p>
       <button type="button" id="dash" disabled>Dash <kbd>Space</kbd></button>
@@ -39,11 +51,10 @@
       </button>
     </div>
     <p id="rules">Collect 5 pearls in 20 seconds. Dash past the jellyfish or lose 3 seconds per sting.</p>
-    <p id="status" class="sr" role="status"></p>
   </section>
   <aside aria-labelledby="heading">
     <h2 id="heading"><span></span>Game networks</h2>
-    <p>Switch styles as you play.</p>
+    <p>Change styles as you play.</p>
     <div id="styles"></div>
     <details id="tune">
       <summary>Adjust strength and seed</summary>
@@ -51,7 +62,7 @@
     </details>
     <a id="compare" target="_blank" rel="noopener" hidden>Compare styles side by side <span aria-hidden="true">↗</span></a>
     <a id="edit" target="_blank" rel="noopener" aria-describedby="billing" hidden>Open in editor <span aria-hidden="true">↗</span></a>
-    <p id="billing">Play for free. Choose <strong>Load</strong> in Nanoodle to open the saved workflow. Building a new game uses a paid model.</p>
+    <p id="billing">Play for free. <strong>Save workflow</strong> keeps your four Network connections. Building a new game uses a paid model.</p>
   </aside>
   <noscript>Turn on JavaScript to play Glimmer Reef.</noscript>
   <p id="problem" hidden role="alert">The Game networks did not load. Open the complete offline game or rebuild the Nanoodle engine.</p>
@@ -64,32 +75,39 @@
       "id": "reef",
       "type": "collisionnet",
       "name": "Anemone bounce",
-      "x": 40, "y": 30, "w": 365,
+      "x": 40, "y": 565, "w": 365,
       "fields": { "style": "rubber", "strength": 84, "seed": 18 }
     },
     {
       "id": "pearls",
       "type": "effectsnet",
       "name": "Pearl bursts",
-      "x": 40, "y": 605, "w": 365,
+      "x": 40, "y": 1140, "w": 365,
       "fields": { "style": "sparks", "strength": 76, "seed": 52 }
     },
     {
       "id": "jelly",
       "type": "steeringnet",
       "name": "Jellyfish",
-      "x": 40, "y": 1180, "w": 365,
+      "x": 40, "y": 1715, "w": 365,
       "fields": { "style": "seek", "strength": 70, "seed": 36 }
+    },
+    {
+      "id": "voice",
+      "type": "voicenet",
+      "name": "Reef guide",
+      "x": 40, "y": 30, "w": 365,
+      "fields": { "speaker": "bright", "delivery": "upbeat", "pace": 100 }
     },
     {
       "id": "dive",
       "type": "game",
       "name": "Glimmer Reef",
-      "x": 560, "y": 440, "w": 460,
+      "x": 560, "y": 610, "w": 460,
       "fields": {
         "model": "google/gemini-4-helium",
         "rounds": 2,
-        "prompt": "Build Glimmer Reef, a one-screen underwater arcade game. Guide a bright golden pufferfish through a moonlit turquoise reef. Collect five glowing pearls in 20 seconds. Use the connected Collision Network for bounces off three fixed round anemones, the Effects Network for pearl and collision bursts, and the Steering Network to move a pink jellyfish. Its sting costs three seconds. Space lets the fish dash safely through the jellyfish, with a short recharge. Show the pearl count, time and dash charge. Support arrows, WASD, a tap or drag to swim and a touch dash button. Include a title, pause, a clear result and quick retry."
+        "prompt": "Build Glimmer Reef, a one-screen underwater arcade game. Guide a bright golden pufferfish through a moonlit turquoise reef. Collect five glowing pearls in 20 seconds. Use the connected Collision Network for bounces off three fixed round anemones, the Effects Network for pearl and collision bursts, and the Steering Network to move a pink jellyfish. Its sting costs three seconds. Space lets the fish dash safely through the jellyfish, with a short recharge. Show the pearl count, time and dash charge. Support arrows, WASD, a tap or drag to swim and a touch dash button. Include a title, pause, a clear result and quick retry. Caption the start, each sting and the final result. Count down the remaining pearls as you collect them. Read these lines with the connected Voice Network and include a mute button that keeps the captions."
       },
       "sizes": { "prompt": 230 }
     }
@@ -97,7 +115,8 @@
   "links": [
     { "id": "bounce", "from": { "node": "reef", "port": "network" }, "to": { "node": "dive", "port": "collision" } },
     { "id": "burst", "from": { "node": "pearls", "port": "network" }, "to": { "node": "dive", "port": "effects" } },
-    { "id": "follow", "from": { "node": "jelly", "port": "network" }, "to": { "node": "dive", "port": "steering" } }
+    { "id": "follow", "from": { "node": "jelly", "port": "network" }, "to": { "node": "dive", "port": "steering" } },
+    { "id": "count", "from": { "node": "voice", "port": "network" }, "to": { "node": "dive", "port": "voice" } }
   ]
 }
 </script>

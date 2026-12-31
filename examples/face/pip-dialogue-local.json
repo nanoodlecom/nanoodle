@@ -1,0 +1,41 @@
+{
+  "nodes": [
+    {
+      "id": "rig",
+      "type": "mupload",
+      "name": "Fitted face",
+      "x": 520,
+      "y": 60,
+      "fields": {},
+      "w": 360
+    },
+    {
+      "id": "sync",
+      "type": "lipsync3d",
+      "name": "Game dialogue",
+      "x": 962,
+      "y": 60,
+      "fields": {
+        "take": 1,
+        "blink": true,
+        "strength": 1,
+        "expression": "neutral",
+        "mode": "game"
+      },
+      "w": 380
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "rig",
+        "port": "model"
+      },
+      "to": {
+        "node": "sync",
+        "port": "mesh"
+      }
+    }
+  ]
+}

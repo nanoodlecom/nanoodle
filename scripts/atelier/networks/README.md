@@ -14,6 +14,8 @@ Each model samples one 36-number profile with three related styles. Switching st
 
 Geometry, time of impact, separation and impulses come from the contact solver. The game chooses which pairs to test, updates positions and owns the score, damage and win conditions. The steering controller follows one target without pathfinding. These are stylized 2D motion profiles. They have no measured real-world material properties or player histories.
 
+For Effects, the event profile sets the count, launch cone, forces, spread and timing. Each visible spark, dust mote or bloom particle then uses the next learned row of the same ParticleGAN generator, wrapping at the end of the bank. The rank of each control within the burst determines the tilt within a sector, speed, lifetime, size, color and timing. The relative ranges follow the event profile. A particle keeps its controls together, so a row with high speed and short life produces a faster, shorter-lived particle. The player decodes rows lazily and reuses them across styles and events.
+
 ## Extending Game
 
 Start with one visible response that several games can reuse. Keep rules such as when to score a point in the game. Use a learned profile where controls vary together, for example the speed, duration and spread of a burst. Compare the distribution and byte cost with a small table before committing to another model.

@@ -178,7 +178,7 @@ const tests = {
   async networkCards(){
     const reef = JSON.parse(await readFile(join(root,"examples/game-networks/noodle-graph.json"),"utf8"));
     // Arrange the free cards side by side so fitting the workflow leaves the controls readable.
-    const controls = reef.nodes.filter(n=>n.type!=="game").map((n,i)=>({...n,name:"",x:60+416*i,y:239}));
+    const controls = reef.nodes.filter(n=>n.type!=="game" && n.type!=="voicenet").map((n,i)=>({...n,name:"",x:60+416*i,y:239}));
     assert.deepEqual(controls.map(n=>n.type),["collisionnet","effectsnet","steeringnet"]);
     const help = { ...node("help","comment",{
       text:"Game networks\n\nChange a style, strength or seed. Choose Run to compare previews and save recipes as JSON.\n\nStart with Rubber and Gel to compare bounces.",

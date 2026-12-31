@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "id": "rig",
+      "type": "mupload",
+      "name": "Fitted face",
+      "x": 520,
+      "y": 552,
+      "fields": {},
+      "w": 360
+    },
+    {
+      "id": "sync",
+      "type": "lipsync3d",
+      "name": "Game dialogue",
+      "x": 962,
+      "y": 552,
+      "fields": {
+        "take": 1,
+        "blink": true,
+        "strength": 1,
+        "expression": "neutral",
+        "mode": "game"
+      },
+      "w": 380
+    },
+    {
+      "id": "voice",
+      "type": "voicenet",
+      "name": "Pip’s voice",
+      "x": 962,
+      "y": 60,
+      "fields": {
+        "speaker": "bright",
+        "delivery": "upbeat",
+        "pace": 100
+      },
+      "w": 380
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Star catcher",
+      "x": 1474,
+      "y": 200,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": 2,
+        "prompt": "Help Pip catch three falling stars with the arrow keys or by tapping. Show Pip large on the left, watching the basket. On the first tap or key press, have Pip welcome the player. After each catch, give the number of stars left. On a miss, give a helpful hint. On the third catch, have Pip smile and show the final score. Caption every line. If a voice is connected, have Pip speak each line in sync and offer mute. Without a voice, use captions alone. Offer replay."
+      },
+      "w": 600
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "rig",
+        "port": "model"
+      },
+      "to": {
+        "node": "sync",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "node": "sync",
+        "port": "model"
+      },
+      "to": {
+        "node": "game",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "node": "voice",
+        "port": "network"
+      },
+      "to": {
+        "node": "game",
+        "port": "voice"
+      }
+    }
+  ]
+}
