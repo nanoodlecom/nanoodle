@@ -27,7 +27,8 @@ node scripts/executor-contracts.mjs --live --latest --report live.json
 The check reads the public editor and service worker build IDs. They must
 agree. It finds that commit even if a more recent one is waiting to deploy,
 then checks the bytes of the editor, service worker, exported player, browser
-engine, starter workflow, Apps directory, catalog and listed graph files.
+engine, local media tools, 3D player bundle, CLI guide, starter workflow,
+Apps directory, catalog and listed graph files.
 It accounts for the two build stamps. The JSON report records the build and public file hashes under
 `deployment`. The browser tests run locally on the matching repository files.
 No live workflow is submitted. If a rollout serves two builds, retry when
@@ -127,6 +128,8 @@ This leaves the installed packages untouched. The first command checks
 the npm latest tag, PyPI release and latest stable crate at the beginning
 and end of the run. The JSON contains `releases`, `checkedAtEnd.releases`
 and the JavaScript versions offered in the site's `advertised` commands.
+The three install commands in the headless guide must each name the
+corresponding published version. The report records these pins in `guide`.
 A release during the check, an old pin or a version mismatch fails the run.
 This compares version numbers. The behavioral tests exercise the actual
 commands on PATH. To check an unpublished candidate, omit `--check-releases`.
@@ -251,6 +254,11 @@ Inspect the case names and the failure paths before drawing conclusions.
   flags. Tests cover empty uploads, nonconsecutive picture numbers, multiple
   images on one port, equal ranks, and deleting an overlay. A blank shared
   size falls back to 50%, while a position of zero stays at the edge.
+- Compares video placement in the editor and JavaScript across frame sizes,
+  all whole percentages, the nine presets, clipping and Fit inside. A separate
+  MP4 test in each CLI reads pixels on both sides of the overlay at a half-pixel
+  rounding boundary. The JSON records the number of placement comparisons
+  in `counts.overlayPlans` and gives up to five examples on a mismatch.
 - Passes every addressable field to `run --input`, including file arguments
   for media. Checks that all values reach a final locked control, then tests
   each field separately with a lock and a wire. Each refusal must identify
@@ -376,8 +384,9 @@ again and recorded in `checkedAtEnd.installed`.
 Runs with `--latest`, `--check-heads` or a named `--site-ref` read the
 selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
-If the build ID still matches, it rechecks the starter, directory and all listed
-graphs too. See `checkedAtEnd` for the last observations. A branch move,
+If the build ID still matches, it rechecks the media tools, 3D player,
+CLI guide, starter, directory and all listed graphs too. See `checkedAtEnd`
+for the last observations. A branch move,
 deleted branch, live rollout or change in a checked registry during the
 run fails under `freshness` and cannot
 refresh the baseline. Rerun to verify the new revision. Plain local and

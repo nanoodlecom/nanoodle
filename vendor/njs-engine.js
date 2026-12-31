@@ -1,5 +1,5 @@
-/* data-hash=54bad4a0a816a352 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-e3a4e0278473 (205 modules)
+/* data-hash=283db61945db7fda */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-4ec608d33028 (205 modules)
 
 # Face animation model credits
 
@@ -22858,14 +22858,15 @@ function checkOverlayStart(start, below) {
  */
 function overlayPlan(below, top, { place, x, y, scale, fitInside } = {}) {
   const spot = String(place || "bottom right");
-  const share = (value, low, high) => clamp(jsNumber(value) ?? (low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100) / 100;
+  // Multiply before dividing as in the editor. 45 × (70 / 100) falls just short of 31.5.
+  const percent = (value, low, high) => clamp(jsNumber(value) ?? (low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
   let w = Math.max(1, Math.round(below.width * clamp(jsNumber(scale) ?? 30, 1, 400) / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
   if (/^(true|1)$/i.test(String(fitInside)) && (w > below.width || h > below.height)) {
     const k = Math.min(below.width / top.width, below.height / top.height);
     w = Math.max(1, Math.round(top.width * k));
     h = Math.max(1, Math.round(top.height * k));
   }
-  return { x: Math.round((below.width - w) * share(x, /left/, /right/)), y: Math.round((below.height - h) * share(y, /top/, /bottom/)), w, h };
+  return { x: Math.round((below.width - w) * percent(x, /left/, /right/) / 100), y: Math.round((below.height - h) * percent(y, /top/, /bottom/) / 100), w, h };
 }
 
 /** Which moment of the upper video shows at a time of the lower one, or null when it is not there. After its end the last picture stays. */
@@ -35784,5 +35785,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-e3a4e0278473";
+  window.NanoodleEngine.version = "src-4ec608d33028";
 })();

@@ -7,7 +7,7 @@ export const samples = [
   "smoke/branch", "smoke/gate-closed", "smoke/failure", "smoke/no-key", "smoke/llm-call",
   "smoke/text-only", "smoke/video-job", "smoke/inspect", "interface/inspect-damaged-wires", "interface/choice-wires",
   "interface/api-key#file-missing", "interface/api-key#file-is-a-folder",
-  "interface/override-options", "media/framing", "media/composite-positions",
+  "interface/override-options", "media/framing", "media/composite-positions", "media/overlayvideo#half-pixel-offset",
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
   "provider/vision#default-question", "provider/transition-director#particlemorph",

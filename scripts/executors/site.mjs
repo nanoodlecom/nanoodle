@@ -87,6 +87,40 @@ function offline() {
   };
 }
 
+// Compare the actual placement functions before encoding video. Even a one-pixel
+// discrepancy can hide in an otherwise matching MP4. The shared media fixtures
+// also check decoded pixels from all three CLIs, including the 45 × 70% tie.
+export function checkOverlayPlans(editor, sdk, check) {
+  const frames = [[64, 64], [1920, 1080], [1080, 1920], [100, 55], [61, 95], [27, 44], [1300, 539], [1, 1], [3840, 2160]]
+    .map(([width, height]) => ({ width, height }));
+  const places = ["top left", "top", "top right", "left", "middle", "right", "bottom left", "bottom", "bottom right", undefined];
+  let count = 0, mismatches = 0;
+  function compare(below, top, fields) {
+    const expected = editor(below, top, fields), actual = sdk(below, top, fields);
+    count++;
+    if (expected.x === actual.x && expected.y === actual.y && expected.w === actual.w && expected.h === actual.h) return;
+    // A change to the default placement can affect thousands of combinations.
+    // Retain enough inputs to reproduce the first few and report the full count.
+    if (++mismatches <= 5) {
+      const size = frame => frame.width + "x" + frame.height;
+      const at = fields.place ?? (fields.x == null ? "default" : "x" + fields.x + "-y" + fields.y);
+      const label = [size(below), size(top), fields.scale, fields.fitInside ? "fit" : "clip", at].join("/");
+      check("overlayvideo." + label, expected, actual);
+    }
+  }
+  for (const below of frames) for (const top of frames) {
+    for (const scale of [1, 7, 25, 30, 33.3, 50, 99, 100, 150, 200, 400]) for (const fitInside of [true, false]) {
+      for (let x = 0; x <= 100; x++) compare(below, top, { x, y: 100 - x, scale, fitInside });
+      for (const place of places) compare(below, top, { place, scale, fitInside });
+    }
+  }
+  for (const x of ["0x20", "0b101", "25px", " ", "1e1", false, [10]]) {
+    compare(frames[0], frames[0], { x, y: x, scale: 50, fitInside: true });
+  }
+  check("overlayvideo.mismatches", 0, mismatches);
+  return count;
+}
+
 // Compare the engine the editor actually loaded with the SDK entry point.
 // Keep exported names, client methods and model policies. Never hash function
 // source or include a package version in the compatibility baseline.

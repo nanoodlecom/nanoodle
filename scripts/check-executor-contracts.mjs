@@ -18,10 +18,10 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
-import { checkReleases, readReleases } from "./executors/releases.mjs";
+import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
-import { browserContract, checkPlayerFields } from "./executors/site.mjs";
+import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
 
@@ -69,6 +69,16 @@ const issues = run => {
   run((path, before, after) => differences(path, before, after, found));
   return found;
 };
+const { overlayPlan } = await import("../vendor/media-tools/media-tools.mjs");
+const badRounding = (below, top, fields) => {
+  const plan = overlayPlan(below, top, fields);
+  if (typeof fields.x === "number") plan.x = Math.round((below.width - plan.w) * (fields.x / 100));
+  return plan;
+};
+const placement = issues(check => checkOverlayPlans(overlayPlan, badRounding, check));
+assert.ok(placement.some(row => row.path.includes("64x64/64x64/30/fit/x70-y30.x") && row.before === 32 && row.after === 31));
+assert.equal(placement.at(-1).path, "overlayvideo.mismatches");
+assert.ok(placement.at(-1).after > 5 && placement.length === 6);
 const published = { js: "1.2.3", py: "2.0.0", rs: "3.4.5" };
 const advertised = { player: published.js, directory: published.js };
 const registries = new Map([
@@ -88,6 +98,20 @@ for (const bad of [{ name: "another", version: "1.2.3" }, { name: "nanoodle", ve
 }
 const packages = Object.fromEntries(Object.entries(published).map(([key, version]) => [key, { version }]));
 assert.deepEqual(issues(check => checkReleases(published, packages, advertised, check)), []);
+const instructions = ['npm install --no-save nanoodle@1.2.3', 'python -m pip install "nanoodle[render3d]==2.0.0"',
+  'cargo install nanoodle --locked --version 3.4.5'];
+const setup = commands => '<h2 id="current-runner">Install</h2>' +
+  commands.map(command => "<pre><code>" + command + "</code></pre>").join("") + "</section>";
+const guide = setup(instructions) + '<pre><code>npm install --no-save nanoodle@0.0.1</code></pre>';
+assert.deepEqual(installPins(guide), published);
+assert.equal(installPins(setup([...instructions, instructions[0]])).js, null);
+for (const [name, version] of Object.entries(published)) {
+  for (const replacement of ["0.0.1", "latest"]) {
+    const pins = installPins(guide.replace(version, replacement));
+    const found = issues(check => checkReleases(published, packages, advertised, check, pins));
+    assert.deepEqual(found.map(r => r.path), ["guide." + name]);
+  }
+}
 for (const name of Object.keys(packages)) {
   for (const changed of [{ version: "0.0.1" }, { ...packages[name], installed: { version: "0.0.1" } }]) {
     const found = issues(check => checkReleases(published, { ...packages, [name]: changed }, advertised, check));
@@ -376,6 +400,9 @@ const reviewedRun = {
   full: { js: { pass: 7, fail: 0, skip: 1 } },
 };
 const passed = markdown(reviewedRun);
+const installSummary = markdown({ ...reviewedRun, guide: published, counts: { ...reviewedRun.counts, overlayPlans: 100 } });
+assert.ok(installSummary.includes("Install guide") && installSummary.includes("100 video placements"));
+for (const version of Object.values(published)) assert.ok(installSummary.includes(version));
 const releaseNotes = markdown({ ...reviewedRun, advertised, releases: published, ok: false,
   failures: [{ path: "releases.advertised.player", change: "changed" }] });
 for (const label of ["Published versions", "Site commands", "npm", "PyPI", "crates.io", ...Object.values(published)]) {
@@ -965,11 +992,13 @@ try {
     "play.html": "player", "vendor/njs-engine.js": "engine", "noodle-graph.json": "{}",
     "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
     "apps/index.html": "app list", "apps/apps.mjs": "library", "apps/languages.mjs": "labels",
+    "guide/run-headless.html": guide, "vendor/media-tools/media-tools.mjs": "video placement",
+    "vendor/rotoscope-local.mjs": "scene", "vendor/rotoscope-player.js": "scene bundle",
   };
-  for (const directory of ["vendor", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
+  for (const directory of ["vendor/media-tools", "guide", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
   for (const [name, content] of Object.entries(files)) writeFileSync(join(scratch, name), content);
   const liveFiles = { ...files, "apps/": files["apps/index.html"], "/": files["index.html"].replace("dev", "123abcd"),
-    "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"] };
+    "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"], "guide/run-headless": guide };
   const request = async (url, options) => {
     const u = new URL(url);
     assert.equal(u.origin, "https://nanoodle.com");
@@ -984,6 +1013,12 @@ try {
     return changes.map(d => d.path);
   };
   assert.deepEqual(await compareLive(), []);
+  for (const name of ["guide/run-headless.html", "vendor/media-tools/media-tools.mjs", "vendor/rotoscope-local.mjs", "vendor/rotoscope-player.js"]) {
+    const route = name.replace(/\.html$/, "");
+    liveFiles[route] += " old";
+    assert.deepEqual(await compareLive(), [name]);
+    liveFiles[route] = files[name];
+  }
   liveFiles["noodle-graph.json"] = '{"nodes":[]}';
   assert.deepEqual(await compareLive(), ["noodle-graph.json"]);
   liveFiles["noodle-graph.json"] = files["noodle-graph.json"];

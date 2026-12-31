@@ -15,9 +15,9 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, checkRuns, comparableTraces, protocols, samples } from "./executors/protocols.mjs";
-import { checkReleases, readReleases } from "./executors/releases.mjs";
+import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
-import { browserContract, checkPlayer, readSite } from "./executors/site.mjs";
+import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
@@ -33,7 +33,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --check-heads     require selected SDK commits to match upstream at the end (included with --latest)
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
-  --check-releases  require current npm, PyPI and crates.io versions, including the site's npx commands
+  --check-releases  require current npm, PyPI and crates.io versions, including the site and guide commands
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -73,12 +73,15 @@ function print() {
     "  directory @" + (state.advertised.directory || "(missing)"));
   if (state.releases) console.log("Published  npm " + state.releases.js + "  PyPI " + state.releases.py +
     "  crates.io " + state.releases.rs);
+  if (state.guide) console.log("Install guide  JS " + (state.guide.js || "(missing)") +
+    "  Python " + (state.guide.py || "(missing)") + "  Rust " + (state.guide.rs || "(missing)"));
   const c = state.counts;
   if (c.types) console.log(c.types + " node types, " + c.settings + " settings, " + c.dynamicSettings + " conditional examples, " + c.variants +
     " variants, " + c.incoming + " incoming and " + c.outgoing + " outgoing wires, " + c.refused + " invalid wires");
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values including " + c.choices +
     " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
@@ -170,7 +173,11 @@ async function verify(options, temp) {
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
   state.advertised = site.workflow.advertised;
-  if (state.releases) checkReleases(state.releases, state.revisions, state.advertised, compare("releases"));
+  if (state.releases) {
+    const guide = join(root, "guide/run-headless.html");
+    state.guide = installPins(existsSync(guide) ? readFileSync(guide, "utf8") : "");
+    checkReleases(state.releases, state.revisions, state.advertised, compare("releases"), state.guide);
+  }
   if (state.deployment) {
     log("Comparing public files and directory workflows with the deployed commit");
     await verifyDeployment(state.deployment, root, site.player.apps, compare("deployment"));
@@ -186,6 +193,9 @@ async function verify(options, temp) {
     engine.editMedia = Object.keys(media).filter(k => typeof media[k] === "function").sort();
   }
   compare("site")("engine", engine, site.editor.engine);
+  const mediaTools = await import(pathToFileURL(join(root, "vendor/media-tools/media-tools.mjs")).href);
+  const videoOverlay = await source("src/video-overlay.mjs");
+  state.counts.overlayPlans = checkOverlayPlans(mediaTools.overlayPlan, videoOverlay.overlayPlan, compare("site"));
   verifySite(spec, site, ports, compare("site"));
   const { cases, counts } = probes(spec, site, ports);
   if (site.starter) {

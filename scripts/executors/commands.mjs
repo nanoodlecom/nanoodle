@@ -129,7 +129,7 @@ export async function siteCheckout(options, temp, log, build) {
       ...branch, "https://github.com/nanoodlecom/nanoodle.git", site], temp, gitEnv, 900_000);
     // Directory apps need their graph files, without the large recordings next to them.
     await execute(["git", "sparse-checkout", "set", "--no-cone", "/*", "!/*/", "/scripts/", "/vendor/",
-      "/i18n/", "/media/", "/apps/", "/examples/**/*.json"], site, gitEnv, 900_000);
+      "/i18n/", "/media/", "/apps/", "/guide/run-headless.html", "/examples/**/*.json"], site, gitEnv, 900_000);
     const git = async (...args) => (await execute(["git", ...args], site, gitEnv, 900_000)).stdout.trim();
     if (commit && await git("rev-parse", "HEAD") !== commit) {
       await git("fetch", "--quiet", "--depth=1", "--no-tags", "--filter=blob:none", "origin", commit);

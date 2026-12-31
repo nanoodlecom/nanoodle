@@ -85,8 +85,11 @@ export function markdown(report) {
     " · directory " + code(report.advertised.directory || "missing"), "");
   if (report.releases) lines.push("Published · npm " + code(report.releases.js) +
     " · PyPI " + code(report.releases.py) + " · crates.io " + code(report.releases.rs), "");
+  if (report.guide) lines.push("Install guide · JavaScript " + code(report.guide.js || "missing") +
+    " · Python " + code(report.guide.py || "missing") + " · Rust " + code(report.guide.rs || "missing"), "");
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
+  if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {
     lines.push("| CLI | Passed | Failed | Skipped |", "| --- | ---: | ---: | ---: |");
     for (const name of ["js", "py", "rs"]) {

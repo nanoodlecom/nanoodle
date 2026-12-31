@@ -91,6 +91,8 @@ const source = read("vendor/media-tools/media-tools.mjs"), editor = read("index.
 
 // ---- where pictures go ----------------------------------------------------------------
 const plan = (sizes, fields) => { const p = tools.compositePlan(sizes.map(([w, h]) => ({ w, h })), fields); return [p.width, p.height, ...p.places.map((r) => [r.x, r.y, r.w, r.h].join())]; };
+same(plan([[100, 100], [100, 100]], { layout: "layer", x2: "0x20", y2: "25px", y: 80, scale2: [20] }),
+  [100, 100, "0,0,100,100", "16,40,50,50"], "a malformed layer value inherits the shared setting like the CLIs");
 const two = [[400, 200], [100, 100]];
 same(plan(two, {}), [400, 600, "0,0,400,200", "0,200,400,400"], "without a layout, one under the other as wide as the widest (the libraries' default)");
 same(plan(two, { layout: "over", gap: "10" }), [400, 610, "0,0,400,200", "0,210,400,400"], "with a gap between them");
