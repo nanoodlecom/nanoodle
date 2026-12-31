@@ -11,6 +11,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { differences } from "./executors/contract.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
+import { reviewedVideo } from "./executors/provider.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
@@ -116,15 +117,34 @@ export function checkSnapshot(setup, report) {
   const end = report.checkedAtEnd;
   assert.equal(end.live, setup.build);
   assert.deepEqual(report.guide, setup.guide);
+  assert.deepEqual(end.releases, setup.releases);
   assert.deepEqual(end.installed, setup.releases);
   assert.deepEqual(end.releaseFiles, setup.releaseFiles);
   for (const name of Object.keys(registries)) {
-    const { installed, commit } = report.revisions[name];
+    const { installed, commit, version } = report.revisions[name];
+    assert.equal(version, setup.releases[name], "Source version differs for " + name);
+    for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) {
+      const result = report[group]?.[name];
+      assert(result?.pass > 0 && result.fail === 0 && result.skip === 0, "Incomplete " + group + " checks for " + name);
+    }
     assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
     assert(commit && end[name] === commit, "Missing final upstream check for " + name);
   }
-  assert(report.provider && Object.keys(report.provider).length > 0, "Missing public provider comparison");
+  assert.deepEqual(report.provider, reviewedVideo(), "Missing or changed public terms");
   assert.deepEqual(end.provider, report.provider);
+  const catalog = report.videoCatalog;
+  assert(catalog?.models >= Object.keys(report.provider).length && catalog.models === Object.keys(catalog.snapshot).length &&
+    Array.isArray(catalog.changes) && Array.isArray(catalog.duringRun), "Incomplete video catalog comparison");
+  // A provider response proves what the catalog said. Require evidence
+  // that both installed libraries and both pages actually quoted the jobs.
+  const { sourceVideo, shared, surfaces } = report.estimates;
+  const baseline = read(new URL("./executors/baseline.json", import.meta.url));
+  assert.equal(sourceVideo, Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0));
+  assert(Number.isSafeInteger(shared) && shared >= Object.keys(baseline.fixtures.estimates).length);
+  for (const name of ["js", "py", "editor", "player"]) {
+    const pass = sourceVideo + (name === "js" || name === "py" ? shared : 0);
+    assert.deepEqual(surfaces[name], { pass, fail: 0 }, "Incomplete price checks for " + name);
+  }
   const changes = differences("package", report.sourceFiles, setup.installedFiles);
   if (!report.sourceFiles || !setup.installedFiles || changes.length) {
     const sample = changes.slice(0, 10).map(d => d.change + " " + d.path);

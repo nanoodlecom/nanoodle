@@ -1,10 +1,11 @@
 // Exercise release selection, provenance and launch paths entirely offline.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
+import { reviewedVideo } from "./executors/provider.mjs";
 import { checkSnapshot, expectedCommit, installCommands, installedFiles, installedPath, publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
@@ -106,19 +107,31 @@ try {
 
 const sourceFiles = { js: { "src/runtime.mjs": "digest" }, py: { "estimate.py": "digest" }, rs: { "src/main.rs": "digest" } };
 const setup = { ...selected, expected: commit, build, guide: releases, installedFiles: sourceFiles };
-const revisions = { site: { commit } }, provider = { test: { id: "test" } };
-const checkedAtEnd = { live: build, installed: releases, releaseFiles, provider };
+const revisions = { site: { commit } }, provider = reviewedVideo();
+const checkedAtEnd = { live: build, installed: releases, releases, releaseFiles, provider };
 for (const [name, version] of Object.entries(releases)) {
-  revisions[name] = { installed: { version }, commit };
+  revisions[name] = { version, installed: { version }, commit };
   checkedAtEnd[name] = commit;
 }
 const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
+const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
+const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
+const shared = Object.keys(baseline.fixtures.estimates).length;
+const page = { pass: sourceVideo, fail: 0 }, sdk = { pass: sourceVideo + shared, fail: 0 };
+const surfaces = { editor: page, player: page, js: sdk, py: sdk };
+report.estimates = { shared, sourceVideo, surfaces };
+report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
+const ok = { pass: 1, fail: 0, skip: 0 };
+for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) report[group] = { js: ok, py: ok, rs: ok };
 checkSnapshot(setup, report);
+assert.throws(() => checkSnapshot(setup, { ...report, replay: { js: ok, py: ok } }), /replay checks for rs/);
+assert.throws(() => checkSnapshot(setup, { ...report, estimates: { ...report.estimates, surfaces: { ...surfaces, py: page } } }),
+  /price checks for py/);
 assert.throws(() => checkSnapshot(setup, { ...report, sourceFiles: { ...sourceFiles, py: {} } }), /package.py.estimate.py/);
 for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { commit: build + "8".repeat(33) } } },
-  { deployment: { build: "abcdef0" } }, behind, { releaseFiles: {} }, { provider: null },
+  { deployment: { build: "abcdef0" } }, { videoCatalog: null }, { estimates: { ...report.estimates, sourceVideo: 0 } }, behind, { releaseFiles: {} }, { provider: null },
   { guide: behind.releases }, { sourceFiles: undefined }, { revisions: { ...revisions, py: { commit } } },
-  ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releaseFiles: {} }, { provider: {} }]
+  ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releases: {} }, { releaseFiles: {} }, { provider: {} }]
     .map(change => ({ checkedAtEnd: { ...checkedAtEnd, ...change } }))]) {
   assert.throws(() => checkSnapshot(setup, { ...report, ...changed }));
 }
