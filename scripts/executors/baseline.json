@@ -334,10 +334,12 @@
       "lipsync3d",
       "livingworlds",
       "llm",
+      "localskeleton",
       "mask",
       "mixaudio",
       "model3d",
       "motiondirector",
+      "moveset",
       "mupload",
       "music",
       "overlayvideo",
@@ -346,6 +348,7 @@
       "remix",
       "render3d",
       "resize",
+      "skeleton",
       "slice-3d",
       "soundtrack",
       "spellforge",
@@ -397,10 +400,12 @@
       "lipsync3d",
       "livingworlds",
       "llm",
+      "localskeleton",
       "mask",
       "mixaudio",
       "model3d",
       "motiondirector",
+      "moveset",
       "mupload",
       "music",
       "overlayvideo",
@@ -409,6 +414,7 @@
       "remix",
       "render3d",
       "resize",
+      "skeleton",
       "slice-3d",
       "soundtrack",
       "spellforge",
@@ -1184,6 +1190,24 @@
         {"field":"showThinking","label":"Show thinking","kind":"boolean"}
       ]
     },
+    "localskeleton": {
+      "title": "Local Skeleton",
+      "runs": "local",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": ["mesh"],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["prompt","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [{"ports":["mesh"]}],
+      "needs": ["chrome"],
+      "inputs": [{"field":"prompt","label":"Fitting notes","kind":"textarea","optional":true}],
+      "settings": []
+    },
     "mask": {
       "title": "Mask",
       "runs": "local",
@@ -1289,6 +1313,66 @@
         {"field":"model","label":"Model","kind":"model"},
         {"field":"target","label":"Animation","kind":"select","options":["animate2d","particlemorph","inktransition"],"default":"animate2d"},
         {"field":"plan","label":"Starting plan","kind":"textarea"}
+      ]
+    },
+    "moveset": {
+      "title": "Moveset",
+      "runs": "local",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": ["mesh"],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["moves","speed","take","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [{"ports":["mesh"]}],
+      "needs": ["chrome"],
+      "inputs": [],
+      "settings": [
+        {
+          "field": "moves",
+          "label": "Clips",
+          "kind": "select",
+          "open": true,
+          "options": [
+            "All",
+            "Starter",
+            "Travel",
+            "Combat",
+            "Reactions",
+            "Gestures",
+            "Idle",
+            "Walk",
+            "Run",
+            "Jump",
+            "Punch",
+            "Kick",
+            "Slash",
+            "Block",
+            "Dodge",
+            "Flinch",
+            "Jab",
+            "Duck",
+            "Sneak",
+            "Limp",
+            "Backpedal",
+            "Sidestep",
+            "Look",
+            "Wave",
+            "Recoil",
+            "Stagger",
+            "Throw",
+            "Taunt",
+            "Laugh",
+            "Bow"
+          ],
+          "default": "All"
+        },
+        {"field":"take","label":"Take","kind":"select","options":["1","2","3","4","5","6","7","8","0"],"default":"1"},
+        {"field":"speed","label":"Playback speed","kind":"number","min":0.25,"max":3,"default":"1"}
       ]
     },
     "mupload": {
@@ -1606,6 +1690,24 @@
         {"field":"focusX","label":"Left to right (%)","kind":"number","min":0,"max":100,"when":["mode","fill"],"default":"50"},
         {"field":"focusY","label":"Top to bottom (%)","kind":"number","min":0,"max":100,"when":["mode","fill"],"default":"50"}
       ]
+    },
+    "skeleton": {
+      "title": "Skeleton",
+      "runs": "network",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": ["mesh"],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["model","prompt","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [{"ports":["mesh"]}],
+      "needs": ["chrome"],
+      "inputs": [{"field":"prompt","label":"Fitting notes","kind":"textarea","optional":true}],
+      "settings": [{"field":"model","label":"Model","kind":"model"}]
     },
     "slice-3d": {
       "title": "Slice 3D",
@@ -2473,6 +2575,84 @@
         "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
       },
       "sockets": {"in":{"drawing":"image","image":"image","model":"text","prompt":"text"},"out":{"image":"image","sheet":"image","layout":"text","report":"text"}},
+      "saved": {}
+    },
+    "localskeleton": {
+      "title": "Local Skeleton",
+      "inputs": [{"name":"mesh","type":"model3d"}],
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "variants": {},
+      "accepts": ["mesh","prompt","runIf"],
+      "produces": ["image","model","report","sheet"],
+      "runnable": true,
+      "controls": {"prompt":[{"type":"textarea","value":""}]},
+      "sockets": {"in":{"mesh":"model3d","prompt":"text"},"out":{"model":"model3d","image":"image","sheet":"image","report":"text"}},
+      "saved": {}
+    },
+    "skeleton": {
+      "title": "Skeleton",
+      "modelKind": "chat",
+      "inputs": [{"name":"mesh","type":"model3d"}],
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "variants": {},
+      "accepts": ["mesh","model","prompt","runIf"],
+      "produces": ["image","model","report","sheet"],
+      "runnable": true,
+      "controls": {"model":[{"type":"hidden","value":""}],"prompt":[{"type":"textarea","value":""}]},
+      "sockets": {"in":{"mesh":"model3d","model":"text","prompt":"text"},"out":{"model":"model3d","image":"image","sheet":"image","report":"text"}},
+      "saved": {}
+    },
+    "moveset": {
+      "title": "Moveset",
+      "fresh": {"moves":"All","take":"1","speed":"1"},
+      "inputs": [{"name":"mesh","type":"model3d"}],
+      "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+      "variants": {},
+      "accepts": ["mesh","moves","runIf","speed","take"],
+      "produces": ["image","model","report","sheet"],
+      "runnable": true,
+      "controls": {
+        "moves": [{"type":"text","value":"All"}],
+        "take": [{"type":"select-one","value":"1","options":["1","2","3","4","5","6","7","8","0"]}],
+        "speed": [{"type":"number","value":"1","min":".25","max":"3","step":".05"}]
+      },
+      "sockets": {"in":{"mesh":"model3d"},"out":{"model":"model3d","image":"image","sheet":"image","report":"text"}},
+      "widgets": {
+        "movepack": [{"type":"select-one","value":"All","options":["All","Starter","Travel","Combat","Reactions","Gestures",""]}],
+        "pickclip": [
+          {
+            "type": "select-one",
+            "value": "Idle",
+            "options": [
+              "Idle",
+              "Walk",
+              "Run",
+              "Jump",
+              "Punch",
+              "Kick",
+              "Slash",
+              "Block",
+              "Dodge",
+              "Flinch",
+              "Jab",
+              "Duck",
+              "Sneak",
+              "Limp",
+              "Backpedal",
+              "Sidestep",
+              "Look",
+              "Wave",
+              "Recoil",
+              "Stagger",
+              "Throw",
+              "Taunt",
+              "Laugh",
+              "Bow"
+            ]
+          }
+        ],
+        "picktake": [{"type":"select-one","value":"","options":["","1","2","3","4","5","6","7","8"]}]
+      },
       "saved": {}
     },
     "build3d": {
@@ -5069,6 +5249,36 @@
         "runnable": true,
         "primary": {"default":["model"]}
       },
+      "localskeleton": {
+        "title": "Local Skeleton",
+        "inputs": [{"name":"mesh","type":"model3d"}],
+        "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+        "variants": {},
+        "accepts": ["mesh","prompt","runIf"],
+        "produces": ["image","model","report","sheet"],
+        "runnable": true,
+        "primary": {"default":["model"]}
+      },
+      "skeleton": {
+        "title": "Skeleton",
+        "inputs": [{"name":"mesh","type":"model3d"}],
+        "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+        "variants": {},
+        "accepts": ["mesh","model","prompt","runIf"],
+        "produces": ["image","model","report","sheet"],
+        "runnable": true,
+        "primary": {"default":["model"]}
+      },
+      "moveset": {
+        "title": "Moveset",
+        "inputs": [{"name":"mesh","type":"model3d"}],
+        "outputs": [{"name":"model","type":"model3d"},{"name":"image","type":"image"},{"name":"sheet","type":"image"},{"name":"report","type":"text"}],
+        "variants": {},
+        "accepts": ["mesh","moves","runIf","speed","take"],
+        "produces": ["image","model","report","sheet"],
+        "runnable": true,
+        "primary": {"default":["model"]}
+      },
       "build3d": {
         "title": "Build 3D",
         "imageInputs": {"multi":true,"re":{}},
@@ -5856,6 +6066,49 @@
         {"field":"rounds","kind":"number","min":0,"max":6,"step":"1","def":"2"},
         {"field":"reasoningEffort","kind":"select","def":"low","options":["default","low","medium","high"]}
       ],
+      "skeleton": [{"field":"model","kind":"model"}],
+      "moveset": [
+        {
+          "field": "moves",
+          "kind": "select",
+          "open": true,
+          "def": "All",
+          "options": [
+            "All",
+            "Starter",
+            "Travel",
+            "Combat",
+            "Reactions",
+            "Gestures",
+            "Idle",
+            "Walk",
+            "Run",
+            "Jump",
+            "Punch",
+            "Kick",
+            "Slash",
+            "Block",
+            "Dodge",
+            "Flinch",
+            "Jab",
+            "Duck",
+            "Sneak",
+            "Limp",
+            "Backpedal",
+            "Sidestep",
+            "Look",
+            "Wave",
+            "Recoil",
+            "Stagger",
+            "Throw",
+            "Taunt",
+            "Laugh",
+            "Bow"
+          ]
+        },
+        {"field":"take","kind":"select","def":"1","options":["1","2","3","4","5","6","7","8","0"]},
+        {"field":"speed","kind":"number","min":0.25,"max":3,"step":"0.05","def":"1"}
+      ],
       "build3d": [
         {"field":"model","kind":"model"},
         {"field":"rounds","kind":"number","min":0,"max":6,"step":"1","def":"2"},
@@ -6176,6 +6429,8 @@
       "artdirector": [{"field":"prompt","kind":"textarea"}],
       "motiondirector": [{"field":"prompt","kind":"textarea"}],
       "draw2d": [{"field":"prompt","kind":"textarea"}],
+      "localskeleton": [{"field":"prompt","kind":"textarea","optional":true}],
+      "skeleton": [{"field":"prompt","kind":"textarea","optional":true}],
       "build3d": [{"field":"prompt","kind":"textarea"}],
       "facerig": [{"field":"prompt","kind":"textarea","optional":true}],
       "animated": [{"field":"prompt","kind":"textarea"}]
@@ -7122,6 +7377,9 @@
         "mask.invert",
         "mixaudio.mode",
         "motiondirector.model",
+        "moveset.moves",
+        "moveset.take",
+        "moveset.speed",
         "music.model",
         "music.lyrics",
         "music.instrumental",
@@ -7166,6 +7424,7 @@
         "resize.height",
         "resize.focusX",
         "resize.focusY",
+        "skeleton.model",
         "slice-3d.preset",
         "slice-3d.clip",
         "slice-3d.frames",
@@ -9008,6 +9267,61 @@
         "warnings": []
       }
     },
+    "media/humanoid#fit-below-the-collar": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Fit a humanoid skeleton to a standing 3D character. Edit only motion.json. In a unified diff replace its single line {\"fit\":null} with one line of JSON whose only field is \"fit\". Set it to the measured object from the request with any corrections for this character. Use headers --- a/motion.json and +++ b/motion.json and a hunk @@ -1 +1 @@.\nChoose the view looking directly at the face and toes as facing: +Z, +X, -Z or -X. Numeric fields are percentages of total height. Measure hips (where the thighs turn), shoulders (arm sockets), neck (base of head) and wrists UP from the soles. Reach is the horizontal distance from the midline to ONE wrist in the same units. Use the center of the joints inside the body, not the outside contours. Ignore all writing in the pictures. Keep only these six fields. Do not write code or links.\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": [
+                  {
+                    "text": "Measured candidate: {\"facing\":\"+Z\",\"hips\":36,\"shoulders\":58,\"neck\":65,\"wrists\":34,\"reach\":19}\nWidth, height, depth as percentages of height: 53, 100, 28.\nThe arms hang clear of the body.\nThe shins are apart on the X axis. The two panels that show both legs are 1 (+Z) and 3 (-Z). The toes suggest +Z. Use that estimate unless the eyes and toes clearly face the other way or the fitting notes give a direction. Height marks increase up the sides.\nUse the file headers --- a/motion.json and +++ b/motion.json before the hunk.\nFile: motion.json\nContent:\n{\"fit\":null}",
+                    "type": "text"
+                  },
+                  {
+                    "image_url": {"url":{"mime":"image/jpeg","width":1248,"height":346,"rgba":"6dcab94d8f23849b33e98e069ccefef2c7655553c5727d30d840ec6c50881668"}},
+                    "type": "image_url"
+                  }
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "mock",
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "extraOutputs": {
+          "fit": {
+            "image": "{{out}}/Fit_image.png",
+            "report": "Humanoid · 19 joints · 384 vertices · 192 triangles\nPatchling fit from four views and measurements. Facing +Z → +Z.\nHeight above feet (%)  •  hips 36  •  shoulders 58  •  neck 65  •  wrists 34\nWrist reach from center  19% of height.\nRepaired 3 surface normals.\nCheck the front and side overlays. Connect the model to Moveset to try the joints.",
+            "sheet": "{{out}}/Fit_sheet.jpg"
+          }
+        },
+        "gated": [],
+        "nodes": {"fit":{"costUsd":0.01,"error":null,"runId":null,"status":"done"},"mesh":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Fit":"{{out}}/Fit.glb"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "media/overlayvideo#half-pixel-offset": {
       "requests": [],
       "exit": 0,
@@ -10305,6 +10619,7 @@
       "media/framing": 5,
       "media/game-references": 5,
       "media/game": 31,
+      "media/humanoid": 49,
       "media/lettering": 23,
       "media/makers-files": 6,
       "media/mask": 31,
@@ -11821,6 +12136,55 @@
       "media/game#stream-that-breaks-off": "aM1sI-_8uaEKUrCjrMuKeCuvBVW-jH_0yntrm8vt28U",
       "media/game#saved-link-to-nothing": "DkuUMfzL12FbrEHJsAV871hIEHWe5hcJ4AmHX21nT_8",
       "media/game#saved-game-that-is-a-list": "HEEgalhguVjLdxgSB7LVINLST-FFC89B50nfgg2suHU",
+      "media/humanoid#fit-and-generate": "y-Hi3fi0yWWeFeW4qIBsuizUyRqFOTvJqnVLEiAd70E",
+      "media/humanoid#local-only": "udwtHdQjhO5rfjBJ_JVs5ouZpyGaai9VS4lLFZE6MGI",
+      "media/humanoid#eight-takes": "jsEVClzuHuxdV0-8hjZHUbVKiFfJYyLXXdO9yXykwpU",
+      "media/humanoid#invalid-take-negative": "JSCbI70Y96CsKFkew_kAbN2osKXLfpJzfmwCojAM3OA",
+      "media/humanoid#missing-model-skeleton": "ctQTLrhvk0_TxrKJLxFYlFDOIQj2_fsZVrSIarDTGxo",
+      "media/humanoid#speed-missing-mesh-saved": "xAB2olxrpBuH4fTRyFaE89Vcw_kZUTvnqtxg7MuiRiY",
+      "media/humanoid#speed-missing-mesh-wired": "Kkm8LFDc3lFEl1l-T3TAUoHo9yJys5A2diB4idEr4kM",
+      "media/humanoid#speed-missing-mesh-replaced": "kzlpkZpUiOTm3aed6p2jl6-YA_fcEQafg9mMHqMKYYA",
+      "media/humanoid#missing-model-moveset": "hJxtcHUUyQ0I_9salnfMpxdaUd3ANQ4stOQ7aLuoMEY",
+      "media/humanoid#invalid-speed-0": "d5wsDEw8Ste7_R6gVByM9Ciy9gwlgGGVb2dblqbVK9k",
+      "media/humanoid#invalid-take-2-5": "Uc1S6F4Rj4QgR0KsnjyE9mllgOLNf9HXOgXVGjkUF6I",
+      "media/humanoid#invalid-moves-walk": "-CbgEzufO5YAcmxoyz8sPzfP5oh2DVb8eyPGKH5axgQ",
+      "media/humanoid#invalid-speed-fast": "LQFZLPLB18uVselLMxoY2tC47al3vVYYG2gmQuv3iKI",
+      "media/humanoid#wrong-wire": "msKZIRG0jPi3GOmrjUnWqMma4_g2zrPq6xD6ZGE44bk",
+      "media/humanoid#fitting-notes-after-unicode": "VrAXUnHkBvmFljXynos-t83J1gDMMDlK2be8ETWitU4",
+      "media/humanoid#fitting-notes-before-mesh": "IDYIyVAEYZ8uNsiwcQx9olQSzyWp_KgFai5s9w43b_w",
+      "media/humanoid#fitting-notes-line-break": "OGyTdVUgQNKFK8b6rLZXIx6JpKrK7-8VRO4LbHdeT4U",
+      "media/humanoid#fitting-notes-space": "IuHKwm6MW24Uz515Z8jiqHbQqllZf0RmmbZqZlDA27o",
+      "media/humanoid#fitting-notes-ordinary-word": "5FEhmJnnLv4IsFUZo1V4OtC_oT712wqg0Ix1o5ZE2kk",
+      "media/humanoid#bad-prompt": "SIxfRw1heVQT4CbPiY53Nr8oND5qt-jtFBJZX3amwrE",
+      "media/humanoid#bad-edit": "DbNHNYj7jPckNbPa_qr3Wj0o6TVfi9O9i_AjHpiGjXs",
+      "media/humanoid#already-rigged": "IOVbjWYfxXX2r6lqr5BpL2tt1eQIpI6nwJYXOIvOt9w",
+      "media/humanoid#needs-bones": "uuaxl39O2AjjGPcpe-MvBEYvjKayrn01U6_CpUPAbTQ",
+      "media/humanoid#embedded-data-url": "Z9-yFqWpxwpjwpwNwl4zoAQPTRYb0dmKhK_RK3BGsPk",
+      "media/humanoid#whole-catalog": "nYo6Bzv8ALDUJviw_JJXa03T_VaQx2dvr3pZCgdkSNo",
+      "media/humanoid#game-receives-the-catalog": "DVI6rU0nP6RY2pAMdMJ7IhP__rWm09x_IMdxW-EB0xQ",
+      "media/humanoid#fit-below-the-collar": "P-RSDFRa9QlcME-Mh2GEYKORzgc7IRjeG5FHBwb2b2Q",
+      "media/humanoid#slice-the-full-impact": "b--xb6dpGG8lolewpPft4V1kzjWmaspDI0htkTU6fuA",
+      "media/humanoid#shared-material-seams": "qHIcWlzqRI9RIa6y9PlhwTFGSObhW_c08P8VFD5wr1I",
+      "media/humanoid#sleeves-and-boots": "WAv65LZ-n79YrwmYRb4r1fsB7vFFMMcsfp7-CIIBOEs",
+      "media/humanoid#front-from-fitting-notes": "V_9qskME0B0ccOrQ4f5tC2x46aEJN8y8uhVqs5ktVaw",
+      "media/humanoid#compact-fit-and-generate": "dIJ9tdKNtE8JnpKgO03Y285Ne6ZCtcjyyG_TilWLuaU",
+      "media/humanoid#compact-pin": "bb_0Y3i7kfgQ2PiSvXlb4q8KIa5BmZRLDq3sqQExZZg",
+      "media/humanoid#compact-refuse-binary": "DKzMCMiigwSnKh8PrZGoGNN9YgaeeNVZODVet7MSwRU",
+      "media/humanoid#compact-requires-mesh": "9fBRxYb1vB-HoaU72WtHof3wSSGzwF7cosGy1z4OmAk",
+      "media/humanoid#compact-duplicate": "6QeiqEp2fS2xgAkMW8tH5LQwM8OdOZdApZD5UhPOqoA",
+      "media/humanoid#compact-long-gloves": "QSFuUmX7lEq_AukoY3r-XNp-u4xl0pe0Abr-wFDH_yI",
+      "media/humanoid#compact-separate-cuffs": "qACFCk9P5tg9GXpBqkVv42zCPswX0QMZKXIsBNpqr70",
+      "media/humanoid#individual-pins": "52s8RVrF1HO1lWg1SXBWOybdBeLAFKJPkfCU7b7TmyM",
+      "media/humanoid#individual-pin-wired": "p95i7wGFfLpTb9KQPNnuNNM-QsO-W2kg1JDeLgCg0Gw",
+      "media/humanoid#individual-invalid-pack": "nUmE4wOXkXe_50KHmc3SuFr5duy_sEK1CiolBH6GaE8",
+      "media/humanoid#individual-invalid-conflict": "ZUb-Qg66gcqjY59MrhFlePVnWR58QFlDQ1pJwyXQuis",
+      "media/humanoid#individual-invalid-range": "KrwH6wg2gikQMIcS7ePErs5kgJQavohSURr_FCNF8ZM",
+      "media/humanoid#individual-invalid-all": "cbx4WtTJYCLo8qBe0kYs38BdsB4Y_vSjWn4XkWBe42g",
+      "media/humanoid#invalid-take-above-eight": "z4UeotWVzP5DKHNvzHBnAZIxttEfPfLqWrbD9cGN1_A",
+      "media/humanoid#invalid-take-text": "BL2wDotlTvSA4pEmHM00wLndMVJkNDYW50PeyxAdMhA",
+      "media/humanoid#invalid-take-list": "4F06BgQLAYz-eKaI4CrE5eVxDmJwoduJDxzG3qP2JXA",
+      "media/humanoid#invalid-speed-list": "A5SnqklEnrwu9m2f8wXx9ZEDHP_zzLfowOyPe7fOUcg",
+      "media/humanoid#invalid-moves-list": "YimfsIF1XKhuM47UeBrTegH9QtPpUWJ7CwL9C09jEeU",
       "media/lettering#words-only": "E-_vk9wtQWVtqH_hgaHh8xwK3pdBZJybcor0cVpODbM",
       "media/lettering#fonts-1": "NsjdEtmvdm20vt5eNa0u6G4IMGOhHtjZezJPcoP41v0",
       "media/lettering#fonts-2": "gmK-xdinH10mtP8bGzBvEnExvhbvVtDVYPPtiNOetiM",
@@ -14846,6 +15210,8 @@
           "max_tokens",
           "messages",
           "messages.content",
+          "messages.content.text",
+          "messages.content.type",
           "messages.content[].image_url",
           "messages.content[].image_url.url",
           "messages.content[].text",
@@ -15905,7 +16271,8 @@
       "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
       "cases/media/fixtures/two-tone.jpg": "e1b122a7d67ca3680fa5548f87e125b0d8e955383963bbc5994e3fcd7fe39c2f",
       "cases/media/fixtures/turned.jpg": "370b56f033ae83e31cac62883d12b99679578594d2dfc8348a55d6f8105b77e0",
-      "fixtures/small-game.html": "80d32fa28648102b20ad82c4b5ec3b3b3d444471418f8b575cd0523738661374"
+      "fixtures/small-game.html": "80d32fa28648102b20ad82c4b5ec3b3b3d444471418f8b575cd0523738661374",
+      "cases/media/fixtures/standing-collar.glb": "75ae28f45c44537564ad8ff4b12f6b9e617734e75671f1e480b55dd124381fa2"
     }
   }
 }

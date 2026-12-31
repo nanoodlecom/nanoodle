@@ -1,0 +1,74 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "readme",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 650,
+      "w": 335,
+      "fields": {
+        "text": "Local Skeleton and Moveset\n\nChoose an unrigged standing humanoid GLB. Keep the arms clear of the body. Run once for 24 moves, or choose All 8 takes for 192. Open the steps to see the joint fit.\n\nStart with bracken.glb. To change the measured pose, try lower wrists 2 points or neck=77 in the fitting notes. Both steps work without a key.",
+        "color": "green"
+      }
+    },
+    {
+      "id": "body",
+      "type": "mupload",
+      "name": "Your standing GLB",
+      "x": 40,
+      "y": 40,
+      "w": 340,
+      "fields": {}
+    },
+    {
+      "id": "bones",
+      "type": "localskeleton",
+      "name": "Fit the joints locally",
+      "x": 472,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "prompt": ""
+      }
+    },
+    {
+      "id": "clips",
+      "type": "moveset",
+      "name": "Make a moveset",
+      "x": 954,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "moves": "All",
+        "take": "1",
+        "speed": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "bones",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "bones",
+        "port": "model"
+      },
+      "to": {
+        "node": "clips",
+        "port": "mesh"
+      }
+    }
+  ]
+}

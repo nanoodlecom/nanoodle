@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src http://127.0.0.1:*; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Studio · Nanoodle</title>
+<style>
+:root{color-scheme:dark;--bg:#11181a;--panel:#192325;--line:#ffffff19;--soft:#a3b6b7;--ink:#f2f7f4;--lime:#c6f676;--teal:#73dec2;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,.button{font:inherit;color:inherit;border-radius:9px;background:#ffffff08;border:1px solid var(--line);font-weight:540;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.52rem;padding:9px 14px;white-space:nowrap}
+button:hover,.button:hover,select:hover{background-color:#ffffff12;border-color:#ffffff48}
+button:disabled{cursor:progress;opacity:.52}
+button:focus-visible,.button:focus-within,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+[hidden]{display:none!important}svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}strong{font-weight:640}button.primary{background:var(--lime);color:#203916;border:1px solid #dcffa6;font-weight:670}
+.primary:hover{background:#d5fb99}.quiet{color:var(--soft);font-size:.9rem}
+header{display:flex;align-items:center;gap:14px;padding:0 26px;height:74px;border-bottom:1px solid var(--line);position:relative;z-index:4}
+#mark{display:flex;align-items:center;gap:12px;margin-right:auto;white-space:nowrap}
+#mark svg{width:33px;height:33px;color:var(--lime);stroke-width:1.6}
+#mark strong{font-size:20px;letter-spacing:-.75px}#mark small{font-size:12px;display:block;color:var(--soft);font-weight:550}
+#exports{position:relative}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.menu{max-height:calc(100dvh - 95px);overflow-y:auto;position:absolute;top:calc(100% + 8px);right:0;width:262px;padding:9px;border:1px solid #405357;background:#1a2729;border-radius:13px;box-shadow:0 18px 42px #03070866}
+.menu button{width:100%;justify-content:space-between;border:0;background:transparent;display:flex;padding:11px 12px}
+.menu button:hover{background:#344344}.menu button small{color:var(--soft);font:11px var(--mono)}
+hr{border:0;border-bottom:1px solid var(--line);margin:5px 0}
+main{display:grid;grid-template-columns:minmax(225px,19.2vw) 1fr;max-width:1900px;margin:auto;height:calc(100dvh - 74px);min-height:565px}
+aside{border-right:1px solid var(--line);background:#141d20;display:flex;flex-direction:column;min-width:0}
+.section{display:flex;align-items:center;justify-content:space-between;padding:22px 18px 13px}
+h2{font-size:16px;font-weight:630;letter-spacing:-.2px}
+#count{font:12px var(--mono);color:var(--teal);border-radius:6px;background:#75eaca0e;padding:3px 7px}
+#filter{width:calc(100% - 32px);margin:0 16px 14px;gap:7px;display:flex;align-items:center;position:relative}
+#filter svg{position:absolute;left:10px;color:var(--soft);width:16px}
+#search{background:#0c1416;border-radius:9px;border:1px solid var(--line);font:inherit;color:inherit;width:100%;padding:9px 12px 9px 33px}
+#search::placeholder{color:#94a6aa}
+#library{min-height:0;flex:1 1 0;overflow-y:auto;padding:0 12px 16px;scrollbar-width:thin;scrollbar-color:#364d4e transparent}
+#library h3,.label{font-size:11px;font-weight:670;letter-spacing:1.45px;text-transform:uppercase;color:var(--soft)}
+#library h3{padding:16px 10px 7px}
+#library button{width:100%;display:flex;gap:12px;text-align:left;justify-content:flex-start;background:none;border-color:transparent;border-radius:9px;padding:9px 11px;margin:1px 0}
+#library button:hover{background:#ffffff0a}
+#library button svg{color:#829899;width:16px}
+#library button[aria-pressed=true]{background:#c6f67616;color:var(--lime);border-color:#c6f67633}
+#library button[aria-pressed=true] svg{color:var(--lime)}
+.time{margin-left:auto;font:12px var(--mono);opacity:.72;font-variant-numeric:tabular-nums}
+#info{padding:15px 20px;color:var(--soft);font-size:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;justify-content:space-between}
+#info svg{width:16px}#info>div{display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;background:var(--teal);border-radius:50%}
+.blank{background:transparent;border:0;color:var(--soft);padding:4px}
+#stage{padding:20px 24px;min-width:0;display:grid;grid-template-rows:1fr auto;gap:14px}
+#scene{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 58%,#527668 0,#305051 43%,#1d3438 74%,#192b30 100%)}
+#scene:before{position:absolute;inset:0;content:"";pointer-events:none;background-image:radial-gradient(#e3fff228 .85px,transparent .85px);background-size:24px 24px;mask-image:linear-gradient(to bottom,transparent,#0009 40%,#000b)}
+#view,#skeleton{display:block;position:absolute;inset:0;width:100%;height:100%}#view{cursor:grab;touch-action:none}#view:active{cursor:grabbing}#skeleton{pointer-events:none}
+#clipTitle{position:absolute;pointer-events:none;top:26px;left:28px}
+#clipTitle>div{display:flex;align-items:center;gap:12px}
+#clipTitle .label{color:#c2d9d2;margin-bottom:4px;display:flex;align-items:center;width:fit-content;max-width:35vw;position:relative}
+#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#actor.switch{cursor:pointer;pointer-events:auto;color:var(--teal);gap:8px;min-height:24px;border-bottom:1px solid #8cedcd50}
+#actor.switch:after{content:"";height:5px;width:5px;flex:none;margin:-3px 4px 0 0;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#actor.switch:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+#characters{position:absolute;opacity:0;inset:0;width:100%;height:100%;padding:0;min-width:0}
+h1{font-size:clamp(28px,3vw,44px);line-height:1.12;letter-spacing:-1.5px;font-weight:650}
+#loop{display:flex;gap:6px;align-items:center;font-size:12px;color:#d6e8e0;background:#06171659;border:1px solid #e3fff21a;border-radius:20px;padding:4px 10px}
+#loop svg{width:14px;height:14px}
+#tools{display:flex;gap:7px;position:absolute;right:19px;top:20px}
+#tools button,#rotate{background:#0a181b75;backdrop-filter:blur(7px);font-size:13px}
+#tools button:hover,#rotate:hover,#tools button[aria-pressed=true]{background:#14272c;color:var(--lime)}
+.floating{position:absolute;bottom:17px;color:#ccddd8;pointer-events:none;font:12px var(--mono)}
+#mesh{left:23px}
+#rotate{position:absolute;right:19px;bottom:16px}
+#player{border:1px solid var(--line);border-radius:16px;padding:15px 20px 17px;background:var(--panel)}
+.row{display:flex;align-items:center;gap:9px}
+#play{padding:12px;border-radius:50%;width:42px;height:42px}
+#play svg{fill:currentColor;stroke-width:1.4}
+#clock{font:12px var(--mono);color:var(--soft);font-variant-numeric:tabular-nums}
+#clock b{font-weight:540;color:var(--ink)}
+#scrub{flex:1;margin:0 14px;accent-color:var(--lime);height:4px;min-width:25px;cursor:pointer}
+#settings{margin-top:14px;border-top:1px solid var(--line);padding-top:15px;display:flex;gap:20px;align-items:center}
+.field{display:flex;align-items:center;gap:10px;font-size:13px;color:#c6d6d5}
+select{padding:8px 10px;min-width:90px;color:var(--ink);background:#273536}
+option{background:#1c292b}#take-buttons{display:flex;gap:4px}
+#take-buttons button{width:33px;height:35px;padding:6px;font:13px var(--mono);border-color:transparent;background:#263435;color:#c7dbd9}
+#take-buttons button[aria-pressed=true]{background:var(--lime);color:#183113;font-weight:700}
+#take-buttons button:hover{border-color:var(--lime)}
+#saveclip{margin-left:auto;font-size:13px;color:var(--lime)}
+#status{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);max-width:86%;width:max-content;background:#101c1bf5;border:1px solid #fff3;padding:12px 20px;border-radius:12px}
+#gameArea{position:fixed;inset:0;background:#0c1617;z-index:8;display:flex;flex-direction:column}
+#gameArea>div{padding:10px;display:flex;align-items:center;justify-content:center;gap:14px}
+iframe{flex:1;width:100%;min-height:0;border:none}
+dialog{background:#192628;color:var(--ink);padding:26px;border:1px solid #fff3;border-radius:17px;width:min(430px,90vw)}
+dialog::backdrop{background:#01080bb8}dialog p{margin:12px 0;font-size:14px;color:#cddbdc}
+dialog h2{font-size:19px}dialog a{color:var(--teal)}
+@media(max-width:1080px){#settings{gap:10px}.field{gap:7px}#take-buttons button{width:27px}#stage{padding:14px}#saveclip span{display:none}#tools span{display:none}#tools button{padding:10px}}
+@media(max-width:850px){header{padding:0 12px;gap:8px;height:62px}header button,.button{font-size:13px;padding:8px 10px}#mark strong{font-size:17px}#mark small{display:none}#mark{gap:6px}main{height:calc(100dvh - 62px);grid-template-columns:1fr;grid-template-rows:1fr auto;min-height:530px}aside{grid-row:2;border:0;border-top:1px solid var(--line)}#library{display:flex;flex:0 0 auto;overflow-x:auto;scrollbar-width:thin;padding:8px 12px 12px;gap:5px}#library button{width:auto;flex:none;display:grid;grid-template-columns:16px auto;column-gap:9px;row-gap:4px}#library button .time{grid-column:2;margin:0;font-size:11px}#library h3,#filter,.section{display:none}#info{display:none}#stage{gap:9px;padding:10px}#player{padding:9px 12px 11px}#settings{margin-top:8px;padding-top:9px}#clipTitle{top:16px;left:17px}#tools{top:12px;right:12px}#rotate{bottom:10px;right:11px;font-size:11px;padding:6px 8px}#mesh{bottom:14px;left:14px;font-size:10px}#saveclip span{display:inline}#scrub{margin:0 5px}#take-buttons button{width:33px}#infoMobile{display:inline-flex!important}}
+@media(max-width:615px){header .labelwide,#saveclip,#loop svg,#speedTitle{display:none}#take-buttons button{width:clamp(21px,7vw,32px);height:30px}#take-buttons{gap:3px}#takeTitle{font-size:12px}#settings{justify-content:space-between}select{min-width:64px;padding:6px 4px}#loop{font-size:10px;padding:2px 7px}#clipTitle>div{gap:6px}#clipTitle .label{font-size:9px;max-width:155px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#tools{gap:4px}#tools button{padding:7px}#tools svg{width:16px;height:16px}#mesh{max-width:52%;line-height:1.5}.menu{right:-48px}#mark svg{width:25px}#launch{gap:5px}#library button{font-size:13px}#player{padding:8px 9px}#clock{font-size:11px}#infoMobile{display:none!important}#play{height:36px;width:36px}}
+@media(max-width:390px){#mark strong{font-size:15px}header button,.button{padding:8px}header #launch .short,#rotate span{display:none}#settings{gap:5px}#takeTitle{display:none}#mesh{max-width:68%}h1{font-size:24px}}
+#jump{display:none}
+@media(max-width:850px){#clip{display:none}#jump{pointer-events:auto;display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.8px;padding:0 2px 0 0;border:0;width:fit-content;max-width:35vw;min-width:0;background:transparent;color:var(--ink);field-sizing:content}#jump option,#jump optgroup{background:var(--bg);font-size:16px}#loop{white-space:nowrap}}
+@media(max-width:425px){#jump{font-size:20px;max-width:36vw}}
+@media(max-width:350px){#loop{display:none}}
+#fitDialog{width:min(555px,94vw);max-height:94dvh;scrollbar-color:#4b6268 transparent}
+#fitDialog:has(#fitReview:not([hidden])){width:min(760px,94vw)}
+.fitHead,.fitFile,.fitActions,.fitVision{display:flex;align-items:center;gap:10px}
+.fitHead{justify-content:space-between}
+#fitDialog .label{color:var(--teal);margin-bottom:4px}
+.fitHead h2{margin:0;letter-spacing:-.4px;font-size:22px}
+#fitFields{border:0;padding:0;margin:16px 0;min-width:0;display:grid;gap:14px}
+.fitField{font-size:13px;font-weight:590;min-width:0}
+.fitField span{font-weight:400;margin-left:4px}
+.fitField input,.fitField textarea{display:block;margin-top:5px;width:100%;min-width:0;padding:9px 11px;background:#101c1e;border:1px solid #3a4c4f;border-radius:8px;font:14px system-ui;color:var(--ink)}
+.fitField textarea{resize:vertical;max-height:24vh}
+.fitField textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.fitFile{background:#0d1a1c;padding:10px;border-radius:12px;flex-wrap:wrap}
+.fitFile button{font-size:13px}
+#staticName{flex:1;min-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.fitTarget{display:grid;grid-template-columns:1fr 110px;gap:12px}
+.fitVision{font-size:13px;cursor:pointer}
+.fitVision input{accent-color:var(--lime);width:17px;height:17px;margin:0}
+#localURL{color:var(--ink);white-space:nowrap;font:12px var(--mono)}
+.fitActions{justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+#fitProgress,#fitReport{font-size:13px;color:var(--teal);overflow-wrap:anywhere;white-space:pre-line}
+#fitProgress[data-error="true"]{color:#ffb7a9}
+#jointSheet{display:block;width:100%;border-radius:10px;margin:14px 0}
+#fitReport{color:var(--ink);line-height:1.6}
+@media(max-width:745px){header .labelwide{display:none}}
+@media(max-width:475px){#fitDialog{padding:18px}.fitActions{gap:7px}.fitActions button{font-size:13px;padding:9px}.fitHead h2{font-size:19px}#mark svg{display:none}}
+@media(max-width:375px){header{gap:5px;padding:0 8px}#mark strong{font-size:14px}#infoMobile{display:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="loopmark" viewBox="0 0 24 24"><path d="m16 2 3 3-3 3M19 5H8C1 5 1 14 5 17m3 5-3-3 3-3m-3 3h11c7 0 7-9 3-12"/></symbol>
+<symbol id="single" viewBox="0 0 24 24"><path d="M4 5v14l11-7zM20 5v14"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M5 4h4v16H5zm10 0h4v16h-4z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="import" viewBox="0 0 24 24"><path d="m7 8 5-5 5 5M12 3v12M4 15v5h16v-5"/></symbol>
+<symbol id="face" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.4"/><path d="M12 7v7m-8-5h16m-8 5-6 7m6-7 6 7"/></symbol>
+<symbol id="dice" viewBox="0 0 24 24"><path d="M5 6h14l3 12-3 2-5-5h-4l-5 5-3-2ZM6 11h4M8 9v4m8-2h.1m2-2h.1"/></symbol>
+<symbol id="recenter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M1 12h5m12 0h5M12 1v5m0 12v5"/></symbol>
+<symbol id="rotate3d" viewBox="0 0 24 24"><path d="M5 8c-6 3-3 9 7 9s13-6 7-9M9 14l3 3-3 3m3-17v9"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
+</defs></svg>
+<header>
+  <div id="mark"><svg viewBox="0 0 36 36"><path d="m5 12 13-8 13 8v13l-13 8-13-8zM5 12l13 8 13-8M18 20v13M11 8l13 8v9M11 19v6"/><circle cx="18" cy="4" r="2" fill="currentColor"/></svg><div><strong>Motion Studio</strong><small>Nanoodle</small></div></div>
+  <button id="infoMobile" class="blank" aria-label="About" hidden><svg><use href="#info"/></svg></button>
+  <button id="openFit" title="Fit a standing GLB with your local model" aria-label="Fit a standing GLB"><svg><use href="#face"/></svg><span class="labelwide">Fit GLB</span></button>
+  <button id="upload" title="Load a GLB from Skeleton" aria-label="Load a GLB from Skeleton"><svg><use href="#import"/></svg><span class="labelwide">Load rig</span></button>
+  <input hidden id="pick" type="file" accept=".glb,model/gltf-binary">
+  <details id="exports"><summary class="button" title="Download a GLB" aria-label="Download a GLB"><svg><use href="#down"/></svg><span class="labelwide">Download</span></summary>
+    <div class="menu">
+      <button id="all">All clips <small>GLB</small></button><button id="every">All 8 takes <small>192 clips</small></button><button id="saveone">Selected clip <small>GLB</small></button><button id="saverig">Source rig <small>GLB</small></button>
+      <button id="raw">Unrigged Bracken <small>GLB</small></button><hr>
+      <button id="restore">Reset to Bracken</button><button id="more">About these moves</button>
+    </div>
+  </details>
+  <button id="launch" class="primary" aria-label="Play Bramble Run"><svg><use href="#dice"/></svg><span class="short">Play<span class="labelwide"> game</span></span></button>
+</header>
+<main>
+  <aside><div class="section"><h2>Motion library</h2><span id="count"></span></div>
+    <label id="filter"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="Search motions" placeholder="Find a move"></label>
+    <div id="library" aria-label="Choose a clip"></div>
+    <div id="info"><div><span class="dot"></span>Local ParticleGAN</div><button class="blank" id="help" aria-label="About these moves"><svg><use href="#info"/></svg></button></div>
+  </aside>
+  <div id="stage">
+    <div id="scene">
+      <canvas id="skeleton" aria-hidden="true"></canvas>
+      <div id="clipTitle"><label class="label" id="actor"><span id="name"></span><select id="characters" aria-label="Choose a character" hidden></select></label><div><h1 id="clip">Walk</h1><select id="jump" aria-label="Choose a motion"></select><span id="loop"></span></div></div>
+      <div id="tools"><button id="joints" aria-label="Show joints" aria-pressed="false" title="Show joints (J)"><svg><use href="#face"/></svg><span>Joints</span></button><button id="home" aria-label="Reset camera" title="Reset camera"><svg><use href="#recenter"/></svg></button></div>
+      <div id="mesh" class="floating"></div><button id="rotate" aria-label="Rotate camera" aria-pressed="false"><svg><use href="#rotate3d"/></svg><span>Orbit</span></button>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div id="player">
+      <div class="row"><button class="primary" id="play" aria-label="Pause" title="Play or pause (Space)"><svg><use href="#pause"/></svg></button>
+        <input type="range" id="scrub" aria-label="Time in clip" value="0" min="0" max="1000">
+        <span id="clock"><b id="now">0.00</b> / <span id="length"></span> s</span>
+      </div>
+      <div id="settings">
+        <div class="field"><span id="takeTitle">Take</span><div id="take-buttons" role="group" aria-label="Pick a different performance"></div></div>
+        <label class="field"><span id="speedTitle">Speed</span><select id="speed" aria-label="Playback and export speed"><option>0.25×</option><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option><option>3×</option></select></label>
+        <button id="saveclip" aria-label="Save selected clip" title="Save selected clip"><svg><use href="#down"/></svg><span>Save clip</span></button>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="gameArea" hidden><div><button id="return">Back to studio</button><button id="savegame"><svg><use href="#down"/></svg>Save game</button></div><iframe sandbox="allow-scripts" title="Bramble Run"></iframe></div>
+<dialog id="about"><h2>Motion Studio</h2>
+  <p>Bracken is an original goblin fitted by Nanoodle’s Skeleton node. Use the name above the move to switch between loaded characters. Load a saved Skeleton GLB to try it offline. Fit GLB can use a chat model running on your own computer to fit a new character.</p>
+  <p>Each take uses a different learned particle. Moveset generates the poses locally, adapts them to the rig, then checks the shoes against the ground. The studio repeats one-shots for preview. In games they play once.</p>
+  <p>Drag to orbit, scroll to zoom, press J to show joints and Space to pause. Choose a take with the number keys. Clip downloads use the selected take and speed. Bramble Run plays this take at game speed. When you load an animated GLB, the studio uses a copy of its rig and leaves the old clips out of downloads.</p>
+  <p class="quiet">The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. GLB conversion by CodePawl.</p>
+  <button class="primary" id="done">Got it</button>
+</dialog>
+<dialog id="fitDialog" aria-labelledby="fitTitle">
+  <div class="fitHead">
+    <div><div class="label">Skeleton · Patchling</div><h2 id="fitTitle">Fit a standing model</h2></div>
+    <button id="closeFit" aria-label="Close skeleton fitter">Close</button>
+  </div>
+  <div id="fitInputs">
+    <p>Use a standing, unrigged GLB with feet apart and hands clear of the waist. The included Bracken model is ready to fit.</p>
+    <fieldset id="fitFields">
+      <div class="fitFile">
+        <input hidden id="staticGLB" type="file" accept=".glb,model/gltf-binary">
+        <button id="chooseGLB">Choose GLB</button><strong id="staticName">Bracken.glb</strong>
+        <button id="useBracken" hidden>Use Bracken</button>
+      </div>
+      <label class="fitField" for="jointNotes">Fitting notes <span class="quiet">Optional</span>
+        <textarea id="jointNotes" rows="2" maxlength="500" placeholder="Which way does the character face? Any unusual proportions?"></textarea>
+      </label>
+      <div class="fitTarget">
+        <label class="fitField">Local model name<input type="text" id="fitModel" value="qwen-local" maxlength="180" autocomplete="off" spellcheck="false"></label>
+        <label class="fitField">Port<input type="number" id="fitPort" min="1" max="65535" step="1" value="8080"></label>
+      </div>
+      <label class="fitVision"><input type="checkbox" id="fitVision" checked> Include four views for a vision model</label>
+    </fieldset>
+    <p class="quiet">Start your own chat server on this computer first. One fit sends measurements, notes and any views to <strong id="localURL">127.0.0.1:8080</strong>. The GLB stays in your browser. Have a rig already? Close this window and choose Load rig.</p>
+  </div>
+  <div id="fitReview" hidden>
+    <p>Check the shoulders, hands and feet from both angles. Change the notes and fit again if needed.</p>
+    <img id="jointSheet" alt="Fitted skeleton over the character from the front and side">
+    <div id="fitReport"></div>
+  </div>
+  <p id="fitProgress" role="status" hidden></p>
+  <div class="fitActions">
+    <button id="editFit" hidden>Edit notes</button>
+    <button id="saveFit" hidden>Save rig</button>
+    <button id="animateFit" class="primary" hidden>Animate</button>
+    <button id="runFit" class="primary">Fit skeleton</button>
+  </div>
+</dialog>
+<script>/* INLINE */</script></body></html>

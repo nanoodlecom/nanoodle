@@ -39,3 +39,7 @@ texture-runs/
 # scripts/face keeps voice data, cached features and checkpoints local
 face-runs/
 __pycache__/
+
+# Local training data, weights and demo downloads
+humanoid-runs/
+.venv-motion/

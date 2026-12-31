@@ -29,6 +29,7 @@ export function createRender3dScene(canvas) {
   let root = null, parts = [], center = new THREE.Vector3(), radius = 1, mixer = null, clips = [], animations = [];
   let basePos = [];
   const clipBounds = new Map();
+  const authoredClip = (extras) => extras?.nanoodleAnimated === true || extras?.nanoodleMoveset === 1;
 
   // A moving character can leave the rest-pose box. Fit one stationary camera
   // to the whole action, even for stills sampled at different times.
@@ -127,7 +128,7 @@ export function createRender3dScene(canvas) {
         let clip = null;
         if (typeof f.animClip === 'number') clip = clips[f.animClip];
         else if (f.animClip) clip = clips.find((c) => c.name === f.animClip) || clips[0];
-        else if (f.cycleTime != null && animations[0]?.extras?.nanoodleAnimated) clip = clips[0];
+        else if (f.cycleTime != null && authoredClip(animations[0]?.extras)) clip = clips[0];
         if (clip) {
           const prefs = animations[clips.indexOf(clip)]?.extras;
           mixer.stopAllAction();
@@ -136,13 +137,13 @@ export function createRender3dScene(canvas) {
             action.setLoop(THREE.LoopOnce, 1);
             action.clampWhenFinished = true;
           }
-          if (prefs?.nanoodleAnimated && !ex && !f.isolate) {
+          if (authoredClip(prefs) && !ex && !f.isolate) {
             ({ look, extent } = framing(clip, action, prefs.nanoodlePoses));
             extent *= Math.max(1, 1 / cam.aspect);
           }
           // A looping movie excludes the repeated end pose. One-shots reach it and hold.
           action.play();
-          const cycle = prefs?.nanoodleAnimated && prefs.loop !== false && f.cycleTime != null;
+          const cycle = authoredClip(prefs) && prefs.loop !== false && f.cycleTime != null;
           mixer.setTime(cycle ? f.cycleTime : f.animTime || 0);
           mixer.update(0);
         }
