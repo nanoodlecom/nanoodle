@@ -2,6 +2,7 @@ const locales = ["es","fr","de","pt","ja"];
 // Rows follow the order of locales. The editor and player share noodle_lang.
 const translations = {
   "Creative apps": ["Apps creativas","Applications créatives","Kreativ-Apps","Apps criativos","クリエイティブアプリ"],
+  "Examples": ["Ejemplos","Exemples","Beispiele","Exemplos","作例"],
   "Browse apps": ["Explorar apps","Parcourir les applications","Apps entdecken","Explorar apps","アプリを探す"],
   "Apps": ["Apps","Applis","Apps","Apps","アプリ"],
   "My apps": ["Mis apps","Mes applis","Meine Apps","Meus apps","マイアプリ"],

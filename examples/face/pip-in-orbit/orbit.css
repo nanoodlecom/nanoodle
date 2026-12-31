@@ -1,31 +1,10 @@
-:root {
-  color-scheme: dark;
-  font: 16px/1.55 Manrope, system-ui, sans-serif;
-  color: #f6f8ff;
-  background: #090e1d;
-  --aqua: #81edee;
-  --rule: #293351;
-}
-* { box-sizing: border-box; }
 body { margin: auto; width: min(92%, 1320px); min-height: 100vh; }
-body::before {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(ellipse at 27% 41%, #26347280, transparent 61%);
-}
-header, .brand, #play span, .try, .chapters button {
+#play span, .chapters button {
   display: flex;
   align-items: center;
 }
-header { padding: 1.4rem 0; border-bottom: 1px solid var(--rule); justify-content: space-between; }
-.brand { gap: .55rem; }
-a, button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-a { text-decoration: none; font-size: .92rem; font-weight: 750; }
-a:hover, .chapters button:hover { color: var(--aqua); }
 button { background: transparent; border: none; padding: 0; }
-:focus-visible { outline: 3px solid #ffd67b; outline-offset: 5px; }
+.chapters button:hover { color: var(--accent-ink); }
 main {
   display: grid;
   grid-template-columns: minmax(0, 2.35fr) minmax(310px, 1fr);
@@ -35,9 +14,9 @@ main {
 }
 .screen {
   position: relative;
-  border-radius: 18px;
-  background: #080c19;
-  box-shadow: 0 0 0 1px #93bfff40, 0 24px 68px #03051580;
+  border-radius: var(--nano-radius-card);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
 }
 video { display: block; width: 100%; aspect-ratio: 16/9; border-radius: inherit; }
 .portrait { width: min(100%, 40svh, 400px); margin: auto; }
@@ -48,39 +27,37 @@ video { display: block; width: 100%; aspect-ratio: 16/9; border-radius: inherit;
   bottom: 5.5%;
   right: 3.5%;
   gap: .65rem;
-  background: #080f24ef;
+  color: var(--ink);
+  background: #0b0d12ed;
   padding: .72rem 1.1rem;
-  border: 1px solid #97dffba6;
-  border-radius: 2rem;
+  border: 1px solid var(--nano-color-control-line);
+  border-radius: var(--nano-radius-control);
   font-weight: 800;
   font-size: .95rem;
 }
 .portrait #play span { top: 44%; left: 9%; right: auto; bottom: auto; }
 .portrait #play b { display: none; }
-#play:hover span { background: #202e53; border-color: white; }
-#play svg, .tag { color: var(--aqua); }
-small, time { font: .85rem "IBM Plex Mono", monospace; color: #c5cfe7; }
+#play:hover span { background: var(--panel2); border-color: var(--accent-ink); }
+#play svg { color: var(--nano-color-video-port); }
+small, time { font: .85rem var(--mono); color: var(--muted); }
 p, h1 { margin: 0; }
-.tag { font-size: .82rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-h1 { font-size: clamp(2.25rem, 3.45vw, 3rem); line-height: 1.1; letter-spacing: -.055em; margin: .45rem 0 1rem; }
-p { color: #c8d3e9; text-wrap: pretty; font-size: 1.05rem; }
-.chapters { margin: 1.55rem 0 0; border-top: 1px solid var(--rule); }
-.chapters button { text-align: left; width: 100%; min-height: 48px; padding: .6rem 0; gap: 1.25rem; font-size: .95rem; font-weight: 700; border-bottom: 1px solid var(--rule); }
-.chapters time { color: #a8beff; }
-.try { margin: 1.65rem 0 .8rem; gap: 1rem; justify-content: space-between; background: var(--aqua); color: #071829; font-size: 1rem; border-radius: 10px; padding: .82rem 1.1rem; font-weight: 800; }
-.try:hover { background: #acf9f4; color: #071829; }
-.note { font-size: .91rem; color: #afbedb; }
-strong { color: #e9edff; }
+.page-label { color: var(--nano-color-model3d-port); }
+h1 { font-size: clamp(2.25rem, 3.45vw, 3.25rem); margin: .625rem 0 1rem; }
+p { color: var(--muted); text-wrap: pretty; font-size: 1.05rem; }
+.chapters { margin: 1.55rem 0 0; border-top: 1px solid var(--line); }
+.chapters button { text-align: left; width: 100%; min-height: 48px; padding: .6rem 0; gap: 1.25rem; font-size: .95rem; font-weight: 700; border-bottom: 1px solid var(--line); }
+.chapters time { color: var(--accent-ink); }
+.page-action { width: 100%; margin: 1.5rem 0 .75rem; justify-content: space-between; }
+.note { font-size: .925rem; color: var(--dim); }
+strong { color: var(--ink); }
 @media (max-width: 920px) {
   body { max-width: 760px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 1.6rem 0 2.4rem; }
   section { max-width: 540px; margin: auto; width: 100%; }
-  header { padding: 1rem 0; }
 }
 @media (max-width: 600px) {
   body { width: 90%; }
   main { padding-top: 1rem; gap: 1.6rem; }
-  .brand img:last-child { width: 109px; height: auto; }
   #play span { font-size: .88rem; padding: .65rem .92rem; }
 }
 @media (orientation: landscape) {

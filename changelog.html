@@ -33,36 +33,19 @@
 <meta name="theme-color" content="#0b0d12" />
 <link rel="canonical" href="https://nanoodle.com/changelog" />
 <link rel="alternate" type="application/atom+xml" title="nanoodle changelog" href="/feed.xml" />
+<link rel="stylesheet" href="/brand/pages.css" />
 <style>
-  :root{
-    color-scheme: dark;
-    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --ink:#eef1f7; --dim:#9aa3b2;
-    --line:#262c3a; --accent:#7c8cff; --accent2:#ff79c6; --cyan:#67e8f9;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0; height:100%}
-  body{ background:radial-gradient(1100px 540px at 70% -10%, #1a1f3a55, transparent), var(--bg);
-        color:var(--ink); font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-        min-height:100vh; display:flex; flex-direction:column; }
-  a{color:var(--accent); text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{ max-width:1120px; margin:0 auto; padding:1.4rem 1.2rem; flex:1; display:flex; flex-direction:column; width:100%; }
-
-  header{ display:flex; align-items:center; gap:.5rem; }
-  .logo{ font-weight:800; letter-spacing:-.02em; font-size:1.25rem; }
-  .logo .nano{ background:linear-gradient(90deg,var(--cyan),var(--accent) 70%); -webkit-background-clip:text; background-clip:text;
-        color:transparent; font-weight:900; filter:drop-shadow(0 0 9px #7c8cff77); }
+  body{ min-height:100vh; display:flex; flex-direction:column; font:400 1rem/1.65 var(--nano-font-body); }
+  a{ text-decoration:none }
+  a:hover{ text-decoration:underline }
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 1.2rem 1.4rem; flex:1; display:flex; flex-direction:column; width:100%; }
   .spacer{flex:1}
-  .ghost{ font:inherit; font-size:.85rem; color:var(--dim); border:1px solid var(--line); border-radius:.55rem; padding:.35rem .7rem; }
-  .ghost:hover{ border-color:#3a425a; color:var(--ink); text-decoration:none }
-
-  main{ flex:1; padding:2.4rem 0; }
-  h1{ font-size:clamp(1.8rem, 5vw, 2.6rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 .4rem; font-weight:850; }
-  h1 .grad{ background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  main{ flex:1; padding:2rem 0; }
+  h1{ font-size:clamp(1.8rem,5vw,2.6rem); margin:0 0 .4rem; }
   .sub{ color:var(--dim); font-size:.95rem; margin:0 0 .8rem; max-width:720px; }
   .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; max-width:720px; }
   .feedrow a{ display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; border:1px solid var(--line);
-              padding:.32rem .7rem; border-radius:2rem; background:var(--panel2); color:var(--ink); }
+              padding:.32rem .7rem; border-radius:var(--nano-radius-control); background:var(--panel2); color:var(--ink); }
   .sub a,.fn-intro a,.log li a:not(.clip),footer a{ text-decoration:underline; text-underline-offset:.15em }
   .fieldnotes:focus-visible{ outline:2px solid var(--accent); outline-offset:3px }
   .feedrow a:hover{ border-color:#3a425a; text-decoration:none }
@@ -94,9 +77,7 @@
   .fn-card p{ margin:0; color:var(--dim); font-size:.85rem; line-height:1.45; }
   .fn-read{ color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-decoration:underline; }
   .fn-cta{ display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; margin:.85rem 0 0; }
-  a.cta{ display:inline-block; background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); color:#081018;
-         font-weight:750; font-size:.78rem; padding:.42rem .7rem; border-radius:.6rem; text-decoration:none; }
-  a.cta:hover{ text-decoration:none; filter:brightness(1.06); }
+  a.cta{ font-size:.875rem; padding:.5rem .75rem; }
   .fn-count{ color:var(--dim); font-size:.75rem; }
   .guides{ margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--line); }
   .guides h3{ margin:0 0 .4rem; font-size:.85rem; letter-spacing:-.01em; font-weight:750; }
@@ -138,7 +119,6 @@
           display:flex; gap:.4rem 1rem; flex-wrap:wrap; align-items:center; }
   footer .spacer{flex:1}
 </style>
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/public-pages.css" />
 </head>
 <body>
 <div class="wrap">

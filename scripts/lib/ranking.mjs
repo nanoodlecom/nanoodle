@@ -63,6 +63,7 @@ export function rankingHead(title, description, site) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
 <title>${esc(title)} · Nanoodle</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}">

@@ -11,20 +11,20 @@
   <meta property="og:image" content="https://nanoodle.com/examples/motion/toast-flip/preview.webp">
   <meta property="og:image:alt" content="A slice of toast turns above a cobalt blue toaster with a silver dial.">
   <meta property="og:url" content="https://nanoodle.com/examples/motion/toast-flip/">
-  <meta name="theme-color" content="#faf9f6">
+  <meta name="theme-color" content="#0b0d12">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="/brand/pages.css">
   <link rel="stylesheet" href="toast.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="/" aria-label="Nanoodle home"><img src="/brand/nanoodle-v1.0.0/assets/wordmark-dark.svg" width="119" height="21" alt=""></a>
-    <a href="/guide/examples/">All examples <span aria-hidden="true">↗</span></a>
+  <header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <nav class="page-links" aria-label="Nanoodle"><a href="/guide/examples/">Examples</a><a class="optional" href="/apps/">Apps</a><a class="page-tool" href="/">Editor <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main>
     <div class="hero">
       <div class="intro">
-        <p class="kicker">Product motion <span>/</span> 2.4 s loop</p>
+        <p class="page-label"><img src="/brand/nanoodle-v1.2.0/type-video.svg" alt="" width="20" height="20">Product motion <span>·</span> 2.4 s loop</p>
         <h1>Toast Flip</h1>
         <p class="lead">Make a product film and a matching pixel loop for a loading screen. One <strong>Animated</strong> node keeps them in sync.</p>
       </div>
@@ -69,7 +69,7 @@
       <div class="actions">
         <p id="hint" hidden>Switch to <strong>Arcade cam</strong> in midair. Pause and scrub to compare the landing.</p>
         <div>
-          <a class="open" href="/#example=toast-flip">Open workflow <span aria-hidden="true">↗</span></a>
+          <a class="page-action" href="/#example=toast-flip">Open workflow <span aria-hidden="true">↗</span></a>
           <p>Inspect all six steps for free. Running Animated uses one paid chat request.</p>
         </div>
         <div>
@@ -80,7 +80,7 @@
     </div>
 
     <section class="recipe" aria-labelledby="recipe">
-      <p class="kicker">Inside the workflow</p>
+      <p class="page-label">Inside the workflow</p>
       <h2 id="recipe">Direct the flip</h2>
       <div class="columns">
         <div>
@@ -98,7 +98,7 @@
 
     <section class="outputs" aria-labelledby="formats">
       <div>
-        <p class="kicker">Two outputs</p>
+        <p class="page-label">Two outputs</p>
         <h2 id="formats">Film and frames</h2>
         <h3>Studio cam</h3>
         <p>Render 3D films 2.4 seconds. Set <strong>Seconds per flip</strong> to 1.2 in the full workflow to fit two flips in that shot.</p>

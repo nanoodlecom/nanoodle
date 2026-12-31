@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Only reviewed stand-alone examples. Keep original files byte-for-byte,
-// except for any explicitly documented adaptations below. Run with
+// Verify the reviewed examples byte-for-byte before adding Nanoodle's
+// static navigation and theme. See adaptImageReader for the two exceptions. Run with
 // --source ../awesome-noodles/evidence to import, or --check to verify offline.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { brandPlayer, originalPlayer } from './lib/recipe-brand.mjs';
 
 const directory = fileURLToPath(new URL('../examples/library/play/', import.meta.url));
 const sha = buf => createHash('sha256').update(buf).digest('hex');
@@ -185,6 +186,7 @@ function indexHTML() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
 <title>Try a recipe · Nanoodle</title>
 <meta name="description" content="Play saved Nanoodle puzzles, try an optical illusion or edit a clip in your browser. No account or API key needed.">
 <link rel="canonical" href="https://nanoodle.com${home}">
@@ -205,7 +207,7 @@ function indexHTML() {
   <nav aria-label="Activities">
 ${groups.map(([id, title]) => `    <a class="ghost" href="#${id}">${title}</a>`).join('\n')}
   </nav>
-  <p class="tip">Use your browser’s Back button to return after playing.</p>
+  <p class="tip">Choose <strong>Activities</strong> to return here or <strong>Recipe</strong> to see the workflow behind a sample.</p>
 ${groups.map(([id, title, items]) => `  <section aria-labelledby="${id}">
     <h2 id="${id}">${title}</h2>
     <div class="activities">
@@ -220,8 +222,8 @@ ${items.map(card).join('\n')}
 `;
 }
 
-// Gather and verify every input before writing. Without --source, sync only
-// updates the index and always verifies the already checked-in players.
+// Gather and verify every input before writing. Without --source, rebuild
+// the directory and branded pages from the reviewed copies in this checkout.
 export function syncPlayers({ check, source }) {
   const files = new Map([['index.html', Buffer.from(indexHTML())]]);
   for (const [slug, pins] of Object.entries(approved)) {
@@ -232,17 +234,19 @@ export function syncPlayers({ check, source }) {
       const original = readFileSync(input);
       const changed = player && hosted[slug];
       if (source) assert.equal(sha(original), hash, `Review changes before importing ${input}`);
-      const data = changed && source ? adaptImageReader(slug, original) : original;
+      let data = original;
+      if (source && changed) data = adaptImageReader(slug, original);
+      if (!source && player) data = originalPlayer(original);
       assert.equal(sha(data), changed || hash, `Unexpected bytes for ${path}`);
       assert(!files.has(path), `Duplicate player file ${path}`);
-      files.set(path, data);
+      files.set(path, player ? brandPlayer(slug, data) : data);
     }
   }
   for (const [path, data] of files) {
     const target = join(directory, path);
     if (check) {
       assert(readFileSync(target).equals(data), `Out of date: ${path}`);
-    } else if (source || path === 'index.html') {
+    } else if (source || path.endsWith('.html')) {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, data);
     }

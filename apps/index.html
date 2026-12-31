@@ -18,8 +18,7 @@
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/tokens/tokens.css">
-  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="/brand/pages.css">
   <link rel="stylesheet" href="/apps/apps.css">
   <link rel="preload" as="image" href="/apps/patch.jpg">
   <script type="module" src="/apps/apps.mjs"></script>
@@ -35,8 +34,9 @@
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
 </svg>
-<header><nav>
-  <a class="brand" href="/" aria-label="nanoodle"><img src="/brand/nanoodle-v1.2.0/connector.svg" alt="" width="30" height="30"><span><span>nano</span>odle</span></a>
+<header><nav class="page-bar">
+  <a class="brand logo" href="/" aria-label="nanoodle"><span><span class="nano">nano</span>odle</span></a>
+  <a class="examples" href="/guide/examples/" data-copy>Examples</a>
   <a href="#browse" class="browse"><span data-copy>Browse apps</span><span data-copy>Apps</span></a>
   <a id="saved" href="/play#mine" hidden data-copy>My apps</a>
   <label class="language">
@@ -97,6 +97,7 @@
 </main>
 <footer>
   <a href="/" data-copy>Workflow editor</a>
+  <a href="/guide/examples/" data-copy>Examples</a>
   <a href="/guide/" data-copy>Guide</a>
   <a href="/legal" data-copy>Privacy and terms</a>
 </footer>

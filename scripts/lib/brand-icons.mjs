@@ -85,3 +85,12 @@ export function syncConnector(html) {
     .replace('width="512" height="512"',`width="${size}" height="${size}"`)
     .replaceAll('id="','id="nanoodle-').replaceAll('url(#','url(#nanoodle-'));
 }
+
+// The recovery page and standalone activities cannot fetch the display font.
+// Embed the published outlines and keep their gradient ID local to the logo.
+export function inlineWordmark() {
+  const svg = readFileSync(new URL('../nanoodle-v1.0.0/assets/wordmark-gradient.svg', file), 'utf8').trim();
+  if (!svg.startsWith('<svg ') || /<script|<foreignObject|href=/i.test(svg)) throw Error('Invalid wordmark');
+  return svg.replace('<svg ', '<svg data-nano-wordmark="" width="96" height="17" ')
+    .replaceAll('id="', 'id="nanoodle-').replaceAll('url(#', 'url(#nanoodle-');
+}

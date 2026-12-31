@@ -10,7 +10,7 @@ const dir = resolve(process.env.SHOTS || "atelier-shots");
 await mkdir(dir,{recursive:true});
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT || "playwright");
 const errors = [], offline = process.argv[2] && resolve(process.argv[2]);
-const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".webp":"image/webp", ".glb":"model/gltf-binary", ".json":"application/json", ".woff2":"font/woff2" };
+const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml", ".ico":"image/x-icon", ".webp":"image/webp", ".glb":"model/gltf-binary", ".json":"application/json", ".woff2":"font/woff2" };
 const policy = (await readFile(resolve(root,"_headers"),"utf8")).split("/examples/*\n")[1].split("\n")[0].split("Policy: ")[1];
 assert(policy);
 const browser = await chromium.launch({executablePath:process.env.NANOODLE_CHROME || undefined,

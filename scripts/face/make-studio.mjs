@@ -45,6 +45,7 @@ const js = execFileSync(
   { maxBuffer: 4 * 1024 * 1024, encoding: "utf8" },
 );
 const html = read(resolve(here, "studio.html"))
+  .replace("/*NANOODLE*/", () => read(resolve(here, "../../brand/nanoodle-v1.0.0/tokens/tokens.css")))
   .replace("/*STUDIO_DATA*/", () => JSON.stringify(data).replaceAll("<", "\\u003c"))
   .replace("/*STUDIO_SCRIPT*/", () => js.replace(/<\/script/gi, "<\\/script"));
 writeFileSync(resolve(artifacts, "voice-studio.html"), html);
