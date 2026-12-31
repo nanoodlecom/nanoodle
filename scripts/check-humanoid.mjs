@@ -153,6 +153,31 @@ for (const play of [false, true]) {
     assert.equal(ctx.characterSelection(bad, 1), null);
   }
   assert.equal(ctx.characterSelection("All, Walk@3", "0"), null);
+  // A bad saved selection must stop a workflow before a paid Skeleton fit.
+  // A definite Text wire replaces the saved value, including a stale one.
+  Object.assign(ctx, {
+    STEP_NEEDS: {}, optNode: () => false, t: s => s,
+    leftEmpty: () => false, sureText: wire => wire.value,
+  });
+  const check = vm.runInContext("(" + lift("missingInput") + ")", ctx);
+  const problem = (fields, wires = {}, type = "moveset") => check(
+    { id: "m", type, fields },
+    Object.entries(wires).map(([port, value]) => ({ from: { node: "a" }, to: { node: "m", port }, value })),
+    () => ({ type: "text" }),
+  );
+  for (const take of [-1, 9, "1.5", "bad", false, [], ["2"]]) {
+    assert.ok(problem({ take }), page + " rejected take " + JSON.stringify(take));
+    assert.equal(problem({ take }, { take: "2" }), "");
+  }
+  for (const take of [0, "0", " 8 ", 1, "", null]) assert.equal(problem({ take }), "");
+  for (const fields of [{ speed: [] }, { speed: [1] }, { moves: [] }, { moves: ["Walk"] }]) {
+    assert.ok(problem(fields), page + " rejected " + JSON.stringify(fields));
+  }
+  assert.ok(problem({ take: "2" }, { take: "-1" }));
+  assert.ok(problem({ take: "-1" }, { take: null }), "blank optional Text keeps the saved take");
+  assert.equal(problem({ take: "-1" }, { take: "" }), "", "blank Text clears the saved take");
+  assert.ok(problem({ prompt: ["lower wrists"] }, {}, "skeleton"));
+  assert.equal(problem({ prompt: "lower wrists" }, {}, "localskeleton"), "");
   for (const [name, members] of Object.entries(packs ?? {})) {
     assert.deepEqual([...ctx.characterSelection(name)], members, page + " " + name);
   }
