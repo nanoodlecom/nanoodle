@@ -7,7 +7,7 @@ import { root, json, articles, alternates, cards, briefs, displayedSamples, gall
 import { tutorialWorkflows } from './workflow-tutorial.mjs';
 import { playerSlugs } from '../sync-recipe-players.mjs';
 import { tasks } from './gallery-tasks.mjs';
-import { recordings } from './recording-notes.mjs';
+import { recordings, readCues } from './recording-notes.mjs';
 
 // Show a range of finished jobs before asking people to pick a medium.
 // New field notes follow the first two rows automatically.
@@ -43,6 +43,7 @@ const pitches = {
   'gingerbread-train': 'Turn a toy train into gingerbread by repainting one frame. See how well the icing follows the wheels as they turn.',
   'cast-set-prop': 'Give the camera three references. Follow the robot, the paper boat and the rainy window from a wide shot to a close-up.',
   'product-spin-360': 'Spin a radio from a single product shot. Compare the original loop with a 60 fps version and follow the dial through the turn.',
+  'radio-play': 'Cast two voices for a cake delivery in high winds. Jump to a line in the recording, then change the script or the casting.',
   'room-point': 'Mark up an empty room and supply a furniture sheet. Check how the lamp, chair, plant and print fit the space.',
   'reframe-the-clip': 'Follow a cable car with a phone-sized frame. Move the crop at five points and compare it with a fixed center cut.',
   'video-captioner': 'Give the same presenter English and Spanish captions. Check how the translated lines fit each pause.',
@@ -178,15 +179,62 @@ for (const { slug, outputs } of displayedSamples) {
   assert(final && recordings[final.src], slug + ' needs a reviewed recording');
   films[slug] = 'examples/gallery/' + final.src;
 }
-const campaign = displayedSamples.find(e => e.slug === 'one-photo-whole-campaign');
+// Use only files published as inputs or outputs of the same gallery run.
+// List them in reading order. The last picture can be compared to the rest.
+function galleryPhotos(slug, labels) {
+  const { inputs, outputs } = displayedSamples.find(e => e.slug === slug);
+  const files = [...inputs, ...outputs].filter(i => i.src);
+  return Object.entries(labels).map(([file, label]) => {
+    const matches = files.filter(i => i.src.endsWith('/' + file));
+    assert.equal(matches.length, 1, slug + ' needs a unique source for ' + file);
+    return ['examples/gallery/' + matches[0].src, label];
+  });
+}
 const photos = {
-  'one-photo-whole-campaign': [
-    ...campaign.inputs.filter(i => i.src), ...campaign.outputs,
-  ].map(({ src, label }) => ['examples/gallery/' + src, label.split(' · ')[0]]),
+  'one-photo-whole-campaign': galleryPhotos('one-photo-whole-campaign', {
+    'yuzu-tea.png':'Product photo', 'post.webp':'Square post', 'banner.webp':'Wide banner', 'poster.webp':'Portrait poster',
+  }),
+  'restore-the-photo': galleryPhotos('restore-the-photo', {
+    'damaged.jpg':'Damaged photo', 'restored.jpg':'Restored print',
+  }),
+  'edit-with-references': galleryPhotos('edit-with-references', {
+    'main-photo.webp':'Original portrait', 'ref-jacket.webp':'Jacket', 'ref-sunglasses.webp':'Sunglasses',
+    'ref-puppy.webp':'Puppy', 'edited.webp':'Edited portrait',
+  }),
+  'photo-to-editable-layers': galleryPhotos('photo-to-editable-layers', {
+    'photo.webp':'Original photo', 'base-plate.png':'Background after removal', 'recomposed.jpg':'Layers put back together',
+  }),
+  'storyboard-relay': galleryPhotos('storyboard-relay', {
+    'opening.webp':'Opening frame', 'draft.png':'Draft with two seedlings', 'repaired.webp':'Revised frame',
+  }),
+  'stitched-holiday-cards': galleryPhotos('stitched-holiday-cards', {
+    'main-cloth.webp':'Main fabric', 'background-cloth.webp':'Background fabric',
+    'christmas-card.webp':'Christmas card', 'new-year-card.webp':'New Year card',
+  }),
+  'bilingual-tea-poster': galleryPhotos('bilingual-tea-poster', { 'poster.webp':'Chinese and English poster' }),
+  'same-shot-three-looks': galleryPhotos('same-shot-three-looks', { 'shore.webp':'Cut paper, watercolor and woodcut' }),
   'lantern-night': [
     ['examples/previews/lantern-night.jpg', 'QR step · ZXing read nanoodle.com'],
     ['examples/previews/lantern-model.webp', 'Model-drawn code · ZXing found no link'],
   ],
+};
+const play = displayedSamples.find(e => e.slug === 'radio-play').outputs.find(o => o.kind === 'audio');
+assert(play && recordings[play.src]?.kind === 'voice');
+const radioPlay = { src:'examples/gallery/' + play.src,
+  lines:readCues(recordings[play.src].captions).map(({start, text}) => [start / 1000, text]) };
+
+// The two generated games run inside the gallery's sandbox. Always link to
+// the surrounding project with its Play button, never directly to game.html.
+export const handsOn = {
+  'moon-scout':'examples/motion/moon-scout/',
+  'character-sprites':'examples/iron-verdict/',
+  'foxglove':'examples/atelier/foxglove/',
+  'foxglove-local':'examples/atelier/#sakura',
+  'thunder-loop':'examples/atelier/#thunder-gate',
+  'toast-flip':'examples/motion/toast-flip/',
+  'film-the-flip':'examples/motion/toast-flip/',
+  'idea-to-playable-game':'examples/gallery/#idea-to-playable-game',
+  'build-a-3d-game':'examples/gallery/#build-a-3d-game',
 };
 const thumbs = {
   'one-photo-whole-campaign':'examples/previews/one-photo-whole-campaign.webp',
@@ -253,8 +301,9 @@ export function buildExampleBrowser(entries, previews, updates) {
     const search = [job?.goal, job?.terms, copy.articleTitle,
       story?.slug, story?.copy.articleTitle, story?.copy.title, group, ...variations, ...labels];
     if (titles[slug]) search.push(copy.title);
-    const interactive = playerSlugs.includes(slug);
-    let thumb = interactive ? 'examples/previews/' + slug + '.webp' : thumbs[slug] || copy.thumb || cards[full]?.thumb;
+    const player = playerSlugs.includes(slug);
+    const interactive = player ? 'examples/library/play/' + slug + '/' : handsOn[slug];
+    let thumb = player ? 'examples/previews/' + slug + '.webp' : thumbs[slug] || copy.thumb || cards[full]?.thumb;
     if (copy.practice) {
       const name = Object.values(copy.practice.files).find(f => f.endsWith('.mp4'))?.split('/').at(-1);
       thumb = previews['examples/practice/' + name]?.poster;
@@ -290,18 +339,19 @@ export function buildExampleBrowser(entries, previews, updates) {
     bySlug.set(slug, { slug, kind, full, topics:[...tags],
       title: !embedded || titles[slug] ? title : undefined,
       task: !embedded || pitches[slug] ? task : undefined,
-      thumb: !embedded || thumbs[slug] || interactive ? thumb : undefined, square:squares[slug],
-      interactive:interactive || undefined,
+      thumb: !embedded || thumbs[slug] || player ? thumb : undefined, square:squares[slug],
+      interactive,
       related:story?.slug,
       types: embedded ? undefined : types, terms: terms[full || slug], search: search.filter(Boolean).join(' '),
-      movie, captions, burned: update?.burned, photoset: photos[slug],
+      movie, captions, burned: update?.burned, photoset: photos[slug], audio:slug === 'radio-play' ? radioPlay : undefined,
       demo: copy.demo, practice: copy.practice ? true : undefined,
     });
   }
   const recent = entries.filter(x => x.kind === 'field').sort((a, b) => b.copy.date.localeCompare(a.copy.date)).map(x => x.slug);
   const featured = [...lead, ...recent.filter(s => !lead.includes(s)).slice(0, 3), ...picks];
   for (const slug of [...lead, ...picks, ...Object.keys(pitches), ...Object.keys(titles),
-    ...Object.keys(thumbs), ...Object.keys(squares), ...Object.keys(films), ...Object.keys(terms)]) {
+    ...Object.keys(thumbs), ...Object.keys(squares), ...Object.keys(films), ...Object.keys(terms),
+    ...Object.keys(photos), ...Object.keys(handsOn)]) {
     assert(bySlug.has(slug), slug + ' is no longer active. Review its picker copy.');
   }
   // Fill in the rest from the live catalogs, preserving stable order within

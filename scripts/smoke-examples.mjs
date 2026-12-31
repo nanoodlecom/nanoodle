@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
   archiveBySlug, reruns, galleryStarters, openWorkflow, briefs, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
-import { workshop } from './lib/example-browser.mjs';
+import { workshop, handsOn } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
@@ -679,7 +679,7 @@ async function exercise(browser, width) {
     const initial = await visible();
     assert.deepEqual(initial, browserCards.map(x => x.slug));
     assert.equal(new Set(initial).size, initial.length);
-    assert.deepEqual(requests.slice(start).filter(p => /\/(field-notes|library)\/.*\.json$|\.mp4$/.test(p)), []);
+    assert.deepEqual(requests.slice(start).filter(p => /\/(field-notes|library)\/.*\.json$|\.mp[34]$/.test(p)), []);
     for (const [query, slug] of [['music video', 'vibemv-kid'], ['virtual staging', 'room-point'],
       ['opening titles', 'pdf-to-particle-title'], ['dubbing', 'dub-the-clip']]) {
       await search.fill(query);
@@ -687,19 +687,41 @@ async function exercise(browser, width) {
     }
     await search.fill('');
     assert.deepEqual(await visible(), initial);
-    for (const [slug, count] of [['one-photo-whole-campaign', 4], ['lantern-night', 2]]) {
+    for (const [slug, count, minWidth = 100] of [['one-photo-whole-campaign', 4, 800], ['lantern-night', 2, 800],
+      ['restore-the-photo', 2], ['edit-with-references', 5], ['photo-to-editable-layers', 3], ['storyboard-relay', 3],
+      ['stitched-holiday-cards', 4], ['bilingual-tea-poster', 1], ['same-shot-three-looks', 1]]) {
       await card(slug).locator('.ex-preview').click();
       const stills = page.locator('#examplephotos img');
       assert.equal(await stills.count(), count);
-      assert(await stills.evaluateAll(async nodes => {
+      assert(await stills.evaluateAll(async (nodes, width) => {
         await Promise.all(nodes.map(image => image.decode()));
-        return nodes.every(image => image.naturalWidth >= 800 && image.closest('a').href === image.src);
-      }));
+        return nodes.every(image => image.naturalWidth >= width && image.closest('a').href === image.src);
+      }, minWidth), slug);
       await page.keyboard.press('Escape');
       assert.equal(await stills.count(), 0);
     }
+    const listen = card('radio-play').getByRole('link', { name:/^Play audio/ });
+    await listen.click();
+    const voice = page.locator('#examplevoice audio');
+    await voice.evaluate(checkPlayback, 'radio-play.mp3');
+    const [, , , [time, line]] = browserCards.find(c => c.slug === 'radio-play').audio.lines;
+    const cue = page.locator('#examplelines button').nth(3);
+    assert((await cue.innerText()).includes(line));
+    await cue.click();
+    await page.waitForFunction(t => {
+      const a = document.querySelector('#examplevoice audio');
+      return !a.paused && a.currentTime >= t && a.currentTime < t + 3;
+    }, time);
+    await page.keyboard.press('Escape');
+    assert(await voice.evaluate(a => a.paused && !a.src));
+    assert.equal(await page.locator('#examplelines button').count(), 0);
+    assert(await listen.evaluate(el => el === document.activeElement));
     await kind.selectOption('interactive');
-    assert.deepEqual((await visible()).sort(), [...playerSlugs].sort());
+    assert.deepEqual((await visible()).sort(), [...playerSlugs, ...Object.keys(handsOn)].sort());
+    for (const [slug, href] of Object.entries(handsOn)) {
+      const sample = card(slug).locator(slug === 'film-the-flip' ? '.ex-actions a' : '.ex-preview');
+      assert.equal(await sample.getAttribute('href'), href);
+    }
     for (const slug of playerSlugs) {
       const sample = card(slug).getByRole('link', { name:/^Try sample/ });
       assert.equal(await sample.getAttribute('href'), 'examples/library/play/' + slug + '/');

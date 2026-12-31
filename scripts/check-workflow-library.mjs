@@ -10,7 +10,7 @@ import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { inAllLanguages } from './lib/editor-i18n.mjs';
-import { workshop, starters, tutorials } from './lib/example-browser.mjs';
+import { workshop, starters, tutorials, handsOn } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -281,7 +281,7 @@ assert.deepEqual(browser.slice(0, 3).map(e => e.slug),
   ['one-photo-whole-campaign', 'pdf-to-particle-title', 'pip-radio'], 'review the leading projects together');
 assert.deepEqual([...new Set(browser.map(e => e.kind === 'field' ? e.slug : e.related).filter(Boolean))].sort(),
   articles.map(a => a.slug).sort(), 'keep every Subnano workflow article reachable from Examples');
-assert.deepEqual(browser.filter(e => e.interactive).map(e => e.slug).sort(), [...playerSlugs].sort());
+assert.deepEqual(browser.filter(e => e.interactive).map(e => e.slug).sort(), [...playerSlugs, ...Object.keys(handsOn)].sort());
 const topics = new Set([...html.matchAll(/<button type="button" data-topic="([^"]+)"/g)].map(m => m[1]));
 for (const card of browser) {
   const { kind, slug, related, movie, captions } = card;
@@ -294,7 +294,26 @@ for (const card of browser) {
   assert.equal(!!card.library || kind === 'library', libraryWorkflows.some(x => x.slug === slug), slug);
   assert(card.topics.length && card.topics.every(tag => topics.has(tag)), slug + ' missing filter');
   if (card.interactive) {
-    assert(card.thumb && !card.movie && !card.photoset && existsSync(join(root, 'library/play', slug, 'index.html')), slug);
+    assert.equal(card.interactive, handsOn[slug] || 'examples/library/play/' + slug + '/');
+    assert(shown.thumb && !card.photoset && !card.audio && (!movie || card.demo === card.interactive), slug);
+    const [path, anchor] = card.interactive.split('#');
+    assert.match(path, /^examples\/(?:[\w-]+\/)+$/, slug + ' must open a published player or the gallery sandbox');
+    const page = read('../' + path + 'index.html');
+    if (anchor) assert(page.includes('id="' + anchor + '"') || page.includes('data-design="' + anchor + '"'), slug);
+  }
+  for (const [src, label] of card.photoset || []) {
+    assert(shown.thumb && !movie && !card.audio && existsSync(join(base, src)), src);
+    assert(inAllLanguages(label), slug + ' missing image label ' + label);
+  }
+  if (card.audio) {
+    assert(shown.thumb && !movie && card.audio.lines.length > 1, slug);
+    assert.match(card.audio.src, /^examples\/gallery\/[\w-]+\/[\w-]+\.mp3$/);
+    assert(readFileSync(join(base, card.audio.src)).length > 0, slug);
+    let last = -1;
+    for (const [time, line] of card.audio.lines) {
+      assert(Number.isFinite(time) && time >= 0 && time > last && line.trim(), slug + ' transcript');
+      last = time;
+    }
   }
   if (kind === 'starter') assert.equal(card.thumb, cards[card.full].thumb);
   const variations = kind === 'example' ? alternates.filter(v => v.sample.slug === slug) : [];

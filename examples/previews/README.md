@@ -4,6 +4,16 @@ The editor loads a small still as each project comes into view. Selecting
 **Preview** loads the clip or the full images. **Open workflow** opens the
 editable graph. Starting a model is a separate action.
 
+For photo comparisons, choose any image to inspect the original file. The
+restoration, clothing references, editable layers, storyboard correction
+and holiday cards use the inputs and outputs of their own gallery runs.
+On [the radio play](../gallery/#radio-play), **Play audio** opens the
+recording. Choose a line of the English transcript to hear it from there.
+
+The [interactive projects](https://nanoodle.com/#examples=interactive) also
+include playable games and scenes with camera or design controls. The two
+generated games open at the gallery’s sandboxed players.
+
 | Project | Source and presentation |
 | --- | --- |
 | [Campaign](https://nanoodle.com/#example=one-photo-whole-campaign) | The wide and square thumbnails come from the [Yuzu Tea run](../gallery/one-photo-whole-campaign/2026-12-26/). Compare opens that run’s product photo, post, banner and poster at their original sizes. |
