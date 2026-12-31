@@ -360,7 +360,10 @@ the editable steps still match before sharing the guide and inputs.
 Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
 servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
 sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
-interfaces and execute the free tutorial. With FFmpeg and ffprobe installed it
+interfaces and execute the free tutorial. Set `NANOODLE_RS` to the Rust CLI
+to include its `inspect --json` results for every workflow. This checks settings,
+defaults, conditions, locks and output ports even for code-writing examples.
+With FFmpeg and ffprobe installed it
 also replays all five local video edits and checks the resulting files. Keep
 practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
@@ -784,7 +787,8 @@ If it lists changes and exits 1, compare the same candidate with the new
 revisions. Add `--latest` to the checkout command in a fresh directory, or
 run **checks**, **engine parity** and **First visitor journey** manually in
 Actions on the candidate branch. Manual runs and pushes to `main` test
-the latest upstreams. The browser workflow keeps its path filters on pushes.
+the latest upstreams. The checks workflow also tests them on pushes to
+`develop`. The browser workflow keeps its path filters on pushes.
 If the latest run alone fails, investigate the shared change in one update.
 
 To refresh the pins, run `node scripts/ci-companions.mjs update`. It
@@ -793,6 +797,30 @@ reproduce the PR with the new pins, and regenerate the bundle and
 `llms-full.txt` as needed. Include the revisions and corresponding site
 changes together. Run `node scripts/check-ci-companions.mjs` for the
 offline drift test.
+
+### Check executor compatibility
+
+Run `node scripts/executor-contracts.mjs` after changing a card, a saved
+graph, the player, a request, or a CLI. It reads this checkout alongside
+the JS, Python and Rust repositories. It uses a local browser and mock
+servers. The basic check needs no provider key or inference. Pass `--latest`
+to fetch the current executor upstreams or `--full` to include every
+conformance case, including the embedded models. Both modes use recorded
+provider replies.
+Add `--site DIR` for a local worktree or `--site-ref BRANCH` to test a remote
+site branch without switching your checkout. Use `--site-ref HEAD --latest`
+to compare all four current upstreams. Use `--pinned --installed` to check
+the CLI packages on PATH against the versions selected for review.
+To compare the build currently served by nanoodle.com with the latest SDKs,
+run `node scripts/executor-contracts.mjs --live --latest`. Add `--installed`
+to exercise the releases on PATH and `--check-releases` to require the current
+npm, PyPI and crates.io versions. The basic check also verifies the links
+and commands offered by the editor, the player and the Apps directory.
+
+The [executor check](scripts/executors/README.md) explains setup, reviewing
+changed fields and updating the baseline. The **executor compatibility**
+job runs it on pull requests, pushes to `main` and `develop`, and manual
+checks. The site checks and example replays run independently.
 
 ## Regenerating the engine bundle
 
