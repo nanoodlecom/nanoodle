@@ -2953,7 +2953,7 @@
         "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
         "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
       },
-      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"network"}},
       "saved": {}
     },
     "effectsnet": {
@@ -2970,7 +2970,7 @@
         "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
         "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
       },
-      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"network"}},
       "saved": {}
     },
     "steeringnet": {
@@ -2987,7 +2987,7 @@
         "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
         "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
       },
-      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"network"}},
       "saved": {}
     },
     "game": {
@@ -3056,18 +3056,7 @@
         "reasoningEffort": [{"type":"select-one","value":"default","options":["default","low","medium","high"]}]
       },
       "sockets": {
-        "in": {
-          "game": "game",
-          "audio": "audio",
-          "collision": "text",
-          "effects": "text",
-          "steering": "text",
-          "mesh": "model3d",
-          "vid1": "video",
-          "image": "image",
-          "model": "text",
-          "prompt": "text"
-        },
+        "in": {"game":"game","audio":"audio","network":"network","mesh":"model3d","vid1":"video","image":"image","model":"text","prompt":"text"},
         "out": {"game":"game","image":"image","map":"image","cast":"image","report":"text"}
       },
       "saved": {}
