@@ -476,6 +476,17 @@ const newHelp = help.replace("  run ", "  list      list runners\n  run ").repla
 assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), ["cli.commands", "cli.parameters.--json"]);
 
 const { cases } = probes(spec, site, ports);
+const damaged = cases.find(c => c.name === "saved-setting-types");
+const valuesReport = {
+  contract: 1, warnings: [], outputs: [],
+  nodes: damaged.graph.nodes.map(({ id, type }) => ({ id, type })),
+  settings: damaged.graph.nodes.flatMap(({ id, fields }) =>
+    Object.entries(fields).map(([field, def]) => ({ key: id + "." + field, def }))),
+};
+assert.deepEqual(issues(check => inspectContract(spec, site, damaged, valuesReport, check)), []);
+valuesReport.settings.find(s => s.key === "avatar.duration").def = "3";
+assert.deepEqual(issues(check => inspectContract(spec, site, damaged, valuesReport, check)).map(d => d.path),
+  ["settings.avatar.duration"]);
 const design = cases.find(c => c.name === "design-settings");
 const targets = nodes.artdirector.settings.find(s => s.field === "target").options;
 assert.equal(Object.keys(design.editable).length, targets.length * 6);

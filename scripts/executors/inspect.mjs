@@ -88,7 +88,7 @@ export function inspectContract(spec, site, probe, report, check) {
     check("wired", false, report.inputs.some(i => i.nodeId === "join" && i.field === "a"));
     check("consumed", false, report.outputs.some(o => o.nodeId === "text"));
   }
-  if (name.startsWith("options-") || name === "aliases") {
+  if (name.startsWith("options-") || name === "aliases" || name === "saved-setting-types") {
     const settings = new Map(report.settings.map(s => [s.key, s]));
     const outputs = new Map(report.outputs.map(o => [o.nodeId, o.ports]));
     for (const { id, type, fields } of graph.nodes) {

@@ -153,6 +153,14 @@ export function probes(spec, site, ports) {
   add("locked", graph(types.map(type => node(type, type, { locked: true }))));
   add("optional", graph(types.map(type => node(type, type, { optional: true }))));
   add("aliases", graph(Object.values(nodes).flatMap(t => t.aliases.map(a => node(a.type, a.type)))));
+  // Inspect only. A damaged JSON setting can contain a key named toString.
+  // Preserve the value for the caller's validator without coercing it to text.
+  add("saved-setting-types", graph([
+    node("avatar", "lipsync", { model: "avatar", duration: { toString: "3" } }),
+    node("edit", "vedit", { duration: [{ toString: "3" }] }),
+    node("crop", "resize", { mode: "fill", focusX: { toString: 10 } }),
+    node("overlay", "overlayvideo", { fitInside: { toString: "false" } }),
+  ]));
   const dynamic = dynamicSettings(spec, ports);
   cases.push(dynamic);
   const locked = structuredClone(dynamic);

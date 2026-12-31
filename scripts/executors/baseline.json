@@ -9002,6 +9002,28 @@
         "warnings": []
       }
     },
+    "media/overlayvideo#half-pixel-offset": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "t": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "v": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "x": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "provider/atelier#portal": {
       "requests": [
         {
@@ -10284,7 +10306,7 @@
       "media/mixaudio": 21,
       "media/motion": 6,
       "media/odd-sizes": 3,
-      "media/overlayvideo": 50,
+      "media/overlayvideo": 51,
       "media/preflight": 8,
       "media/qr": 41,
       "media/render3d": 33,
@@ -11897,6 +11919,7 @@
       "media/odd-sizes#jpeg-mask-of-an-odd-size": "2fKRGF0yApXtvLKzW5LJkIKUyVu-vj9HykoZPfBmqFQ",
       "media/odd-sizes#jpeg-mask-of-one-pixel": "2wa531L38tBqdPHylHArfAGSYJFlwTTkn6MzTBwr5qU",
       "media/overlayvideo#corner": "Hc8HYg2FPVny3a0vJPP6Va8ndtug6yTBxmQeRrLSxbs",
+      "media/overlayvideo#half-pixel-offset": "ZWxTTIDHgYkayA6jaaRu8GKphxHlqR0caI6VczfFBCk",
       "media/overlayvideo#place": "_GZkJ5oyN7p0YrxMyK8n0t5e5mHY86SBb8aUSDtNLA8",
       "media/overlayvideo#place-in-the-middle": "kDKxdZmIWkKWj8ibcpATkmquDWo1cazNUspdR602a5U",
       "media/overlayvideo#exact-place": "r9Ir263xXPO9SrqoVSyLQjJDFwv1fISS9yb32cg4tXo",

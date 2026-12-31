@@ -236,6 +236,10 @@ Inspect the case names and the failure paths before drawing conclusions.
   Bounded frame and picture names are enumerated. Split text is checked up
   to and beyond its output limit. Unbounded names and free text use
   representative and boundary values.
+  A separate inspection includes objects and lists where a saved field
+  should be a number or a switch. Each CLI must expose the original value
+  for validation without crashing or turning it into text. These malformed
+  graphs never run.
 - Exercises real `run --set` validation. Every valid batch ends with one
   deliberately invalid control. The CLI must reject that control before
   running anything. The checker counts finite choices and numeric bounds
