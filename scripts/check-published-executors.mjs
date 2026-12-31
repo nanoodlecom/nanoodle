@@ -72,11 +72,20 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 
-const setup = { ...selected, expected: commit, build };
-const report = { ok: true, ...current, revisions: { site: { commit } }, deployment: { build } };
+const setup = { ...selected, expected: commit, build, guide: releases };
+const revisions = { site: { commit } }, provider = { test: { id: "test" } };
+const checkedAtEnd = { live: build, installed: releases, releaseFiles, provider };
+for (const [name, version] of Object.entries(releases)) {
+  revisions[name] = { installed: { version }, commit };
+  checkedAtEnd[name] = commit;
+}
+const report = { ok: true, ...current, revisions, checkedAtEnd, provider, guide: releases, deployment: { build } };
 checkSnapshot(setup, report);
 for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { commit: build + "8".repeat(33) } } },
-  { deployment: { build: "abcdef0" } }, behind, { releaseFiles: {} }]) {
+  { deployment: { build: "abcdef0" } }, behind, { releaseFiles: {} }, { provider: null },
+  { guide: behind.releases }, { revisions: { ...revisions, py: { commit } } },
+  ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releaseFiles: {} }, { provider: {} }]
+    .map(change => ({ checkedAtEnd: { ...checkedAtEnd, ...change } }))]) {
   assert.throws(() => checkSnapshot(setup, { ...report, ...changed }));
 }
 console.log("Verified published executor install checks, bounded rollout waits and exact deployment matching.");

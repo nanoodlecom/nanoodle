@@ -96,6 +96,20 @@ export function checkSnapshot(setup, report) {
   assert(report.revisions.site.commit.startsWith(setup.expected), "The live commit differs from the requested deployment");
   assert.deepEqual(report.releases, setup.releases, "Registry versions changed during installation");
   assert.deepEqual(report.releaseFiles, setup.releaseFiles, "Published files changed during installation");
+  // A green source-only run must never stand in for this job. Also verify
+  // the evidence of the final live, upstream and registry checks.
+  const end = report.checkedAtEnd;
+  assert.equal(end.live, setup.build);
+  assert.deepEqual(report.guide, setup.guide);
+  assert.deepEqual(end.installed, setup.releases);
+  assert.deepEqual(end.releaseFiles, setup.releaseFiles);
+  for (const name of Object.keys(registries)) {
+    const { installed, commit } = report.revisions[name];
+    assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
+    assert(commit && end[name] === commit, "Missing final upstream check for " + name);
+  }
+  assert(report.provider && Object.keys(report.provider).length > 0, "Missing public provider comparison");
+  assert.deepEqual(end.provider, report.provider);
 }
 
 async function verify(output) {
