@@ -185,7 +185,7 @@ async function start() {
   const methods={collision,effects,steering};
   function links(){
     $("playNow").href = "../" + window.reefNetworks.fragment(graph);
-    const nodes = graph.nodes.filter(n => n.type !== "game")
+    const nodes = graph.nodes.filter(n => names.some(k => n.type === k + "net"))
       .map((n, i) => ({ ...n, name: "", x: 60 + 416 * i, y: 40 }));
     const local = { v: 1, nodes, links: [] };
     const bytes = new TextEncoder().encode(JSON.stringify(local));

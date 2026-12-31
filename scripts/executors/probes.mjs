@@ -75,7 +75,7 @@ function designSettings(nodes) {
   return { name: "design-settings", graph: graph(steps, links), warnings: [], editable };
 }
 
-export const gameNetworks = ["collision", "effects", "steering"];
+export const gameNetworks = ["collision", "effects", "steering", "voice"];
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
   audio: ["aupload", "audio"], model3d: ["mupload", "model"], document: ["dupload", "document"], game: ["game", "game"],
@@ -173,7 +173,8 @@ export function probes(spec, site, ports) {
     for (const [label, fields] of Object.entries(ports.variants[type])) variants.push(node(type + "-" + label, type, fields));
     for (const s of t.settings) {
       const values = s.options?.length ? s.options : s.kind === "boolean" ? [true, false] :
-        s.kind === "number" ? [s.min ?? 0, s.max ?? 1] : [s.default || "example"];
+        s.kind === "number" ? [s.min ?? 0, s.max ?? 1] :
+        type === "voicenet" && s.field === "pronunciations" ? ["Nyx = nicks"] : [s.default || "example"];
       for (const [i, v] of [...new Set(values)].entries()) {
         const fields = { ...(s.when && { [s.when[0]]: s.when[1] }), [s.field]: v };
         const id = type + "-" + s.field + "-" + i;
@@ -189,6 +190,8 @@ export function probes(spec, site, ports) {
       if (type === "game" && gameNetworks.includes(p)) {
         incoming.push([p + "net", "network", type, p]);
         refused.push(["text", "text", type, p, "invalid-target-port"]);
+        refused.push(["aupload", "audio", type, p, "invalid-target-port"]);
+        refused.push([p + "net", "network", type, "audio", "invalid-target-port"]);
         for (const other of gameNetworks) if (other !== p && nodes[other + "net"]) {
           refused.push([other + "net", "network", type, p, "invalid-target-port"]);
         }

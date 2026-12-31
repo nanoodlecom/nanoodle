@@ -33,7 +33,7 @@ const cards = parseExamples(read('../index.html')).map(copy => ({
 }));
 const browserCards = JSON.parse(read('../index.html').match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
 const lessons = workshop.map(x => ({ ...x, href: '/#example=' + x.slug, file: '../' + x.file,
-  local: !['direct-a-sprite', 'animate-a-knight'].includes(x.slug) }));
+  local: !['direct-a-sprite', 'animate-a-knight', 'echo-steps'].includes(x.slug) }));
 // Keep the full edit and preview checks on the old downloads as well.
 const unlisted = archivedGallery.map(({ sample, card }) => ({
   slug: sample.slug, file: 'gallery/' + sample.workflow, graph: json('gallery/' + sample.workflow),
@@ -330,6 +330,13 @@ async function exercise(browser, width) {
     const related = x.copy.guide ? (retired || cards.find(c => c.slug === x.slug)).copy : x.copy;
     const librarySample = libraryInputPhotos(x.slug) && libraryWorkflows.some(w =>
       w.slug === x.slug && JSON.stringify(w.graph) === JSON.stringify(x.graph));
+    // Motion cards decode their pictures off the DOM. Wait for a preview
+    // or input hint before measuring the overview after its resize.
+    if (x.graph.nodes.some(n => n.type === 'animate2d' || n.type === 'particles')) {
+      await page.waitForFunction(() => graph.nodes.every(n =>
+        (n.type !== 'animate2d' && n.type !== 'particles') ||
+        n.el.querySelector('[data-play-particles]:not([hidden]), [data-motion-hint]:not(:empty)')));
+    }
     const issues = await page.evaluate(async ({ g, expired, title, first, also, worked, slug, previous, recipeRef, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
@@ -386,7 +393,7 @@ async function exercise(browser, width) {
           expect(socket.getAttribute('role') === 'group' && label?.startsWith(direction + ' · ' + name),
             n.id + ' socket name ' + label);
           if (socket.dataset.ptype === 'network' && direction === 'Input') {
-            const roles = socket.dataset.port === 'network' ? ['collision', 'effects', 'steering'].filter(role =>
+            const roles = socket.dataset.port === 'network' ? ['collision', 'effects', 'steering', 'voice'].filter(role =>
               !graph.links.some(l => l.to.node === n.id && l.to.port === role)) : [socket.dataset.port];
             expect(roles.length && roles.every(role => label?.includes(NODE_TYPES[role + 'net'].title)),
               n.id + ' missing network role in ' + label);

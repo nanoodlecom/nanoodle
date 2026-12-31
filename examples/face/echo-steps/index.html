@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo Steps · A talking memory game in Nanoodle</title>
+  <meta name="description" content="Play a four-pad memory game, connect a Voice Network to Game and save your own talking or captions-only copy.">
+  <link rel="canonical" href="https://nanoodle.com/examples/face/echo-steps/">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/brand/pages.css">
+  <link rel="stylesheet" href="echo.css">
+  <script defer src="/vendor/njs-engine.js"></script>
+  <script defer src="echo.js"></script>
+</head>
+<body>
+  <header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <nav class="page-links" aria-label="Nanoodle">
+      <a href="/examples/game-networks/">Glimmer Reef</a>
+      <a class="page-tool" href="/#example=echo-steps" id="edit" target="_blank" rel="noopener">Open in editor ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">Echo Steps</h1>
+      <p>Press <strong>Start</strong>, then tap the pads in the order you hear or see. You can also use the number keys.</p>
+      <div id="stage">
+        <p id="loading" role="status">Loading the game…</p>
+        <iframe id="play" title="Play Echo Steps" sandbox="allow-scripts" hidden></iframe>
+        <noscript>Turn on JavaScript to play.</noscript>
+      </div>
+    </section>
+    <aside aria-labelledby="controls">
+      <h2 id="controls">Give the game a voice</h2>
+      <p>Try a different speaker, or disconnect the wire for captions alone. Each change restarts the game.</p>
+      <div id="graph">
+        <div class="node">
+          <label for="voice">Voice Network</label>
+          <select id="voice" disabled><option value="warm">Warm</option><option value="bright">Bright</option></select>
+        </div>
+        <button type="button" id="wire" disabled aria-pressed="true" aria-label="Connect Voice Network to Game"><span>Disconnect</span></button>
+        <div class="node target"><strong>Game</strong><span id="route">Voice connected</span></div>
+      </div>
+      <p class="size" role="status">Offline game <output id="size">…</output></p>
+      <div class="actions">
+        <button id="save" type="button" disabled>Save game</button>
+        <button id="graphFile" type="button" disabled>Save workflow</button>
+      </div>
+      <p class="hint">Play and save for free. The HTML runs offline. The workflow opens in Nanoodle, where generating a new game uses model credit.</p>
+    </aside>
+  </main>
+</body>
+</html>

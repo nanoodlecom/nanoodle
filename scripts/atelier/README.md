@@ -2,7 +2,7 @@
 
 [Foxglove Workshop](../../examples/atelier/README.md) uses an [authored Build 3D fox](../../examples/atelier/apricot.js) and the same two local generators as the editor, app player and command line. Read the recipes for [Spell Forge](spell/README.md) and [Living Worlds](world/README.md). Each has an independent data generator, trainer, packed export, audit and `results.json`. Each uses ParticleGAN 0.20.1, the `unified_v22` recipe and training seed 0. All training examples are generated locally from the included source under the [MIT license](../../LICENSE).
 
-The [Game networks guide](networks/README.md) covers three local ParticleGAN models for contacts, particle bursts and actor movement. [Glimmer Reef](../../examples/game-networks/README.md) shows all three in one playable game.
+The [Game networks guide](networks/README.md) covers three local ParticleGAN models for contacts, particle bursts and actor movement. [Glimmer Reef](../../examples/game-networks/README.md) combines all three with a [Voice Network](../voice/README.md) that reads the score.
 
 ## Reproduce the example assets
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Nanoodle Game face interface, version 1",
-  "description": "The face capabilities and optional baked speech clock advertised to Game. Values for individual controls and gestures range from zero to one on each actor.",
+  "description": "The face controls, optional game dialogue flag or recorded speech clock available to Game. Each actor has its own control and gesture amounts from zero to one.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -99,6 +99,16 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 60
+    },
+    "dialogue": {
+      "description": "This character should speak new lines during play using kit3d.speaker(model).",
+      "const": true
     }
+  },
+  "not": {
+    "required": [
+      "clip",
+      "dialogue"
+    ]
   }
 }

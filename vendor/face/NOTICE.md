@@ -5,17 +5,23 @@ Modifications by Nanoodle include signal features, the phoneme grouping, trainin
 quantization and export. The speech classifier uses CMU ARCTIC 0.95 and LibriSpeech data.
 The gesture generators use authored pose and expression distributions, with
 duration, neighbouring labels and audio energy derived from CMU ARCTIC.
-No source recordings or original speakers' voices are bundled here.
+The optional game voice in `voice.mjs` uses three ParticleGAN generators trained
+on CMU ARCTIC speech. They supply vocal pulses, turbulent air and phrasing.
+A separate supervised filter learns phone timing and acoustic shape from SLT,
+BDL, CLB and RMS, with additional readers from LibriSpeech. The pronunciation list uses CMUdict entries selected with
+word counts from LibriSpeech alignments. No source recordings are bundled.
 
 ## LibriSpeech
 
-The speech timing model uses [LibriSpeech ASR corpus](https://www.openslr.org/12/)
+The speech timing model and game voice use [LibriSpeech ASR corpus](https://www.openslr.org/12/)
 by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur (2015),
 based on recordings from LibriVox, and [LibriSpeech Alignments](https://doi.org/10.5281/zenodo.2619474)
 by Loren Lugosch (2019). Both datasets are licensed under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 Nanoodle filtered examples, converted audio to log-mel features and phone
 intervals to visual speech categories, trained a model and quantized its weights.
+For speech generation, Nanoodle measured pitch, energy, aperiodicity and
+spectral envelopes at the aligned phones and trained a quantized filter.
 
 ## USC-TIMIT
 
@@ -145,7 +151,7 @@ subject to the pretty light restrictions detailed below.
 
 ## CMUdict
 
-Nanoodle converted pronunciations from [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) to ordered mouth shapes. The file `words.mjs` contains a small dictionary and a trained, quantized spelling model for English dialogue.
+Nanoodle converted pronunciations from [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) to ordered mouth shapes. The file `words.mjs` contains a small dictionary and a trained, quantized spelling model for English dialogue. For game speech, `phones.mjs` keeps distinct sounds such as B and P, with their corresponding mouth shapes. Both use the same CMUdict revision and license.
 
 ```text
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.

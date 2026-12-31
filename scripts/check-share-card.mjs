@@ -61,12 +61,21 @@ assert.deepEqual([...cardLayout({nodes:[step('endpoint')]}).nodes[0].outputs],[]
 for (const [type,kind] of Object.entries({artdirector:'text',build3d:'model3d',spellforge:'image',livingworlds:'model3d'})) {
   assert.deepEqual([...cardLayout({nodes:[step(type)]}).nodes[0].outputs],[kind]);
 }
+const network=Object.defineProperty(step('voicenet'),'fields',{get:neverRead});
+const talk=cardLayout({nodes:[network,step('game')],links:[connect('voicenet','game','network')]});
+assert.equal(talk.nodes[0].title,'Voice Network');
+assert.equal(talk.wires[0].kind,'network');
+assert.deepEqual([...cardLayout({nodes:[network]}).nodes[0].outputs],['network']);
+const face=Object.defineProperty(step('lipsync3d'),'fields',{get:neverRead});
+assert.deepEqual([...cardLayout({nodes:[face]}).nodes[0].outputs],['model3d']);
+const line=cardLayout({nodes:[step('aupload'),face],links:[connect('aupload','lipsync3d','audio')]});
+assert.deepEqual([...line.nodes[1].outputs],['model3d','audio']);
 const island=cardLayout({
   nodes:[step('livingworlds'),step('llm')],
   links:[connect('livingworlds','llm','map')],
 });
 assert.equal(island.wires[0].kind,'text');
-for (const type of ['collisionnet','effectsnet','steeringnet']) {
+for (const type of ['collisionnet','effectsnet','steeringnet','voicenet']) {
   assert.deepEqual([...cardLayout({nodes:[step(type)]}).nodes[0].outputs],['network']);
   const layout=cardLayout({nodes:[step(type),step('game')],links:[connect(type,'game','network')]});
   assert.equal(layout.wires[0].kind,'network');

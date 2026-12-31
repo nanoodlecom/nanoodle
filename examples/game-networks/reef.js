@@ -8,8 +8,9 @@
   }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const styles = Object.fromEntries(Object.entries(kit.settings).map(([id, fields]) => [id, fields.style]));
-  const tuning = Object.fromEntries(Object.entries(kit.settings).map(([id, { strength, seed }]) => [id, { strength, seed }]));
+  const behaviors = Object.entries(kit.settings).filter(([kind]) => kind !== "voice");
+  const styles = Object.fromEntries(behaviors.map(([id, fields]) => [id, fields.style]));
+  const tuning = Object.fromEntries(behaviors.map(([id, { strength, seed }]) => [id, { strength, seed }]));
   const limit = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const keys = new Set(), readings = {};
   const meter = (kind, value) => {
@@ -31,7 +32,60 @@
       pointer: null, nextReading: 0, charge: 0, rush: 0, guard: 0, stun: 0, sting: 0, bounces: 0, event: 0, particles: [],
     };
   }
-  const announce = msg => { byId("status").textContent = msg; };
+  // Game gets its speaker only from the connected Voice Network.
+  const narrator = kit.voice?.();
+  const caption = byId("status"), mute = byId("mute"), repeat = byId("repeat");
+  let muted = false, pending = "", scheduled = 0;
+  function silence() {
+    if (scheduled) cancelAnimationFrame(scheduled);
+    scheduled = 0;
+    if (pending) caption.textContent = pending;
+    pending = "";
+    narrator?.stop();
+  }
+  function speakNext() {
+    scheduled = 0;
+    if (!pending) return;
+    // Finish the current sentence. When several catches happen in a row
+    // only the newest count is useful. Never accumulate a list of scores.
+    if (narrator.active) {
+      scheduled = requestAnimationFrame(speakNext);
+      return;
+    }
+    caption.textContent = pending;
+    pending = "";
+    narrator.say(caption.textContent);
+  }
+  function announce(line, speak = true) {
+    if (!speak || !narrator || muted || document.hidden) {
+      silence();
+      caption.textContent = line;
+      return;
+    }
+    pending = line;
+    if (narrator.active) narrator.prepare(line);
+    if (!scheduled) speakNext();
+  }
+  if (narrator) {
+    narrator.prepare(caption.textContent);
+    repeat.onclick = () => {
+      silence();
+      announce(caption.textContent);
+    };
+    mute.onclick = () => {
+      muted = !muted;
+      mute.textContent = muted ? "Unmute" : "Mute";
+      byId("narration").classList.toggle("quiet", muted);
+      repeat.disabled = muted;
+      if (muted) silence();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) silence();
+    });
+  } else {
+    mute.hidden = repeat.hidden = true;
+    byId("route").textContent = "Captions";
+  }
   function clearInput() {
     held = s.pointer = null;
     dashRequested = false;
@@ -52,13 +106,14 @@
     s = setup(false);
     for (const kind of Object.keys(readings)) meter(kind, "");
     screen();
-    announce("Dive started. Collect five pearls in 20 seconds.");
+    silence();
+    announce("Collect all five!");
   }
   function pause() {
     if (s.scene !== "play") return;
     s.paused = !s.paused;
     screen();
-    announce(s.paused ? "Paused." : "Dive resumed.");
+    announce(s.paused ? "Paused." : "Dive resumed.", false);
   }
 
   // A touch is a trigger for pearls. Only solid anemones and stings apply the collision patches.
@@ -172,7 +227,7 @@
       a.vx += sting.nx * 175;
       a.vy += sting.ny * 175;
       burst(sting);
-      announce("Jellyfish sting. Three seconds lost.");
+      if (round - s.time - 3 * s.stings > 0) announce("You lost 3 seconds!");
     }
     s.left = Math.max(0, round - s.time - 3 * s.stings);
     for (const p of s.pearls) {
@@ -180,14 +235,14 @@
       p.taken = true;
       s.score++;
       burst({ x: p.x, y: p.y, energy: .94 }, 1.14);
-      announce(s.score + " of 5 pearls.");
+      if (s.score < 5 && s.left) announce("Only " + (5 - s.score) + " left!");
     }
     if (s.score === 5 || !s.left) {
       s.scene = s.score === 5 && s.left > 0 ? "won" : "lost";
       if (s.scene === "won") {
         best = s.best = best ? Math.min(best, s.time) : s.time;
-        announce("All five pearls in " + s.time.toFixed(1) + " seconds. Enter to dive again.");
-      } else announce("Time’s up. Enter to try again.");
+        announce("You did it!");
+      } else announce("Time is up!");
       screen();
     }
   }
@@ -274,6 +329,7 @@
     const graph = JSON.parse(byId("workflow").textContent);
     for (const { from, to } of graph.links) {
       const node = graph.nodes.find(n => n.id === from.node), kind = to.port;
+      if (kind === "voice") continue;
       const { seed, strength } = tuning[kind];
       node.fields = { style: styles[kind], seed, strength };
     }

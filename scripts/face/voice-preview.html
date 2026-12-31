@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; font-src data:; frame-src blob:">
+<title>Voice Network · nanoodle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23191d38'/%3E%3Cpath%20d='M6%2014v4m5-9v14m5-18v22m5-17v12m5-9v6'%20stroke='%2382ead6'%20stroke-width='2.6'%20stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Manrope;font-weight:200 900;font-display:swap;src:url(data:font/woff2;base64,/*FONT*/) format("woff2")}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{font:500 100%/1.45 Manrope,system-ui,sans-serif;color:#f8faff;background:#0c0f1b;--aqua:#82ead6;--mint:#83dcd2;--light:#bec7e0;--port:#df65ff;--edge:#33394f;--plane:#171b2b}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse 100% 65% at 0 0,#191d38,transparent 62%)}
+main,header{width:min(1100px,92vw);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.6rem 0 1.35rem}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:.9rem;color:var(--light)}.logo svg{width:122px}.logo span{border-left:1px solid var(--edge);padding-left:.8rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.7rem,2.7vw,2.15rem);line-height:1.2;font-weight:800;letter-spacing:-.05em}
+h2{font-size:1rem;font-weight:800}
+button,a,input,select,textarea{font:inherit;color:inherit;min-width:0;touch-action:manipulation}
+button,a,select,input[type=range]{cursor:pointer}
+button,.button,a{border:1px solid var(--edge);font-weight:730;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;padding:.6rem 1rem;border-radius:.8rem;font-size:.9375rem;text-decoration:none;background:#22283d}
+button:hover,a:hover,.button:hover,select:hover{background:#303852}
+button:active,a:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ffcf60;outline-offset:3px}
+button svg,a svg{width:20px;height:20px;flex:none}
+.surface{display:grid;grid-template-columns:1fr 1.06fr;overflow:hidden;border-radius:1.75rem;background:var(--plane);border:1px solid var(--edge);box-shadow:0 18px 56px #06071136}
+.portrait{isolation:isolate;position:relative;min-height:490px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 23% 80%,#1e687055,transparent 66%),radial-gradient(ellipse at 95% 12%,#875baa4f,transparent 63%),linear-gradient(140deg,#192448,#141a38 80%)}
+#space{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#hero{position:absolute;inset:60px 0 109px;display:grid;place-items:center}
+#hero canvas{position:absolute;width:min(85%,390px);height:100%;object-fit:contain;filter:drop-shadow(0 23px 26px #0b14265c)}
+.tabs,.buttons{display:flex;gap:.25rem;border-radius:.85rem;background:#0e1221;padding:4px;border:1px solid #353a55}
+.tabs{position:absolute;top:1.35rem;left:50%;transform:translateX(-50%);z-index:2;background:#10152ccf}
+.tabs button,.buttons button{min-height:38px;background:transparent;border-color:transparent;border-radius:.62rem;font-size:.9125rem;padding:.45rem .9rem;color:var(--light);white-space:nowrap}
+.tabs button:hover,.buttons button:hover{color:white;background:#242b45}
+.tabs button[aria-pressed=true],.buttons button[aria-pressed=true]{color:#fff;background:#333a57;box-shadow:inset 0 0 0 1px #525c82,0 2px 4px #0b0e2120}
+.buttons button{flex:1}
+#caption{position:absolute;bottom:1.6rem;left:7%;width:86%;min-height:4.4rem;display:grid;align-content:safe center;text-align:center;text-wrap:balance;font-size:clamp(1.02rem,1.6vw,1.23rem);font-weight:700;line-height:1.45;letter-spacing:-.02em;border-radius:1.2rem;color:#fff9e7;background:#0c1532c7;border:1px solid #526187;padding:.9rem 1rem;overflow-wrap:anywhere;max-height:6.6rem;overflow-y:auto}
+#caption.speaking{border-color:#82ead6ad}
+.console{padding:clamp(1.2rem,3vw,2.2rem);display:grid;gap:1.2rem;align-content:center}
+.description{color:var(--light);margin-top:.45rem}
+label,.label{font-weight:700;font-size:.9rem}
+textarea,select{display:block;width:100%;border-radius:.9rem;border:1px solid #40465e;background-color:#0e1221;padding:.9rem 1rem}
+textarea{resize:vertical;line-height:1.5;min-height:6.1rem;font-size:1.08rem}
+select{appearance:none;margin-top:.45rem;padding:.65rem 2.5rem .65rem .9rem;min-height:48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath stroke='%23d8e4fe' fill='none' stroke-width='2' d='M4 6L9 11L14 6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8rem center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.line .row{margin-bottom:.55rem}
+#count{font-size:.8rem;color:var(--light);font-variant-numeric:tabular-nums}
+.examples{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.55rem}
+.examples button{min-height:34px;padding:.3rem .77rem;font-size:.875rem;font-weight:620;border-radius:999px;color:#d2dcf9}
+.examples button:hover{color:white}
+#names{margin-left:auto;color:var(--aqua);border-color:#477076;background:transparent}
+#names[aria-expanded=true],#names.saved{background:#203839}
+#dictionary{padding:.9rem 0 .2rem}
+#dictionary p{font-size:.88rem;color:var(--light);margin:.35rem 0 .6rem}
+#dictionary textarea{font:500 1rem/1.5 monospace;min-height:5.25rem;padding:.65rem .8rem}
+#dictionary textarea[aria-invalid=true]{border-color:#ffb270}
+#dictionary #nameError{margin:0;padding-top:.42rem;color:#ffc687}
+#reading{margin-top:.55rem}
+#takes{margin-top:.7rem}
+button:disabled{opacity:.6;cursor:default}
+.voices{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:1rem}
+.buttons{margin-top:.45rem}
+input[type=range]{width:100%;accent-color:var(--aqua);display:block;margin:.32rem 0 0;min-height:25px}
+#percent{font-size:.9rem;color:var(--aqua);font-weight:730}
+.primary{font-size:1rem;background:var(--aqua);color:#111938;border:0;font-weight:810;min-height:52px}
+.primary:hover{background:#a1f5e2}
+.primary.playing{background:#ffce72}
+.primary svg{fill:currentColor}
+#status{min-height:1.3rem;font-size:.875rem;color:var(--light);text-align:center;margin-top:-.55rem}
+#status.problem{color:#ffc687}
+.wiring{display:grid;grid-template-columns:1.45fr 1fr;gap:2rem;align-items:center;margin:1rem 0;padding:1.35rem 1.6rem;border-radius:1.4rem;background-color:#121625;border:1px solid var(--edge)}
+.flow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(68px,1fr) minmax(0,1fr);align-items:center;row-gap:.7rem;font-weight:700;font-size:.93rem}
+.node{height:58px;border-radius:.8rem;display:flex;align-items:center;padding:0 1rem;gap:.75rem;background:#22283a;border:1px solid #3d435a;position:relative;line-height:1.15}
+.node svg,.game svg{width:23px;height:23px;color:var(--port);flex:none}
+.game{grid-column:3;grid-row:1/span 2;border-radius:.8rem;background:#22283a;border:1px solid #3d435a;align-self:stretch;position:relative;display:grid;align-content:center;gap:.4rem;padding:0 1rem}
+.game strong{display:flex;align-items:center;gap:.6rem}
+.game svg{color:#ffd06c}
+.game small{font-weight:600;font-size:.86rem;color:var(--light)}
+.node::after,.wire::after{content:"";position:absolute;right:-7px;top:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--port);box-shadow:0 0 0 3px #111629;z-index:2}
+.wire{color:var(--port);font-size:.85rem;border-top:2px solid var(--port);height:0;position:relative;text-align:center;margin:0}
+.wire span{position:relative;bottom:1.9rem}
+.wire::after{top:-7px}
+.face{--port:#b9a4ff}
+.flow.solo .game{grid-row:1}.flow.solo .face{display:none}
+.flow.muted .node:not(.face),.flow.muted .wire:not(.face){--port:#8c93ae;color:#a4adc6}
+.flow.muted .wire:not(.face){border-top-style:dashed;margin-right:1rem}
+.summary{display:grid;gap:.68rem}
+.summary p{font-size:.92rem;color:var(--light);line-height:1.5}
+#toggle{line-height:1.25;display:flex;align-items:center;gap:.68rem;background:none;padding:0;min-height:32px;border:0;justify-self:start}
+#toggle span{position:relative;background:#48506d;border-radius:1.2rem;width:42px;height:24px}
+#toggle span:after{position:absolute;content:"";border-radius:50%;inset:4px auto auto 4px;width:16px;height:16px;background:#fff;transition:transform .18s}
+#toggle[aria-checked=true] span{background:#67dcc5}
+#toggle[aria-checked=true] span:after{background:#142034;transform:translateX(18px)}
+footer{display:flex;align-items:center;gap:.65rem;justify-content:flex-end;flex-wrap:wrap;margin-bottom:1.8rem}
+footer a,footer button{font-size:.8875rem}
+#rig{margin-right:auto;background:none;border-color:transparent;text-decoration:underline;text-underline-offset:.25rem;color:var(--light);padding-left:0}
+details{border-top:1px solid var(--edge);margin:-.55rem 0 2.5rem}
+summary{cursor:pointer;font-weight:750;padding:1rem .25rem;font-size:.94rem}
+summary::marker{color:var(--aqua)}
+.inside{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem;padding:.1rem .25rem .5rem;color:var(--light);font-size:.915rem}
+.inside h2{margin:0 0 .45rem;color:#fff}
+.inside>div{min-width:0;overflow-wrap:anywhere}
+.inside code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+#example{display:block;padding:.85rem 1rem;background:var(--plane);border-radius:.8rem;color:var(--aqua);margin-top:.7rem}
+#speech{grid-column:1/-1}
+#speech .row{flex-wrap:wrap;gap:.35rem}
+#duration{color:var(--aqua);font-variant-numeric:tabular-nums}
+#phonemes{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 1rem}
+#phonemes span{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.14rem;max-width:100%;padding:.45rem .7rem;border:1px solid var(--edge);border-radius:.65rem;background:var(--plane)}
+#phonemes span[aria-current]{border-color:var(--aqua);background:#203839;box-shadow:inset 0 -3px var(--aqua)}
+#phonemes b{color:white;overflow-wrap:anywhere}
+#phonemes span[aria-current] b,#phonemes span[aria-current] code{color:var(--aqua)}
+#replay{min-width:7rem;color:var(--aqua);font-size:.9rem}
+#mouth{display:inline-block;min-width:4ch;color:var(--aqua);font:700 .94rem monospace}
+#phonemes code{font-size:.78rem;color:#c1b7ff}
+dialog{color:inherit;width:min(95vw,1140px);padding:.6rem;border-radius:1.4rem;background:#101428;border:1px solid var(--edge);max-height:98svh}
+dialog::backdrop{background:#040613ce;backdrop-filter:blur(6px)}
+dialog .row{padding:.3rem .5rem .8rem}
+iframe{border:0;width:100%;height:min(80svh,calc((95vw - 2rem)*.5625 + 72px));display:block;border-radius:.8rem}
+@media(max-width:930px){.console{gap:.9rem}.wiring{gap:1.2rem}.node,.game{padding:0 .7rem;gap:.4rem}.node svg{width:18px}.buttons button{padding:.45rem .55rem}}
+@media(max-width:770px){
+  .inside{grid-template-columns:100%;gap:1rem}
+  header{padding:.85rem 0}.logo span{display:none}.logo svg{width:105px}header button{font-size:.9rem;padding:.44rem .7rem}
+  main,header{width:min(94vw,565px)}.surface{grid-template-columns:1fr;border-radius:1.3rem}
+  .portrait{min-height:0;height:clamp(250px,38svh,340px)}
+  .tabs{left:1rem;top:1rem;transform:none;display:grid;gap:.14rem}
+  .tabs button{padding:.45rem .6rem;min-height:36px}
+  #hero{inset:8px 0 76px 24px}#hero canvas{width:72%}
+  #caption{left:5%;width:90%;font-size:1rem;padding:.62rem;bottom:.9rem;min-height:3.5rem;max-height:4.2rem;line-height:1.35}
+  .console{padding:1.15rem;gap:.92rem}.description{font-size:.95rem}
+  .wiring{grid-template-columns:1fr;padding:1rem;gap:1rem}
+  .summary{gap:.35rem}.node,.game{font-size:.9rem}
+  .game small{font-size:.81rem}
+  textarea{min-height:5rem;padding:.72rem .85rem}
+  .voices{gap:.65rem}
+  .primary{min-height:48px}
+  footer{justify-content:center;gap:.6rem}
+  #rig{order:1;margin:0;padding-inline:0;flex:1 1 95%}
+  footer{display:grid;grid-template-columns:repeat(2,1fr)}
+  #custom{order:2}
+  #rig,#custom{font-size:.875rem;line-height:1.2}
+  iframe{height:calc(94svh - 85px)}dialog{padding:.3rem}
+}
+@media(max-width:475px){
+  .portrait{height:clamp(220px,32svh,300px)}
+  .tabs{top:.65rem;left:.65rem}
+  .tabs button{font-size:.875rem;padding:.35rem .46rem}
+  #hero{left:53px}
+  .line .row{margin-bottom:.38rem}
+  .node svg,.game svg{display:none}
+  .node,.game{font-size:.875rem;padding:0 .52rem}
+  .game strong{gap:0}
+  .buttons button{font-size:.875rem}
+  footer button{flex:1;padding:.55rem .25rem}
+  .summary p{font-size:.875rem}
+  .voices{grid-template-columns:1fr 1fr}
+  .console{padding:.95rem}
+}
+@media(max-width:375px){
+  .logo svg{width:84px}header button svg{display:none}
+  .examples{gap:.35rem}.examples button{font-size:.84rem;padding:.3rem .4rem}
+  .buttons button{padding:.35rem .23rem}
+  .flow{grid-template-columns:minmax(0,1.12fr) 55px minmax(0,1fr)}
+  #caption{font-size:.95rem}
+  .console{padding:.85rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><!--WORDMARK--><span>Game audio</span></div>
+  <button id="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h8c2 0 3.6 1 4 3l2 8c.4 3-2.6 4-4.1 2L15 16H9l-2.9 3c-1.6 2-4.5 1-4.1-2l2-8q.8-3 4-3Z"/><path d="M6 11h4M8 9v4m7-2h.1M17 9h.1"/></svg>Play Star Catcher</button>
+</header>
+<main>
+  <div class="surface">
+    <section class="portrait" aria-label="Game preview">
+      <canvas id="space" aria-hidden="true"></canvas>
+      <div class="tabs" role="group" aria-label="Game example">
+        <button id="pip" aria-pressed="true">Pip</button>
+        <button id="solo" aria-pressed="false">Narrator</button>
+      </div>
+      <div id="hero" aria-hidden="true"></div>
+      <output id="caption" aria-live="polite">You caught two stars. One more to go!</output>
+    </section>
+    <section class="console" aria-label="Voice settings">
+      <div>
+        <h1>Voice Network</h1>
+        <p class="description">Write a line or try a game event.</p>
+      </div>
+      <div class="line">
+        <div class="row"><label for="line">English dialogue</label><span id="count">37 / 180</span></div>
+        <textarea id="line" maxlength="180" rows="2" autocomplete="off" spellcheck="false">You caught two stars. One more to go!</textarea>
+        <div class="examples" aria-label="Game events">
+          <button id="score">Score</button><button id="hint">Hint</button><button id="victory">Victory</button>
+          <button id="names" aria-expanded="false" aria-controls="dictionary">Names</button>
+        </div>
+        <div id="dictionary" hidden>
+          <label for="pronunciations">Pronunciations</label>
+          <p id="explainer">Try “Nyx earned 5 XP!” above. Spell out a name or abbreviation below, one per line. Save graph keeps up to eight readings with this voice.</p>
+          <textarea id="pronunciations" rows="2" aria-describedby="explainer nameError" placeholder="Nyx = nicks&#10;XP = experience points" spellcheck="false" autocomplete="off"></textarea>
+          <p id="nameError" role="status" hidden></p>
+        </div>
+      </div>
+      <div class="voices">
+        <div><div id="voices" class="label">Speaker</div><div role="group" class="buttons" aria-labelledby="voices">
+          <button id="bright" aria-pressed="true">Bright</button>
+          <button id="warm" aria-pressed="false">Warm</button>
+        </div></div>
+        <div><label for="delivery">Delivery</label><select id="delivery">
+          <option value="natural">Natural</option><option value="upbeat">Upbeat</option><option value="gentle">Gentle</option>
+        </select></div>
+      </div>
+      <div><div class="row"><label for="pace">Pace</label><output id="percent" for="pace">100%</output></div>
+        <input type="range" id="pace" min="75" max="125" step="1" value="100"></div>
+      <button id="speak" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1.5-.8l13 8a1 1 0 0 1 0 1.6l-13 8A1 1 0 0 1 6 20Z"/></svg><span>Speak</span></button>
+      <p id="status" role="status">ParticleGAN · Generated on this device</p>
+    </section>
+  </div>
+  <section class="wiring" aria-label="Graph connections">
+    <div class="flow" id="flow">
+      <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-11v6"/></svg>Voice Network</div>
+      <div class="wire"><span>Network</span></div>
+      <div class="node face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 6v10l-10 5-10-5V8ZM2 8l10 6 10-6M12 14v9"/></svg>Lip Sync 3D</div>
+      <div class="wire face"><span>mesh</span></div>
+      <div class="game"><strong><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h8c2 0 3.6 1 4 3l2 8c.4 3-2.6 4-4.1 2L15 16H9l-2.9 3c-1.6 2-4.5 1-4.1-2l2-8q.8-3 4-3Z"/><path d="M6 11h4M8 9v4m7-2h.1M17 9h.1"/></svg>Game</strong><small id="name">Star Catcher</small></div>
+    </div>
+    <div class="summary">
+      <button id="toggle" type="button" role="switch" aria-checked="true" aria-label="Connect Voice Network to Game"><span aria-hidden="true"></span><b>Voice connected</b></button>
+      <p id="explain">Voice Network gives Game speech. Lip Sync 3D moves Pip’s mouth. The audio input stays free.</p>
+    </div>
+  </section>
+  <footer>
+    <button id="rig">Get Pip’s fitted model</button>
+    <button id="custom">Load fitted GLB</button>
+    <input hidden type="file" id="file" accept=".glb,model/gltf-binary">
+    <button id="graph">Save graph</button>
+    <button id="game">Save game</button>
+  </footer>
+  <details id="inside">
+    <summary>How Game speaks</summary>
+    <div class="inside">
+      <div><h2>In the graph</h2><p id="steps"></p></div>
+      <div><h2>In the game</h2><p id="when"></p><code id="example"></code></div>
+      <div id="speech">
+        <div class="row"><h2>Pronunciation</h2><span id="duration"></span></div>
+        <div class="row"><button id="replay">Play line</button><span>Mouth shape · <code id="mouth">rest</code></span></div>
+        <p id="reading"></p>
+        <div id="phonemes"></div>
+        <p>Use <code>voice.word?.index</code> to highlight the current word and <code>voice.viseme</code> to pick a mouth for a sprite. Both work with sound off.</p>
+        <p id="takes"></p>
+      </div>
+    </div>
+  </details>
+</main>
+<dialog aria-labelledby="title">
+  <div class="row"><h2 id="title">Star Catcher</h2><button id="close">Close</button></div>
+  <div id="stage"></div>
+</dialog>
+<script>/*ENGINE*/</script>
+<script>/*PREVIEW*/</script>
+</body>
+</html>

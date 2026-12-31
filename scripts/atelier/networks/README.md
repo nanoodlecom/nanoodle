@@ -1,6 +1,6 @@
 # Game networks
 
-[Play Glimmer Reef](../../../examples/game-networks/README.md) to compare the three models. The editor, app player, Game playtests and exported games share the same JavaScript implementation. Each workflow carries a short versioned recipe with the kind, style, strength and seed. A saved game embeds only the requested models.
+[Play Glimmer Reef](../../../examples/game-networks/README.md) to compare Collision, Effects and Steering. A fourth model, [Voice Network](../../voice/README.md), reads the score as you collect pearls. The editor, app player, Game playtests and exported games share the same JavaScript implementation. Each of the three behavior models has a short versioned recipe with the kind, style, strength and seed. A saved game embeds only the requested models.
 
 ## What the network controls
 
@@ -13,6 +13,8 @@ Each model samples one 36-number profile with three related styles. Switching st
 | Steering | seek, orbit, evade | Gait cycles per second, cruise fraction, look-ahead seconds, turn rate and eight equally spaced heading offsets in radians. |
 
 Geometry, time of impact, separation and impulses come from the contact solver. The game chooses which pairs to test, updates positions and owns the score, damage and win conditions. The steering controller follows one target without pathfinding. These are stylized 2D motion profiles. They have no measured real-world material properties or player histories.
+
+For Effects, the event profile sets the count, launch cone, forces, spread and timing. Each visible spark, dust mote or bloom particle then uses the next learned row of the same ParticleGAN generator, wrapping at the end of the bank. The rank of each control within the burst determines the tilt within a sector, speed, lifetime, size, color and timing. The relative ranges follow the event profile. A particle keeps its controls together, so a row with high speed and short life produces a faster, shorter-lived particle. The player decodes rows lazily and reuses them across styles and events.
 
 ## Extending Game
 
