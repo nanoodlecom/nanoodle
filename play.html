@@ -48657,6 +48657,13 @@ return "image/png";
     return window.NoodlePatchling ? Promise.resolve(window.NoodlePatchling)
       : import("./vendor/patchling/index.js").catch(()=>{ throw new Error("Couldn’t load the repair tool. Check your connection and run it again."); });
   }
+  // Standalone apps already carry the bundle. Hosted fits cache it on first use.
+  async function loadFitPatchling(){
+    if(!window.NoodlePatchling){
+      try{ await import("./vendor/patchling-app.js"); }catch{}
+    }
+    return loadPatchlingPack();
+  }
   // The builder packs vendor/qr and vendor/texture into an app that uses them. See packQr.
   function loadQr(){
     return window.NoodleQr ? Promise.resolve(window.NoodleQr)
@@ -49133,7 +49140,7 @@ const STEP_SYMBOLS = {
       em:"🦴", title:"Local Skeleton", inputs:[{name:"mesh",type:"model3d"}],
       outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image"},{name:"report",type:"text"}],
       async run(n, inp, ctx, onProgress){
-        return window.NanoodleEngine.RUNNERS.localskeleton(n,inp,{fetchMedia:urlToDataUrl, patchling:loadPatchlingPack, signal:ABORT?.signal, progress:onProgress});
+        return window.NanoodleEngine.RUNNERS.localskeleton(n,inp,{fetchMedia:urlToDataUrl, patchling:loadFitPatchling, signal:ABORT?.signal, progress:onProgress});
       }
     },
     skeleton: {

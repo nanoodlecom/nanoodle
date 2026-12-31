@@ -16892,17 +16892,15 @@ function loadMotion(){
   return import("./vendor/motion/card.mjs").catch(()=>{ throw new Error("Couldn’t load the animation tools. Check your connection and run it again."); });
 }
 function loadMotionPatchling(){ return import("./vendor/patchling/index.js"); }
-// A partial editor cache can be missing a module from Patchling's import
-// tree. The self-contained app bundle contains the same patch engine.
+// Cache the whole patch engine in one request on the first fit. Older
+// offline sessions may only have the separate modules from Motion.
 async function loadFitPatchling(){
+  try{
+    await import("./vendor/patchling-app.js");
+    if(window.NoodlePatchling?.generateDiff && window.NoodlePatchling.smartapply) return window.NoodlePatchling;
+  }catch{}
   try{ return await loadMotionPatchling(); }
-  catch{
-    try{
-      await import("./vendor/patchling-app.js");
-      if(window.NoodlePatchling?.generateDiff && window.NoodlePatchling.smartapply) return window.NoodlePatchling;
-    }catch{}
-    throw new Error(t("Local Skeleton could not load Patchling. Reload the editor and try again."));
-  }
+  catch{ throw new Error(t("Local Skeleton could not load Patchling. Reload the editor and try again.")); }
 }
 async function motionMedia(){
   const [media, engine] = await Promise.all([loadMediaTools(), loadNjsEngine()]);

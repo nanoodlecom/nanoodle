@@ -95,27 +95,36 @@ for (const play of [false, true]) {
     name();
     assert.equal(tab.name, "Sketch → story");
 
-    // Recover a missing editor module with the same packaged Patchling.
+  }
+  {
+    // Use the complete offline bundle first, then the older module cache.
     // Neither failure may turn into a provider request or an API key hint.
     assert.match(src, /RUNNERS\.localskeleton\(n,inp,\{[^}]*patchling:loadFitPatchling/);
     const load = lift("loadFitPatchling").replace('import("./vendor/patchling-app.js")', "loadBundle()");
     const direct = {}, packed = { generateDiff() {}, smartapply() {} };
-    let loads = 0;
+    let loads = 0, fallbacks = 0;
     const host = {
-      loadMotionPatchling: async () => direct,
+      loadMotionPatchling: async () => { fallbacks++; return direct; },
       loadBundle: async () => { loads++; host.window.NoodlePatchling = packed; },
       window: {},
       t: (message) => message,
     };
-    const fetchPatchling = vm.runInNewContext("(" + load + ")", host);
-    assert.equal(await fetchPatchling(), direct);
-    assert.equal(loads, 0);
-    host.loadMotionPatchling = async () => { throw new TypeError("Failed to fetch dynamically imported module"); };
+    const loader = play ? lift("loadPatchlingPack").replace('import("./vendor/patchling/index.js")', "loadMotionPatchling()") : "";
+    const fetchPatchling = vm.runInNewContext(loader + "\n(" + load + ")", host);
     assert.equal(await fetchPatchling(), packed);
     assert.equal(loads, 1);
+    assert.equal(fallbacks, 0);
+    if (play) {
+      assert.equal(await fetchPatchling(), packed);
+      assert.equal(loads, 1, "a self-contained player never imports scripts");
+    }
     host.window = {};
-    host.loadBundle = host.loadMotionPatchling;
+    host.loadBundle = async () => { throw new TypeError("Failed to fetch dynamically imported module"); };
+    assert.equal(await fetchPatchling(), direct);
+    assert.equal(fallbacks, 1);
+    host.loadMotionPatchling = host.loadBundle;
     await assert.rejects(fetchPatchling(), (error) => {
+      if (play) return /Couldn’t load the repair tool/.test(error.message);
       assert.match(error.message, /Local Skeleton.+Patchling.+Reload/);
       assert.ok(inAllLanguages(error.message), "translate the offline fitter error");
       return true;
