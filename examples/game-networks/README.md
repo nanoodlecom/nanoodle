@@ -22,7 +22,7 @@ Readouts show the last anemone’s rebound coefficient, the latest burst size an
 
 Each node sends its `network` output to one Game input. The game uses the resulting `window.kitNetwork` methods for contacts, particle launches and jellyfish velocity. Its own rules decide when a pearl counts, how much time a sting costs and who wins. Jellyfish can float over the fixed anemones. Only the bell stings.
 
-**Adjust strength and seed** lets you tune each style. Strength runs from 0 to 100. A seed from 0 to 9999 changes the learned variation while keeping it repeatable. **Save workflow** downloads the [four connected nodes](noodle-graph.json) with your chosen styles, strengths and seeds. On the site, **Open in editor** carries those same settings into a new tab. From the offline copy, choose **Load** in a Nanoodle editor with the Network nodes and select the JSON file. The three Network nodes run locally. Running **Game** sends the brief to a paid model and builds a new game. Results will vary. The JSON contains the brief and settings. Keep the packed HTML to replay this exact game.
+**Adjust strength and seed** lets you tune each style. Strength runs from 0 to 100. A seed from 0 to 9999 changes the learned variation while keeping it repeatable. **Save workflow** downloads the [four connected nodes](noodle-graph.json) with your chosen styles, strengths and seeds. On the site, **Open in editor** carries those same settings into a new tab. From the offline copy, choose **Load** in a Nanoodle editor with the Network nodes and select `glimmer-reef.noodle`. The three Network nodes run locally. Running **Game** sends the brief to a paid model and builds a new game. Results will vary. The workflow contains the brief and settings. Keep the packed HTML to replay this exact game.
 
 ## Pack and check
 
@@ -47,5 +47,6 @@ strength and seed in the URL fragment. Each card ignores invalid settings.
 
 **Save playable game** downloads one self-contained HTML file. The lab uses
 the same source assembler as `pack.mjs` and the same page builder as Game.
-**Save workflow** keeps the four cards and their wires. The links below
-the controls let you open or download the three free cards on their own.
+**Save workflow** keeps the four cards and their wires in `glimmer-reef.noodle`.
+You can also open the three free cards or download them as `network-cards.noodle`.
+A single network’s settings still download as JSON.

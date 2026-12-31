@@ -281,7 +281,7 @@ async function start() {
     $("notice").textContent="Prepared "+file+" for download.";
   }
   $("saveOne").onclick=()=>save({version:1,kind,...settings[kind]},kind+"net.json");
-  $("save").onclick=()=>save(graph,"glimmer-reef.json");
+  $("save").onclick=()=>save(graph,"glimmer-reef.noodle");
   $("saveGame").onclick = async () => {
     // Freeze both the game and the editor workflow at the moment of the click.
     const selection = structuredClone(graph);

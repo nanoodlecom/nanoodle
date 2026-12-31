@@ -111,7 +111,7 @@ try {
   await picture(p, "tune");
   await p.click("#tune summary");
   const [download] = await Promise.all([p.waitForEvent("download"), p.click("#save")]);
-  assert.equal(download.suggestedFilename(), "glimmer-reef.json");
+  assert.equal(download.suggestedFilename(), "glimmer-reef.noodle");
   const saved = JSON.parse(await readFile(await download.path(), "utf8"));
   const expected = structuredClone(graph);
   for (const { from, to } of expected.links) expected.nodes.find(n => n.id === from.node).fields.style = styles[to.port];
@@ -174,13 +174,13 @@ try {
       assert.equal(file.suggestedFilename(), filename);
       return readFile(await file.path(), "utf8");
     };
-    const cards = JSON.parse(await download("#download", "network-cards.json"));
+    const cards = JSON.parse(await download("#download", "network-cards.noodle"));
     assert.deepEqual(cards.nodes.map(n => n.fields), custom.nodes.slice(0, 3).map(n => n.fields));
     assert.deepEqual(cards.links, []);
     const open = new URL(await lab.getAttribute("#cards", "href"), origin);
     assert.equal(open.origin, origin);
     assert.deepEqual(JSON.parse(Buffer.from(open.hash.slice(3), "base64url")), cards);
-    assert.deepEqual(JSON.parse(await download("#save", "glimmer-reef.json")), custom);
+    assert.deepEqual(JSON.parse(await download("#save", "glimmer-reef.noodle")), custom);
     const chosen = {};
     for (const { from, to } of custom.links) {
       const { type, fields } = custom.nodes.find(n => n.id === from.node);
