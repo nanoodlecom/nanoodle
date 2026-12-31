@@ -153,7 +153,7 @@ async function menus(){
   await page.context().close();
 }
 
-// Follow the actual primary action. A valid link to one card is not the workshop.
+// Follow the primary action in a real editor, including a returning workspace.
 async function workshop(){
   const page = await open();
   const context = page.context();
@@ -191,7 +191,14 @@ async function workshop(){
       assert.equal(await card(editor,"fox").locator('[data-f="prompt"]').inputValue(),brief);
       assert.equal(await card(editor,id).locator('[data-f="seed"]').inputValue(),seed);
       assert.match(await card(editor,"design").locator('[data-f="prompt"]').inputValue(),/seed\D+18/);
-      if(id==="world") assert.equal(await editor.evaluate(()=>wiredFieldValue(byId("world"),"biome")),"alpine");
+      if(id==="world"){
+        assert.equal(await editor.evaluate(()=>wiredFieldValue(byId("world"),"biome")),"alpine");
+        assert(await editor.evaluate(()=>graphFitsViewport(2)),"The new workflow should fit on screen");
+        await editor.reload();
+        await editor.waitForFunction(()=>typeof appWorkspaceReady!=="undefined" && appWorkspaceReady && !wsRestorePending);
+        assert.deepEqual(await editor.evaluate(()=>graph.nodes.map(n=>n.id)),lesson.nodes.map(n=>n.id));
+        assert(await editor.evaluate(()=>graphFitsViewport(2)),"Reload should keep the island and biome on screen");
+      }
       await editor.close();
     }
     const solo = await follow("#solo");
