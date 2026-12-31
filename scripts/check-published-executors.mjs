@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { checkSnapshot, expectedCommit, installCommands, installedPath, publicationFor } from "./ci-published-executors.mjs";
+import { packageFiles } from "./executors/package-files.mjs";
+import { checkSnapshot, expectedCommit, installCommands, installedFiles, installedPath, publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
 assert.equal(expectedCommit("", build), build);
@@ -68,22 +69,55 @@ try {
     altered.releaseFiles[key][digest] = "different";
     assert.throws(() => installedPath(root, altered), /different/);
   }
+  // A correct version and launcher do not prove that the shipped library
+  // has the same code and assets as the current sources.
+  const source = { js: "upstream/js", py: "upstream/py", rs: "upstream/rs" };
+  const dest = { js: "js/node_modules/nanoodle", py: "py/lib/python3.13/site-packages/nanoodle",
+    rs: ".cargo/registry/src/index/nanoodle-1.0.3" };
+  for (const name of Object.keys(source)) {
+    for (const path of ["conformance/nodes.json", "docs/report.schema.json"]) {
+      fixture(source[name] + "/" + path);
+      fixture(dest[name] + "/" + path);
+    }
+  }
+  for (const path of ["src/runtime.mjs", "bin/nanoodle.mjs", "templates/example.json", "package.json"]) {
+    fixture(source.js + "/" + path);
+    fixture(dest.js + "/" + path);
+  }
+  fixture(source.js + "/src/page-assets/makers/page.html");
+  fixture(source.py + "/src/nanoodle/estimate.py");
+  fixture(dest.py + "/estimate.py");
+  fixture(dest.py + "/__pycache__/estimate.cpython-313.pyc");
+  for (const path of ["src/main.rs", "vendor/decoder.c", "build.rs", "Cargo.lock", "Cargo.toml"]) {
+    fixture(source.rs + "/" + path);
+    fixture(dest.rs + "/" + (path === "Cargo.toml" ? "Cargo.toml.orig" : path));
+  }
+  fixture(dest.rs + "/docs/SPEC-engine.md", "Older prose");
+  const expected = packageFiles(Object.fromEntries(Object.entries(source).map(([name, path]) => [name, join(root, path)])));
+  assert.deepEqual(installedFiles(root, releases.rs), expected);
+  fixture(dest.js + "/src/runtime.mjs", "different");
+  fixture(dest.py + "/estimate.py", "different");
+  fixture(dest.rs + "/vendor/decoder.c", "different");
+  const modified = installedFiles(root, releases.rs);
+  for (const name of Object.keys(expected)) assert.notDeepEqual(modified[name], expected[name]);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
 
-const setup = { ...selected, expected: commit, build, guide: releases };
+const sourceFiles = { js: { "src/runtime.mjs": "digest" }, py: { "estimate.py": "digest" }, rs: { "src/main.rs": "digest" } };
+const setup = { ...selected, expected: commit, build, guide: releases, installedFiles: sourceFiles };
 const revisions = { site: { commit } }, provider = { test: { id: "test" } };
 const checkedAtEnd = { live: build, installed: releases, releaseFiles, provider };
 for (const [name, version] of Object.entries(releases)) {
   revisions[name] = { installed: { version }, commit };
   checkedAtEnd[name] = commit;
 }
-const report = { ok: true, ...current, revisions, checkedAtEnd, provider, guide: releases, deployment: { build } };
+const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
 checkSnapshot(setup, report);
+assert.throws(() => checkSnapshot(setup, { ...report, sourceFiles: { ...sourceFiles, py: {} } }), /package.py.estimate.py/);
 for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { commit: build + "8".repeat(33) } } },
   { deployment: { build: "abcdef0" } }, behind, { releaseFiles: {} }, { provider: null },
-  { guide: behind.releases }, { revisions: { ...revisions, py: { commit } } },
+  { guide: behind.releases }, { sourceFiles: undefined }, { revisions: { ...revisions, py: { commit } } },
   ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releaseFiles: {} }, { provider: {} }]
     .map(change => ({ checkedAtEnd: { ...checkedAtEnd, ...change } }))]) {
   assert.throws(() => checkSnapshot(setup, { ...report, ...changed }));

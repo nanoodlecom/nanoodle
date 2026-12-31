@@ -8,6 +8,8 @@ import { accessSync, constants, existsSync, globSync, lstatSync, mkdirSync, mkdt
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { differences } from "./executors/contract.mjs";
+import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
@@ -90,6 +92,19 @@ export function installedPath(root, { releases, releaseFiles }) {
   return dirs.join(delimiter);
 }
 
+export function installedFiles(root, version) {
+  const one = pattern => {
+    const matches = globSync(pattern, { cwd: root });
+    assert.equal(matches.length, 1, "Expected one installation matching " + pattern);
+    return join(root, matches[0]);
+  };
+  return packageFiles({
+    js: join(root, "js/node_modules/nanoodle"),
+    py: one("py/lib/python*/site-packages/nanoodle"),
+    rs: one(".cargo/registry/src/*/nanoodle-" + version),
+  }, true);
+}
+
 export function checkSnapshot(setup, report) {
   assert(report.ok === true && !report.progress && !report.error, "Expected a complete compatibility report");
   assert.equal(report.deployment.build, setup.build, "The deployment changed during installation");
@@ -110,6 +125,11 @@ export function checkSnapshot(setup, report) {
   }
   assert(report.provider && Object.keys(report.provider).length > 0, "Missing public provider comparison");
   assert.deepEqual(end.provider, report.provider);
+  const changes = differences("package", report.sourceFiles, setup.installedFiles);
+  if (!report.sourceFiles || !setup.installedFiles || changes.length) {
+    const sample = changes.slice(0, 10).map(d => d.change + " " + d.path);
+    throw new Error("Release files differ from source. " + sample.join(", "));
+  }
 }
 
 async function verify(output) {
@@ -150,11 +170,15 @@ function runInstalled(root, setup, checkpoint, report) {
   }
   checkpoint("installed files");
   env.PATH = installedPath(root, setup) + delimiter + env.PATH;
+  setup.installedFiles = installedFiles(root, setup.releases.rs);
   checkpoint("contracts");
   execFileSync(process.execPath, ["scripts/executor-contracts.mjs", "--basic", "--live", "--latest",
     "--installed", "--check-releases", "--check-provider", "--report", report], { env, stdio: "inherit" });
   checkpoint("snapshot");
   checkSnapshot(setup, read(report));
+  for (const [name, entries] of Object.entries(setup.installedFiles)) {
+    console.log(registries[name], Object.keys(entries).length, "runtime files matched upstream");
+  }
   checkpoint("verified");
 }
 
