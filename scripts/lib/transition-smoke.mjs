@@ -71,7 +71,7 @@ export async function imagePicker(page, url) {
     }
   }
   await page.evaluate(()=>openQuickAdd(200,240,null));
-  const quick = page.locator("#quickadd input");
+  const quick = page.locator("#addpop.open #addsearch");
   await quick.fill("Wipe up");
   await quick.press("Enter");
   const join = await page.evaluate(()=>serializeGraph().nodes.at(-1));

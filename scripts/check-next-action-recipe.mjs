@@ -253,6 +253,8 @@ const index = readFileSync(join(ROOT, "index.html"), "utf8");
   assert(got[0] && got[0].type === "edit" && got[0].sug && got[0].title === `from ${cards["character-sprites"].title} recipe`, `query im must keep Edit first and tagged, got ${JSON.stringify(got.slice(0, 4))}`);
   assert(got.filter((r) => r.type === "edit").length === 1, "query im does not duplicate Edit");
   assert(got.some((r) => r.type === "image"), "query im still lists Image");
+  ctx.renderAddList("image");
+  assert(rows()[0].type === "image", "an exact card name wins even when the recipe suggests Edit");
 
   ctx.__hints = quietHints;
   ctx.renderAddList("im");

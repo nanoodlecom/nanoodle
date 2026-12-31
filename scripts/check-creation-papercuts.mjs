@@ -2,14 +2,24 @@ import assert from "node:assert/strict";
 import {editorVM, editorSource} from "./lib/editor-vm.mjs";
 import {loadEngine} from "./play-engine.mjs";
 
-const panel={ classList:{add(){}},offsetWidth:320,style:{setProperty(k,v){this[k]=v;}} };
+const panel={ classList:{contains:()=>true,toggle(){}},offsetWidth:320,offsetHeight:480,style:{setProperty(k,v){this[k]=v;}} };
 const card={getBoundingClientRect:()=>({bottom:380,left:260,width:420})};
-const env={innerWidth:1000,editor:{getBoundingClientRect:()=>({bottom:840})},buildAddMenu(){},
-  matchMedia:()=>({matches:true}),$:id=>id==="addpop"?panel:{closest:()=>card}};
-editorVM(["openCardAddMenu"],env).openCardAddMenu({stopPropagation(){}});
-assert.equal(panel.style["--card-top"],"386px");
-assert.equal(panel.style["--card-left"],"310px");
-console.log("a ok");
+const view = {offsetTop:0,height:900};
+const env={window:{visualViewport:view},addPoint:null,editor:{getBoundingClientRect:()=>({bottom:840})},
+  $:id=>id==="addpop"?panel:id==="addbtn"?card:{closest:()=>card}};
+const {positionAddMenu} = editorVM(["positionAddMenu"],env);
+positionAddMenu();
+assert.equal(panel.style["--add-top"],"386px");
+assert.equal(panel.style["--add-left"],"310px");
+assert.equal(panel.style["--add-room"],"446px");
+// A phone keyboard can leave no room under the card. The search and
+// choices must stay above the keyboard and usable in that case too.
+view.height = 340;
+panel.offsetHeight = 276;
+positionAddMenu();
+assert.equal(panel.style["--add-top"],"56px");
+assert.equal(panel.style["--add-room"],"276px");
+console.log("✓ Add node fits under the card or above a software keyboard");
 
 const defs=["resolution","aspect","duration"].map(f=>({f,label:f,def:"16:9",options:[["16:9","16:9 (Landscape)"]]}));
 const box={querySelectorAll:()=>[]};

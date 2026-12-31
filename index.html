@@ -160,49 +160,101 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #top .sep{width:1px; height:24px; background:var(--line); margin:0 .2rem}
   #top .spacer{flex:1}
   #addmenu{position:relative}
-  #addpop{ position:absolute; top:110%; left:0; background:var(--panel); border:1px solid var(--line); border-radius:.6rem;
-           padding:.35rem; display:none; flex-direction:column; gap:.05rem; min-width:235px; box-shadow:0 12px 40px #0008; z-index:40;}
-  #addpop.open{display:flex}
-  @media (max-width:540px){
-    /* phones: #top button{white-space:nowrap} also governs the palette's buttons, so the
-       panel sizes to its longest unwrappable line and, anchored to the mid-bar Add button,
-       runs off the right edge (measured 532px wide at left:172 on a 390px phone — item
-       descriptions clipped mid-word). Anchor it to the viewport instead and let text wrap. */
-    #addpop{ position:fixed; left:8px; right:8px; top:56px; min-width:0 }
-    #addpop button{ white-space:normal }
+  /* Keep the search and group choices in reach while just the results scroll. */
+  #addpop{
+    --add-width:min(33rem,100vw - 16px); --add-height:33.5rem;
+    position:fixed; z-index:40; width:var(--add-width); top:var(--add-top,56px);
+    left:clamp(8px,var(--add-left,8px),100vw - var(--add-width) - 8px);
+    height:min(var(--add-height),var(--add-room,100dvh - 68px - var(--db-h,3rem)));
+    display:none; flex-direction:column;
+    background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
+    box-shadow:0 16px 52px #0009; overflow:hidden;
   }
-  #addpop.card-anchor{ position:fixed; top:var(--card-top); left:var(--card-left); right:auto;
-    width:min(21rem, calc(100vw - 16px)); min-width:0; max-height:var(--card-room); }
-  #addpop .addfilters{ display:flex; flex:none; align-items:stretch; gap:.32rem; margin:0 0 .3rem }
-  #addpop .addfilters input{ flex:1; min-width:0; margin:0 }
-  #addgroup{ max-width:44%; min-width:0; color:var(--fg); background:var(--panel2); border:1px solid var(--line);
-    border-radius:.5rem; font:inherit; padding:0 .4rem; text-overflow:ellipsis }
-  #addgroup:focus-visible{ outline:2px solid var(--accent) }
-  #addpop .workshop-link{ display:block; margin:.25rem .35rem 0; padding:.7rem .3rem .45rem;
+  #addpop.open{ display:flex }
+  #addpop button{ text-align:left; border:none; background:none; display:flex; gap:.65rem; align-items:center; border-radius:.45rem }
+  #addpop button:hover{ background:var(--panel2) }
+  #addpop button:focus-visible, #addgroup label:has(:focus-visible){ outline:2px solid var(--accent); outline-offset:-2px }
+  #addpop .addfilters{ display:flex; align-items:center; flex:none; gap:.3rem; padding:.38rem .5rem .38rem 1rem; border-bottom:1px solid var(--line) }
+  #addpop .addfilters > svg{ margin-right:.35rem; color:var(--dim); flex:none }
+  #addpop .addfilters:has(#addsearch:focus-visible){ border-color:var(--accent) }
+  #addpop .addfilters:has(#addsearch:focus-visible) > svg{ color:var(--accent) }
+  #addsearch{ flex:1; min-width:0; height:2.6rem; color:inherit; border:0; padding:0; font-size:1rem; background:none; outline:0 }
+  #addinfo, #addclose{ order:1; justify-content:center; min-width:2.35rem; height:2.35rem; padding:0 .35rem; color:var(--dim) }
+  #addinfo[aria-pressed="true"]{ background:#7c8cff25; color:#bbc3ff }
+  #addpop kbd{ font:inherit; font-size:.72rem; padding:.1rem .34rem; border-radius:.28rem; color:var(--muted);
+    background:var(--panel2); border:1px solid var(--line) }
+  #addclose svg{ display:none }
+  #addpop .addbody{ flex:1; min-height:0; display:flex }
+  #addgroup, #addlist{ overflow:auto; min-width:0; scrollbar-width:thin; scrollbar-color:var(--line) transparent; overscroll-behavior:contain }
+  #addgroup{ display:grid; grid-auto-rows:minmax(2.06rem,1fr); gap:.12rem; flex:none; width:12rem;
+    border-right:1px solid var(--line); background:color-mix(in srgb,var(--bg) 42%,var(--panel)); padding:.45rem }
+  #addgroup label{ position:relative; display:flex; gap:.48rem; align-items:center; padding:0 .62rem; border-radius:.45rem; cursor:pointer;
+    color:var(--muted); font-size:.84rem; line-height:1.15; overflow-wrap:anywhere }
+  #addgroup label.empty:not(:hover,:has(:checked)){ opacity:.65 }
+  #addpop:has(#addsearch:placeholder-shown) #addgroup label:not(:first-child) small, #addgroup label.empty small{ display:none }
+  #addgroup label:hover{ background:var(--panel2); color:var(--ink) }
+  #addgroup label:has(:checked){ background:#7c8cff25; color:var(--ink); font-weight:600 }
+  #addgroup .step-symbol, #addgroup svg{ width:1rem; height:1rem; color:var(--dim); flex:none }
+  #addgroup label:has(:checked) svg{ color:#a9b3ff }
+  #addgroup small{ flex:none; white-space:nowrap; margin-left:auto; color:var(--dim); font-size:.74rem; font-variant-numeric:tabular-nums }
+  #addgroup label:has(:checked) small{ color:#bbc3ff }
+  #addpop .addresults{ display:flex; flex:1; min-height:0; min-width:0; flex-direction:column }
+  #addlist{ padding:.35rem .4rem; min-height:0 }
+  #addlist button{ width:100%; min-height:2.35rem; padding:.37rem .6rem; white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
+  #addlist button > span:nth-child(2){ flex:1; min-width:0; font-weight:600 }
+  #addlist button.sel{ background:#7c8cff22 }
+  #addlist button.sel::after{ content:"↵" / ""; font:1rem system-ui; color:#b1bcff; margin-left:auto }
+  #addpop .k{ width:1.45rem }
+  #addpop .d{ margin-top:.08rem; font-size:.77rem; font-weight:400; color:var(--dim) }
+  /* A matched preset changes what Enter inserts, so always name it. */
+  #addpop:has(#addinfo[aria-pressed="false"]) #addlist button:not([data-effect]) .d,
+  #addpop:has(#addinfo[aria-pressed="false"]) #addlist .sug{ display:none }
+  #addlist button[data-effect] > span:nth-child(2){ display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .6rem }
+  #addlist button[data-effect] .d{ color:#bbc3ff }
+  #addpop .grp{ font-size:.66rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);
+    padding:.65rem .62rem .25rem; pointer-events:none }
+  #addpop .grp:first-child{ padding-top:.35rem }
+  #addpop .workshop-link{ display:block; margin:.25rem .75rem 0; padding:.7rem .3rem;
     border-top:1px solid var(--line); color:var(--accent); text-align:center; font-size:.8rem }
-  #addpop:not(.card-anchor){ max-height:calc(100dvh - 72px - var(--db-h,3rem)); }
-  @media (min-width:541px){ #addpop:not(.card-anchor){ width:min(27rem, calc(100vw - 13rem)) } }
-  #addpop #addlist button{ white-space:normal; overflow-wrap:anywhere }
-  #addsearch{ width:100%; box-sizing:border-box; min-height:46px; margin:0 0 .25rem; background:var(--panel2); border:1px solid var(--line);
-              border-radius:.5rem; padding:.5rem .6rem; color:inherit; font:inherit }
-  #addlist{ display:flex; flex-direction:column; gap:.05rem; overflow-y:auto; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 6rem)) }   /* never spill under the fixed describe bar (the extra ~3rem covers the search box that sits above this scroll area) */
-  #addpop button{ text-align:left; border:none; background:none; display:flex; gap:.55rem; align-items:center; padding:.45rem .55rem; border-radius:.45rem;}
-  #addpop button:hover{background:var(--panel2)}
-  #addpop button.sel{ background:#7c8cff22; font-weight:600 }
-  #addpop .k{ font-size:1.1rem; width:1.4rem; text-align:center }
-  #addpop .d{font-size:.74rem; color:var(--dim)}
-  #addpop .grp{ font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:.4rem .55rem .15rem; pointer-events:none }
-  #addpop .grp:first-child{ padding-top:.15rem }
-  #addpop .addhint{ font-size:.7rem; color:var(--accent); padding:.35rem .55rem .15rem; pointer-events:none; border-top:1px solid var(--line); margin-top:.2rem }
+  /* A workshop link should scroll with its results on short screens. */
+  #addpop.compact .addresults:has(.workshop-link:not([hidden])){ overflow-y:auto; overscroll-behavior:contain }
+  #addpop.compact .addresults:has(.workshop-link:not([hidden])) #addlist{ flex:none; overflow:visible }
+  #addpop .nomatch{ overflow:auto; font-size:.86rem; color:var(--dim); text-align:center; padding:1.5rem .65rem .6rem; overflow-wrap:anywhere }
+  #addpop #addreset{ margin:0 auto .5rem; color:#bbc3ff; background:var(--panel2); justify-content:center }
+  #addpop [hidden]{ display:none }
+  @media (max-width:599px){
+    #addpop{ --add-height:37.5rem }
+    #addpop .addbody{ flex-direction:column }
+    #addgroup{ display:flex; width:100%; padding:.25rem .4rem; border-right:none; border-bottom:1px solid var(--line) }
+    #addgroup label{ flex:none; min-height:2.5rem; gap:.35rem; white-space:nowrap }
+    #addgroup svg{ display:none }
+  }
+  @media (max-width:599px) and (min-height:630px){
+    #addpop:not(.compact) #addgroup{ display:grid; grid-template-columns:repeat(3,1fr) }
+    #addpop:not(.compact) #addgroup label{ justify-content:center; padding:0 .22rem; font-size:.81rem; white-space:normal; overflow-wrap:break-word; text-align:center }
+    #addpop:not(.compact) #addgroup small{ margin-left:0 }
+    @media (min-width:370px){ #addpop:not(.compact) #addgroup{ grid-template-columns:1.35fr repeat(3,1fr) } }
+  }
+  @media (pointer:coarse){
+    #addgroup{ grid-auto-rows:minmax(2.75rem,1fr) }
+    @media (min-width:600px){ #addpop{ --add-height:39.5rem } }
+    #addgroup label, #addlist button, #addinfo, #addclose{ min-height:44px }
+    #addinfo, #addclose{ min-width:44px }
+    #addlist button.sel::after, #addclose kbd{ display:none }
+    #addclose svg{ display:block }
+  }
+  @media (forced-colors:active){
+    #addgroup label:has(:checked), #addlist button.sel{ outline:2px solid Highlight; outline-offset:-2px }
+  }
   [data-design-preview]:not([hidden]){ width:100%; max-width:10rem; display:grid; justify-items:center;
     margin:.32rem 0 0 .9rem; color:var(--dim); font-size:.75rem; text-align:center; pointer-events:none }
   [data-design-preview] img{ width:100%; height:5.1rem; object-fit:contain; filter:drop-shadow(0 3px 5px #0004) }
   [data-design-preview] small{ line-height:1.4; max-width:100%; text-wrap:balance }
   .node:has(.result canvas,.result img) [data-design-preview]{ display:none }
-  #addpop .nomatch{ font-size:.74rem; color:var(--dim); padding:.5rem .55rem }
   #addpop .sug, #quickadd .sug, #mpicklist .sug, .ex-tt .sug{
     margin-left:auto; flex:none; font-size:.62rem; font-weight:600; letter-spacing:.02em;
     color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:.06rem .38rem; line-height:1.3 }
+  #addlist .grp:first-child ~ .suggested .sug{ display:none }
   #addpop button.suggested > span:nth-child(2),
   #quickadd button.suggested > span:nth-child(2){ flex:1; min-width:0 }
   .ex-tt .sug{ margin-left:.45rem; vertical-align:.05em }
@@ -2644,8 +2696,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   </div>
   <div class="sep"></div>
   <div id="addmenu">
-    <button id="addbtn" title="Add a node" aria-label="Add node">＋<span class="lbl"> Add node</span> ▾</button>
-    <div id="addpop"></div>
+    <button id="addbtn" title="Add a node" aria-label="Add node" aria-keyshortcuts="/" aria-controls="addpop" aria-expanded="false">＋<span class="lbl"> Add node</span> ▾</button>
+    <div id="addpop" role="group" aria-label="Add node"></div>
   </div>
   <button id="run" class="primary" title="Run missing or changed steps. Ctrl/⌘+Enter reruns the whole workflow.">▶ <span>Run</span></button>
   <button id="save" title="download this graph as JSON"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Save</span></button>
@@ -3022,7 +3074,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
       <div class="ec-title">This workspace is empty</div>
       <div class="ec-sub">Start from a node, an example, or the starter sample.</div>
       <div class="ec-actions">
-        <button type="button" id="ecadd">＋ <span>Add a node</span></button>
+        <button type="button" id="ecadd" aria-controls="addpop" aria-expanded="false">＋ <span>Add a node</span></button>
         <button type="button" id="ecexamples"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg> <span>Examples</span></button>
         <button type="button" id="ecstarter">Try the starter sample</button>
       </div>
@@ -13189,7 +13241,7 @@ const NODE_TYPES = {
   },
 
   llm: {
-    em:"🧠", title:"LLM", desc:"Text (+ images, audio, video, PDFs) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer summarize document",
+    em:"🧠", title:"LLM", desc:"Text (+ images, audio, video, PDFs) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer summarize document video to text",
     modelKind:"chat",
     inputs:[],
     imageInputs:"vision",   // vision-capable models grow dynamic image input ports (see refreshImageInputs)
@@ -13888,7 +13940,7 @@ const NODE_TYPES = {
 
   model3d: {
     em:"🧊", title:"3D model", desc:"Image and/or text → a 3D mesh or Gaussian splat", group:"3D",
-    kw:"3d glb ply splat mesh model three dimensional geometry",
+    kw:"3d glb ply splat mesh model three dimensional geometry text to 3d image to 3d",
     modelKind:"model3d",
     inputs:[{name:"image", type:"image"}],
     outputs:(n)=> model3dOutputPorts(n), preview:"model3d",
@@ -13984,7 +14036,7 @@ const NODE_TYPES = {
   },
 
   vframes: {
-    em:"🎞", title:"Video → frames", desc:"Pull still frames out of a video", group:"Video", kw:"split extract frames stills screenshot",
+    em:"🎞", title:"Video → frames", desc:"Pull still frames out of a video", group:"Video", kw:"split extract frames stills screenshot video to images",
     inputs:[{name:"video", type:"video"}],
     outputs:(n)=> framePorts(n), preview:"frames",
     body:(n)=>`
@@ -14389,7 +14441,7 @@ const NODE_TYPES = {
   },
 
   tts: {
-    em:"🗣️", title:"Speech", desc:"Text → speech (TTS)", group:"Audio", kw:"voice speak narration read aloud talk",
+    em:"🗣️", title:"Speech", desc:"Text → speech (TTS)", group:"Audio", kw:"voice speak narration read aloud talk text to audio",
     modelKind:"audio", modelFilter:"tts", audioInput:"voiceSample",   // models that copy a voice grow a port for a recording of it
     inputs:[],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
@@ -14435,7 +14487,7 @@ const NODE_TYPES = {
   },
 
   extractaudio: {
-    em:"🔊", title:"Extract audio", desc:"Pull the soundtrack off a video (→ WAV)", group:"Audio", kw:"audio sound soundtrack wav rip strip demux video transcribe",
+    em:"🔊", title:"Extract audio", desc:"Pull the soundtrack off a video (→ WAV)", group:"Audio", kw:"audio sound soundtrack wav rip strip demux video transcribe video to audio",
     inputs:[{name:"video", type:"video"}],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=>`
@@ -14478,7 +14530,7 @@ const NODE_TYPES = {
 
   cleanvoice: {
     em:"🎧", title:"Clean voice", desc:"Strip background noise and music — keep the voice (audio or video in)", group:"Audio",
-    kw:"denoise noise removal reduction isolate isolation voice clean audio podcast interview dialogue speech enhance background music",
+    kw:"denoise remove noise removal reduction isolate isolation voice clean audio podcast interview dialogue speech enhance background music",
     modelKind:"audio", modelFilter:"denoise",
     inputs:[{name:"audio", type:"audio"},{name:"video", type:"video"}],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
@@ -20041,8 +20093,13 @@ function wireDropHintMap(originPort, cands){
 // computeNow: a wire just pulled off its input, or a key press. Neither had a drag to prepare the branch rows in.
 function openQuickAdd(clientX, clientY, originPort, computeNow){
   closeQuickAdd();
-  const dir = originPort?.dataset.dir, type = originPort?.dataset.ptype;
-  let cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
+  // Double-click and / open the full catalog. Keep the original world point
+  // for insertion even if the browser has to shift the menu to fit.
+  const ed = editor.getBoundingClientRect();
+  const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
+  if(!originPort) return openAddMenu($("addbtn"), { clientX, clientY, wx, wy });
+  const { dir, ptype:type } = originPort.dataset;
+  let cands = quickAddCandidates(dir, type);
   // A yes or no also lets a step run that has no text input: Combine, Resize, Mask.
   if(dir==="out" && isAnswer({ from:originPort.dataset }, byId)) cands = Object.entries(NODE_TYPES).filter(([k])=> takesRunIf(k));
   if(dir==="in" && switchSocket(originPort)) cands = cands.filter(([k])=> k!=="compare");   // it gives only a yes or no
@@ -20086,11 +20143,11 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   // group the candidates the same way the main Add menu does
   const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
   for(const [k,t] of cands){ const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]); }
-  let html = originPort ? `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>` : "";
-  const map = (originPort && wireDropHintMap(originPort, cands)) || addHintMap();
+  let html = `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
+  const map = wireDropHintMap(originPort, cands) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
   const sugSet = new Set(sugIds);
-  const branches = originPort ? branchRows(wireBranchQuery(originPort), computeNow) : [];
+  const branches = branchRows(wireBranchQuery(originPort), computeNow);
   if(sugIds.length) html += suggestedRows(sugIds, map.byType);
   // Below the first group, so the row that Enter picks never moves.
   let branchHtml = branchGroup(branches);
@@ -20102,12 +20159,12 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     html += rest.map(([k,t])=> nodeRow(k,t)).join("");
     html += branchHtml; branchHtml = "";
   }
-  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="${esc(t("Search nodes… (image, voice, video)"))}" placeholder="${esc(t("Search nodes… (image, voice, video)"))}">` + html;
+  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="Search nodes…" placeholder="Search nodes…">` + html;
   translateTree(pop);
   const filter = pop.querySelector("input");
+  const nodes = [...pop.querySelectorAll("button[data-type]")], typeOf = row=> NODE_TYPES[row.dataset.type];
   filter.oninput = ()=>{
     const query = filter.value.trim().toLowerCase();
-    const nodes = [...pop.querySelectorAll("button[data-type]")], typeOf = row=> NODE_TYPES[row.dataset.type];
     const named = nodes.filter(row=>{
       const type = typeOf(row);
       if(type.searchEffect){
@@ -20120,7 +20177,11 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
       }
       return [type.title,type.group,t(type.title),t(type.group||"")].some(label=>String(label||"").toLowerCase().includes(query));
     });
-    const shown = named.length ? named : nodes.filter(row=>addMatchRank(typeOf(row), query)>=0);   // no such name: try the search words, as Add node does
+    // A group name such as "Image" still browses all compatible tools,
+    // even when one of the tools has the very same name.
+    const groupQuery = ADD_GROUPS.some(g=>g.toLowerCase()===query || t(g).toLowerCase()===query);
+    const exact = query && !groupQuery ? nodes.filter(row=>addMatchRank(typeOf(row),query)===0) : [];
+    const shown = exact.length ? exact : named.length ? named : nodes.filter(row=>addMatchRank(typeOf(row),query)>=0);
     for(const row of nodes) row.hidden = !shown.includes(row);
     for(const row of pop.querySelectorAll("button.branch"))
       row.hidden = !branches[row.dataset.branch].branch.nodes.some(({type}, i)=>
@@ -20130,14 +20191,13 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
       while(row?.matches("button[hidden]")) row = row.nextElementSibling;
       heading.hidden = !row?.matches("button");
     }
+    pop.scrollTop = 0;
   };
   pop.onkeydown = e=>{
+    if(e.isComposing || e.keyCode===229) return;
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeQuickAdd(); }
-    if(e.key==="Enter" && e.target===filter){ e.preventDefault(); (pop.querySelector("button[data-type]:not([hidden])") || pop.querySelector("button:not([hidden])"))?.click(); }
+    if(e.key==="Enter" && e.target===filter && !e.ctrlKey && !e.metaKey){ e.preventDefault(); (pop.querySelector("button[data-type]:not([hidden])") || pop.querySelector("button:not([hidden])"))?.click(); }
   };
-  // world coords for the new node, derived from the drop point (#world is translated by pan and scaled)
-  const ed = editor.getBoundingClientRect();
-  const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
   pop.querySelectorAll("button[data-type], button[data-branch]").forEach(b=> b.onclick = ()=>{
     if(b.dataset.type) try{ window.__nextAction?.noteChoice?.("add:"+b.dataset.type, shownAdds(pop)); }catch(_){}
     const row = branches[b.dataset.branch];
@@ -20149,11 +20209,9 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   // show, then clamp to the viewport
   pop.classList.add("open");
   positionQuickAdd(pop, clientX, clientY, originPort?.closest(".node")?.getBoundingClientRect());
-  if(originPort){
-    const start = portCenter(originPort);
-    tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
-    redraw();
-  }
+  const start = portCenter(originPort);
+  tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
+  redraw();
   filter.focus({preventScroll:true});
   // close on the next outside interaction (deferred so this drag's own pointerup doesn't immediately close it)
   document.addEventListener("pointerdown", quickAddOutside);
@@ -26354,8 +26412,8 @@ addEventListener("keydown", (e)=>{
 /* ======================================================================
    ADD-NODE MENU
    ====================================================================== */
-const ADD_GROUPS = ["Inputs","Text","Game assets","Image","3D","Motion","Video","Audio","Game","Logic","Notes"];   // section order in the Add-node menu
-// First-timers (no add history yet) open onto this compose-a-wow shortlist instead of the full 20-row wall.
+const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Motion","Game assets","Game","Logic","Notes"];   // section order in the Add-node menu
+// A short starting set until the first few choices have been made.
 const ADD_STARTERS = ["text","llm","image","tvideo","upload","edit"];
 // Recently-added node types, most-recent first. On-device only (localStorage) — never sent anywhere (no-analytics promise).
 let addRecent = (()=>{ try{ return JSON.parse(localStorage.getItem("nano.addRecent"))||[]; }catch{ return []; } })();
@@ -26480,21 +26538,32 @@ function nodeRow(k,t,sug,choice){
   const why = sug?.reason ? ` title="${esc(sug.reason)}"` : "";
   return `<button${sug?' class="suggested"':""} data-type="${k}"${effect}${why}><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(choice?.label || t.desc)}</div></span>${sug?'<span class="sug">suggested</span>':""}</button>`;
 }
-// Rank a query hit: title-prefix(0) beats title-substring(1) beats desc/keyword-substring(2); -1 = no match.
+// Search both the name on the card and its English name. Read arrows as "to"
+// and allow words in any order ("video trim", "upload image"). Don't discard
+// marks from scripts where they change the word, e.g. Japanese dakuten.
 function addMatchRank(t, q){
-  const title = t.title.toLowerCase();
-  if(title.startsWith(q)) return 0;
-  if(title.includes(q)) return 1;
-  if(t.searchEffect?.(q)) return 1;
-  if((t.desc+" "+(t.kw||"")+" "+(t.group||"")).toLowerCase().includes(q)) return 2;
-  // In a non-English UI the list shows translated titles/descs (translateTree), so users search
-  // for what they SEE ("imagen"/"画像"). Match those too, mirroring the tiers above; i18nLookup
-  // returns null for unkeyed strings, so this degrades to the English-only match cleanly.
-  if(LANG!=="en"){
-    const tt=i18nLookup(t.title), td=i18nLookup(t.desc), tk=t.kw && i18nLookup(t.kw);
-    if(tt){ const l=tt.toLowerCase(); if(l.startsWith(q)) return 0; if(l.includes(q)) return 1; }
-    if([td,tk,t.group && i18nLookup(t.group)].some(s=> s && s.toLowerCase().includes(q))) return 2;
+  const fold = s=>s.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"")
+    .replace(/->|→/g," to ").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
+  const variants = fields=> LANG==="en" ? fields : fields.concat(fields.map(i18nLookup).filter(Boolean));
+  const query = fold(q);
+  if(!query) return -1;
+  const titles = variants([t.title]).map(fold);
+  const compact = query.replaceAll(" ","");
+  const effect = t.searchEffect?.(q);
+  if(titles.some(s=>s.replaceAll(" ","")===compact) || effect?.effect) return 0;
+  if(titles.some(s=>s.startsWith(query))) return .5;
+  const terms = query.split(" ");
+  // Keep the direction of "speech to text" and "text to speech".
+  const directed = query.includes(" to ");
+  const covers = s=>terms.every(term=>s.includes(term));
+  if(titles.some(s=>s.replaceAll(" ","").includes(compact) || (!directed && covers(s))) || effect) return 1;
+  const details = fold(variants([t.desc,t.kw,t.group].filter(Boolean)).join(" "));
+  if(directed && t.kw && fold(t.kw).includes(query)) return 1.5;
+  if(!directed && terms.length>1 && covers(titles.join(" ")+" "+details)){
+    if(titles.some(s=>query.startsWith(s+" ") || query.endsWith(" "+s))) return 1.5;
+    return details.includes(query) ? 2 : 3;
   }
+  if(details.includes(query)) return 2;
   return -1;
 }
 // Render the list body for the current query. Empty query → Recent/Start-here tier + the full grouped catalog.
@@ -26508,20 +26577,25 @@ function add3dTie(k, q){
 }
 let addBranches = [];   // fixed when the menu opens, so rows never appear under the pointer
 function renderAddList(q){
-  const list = $("addlist"), hint = $("addpop").querySelector(".addhint");
+  const list = $("addlist");
   let map = addHintMap();
   let html = "";
-  const category = $("addgroup")?.value || "";
-  // The workshop uses Build 3D for characters. It also lives in the 3D
-  // group, where it appears just once when browsing the entire catalog.
-  const inGroup = ([key,node])=> !category || node.group===category || category==="Game assets" && key==="build3d";
+  const category = $("addgroup")?.querySelector("input:checked")?.value || "";
+  // Count before narrowing to a group. A search can always be widened in one click.
+  // Build 3D belongs to both 3D and the workshop, but only once to All nodes.
+  const counts = new Map();
+  const matches = [];
+  for(const [key,node] of Object.entries(NODE_TYPES)){
+    const rank = q ? addMatchRank(node,q) : 0;
+    if(rank<0) continue;
+    const groups = ["", node.group || "Other"];
+    if(key==="build3d") groups.push("Game assets");
+    for(const g of groups) counts.set(g,(counts.get(g)||0)+1);
+    if(groups.includes(category)) matches.push([key,node,rank]);
+  }
   if(!q && category){
-    hint.hidden = true;
-    html = Object.entries(NODE_TYPES).filter(inGroup)
-      .map(([key,node])=>nodeRow(key,node,map?.byType[key])).join("");
-    if(category==="Game assets") html += `<a class="workshop-link" href="/examples/atelier/" target="_blank" rel="noopener">Try Foxglove Workshop ↗</a>`;
+    html = matches.map(([key,node])=>nodeRow(key,node,map?.byType[key])).join("");
   } else if(!q){
-    hint.hidden = true;
     const consumed = consumerTypeMap(map);
     if(consumed) map = consumed;
     if(!selectedConsumerConfident(map)){
@@ -26539,7 +26613,7 @@ function renderAddList(q){
       featured.forEach(k=>skip.add(k));
     }
     const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
-    for(const [k,t] of Object.entries(NODE_TYPES)){
+    for(const [k,t] of matches){
       if(skip.has(k)) continue;
       const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]);
     }
@@ -26548,11 +26622,7 @@ function renderAddList(q){
       html += `<div class="grp">${esc(g)}</div>` + items.map(([k,t])=>nodeRow(k,t)).join("");
     }
   } else {
-    hint.hidden = false;
-    let hits = Object.entries(NODE_TYPES)
-      .filter(inGroup)
-      .map(([k,t])=>[k,t,addMatchRank(t,q)])
-      .filter(([,,r])=>r>=0)
+    let hits = matches
       .sort((a,b)=>a[2]-b[2] || add3dTie(a[0], q)-add3dTie(b[0], q) || (map ? ((map.byType[a[0]]?0:1)-(map.byType[b[0]]?0:1)) : 0));
     let lift = null;
     try{
@@ -26561,7 +26631,7 @@ function renderAddList(q){
         lift = na.pickSearchLift(q, addSearchTypeMeta(), hits.map(h=>h[0]));
       }
     }catch(_){ lift = null; }
-    if(lift && lift.type && hits.length && hits[0][0] !== lift.type){
+    if(lift && lift.type && hits.length && hits[0][2]!==0 && hits[0][0] !== lift.type){
       const i = hits.findIndex(h => h[0] === lift.type);
       if(i > 0){ const [row] = hits.splice(i, 1); hits.unshift(row); }
       else lift = null;
@@ -26576,7 +26646,7 @@ function renderAddList(q){
         if(t && NODE_TYPES[t]) recipeType = t;
       }
     }catch(_){ recipeType = ""; }
-    if(recipeType){
+    if(recipeType && hits[0]?.[2]!==0){
       let lifted = null;
       try{
         const na = window.__nextAction;
@@ -26594,11 +26664,11 @@ function renderAddList(q){
       }
     }
     const sugFor = (k)=> (recipeType && k===recipeType && map && map.byType[k]) ? map.byType[k] : ((lift && lift.type===k) ? lift : (map&&map.byType[k]));
-    html = hits.length ? hits.map(([k,t])=>nodeRow(k,t,sugFor(k),t.searchEffect?.(q))).join("")
-                       : `<div class="nomatch">${esc(t("no nodes match “{q}”")).replace("{q}", ()=>esc(q))}</div>`;
+    html = hits.map(([k,t])=>nodeRow(k,t,sugFor(k),t.searchEffect?.(q))).join("");
   }
   list.innerHTML = html;
   list.querySelector("button[data-type]")?.classList.add("sel");
+  return { category, counts };
 }
 // Move the keyboard selection by ±1 across the currently-visible rows, wrapping at the ends.
 function moveAddSel(dir){
@@ -26610,39 +26680,197 @@ function moveAddSel(dir){
   btns[i].classList.add("sel");
   btns[i].scrollIntoView({block:"nearest"});
   glowBranch(btns[i]);
+  return btns[i];
+}
+let addPoint = null;
+function positionAddMenu(){
+  const pop = $("addpop");
+  if(!pop.classList.contains("open")) return;
+  // The visual viewport shrinks when a phone keyboard covers the canvas.
+  const view = window.visualViewport;
+  const floor = Math.min(editor.getBoundingClientRect().bottom, view ? view.offsetTop+view.height : innerHeight) - 8;
+  const ceiling = Math.max(view?.height<300 ? 4 : 56,(view?.offsetTop||0)+4);
+  const room = Math.max(0,floor-ceiling);
+  pop.style.setProperty("--add-room",room+"px");
+  const height = pop.offsetHeight;
+  let top = ceiling, left = $("addbtn").getBoundingClientRect().left;
+  if(addPoint){
+    left = addPoint.clientX;
+    top = Math.max(ceiling,Math.min(addPoint.clientY,floor-height));
+  }else if(pop.classList.contains("card-anchor")){
+    const card = $("ecadd").closest(".ec-card").getBoundingClientRect();
+    left = card.left+(card.width-pop.offsetWidth)/2;
+    // Only anchor under the card when it leaves a useful area for results.
+    top = floor-card.bottom>=340 ? card.bottom+6 : ceiling+Math.max(0,room-height)/2;
+  }
+  pop.style.setProperty("--add-left",left+"px");
+  pop.style.setProperty("--add-top",top+"px");
+  pop.style.setProperty("--add-room",Math.max(0,floor-top)+"px");
+  pop.classList.toggle("compact",floor-top<440);
+}
+function closeAddMenu(restore=false){
+  const pop = $("addpop");
+  if(!pop.classList.contains("open")) return;
+  const trigger = $(pop.classList.contains("card-anchor") ? "ecadd" : "addbtn");
+  pop.classList.remove("open");
+  addPoint = null;
+  trigger.setAttribute("aria-expanded","false");
+  if(restore) trigger.focus({preventScroll:true});
+}
+function openAddMenu(trigger, point=null){
+  closeAddMenu();
+  const pop = $("addpop"), group = $("addgroup");
+  addPoint = point;
+  // Late suggestions must not move a target under the pointer.
+  addBranches = point ? [] : branchRows(selectedBranchQuery());
+  pop.classList.toggle("card-anchor",trigger===$("ecadd"));
+  pop.classList.add("open");
+  trigger.setAttribute("aria-expanded","true");
+  $("addsearch").value = "";
+  group.querySelector("input").checked = true;
+  group.scrollTop = group.scrollLeft = 0;
+  positionAddMenu();
+  filterAddMenu();
+  if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus({preventScroll:true});
+}
+function syncAddSelection(row){
+  $("addlist").querySelector('[aria-selected="true"]')?.setAttribute("aria-selected","false");
+  if(!row){ $("addsearch").removeAttribute("aria-activedescendant"); return; }
+  row.setAttribute("aria-selected","true");
+  $("addsearch").setAttribute("aria-activedescendant",row.id);
+}
+function filterAddMenu(){
+  const search = $("addsearch"), q = search.value.trim();
+  const { category, counts } = renderAddList(q.toLowerCase());
+  for(const radio of $("addgroup").querySelectorAll("input")){
+    radio.parentElement.classList.toggle("empty",!counts.has(radio.value));
+    radio.parentElement.querySelector("small").textContent = counts.get(radio.value)||0;
+  }
+  const list = $("addlist"), status = $("addstatus"), total = counts.get(category)||0;
+  list.hidden = !total;
+  search.setAttribute("aria-expanded",String(total>0));
+  status.className = total ? "vh" : "nomatch";
+  status.textContent = total ? t(category || "All nodes")+" · "+total
+    : counts.size ? t("No matches in {group}").replace("{group}",()=>t(category))
+    : t("no nodes match “{q}”").replace("{q}",()=>q);
+  const reset = $("addreset");
+  reset.hidden = total>0;
+  reset.value = counts.size ? "all" : "clear";
+  reset.textContent = counts.size ? t("Search all nodes")+" · "+counts.get("") : t("Clear search");
+  $("addpop").querySelector(".workshop-link").hidden = !!q || category!=="Game assets";
+  list.parentElement.scrollTop = list.scrollTop = 0;
+  translateTree(list);
+  list.querySelectorAll("button").forEach((row,i)=>{
+    row.id = "addoption-"+i;
+    row.tabIndex = -1;
+    row.setAttribute("role","option");
+    // Keep the description accessible even when only names are on screen.
+    if(row.dataset.type && !row.dataset.effect){
+      const desc = row.querySelector(".d");
+      desc.id = row.id+"-desc";
+      row.setAttribute("aria-label",desc.previousElementSibling.textContent);
+      row.setAttribute("aria-describedby",desc.id);
+    }
+  });
+  syncAddSelection(list.querySelector(".sel"));
+  glowBranch();
 }
 function buildAddMenu(){
   const pop = $("addpop");
-  const choices = ADD_GROUPS.map(group=>`<option value="${esc(group)}">${esc(group)}</option>`).join("");
-  pop.innerHTML = `<div class="addfilters"><input id="addsearch" type="search" autocomplete="off" aria-label="${esc(t("Search nodes… (image, voice, video)"))}" placeholder="Search nodes…"><select id="addgroup" aria-label="${esc(t("Filter by group"))}"><option value="">All nodes</option>${choices}</select></div><div id="addlist"></div><div class="addhint" hidden>↑↓ move · ↵ add · esc close</div>`;
-  addBranches = branchRows(selectedBranchQuery());
-  renderAddList("");
-  translateTree(pop);   // localize placeholder, hint, and node titles + descriptions
-  const search = $("addsearch");
-  const filter = ()=>{
-    renderAddList(search.value.trim().toLowerCase());
-    const list = $("addlist");
-    list.scrollTop = 0;
-    translateTree(list);
-    glowBranch();
+  const symbols = { Text:"text", Image:"image", Video:"vupload", Audio:"aupload",
+    "3D":"mupload", Motion:"particles", "Game assets":"spellforge", Game:"game", Logic:"compare", Notes:"comment" };
+  const grid = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
+  const input = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg>`;
+  const choices = ["",...ADD_GROUPS].map(g=>`<label><input class="vh" type="radio" name="addgroup" value="${esc(g)}"${g?"":" checked"}>${g==="Inputs" ? input : g ? stepSymbol(symbols[g]) : grid}<span>${esc(g || "All nodes")}</span><small></small></label>`).join("");
+  pop.innerHTML = `<div class="addfilters">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <button type="button" id="addinfo" aria-pressed="false" aria-controls="addlist" aria-label="Node descriptions" title="Node descriptions">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
+      </button>
+      <input id="addsearch" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="addlist" autocomplete="off" spellcheck="false" aria-label="Search nodes…" placeholder="Search nodes…">
+      <button type="button" id="addclose" aria-label="Close" tabindex="-1"><kbd>Esc</kbd><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div class="addbody">
+      <div id="addgroup" tabindex="-1" role="radiogroup" aria-label="Filter by group">${choices}</div>
+      <div class="addresults" tabindex="-1">
+        <span id="addstatus" class="vh" role="status"></span>
+        <div id="addlist" tabindex="-1" role="listbox" aria-label="Add node"></div>
+        <button type="button" id="addreset" hidden></button>
+        <a class="workshop-link" href="/examples/atelier/" target="_blank" rel="noopener" hidden>Try Foxglove Workshop ↗</a>
+      </div>
+    </div>`;
+  translateTree(pop);
+  $("addbtn").title = t("Add a node")+" (/)";
+  const search = $("addsearch"), group = $("addgroup"), list = $("addlist"), reset = $("addreset");
+  // Opening the phone keyboard can turn the grid into a horizontal strip.
+  // Keep both selections in view when the available space changes.
+  const revealGroup = ()=>group.querySelector("input:checked").parentElement.scrollIntoView({block:"nearest",inline:"center"});
+  if(typeof ResizeObserver!=="undefined") new ResizeObserver(()=>{
+    if(!pop.classList.contains("open")) return;
+    revealGroup();
+    list.querySelector(".sel")?.scrollIntoView({block:"nearest"});
+  }).observe(pop.querySelector(".addbody"));
+  search.addEventListener("input", filterAddMenu);
+  group.addEventListener("change", ()=>{
+    filterAddMenu();
+    revealGroup();
+  });
+  group.addEventListener("click", e=>{
+    // WebKit focuses the radio *after* the label click. Let that finish
+    // before returning mouse users to typing. Arrow-key users stay here.
+    if(e.detail && !matchMedia("(pointer:coarse)").matches) requestAnimationFrame(()=>{
+      if(group.contains(document.activeElement)) search.focus({preventScroll:true});
+    });
+  });
+  reset.onclick = ()=>{
+    if(reset.value==="all"){
+      group.querySelector("input").checked = true;
+      group.scrollLeft = group.scrollTop = 0;
+    }else search.value = "";
+    filterAddMenu();
+    search.focus({preventScroll:true});
   };
-  search.addEventListener("input", filter);
-  $("addgroup").addEventListener("change", ()=>{
-    filter();
-    if(!matchMedia("(pointer:coarse)").matches) search.focus();
-  });
-  search.addEventListener("keydown", e=>{
-    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); moveAddSel(e.key==="ArrowDown"?1:-1); }
-    else if(e.key==="Enter" && !(e.ctrlKey||e.metaKey)){ e.preventDefault(); $("addlist").querySelector("button.sel")?.click(); }
-    else if(e.key==="Escape"){ e.preventDefault(); pop.classList.remove("open"); }
-  });
+  $("addinfo").onclick = e=>{
+    // Keep keyboard users on their selection. If they scrolled past it,
+    // keep the first visible node instead of jumping back to the top.
+    const bounds = list.parentElement.getBoundingClientRect();
+    const visible = row=>{
+      const rect = row.getBoundingClientRect();
+      return rect.top>=bounds.top && rect.bottom<=bounds.bottom;
+    };
+    const selected = list.querySelector(".sel");
+    const anchor = selected && visible(selected) ? selected : [...list.querySelectorAll("button")].find(visible);
+    const toggle = e.currentTarget;
+    toggle.setAttribute("aria-pressed",String(toggle.getAttribute("aria-pressed")!=="true"));
+    anchor?.scrollIntoView({block:"nearest"});
+    if(e.detail && !matchMedia("(pointer:coarse)").matches) search.focus({preventScroll:true});
+  };
+  $("addclose").onclick = ()=>closeAddMenu(true);
+  $("addmenu").onkeydown = e=>{
+    if(!pop.classList.contains("open")) return;
+    e.stopPropagation();
+    if(e.isComposing || e.keyCode===229) return;
+    if(e.key==="Escape"){ e.preventDefault(); closeAddMenu(true); }
+    else if(e.target===search && (e.key==="ArrowDown"||e.key==="ArrowUp")){
+      e.preventDefault();
+      syncAddSelection(moveAddSel(e.key==="ArrowDown"?1:-1));
+    }else if(e.key==="Enter" && !(e.ctrlKey||e.metaKey) && (e.target===search || group.contains(e.target))){
+      e.preventDefault();
+      list.querySelector("button.sel")?.click();
+    }
+  };
   $("addlist").addEventListener("click", e=>{
     const b = e.target.closest("button[data-type], button[data-branch]");
     if(!b) return;
     if(b.dataset.type) try{ window.__nextAction?.noteChoice?.("add:"+b.dataset.type, shownAdds($("addlist"))); }catch(_){}
-    const row = addBranches[b.dataset.branch];
-    pop.classList.remove("open");
-    if(row) insertBranch(row); else spawnCenter(b.dataset.type, b.dataset.effect);
+    const row = addBranches[b.dataset.branch], point = addPoint;
+    closeAddMenu();
+    if(point){
+      const { type, effect } = b.dataset;
+      const preset = effect ? { ...NODE_TYPES[type].fresh, effect } : undefined;
+      quickSpawn(type, point.wx, point.wy, null, null, null, preset);
+    }else if(row) insertBranch(row);
+    else spawnCenter(b.dataset.type, b.dataset.effect);
   });
 }
 let spawnN = 0;
@@ -26784,15 +27012,16 @@ function spawnCenter(type, effect){
     revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
 }
-$("addbtn").onclick = (e)=>{
+$("addbtn").onclick = e=>{
   e.stopPropagation();
-  const pop = $("addpop"), opening = !pop.classList.contains("open");
-  pop.classList.remove("card-anchor");
-  pop.classList.toggle("open");
-  if(opening){ buildAddMenu(); if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus(); }
+  if($("addpop").classList.contains("open")) closeAddMenu();
+  else openAddMenu($("addbtn"));
 };
+window.visualViewport?.addEventListener("resize",positionAddMenu);
 for(const type of ["pointerenter","pointerdown","focus"]) $("addbtn").addEventListener(type, ()=> prepareBranches(selectedBranchQuery()));
-document.addEventListener("click", e=>{ if(!$("addmenu").contains(e.target)) $("addpop").classList.remove("open"); });
+for(const type of ["pointerdown","focusin","click"]) document.addEventListener(type, e=>{
+  if(!$("addmenu").contains(e.target)) closeAddMenu();
+},true);
 $("run").onclick = ()=>{
   dismissHint();
   if(abortAllRuns()) return;   // ■ Stop — abort every in-flight Play (each sibling has its own controller)
@@ -26865,6 +27094,7 @@ function layoutBar(){
   expandBar();
   if($("top").scrollWidth > $("top").clientWidth + 1) collapseBar();   // one line wouldn't fit → move secondary actions into ⋯
   else if($("morepop").classList.contains("open")) setMorePop(false);
+  positionAddMenu();
 }
 let barRAF = 0;
 addEventListener("resize", ()=>{ if(barRAF) return; barRAF = requestAnimationFrame(()=>{ barRAF = 0; layoutBar(); }); });
@@ -34179,15 +34409,7 @@ $("demox").onclick = ()=> $("demopop").hidden = true;
 // empty-canvas state — each button reuses the toolbar/chooser path it stands in for
 function openCardAddMenu(e){
   e.stopPropagation();
-  const pop = $("addpop"), card = $("ecadd").closest(".ec-card").getBoundingClientRect();
-  pop.classList.add("card-anchor","open");
-  buildAddMenu();
-  const top = card.bottom+6;
-  const left = Math.min(innerWidth-pop.offsetWidth-8, Math.max(8, card.left+(card.width-pop.offsetWidth)/2));
-  pop.style.setProperty("--card-top", top+"px");
-  pop.style.setProperty("--card-left", left+"px");
-  pop.style.setProperty("--card-room", Math.max(0,editor.getBoundingClientRect().bottom-top-6)+"px");
-  if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus();
+  openAddMenu($("ecadd"));
 }
 $("ecadd").onclick = openCardAddMenu;
 $("ecexamples").onclick = ()=> $("examples").click();
@@ -37614,11 +37836,6 @@ function scheduleContinuePort(fromNodeId, toNodeId){
   }
   function paintOpenLists(){
     try{
-      const pop = $("addpop");
-      if(pop && pop.classList.contains("open") && $("addsearch")){
-        renderAddList($("addsearch").value.trim().toLowerCase());
-        translateTree($("addlist"));
-      }
       if(picker && $("mpick") && $("mpick").classList.contains("open")) renderPicker();
     }catch(_){}
   }

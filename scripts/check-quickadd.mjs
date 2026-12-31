@@ -15,6 +15,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { runRules } from "./lib/editor-vm.mjs";
+import { langMaps } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -91,7 +92,7 @@ const bundle =
   SRC.match(/^const SONG_PARTS = [^\n]*\n/m)[0] +
   SRC.match(/^const SPLIT_MAX = [^\n]*\n[^\n]*\n(const splitNames = [^\n]*\n)/m)[0] + "\n" +
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
-  "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Game','Notes'];\n" +
+  SRC.match(/^const ADD_GROUPS = \[.*?\];/m)[0] + "\n" +
   SRC.match(/^const MAX_FRAMES = \d+;$/m)[0] + "\n" +
   extractFn(SRC, "framePorts") + "\n" +              // dynamic image ports (vframes)
   extractFn(SRC, "nodeOutputs") + "\n" +             // resolves static-array OR function-valued outputs
@@ -305,11 +306,35 @@ ok(upgradeCase.connected && upgradeCase.connected.fn === "src2" && upgradeCase.c
 // sanity: when the socket is already enabled, no needless model upgrade happens
 ok(outCase.ensured === 0, "spawn(out,text): an already-enabled socket must NOT trigger a model upgrade");
 
+// The full picker and wire search share the registry. Every name shown
+// on a card should take priority over partial matches and suggestions.
+vm.runInContext(extractFn(SRC,"addMatchRank"),ctx);
+const find = q => Object.entries(ctx.__qa.NODE_TYPES)
+  .map(([id,type])=>[id,ctx.addMatchRank(type,q.toLowerCase())])
+  .filter(([,rank])=>rank>=0).sort((a,b)=>a[1]-b[1]).map(([id])=>id);
+for (const [lang,labels] of Object.entries({en:new Map(),...langMaps})){
+  ctx.LANG=lang;
+  ctx.i18nLookup=s=>labels.get(s);
+  for (const [id,{title}] of Object.entries(ctx.__qa.NODE_TYPES)){
+    const label=labels.get(title)||title;
+    ok(find(label)[0]===id,`${lang}: ${label} should select ${id}`);
+  }
+}
+ctx.LANG="en";
+for (const [query,id] of Object.entries({
+  "image to video":"ivideo", "text -> video":"tvideo", "video trim":"trimvideo",
+  "video to image":"vframes", "video to audio":"extractaudio", "image to 3d":"model3d",
+  "mix audio":"mixaudio", "upload image":"upload", "text to audio":"tts", "remove noise":"cleanvoice"
+})) ok(find(query)[0]===id,`${query} should select ${id}`);
+eq(find("text to speech"),["tts"],"Text to speech makes audio");
+eq(find("speech-to-text"),["transcribe"],"Speech to text transcribes audio");
+
 if (failures.length) {
   process.stderr.write("✗ quick-add candidate filtering is wrong:\n\n- " + failures.join("\n- ") + "\n");
   process.exit(1);
 }
 process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, and wires new nodes with the right orientation.\n");
+process.stdout.write("✓ Search resolves localized names, reordered terms and conversions in both directions.\n");
 // Exercise the port menu and its visible wire using the actual editor handlers.
 {
   const classes=new Set();
@@ -334,7 +359,7 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   };
   Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
     $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
-    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",addMatchRank:()=>-1,
+    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
     panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,buildingPorts:false,graph:{links:[]},
     portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
@@ -348,6 +373,9 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   ctx.openQuickAdd(1198,230,origin);
   function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }
   passed(focus===filter,"filter has focus on open");
+  filter.value="image";filter.oninput();
+  passed(["image","edit"].every(id=>rows.some(row=>row.dataset.type===id && !row.hidden)),
+    "A group search on a text wire keeps compatible image tools");
   filter.value="vid";filter.oninput();
   const hits=rows.filter(r=>!r.hidden);
   passed(hits.length>0 && hits.every(r=>/video/i.test(ctx.__qa.NODE_TYPES[r.dataset.type].title+" "+ctx.__qa.NODE_TYPES[r.dataset.type].group)),"vid filters to video matches");
@@ -390,15 +418,21 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
     SRC.slice(SRC.indexOf('window.addEventListener("keydown"',SRC.indexOf('// delete selected node with keyboard')),SRC.indexOf('window.addEventListener("resize"',SRC.indexOf('// delete selected node with keyboard'))),
   ];
   vm.runInContext(handlers.join("\n"),ctx);
+  // Bare canvas opens the shared catalog. Keep the requested graph
+  // position distinct from the screen position of the clamped menu.
+  const catalog={classList:{contains:k=>k==="open",toggle(){}},offsetWidth:656,offsetHeight:600,
+    style:{setProperty(k,v){this[k]=v;}}};
+  const previous=ctx.$;
+  ctx.$=id=>id==="addpop"?catalog:id==="addbtn"?{getBoundingClientRect:()=>({left:200})}:previous(id);
+  ctx.innerHeight=900;
+  vm.runInContext(extractFn(SRC,"positionAddMenu"),ctx);
+  ctx.openAddMenu=(_,point)=>{ ctx.addPoint=point; ctx.positionAddMenu(); };
+  ctx.panX=32; ctx.panY=12; ctx.scale=2;
   for(const [event,x,y] of [["dblclick",150,185],["keydown",640,450]]){
     listeners[event]({target:ctx.editor,key:"/",clientX:x,clientY:y,preventDefault(){}});
-    const box=pop.getBoundingClientRect();
-    // Tall menus may shift up at the lower edge. The chosen graph position
-    // must still use the original pointer / center even when the menu shifts.
-    let args;
-    ctx.quickSpawn=(...a)=>{args=a;};
-    rows[0].click();
-    passed(box.left===x && args[1]===x && args[2]===y-80 && !args[5] && !fits,
+    const { wx, wy }=ctx.addPoint;
+    passed(parseFloat(catalog.style["--add-left"])===x && parseFloat(catalog.style["--add-top"])===Math.min(y,212) &&
+      wx===(x-32)/2 && wy===(y-80-12)/2 && !classes.has("open") && !fits,
       event==="dblclick"?"Double-click opens at the pointer":"Slash opens at canvas centre");
   }
 }
