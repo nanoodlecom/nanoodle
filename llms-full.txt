@@ -25,16 +25,28 @@ and viewing saved results are free. To run models, sign in with
 
 ### Try one change
 
+Open [Examples](https://nanoodle.com/#examples) and pick a project. Choose
+**Preview** to play a clip or compare images before you open the workflow.
+Try [workflows that run locally](https://nanoodle.com/#examples=local)
+without signing in, or [browse the projects from Subnano](https://nanoodle.com/#examples=field).
+In [Interactive](https://nanoodle.com/#examples=interactive), choose **Try sample**
+to [follow a cable car with a vertical crop](https://nanoodle.com/examples/library/play/reframe-the-clip/)
+or [time a subtitle](https://nanoodle.com/examples/library/play/caption-the-clip/) for free.
+
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
+| Launch a product in three formats | [Open the campaign](https://nanoodle.com/#example=one-photo-whole-campaign). Choose **Use sample** and change the offer once. | [Compare the square post, wide banner and portrait poster](https://nanoodle.com/examples/gallery/#one-photo-whole-campaign). Does each crop keep the label readable? |
+| Turn a client brief into opening titles | [Open the PDF workflow](https://nanoodle.com/#field=pdf-to-particle-title). Choose **Use sample**. Only the design on page two was approved. | [Watch the two titles](https://nanoodle.com/guide/field-notes/#pdf-to-particle-title). The same workflow spells MOONBLOOM in sparks and TIDECLOCK in a second film. |
+| Direct a 3D character locally | [Open Pip’s radio call](https://nanoodle.com/#example=pip-radio). Set **Mood** to worried, run, then try happy with the same recording. | Watch the eyebrows and the two lip closures in “Pip”. Is the timing the same in both takes? |
+| Change a ticket link after the artwork is approved | [Open Lantern Night](https://nanoodle.com/#field=lantern-night). Replace the URL in the QR step. | Scan the exported poster at print size. [Compare the two codes](https://nanoodle.com/guide/field-notes/#lantern-night) on the original posters. |
 | Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). In **Outline**, use the magnifier beside **Second word**. Replace `world!` with `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
-| Make a looping background | [Download Particle backdrop](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-backdrop.noodle-graph.json), load it and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
-| Turn one picture into another | In **Transition image**, choose [Particle morph](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/particle-morph.noodle-graph.json) or [Ink transition](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/ink-transition.noodle-graph.json). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
-| Blend two clips | Load [Transition video](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/transition-video.noodle-graph.json) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
-| Animate a drawing locally | [Download a motion workflow](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md) and load it in the editor. Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
+| Make a looping background | [Open Particle backdrop](https://nanoodle.com/#example=particle-backdrop) and preview one of seven scenes. Press **Run** for an MP4. | Try **Neon rain** for a city by night. Add a photo for just the rain and splashes. The video is made locally. |
+| Turn one picture into another | In **Transition image**, choose [Particle morph](https://nanoodle.com/#example=particle-morph) or [Ink transition](https://nanoodle.com/#example=ink-transition). Switch effects without rewiring. | Choose **One way** for a single pass or **There and back** for a loop. [Direct the motion](https://github.com/nanoodlecom/nanoodle/blob/main/examples/motion/README.md#move-between-two-pictures) with a plan. |
+| Blend two clips | Open [Transition video](https://nanoodle.com/#example=transition-video) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
+| Animate a drawing locally | [Open the jellyfish animation](https://nanoodle.com/#example=moon-jelly). Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
@@ -48,6 +60,11 @@ If you use [ComfyUI](https://nanoodle.com/nanoodle-vs-comfyui) or
 [n8n](https://nanoodle.com/nanoodle-vs-n8n), try a local exercise to see
 which steps carry over. [Pick frames without a dedicated GPU](https://nanoodle.com/comfyui-alternative-no-gpu)
 or [join two camera angles](https://nanoodle.com/comfyui-alternative).
+
+Already have the artwork? In [Quick starts](https://nanoodle.com/#examples=starter),
+search for `logo` to [trace a PNG as an SVG](https://nanoodle.com/#example=sketch-to-svg-starter)
+or use [two approved photos](https://nanoodle.com/#example=day-to-night-starter)
+as the opening and closing frames of a video.
 
 In **Examples**, search for a task or model. Choose **Search the library**
 for recipes or **Search field notes** for articles. Each opens the same

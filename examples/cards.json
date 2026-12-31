@@ -1,13 +1,4 @@
 {
-  "restore-the-photo": {
-    "em": "🖼️",
-    "title": "Restore a damaged photo",
-    "task": "Repair a scan, then compare the repaired face with the original.",
-    "first": "photo",
-    "edit": "Choose a scan with one face, visible scratches and no private information.",
-    "check": "Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.",
-    "thumb": "examples/gallery/restore-the-photo/preview.webp"
-  },
   "one-photo-whole-campaign": {
     "em": "🍊",
     "title": "Turn a product photo into three ads",
@@ -21,6 +12,28 @@
     "edit": "Choose a photo with a clear label. In Set design, describe the scene and lighting. In Props, name one or two accents. In Ad copy, type the headline on the first line and the offer on the second.",
     "check": "Read every word, price and punctuation mark. Compare the logo and package edges with your original in all three sizes.",
     "thumb": "examples/gallery/one-photo-whole-campaign/2026-12-26/post.webp"
+  },
+  "idea-to-3d-model": {
+    "em": "💡",
+    "title": "Prototype a folded steel lamp in 3D",
+    "task": "Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.",
+    "first": "idea",
+    "edit": "In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.",
+    "check": "Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.",
+    "thumb": "examples/gallery/idea-to-3d-model/fold/preview.webp"
+  },
+  "day-to-night": {
+    "em": "🌘",
+    "title": "Light a storefront at dusk",
+    "task": "Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.",
+    "first": "p-night",
+    "also": [
+      "p-day",
+      "p-move"
+    ],
+    "edit": "In Night lighting, change the glow of the wave sign from orange to blue. Give its reflection the same color.",
+    "check": "Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.",
+    "thumb": "examples/gallery/day-to-night/last-wash/preview.webp"
   },
   "toast-flip": {
     "em": "🍞",
@@ -60,27 +73,14 @@
     "thumb": "examples/atelier/samples/thunder-gate.webp",
     "demo": "examples/atelier/"
   },
-  "idea-to-3d-model": {
-    "em": "💡",
-    "title": "Prototype a folded steel lamp in 3D",
-    "task": "Pitch a rechargeable reading light to a furniture studio. Turn a description into a product view and a GLB for review.",
-    "first": "idea",
-    "edit": "In Lamp design, swap vermilion enamel for olive green. Leave the three vents and the silver dimmer in place.",
-    "check": "Rotate the GLB. Look through the vents from above, then check that the shade, spine and base form one continuous bend.",
-    "thumb": "examples/gallery/idea-to-3d-model/fold/preview.webp"
-  },
-  "day-to-night": {
-    "em": "🌘",
-    "title": "Light a storefront at dusk",
-    "task": "Make a five-second transition for a short film. The laundromat stays put as the light changes on the wet street.",
-    "first": "p-night",
-    "also": [
-      "p-day",
-      "p-move"
-    ],
-    "edit": "In Night lighting, change the glow of the wave sign from orange to blue. Give its reflection the same color.",
-    "check": "Count six washer doors at both ends. Watch the window frames during the fade and check the sign’s reflection.",
-    "thumb": "examples/gallery/day-to-night/last-wash/preview.webp"
+  "restore-the-photo": {
+    "em": "🖼️",
+    "title": "Restore a damaged photo",
+    "task": "Repair a scan, then compare the repaired face with the original.",
+    "first": "photo",
+    "edit": "Choose a scan with one face, visible scratches and no private information.",
+    "check": "Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.",
+    "thumb": "examples/gallery/restore-the-photo/preview.webp"
   },
   "same-shot-three-looks": {
     "em": "🎨",

@@ -6,6 +6,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { galleryStarters, otherWorkflows } from './lib/workflow-catalog.mjs';
+import { workshop } from './lib/example-browser.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
@@ -345,7 +346,7 @@ export async function main() {
   // A starter accepts a visitor's files. Audit its own calls and incoming
   // media even when the recorded demo with the same slug uses other steps.
   const starters = galleryStarters.map(({ slug, graph }) => ({ slug: 'Starter ' + slug, graph }));
-  const more = [...otherWorkflows, ...tutorialWorkflows()];
+  const more = [...otherWorkflows, ...workshop, ...tutorialWorkflows()];
   const pins = [...starterPins, ...reviewedPins, ...pinnedModels([...starters, ...more], kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {

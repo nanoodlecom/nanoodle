@@ -1,0 +1,291 @@
+// The editor picker is an index over current, reviewed workflows. Do not
+// import EXAMPLE_LINKS here. It also knows how to reopen old downloads.
+import assert from 'node:assert/strict';
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { root, json, articles, alternates, cards, briefs, displayedSamples, galleryStarters } from './workflow-catalog.mjs';
+import { tutorialWorkflows } from './workflow-tutorial.mjs';
+import { playerSlugs } from '../sync-recipe-players.mjs';
+import { tasks } from './gallery-tasks.mjs';
+import { recordings } from './recording-notes.mjs';
+
+// Show a range of finished jobs before asking people to pick a medium.
+// New field notes follow the first two rows automatically.
+const lead = [
+  'one-photo-whole-campaign', 'pdf-to-particle-title', 'pip-radio',
+  'storyboard-penguin', 'lantern-night', 'idea-to-3d-model',
+];
+const picks = [
+  'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
+  'foxglove', 'gingerbread-train', 'sketch-to-svg', 'clay-kitten', 'moon-scout', 'reframe-the-clip',
+  'crossing-cover', 'ink-transition', 'room-point', 'creator-ad', 'join-two-shots',
+  'particle-morph', 'video-captioner', 'same-shot-three-looks', 'radio-play',
+  'glass-prequel', 'quad-beetle', 'slice-3d', 'loop-a-soundtrack', 'photo-to-editable-layers',
+  'second-angle', 'direct-a-sprite', 'material-maps', 'dub-the-clip', 'foley-the-clip',
+  'red-pen-edit', 'clean-voice-rescue', 'caption-the-clip', 'bar-chart-audit',
+];
+
+// The short picker descriptions explain the edit the visitor controls.
+// Keep publication titles, original runs and version notes in the guides.
+const pitches = {
+  'one-photo-whole-campaign': 'Set the scene, headline and offer once. Get a square post, a wide banner and a portrait poster from the same product shot.',
+  'pdf-to-particle-title': 'Find the approved design on page two of the sample brief. Watch the crescent and peony burst into sparks that spell MOONBLOOM.',
+  'storyboard-penguin': 'Sketch four shots of a penguin on a runaway sled. Watch the ten-second film with sound beside the original pencil panels.',
+  'lantern-night': 'Change the ticket link or the stitched lettering without repainting the illustration. Scan the finished poster before printing.',
+  'porcelain-koi': 'Stage a porcelain fish leaping from a teacup into a bowl. Direct the camera, then listen for the splash as it lands.',
+  'duel-extend': 'Continue a six-second duel from the last move. Choreograph the staff vault and watch the join for a change in costume or light.',
+  'quad-beetle': 'Design a clockwork beetle, then turn its portrait into a textured 3D model. Inspect the seams where the wings meet the shell.',
+  'snowman-cookie': 'Write one line for each character and film their exchange. Check who speaks after each cut.',
+  'clay-kitten': 'Give the film six thumps and a setting. Watch which actions the model invents to explain each sound.',
+  'lyria-song': 'Describe a track in one sentence. Listen for the shift from the first verse to the chorus in the finished song.',
+  'gingerbread-train': 'Turn a toy train into gingerbread by repainting one frame. See how well the icing follows the wheels as they turn.',
+  'cast-set-prop': 'Give the camera three references. Follow the robot, the paper boat and the rainy window from a wide shot to a close-up.',
+  'product-spin-360': 'Spin a radio from a single product shot. Compare the original loop with a 60 fps version and follow the dial through the turn.',
+  'room-point': 'Mark up an empty room and supply a furniture sheet. Check how the lamp, chair, plant and print fit the space.',
+  'reframe-the-clip': 'Follow a cable car with a phone-sized frame. Move the crop at five points and compare it with a fixed center cut.',
+  'video-captioner': 'Give the same presenter English and Spanish captions. Check how the translated lines fit each pause.',
+  'foxglove': 'Design a portal. Its colors guide a 3D fox’s scarf and the rooftops of the village you can explore in the game.',
+  'toast-flip': 'Direct a toaster stunt once. Film the landing in 3D and rebuild it as a pixel animation with matching timing.',
+  'blockout-to-shot': 'Set the camera and the bounce with a rough 3D scene. Try a new surface for the ball without restaging the shot.',
+  'creator-ad': 'Cast a presenter, put your product in their hand and write a short pitch. Watch how the grip changes as they speak.',
+  'same-shot-three-looks': 'Compare cut paper, watercolor and woodcut in a single print. Follow the same lighthouse, moon and boat across all three.',
+  'fox-parts': 'Separate a character into pieces you can move independently. Check the joints before you animate.',
+  'extend-the-clip': 'Stage a shot and direct what happens after it ends. Compare the subjects on both sides of the join.',
+  'cue-the-references': 'Draw a character, prop and set separately. Direct the order in which they appear in a single shot.',
+  'hold-the-cast': 'Film a wide shot, close-up and medium shot from the same two references. Compare the actor and setting across the cuts.',
+  'depth-restyle': 'Repaint a scene with its original depth map. Check which objects moved closer or farther away.',
+  'shrink-and-regrow': 'Enlarge a 192-pixel thumbnail. Compare it with the original to spot details the upscaler invented.',
+  'edit-after-edit': 'Add or recolor one object per revision. Check which edits survived all four rounds and try a repair pass.',
+  'caption-compile': 'Describe a scene in JSON, draw it and read it back. Compare the two descriptions for missing details.',
+  'relief-carve': 'Turn a color scene into a limestone relief. Check which objects a viewer can still identify by their outlines.',
+  'red-pen-edit': 'Mark three changes on a photo in red. Pass the marked copy to a second editor and compare the revision with the instructions.',
+  'material-maps': 'Split a surface into base color, normals, height and roughness. Check that a ridge lines up in all four maps.',
+  'dub-the-clip': 'Revoice a clip in a second language. Translate it back to check what happened to the names, numbers and meaning.',
+  'foley-the-clip': 'Turn a silent scene into a list of sound cues and a new track. Ask a second model what it heard without showing it the film.',
+  'fox-view': 'Turn the camera around the fox and render a second view. Use the same setup to show the back of your own GLB.',
+  'sketch-to-svg-starter': 'Bring a flat logo or a PNG sketch. Trace it into shapes you can recolor in a vector editor and enlarge for print.',
+  'day-to-night-starter': 'Bring two photos taken from the same spot. Use them as the first and last frames of a five-second lighting change.',
+  'tiny-world-film-starter': 'Give a five-second clip a soundtrack of its own. Listen for a footstep or a door closing on the right frame.',
+  'radio-play-starter': 'Bring the finished script. Cast a different voice for each speaker and listen to the pauses between lines.',
+  'mesh-diet-starter': 'Start with your own GLB and choose a smaller triangle budget. Compare the silhouette and the file size after the cut.',
+  'creator-ad-starter': 'Use an approved script and a photo of a consenting presenter holding the product. Generate a voice and sync the delivery to it.',
+};
+const titles = {
+  'storyboard-penguin': 'Film a four-panel storyboard',
+  'porcelain-koi': 'Animate a still with its own sound',
+  'quad-beetle': 'Model a clockwork beetle in 3D',
+  'gingerbread-train': 'Repaint one frame to change a whole shot',
+  'cast-set-prop': 'Keep the same cast across three shots',
+  'clay-kitten': 'Direct a scene with sound alone',
+  'snowman-cookie': 'Film a two-character conversation',
+  'product-spin-360': 'Make a 360° product loop',
+  'lyria-song': 'Write a song from a one-line brief',
+  'room-point': 'Furnish a room from a marked-up photo',
+  'sketch-to-svg-starter': 'Turn an existing logo into an SVG',
+  'day-to-night-starter': 'Film the change between two photos',
+  'tiny-world-film-starter': 'Add sound to your silent footage',
+  'fox-view': 'Photograph a 3D model from a new angle',
+};
+const terms = {
+  'one-photo-whole-campaign': 'ecommerce e-commerce store listing social advertising paid media packaging launch campaign',
+  'pdf-to-particle-title': 'MOONBLOOM TIDECLOCK logo reveal event brand intro lettering',
+  'lantern-night': 'flyer flier print event tickets brand',
+  'pip-radio': 'Pip in Orbit dialogue lip sync 3D voice acting microphone character game',
+  'crossing-cover': 'album cover crop press kit last crossing',
+  'product-spin-360': 'store ecommerce e-commerce listing turntable',
+  'storyboard-penguin': 'animatic pencil sketch shots short film',
+  'sketch-to-svg': 'brand logo vector identity icon',
+  'creator-ad': 'UGC influencer marketing product demo social ads pitch',
+  'idea-to-3d-model': 'product prototype furniture GLB industrial design concept',
+  'room-point': 'interior design real estate staging',
+  'train-reframe': 'vertical reels shorts social media',
+  'reframe-the-clip': 'vertical reels shorts social video crop framing',
+  'video-captioner': 'subtitles localization accessibility',
+  'dub-the-clip': 'translation localization voiceover',
+  'one-prompt-looping-gif': 'logo brand motion graphics',
+  'particle-morph': 'brand name logo typography particles',
+  'same-shot-three-looks': 'art direction triptych',
+  'clean-voice-rescue': 'podcast interview noise reduction',
+  'foley-the-clip': 'sound effects SFX',
+  'tiny-world-film': 'sound effects SFX foley',
+  'photo-to-editable-layers': 'cutout compositing',
+};
+
+// Subjects can overlap. A product film should be found under both
+// Products and Motion, independent of what type of input it happens to use.
+const subjects = {
+  product: 'one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
+  design: 'pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
+  motion: 'pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
+  sound: 'pip-radio moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
+  game: 'pip-radio moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
+  writing: 'humanize-comment five-writers custom-endpoint caption-the-clip bar-chart-audit barcode-check say-it-back greeting choose-a-writer',
+};
+const groups = {
+  'Images and design':'design', 'Photos and design':'design', 'Patterns and materials':'design',
+  'Composition and illustration':'design', 'Pictures that play tricks':'design',
+  'Story and motion':'motion', 'Video edits and effects':'motion', 'Local video editing':'motion',
+  'Sound and writing':'sound', 'Sound, speech and music':'sound',
+  '3D and games':'game', 'Puzzles and games':'game',
+  'Everyday tasks':'writing', 'Words, symbols and codes':'writing',
+  'Numbers, time and notation':'writing', 'Science and diagrams':'writing',
+};
+const topics = new Map();
+for (const [topic, words] of Object.entries(subjects)) {
+  for (const slug of words.split(' ')) topics.set(slug, [...topics.get(slug) || [], topic]);
+}
+const films = {
+  'pip-radio':'examples/previews/pip-radio.mp4',
+  'film-the-flip':'examples/previews/film-the-flip.mp4',
+  'pdf-to-particle-title':'examples/previews/pdf-to-particle-title.mp4',
+  'particle-morph':'examples/previews/particle-morph.mp4',
+  'particle-backdrop':'examples/previews/particle-backdrop.mp4',
+  'moon-jelly':'examples/previews/moon-jelly.mp4',
+  'ink-transition':'examples/previews/ink-transition.mp4',
+  'transition-video':'examples/previews/transition-video.mp4',
+  'animate-a-knight':'examples/motion/animate-a-knight.mp4',
+  'join-two-shots':'examples/gallery/local-edits/train.mp4',
+  'score-three-scenes':'examples/gallery/local-edits/seasons.mp4',
+  'loop-a-soundtrack':'examples/gallery/local-edits/rain.mp4',
+};
+// A design reference illustrates a brief. The gallery keeps the actual
+// captured run, including its inputs and limitations, in a separate section.
+for (const { slug, outputs } of displayedSamples) {
+  const clips = (briefs[slug]?.art || outputs).filter(item => item.src?.endsWith('.mp4'));
+  if (!clips.length || slug === 'build-a-3d-game') continue;
+  const final = clips.find(item => !/\/(?:plain|silent|clay)\.mp4$/.test(item.src));
+  assert(final && recordings[final.src], slug + ' needs a reviewed recording');
+  films[slug] = 'examples/gallery/' + final.src;
+}
+const campaign = displayedSamples.find(e => e.slug === 'one-photo-whole-campaign');
+const photos = {
+  'one-photo-whole-campaign': [
+    ...campaign.inputs.filter(i => i.src), ...campaign.outputs,
+  ].map(({ src, label }) => ['examples/gallery/' + src, label.split(' · ')[0]]),
+  'lantern-night': [
+    ['examples/previews/lantern-night.jpg', 'QR step · ZXing read nanoodle.com'],
+    ['examples/previews/lantern-model.webp', 'Model-drawn code · ZXing found no link'],
+  ],
+};
+const thumbs = {
+  'one-photo-whole-campaign':'examples/previews/one-photo-whole-campaign.webp',
+  'pdf-to-particle-title':'examples/previews/pdf-to-particle-title.webp',
+  'character-sprites':'examples/iron-verdict/screenshot.png',
+};
+const squares = {
+  'one-photo-whole-campaign':'examples/previews/campaign-square.webp',
+  'pip-radio':'examples/previews/pip-square.webp',
+};
+
+export const workshop = Object.entries(json('workshop.json')).map(([slug, { file, ...copy }]) => {
+  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
+  const graph = json('../' + file);
+  assert(copy.edit && graph.nodes.some(n => n.id === copy.first && n.type !== 'comment'), slug);
+  if (copy.demo) {
+    const page = copy.demo.split('#')[0];
+    assert(/^(examples\/[a-z/-]+\/|guide\/last-crossing)$/.test(page));
+    assert(existsSync(join(root, '..', page.endsWith('/') ? page + 'index.html' : page + '.html')), slug);
+  }
+  return { kind:'workshop', slug, file, graph, copy };
+});
+
+// A starter has different inputs and fewer model steps. Keep its own search
+// terms, name and digest, separate from the full example and its saved run.
+export const starters = galleryStarters.map(e => ({
+  ...e, file:'examples/' + e.file, full:e.slug, slug:e.slug + '-starter',
+}));
+export const tutorials = tutorialWorkflows().map(e => ({
+  ...e, kind:'tutorial', file:e.file.startsWith('../guide/') ? e.file.slice(3) : 'examples/' + e.file,
+}));
+
+// Only titles, public input names and model IDs are searchable. No prompt
+// bodies, upload contents, URLs, retired links or unpublished experiments.
+export function buildExampleBrowser(entries, previews, updates) {
+  const bySlug = new Map();
+  // Some posts used an existing workflow. Link the related write-up from
+  // that card without passing off a different run as its saved result.
+  const related = new Map(articles.filter(a => !a.file && a.copy.open)
+    .map(a => [a.copy.open, a]));
+  // A comparison can include both current and retired gallery variations.
+  // Keep the original comparison reachable from its current project.
+  for (const { sample, slug } of alternates) {
+    const story = articles.find(a => a.copy.variants?.includes(slug));
+    if (story) related.set('/#example=' + sample.slug, story);
+  }
+  const clips = new Map(updates.filter(e => e.media && e.text).map(e => [
+    e.text.match(/https:\/\/subnano\.(?:ai|me)\/@nano_maxi\/([a-z0-9-]+)/)?.[1], e.media,
+  ]).filter(([key]) => key));
+  for (const { slug, kind, graph, copy, group, full } of entries) {
+    if (kind === 'library' && bySlug.has(slug)) {
+      assert.equal(bySlug.get(slug).kind, 'example', slug + ' ambiguous library card');
+      bySlug.get(slug).library = true;
+      continue;
+    }
+    assert(!bySlug.has(slug), slug + ' repeated workflow');
+    const nodes = graph.nodes.filter(n => n.type !== 'comment');
+    const types = [...new Set(nodes.map(n => n.type))];
+    const labels = [...new Set(nodes.flatMap(n => [n.name, n.type !== 'mupload' && n.fields?.model]).filter(Boolean))];
+    const title = titles[slug] || copy.title, task = pitches[slug] || copy.task;
+    const story = related.get('/#' + kind + '=' + slug);
+    const job = tasks[full || slug];
+    const variations = kind === 'example' ? alternates.filter(a => a.sample.slug === slug).map(a => a.copy.title) : [];
+    const search = [terms[full || slug], job?.goal, job?.terms, copy.articleTitle,
+      story?.slug, story?.copy.articleTitle, story?.copy.title, group, ...variations, ...labels];
+    if (titles[slug]) search.push(copy.title);
+    const interactive = playerSlugs.includes(slug);
+    let thumb = interactive ? 'examples/previews/' + slug + '.webp' : thumbs[slug] || copy.thumb || cards[full]?.thumb;
+    if (copy.practice) {
+      const name = Object.values(copy.practice.files).find(f => f.endsWith('.mp4'))?.split('/').at(-1);
+      thumb = previews['examples/practice/' + name]?.poster;
+    }
+    for (const image of [thumb, squares[slug]].filter(Boolean)) {
+      assert(/^[\w./-]+$/.test(image) && !image.includes('..') && existsSync(join(root, '..', image)), slug + ' thumbnail');
+    }
+    const video = films[slug];
+    const update = kind === 'field' && clips.get(copy.url.split('/').at(-1));
+    const movie = video || update?.src;
+    if (movie) {
+      assert(thumb && /^(?:examples\/(?:previews|motion|gallery(?:\/[a-z0-9-]+)+)|updates-media)\/[a-z0-9-]+\.mp4$/.test(movie), slug + ' invalid clip');
+      const gallery = movie.startsWith('examples/gallery/');
+      assert(statSync(join(root, '..', movie)).size <= (gallery ? 4 : 1.5) * 1024**2, slug + ' preview too large');
+    }
+    for (const [file, label] of photos[slug] || []) {
+      assert(label && /^examples\/(?:gallery|previews)\/[a-z0-9/-]+\.(?:png|webp|jpg)$/.test(file) && existsSync(join(root, '..', file)), file);
+    }
+    const galleryTrack = recordings[movie?.replace('examples/gallery/', '')]?.captions;
+    const captions = slug === 'pip-radio' ? ['en','es','fr','de','pt','ja']
+      : galleryTrack ? ['en'] : update?.captions && Object.keys(update.captions);
+    for (const lang of captions || []) {
+      const track = movie.replace(/\.mp4$/, '.' + lang + '.vtt');
+      assert(/^(en|es|fr|de|pt|ja)$/.test(lang) && existsSync(join(root, '..', track)), track);
+      if (update) assert.equal(update.captions[lang], track);
+      if (galleryTrack) assert.equal('examples/gallery/' + galleryTrack, track);
+    }
+    const tags = new Set(topics.get(full || slug));
+    if (groups[group] && slug !== 'five-writers') tags.add(groups[group]);
+    if (group === 'Stories, motion and 3D') tags.add(types.some(t => t.includes('3d')) ? 'game' : 'motion');
+    assert(tags.size, slug + ' needs a subject');
+    const embedded = kind === 'example';
+    bySlug.set(slug, { slug, kind, full, topics:[...tags],
+      title: !embedded || titles[slug] ? title : undefined,
+      task: !embedded || pitches[slug] ? task : undefined,
+      thumb: !embedded || thumbs[slug] || interactive ? thumb : undefined, square:squares[slug],
+      interactive:interactive || undefined,
+      related:story?.slug,
+      types: embedded ? undefined : types, search: search.filter(Boolean).join(' '),
+      movie, captions, burned: update?.burned, photoset: photos[slug],
+      demo: copy.demo, practice: copy.practice ? true : undefined,
+    });
+  }
+  const recent = entries.filter(x => x.kind === 'field').sort((a, b) => b.copy.date.localeCompare(a.copy.date)).map(x => x.slug);
+  const featured = [...lead, ...recent.filter(s => !lead.includes(s)).slice(0, 3), ...picks];
+  for (const slug of [...lead, ...picks, ...Object.keys(pitches), ...Object.keys(titles),
+    ...Object.keys(thumbs), ...Object.keys(squares), ...Object.keys(films)]) {
+    assert(bySlug.has(slug), slug + ' is no longer active. Review its picker copy.');
+  }
+  // Fill in the rest from the live catalogs, preserving stable order within
+  // each source. A library entry without a photograph gets a compact card.
+  const order = new Set([...featured, ...entries.filter(e => e.kind === 'example' && e.copy.thumb).map(e => e.slug),
+    ...recent, ...starters.map(e => e.slug), ...bySlug.keys()]);
+  return [...order].map(slug => bySlug.get(slug)).filter(Boolean);
+}

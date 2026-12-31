@@ -451,6 +451,27 @@
     }
   },
   "Images and design": {
+    "lantern-night": {
+      "title": "Make an event poster with a working QR code",
+      "task": "Paint the scene once. Set the title in gold thread and add a ticket link as a QR code. You can update either one without repainting the scene.",
+      "edit": "Replace the two lines in Title words, then paste your ticket page into QR link. In Poster prompt, keep the top and lower right clear.",
+      "check": "Scan the exported poster at print size and check the destination. A code that reads on screen can fail on paper.",
+      "change": "The poster and the comparison come from separate runs. ZXing read the code added by the QR step and found no code in the version drawn by the image model. This copy adds a Start here note and spaces the steps for editing.",
+      "date": "2026-12-27",
+      "articleTitle": "A snowy Lantern Night poster with a QR code that scans, made for $0.01",
+      "url": "https://subnano.ai/@nano_maxi/a-snowy-lantern-night-poster-with-a-qr-code-that-scans-made-for-001",
+      "first": "title_text",
+      "also": [
+        "link",
+        "poster_prompt"
+      ],
+      "resources": {
+        "Full-size poster": "https://media.nanoodle.com/subnano/2026-12-27-lantern-night-qr-poster/raw-poster-qr-code.jpg",
+        "Compare the model-drawn code": "https://media.nanoodle.com/subnano/2026-12-27-lantern-night-qr-poster/extra-ai-drawn-qr-muse-image-2.webp"
+      },
+      "sha256": "02fbc8739f4c92b5fa64abff3088328116341e1dea7c92ce9ca3cbb8fe2340f5",
+      "thumb": "articles-media/lantern-night.webp"
+    },
     "stitched-holiday-cards": {
       "title": "Two stitched cards, one week apart",
       "task": "Say who the card is for. Nano Banana 3 sews a Christmas card from two Texture maker cloths, then edits it into a New Year sequel. This run cost $0.08.",
@@ -608,6 +629,25 @@
     }
   },
   "Story and motion": {
+    "pdf-to-particle-title": {
+      "title": "Turn a PDF brief into an animated title",
+      "task": "Three ideas were rejected. Pick the approved design from page two, draw it and turn the artwork into sparks that spell MOONBLOOM.",
+      "edit": "Choose Use sample for the festival brief. To try another project, upload a PDF with the final title and artwork clearly marked as approved.",
+      "check": "Read the title and prompt before using the artwork. The reader can pick a discarded idea. In the film, check the spelling as the sparks settle.",
+      "change": "This copy adds a Start here note and uses the editor’s field names. Use sample adds the fictional MOONBLOOM brief. The two films show the same workflow with different PDFs. Only the last step animates the title, on your device.",
+      "date": "2026-12-29",
+      "articleTitle": "A PDF brief with three rejected ideas went in, and MOONBLOOM came out in sparks",
+      "url": "https://subnano.ai/@nano_maxi/a-pdf-brief-with-three-rejected-ideas-went-in-and-moonbloom-came-out-in-sparks",
+      "first": "brief",
+      "samplePdf": "66-moonbloom.pdf",
+      "resources": {
+        "MOONBLOOM film": "https://media.nanoodle.com/subnano/2026-12-29-pdf-to-particle-title/raw-transitionimage-particle-morph.mp4",
+        "TIDECLOCK brief (PDF)": "https://media.nanoodle.com/subnano/2026-12-29-pdf-to-particle-title/input-tideclock-brief.pdf",
+        "TIDECLOCK film": "https://media.nanoodle.com/subnano/2026-12-29-pdf-to-particle-title/extra-tideclock-transitionimage.mp4"
+      },
+      "sha256": "d8c00444ddbdf22cff24f8efd962ce5e17da3048822af3d0f83615f8f0dffe1b",
+      "thumb": "articles-media/pdf-to-particle-title.webp"
+    },
     "porcelain-koi": {
       "title": "One still, one leap, in 1080p",
       "task": "Paint the start frame with Muse Image 2, then let one Kling 4.5 Preview node film the koi's leap in 1080p with native splash sound. $1.24 in all.",

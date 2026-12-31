@@ -39748,6 +39748,7 @@ window.NoodleApp = (function () {
     tts:"voice language speed response_format", transcribe:"language",
     trim:"start length", extractaudio:"start length", trimvideo:"start length", overlayvideo:"scale x y start",
     llm:"temperature showThinking", resize:"width height",
+    render3d:"azimuth",
     lettering:"x y", vlettering:"x y",
   };
   const OPTION_WIRES = /^(image|edit|inpaint|tvideo|ivideo|vedit|lipsync)$/;
@@ -39865,6 +39866,7 @@ window.NoodleApp = (function () {
   // The settings of a step a wire can fill, with the model that runs: { port, label, options or min and max, time, int, own, onoff }.
   // base: those on the card, in this form. it: the catalog entry with the model's own options.
   function wiredSettingDefs(type, base, it, fields){
+    if(type==="render3d") return [{ port:"azimuth", label:"Azimuth (°)", min:-3600, max:3600 }];
     if(/^(trim|extractaudio|trimvideo)$/.test(type)) return [["start", "start (sec)"], ["length", "length (sec)"]].map(([port, label])=> ({ port, label, min:0, time:true }));
     if(type==="overlayvideo") return [...[["scale", "Size (%)", 1, 400], ["x", "Left to right (%)", 0, 100], ["y", "Top to bottom (%)", 0, 100]].map(([port, label, min, max])=> ({ port, label, min, max, percent:true })), { port:"start", label:"Start (s)", min:0, time:true }];
     if(type==="resize") return ["width", "height"].map(port=> ({ port, label:port+" (px)", min:1, int:true }));

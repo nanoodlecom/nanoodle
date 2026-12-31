@@ -66,7 +66,7 @@ const thumbExpr = fn.match(/const thumb=([^;]+);/)?.[1];
 assert.ok(resultExpr && thumbExpr, 'example links and thumbnails must be inspectable');
 assert.ok(fn.includes('LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)'), 'openExamples must consult LOCAL_ONLY_EXAMPLE_SLUGS');
 assert.ok(/const see=result\?/.test(fn) || /const see=result \?/.test(fn) || fn.includes('const see=result?'), 'openExamples must gate See result on truthy result');
-assert.ok(fn.includes('const previewWrap=result?') || fn.includes('const previewWrap=result ?'), 'openExamples must gate preview wrap on truthy result');
+assert.match(fn, /const previewWrap=result \|\| ex\.movie\s*\?/, 'preview links require a result or a verified video');
 const file = relative => {
   assert.match(relative, /^[\w/-]+\.[\w]+$/, `invalid sample path: ${relative}`);
   assert.ok(!relative.includes('..'), `sample path escapes site: ${relative}`);

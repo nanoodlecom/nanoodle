@@ -12,9 +12,9 @@ import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
 import { allSamples, archivedGallery, archiveBySlug, beforeRunning, briefs, displayedSamples as samples,
   galleryStarters, openWorkflow, recordedCards } from "./lib/workflow-catalog.mjs";
-import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
+import { buildExampleBrowser, workshop, starters, tutorials } from "./lib/example-browser.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -133,7 +133,20 @@ function registerGuide(graph, slug, copy, kind) {
       copy.articleTitle?.trim() && copy.change?.trim(), slug + " needs the original article and version note");
     article = { title: copy.articleTitle, url: copy.url, change: copy.change };
   }
-  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article,
+  // Like the photo samples, the reviewed document is optional and never
+  // part of the graph download. Keep the tiny public brief usable offline.
+  let samplePdf;
+  if (copy.samplePdf) {
+    assert(kind === "field" && step.type === "dupload" && !step.fields.document);
+    assert(/^\d{2}-[a-z0-9-]+\.pdf$/.test(copy.samplePdf));
+    const folder = join(EX, "field-notes/media");
+    const source = json(join(folder, "sources.json"))[copy.samplePdf];
+    const file = readFileSync(join(folder, copy.samplePdf));
+    assert(source.article === slug && sha(file) === source.sha256 && file.length === source.bytes);
+    assert(file.length <= 8192 && file.subarray(0, 5).toString() === "%PDF-", slug + " needs a small sample PDF");
+    samplePdf = "data:application/pdf;name=" + copy.samplePdf + ";base64," + file.toString("base64");
+  }
+  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article, samplePdf,
     result: copy.practice?.result, caution: beforeRunning(copy) });
 }
 
@@ -142,14 +155,14 @@ const library = new Map();
 // run notes. Import only the two short paragraphs shown to readers.
 const checks = upstream && new Map(Object.entries(json(join(upstream, "../recipe-checks.json"))));
 const source = json(upstream ? join(upstream, "../catalog.json") : join(LIB, "catalog.json"));
-for (const items of Object.values(source)) {
+for (const [group, items] of Object.entries(source)) {
   for (const [slug, copy] of Object.entries(items)) {
     assert(validSlug(slug) && !library.has(slug), "Invalid or duplicate library slug " + slug);
     const file = join(LIB, slug + ".json");
     const bytes = read(upstream ? join(upstream, slug + ".noodle-graph.json") : file);
     const graph = JSON.parse(bytes);
     checkGraph(slug, graph, copy);
-    library.set(slug, { graph, copy });
+    library.set(slug, { graph, copy, group, slug, kind: "library" });
     if (upstream && !copy.practice) {
       assert(checks.has(slug), slug + " is missing a worked example");
       const { observation, try: exercise, measured } = checks.get(slug);
@@ -215,8 +228,8 @@ const cards = json(join(EX, "cards.json"));
 assert.deepEqual(Object.keys(alternateEdits).sort(), allSamples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
   "Each saved variation needs its own edit");
 assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOCAL_ONLY_EXAMPLE_SLUGS].sort());
-const built = [], recipes = [];
-for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
+const built = [], recipes = [], editorCards = [], notes = [];
+for (const [group, items] of Object.entries(json(join(EX, "field-notes/catalog.json")))) {
   for (const [slug, copy] of Object.entries(items)) {
     if (copy.workflowOnly === true) assert(copy.sha256, slug + " needs a verified graph file");
     if (!copy.sha256) continue;
@@ -226,7 +239,13 @@ for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
     const graph = JSON.parse(bytes);
     checkGraph(slug, graph, copy);
     registerGuide(graph, slug, copy, "field");
+    if (!copy.workflowOnly && !copy.postOnly) notes.push({ kind: "field", slug, copy, graph, group });
   }
+}
+// Workshop links point at the same files as the individual demo pages.
+for (const { slug, file, graph, copy } of workshop) {
+  checkGraph(slug, graph, copy);
+  register(graph, { ...copy, slug, exampleFile: file });
 }
 // A gallery card can leave the shelf while its library recipe stays active.
 // Check both copies even when they differ only in layout or JSON formatting.
@@ -252,6 +271,7 @@ for (const [slug, copy] of Object.entries(cards)) {
   if (sample) assert.equal(sha(bytes), current.workflowSha256, slug + " current graph hash");
   const graph = JSON.parse(bytes);
   checkGraph(slug, graph, copy);
+  editorCards.push({ kind: "example", slug, graph, copy });
   if (teaching) register(graph, { slug });
   const brief = briefs[slug];
   let previousKey = earlier.teaching[slug]?.digest;
@@ -423,8 +443,8 @@ for (const [name, key] of Object.entries(earlier.gallery)) {
   remember(key, id ? { slug, title: alt.title, edit: alternateEdits[id] } : { slug });
 }
 
-// A starter skips the recorded demo's setup. Recognize only its exact file
-// and portable link. The named routes must keep opening their full workflows.
+// Keep the original name for the full workflow. The starter gets a
+// separate address and still recognizes its portable link and exact file.
 for (const { slug, graph, copy, file, href } of galleryStarters) {
   assert(bySlug.has(slug) && file === "gallery/" + slug + "/starter.json", file);
   checkGraph(slug, graph, copy);
@@ -432,6 +452,7 @@ for (const { slug, graph, copy, file, href } of galleryStarters) {
   assert(!exampleLinks[key], slug + " starter duplicates another workflow");
   assert.equal(sha(gunzipSync(Buffer.from(href.slice(4), "base64url"))), sha(read(join(EX, file))), file);
   registerGuide(graph, slug, copy, "starter");
+  exampleLinks[key].exampleFile = "examples/" + file;
   assert.equal(exampleLinks[key].kind, "starter", slug + " missing starter guide");
 }
 
@@ -496,16 +517,17 @@ for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json"
   const nodes = (data.graph || data).nodes;
   const models = [...new Set(nodes.filter(n => n.type !== "mupload").map(n => n.fields?.model).filter(Boolean))];
   const category = nodes.some(n => n.type === "upload") ? "photo" : "text";
+  const topics = slug === "retro-handheld" ? "design game" : "design";
   src = src.slice(0, begin) + 'blurb:' + JSON.stringify(copy.task).replaceAll("<", "\\u003c") +
-    ',\n      category:"' + category + '", models:' + JSON.stringify(models).replaceAll("<", "\\u003c") +
+    ',\n      category:"' + category + '", topics:"' + topics + '", models:' + JSON.stringify(models).replaceAll("<", "\\u003c") +
     ',\n      link:"https://nanoodle.com/' + url + src.slice(end);
 }
 // Only these exact tutorial files and share links get custom outline tips.
-for (const { slug, graph, copy } of tutorialWorkflows()) {
+for (const { slug, file, graph, copy } of tutorials) {
   checkGraph(slug, graph, copy);
   const steps = graph.nodes.filter(n => n.type !== "comment");
   for (const id of Object.keys(copy.tips)) assert(steps.some(n => n.id === id), slug + " unknown step " + id);
-  register(graph, { slug, ...copy });
+  register(graph, { slug, ...copy, exampleFile:file });
   // The standalone decision link omits the compatibility and test cases.
   if (graph.cases) {
     const { cases, legacy, ...linked } = graph;
@@ -529,6 +551,12 @@ for (const { slug, graph, copy } of mcpWorkflows) {
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });
+const browser = buildExampleBrowser([...editorCards, ...notes, ...workshop, ...starters, ...library.values(), ...tutorials],
+  previews, json(join(ROOT, 'updates.json')));
+const browserSource = /const EXAMPLE_BROWSER = \[[\s\S]*?\n\];/;
+assert(browserSource.test(src), "Missing EXAMPLE_BROWSER declaration");
+src = src.replace(browserSource, () => "const EXAMPLE_BROWSER = [\n" + browser.map(row =>
+  "  " + JSON.stringify(row).replaceAll("<", "\\u003c")).join(",\n") + "\n];");
 const start = src.indexOf("const EXAMPLES = [");
 const end = src.indexOf("\n];", start);
 const after = src.slice(end + 3).replace(/^\nconst EXAMPLE_LINKS = \{[\s\S]*?\n?\};\n/, "\n");

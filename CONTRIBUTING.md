@@ -41,6 +41,8 @@ specific limitation visible, even if a review step gives the result a passing sc
 | Community library | Edit the graph, catalog and worked check in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
+| Motion, character or design demo | Register an existing downloadable graph in `examples/workshop.json`. Include the first control to change and a result the reader can check. |
+| Examples in the editor | Edit the featured order, short descriptions, project filters and search terms in `scripts/lib/example-browser.mjs`. See [preview sources](examples/previews/README.md) for the media. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
 | Hosted MCP download | Keep an exact copy of each public graph in `scripts/fixtures/mcp/`. Review its editor notes in `scripts/lib/mcp-workflows.mjs`. |
 
@@ -50,6 +52,15 @@ the card. Avoid changing a captured run to match a newer provider catalog.
 Label references with how they were made. Keep the original prompts,
 prices, ratings and downloads together at `#<slug>--recorded`. Check that
 the editor recognizes both workflows when you import their JSON files.
+
+The editor builds [Examples](https://nanoodle.com/#examples) from the current
+catalogs. The first six picks are followed by the three most recent other
+field workflows. A post about an existing example links from that card.
+Archived downloads keep their guides but stay out of the list. A gallery
+starter has its own link, such as `#example=sketch-to-svg-starter`, because
+its inputs differ from the full workflow. Run `node scripts/sync-examples.mjs`
+after changing any of these sources, including an article video in
+`updates.json`. Keep the original title and model names searchable.
 
 When a field note suggests running a workflow through hosted MCP, check
 the exact share link and named inputs with the free `price_noodle` tool.
@@ -100,7 +111,7 @@ with a recipe note. Use the complete English sentence or paragraph that
 `check-i18n-coverage.mjs` prints as the key.
 
 The editor recognizes named links, exact portable copies and downloaded
-examples. A named library or article link also verifies the public file’s
+examples. A named link to a downloadable workflow verifies the public file’s
 digest before opening it. Regenerate all outputs together after editing a file.
 
 The [Nano](https://nano.nanoodle.com/) and [NEAR](https://near.nanoodle.com/)
@@ -155,6 +166,10 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-workflow-pages.mjs` for the library and guides, and
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
+
+For a quick check of Examples on phone and desktop, run
+`NANOODLE_TEST_GROUP=picker node scripts/smoke-examples.mjs`. Check the
+result previews, the first edit and the filter labels in the editor as well.
 
 Run `node scripts/smoke-offline.mjs` to check a first visit. The test opens
 a hosted example, a field note and a library workflow in separate browser

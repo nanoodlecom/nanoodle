@@ -38,12 +38,14 @@ const catalogPaths = new Map(Object.entries(ENDPOINTS).map(([kind, url]) => [url
 const api = 'https://models.invalid';
 const media = 'https://assets.invalid';
 const samples = {
+  document: 'field-notes/media/66-moonbloom.pdf',
   image: 'gallery/slice-3d/preview.png',
   video: 'practice/video.mp4',
   audio: 'practice/score-mureka-head20s.mp3',
   model3d: 'gallery/slice-3d/Fox.glb',
 };
 const mime = {
+  pdf: 'application/pdf',
   jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', glb: 'model/gltf-binary',
   mp4: 'video/mp4', wav: 'audio/wav', mp3: 'audio/mpeg',
 };
@@ -157,6 +159,12 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       case '/api/v1/chat/completions':
         assert(body.messages?.length);
         if (checkBrief) checkBrief(body.messages);
+        if (slug === 'field/pdf-to-particle-title') {
+          const file = body.messages.flatMap(m => m.content).find(p => p?.type === 'file');
+          assert.equal(file?.file.file_data, inline.document, 'reader lost the sample brief');
+          const content = JSON.stringify({ title: 'MOONBLOOM', prompt: 'A ceramic peony under a crescent moon.' });
+          return ok({ choices: [{ message: { content } }] });
+        }
         if (slug === 'foxglove') {
           assert.equal(body.model, portal.fields.model);
           if (body.messages.some(m => m.role === 'user' && m.content.includes(portal.fields.prompt))) {
@@ -191,6 +199,9 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       case '/api/v1/decisions':
         return ok({ answers: { answer: decide(body.questions.answer) } });
       case '/v1/images/generations':
+        if (slug === 'field/pdf-to-particle-title' && body.model === 'meta/muse-image-2') {
+          assert.equal(body.prompt, 'A ceramic peony under a crescent moon.', 'Split text lost the art direction');
+        }
         if (slug === 'moon-scout') {
           portraits.push(body);
           return ok(portraitReply('pirate'));

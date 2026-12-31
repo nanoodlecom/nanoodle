@@ -12,6 +12,8 @@ import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, archivedGallery,
   archiveBySlug, reruns, galleryStarters, openWorkflow, briefs, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
+import { workshop } from './lib/example-browser.mjs';
+import { playerSlugs } from './sync-recipe-players.mjs';
 import { alternateEdits } from './lib/gallery-editorial.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { earlierGuides, earlierNotice, previousGallery, previousLibraryGuides } from './lib/earlier-guides.mjs';
@@ -29,6 +31,9 @@ const endpoints = new Map(Object.entries(ENDPOINTS).map(([k, v]) => [v.split('?'
 const cards = parseExamples(read('../index.html')).map(copy => ({
   slug: copy.slug, kind: 'example', graph: copy.graph, href: '/#example=' + copy.slug, copy,
 }));
+const browserCards = JSON.parse(read('../index.html').match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
+const lessons = workshop.map(x => ({ ...x, href: '/#example=' + x.slug, file: '../' + x.file,
+  local: !['direct-a-sprite', 'animate-a-knight'].includes(x.slug) }));
 // Keep the full edit and preview checks on the old downloads as well.
 const unlisted = archivedGallery.map(({ sample, card }) => ({
   slug: sample.slug, file: 'gallery/' + sample.workflow, graph: json('gallery/' + sample.workflow),
@@ -124,13 +129,13 @@ const previousLinks = previous.filter(x => archiveBySlug.has(x.slug.split('--')[
   'rewrite-check', 'luhn-check', 'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
   'braille-check', 'reframe-the-clip', 'one-photo-whole-campaign',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...savedFiles, ...galleryStarters, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
+const files = [...savedFiles, ...galleryStarters, ...lessons, ...tutorialWorkflows(), ...libraryWorkflows, ...diagrams, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + openWorkflow(samples.find(s => s.slug === c.slug)).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
-const links = [...savedFiles, ...galleryStarters, ...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
+const links = [...savedFiles, ...galleryStarters, ...cards, ...lessons, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
-assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
+assert.ok(['all', 'links', 'files', 'apps', 'media', 'picker'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
@@ -180,7 +185,7 @@ async function exercise(browser, width) {
         return route.fulfill({ status: 404 });
       }
       if (u.pathname.startsWith('/examples/')) requests.push(u.pathname);
-      if (u.pathname === '/examples/library/restore-the-photo.json') {
+      if (['/examples/library/restore-the-photo.json', '/examples/face/pip-radio.json'].includes(u.pathname)) {
         if (tamper) return route.fulfill({ json: { v: 1, nodes: [], links: [] } });
         if (delay) await delay;
       }
@@ -553,9 +558,9 @@ async function exercise(browser, width) {
       blankInputs: x.blankInputs || [],
       traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
-      hasSample: !!related.practice || !!Object.keys(related.photos || {}).length ||
+      hasSample: !!related.practice || !!related.samplePdf || !!Object.keys(related.photos || {}).length ||
         !!retired?.sample.inputs.some(i => i.src),
-      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
+      runInfo: x.local || related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
         : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];
@@ -662,7 +667,163 @@ async function exercise(browser, width) {
     assert.equal(new URL(page.url()).hash, '');
   }
 
+  async function checkPicker() {
+    label = 'picker';
+    const start = requests.length;
+    await fresh('/#examples');
+    await page.locator('#examplesmodal').waitFor();
+    const visible = () => page.locator('#exampleslist article:visible').evaluateAll(cards => cards.map(c => c.dataset.slug));
+    const kind = page.locator('#examplekind'), search = page.locator('#examplessearch');
+    const card = slug => page.locator('#exampleslist [data-slug="' + slug + '"]');
+    const topic = tag => page.locator('#exampletopics [data-topic="' + tag + '"]').click();
+    const initial = await visible();
+    assert.deepEqual(initial, browserCards.map(x => x.slug));
+    assert.equal(new Set(initial).size, initial.length);
+    assert.deepEqual(requests.slice(start).filter(p => /\/(field-notes|library)\/.*\.json$|\.mp4$/.test(p)), []);
+    for (const [slug, count] of [['one-photo-whole-campaign', 4], ['lantern-night', 2]]) {
+      await card(slug).locator('.ex-preview').click();
+      const stills = page.locator('#examplephotos img');
+      assert.equal(await stills.count(), count);
+      assert(await stills.evaluateAll(async nodes => {
+        await Promise.all(nodes.map(image => image.decode()));
+        return nodes.every(image => image.naturalWidth >= 800 && image.closest('a').href === image.src);
+      }));
+      await page.keyboard.press('Escape');
+      assert.equal(await stills.count(), 0);
+    }
+    await kind.selectOption('interactive');
+    assert.deepEqual((await visible()).sort(), [...playerSlugs].sort());
+    for (const slug of playerSlugs) {
+      const sample = card(slug).getByRole('link', { name:/^Try sample/ });
+      assert.equal(await sample.getAttribute('href'), 'examples/library/play/' + slug + '/');
+    }
+    await kind.selectOption('starter');
+    assert.equal((await visible()).length, galleryStarters.length);
+    await search.fill('logo svg');
+    assert.deepEqual(await visible(), ['sketch-to-svg-starter']);
+    await kind.selectOption('model');
+    await page.locator('#examplesreset').click();
+    assert.deepEqual(await visible(), initial);
+    await kind.selectOption('model');
+    assert((await visible()).includes('mesh-diet-starter'));
+    await kind.selectOption('');
+    await topic('product');
+    assert((await visible()).includes('product-spin-360'));
+    await topic('motion');
+    assert((await visible()).includes('product-spin-360'));
+    await kind.selectOption('field');
+    await search.fill('moónbloom');
+    assert.deepEqual(await visible(), ['pdf-to-particle-title']);
+    await kind.selectOption('pdf');
+    const brief = card('pdf-to-particle-title');
+    assert.match(await brief.innerText(), /Uses credit/);
+    const play = brief.locator('.ex-preview');
+    await play.press('Enter');
+    const clip = page.locator('#examplefilm video');
+    await clip.evaluate(checkPlayback, 'pdf-to-particle-title.mp4');
+    await page.keyboard.press('Escape');
+    await page.locator('#examplefilm').waitFor({ state:'hidden' });
+    assert(await clip.evaluate(v => v.paused && !v.src));
+    assert(await play.evaluate(el => el === document.activeElement));
+    assert.equal(await search.inputValue(), 'moónbloom');
+    await play.click();
+    await page.locator('#examplefilmopen').click();
+    await page.locator('#egsample').click();
+    const sample = readFileSync(resolve(root, 'field-notes/media/66-moonbloom.pdf')).toString('base64');
+    const pdf = () => page.evaluate(() => byId('brief').fields.document);
+    assert.equal((await pdf()).split(',')[1], sample);
+    assert.equal(await page.locator('#egready').innerText(), 'Sample ready');
+    assert.equal(new URL(page.url()).hash, '');
+    await page.locator('#egtoggle').press('Control+z');
+    assert.equal(await pdf(), '');
+    await page.locator('#egtoggle').press('Control+Shift+z');
+    assert.equal((await pdf()).split(',')[1], sample);
+    const mine = await page.evaluate(() => {
+      const n = byId('brief');
+      const custom = n.fields.document.replace('66-moonbloom.pdf', 'different.pdf');
+      setDocumentInput(n, custom);
+      $('egsample').click();
+      flushSave();
+      openExamples();
+      return custom;
+    });
+    assert.equal(await pdf(), mine, 'Use sample replaced a personal file');
+    await kind.selectOption('local');
+    await topic('sound');
+    const pip = card('pip-radio');
+    assert(await pip.isVisible());
+    assert.match(await pip.innerText(), /Runs locally/);
+    assert(await brief.isHidden());
+    await pip.locator('.ex-preview').click();
+    await clip.evaluate(checkPlayback, 'pip-radio.mp4');
+    assert.deepEqual(await clip.locator('track').evaluateAll(ts => ts.map(t => t.srclang).sort()),
+      ['de', 'en', 'es', 'fr', 'ja', 'pt']);
+    await page.locator('#examplefilmclose').click();
+    tamper = true;
+    await pip.locator('button').click();
+    await pip.locator('[role=alert]').waitFor();
+    assert.equal(await pdf(), mine, 'mismatched file replaced work');
+    tamper = false;
+    let release;
+    delay = new Promise(resolve => { release = resolve; });
+    const request = page.waitForRequest('**/examples/face/pip-radio.json');
+    await pip.locator('button').click();
+    await request;
+    await page.locator('#examplesclose').click();
+    release();
+    delay = null;
+    await page.waitForFunction(() => !document.querySelector('#exampleslist [aria-busy]'));
+    assert.equal(await pdf(), mine, 'late download replaced work');
+    await page.evaluate(() => openExamples());
+    await pip.locator('button').click();
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'pip-radio');
+    await page.evaluate(() => openExamples());
+    await brief.locator('button').click();
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'pdf-to-particle-title');
+    assert.equal(await pdf(), mine, 'reopening the same project lost an edit');
+    await page.evaluate(() => { location.hash = '#examples=field'; });
+    await page.locator('#examplesmodal').waitFor();
+    assert.equal(await kind.inputValue(), 'field');
+    assert.deepEqual((await visible()).sort(), browserCards.filter(x => x.kind === 'field' || x.related).map(x => x.slug).sort());
+    await search.fill('camp badge');
+    assert(await card('sketch-to-svg').locator('a[href="guide/field-notes/#three-new-inputs"]').isVisible());
+    await search.fill('gemini-3.8-flash');
+    assert(await brief.isVisible());
+    await kind.selectOption('library');
+    await search.fill('join-two-shots');
+    await card('join-two-shots').locator('button').click();
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'join-two-shots');
+    await page.evaluate(() => openExamples());
+    await search.fill('logo svg');
+    await card('sketch-to-svg-starter').locator('button').click();
+    await page.waitForFunction(() => exampleGuide?.copy.kind === 'starter');
+    assert.equal(await page.evaluate(() => exampleGuide.copy.slug), 'sketch-to-svg');
+    assert.equal(await page.evaluate(() => graph.nodes.find(n => n.type === 'upload')?.id), 'src');
+    await page.evaluate(() => openExamples());
+    await search.fill('film-the-flip');
+    await card('film-the-flip').locator('button').click();
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'film-the-flip');
+    assert(await page.locator('.wire[data-link="view"]').count(), 'missing camera connection');
+    const angle = await page.evaluate(() => {
+      const camera = byId('camera'), film = byId('film');
+      const change = camera.el.querySelector('select[data-f="selected"]');
+      change.value = '-35';
+      change.dispatchEvent(new Event('change', { bubbles:true }));
+      const fields = { ...film.fields }, { known } = wiredSettings(film);
+      const { bad } = fillWiredSettings(film.type, fields, known, settingKit(film.type));
+      return { bad, wired:+fields.azimuth, original:+film.fields.azimuth };
+    });
+    assert.deepEqual(angle, { bad:{}, wired:-35, original:24 });
+    assert.equal(await page.evaluate(() => runningNodes.size), 0);
+    assert.deepEqual(errors, []);
+    console.log(width + 'px: project filters, video playback, document sample and protected workspace changes checked');
+  }
+
   try {
+    if (!companion && ['picker', 'links', 'all'].includes(group)) {
+      await checkPicker();
+      if (group === 'picker') return;
+    }
     if (!companion && ['apps', 'all', 'media'].includes(group)) {
       // The dock changes the available width on desktop and height on a
       // phone. Even a very short transition can leave the camera or wires
@@ -1714,7 +1875,7 @@ async function exercise(browser, width) {
     label = 'chooser';
     await fresh('/');
     await page.evaluate(() => openExamples());
-    assert.equal(await page.locator('#exampleslist [data-slug]').count(), cards.length);
+    assert.equal(await page.locator('#exampleslist [data-slug]').count(), browserCards.length);
     assert.ok(await page.evaluate(() => $('examplespanel').scrollWidth <= $('examplespanel').clientWidth + 1));
     await page.locator('#examplekind').selectOption('lesson');
     const pip = page.locator('#exampleslist [data-slug="moon-scout"]');
@@ -1758,7 +1919,7 @@ async function exercise(browser, width) {
     assert.ok(await page.locator('#examplesnone').isVisible());
     await page.locator('#examplekind').selectOption('');
     const search = page.locator('#examplessearch');
-    const total = cards.length + community.length;
+    const total = browserCards.length + community.length;
     assert.equal(await page.locator('#examplecount').innerText(), `Showing 0 of ${total} examples`);
     assert(await page.locator('#communityshelf').isHidden(), 'Hide unrelated results when nothing matched');
     for (const [slug, brief] of Object.entries(briefs)) {
