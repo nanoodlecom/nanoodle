@@ -791,20 +791,25 @@ const { valid, invalid } = overrides(spec, cases);
 assert.deepEqual(issues(check => overrideCoverage(spec, cases, valid, check)), []);
 const reduced = structuredClone(valid);
 for (const fixture of reduced) {
-  for (const { id, type } of fixture.graph.nodes) {
+  for (const { id, type, fields } of fixture.graph.nodes) {
     if (type === "resize" && fixture.settings[id + ".mode"] === "fill") delete fixture.settings[id + ".mode"];
     if (type === "resize" && fixture.settings[id + ".focusX"] === "0") delete fixture.settings[id + ".focusX"];
+    if (type === "voicenet" && fixture.settings[id + ".delivery"] === "gentle") fields.delivery = "gentle";
   }
 }
 const gaps = issues(check => overrideCoverage(spec, cases, reduced, check));
 assert.ok(gaps.some(d => d.path === "resize.mode.fill"));
 assert.ok(gaps.some(d => d.path === "resize.focusX.0"));
+assert.ok(gaps.some(d => d.path === "voicenet.delivery.gentle"));
 const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
 for (const fixture of valid) {
   assert.equal(fixture.apiKey, null);
   assert.equal(fixture.expect.refused, "zz-control");
-  for (const { id, type, fields } of fixture.graph.nodes) for (const field of Object.keys(fields)) {
-    if (Object.hasOwn(fixture.settings, id + "." + field)) untested.delete(type + "." + field);
+  for (const { id, type, fields } of fixture.graph.nodes) for (const { field } of nodes[type].settings) {
+    const key = id + "." + field;
+    if (!Object.hasOwn(fixture.settings, key)) continue;
+    assert.notEqual(String(fields[field] ?? "").trim(), fixture.settings[key].trim(), key);
+    untested.delete(type + "." + field);
   }
 }
 assert.deepEqual([...untested], [], "every setting needs a --set check");
