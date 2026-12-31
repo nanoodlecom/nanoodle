@@ -105,15 +105,23 @@ async function noOverlap(page,name){
 }
 async function menus(){
   const page = await open([node("intro","text",30,{text:"Try the makers"})]);
-  const menu = page.locator("#addpop"), filter = page.locator("#addgroup"), box = page.locator("#addsearch");
+  const menu = page.locator("#addpop"), box = page.locator("#addsearch");
+  const filter = (group) => menu.locator(`#addgroup label:has(input[value="${group}"])`).click();
   const listed = () => page.locator("#addlist button[data-type]").evaluateAll(items=>items.map(item=>item.dataset.type));
   const types = ["spellforge","livingworlds","artdirector"];
   for (const width of [1330,760,541,390,320]){
     await page.setViewportSize({width,height:width>900?890:788});
     await page.locator("#addbtn").click();
-    await filter.selectOption("Game assets");
+    assert(await box.evaluate(el=>document.activeElement===el));
+    const groups = menu.locator("#addgroup");
+    const allCount = await page.evaluate(()=>Object.keys(NODE_TYPES).length);
+    assert.equal(await groups.locator("label:has(:checked) small").textContent(), String(allCount));
+    assert(await groups.evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1),
+      "All groups should be in view at "+width);
+    await filter("Game assets");
     assert.deepEqual(await listed(),["build3d", ...types]);
     assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
+    assert.ok(await menu.locator(".workshop-link").isVisible());
     assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/atelier/");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
     const dim = await menu.evaluate(el=>{
@@ -121,19 +129,32 @@ async function menus(){
       return [Math.round(b.left), Math.round(b.right), list.clientWidth, list.scrollWidth, Math.round(b.bottom)];
     });
     if(process.env.NANOODLE_EDITOR_SHOTS) await page.screenshot({path:join(process.env.NANOODLE_EDITOR_SHOTS,"menu-"+width+".png")});
-    assert(dim[0] >= 0 && dim[1] <= width && dim[3] <= dim[2]+1 && dim[4] <= 890, "Add menu outside viewport " + width + ": " + dim);
+    assert(dim[0] >= 0 && dim[1] <= width && dim[3] <= dim[2]+1 && dim[4] <= page.viewportSize().height, "Add menu outside viewport " + width + ": " + dim);
     await box.fill("Draw 3D");
     assert.deepEqual(await listed(),["build3d"]);
     await box.fill("spell forge");
     assert.deepEqual(await listed(),["spellforge"]);
-    assert.equal(await menu.locator(".workshop-link").count(), 0);
+    assert.ok(await menu.locator(".workshop-link").isHidden());
     await box.fill("");
-    await filter.selectOption("Motion");
+    await filter("Motion");
     for (const type of ["animate2d","particles","motiondirector"]) assert((await listed()).includes(type));
-    await filter.selectOption("Logic");
+    await filter("Logic");
     assert.deepEqual((await listed()).sort(),["compare","decide","endpoint"]);
-    await filter.selectOption("");
+    await box.fill("video trim");
+    assert.deepEqual(await listed(),[]);
+    assert.equal(await box.getAttribute("aria-expanded"),"false");
+    assert.equal(await box.getAttribute("aria-activedescendant"),null);
+    assert(await menu.locator("#addstatus").isVisible());
+    assert.equal(await groups.locator("label:has(input[value=Video]) small").textContent(),"1");
+    await menu.locator("#addreset").click(); // Widen to all groups without losing the query.
+    assert.equal(await box.inputValue(),"video trim");
+    assert.equal(await box.getAttribute("aria-expanded"),"true");
+    assert.deepEqual(await listed(),["trimvideo"]);
+    await box.fill("no such node");
+    await menu.locator("#addreset").click();
+    assert.equal(await box.inputValue(),"");
     const all = await listed();
+    assert.equal(all.length,allCount);
     assert.equal(new Set(all).size,all.length);
     for(const search of ["Draw 3D","draw3d"]){
       await box.fill(search);
@@ -144,9 +165,19 @@ async function menus(){
     await box.press("Escape");
     await menu.waitFor({state:"hidden"});
   }
+  await page.keyboard.press("/");
+  await box.waitFor();
+  await box.fill("image to video");
+  await page.setViewportSize({width:1200,height:840});
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert(await box.evaluate(el=>el===document.activeElement));
+  assert.deepEqual(await listed(),["ivideo"]);
+  await box.press("Escape");
+  assert(await page.locator("#addbtn").evaluate(el=>el===document.activeElement));
   await page.locator("#addbtn").click();
-  await filter.selectOption("Game assets");
+  await filter("Game assets");
   await box.press("ArrowDown");
+  assert.equal(await box.evaluate(el=>document.getElementById(el.getAttribute("aria-activedescendant")).dataset.type),"spellforge");
   await box.press("Enter");
   await page.waitForFunction(()=>graph.nodes.some(n=>n.type==="spellforge"));
   assert.deepEqual(asks,[]);
