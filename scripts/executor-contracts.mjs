@@ -10,15 +10,19 @@ import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
 import { checkHeads, checkLocal, commandLine, fixtureMedia, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
+import { estimateCases, verifyEstimates } from "./executors/estimates.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
+import { packageFiles } from "./executors/package-files.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
+import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
+import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
@@ -35,6 +39,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --check-releases  verify npm, PyPI and crates.io downloads, versions and site install commands
+  --check-provider  verify source-video prices and model options against the public NanoGPT catalog
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -42,7 +47,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --refresh         update the reviewed baseline only after successful verification
   --help            show these options
 
-No API key or live provider. Only --full runs embedded models.
+No API key or external generation. Only --full runs embedded models.
 See scripts/executors/README.md for dependencies and coverage.`;
 
 const state = { ok: false, revisions: {}, counts: {}, failures: [], changes: [] };
@@ -82,6 +87,14 @@ function print() {
   if (c.overrideValues) console.log(c.overrideValues + " valid --set values including " + c.choices +
     " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
+  if (state.estimates) {
+    const { shared, sourceVideo, surfaces } = state.estimates;
+    console.log(shared + " shared price cases per SDK and " + sourceVideo + " source-video cases per surface");
+    for (const [name, result] of Object.entries(surfaces)) {
+      console.log("estimates " + name + " " + result.pass + " passed, " + result.fail + " failed");
+    }
+  }
+  if (state.provider) console.log("NanoGPT video catalog  " + Object.keys(state.provider).join(", "));
   if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
@@ -133,6 +146,11 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
 
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
+  const provider = reviewedVideo();
+  if (options["check-provider"]) {
+    log("Comparing reviewed source-video rules with the public NanoGPT catalog");
+    state.provider = await checkProvider(provider, compare("provider"));
+  }
   if (options["check-releases"]) {
     log("Verifying executor versions and archives from npm, PyPI and crates.io");
     Object.assign(state, await readPublication({ download: true, check: compare("releases") }));
@@ -146,6 +164,9 @@ async function verify(options, temp) {
   checkpoint({ phase: "executors" });
   const { dirs, cmds, versions } = await prepare(options, temp, log);
   if (options.installed) log("Checking the three installed executors on PATH against the selected revisions");
+  // The release job compares these files with the npm package, wheel and
+  // exact crate it just installed. Limit hashing to fresh upstream clones.
+  if (options.latest && options.installed && state.releases) state.sourceFiles = packageFiles(dirs);
   const cli = {};
   for (const cmd of cmds) {
     const version = versions[cmd.name];
@@ -212,6 +233,9 @@ async function verify(options, temp) {
   const { runAll, loadCases, reportViolations } = await source("conformance/run.mjs");
   const kit = join(dirs.js, "conformance/cases"), entries = loadCases(kit);
   const fixtures = inventory(entries, compare("fixtures"));
+  const estimates = estimateCases(dirs.js);
+  fixtures.estimates = estimates.groups;
+  const video = Array.from(videoPrices(provider));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
   state.counts.httpGroups = Object.keys(fixtures.http).length;
@@ -225,7 +249,7 @@ async function verify(options, temp) {
   }
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
-  const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures };
+  const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures, provider: priceInventory(video) };
   if (baseline) differences("contract", { ...baseline, protocols: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
@@ -240,6 +264,11 @@ async function verify(options, temp) {
       throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
     }
   }
+  log("Checking library forecasts and independent source-video quotes in both pages and SDKs");
+  checkpoint({ phase: "estimates" });
+  state.estimates = await verifyEstimates({ root, dirs, temp, versions, installed: options.installed,
+    fixtures: estimates.cases, video }, compare("estimates"));
+
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
@@ -345,7 +374,7 @@ async function verify(options, temp) {
   }
   checkpoint({ phase: "freshness" });
   const check = compare("freshness");
-  if (options.latest || options["check-heads"] || options["site-ref"] || options.live || state.releases) {
+  if (options.latest || options["check-heads"] || options["site-ref"] || options.live || state.releases || options["check-provider"]) {
     log("Checking whether the selected versions changed during verification");
     state.checkedAtEnd = await checkHeads(options, state.revisions, check);
     if (state.deployment) {
@@ -354,6 +383,9 @@ async function verify(options, temp) {
       check("live", state.deployment.build, end.build);
       if (end.build === state.deployment.build) await readDirectory(end, root, site.player.apps);
       for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
+    }
+    if (options["check-provider"]) {
+      state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"));
     }
     if (state.releases) {
       Object.assign(state.checkedAtEnd, await readPublication());
@@ -379,7 +411,7 @@ async function verify(options, temp) {
 
 const options = { jobs: { type: "string", default: "3" } };
 for (const key of ["site", "site-ref", "companions", "report"]) options[key] = { type: "string" };
-for (const key of ["live", "latest", "check-heads", "check-releases", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) {
+for (const key of ["live", "latest", "check-heads", "check-releases", "check-provider", "pinned", "installed", "basic", "full", "refresh", "help", "json"]) {
   options[key] = { type: "boolean" };
 }
 let args, temp, report;

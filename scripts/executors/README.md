@@ -58,6 +58,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--check-heads` | Require the selected SDK checkouts to be clean and match upstream at the end. Included in `--latest`. |
 | `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
 | `--check-releases` | Require the tested versions and the site's copyable commands to match the current published releases. Verifies public package downloads and digests online. |
+| `--check-provider` | Compare reviewed source-video terms to the public NanoGPT catalog before and after verification. No credentials. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
@@ -101,6 +102,11 @@ exact revisions selected for review, run
 ```sh
 node scripts/executor-contracts.mjs --pinned --installed
 ```
+
+For installed price checks, use the npm launcher provided by `npm install`
+and the Python console script from the same virtual environment as the
+installed wheel. The probes verify the npm package's bin entry and the
+Python distribution's file list. An unrelated local SDK cannot supply prices.
 
 The source selection supplies the spec, fixtures and browser engine checks.
 Every CLI inspection and execution uses the installed commands. A missing
@@ -159,6 +165,74 @@ node scripts/executor-contracts.mjs --live --pinned --installed --check-releases
 When the pinned revisions are ahead of the published versions, expect
 version failures. The report still lists the independent behavior checks.
 Inspect the case names and the failure paths before drawing conclusions.
+
+### Check pricing without submitting a job
+
+Both modes test every step in the shared `conformance/estimates` tables
+against the JavaScript and Python libraries. The current kit has 325 steps.
+Each check reads the target node's amount and its basis (catalog, guess or
+unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
+no estimate API. All three CLIs still run the workflow and protocol tests.
+
+A separate [calculator](video-prices.mjs) applies the reviewed
+[public video terms](video-models.json) using integer units of $0.0001.
+It checks 26,870 combinations on **each** SDK and on the actual editor and
+player quote functions. It exercises the resolution and duration options,
+source lengths on both sides of billing boundaries, fractional seconds,
+missing measurements, unsupported tiers and clips the provider refuses.
+
+For example, a five-second input extended by ten seconds with Seedance 2.6
+Flash at 720p is billed for ten new and seven source seconds. At $0.095 per
+second the forecast is **$1.615**. Four matching quotes of $1.90 all fail.
+The report lists totals under `estimates.surfaces` and each discrepancy by
+surface, model, job and input in `failures`.
+
+The reviewed set covers twelve entries. It includes Seedance 2.6 and Flash,
+2.5 Flash, 2.0 Turbo, Fast Turbo and Mini edits, 3D-to-video, background
+removal, Depth Pro 2, Kandinsky, DreamActor and MAGI. These are list prices
+for supported source jobs. They cannot predict discounts or actual charges.
+
+To detect changes before updating the local tables, run
+
+```sh
+node scripts/executor-contracts.mjs --basic --check-provider --report prices.json
+```
+
+This adds a public GET of the [NanoGPT video catalog](https://api.nano-gpt.com/api/v1/video-models)
+at the start and end. It checks the selected models' rates, billing text,
+input and output modalities, capabilities, tasks, required fields, aliases,
+defaults and options. A missing entry, a new model adopting a recognized
+source pricing rule, an incomplete list or an unavailable endpoint fails
+the check. Labels, descriptions and timestamps are ignored. A catalog
+failure still allows the offline price and CLI tests to run.
+
+Inspect `provider` and `checkedAtEnd.provider`. The checker never executes
+a remote formula or imports a new rate automatically. Review changes in
+`video-models.json`, update the independent expectations and shared fixtures
+where needed and test the affected SDKs and pages. Use `--refresh` to record
+reviewed coverage changes only after verification succeeds.
+
+### Verify production after deployment
+
+On a push to main, the [post-deploy workflow](../../.github/workflows/post-deploy-smoke.yml)
+waits for the live build and tests the three published executors separately
+from source compatibility. You can also run the workflow manually on main
+with the production URL and an optional commit. Other target URLs skip the
+production package job.
+
+The job reads the live guide and waits up to five minutes if a registry
+still lists an older release. It installs npm, the Python wheel and the
+locked Rust crate in an empty directory. It verifies package identities
+and calls the basic checker with `--live --latest --installed`,
+`--check-releases` and `--check-provider`. The job compares SHA-256 hashes
+of runtime code, shipped assets, build inputs, node declarations and the
+report schema with the fresh upstream clones. See `sourceFiles` and
+`installedFiles` for the per-file hashes. Prose documentation and Python
+bytecode caches are excluded. The **published-executors** artifact includes
+`installation.json` with the last setup phase and `executors.json` once
+checks start. A completed installation has phase `verified`. The package
+versions, deployment and upstream commits must stay current through the last
+check. A passing source test alone cannot satisfy this job.
 
 ## What the check verifies
 
@@ -374,7 +448,7 @@ Inspect the case names and the failure paths before drawing conclusions.
 The [site comparison](contract.mjs) lists specific
 differences between surfaces. For example, Depth Shift has no editor card and
 3D generation has no exported player runner. The check does not predict live
-model quality, provider availability, unannounced catalog changes or all
+model quality, provider uptime, pricing outside the covered rules or all
 possible combinations of arbitrary inputs.
 
 ## Review a change
@@ -414,8 +488,8 @@ existing report into Markdown without rerunning the tests.
 node scripts/executors/summary.mjs live.json > live.md
 ```
 
-The first table counts executed cases, including any failures and skips.
-The other tables count individual fields. A single change can affect many
+The price table lists each surface separately. The CLI table includes
+failures and skips. The change tables count individual fields. A single change can affect many
 fields, such as all settings on a locked card. See the JSON for every path
 and its values. The summary leaves out request bodies and command output.
 
@@ -434,7 +508,7 @@ the deployment stamps and the hashes of the editor, player and engine.
 If the build ID still matches, it rechecks the media tools, 3D player,
 CLI guide, starter, directory and all listed graphs too. See `checkedAtEnd`
 for the last observations. A branch move,
-deleted branch, live rollout or change in a checked registry during the
+deleted branch, live rollout or change in a checked registry or provider during the
 run fails under `freshness` and cannot
 refresh the baseline. Rerun to verify the new revision. Plain local and
 pinned comparisons have no end-of-run network check.

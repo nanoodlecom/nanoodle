@@ -27,6 +27,7 @@ function area(path) {
     if (/\.(settings|conditionalSettings)\b/.test(path)) return "Settings and options";
     return "Node definitions";
   }
+  if (/^contract\.fixtures\.estimates(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
@@ -35,6 +36,7 @@ function area(path) {
   if (/^site\.player\./.test(path)) return "Player";
   const key = path.replace(/^contract\./, "").split(".")[0];
   const groups = {
+    estimates: "Price forecasts", provider: "Provider specifications",
     editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
     engine: "Browser engine", graphFormat: "Saved workflows", report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
@@ -89,6 +91,18 @@ export function markdown(report) {
     " · Python " + code(report.guide.py || "missing") + " · Rust " + code(report.guide.rs || "missing"), "");
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
+  if (report.estimates) {
+    const { shared, sourceVideo, surfaces } = report.estimates;
+    lines.push(shared + " shared price cases per SDK and " + sourceVideo +
+      " source-video cases per surface. Rust has no estimator.", "",
+      "| Price checks | Passed | Failed |", "| --- | ---: | ---: |");
+    for (const [name, row] of Object.entries(surfaces)) {
+      lines.push("| " + (sources[name] || code(name)) + " | " + row.pass + " | " + row.fail + " |");
+    }
+    lines.push("");
+  }
+  if (report.provider) lines.push("Public NanoGPT video terms checked for " +
+    Object.keys(report.provider).length + " models.", "");
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {
     lines.push("| CLI | Passed | Failed | Skipped |", "| --- | ---: | ---: | ---: |");

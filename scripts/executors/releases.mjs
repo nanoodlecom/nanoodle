@@ -38,10 +38,12 @@ async function read(url, request, hash) {
   }
 }
 
+export const readMetadata = (url, request = fetch) => read(url, request);
+
 async function metadata(request) {
   const releases = {}, data = {};
   for (const [key, [url, extract]] of Object.entries(sources)) {
-    data[key] = await read(url, request);
+    data[key] = await readMetadata(url, request);
     const [name, version] = extract(data[key]);
     if (name !== "nanoodle" || typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) {
       throw new Error("Expected a stable nanoodle release from " + url);
