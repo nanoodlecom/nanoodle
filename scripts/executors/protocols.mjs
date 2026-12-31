@@ -67,6 +67,52 @@ const refusedOutputs = new Map([
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 
+// Keep the raw JPEG digest in the cross-CLI and flag-replay comparisons.
+// Only the persisted fit-only trace must also work on a different computer.
+// Verify every label locally before excluding its JPEG blocks from the hash.
+export function surveySignature({ width, height, data }, labels, check) {
+  const size = { width: 720, height: 784 };
+  check("dimensions", size, { width, height });
+  if (width !== size.width || height !== size.height) return { width, height };
+  const pixels = Buffer.from(data);
+  for (const [i, axis] of ["+Z", "+X", "-Z", "-X"].entries()) {
+    const left = i % 2 * 360, top = Math.floor(i / 2) * 392;
+    let ink = 0, error = 0;
+    for (let y = top; y < top + 28; y++) {
+      for (let x = left; x < left + 56; x++) {
+        const p = 4 * (y * width + x);
+        if (labels[p] > 160) ink++;
+        for (let c = p; c < p + 3; c++) error = Math.max(error, Math.abs(pixels[c] - labels[c]));
+      }
+    }
+    // Adjacent image data affects the final JPEG blocks around the type.
+    check("label." + axis, true, ink > 0 && error <= 24);
+    for (let y = Math.max(0, top - 1); y < top + 33; y++) {
+      pixels.fill(0, 4 * (y * width + Math.max(0, left - 1)), 4 * (y * width + left + 57));
+    }
+  }
+  return { mime: "image/jpeg", width, height, rgba: digest(pixels) };
+}
+
+export async function verifySurvey(result, traces, labels, decode, check) {
+  const id = "media/face#fit-only";
+  if (!traces[id]) return;
+  const { results } = result.cases.find(c => c.id === id);
+  const first = result.commands.find(c => results[c.name]?.status === "pass");
+  const image = obj => obj.requests[0]?.body?.messages?.[1]?.content?.[1]?.image_url;
+  const raw = image(results[first.name].detail)?.url;
+  const jpeg = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(raw || "");
+  if (!jpeg?.[1].startsWith("/9j/")) return check("jpeg", "image/jpeg", "missing or invalid JPEG");
+  let sheet;
+  try {
+    sheet = await decode(Buffer.from(jpeg[1], "base64"));
+  } catch (error) {
+    return check("jpeg", "decodable", error.message);
+  }
+  const expected = await decode(Buffer.from(labels.split(",")[1], "base64"));
+  image(traces[id]).url = surveySignature(sheet, expected.data, check);
+}
+
 // PNG encoders produce different bytes for the same pixels. Preserve dimensions,
 // MIME type and every decoded channel. Keep short, ordinary text legible in diffs.
 export async function payload(value, decodePng) {

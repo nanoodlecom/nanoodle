@@ -294,7 +294,11 @@ Inspect the case names and the failure paths before drawing conclusions.
   If one command fails, the checker still compares the two successful runs.
   If all fail, the report lists the failures without marking the protocol
   as removed. Removing the scenario itself still shows up as a change.
-  PNGs are compared by decoded pixels. Timings, human error text and documented
+  PNGs are compared by decoded pixels. The face fitting survey must match
+  byte for byte across all three commands and their replays. System fonts
+  vary across machines, so the checker verifies all four axis labels against
+  an independent local rendering and saves a decoded pixel hash outside their
+  JPEG blocks. Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples after removing saved inputs and settings and
   supplying the same values through `--input` and `--set`. This catches a

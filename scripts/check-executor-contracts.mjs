@@ -17,7 +17,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape } from "./executors/protocols.mjs";
+import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape, surveySignature, verifySurvey } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
@@ -833,6 +833,43 @@ assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Ot
 const decoder = async () => ({ w: 1, h: 1, rgba: Buffer.from([20, 40, 60, 255]) });
 assert.deepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:image/png;base64,Ag==", decoder));
 assert.notDeepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:audio/wav;base64,AQ==", decoder));
+
+// A system font can change the four axis captions. Compare those locally
+// and keep every other part of the survey sensitive to pixel changes.
+{
+  const width = 720, height = 784;
+  const sheet = { width, height, data: Buffer.alloc(width * height * 4) };
+  const exact = (k, a, b) => assert.deepEqual(b, a, k);
+  const dot = (x, y) => 4 * (y * width + x);
+  for (const x of [10, 370]) for (const y of [14, 406]) sheet.data[dot(x, y)] = 255;
+  const first = surveySignature(sheet, sheet.data, exact);
+  const other = structuredClone(sheet);
+  other.data[dot(13, 14)] = 255;
+  assert.deepEqual(first, surveySignature(other, other.data, exact));
+  assert.equal(issues(check => surveySignature(other, sheet.data, check))[0].path, "label.+Z");
+  assert.equal(issues(check => surveySignature({ ...sheet, width: 719 }, sheet.data, check))[0].path, "dimensions.width");
+  other.data[dot(365, 490)]++;
+  assert.notDeepEqual(first, surveySignature(other, other.data, exact));
+
+  const id = "media/face#fit-only";
+  const url = "data:image/jpeg;base64,/9j/AQ==";
+  const sent = value => {
+    const r = sampleRun("/chat");
+    r.detail.requests[0].body = { messages: [{}, { content: [{}, { image_url: { url: value } }] }] };
+    return r;
+  };
+  const run = exampleCase({ js: sent(url), py: sent(url.replace("AQ", "Ag")), rs: sent(url) });
+  run.cases[0].id = id;
+  const mismatches = [];
+  const traces = await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, mismatches), [id]);
+  assert.deepEqual(mismatches.map(row => row.path), ["py." + id + ".requests[0].body.messages[1].content[1].image_url.url.sha256"]);
+  await verifySurvey(run, traces, url, async () => sheet, exact);
+  assert.deepEqual(traces[id].requests[0].body.messages[1].content[1].image_url.url, first);
+  run.cases[0].results.js = sent("data:image/jpeg;base64,AAAA");
+  const invalid = [];
+  await verifySurvey(run, traces, url, async () => sheet, (k, a, b) => differences(k, a, b, invalid));
+  assert.equal(invalid[0].path, "jpeg");
+}
 
 const partial = { commands: ["js", "py", "rs"].map(name => ({ name })),
   cases: [{ id: "foo", results: { js: { status: "pass" }, py: { status: "pass" }, rs: { status: "skip", reason: "no browser" } } }] };
