@@ -1950,8 +1950,11 @@ async function exercise(browser, width) {
       await search.fill(brief.name);
       const card = page.locator(`#exampleslist [data-slug="${slug}"]`);
       assert(await card.isVisible(), slug + ' missing from search by project name');
+      assert.equal(await page.locator('#exampleslist article:visible').first().getAttribute('data-slug'), slug, brief.name);
       assert.equal(await card.locator('.ex-preview').getAttribute('href'), 'examples/gallery/#' + slug);
-      assert.match(await card.locator('.ex-actions a').innerText(), /See reference/);
+      const reference = card.locator('.ex-actions a');
+      await reference.waitFor({ state:'visible' });
+      assert.match(await reference.innerText(), /See reference/, slug);
     }
     await page.locator('#examplekind').selectOption('photo');
     for (const [words, name] of [['téléphone', 'AI Telephone Game'], ['NanoCharts', 'RetroHandheldVision']]) {
