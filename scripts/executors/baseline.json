@@ -9283,7 +9283,10 @@
                     "text": "Measured candidate: {\"facing\":\"+Z\",\"hips\":36,\"shoulders\":58,\"neck\":65,\"wrists\":34,\"reach\":19}\nWidth, height, depth as percentages of height: 53, 100, 28.\nThe arms hang clear of the body.\nThe shins are apart on the X axis. The two panels that show both legs are 1 (+Z) and 3 (-Z). The toes suggest +Z. Use that estimate unless the eyes and toes clearly face the other way or the fitting notes give a direction. Height marks increase up the sides.\nUse the file headers --- a/motion.json and +++ b/motion.json before the hunk.\nFile: motion.json\nContent:\n{\"fit\":null}",
                     "type": "text"
                   },
-                  {"image_url":{"url":{"mime":"image/jpeg","sha256":"e2b156349ff6c3b1463332439a12880eb2cdc572da5019d8a30c26cc7f504814"}},"type":"image_url"}
+                  {
+                    "image_url": {"url":{"mime":"image/jpeg","width":1248,"height":346,"rgba":"6dcab94d8f23849b33e98e069ccefef2c7655553c5727d30d840ec6c50881668"}},
+                    "type": "image_url"
+                  }
                 ],
                 "role": "user"
               }
@@ -10616,7 +10619,7 @@
       "media/framing": 5,
       "media/game-references": 5,
       "media/game": 31,
-      "media/humanoid": 36,
+      "media/humanoid": 41,
       "media/lettering": 23,
       "media/makers-files": 6,
       "media/mask": 31,
@@ -12169,6 +12172,11 @@
       "media/humanoid#individual-invalid-conflict": "ZUb-Qg66gcqjY59MrhFlePVnWR58QFlDQ1pJwyXQuis",
       "media/humanoid#individual-invalid-range": "KrwH6wg2gikQMIcS7ePErs5kgJQavohSURr_FCNF8ZM",
       "media/humanoid#individual-invalid-all": "cbx4WtTJYCLo8qBe0kYs38BdsB4Y_vSjWn4XkWBe42g",
+      "media/humanoid#invalid-take-above-eight": "z4UeotWVzP5DKHNvzHBnAZIxttEfPfLqWrbD9cGN1_A",
+      "media/humanoid#invalid-take-text": "BL2wDotlTvSA4pEmHM00wLndMVJkNDYW50PeyxAdMhA",
+      "media/humanoid#invalid-take-list": "4F06BgQLAYz-eKaI4CrE5eVxDmJwoduJDxzG3qP2JXA",
+      "media/humanoid#invalid-speed-list": "A5SnqklEnrwu9m2f8wXx9ZEDHP_zzLfowOyPe7fOUcg",
+      "media/humanoid#invalid-moves-list": "YimfsIF1XKhuM47UeBrTegH9QtPpUWJ7CwL9C09jEeU",
       "media/lettering#words-only": "E-_vk9wtQWVtqH_hgaHh8xwK3pdBZJybcor0cVpODbM",
       "media/lettering#fonts-1": "NsjdEtmvdm20vt5eNa0u6G4IMGOhHtjZezJPcoP41v0",
       "media/lettering#fonts-2": "gmK-xdinH10mtP8bGzBvEnExvhbvVtDVYPPtiNOetiM",
@@ -16255,7 +16263,8 @@
       "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
       "cases/media/fixtures/two-tone.jpg": "e1b122a7d67ca3680fa5548f87e125b0d8e955383963bbc5994e3fcd7fe39c2f",
       "cases/media/fixtures/turned.jpg": "370b56f033ae83e31cac62883d12b99679578594d2dfc8348a55d6f8105b77e0",
-      "fixtures/small-game.html": "80d32fa28648102b20ad82c4b5ec3b3b3d444471418f8b575cd0523738661374"
+      "fixtures/small-game.html": "80d32fa28648102b20ad82c4b5ec3b3b3d444471418f8b575cd0523738661374",
+      "cases/media/fixtures/standing-collar.glb": "75ae28f45c44537564ad8ff4b12f6b9e617734e75671f1e480b55dd124381fa2"
     }
   }
 }
