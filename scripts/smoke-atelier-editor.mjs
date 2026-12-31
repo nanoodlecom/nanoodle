@@ -178,6 +178,15 @@ async function menus(){
   await filter("Game assets");
   await box.press("ArrowDown");
   assert.equal(await box.evaluate(el=>document.getElementById(el.getAttribute("aria-activedescendant")).dataset.type),"spellforge");
+  // A phone keyboard collapses the grid to a strip. Turning the phone
+  // moves it into a short vertical rail. Neither selection should disappear.
+  for(const width of [390,780]){
+    await page.setViewportSize({width,height:370});
+    await page.waitForFunction(()=>["#addgroup label:has(:checked)","#addlist button.sel"].every(selector=>{
+      const el = document.querySelector(selector), r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }));
+  }
   await box.press("Enter");
   await page.waitForFunction(()=>graph.nodes.some(n=>n.type==="spellforge"));
   assert.deepEqual(asks,[]);

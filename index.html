@@ -211,6 +211,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     color:var(--dim); padding:.5rem .95rem; border-top:1px solid var(--line) }
   #addpop .workshop-link{ display:block; margin:.25rem .75rem 0; padding:.7rem .3rem;
     border-top:1px solid var(--line); color:var(--accent); text-align:center; font-size:.8rem }
+  /* A workshop link should scroll with its results on short screens. */
+  #addpop.compact .addresults:has(.workshop-link:not([hidden])){ overflow-y:auto; overscroll-behavior:contain }
+  #addpop.compact .addresults:has(.workshop-link:not([hidden])) #addlist{ flex:none; overflow:visible }
   #addpop .nomatch{ overflow:auto; font-size:.86rem; color:var(--dim); text-align:center; padding:1.5rem .65rem .6rem; overflow-wrap:anywhere }
   #addpop #addreset{ margin:0 auto .5rem; color:#bbc3ff; background:var(--panel2); justify-content:center }
   #addpop [hidden]{ display:none }
@@ -26307,7 +26310,7 @@ function filterAddMenu(){
   reset.value = counts.size ? "all" : "clear";
   reset.textContent = counts.size ? t("Search all nodes")+" · "+counts.get("") : t("Clear search");
   $("addpop").querySelector(".workshop-link").hidden = !!q || category!=="Game assets";
-  list.scrollTop = 0;
+  list.parentElement.scrollTop = list.scrollTop = 0;
   translateTree(list);
   list.querySelectorAll("button").forEach((row,i)=>{
     row.id = "addoption-"+i;
@@ -26331,7 +26334,7 @@ function buildAddMenu(){
     </div>
     <div class="addbody">
       <div id="addgroup" tabindex="-1" role="radiogroup" aria-label="Filter by group">${choices}</div>
-      <div class="addresults">
+      <div class="addresults" tabindex="-1">
         <span id="addstatus" class="vh" role="status"></span>
         <div id="addlist" tabindex="-1" role="listbox" aria-label="Add node"></div>
         <button type="button" id="addreset" hidden></button>
@@ -26346,10 +26349,18 @@ function buildAddMenu(){
   translateTree(pop);
   $("addbtn").title = t("Add a node")+" (/)";
   const search = $("addsearch"), group = $("addgroup"), list = $("addlist"), reset = $("addreset");
+  // Opening the phone keyboard can turn the grid into a horizontal strip.
+  // Keep both selections in view when the available space changes.
+  const revealGroup = ()=>group.querySelector("input:checked").parentElement.scrollIntoView({block:"nearest",inline:"center"});
+  if(typeof ResizeObserver!=="undefined") new ResizeObserver(()=>{
+    if(!pop.classList.contains("open")) return;
+    revealGroup();
+    list.querySelector(".sel")?.scrollIntoView({block:"nearest"});
+  }).observe(pop.querySelector(".addbody"));
   search.addEventListener("input", filterAddMenu);
-  group.addEventListener("change", e=>{
+  group.addEventListener("change", ()=>{
     filterAddMenu();
-    e.target.parentElement.scrollIntoView({block:"nearest",inline:"nearest"});
+    revealGroup();
   });
   group.addEventListener("click", e=>{
     // WebKit focuses the radio *after* the label click. Let that finish
