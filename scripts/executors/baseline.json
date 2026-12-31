@@ -8789,6 +8789,189 @@
         "warnings": []
       }
     },
+    "interface/setting-repair#replace-object-and-list": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [{"content":"You are a helpful, concise assistant.","role":"system"},{"content":"hi","role":"user"}],
+            "model": "m",
+            "response_format": {"type":"json_object"},
+            "temperature": 0.3
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"w":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Out":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#bad-replacement": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#list-as-text": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#list-as-json": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#object-as-text": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#object-as-json": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#switch-as-text": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-repair#switch-as-json": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"LLM","nodeId":"w"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "interface/setting-values#select-saved-value": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"You are a helpful, concise assistant.","role":"system"},{"content":"hi","role":"user"}],"model":"m","temperature":0.8},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"w":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Out":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "jobs/image-to-video#start-image": {
       "requests": [
         {"auth":false,"headers":{},"method":"GET","path":"/api/v1/video-models","record":false},

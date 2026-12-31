@@ -57,7 +57,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--latest` | Fresh copies of the three upstream heads at fetch time. Leaves the sibling repositories alone. |
 | `--check-heads` | Require the selected SDK checkouts to be clean and match upstream at the end. Included in `--latest`. |
 | `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
-| `--check-releases` | Require the tested versions and the site's copyable commands to match the current published releases. Reads public package metadata online. |
+| `--check-releases` | Require the tested versions and the site's copyable commands to match the current published releases. Verifies public package downloads and digests online. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
@@ -131,8 +131,18 @@ and the JavaScript versions offered in the site's `advertised` commands.
 The three install commands in the headless guide must each name the
 corresponding published version. The report records these pins in `guide`.
 A release during the check, an old pin or a version mismatch fails the run.
-This compares version numbers. The behavioral tests exercise the actual
-commands on PATH. To check an unpublished candidate, omit `--check-releases`.
+
+At startup, the checker streams the npm tarball, Python wheel and source
+distribution, and Rust crate directly from the official hosts. It checks npm
+SHA-512 integrity and PyPI and crates.io SHA-256 checksums without extracting
+or installing files. Each request has a 30-second limit. Metadata is capped
+at 2 MiB per registry and archives at 32 MiB each. Missing files, redirects
+and digest mismatches fail the check. If the registry metadata is valid,
+a failed download appears under `releases.archives` and the other downloads
+and CLI tests still run. The checker compares the initial file identities
+in `releaseFiles` with fresh metadata in `checkedAtEnd.releaseFiles`.
+The behavioral tests use the commands on PATH. To check an unpublished
+candidate, omit `--check-releases`.
 
 To distinguish an SDK fix awaiting release from a problem still present in
 the source, rerun with `--live --latest` and a new report filename. Compare
@@ -242,6 +252,10 @@ Inspect the case names and the failure paths before drawing conclusions.
   should be a number or a switch. Each CLI must expose the original value
   for validation without crashing or turning it into text. These malformed
   graphs never run.
+- Checks that Game accepts the matching Collision, Effects and Steering
+  recipes on their own ports and rejects plain text and swapped recipes.
+  The basic run can serialize local recipes as text. It keeps Game and
+  embedded model execution out of those two recipe workflows.
 - Exercises real `run --set` validation. Every valid batch ends with one
   deliberately invalid control. The CLI must reject that control before
   running anything. The checker counts finite choices and numeric bounds
@@ -255,6 +269,15 @@ Inspect the case names and the failure paths before drawing conclusions.
   and controls hidden by a complete plan must report `unknown-setting`.
   This includes model-specific fields, mix volumes, offsets, layer controls
   and keyframe times that only appear when a matching input is present.
+- Uses a mock chat endpoint to test overrides of malformed saved settings.
+  A valid replacement for an object or list must reach the mock with the
+  right type. An invalid replacement must fail before any request, even
+  when it matches the text or JSON form of the saved value. Repeating a
+  previously saved scalar choice must still work. On refusal, the
+  [report specification](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-report.md)
+  requires Python to name each expected output with a null value. The
+  checker verifies those exact keys and values before comparing the report
+  with the empty output maps in JavaScript and Rust.
 - Renders tiny composites with different sizes, positions and stack orders.
   Verifies the pixels of the finished images with saved settings and with
   flags. Tests cover empty uploads, nonconsecutive picture numbers, multiple

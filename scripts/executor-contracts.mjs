@@ -15,7 +15,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
-import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
+import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
@@ -34,7 +34,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --check-heads     require selected SDK commits to match upstream at the end (included with --latest)
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
-  --check-releases  require current npm, PyPI and crates.io versions, including the site and guide commands
+  --check-releases  verify npm, PyPI and crates.io downloads, versions and site install commands
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -134,8 +134,8 @@ async function inspectAll(temp, cmds, spec, site, cases, reportViolations) {
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
   if (options["check-releases"]) {
-    log("Reading current executor versions from npm, PyPI and crates.io");
-    state.releases = await readReleases();
+    log("Verifying executor versions and archives from npm, PyPI and crates.io");
+    Object.assign(state, await readPublication({ download: true, check: compare("releases") }));
   }
   if (options.live) {
     log("Reading the editor, service worker, player and engine served by nanoodle.com");
@@ -356,8 +356,9 @@ async function verify(options, temp) {
       for (const [file, digest] of Object.entries(end.sha256)) check("live." + file, state.deployment.sha256[file], digest);
     }
     if (state.releases) {
-      state.checkedAtEnd.releases = await readReleases();
+      Object.assign(state.checkedAtEnd, await readPublication());
       check("releases", state.releases, state.checkedAtEnd.releases);
+      check("releaseFiles", state.releaseFiles, state.checkedAtEnd.releaseFiles);
     }
   }
   const installed = await checkLocal({ site: root, ...dirs }, state.revisions, cmds, temp, options.report, check);

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 const models = JSON.parse(readFileSync(new URL("./fixtures/model3d-steps-20261225.json", import.meta.url), "utf8"));
+const runner = "npx nanoodle@0.36.1";
 const other = "test/link-only";
 models.push({ ...models.find(m => m.id === "tripo3d/segment"), id: other });
 
@@ -141,7 +142,7 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       else assert.deepEqual(requests, []);
       const inspect = expected === "hosted" || expected === "inspect";
       assert.equal(disabled, inspect, "unexpected Run availability");
-      assert.ok(raw.includes(inspect ? " inspect " : " run "), "wrong command");
+      assert.ok(raw.startsWith(runner + (inspect ? " inspect " : " run ")), "wrong command or executor version");
       const input = { photo: "n.image=@image1.png", image: "Image=@image1.png", prompt: "Prompt=YOUR_TEXT" }[expected];
       if (input || inspect) assert.deepEqual(raw.match(/--input "[^"]+"/g) || [], input ? [`--input "${input}"`] : []);
       const value = expected === "url" ? "https://example.invalid/model1.glb" : ["file", "motion"].includes(expected) ? "@model1.glb" : null;
@@ -157,7 +158,6 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       }
       if (expected === "url") assert.match(hint, /public HTTPS link/);
       if (humanoid(target.type) || humanoid(source?.type)) {
-        assert.match(raw, /^npx nanoodle@0\.36\.1 (?:inspect|run) /);
         assert.doesNotMatch(hint, /JavaScript preview/);
         if (humanoid(target.type)) {
           assert.deepEqual(copied.nodes.at(-1).fields, target.fields);
