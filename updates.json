@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-31",
+    "kind": "feature",
+    "text": "Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game.",
+    "i18n": {
+      "es": "Dale 24 movimientos a un personaje de pie en tu navegador. Abre el flujo y pulsa «Ejecutar». Esqueleto local ajusta el esqueleto del duende. Elige Jump en la vista previa de Movimientos o selecciona «Las 8 tomas» y vuelve a ejecutar el flujo para obtener 192 clips. Guarda el GLB animado o conéctalo a Juego.",
+      "fr": "Donnez 24 mouvements à un personnage debout dans votre navigateur. Ouvrez le flux et cliquez sur « Exécuter ». Squelette local ajuste le squelette du gobelin. Dans Mouvements, testez Jump ou choisissez « Les 8 prises » et relancez le flux pour obtenir 192 clips. Enregistrez le GLB animé ou reliez-le à Jeu.",
+      "de": "Gib einer stehenden Figur 24 Bewegungen im Browser. Öffne den Workflow und klicke auf „Ausführen“. „Lokales Skelett“ passt das Skelett an den Goblin an. Teste Jump in „Bewegungen“ oder wähle „Alle 8 Varianten“ und starte erneut für 192 Clips. Speichere die animierte GLB-Datei oder verbinde sie mit „Spiel“.",
+      "pt": "Dê 24 movimentos a um personagem em pé no navegador. Abra o fluxo e clique em “Executar”. Esqueleto local ajusta o esqueleto do goblin. Teste Jump na prévia de Movimentos ou escolha “As 8 tomadas” e execute novamente para obter 192 clipes. Salve o GLB animado ou conecte-o a Jogo.",
+      "ja": "直立したキャラクターにブラウザで24種類の動きを付けられます。ワークフローを開いて「実行」を押すと、ローカルスケルトンがゴブリンに骨格を合わせます。モーション集で「Jump」を試してみましょう。「全8テイク」を選んでもう一度実行すると192個のクリップができます。アニメーション付きのGLBを保存するか、ゲームに接続してください。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA22QQW6DMBBF7_LXVmhIm7be5RxVFgZPEsTYY2GTBiHuXgFKA1F2tjT_zZ_X4wq9VfBiKUL_9KgsNAqxHRRSFwgarg0sxkLhBv2m0EHvcoVf6N3HXuFUEdsI3aNtGBqXlELUWeaNF7FMm1JcRjfjAlPMLq0zXiqbFY0pa_KbMxcYBvW_2VN8rGYpDceamJL4ucD7fl3hM19WCI24kKCxYDq5LpnTl9JM-87XtK_VQXNS48A85k095rdQiIHITu9hOCpw5esnfU11hsKpETeCRr8Pr0GaNBWxxBgUkqxmZgP3IYqXJz8lVyG-gq-DL-l3F2v6cfgDNNqp2AkCAAA",
+    "media": {
+      "src": "updates-media/local-skeleton-moveset.mp4",
+      "poster": "updates-media/local-skeleton-moveset.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/local-skeleton-moveset.en.vtt",
+        "es": "updates-media/local-skeleton-moveset.es.vtt",
+        "fr": "updates-media/local-skeleton-moveset.fr.vtt",
+        "de": "updates-media/local-skeleton-moveset.de.vtt",
+        "pt": "updates-media/local-skeleton-moveset.pt.vtt",
+        "ja": "updates-media/local-skeleton-moveset.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
     "date": "2026-12-30",
     "text": "New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.",
     "i18n": {

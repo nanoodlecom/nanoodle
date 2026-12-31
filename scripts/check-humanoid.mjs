@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Compare the real price paths and selection logic. No catalog or API request.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+import { HUMANOID_V1 } from "../vendor/humanoid/net.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -10,6 +13,52 @@ import { inAllLanguages } from "./lib/editor-i18n.mjs";
 const js = process.env.NANOODLE_JS ?? fileURLToPath(new URL("../../nanoodle-js", import.meta.url));
 const catalog = resolve(js, "src/humanoid/catalog.mjs");
 const packs = existsSync(catalog) ? (await import(pathToFileURL(catalog))).MOVE_PACKS : null;
+
+// Budget the decoded payload. Keep the training receipt and the actual
+// model in sync, including when there is no sibling SDK installed.
+const here = (path) => new URL("../" + path, import.meta.url);
+const receipt = JSON.parse(readFileSync(here("vendor/humanoid/results.json"), "utf8"));
+const digest = (data) => createHash("sha256").update(data).digest("hex");
+const budget = { travel: 108608, action: 265280, gesture: 144256 };
+assert.deepEqual(Object.keys(HUMANOID_V1).sort(), Object.keys(budget).sort());
+for (const [group, bytes] of Object.entries(budget)) {
+  const net = HUMANOID_V1[group];
+  const raw = Buffer.from(net.data, "base64");
+  const record = receipt.find((row) => row.group === group);
+  assert.equal(net.takes, 8);
+  assert.equal(raw.length, bytes, group);
+  assert.equal(record.payload, raw.length);
+  assert.equal(digest(raw), record.sha256, group);
+}
+if (packs) {
+  const { weights } = await import(pathToFileURL(resolve(js, "src/humanoid/compact/weights.mjs")));
+  const raw = Buffer.from(weights.weights, "base64");
+  assert.equal(raw.length, 171144);
+  assert.equal(digest(raw), weights.sha256);
+  const curve = readFileSync(resolve(js, "src/humanoid/curve.mjs"));
+  assert.ok(curve.length < 4096);
+  assert.equal(digest(curve), "837929f9ef5b7a19defee398ac23e41435c458ad8b54fd48a92b8bf2b5abac13");
+  assert.deepEqual(readFileSync(resolve(js, "src/page-assets/humanoid/net.mjs")), readFileSync(here("vendor/humanoid/net.mjs")));
+}
+
+// The public starter needs no login or provider step. The link ships
+// as graph data so visitors can upload their own GLB on the first card.
+const news = JSON.parse(readFileSync(here("updates.json"), "utf8"));
+const item = news.find((entry) => entry.media?.src === "updates-media/local-skeleton-moveset.mp4");
+const link = new URL(item.workflow);
+assert.equal(link.origin, "https://nanoodle.com");
+assert.equal(link.hash.slice(0, 3), "#g=");
+const graph = JSON.parse(gunzipSync(Buffer.from(link.hash.slice(3), "base64url")));
+assert.deepEqual(graph.nodes.map((n) => n.type), ["mupload", "localskeleton", "moveset"]);
+const [source, fit, moves] = graph.nodes;
+assert.equal(source.fields.url, "https://nanoodle.com/examples/humanoid/bracken.glb");
+assert.deepEqual(moves.fields, { moves: "All", take: "1", speed: "1" });
+assert.deepEqual(graph.links.map(({ from, to }) => [from.node, from.port, to.node, to.port]), [
+  [source.id, "model", fit.id, "mesh"],
+  [fit.id, "model", moves.id, "mesh"],
+]);
+assert.ok(existsSync(here("examples/humanoid/bracken.webp")));
+console.log("Humanoid · trained weights and local starter graph verified");
 
 for (const play of [false, true]) {
   const page = play ? "play.html" : "index.html";

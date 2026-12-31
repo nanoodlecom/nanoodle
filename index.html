@@ -12555,7 +12555,10 @@ function mountBracken(n){
         if(geoOn()) geoSettleNew(source,{ dir:"in", anchor:n, wire:()=>true });
         else separateOnAdd(source);
         redraw();
-        revealAddedNode(n,source);
+        // Keep the connected Moveset card on screen when trying the small starter.
+        const next = graph.links.find(l=>l.from.node===n.id && l.from.port==="model" && byId(l.to.node)?.type==="moveset");
+        if(next && graph.nodes.length===3) fitView(hintPad());
+        else revealAddedNode(n,source);
       }finally{ undoMuted = wasMuted; }
     }catch(_){ toast(t("Could not load the example. Try a local GLB."),"warn"); }
     finally{ b.disabled = false; }
@@ -17906,6 +17909,9 @@ function showMupload(n){
     return;
   }
   if(typeof n.fields.model==="string" && n.fields.model) mountGlbStage(n, host, n.fields.model, "in", { allowRemote:false });
+  // This bundled poster identifies the starter before Run. Never fetch a shared model URL on load.
+  else if(n.fields.url==="https://nanoodle.com/examples/humanoid/bracken.glb")
+    host.innerHTML = '<img src="/examples/humanoid/bracken.webp" alt="bracken.glb">';
   else if(n.fields.url) host.textContent = String(n.fields.url).split(/[?#]/)[0].split("/").pop() || n.fields.url;   // only its name: a shared workflow must not fetch a link by itself
 }
 function mountMupload(n){
