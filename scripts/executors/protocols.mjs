@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { caseDigest } from "./inventory.mjs";
 import { checkUploads } from "./probes.mjs";
 
 // Each filter must match at least one case. The kit uses substring filters.
@@ -42,7 +45,11 @@ const fileErrors = new Map([
 
 export function basicCases(entries) {
   const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
-  for (const { id, case: fixture } of selected) {
+  const seen = new Set();
+  for (const { id, case: fixture, problems } of selected) {
+    if (seen.has(id)) throw new Error("Duplicate basic case ID " + id);
+    seen.add(id);
+    if (problems?.length) throw new Error("Invalid basic case " + id + "\n" + problems.join("\n"));
     // The kit can replace the inline graph or even the inspect command.
     // Only run the graph whose node types we can see here.
     const path = fileErrors.get(id);
@@ -51,12 +58,64 @@ export function basicCases(entries) {
         (path ? JSON.stringify(fixture.args) !== JSON.stringify(["--env-file", path]) : "args" in fixture)) {
       throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
     }
+    // The kit merges fixture variables after installing its proxy. Keep only
+    // the two known values and forbid executables that shadow the normal PATH.
+    if ("programs" in fixture || Object.entries(fixture.env ?? {}).some(([key, value]) =>
+        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
+      throw new Error("Review the mock environment for " + id + " before running it in basic mode.");
+    }
+    // Loopback bypasses the kit's trap proxy. An endpoint with no URL
+    // uses port 8787, and a route can also come from mode, a wire or --set.
+    if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
     if (fixture.command === "inspect") continue;
+    for (const node of fixture.graph.nodes) {
+      if (node.type !== "endpoint") continue;
+      if (node.fields?.url !== "{{other}}/x" || !["chat", "image", "video", "audio", "json"].includes(node.fields.mode ?? "chat") ||
+          fixture.inputs || fixture.settings || fixture.graph.links?.some(l => ["url", "mode"].includes(l.to?.port))) {
+        throw new Error("Review " + id + " before changing the mock endpoint address.");
+      }
+    }
     checkUploads(fixture.graph.nodes, id);
     const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
   }
   return selected;
+}
+
+// Use the reviewed in-memory JSON and the same private file copies for both
+// passes. Never reload case files from a checkout while the check is running.
+export function stageCases(entries, kit, temp, reviewed) {
+  const root = realpathSync(dirname(kit)) + sep;
+  const selected = structuredClone(entries), files = Object.create(null), copies = new Map(), pending = [];
+  for (const { id, path, case: fixture } of selected) {
+    let changed = reviewed?.cases?.[id] !== caseDigest(fixture);
+    fixture.name = id;
+    for (const asset of Object.values(fixture.assets || {})) {
+      if (!asset.fixture) continue;
+      const file = realpathSync(resolve(dirname(path), asset.fixture));
+      if (isAbsolute(asset.fixture) || !file.startsWith(root)) throw new Error("Fixture outside conformance in " + id);
+      const key = file.slice(root.length).split(sep).join("/");
+      if (!copies.has(key)) {
+        const bytes = readFileSync(file);
+        files[key] = digest(bytes);
+        copies.set(key, join(temp, "asset-" + copies.size + "-" + basename(file)));
+        writeFileSync(copies.get(key), bytes, { flag: "wx" });
+      }
+      if (files[key] !== reviewed?.files?.[key]) changed = true;
+      asset.fixture = copies.get(key);
+    }
+    if (changed) pending.push(id);
+  }
+  return { selected, files, pending };
+}
+
+// runAll prefixes every item in a temporary cases.json with the file name.
+export const caseId = id => id.replace(/^cases#/, "");
+export function restoreCaseIds(result) {
+  for (const c of result.cases) c.id = caseId(c.id);
+  for (const table of Object.values(result.coverage || {})) {
+    for (const [type, id] of Object.entries(table)) if (id) table[type] = caseId(id);
+  }
 }
 
 const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);

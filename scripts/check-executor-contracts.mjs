@@ -17,7 +17,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { basicCases, checkRuns, comparableTraces, payload, protocols, resultShape, surveySignature, verifySurvey } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases, surveySignature, verifySurvey } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
@@ -523,7 +523,7 @@ assert.deepEqual(basicCases([designInspection]), [designInspection]);
 assert.throws(() => basicCases([{ ...designInspection, case: { graph: design.graph } }]), /embedded model/);
 const newStep = { id: "smoke/branch#next", case: { graph: { nodes: [{ type: "new-maker" }] } } };
 for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-folder", "{{files}}"]]) {
-  const c = { id: "interface/api-key#" + id, case: { graph: { nodes: [] }, args: ["--env-file", path] } };
+  const c = { id: "interface/api-key#" + id, case: { graph: { nodes: [] }, env: { NANOGPT_API_KEY: "env-key" }, args: ["--env-file", path] } };
   assert.deepEqual(basicCases([c]), [c]);
   for (const args of [[], ["--env-file", ".env"], [...c.case.args, "other.json"]]) {
     assert.throws(() => basicCases([{ ...c, case: { ...c.case, args } }]), /arguments/);
@@ -550,6 +550,23 @@ for (const extra of [{ argv: ["run", "another.json"] }, { args: ["another.json"]
   assert.throws(() => basicCases([{ ...designInspection, case: { ...designInspection.case, ...extra } }]), /review/i);
 }
 assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
+const destination = "http://127.0.0.1:8787/v1/chat/completions";
+const endpoint = (fields, extra = {}, links = []) => ({ id: "endpoint/requests#chat-with-system-next",
+  case: { graph: { nodes: [{ id: "e", type: "endpoint", fields }], links }, ...extra } });
+const mockHost = { url: "{{other}}/x" };
+for (const item of [endpoint({}), endpoint({ url: destination }), endpoint({ ...mockHost, mode: "chat | " + destination }),
+  endpoint(mockHost, { baseUrl: destination }), endpoint(mockHost, { baseUrl: null }),
+  endpoint(mockHost, { settings: { "e.url": destination } }), endpoint(mockHost, { inputs: { URL: destination } }),
+  endpoint(mockHost, { env: { NANOGPT_BASE_URL: destination } }), endpoint(mockHost, { env: { NO_PROXY: "*" } }),
+  endpoint(mockHost, { programs: { python3: "replacement" } }),
+  ...["url", "mode"].map(port => endpoint(mockHost, {}, [{ to: { node: "e", port } }]))]) {
+  assert.throws(() => basicCases([item]), /mock/);
+}
+assert.throws(() => basicCases([endpoint(mockHost), endpoint(mockHost)]), /Duplicate/);
+assert.throws(() => basicCases([{ ...endpoint(mockHost), problems: ["bad name"] }]), /bad name/);
+const safeEndpoint = replayCases(spec, basicCases([endpoint(mockHost)])).cases[0];
+assert.equal(safeEndpoint.graph.nodes[0].fields.url, "{{base}}/unexpected");
+assert.equal(safeEndpoint.settings["e.url"], mockHost.url);
 const sample = { nodes: { choice: nodes.choice } };
 const choice = [{ nodeId: "choice", field: "selected", kind: "choice", optional: false }];
 const results = [{ nodeId: "choice" }];
@@ -989,6 +1006,45 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
 }
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
+  // Snapshot local assets for both runs without allowing out-of-tree reads.
+  const kit = join(scratch, "conformance", "cases"), source = join(kit, "item.json");
+  mkdirSync(kit, { recursive: true });
+  const picture = join(kit, "..", "picture.png");
+  writeFileSync(picture, "original");
+  const row = { ...endpoint(mockHost, { assets: { pic: { fixture: "../picture.png" } } }), path: source };
+  const review = track([{ ...row, problems: [] }]);
+  const stage = (r, name, reviewed = review) => {
+    const target = join(scratch, name);
+    mkdirSync(target);
+    return stageCases([r], kit, target, reviewed);
+  };
+  const first = stage(row, "first");
+  assert.deepEqual(first.pending, [row.id]);
+  assert.match(first.files["picture.png"], /^[0-9a-f]{64}$/);
+  review.files = first.files;
+  assert.deepEqual(stage(row, "approved").pending, []);
+  assert.deepEqual(stage(row, "new", { files: first.files }).pending, [row.id]);
+  const changed = structuredClone(row);
+  changed.case.routes = [{ path: "/x", json: { data: [{ url: destination }] } }];
+  assert.deepEqual(stage(changed, "updated").pending, [row.id]);
+  const [staged] = first.selected;
+  assert.equal(staged.case.name, row.id);
+  assert.equal(row.case.assets.pic.fixture, "../picture.png");
+  writeFileSync(picture, "changed");
+  assert.deepEqual(stage(row, "modified").pending, [row.id]);
+  assert.equal(readFileSync(staged.case.assets.pic.fixture, "utf8"), "original");
+  assert.equal(replayCases(spec, [staged]).cases[0].assets.pic.fixture, staged.case.assets.pic.fixture);
+  writeFileSync(join(scratch, "outside"), "");
+  row.case.assets.pic.fixture = "../../outside";
+  assert.throws(() => stageCases([row], kit, scratch), /outside conformance/);
+  const prefixed = "cases#" + row.id;
+  const result = { commands: [{ name: "js" }], cases: [{ id: prefixed, results: {} }],
+    coverage: { js: { endpoint: prefixed, image: null } } };
+  restoreCaseIds(result);
+  assert.equal(caseId(prefixed), row.id);
+  assert.deepEqual(result.coverage.js, { endpoint: row.id, image: null });
+  assert.ok(issues(check => checkRuns(result, false, check)).some(d => d.path === "js." + row.id));
+
   // A progress file is useful after a long run is interrupted. It must
   // never look verified and must leave no stale bytes in the final report.
   const partial = join(scratch, "partial.json");

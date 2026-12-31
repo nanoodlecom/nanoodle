@@ -278,9 +278,16 @@ Inspect the case names and the failure paths before drawing conclusions.
   catches a changed value or dropped assertion even when the same field is
   still used elsewhere. A change under `contract.fixtures.cases.group/file#name`
   points to case `name` in `conformance/cases/group/file.json` in nanoodle-js.
-  The basic run executes selected local and simulated HTTP cases. A new node
-  type in a selected run needs review before the test can execute it.
-  The basic selection must use inline graphs and the usual CLI arguments.
+  The basic run checks the JSON and the SHA-256 of referenced files under
+  `conformance/` (`contract.fixtures.files`). It rejects duplicate case IDs.
+  If a selected case or file is new or changed, independent checks still run.
+  The checker lists the affected cases and exits before running them until
+  you review the changes and use `--refresh`. Both the mock run and the
+  replay use private copies of the checked JSON and fixture files.
+  Even during a refresh, selected runs require known node types, inline graphs
+  and the usual CLI arguments. They cannot replace the mock provider address,
+  inject programs or override the proxy environment. Custom endpoints use
+  `{{other}}/x` on the second mock server with a plain mode and no route wires.
   The only extra arguments accepted are the two exact `--env-file` error
   fixtures. Both refer to the test's temporary files.
   An Image input can store a texture recipe beside a picture or in place of it.
@@ -304,7 +311,9 @@ Inspect the case names and the failure paths before drawing conclusions.
   supplying the same values through `--input` and `--set`. This catches a
   flag that passes validation but changes a request or an output. File inputs
   use actual fixture files. The second pass has to cover every provider and
-  endpoint again. A case already using CLI overrides keeps its original test.
+  endpoint again. Endpoint replays keep a different mock URL in the graph so
+  a missed `--set` fails on the mock instead of reaching a local service.
+  A case already using CLI overrides keeps its original test.
 - The full run tries a separate `--set` on every locked setting and every
   setting that can be wired. Each must be refused for the correct reason
   before execution. It runs every kit case, including browser and media work, and
@@ -416,7 +425,9 @@ a timing failure on a busy machine.
    `node scripts/gen-js-engine.mjs` against the matching JS checkout.
 3. Run the check with the intended sources **without** refreshing. Investigate
    every failure and review each change. A new option or protocol is visible
-   even when all three executors already agree.
+   even when all three executors already agree. Before refreshing, review
+   changed fixtures, including response URLs and redirects. A loopback URL
+   can reach a local service outside the kit.
 4. For an intentional change, run `node scripts/executor-contracts.mjs --refresh`
    with the same source selection. This writes the baseline atomically only
    after all requested checks pass. Review the diff in Git, rerun without

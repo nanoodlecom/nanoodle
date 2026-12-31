@@ -471,7 +471,9 @@ export function replayCases(spec, entries) {
           arg = arg.replace(/^\{\{data:([^}]+)\}\}$/, "@{{file:$1}}");
         }
         (test[group] ??= {})[id + "." + field] = arg;
-        delete fields[field];
+        // A broken --set must fail against a mock, never reach the local default on port 8787.
+        if (type === "endpoint" && field === "url") fields.url = "{{base}}/unexpected";
+        else delete fields[field];
       }
     }
     if (!test.inputs && !test.settings) continue;
