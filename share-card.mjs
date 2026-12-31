@@ -19,10 +19,11 @@ const portSymbols = {
   "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
   "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22",
   "game": "M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1",
-  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"
+  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14",
+  "network": "M8 6A2.5 2.5 0 1 1 3 6A2.5 2.5 0 1 1 8 6ZM8 18A2.5 2.5 0 1 1 3 18A2.5 2.5 0 1 1 8 18ZM21 12A2.5 2.5 0 1 1 16 12A2.5 2.5 0 1 1 21 12ZM8 7L16 11M8 17L16 13M5.5 8.5V15.5"
 };
 // END PORT SYMBOLS
-const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model', game:'Game', document:'Document' };
+const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model', game:'Game', document:'Document', network:'Network' };
 function output(port, type) {
   if (port === 'map' && type === 'livingworlds') return 'text';
   if (port === 'model') return 'model3d';
@@ -39,6 +40,7 @@ function terminal(type) {
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
+  if (['collisionnet','effectsnet','steeringnet'].includes(type)) return ['network'];
   if (type === 'dupload') return ['document','text'];
   if (['build3d', 'animated', 'facerig', 'skeleton', 'localskeleton', 'moveset'].includes(type)) return ['model3d'];
   if (type === 'lipsync3d') return ['model3d','audio'];
@@ -176,7 +178,7 @@ export async function drawShareCard(graph) {
   ]);
   const style = getComputedStyle(document.documentElement);
   const value = key => style.getPropertyValue('--nano-color-'+key).trim();
-  const color = k => value(k+'-port');
+  const color = k => value(k+'-port') || (k==='network' ? '#df65ff' : '');
   const ink=value('ink'), muted=value('muted'), edge=value('line'), bg=value('canvas');
   const mono='22px "IBM Plex Mono", monospace';
   function dot(x,y,r,fill) {

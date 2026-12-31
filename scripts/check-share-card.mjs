@@ -66,6 +66,11 @@ const island=cardLayout({
   links:[connect('livingworlds','llm','map')],
 });
 assert.equal(island.wires[0].kind,'text');
+for (const type of ['collisionnet','effectsnet','steeringnet']) {
+  assert.deepEqual([...cardLayout({nodes:[step(type)]}).nodes[0].outputs],['network']);
+  const layout=cardLayout({nodes:[step(type),step('game')],links:[connect(type,'game','network')]});
+  assert.equal(layout.wires[0].kind,'network');
+}
 const source=['sheet','layout','frame7','model','yes','no'];
 const paired=cardLayout({
   nodes:[step('slice-3d','a'),step('llm','b')],

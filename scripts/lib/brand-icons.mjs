@@ -6,7 +6,8 @@ const kit = JSON.parse(readFileSync(file, 'utf8'));
 // Drawn for this site and not in the kit yet. Take them out when a kit release has them.
 const GAME = 'M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1';
 const DOCUMENT = 'M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14';
-export const siteTypes = { game: GAME, document: DOCUMENT };
+const NETWORK = 'M8 6A2.5 2.5 0 1 1 3 6A2.5 2.5 0 1 1 8 6ZM8 18A2.5 2.5 0 1 1 3 18A2.5 2.5 0 1 1 8 18ZM21 12A2.5 2.5 0 1 1 16 12A2.5 2.5 0 1 1 21 12ZM8 7L16 11M8 17L16 13M5.5 8.5V15.5';
+export const siteTypes = { game: GAME, document: DOCUMENT, network: NETWORK };
 export const types = { ...kit.types, ...siteTypes };
 export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: GAME },
   dupload: { label: 'Document input', kind: 'document', path: DOCUMENT },
@@ -25,9 +26,9 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   localskeleton: { label: 'Local Skeleton', kind: 'model3d', path: 'M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6' },
   moveset: { label: 'Moveset', kind: 'model3d', path: 'M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5' },
   build3d: { label: 'Build 3D', kind: 'model3d', path: 'M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22' },
-  collisionnet: { label: 'Collision Network', kind: 'text', path: 'M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21' },
-  effectsnet: { label: 'Effects Network', kind: 'text', path: 'M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21' },
-  steeringnet: { label: 'Steering Network', kind: 'text', path: 'M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z' },
+  collisionnet: { label: 'Collision Network', kind: 'network', path: 'M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21' },
+  effectsnet: { label: 'Effects Network', kind: 'network', path: 'M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21' },
+  steeringnet: { label: 'Steering Network', kind: 'network', path: 'M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z' },
   spellforge: { label: 'Spell Forge', kind: 'image', path: 'M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21' },
   livingworlds: { label: 'Living Worlds', kind: 'model3d', path: 'M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17' },
   artdirector: { label: 'Art Director', kind: 'text', path: 'M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11' },
@@ -35,7 +36,7 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   lipsync3d: { label: 'Lip Sync 3D', kind: 'model3d', path: 'M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17' },
   animated: { label: 'Animated', kind: 'model3d', path: 'M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3' } };
 export const { actions } = kit;
-const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game', 'document'];
+const allowed = ['text', 'image', 'video', 'audio', 'model3d', 'game', 'document', 'network'];
 if (Object.keys(types).sort().join() !== [...allowed].sort().join()) throw Error('Unknown port palette');
 for (const [key,node] of Object.entries(nodes)) {
   if (!/^[a-z][a-z0-9-]*$/.test(key) || ![...allowed, 'note'].includes(node.kind)) throw Error(key);

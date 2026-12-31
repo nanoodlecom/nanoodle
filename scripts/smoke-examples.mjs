@@ -382,8 +382,15 @@ async function exercise(browser, width) {
         for (const socket of n.el.querySelectorAll('.port')) {
           const label = socket.getAttribute('aria-label');
           const direction = socket.dataset.dir === 'in' ? 'Input' : 'Output';
-          expect(socket.getAttribute('role') === 'group' && label?.startsWith(direction + ' · ' + socket.dataset.port),
+          const name = socket.dataset.ptype === 'network' ? 'Network' : socket.dataset.port;
+          expect(socket.getAttribute('role') === 'group' && label?.startsWith(direction + ' · ' + name),
             n.id + ' socket name ' + label);
+          if (socket.dataset.ptype === 'network' && direction === 'Input') {
+            const roles = socket.dataset.port === 'network' ? ['collision', 'effects', 'steering'].filter(role =>
+              !graph.links.some(l => l.to.node === n.id && l.to.port === role)) : [socket.dataset.port];
+            expect(roles.length && roles.every(role => label?.includes(NODE_TYPES[role + 'net'].title)),
+              n.id + ' missing network role in ' + label);
+          }
           if (socket.matches('.disabled, .filled')) expect(socket.tabIndex < 0, n.id + ' inactive tab stop');
         }
         expect(box.left >= rect.left - 1 && box.right <= rect.right + 1 &&

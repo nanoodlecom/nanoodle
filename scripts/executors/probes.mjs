@@ -75,7 +75,7 @@ function designSettings(nodes) {
   return { name: "design-settings", graph: graph(steps, links), warnings: [], editable };
 }
 
-const gameNetworks = ["collision", "effects", "steering"];
+export const gameNetworks = ["collision", "effects", "steering"];
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
   audio: ["aupload", "audio"], model3d: ["mupload", "model"], document: ["dupload", "document"], game: ["game", "game"],

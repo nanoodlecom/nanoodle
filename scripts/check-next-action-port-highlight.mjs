@@ -225,7 +225,7 @@ function toy(name, ok, detail) {
       nearestPort: () => null, connect: (node, port, toNode, toPort) => { ctx.graph.links.push({ id: "new", from: { node, port }, to: { node: toNode, port: toPort } }); return true; },
       removeLink: id => { ctx.graph.links = ctx.graph.links.filter(l => l.id !== id); }, dismissConnectHint() {}, openQuickAdd() { quickAdds++; },
     };
-    alternate.closest = () => alternate;
+    alternate.closest = selector => selector === ".port" ? alternate : null;
     vm.createContext(ctx); new vm.Script(wireSource).runInContext(ctx);
     const event = { pointerId: 7, clientX: 20, clientY: 20, preventDefault() {}, stopPropagation() {} };
     ctx.startWire(pickup ? target : source, event);

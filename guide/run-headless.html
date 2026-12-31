@@ -525,8 +525,9 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       <a href="/examples/game-networks/lab/">compare styles and save an offline copy</a> or
       <a href="/examples/game-networks/noodle-graph.json" download>download the connected Game workflow</a>.
       Each Network step returns a small JSON recipe as text on its <code>network</code> output.
-      Creating the recipe requires no model call or browser. Connect any combination of these
-      outputs to the matching inputs on a <a href="#patchling">Game</a> step.</p>
+      Creating the recipe requires no model call or browser. In the editor, connect each output
+      to the next <strong>Network</strong> slot on <a href="#patchling">Game</a>. The saved workflow
+      uses the following input names regardless of the order you connect them.</p>
       <ul>
         <li>Wire <code>collisionnet</code> to <code>collision</code>. Ask Game to bounce a ball off
         circular bumpers. Try <code>rubber</code>, <code>stone</code> or <code>gel</code>.</li>
@@ -538,7 +539,7 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       <p>Set <code>style</code> to one of the three names in lowercase. The first is the default.
       Choose a whole-number <code>strength</code> from 0 to 100 (default 70)
       and <code>seed</code> from 0 to 9999 (default 1). Use the same seed to repeat a variation.
-      A Text or Choice wire can supply any setting. Only the matching Network output can feed each Game socket.</p>
+      A Text or Choice wire can supply any setting. Game accepts one network of each kind.</p>
       <p>The saved game includes the connected functions in <code>window.kitNetwork</code>.
       <code>kitNetwork.collision(a, b)</code> checks two bodies centered at <code>x, y</code>.
       Give each a radius <code>r</code> for a circle or a width and height <code>w, h</code> for an
