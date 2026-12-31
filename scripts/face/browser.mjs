@@ -717,8 +717,12 @@ async function narrator() {
     await p.locator("#examplessearch").fill("Voice Network");
     const card = p.locator('#exampleslist [data-slug="echo-steps"]');
     await card.waitFor();
+    const play = card.locator(".ex-actions a");
+    assert.equal(await play.getAttribute("href"), "examples/face/echo-steps/");
+    assert.match(await play.textContent(), /Play the game/);
     await card.locator("button").click();
     await p.waitForFunction(() => exampleGuide?.copy.slug === "echo-steps");
+    await p.waitForSelector('#eglesson[href="/examples/face/echo-steps/"]', { state: "attached" });
     const box = p.locator('.node[data-id="voice"]');
     await box.locator("[data-speakline]:enabled").waitFor();
     const loaded = await p.evaluate(() => ({

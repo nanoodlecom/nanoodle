@@ -16,7 +16,8 @@
     "first": "voice",
     "edit": "In Narrator, choose Bright or Warm. Type a line and press Try voice for free. Running Game uses credits to build the game.",
     "check": "Play a round. Do the numbers you hear match the pads that light up? Replay the clue, then try it with sound muted.",
-    "thumb": "examples/previews/echo-steps.webp"
+    "thumb": "examples/previews/echo-steps.webp",
+    "demo": "examples/face/echo-steps/"
   },
   "particle-morph": {
     "file": "examples/motion/particle-morph.noodle-graph.json",
