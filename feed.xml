@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-9f0d2437d1f2</id>
+    <title type="text">Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-9f0d2437d1f2"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="html">Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#g=H4sIAAAAAAACA22QQW6DMBBF7_LXVmhIm7be5RxVFgZPEsTYY2GTBiHuXgFKA1F2tjT_zZ_X4wq9VfBiKUL_9KgsNAqxHRRSFwgarg0sxkLhBv2m0EHvcoVf6N3HXuFUEdsI3aNtGBqXlELUWeaNF7FMm1JcRjfjAlPMLq0zXiqbFY0pa_KbMxcYBvW_2VN8rGYpDceamJL4ucD7fl3hM19WCI24kKCxYDq5LpnTl9JM-87XtK_VQXNS48A85k095rdQiIHITu9hOCpw5esnfU11hsKpETeCRr8Pr0GaNBWxxBgUkqxmZgP3IYqXJz8lVyG-gq-DL-l3F2v6cfgDNNqp2AkCAAA&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-e82971a98507</id>
     <title type="text">Inspect a finished step without paying for it again. Choose ✓ on a step to see its result, or ▶ to run up to an edited step. Run keeps unchanged results. For a fresh run, press Ctrl+Enter (⌘+Enter on Mac) or choose Rerun all. This calls the models again and uses credit.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-e82971a98507"/>

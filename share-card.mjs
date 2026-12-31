@@ -8,7 +8,7 @@ const labels = {
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', overlayvideo:'Overlay video', soundtrack:'Soundtrack',
   animate2d:'Animate 2D', particles:'Particle backdrop', transitionimage:'Transition image', transitionvideo:'Transition video', motiondirector:'Motion director', vlettering:'Video lettering', lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', build3d:'Build 3D', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', skeleton:'Skeleton', localskeleton:'Local Skeleton', moveset:'Moveset', build3d:'Build 3D', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {
@@ -39,7 +39,7 @@ function terminal(type) {
   if (['model3d','mupload','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
   if (type === 'dupload') return ['document','text'];
-  if (type === 'build3d' || type === 'animated' || type === 'facerig') return ['model3d'];
+  if (['build3d', 'animated', 'facerig', 'skeleton', 'localskeleton', 'moveset'].includes(type)) return ['model3d'];
   if (type === 'lipsync3d') return ['model3d','audio'];
   if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d','spellforge'].includes(type)) return ['image'];
   if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','overlayvideo','animate2d','particles','transitionimage','transitionvideo','vlettering','lipsync','videosound'].includes(type)) return ['video'];

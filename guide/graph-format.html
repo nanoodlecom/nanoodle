@@ -174,8 +174,18 @@
       the server runs supported media processors at no extra charge. For example, connect
       Motion director’s <code>text</code> to Animate 2D’s <code>plan</code> to get a video
       from the same graph. Only the plan edit uses a paid model in this pair.</p>
+      <p id="humanoid"><b>Give a character a set of moves.</b> Add Moveset, click <b>Load a rigged goblin</b> and run it.
+      Change the take or choose individual clips and run again. Everything on this card runs in the browser.
+      To use another character, connect 3D input or 3D model → Local Skeleton → Moveset → Game, using the
+      <code>model</code> output and <code>mesh</code> input each time. Start with a single uncompressed, Y-up GLB,
+      standing with legs apart and arms clear of the body. Leave out the floor and any weapons.
+      On Local Skeleton, a small model writes a Patchling edit from measurements and any short fitting notes
+      such as <code>lower wrists 2 points</code>. This step and Moveset need no key. Game uses a model to write the game.
+      If you need a chat or vision model for fitting, choose Skeleton. Each Skeleton run asks the selected chat model for one Patchling edit, using dimensions and, for a vision model,
+      four rendered views. Check the joint sheet. Save the fitted GLB to reuse it in Moveset without another model call.
+      <a href="/guide/run-headless#humanoid">Files, clip names and local execution</a>.</p>
       <p>On nanoodle-mcp 0.16.0 or later, you can use file inputs and logic in hosted custom graphs.
-      Before including Animated, check that <code>noodle_guide</code> lists <code>animated</code> on your server.
+      Check <code>noodle_guide</code> on your server for <code>animated</code>, <code>skeleton</code>, <code>localskeleton</code> and <code>moveset</code> before using them.
       See how to <a href="/guide/run-headless#hosted-steps">try Split text and Compare</a>
       without a model, <a href="/guide/run-headless#hosted-inputs">supply a file</a> or
       <a href="/guide/custom-endpoint#hosted-mcp">call a public HTTPS service</a>.
@@ -253,6 +263,9 @@
         <tr><td><code>livingworlds</code></td><td>Living Worlds</td><td>local</td><td>image (palette), plan</td><td>model (animated GLB), image, sheet (image), map (JSON), plan, report</td><td><code>biome</code>, <code>seed</code>, <code>relief</code>, <code>forest</code>, <code>village</code>, <code>river</code>, <code>color</code>, <code>plan</code></td></tr>
         <tr><td><code>artdirector</code></td><td>Art Director</td><td>NanoGPT</td><td>prompt (brief), optional starting plan</td><td>plan (JSON for the selected generator)</td><td><code>model</code>, <code>prompt</code>, <code>target</code> (spellforge by default, or livingworlds), <code>plan</code></td></tr>
         <tr><td><code>draw2d</code></td><td>Draw 2D</td><td>NanoGPT</td><td>image, image2, …, drawing (a drawing to change); field port <code>prompt</code></td><td>image, sheet (image), layout (<code>text</code>, JSON), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
+        <tr><td><code>localskeleton</code></td><td>Local Skeleton</td><td>local</td><td>mesh (one standing, unrigged humanoid GLB), field port <code>prompt</code></td><td>model (<code>model3d</code>, skinned GLB), image, sheet (joint views), report (<code>text</code>)</td><td><code>prompt</code> (short fitting notes or pins)</td></tr>
+        <tr><td><code>skeleton</code></td><td>Skeleton</td><td>NanoGPT (one fit)</td><td>mesh (one standing, unrigged humanoid GLB), field port <code>prompt</code></td><td>model (<code>model3d</code>, skinned GLB), image, sheet (joint views), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code> (optional fitting notes)</td></tr>
+        <tr><td><code>moveset</code></td><td>Moveset</td><td>local</td><td>mesh (a GLB from Local Skeleton or Skeleton)</td><td>model (<code>model3d</code>, animated GLB), image, sheet (poses), report (<code>text</code>)</td><td><code>moves</code> (pack or clip names), <code>take</code> (1–8 or 0 for all), <code>speed</code> (0.25–3)</td></tr>
         <tr><td><code>build3d</code></td><td>Build 3D</td><td>NanoGPT</td><td>image, image2, …, mesh (a 3D model to change); field port <code>prompt</code></td><td>model (<code>model3d</code>, GLB with its animations), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>rounds</code> (improvements at most), <code>reasoningEffort</code></td></tr>
         <tr><td><code>animated</code></td><td>Animated</td><td>NanoGPT</td><td>mesh (one GLB), image, image2, … (optional pose references), field ports <code>prompt</code>, <code>clip</code>, <code>duration</code>, <code>loop</code></td><td>model (<code>model3d</code>, new clip first), image, sheet (image), report (<code>text</code>)</td><td><code>model</code>, <code>prompt</code>, <code>clip</code>, <code>duration</code> (0.25–30 seconds), <code>loop</code> (default true), <code>rounds</code> (0–6 repairs), <code>reasoningEffort</code></td></tr>
         <tr><td><code>facerig</code></td><td>Face Rig</td><td>NanoGPT</td><td>mesh (one neutral GLB), optional <code>prompt</code> for placement</td><td>model (fitted GLB), image, sheet, controls (JSON), report</td><td><code>model</code>, <code>prompt</code>, <code>reasoningEffort</code></td></tr>

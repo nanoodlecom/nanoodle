@@ -7,7 +7,7 @@ import { movie } from "./movie.mjs";
 import assert from "node:assert/strict";
 const here = dirname(fileURLToPath(import.meta.url));
 const sdk = resolve(process.env.NANOODLE_JS || resolve(here, "../../../nanoodle-js"));
-const { stageKit } = await import(pathToFileURL(resolve(sdk, "src/stage-kit.mjs")));
+const { stageKitSource } = await import(pathToFileURL(resolve(sdk, "src/stage-kit.mjs")));
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT || "playwright");
 const dir = resolve(process.argv[2] || "face-runs"),
   file = (name) => resolve(dir, name);
@@ -25,7 +25,7 @@ try {
   const page = await browser.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (r) => r.abort());
-  await page.evaluate(stageKit);
+  await page.addScriptTag({ content: stageKitSource() });
   await page.evaluate(
     async ({ art, retro, mono }) => {
       for (const [name, data] of [

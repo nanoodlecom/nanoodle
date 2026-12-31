@@ -66,7 +66,7 @@ const thumbExpr = fn.match(/const thumb=([^;]+);/)?.[1];
 assert.ok(resultExpr && thumbExpr, 'example links and thumbnails must be inspectable');
 assert.ok(fn.includes('LOCAL_ONLY_EXAMPLE_SLUGS.has(ex.slug)'), 'openExamples must consult LOCAL_ONLY_EXAMPLE_SLUGS');
 assert.ok(/const see=result\?/.test(fn) || /const see=result \?/.test(fn) || fn.includes('const see=result?'), 'openExamples must gate See result on truthy result');
-assert.ok(fn.includes('const previewWrap=result?') || fn.includes('const previewWrap=result ?'), 'openExamples must gate preview wrap on truthy result');
+assert.match(fn, /const previewWrap=result \|\| ex\.movie\s*\?/, 'preview links require a result or a verified video');
 const file = relative => {
   assert.match(relative, /^[\w/-]+\.[\w]+$/, `invalid sample path: ${relative}`);
   assert.ok(!relative.includes('..'), `sample path escapes site: ${relative}`);
@@ -129,9 +129,13 @@ function checkToastFlip({ graph, demo, thumb }) {
   const wires = g => g.links.map(({ from, to }) => from.node + '.' + from.port + ' → ' + to.node + '.' + to.port).sort();
   const outputs = input => [input + '.model → film.model', input + '.model → poses.model', 'poses.sheet → pixels.sheet'];
   assert.deepEqual(wires(graph), ['pace.text → flip.duration', 'toaster.model → flip.mesh', ...outputs('flip')].sort());
-  assert.deepEqual(wires(free), ['camera.text → film.azimuth', ...outputs('toaster')].sort());
+  // Azimuth is a number field on the camera, not a socket. A choice
+  // connected to a nonexistent socket used to have no effect.
+  assert.deepEqual(wires(free), outputs('toaster').sort());
   assert.deepEqual(free.nodes.map(n => n.type).sort(),
-    ['choice', 'comment', 'mupload', 'render3d', 'slice-3d', 'sprite-stack-render']);
+    ['comment', 'mupload', 'render3d', 'slice-3d', 'sprite-stack-render']);
+  assert.equal(node(free, 'film').fields.azimuth, 24);
+  assert.match(node(free, 'start').fields.text, /Studio cam.*Azimuth/);
   for (const id of ['film', 'poses', 'pixels']) assert.deepEqual(node(free, id).fields, node(graph, id).fields);
   const flip = node(graph, 'flip').fields;
   const url = 'https://nanoodle.com/';

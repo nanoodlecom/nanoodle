@@ -7,6 +7,7 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 ## Pages
 - [nanoodle on Base](https://nanoodle.com/base): the Base front door — agent payments in USDC on Base over x402, in preparation (the adapter is qualified offline; live settlement and any marketplace listing are not open yet).
 - [Editor](https://nanoodle.com/): the node editor (also reachable at /app and /editor). Build and run workflows; share a graph as a URL.
+- [Browse examples](https://nanoodle.com/#examples) by project or input. Preview a finished result, open a [Subnano workflow](https://nanoodle.com/#examples=field), [start with existing assets](https://nanoodle.com/#examples=starter) or [run a local edit](https://nanoodle.com/#examples=local).
 - [App builder](https://nanoodle.com/play) creates a form with inputs, Run and results. Share the link or export HTML. [Try the local greeting](https://nanoodle.com/guide/share-links#greeting). Generate new 3D models in the editor. Apps can take existing models through a 3D input.
 - [Apps](https://nanoodle.com/apps/) offers ready-to-run workflows with sample inputs. Choose Remix to open a workflow in the editor.
 - Try [five free media edits](https://nanoodle.com/guide/local-edits). Compare [four stills from a video](https://nanoodle.com/guide/local-edits#inspect-four-frames) or [two cuts of a sentence](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Both lessons include the input, settings and local results. No model key is needed.
@@ -14,7 +15,7 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 - [Terms, Privacy & FAQ](https://nanoodle.com/legal): how it works and what it does (and does not) collect.
 
 ## Choose how an agent runs it
-- [Copy a command from an app](https://nanoodle.com/guide/run-headless#app-command). The Agent button uses `npx nanoodle@0.34.1`. Inspect first. Check the [runner requirements](https://nanoodle.com/guide/run-headless#media-runner) for FFmpeg, ffprobe and Chromium. Motion Director uses one paid chat request to edit a plan.
+- [Copy a command from an app](https://nanoodle.com/guide/run-headless#app-command). The Agent button uses `npx nanoodle@0.35.0`, including for [Local Skeleton, Skeleton and Moveset](https://nanoodle.com/guide/run-headless#humanoid). Inspect first. Check the [runner requirements](https://nanoodle.com/guide/run-headless#media-runner) for FFmpeg, ffprobe and Chromium. Motion Director uses one paid chat request to edit a plan.
 - [Call a ready-made workflow on hosted MCP — Nano endpoint](https://nano.nanoodle.com/llms.txt) at https://nano.nanoodle.com/mcp. Paid runs use Nano (XNO) via x402. No account or API key is needed.
 - [Call a ready-made workflow on hosted MCP](https://mcp.nanoodle.com/llms.txt): start with a tool that matches the outcome, such as comparing image models, animating a still or making a song. Nano (XNO) is the default on this endpoint; eligible tools support NEAR and USDC on NEAR. Use `tools/list` on the endpoint for the exact tools and schemas.
 - [Compose a supported graph on hosted MCP](https://near.nanoodle.com/llms.txt). Check the allowed nodes with `noodle_guide` and pass `graph` and `inputs` to `price_noodle` for a free check before calling `run_noodle`. This endpoint accepts NEAR or Circle-issued USDC on NEAR for paid runs.

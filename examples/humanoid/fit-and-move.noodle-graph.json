@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "readme",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 650,
+      "w": 335,
+      "fields": {
+        "text": "One model request per fit\n\nLoad bracken.glb or an upright humanoid with space between the limbs. Run Skeleton and check the joint sheet. Save that GLB for later. Run Moveset locally to generate the clips.",
+        "color": "green"
+      }
+    },
+    {
+      "id": "body",
+      "type": "mupload",
+      "name": "Your standing GLB",
+      "x": 40,
+      "y": 40,
+      "w": 340,
+      "fields": {}
+    },
+    {
+      "id": "bones",
+      "type": "skeleton",
+      "name": "Fit the joints",
+      "x": 472,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Fit this upright character in its relaxed standing pose. Check the toes for the front. Keep the shoulders below the neck, with the wrists near the hips. Use the visible proportions."
+      }
+    },
+    {
+      "id": "clips",
+      "type": "moveset",
+      "name": "Make a moveset",
+      "x": 954,
+      "y": 40,
+      "w": 390,
+      "fields": {
+        "moves": "All",
+        "take": "1",
+        "speed": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "bones",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "bones",
+        "port": "model"
+      },
+      "to": {
+        "node": "clips",
+        "port": "mesh"
+      }
+    }
+  ]
+}

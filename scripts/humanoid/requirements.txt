@@ -1,0 +1,10 @@
+particlegan==0.20.1
+torch==2.13.0
+numpy==2.6.0
+scipy==1.18.1
+
+# Only for generating the example mesh
+scikit-image==0.26.0
+trimesh==5.2.6
+fast-simplification==0.2.0
+pillow==13.0.0

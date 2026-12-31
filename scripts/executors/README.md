@@ -306,11 +306,13 @@ Inspect the case names and the failure paths before drawing conclusions.
   If one command fails, the checker still compares the two successful runs.
   If all fail, the report lists the failures without marking the protocol
   as removed. Removing the scenario itself still shows up as a change.
-  PNGs are compared by decoded pixels. The Animated and Face Rig previews must
+  PNGs are compared by decoded pixels. The Animated, Face Rig and Skeleton previews must
   match byte for byte across all three commands and their replays. System
-  fonts vary across machines, so the checker verifies the captions against
-  an independent local rendering and saves a decoded pixel hash outside the
-  captions’ JPEG blocks. Timings, human error text and documented
+  fonts vary across machines, so the checker verifies captions and ruler numbers against
+  an independent local rendering and saves a decoded pixel hash outside
+  the labels’ JPEG blocks. The Skeleton comparison keeps the grid pixels
+  between the number labels and the margin below the last mark.
+  Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples after removing saved inputs and settings and
   supplying the same values through `--input` and `--set`. This catches a

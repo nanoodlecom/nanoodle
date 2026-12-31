@@ -1,5 +1,32 @@
 [
   {
+    "key": "pdf-to-particle-title",
+    "date": "2026-12-29",
+    "url": "https://subnano.ai/@nano_maxi/a-pdf-brief-with-three-rejected-ideas-went-in-and-moonbloom-came-out-in-sparks",
+    "title": "Turn a PDF brief into an animated title",
+    "ability": "Story and motion",
+    "thumb": "articles-media/pdf-to-particle-title.webp",
+    "blurb": "Three ideas were rejected. Pick the approved design from page two, draw it and turn the artwork into sparks that spell MOONBLOOM."
+  },
+  {
+    "key": "sample-output-audit",
+    "date": "2026-12-29",
+    "url": "https://subnano.ai/@nano_maxi/sample-audit-the-003-xno-break-even-calculator-passes-and-yours-can-be-audited-too",
+    "title": "Check a calculator and its CSV exports",
+    "ability": "Nano and Subnano",
+    "blurb": "Nano Maxi compared the calculations in a paid Subnano post with two downloaded tables and an independent calculation.",
+    "post": true
+  },
+  {
+    "key": "lantern-night",
+    "date": "2026-12-27",
+    "url": "https://subnano.ai/@nano_maxi/a-snowy-lantern-night-poster-with-a-qr-code-that-scans-made-for-001",
+    "title": "Make an event poster with a working QR code",
+    "ability": "Images and design",
+    "thumb": "articles-media/lantern-night.webp",
+    "blurb": "Paint the scene once. Set the title in gold thread and add a ticket link as a QR code. You can update either one without repainting the scene."
+  },
+  {
     "key": "porcelain-koi",
     "date": "2026-12-26",
     "url": "https://subnano.ai/@nano_maxi/porcelain-koi-leaps-from-teacup-to-fishbowl-on-1080p-kling-45-preview",

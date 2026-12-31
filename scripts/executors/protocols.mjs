@@ -21,7 +21,7 @@ export const samples = [
   "provider/transcribe-link#public-link", "jobs/transcribe#answers-later", "provider/split-song#six-sounds",
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
-  "media/game#blind-model", "media/craft#draw2d-effort", "media/animated#build-and-bow", "media/face#fit-only",
+  "media/game#blind-model", "media/craft#draw2d-effort", "media/animated#build-and-bow", "media/face#fit-only", "media/humanoid#fit-below-the-collar",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/setting-wires#speech", "run/setting-wires#shape-under-another-name", "run/setting-wires#quiet-text",
 ];
@@ -32,7 +32,7 @@ export const samples = [
 const basicTypes = new Set([
   "animated", "artdirector", "aupload", "build3d", "choice", "cleanvoice", "composite", "decide", "draw2d",
   "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lipsync", "llm", "model3d",
-  "motiondirector", "mupload", "music", "overlayvideo", "remix", "resize", "splitsong", "text", "transcribe",
+  "motiondirector", "mupload", "music", "overlayvideo", "remix", "resize", "skeleton", "splitsong", "text", "transcribe",
   "tts", "tvideo", "upload", "vedit", "videosound", "vision", "vupload",
 ]);
 

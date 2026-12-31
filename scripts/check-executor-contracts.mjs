@@ -542,6 +542,11 @@ for (const [id, path] of [["file-missing", "{{files}}/gone.env"], ["file-is-a-fo
   }
 }
 assert.throws(() => basicCases([newStep]), /new-maker/);
+// The hosted Skeleton fixture must never silently pick up either local model.
+for (const type of ["localskeleton", "moveset"]) {
+  const graph = { nodes: [{ id: "fit", type: "skeleton" }, { id: "local", type }] };
+  assert.throws(() => basicCases([{ id: "media/humanoid#fit-below-the-collar", case: { graph } }]), /embedded model/);
+}
 assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
 // Both forms can make a nominally plain upload run the embedded texture
 // network. A case can even save a picture and remove it later for a replay.
@@ -879,6 +884,18 @@ for (const [id, layout] of Object.entries(surveys)) {
   other.data[dot(13, 14)] = 255;
   assert.deepEqual(first, surveySignature(layout, other, other.data, exact));
   assert.equal(issues(check => surveySignature(layout, other, sheet.data, check))[0].path, "label." + captions[0][0]);
+  if (layout.ruler) {
+    const changed = structuredClone(sheet);
+    changed.data[dot(captions[1][1] + 12, Math.round(layout.ruler[3][1]))] = 255;
+    assert.equal(issues(check => surveySignature(layout, changed, sheet.data, check))[0].path, "ruler.+X.30");
+    assert.deepEqual(first, surveySignature(layout, changed, changed.data, exact));
+    // A grid line past a two-digit mark, the start of the 0% line and the lower margin.
+    for (const [x, y] of [[350, 190], [28, 328], [12, 344]]) {
+      const grid = structuredClone(sheet);
+      grid.data[dot(x, y)]++;
+      assert.notDeepEqual(first, surveySignature(layout, grid, sheet.data, exact));
+    }
+  }
   assert.equal(issues(check => surveySignature(layout, { ...sheet, width: width - 1 }, sheet.data, check))[0].path, "dimensions.width");
   other.data[dot(365, 170)]++;
   assert.notDeepEqual(first, surveySignature(layout, other, other.data, exact));

@@ -32,6 +32,10 @@ const build = { type: "build3d", fields: { model: "test/chat", prompt: "Make a v
 const animated = { type: "animated", fields: {
   model: "test/chat", prompt: "Spin the vase", clip: "Spin", duration: "2", loop: true, rounds: 0,
 } };
+const skeleton = { type: "skeleton", fields: { model: "test/chat", prompt: "" } };
+const localskeleton = { type: "localskeleton", fields: { prompt: "" } };
+const moveset = { type: "moveset", fields: { moves: "Walk, Jump", take: "0", speed: "1.25" } };
+const humanoid = type => ["skeleton", "localskeleton", "moveset"].includes(type);
 const model = (id, fields) => ({ type: "model3d", fields: { model: id, ...fields } });
 const segment = model("tripo3d/segment");
 const saved = { image: "https://example.invalid/photo.png?private=1" };
@@ -66,6 +70,18 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     [{ type: "upload", fields: saved }, animated, "hidden"],
     [upload, { ...animated, fields: { ...animated.fields, prompt: "" } }, "motion"],
     [upload, { ...animated, fields: { ...animated.fields, prompt: "", locked: true } }, "inspect"],
+    [upload, localskeleton, "file"],
+    [{ ...upload, fields: { optional: true } }, localskeleton, "file"],
+    [null, localskeleton, "inspect"],
+    [upload, skeleton, "file"],
+    [{ ...upload, fields: { optional: true } }, skeleton, "file"],
+    [upload, moveset, "file"],
+    [{ ...upload, fields: { optional: true } }, moveset, "file"],
+    [skeleton, moveset, "wire"],
+    [null, skeleton, "inspect"],
+    [null, moveset, "inspect"],
+    [skeleton, segment, "hosted"],
+    [moveset, segment, "hosted"],
     [animated, segment, "hosted"],
     [build, segment, "hosted"],
     [build, model(other), "hosted"],
@@ -90,12 +106,12 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     const graph = { v: 1, nodes: [{ id: "n", ...target }], links: [] };
     if (source) {
       graph.nodes.unshift({ id: "f", ...source });
-      if (source.type === "animated") {
+      if (source.type === "animated" || humanoid(source.type)) {
         graph.nodes.unshift({ id: "build", ...build });
         graph.links.push({ id: "mesh", from: { node: "build", port: "model" }, to: { node: "f", port: "mesh" } });
       }
       const port = source.type === "upload" ? "image" : "model";
-      graph.links.push({ id: "l", from: { node: "f", port }, to: { node: "n", port: ["build3d", "animated"].includes(target.type) ? "mesh" : port } });
+      graph.links.push({ id: "l", from: { node: "f", port }, to: { node: "n", port: ["build3d", "animated", "skeleton", "localskeleton", "moveset"].includes(target.type) ? "mesh" : port } });
     }
     await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph))})`);
     await open("/play.html?form", "document.readyState === 'complete' && document.querySelector('#appframe')?.style.display === ''");
@@ -103,7 +119,8 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
     if (expected === "hidden") continue;
     await run('document.getElementById("agentbtn").click()');
     await commandReady();
-    if (target.type !== "render3d") {
+    const local = ["localskeleton", "moveset"].includes(target.type) && source?.type === "mupload";
+    if (target.type !== "render3d" && !local) {
       assert.equal(await run('document.getElementById("agentmode").value'), "inspect", name);
       const initial = await command();
       assert.deepEqual(initial.requests, [], name + " fetched the catalog during Inspect");
@@ -139,7 +156,23 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
         }
       }
       if (expected === "url") assert.match(hint, /public HTTPS link/);
-      if (expected === "hosted") assert.match(hint, /hosted MCP/);
+      if (humanoid(target.type) || humanoid(source?.type)) {
+        assert.match(raw, /^npx nanoodle@0\.35\.0 (?:inspect|run) /);
+        assert.doesNotMatch(hint, /JavaScript preview/);
+        if (humanoid(target.type)) {
+          assert.deepEqual(copied.nodes.at(-1).fields, target.fields);
+          assert.doesNotMatch(raw, /YOUR_TEXT/, "fitting notes are optional");
+        }
+        if (!inspect) {
+          assert.match(hint, /sandbox enabled/);
+          assert.match(hint, local ? /without an API key/ : /Model calls use your balance/);
+          assert.equal(raw.includes("--input"), expected === "file");
+        }
+        if (expected === "hosted") {
+          assert.match(hint, /public link/);
+          assert.match(hint, /Use hosted MCP/);
+        }
+      } else if (expected === "hosted") assert.match(hint, /hosted MCP/);
       if (target.fields.model === other || expected === "photo") {
         assert.deepEqual(requests, [{ credentials: "omit", auth: false, referrer: "no-referrer" }]);
       }

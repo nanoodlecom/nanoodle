@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "name": "Turn a PDF brief into an animated title reveal",
+  "nodes": [
+    {
+      "id": "brief",
+      "type": "dupload",
+      "x": 40,
+      "y": 160,
+      "w": 300,
+      "name": "Approved brief (PDF)",
+      "fields": {
+        "document": ""
+      }
+    },
+    {
+      "id": "reader",
+      "type": "llm",
+      "x": 400,
+      "y": 160,
+      "w": 340,
+      "name": "Read the final design",
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "prompt": "Read the attached brief and find the APPROVED FINAL DESIGN. Ignore rejected, cancelled and superseded proposals, and ignore logistics.\nReturn only a JSON object with two string fields:\n\"title\": copy the approved final animation title exactly, in uppercase.\n\"prompt\": write a detailed square image-generation prompt describing only the approved artwork. Preserve every visual detail in the approved design. Specify a single complete object, centered, filling about 75% of the frame, with generous empty space around the entire object. Use a plain, uniform light-gray studio background with no floor, no cast shadow, no scenery and no floating particles. No text, no letters, no numbers, no logos, no people.",
+        "format": "JSON",
+        "reasoningEffort": "low",
+        "maxTokens": 2000,
+        "temperature": 0.3
+      }
+    },
+    {
+      "id": "pick",
+      "type": "split",
+      "x": 800,
+      "y": 160,
+      "w": 280,
+      "name": "Pick title and image prompt",
+      "fields": {
+        "names": "title\nprompt",
+        "missing": "stop"
+      }
+    },
+    {
+      "id": "art",
+      "type": "image",
+      "x": 1140,
+      "y": 60,
+      "w": 300,
+      "name": "Muse Image 2 artwork",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "id": "cutout",
+      "type": "edit",
+      "x": 1490,
+      "y": 60,
+      "w": 300,
+      "name": "Remove the background",
+      "fields": {
+        "model": "birefnet/v2",
+        "size": "auto"
+      }
+    },
+    {
+      "id": "reveal",
+      "type": "transitionimage",
+      "x": 1850,
+      "y": 200,
+      "w": 340,
+      "name": "Sparks form the title",
+      "fields": {
+        "effect": "particlemorph",
+        "mode": "morph",
+        "scatter": 83,
+        "backdrop": "night",
+        "playback": "once",
+        "hold": 22,
+        "duration": 7,
+        "aspect": "16:9",
+        "seed": 3
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "brief",
+        "port": "document"
+      },
+      "to": {
+        "node": "reader",
+        "port": "document"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "reader",
+        "port": "text"
+      },
+      "to": {
+        "node": "pick",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "pick",
+        "port": "prompt"
+      },
+      "to": {
+        "node": "art",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "art",
+        "port": "image"
+      },
+      "to": {
+        "node": "cutout",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "cutout",
+        "port": "image"
+      },
+      "to": {
+        "node": "reveal",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "pick",
+        "port": "title"
+      },
+      "to": {
+        "node": "reveal",
+        "port": "word"
+      }
+    }
+  ]
+}

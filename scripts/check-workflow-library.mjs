@@ -9,6 +9,9 @@ import { gunzipSync } from 'node:zlib';
 import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
+import { inAllLanguages } from './lib/editor-i18n.mjs';
+import { workshop, starters, tutorials, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
+import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
 
 // The two SVG tutorials compare actual complexity, including shading that
@@ -26,6 +29,7 @@ for (const [file, paths, colours, gradients] of [
 const site = 'https://nanoodle.com';
 const html = read('../index.html');
 const examples = parseExamples(html);
+const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
 const sources = json('field-notes/media/sources.json');
 const media = new Set();
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -68,6 +72,17 @@ function checkGraph({ slug, graph, copy, kind, file }) {
     const bytes = readFileSync(join(root, 'field-notes/media', name));
     assert.equal(bytes.length, source.bytes);
     assert.equal(sha(bytes), source.sha256);
+    media.add(name);
+  }
+  if (kind === 'field' && copy.samplePdf) {
+    const name = copy.samplePdf, source = sources[name];
+    const file = readFileSync(join(root, 'field-notes/media', name));
+    assert.match(source.url, /^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9-]+\.pdf$/);
+    assert.equal(source.article, slug);
+    assert.equal(sha(file), source.sha256);
+    assert.equal(file.length, source.bytes);
+    const record = links[sha(JSON.stringify(graph))];
+    assert.equal(record.samplePdf, 'data:application/pdf;name=' + name + ';base64,' + file.toString('base64'));
     media.add(name);
   }
   for (const n of nodes.values()) {
@@ -220,6 +235,8 @@ for (const x of [...libraryWorkflows, ...articles]) {
   urls.add(copy.url);
   assert(copy.edit?.trim() && copy.change?.trim(), key + ' needs first edit and version information');
   assert(page.includes('href="' + copy.url + '"'), 'missing article ' + slug);
+  if (copy.samplePdf) assert(page.includes('href="/examples/field-notes/media/' + copy.samplePdf + '"'));
+  for (const url of Object.values(copy.resources || {})) assert(page.includes('href="' + url + '"'));
   if (copy.thumb) assert(existsSync(join(base, copy.thumb)), slug + ' missing image');
   if (slug === 'grimpack-v2') {
     assert.equal(copy.game, 'https://nanoodle.com/grimpack-v2/');
@@ -255,7 +272,86 @@ for (const page of [fieldPage, libraryPage]) {
 }
 // Compare decompressed bytes so different zlib versions cannot mask stale links.
 const gallery = read('gallery/index.html');
-const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
+// The picker must list the union of active examples exactly once, even
+// though a gallery result can also have an Awesome Noodles recipe.
+const browser = JSON.parse(html.match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
+const active = [...examples, ...articles.filter(a => a.file), ...workshop, ...starters, ...libraryWorkflows, ...tutorials];
+assert.deepEqual(browser.map(x => x.slug).sort(), [...new Set(active.map(x => x.slug))].sort());
+assert.deepEqual(browser.slice(0, 3).map(e => e.slug),
+  ['one-photo-whole-campaign', 'pdf-to-particle-title', 'pip-radio'], 'review the leading projects together');
+assert.deepEqual([...new Set(browser.map(e => e.kind === 'field' ? e.slug : e.related).filter(Boolean))].sort(),
+  articles.map(a => a.slug).sort(), 'keep every Subnano workflow article reachable from Examples');
+assert.deepEqual(browser.filter(e => e.interactive).map(e => e.slug).sort(), [...playerSlugs, ...Object.keys(handsOn)].sort());
+const topics = new Set([...html.matchAll(/<button type="button" data-topic="([^"]+)"/g)].map(m => m[1]));
+for (const card of browser) {
+  const { kind, slug, related, movie, captions } = card;
+  const row = active.find(x => x.slug === slug);
+  assert.equal(kind, row.kind || 'example', slug + ' must open the right source');
+  const shown = kind === 'example' ? { ...row, ...card } : card;
+  for (const label of [shown.title, shown.task || shown.desc]) {
+    assert(inAllLanguages(label), slug + ' missing an Examples translation for ' + label);
+  }
+  assert.equal(!!card.library || kind === 'library', libraryWorkflows.some(x => x.slug === slug), slug);
+  assert(card.topics.length && card.topics.every(tag => topics.has(tag)), slug + ' missing filter');
+  if (card.interactive) {
+    assert.equal(card.interactive, handsOn[slug] || 'examples/library/play/' + slug + '/');
+    assert(shown.thumb && !card.photoset && !card.audio && (!movie || card.demo === card.interactive), slug);
+    const [path, anchor] = card.interactive.split('#');
+    assert.match(path, /^examples\/(?:[\w-]+\/)+$/, slug + ' must open a published player or the gallery sandbox');
+    const page = read('../' + path + 'index.html');
+    if (anchor) assert(page.includes('id="' + anchor + '"') || page.includes('data-design="' + anchor + '"'), slug);
+  }
+  for (const [src, label] of card.photoset || []) {
+    assert(shown.thumb && !movie && !card.audio && existsSync(join(base, src)), src);
+    assert(inAllLanguages(label), slug + ' missing image label ' + label);
+    if (src.endsWith('.svg')) {
+      const svg = read('../' + src);
+      assert.match(svg, /width="198mm" height="220mm"/);
+      assert.doesNotMatch(svg, /<(?!\/?(?:svg|title|rect|g|text|line)\b)|\son\w+\s*=|href|url\(/i);
+    }
+  }
+  if (card.table) {
+    assert(libraryInputPhotos(slug) && inAllLanguages(card.table.title), slug);
+    const source = row.graph.nodes.find(n => n.name === card.table.title);
+    assert.equal(card.table.rows.map(r => r.join(r.length === 2 ? ': ' : ' | ')).join('\n'), source.fields.text.trim());
+  }
+  if (card.audio) {
+    assert(shown.thumb && !movie && card.audio.lines.length > 1, slug);
+    assert.match(card.audio.src, /^examples\/gallery\/[\w-]+\/[\w-]+\.mp3$/);
+    assert(readFileSync(join(base, card.audio.src)).length > 0, slug);
+    let last = -1;
+    for (const [time, line] of card.audio.lines) {
+      assert(Number.isFinite(time) && time >= 0 && time > last && line.trim(), slug + ' transcript');
+      last = time;
+    }
+  }
+  if (kind === 'starter') assert.equal(card.thumb, cards[card.full].thumb);
+  const variations = kind === 'example' ? alternates.filter(v => v.sample.slug === slug) : [];
+  assert.equal(related, articles.find(a => a.copy.open === '/#' + kind + '=' + slug
+    || variations.some(v => a.copy.variants?.includes(v.slug)))?.slug);
+  if (kind !== 'example') {
+    assert(card.title && card.task, slug);
+    assert.deepEqual(card.types, [...new Set(row.graph.nodes.filter(n => n.type !== 'comment').map(n => n.type))]);
+    const record = links[sha(JSON.stringify(row.graph))];
+    assert.equal(record.slug, row.full || slug);
+    if (kind === 'library' && libraryInputPhotos(slug)) {
+      assert.deepEqual(record.photos, { [row.copy.first]:card.photoset[0][0] }, slug + ' wrong sample input');
+      assert.equal(record.photos[row.copy.first], card.thumb);
+    }
+    if (['workshop', 'starter', 'tutorial'].includes(kind)) {
+      checkGraph(row);
+      assert.equal(record.exampleFile, row.file);
+      if (kind !== 'starter') assert.equal(record.check, row.copy.check);
+      else assert.equal(record.kind, 'starter');
+    } else assert.equal(record.kind, kind);
+  }
+  if (movie) {
+    assert.match(readFileSync(join(base, movie)).subarray(4, 8).toString(), /^ftyp$/);
+    for (const lang of captions || []) assert.match(read('../' + movie.replace(/\.mp4$/, '.' + lang + '.vtt')), /^WEBVTT/);
+  }
+}
+assert.deepEqual(Object.values(links).filter(e => e.exampleFile).map(e => e.exampleFile).sort(),
+  [...workshop, ...starters, ...tutorials].map(e => e.file).sort(), 'only reviewed files may be fetched');
 // A named library link must still identify a single verified file. Never
 // accept a replaced graph for the current slug, even when its guide survives.
 const prior = json('../scripts/fixtures/previous-library.json');
