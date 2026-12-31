@@ -9284,7 +9284,7 @@
                     "type": "text"
                   },
                   {
-                    "image_url": {"url":{"mime":"image/jpeg","width":1248,"height":346,"rgba":"6dcab94d8f23849b33e98e069ccefef2c7655553c5727d30d840ec6c50881668"}},
+                    "image_url": {"url":{"mime":"image/jpeg","width":1248,"height":346,"rgba":"b8690dd05c405cfa56cd8fc5d7a208adc0e5e07c197b65926afd4a023a321ef9"}},
                     "type": "image_url"
                   }
                 ],

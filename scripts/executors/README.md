@@ -310,7 +310,9 @@ Inspect the case names and the failure paths before drawing conclusions.
   match byte for byte across all three commands and their replays. System
   fonts vary across machines, so the checker verifies captions and ruler numbers against
   an independent local rendering and saves a decoded pixel hash outside
-  the labels’ JPEG blocks. Timings, human error text and documented
+  the labels’ JPEG blocks. The Skeleton comparison keeps the grid pixels
+  between the number labels and the margin below the last mark.
+  Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples after removing saved inputs and settings and
   supplying the same values through `--input` and `--set`. This catches a

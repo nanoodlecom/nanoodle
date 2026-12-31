@@ -73,6 +73,7 @@ export function surveySignature(layout, { width, height, data }, labels, check) 
       pixels.fill(0, 4 * (y * width + Math.max(0, left - 1)), 4 * (y * width + left + layout.labelWidth + 1));
     }
     if (layout.ruler) {
+      const start = Math.max(0, Math.floor(left / 16) * 16 - 1);
       for (const [mark, y] of layout.ruler) {
         let ink = 0, error = 0;
         for (let row = Math.floor(y) - 7; row <= y + 7; row++) {
@@ -83,13 +84,14 @@ export function surveySignature(layout, { width, height, data }, labels, check) 
           }
         }
         check("ruler." + text + "." + mark, true, ink > 0 && error <= 24);
+        // Reserve eight pixels per digit at 12px, plus the left inset.
+        // Mask just the affected 16px JPEG blocks and one chroma pixel
+        // on either side so shorter marks leave the grid visible.
+        const end = Math.ceil((left + 8 + 8 * mark.length) / 16) * 16 + 1;
+        for (let row = Math.floor((y - 8) / 16) * 16 - 1; row <= Math.ceil((y + 7) / 16) * 16; row++) {
+          pixels.fill(0, 4 * (row * width + start), 4 * (row * width + end));
+        }
       }
-      // The four views start 312 pixels apart, so alternate margins
-      // straddle a JPEG block. Keep every pixel of the figure and grid
-      // outside these blocks in the cross-machine signature.
-      const start = Math.max(0, Math.floor(left / 16) * 16 - 1);
-      const end = Math.ceil((left + 28) / 16) * 16 + 1;
-      for (let y = 31; y < height; y++) pixels.fill(0, 4 * (y * width + start), 4 * (y * width + end));
     }
   }
   return { mime: "image/jpeg", width, height, rgba: createHash("sha256").update(pixels).digest("hex") };
