@@ -102,7 +102,7 @@ export async function verifyResultState(browser, { origin }) {
     const source = page.locator('.node[data-id="'+textId+'"] [data-f="text"]');
     await source.fill("Elm"); await check(q, true); await check(letters, false);
     await source.fill("Oak"); await check(q, false);
-    await page.evaluate(()=>runGroup([graph.nodes.find(n=>n.type==="join").id]));
+    await page.evaluate(()=>runGroup([graph.nodes.find(n=>n.type==="join").id], undefined, true));
     await check(q, true);   // different upstream result, same settings
     await run(q);
     const kept = await image(q);

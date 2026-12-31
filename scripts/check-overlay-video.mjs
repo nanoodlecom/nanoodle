@@ -172,7 +172,7 @@ async function browser({ run, open, until, web }) {
     await run(`localStorage.setItem("njs_engine", "${engine}"); applyGraphData(${GRAPH}), 0`);
     await until(`byId("wired").el.querySelector("[data-overlay-preview]").textContent.includes("160 × 90 px")`, 10000);
     for (let round = 1; round < 5; round++) {
-      await run(`runGroup(${ids}).then(() => 0)`);
+      await run(`runGroup(${ids}, undefined, true).then(() => 0)`);
       await run(`window.got = Object.fromEntries(${ids}.map((id) => { const n = byId(id); return [id, { out: n.out, error: n.el.dataset.status === "done" ? "" : n.el.querySelector(".result")?.innerText.replace(/^⚠ /, "") }]; })), 0`);
       if (round === 1 || round === 4) await judge(`editor, engine ${engine}, run ${round}`, "editor"); else same(await run(`got.corner.out.video`), first.editor, `editor, engine ${engine}, run ${round}: the same file`);
     }

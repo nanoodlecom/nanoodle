@@ -278,7 +278,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const inEditor = JSON.parse(await run(`JSON.stringify(${JSON.stringify(priced)}.map((x) => imageUnitUsd(...x)))`)), usd = vm.runInNewContext(shared + PLAY.slice(PLAY.indexOf("function blockTariffUsd("), PLAY.indexOf("// Live Choice/Text value on a field in-port")) + "; (m, size, opts) => imageUsd(imagePricing(imageAreaPricing(m), opts), size, 1)");
   ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
-  await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))})`);
+  await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}, undefined, true)`);
   ok(await run(`byId("slow upscale").el.dataset.status`) === "done", "editor: the result of an upscale is shown although the size of its source never came");
   // A shape picked on a card whose model comes from a wire counts as well, though the typed model still says "auto".
   const wired = JSON.parse(await run(`(() => { const n = byId("auto, wired"), pick = (v) => { const x = n.el.querySelector('[data-df="size"]'); x.value = v; x.dispatchEvent(new Event("change")); refreshDims(n); return [n.el.querySelector('[data-df="size"]').selectedOptions[0].text, effectiveModelFields(n).size]; }; return JSON.stringify([pick("720*1280"), pick("match_source")[0]]); })()`));
@@ -293,10 +293,10 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     { id: "see", type: "vision", x: 1200, y: 0, fields: { model: "some/vision-model" } }, { id: "small", type: "resize", x: 1600, y: 0, fields: { width: 1 } }],
     links: ["llm", "pick", "see", "small"].map((to, i) => ({ id: "l" + to, from: { node: "set", port: "images" }, to: { node: to, port: i < 2 ? "img1" : "image" } })) }), 0`);
   for (const lib of [false, true]) {
-    await run(`useLibrary(${lib}), asked.length = 0, runGroup(["llm", "pick"]).then(() => 0)`);
+    await run(`useLibrary(${lib}), asked.length = 0, runGroup(["llm", "pick"], undefined, true).then(() => 0)`);
     const counts = JSON.parse(await run(`JSON.stringify(asked.map((b) => (b.match(/data:image|"b64|;base64,/g) || []).length).filter(Boolean))`));
     ok(counts.length >= 2 && counts.every((n) => n >= 3), `editor: AI text and Decide receive all three pictures (library ${lib}): ${counts}`);
-    await run(`asked.length = 0, runGroup(["see", "small"]).then(() => 0)`);
+    await run(`asked.length = 0, runGroup(["see", "small"], undefined, true).then(() => 0)`);
     const first = await run(`JSON.stringify(asked.map((b) => JSON.parse(b).messages?.[0].content.find?.((c) => c.image_url)?.image_url.url === P.dot).filter(Boolean)) + byId("small").el.dataset.status`);
     ok(first === "[true]done", `editor: Vision and Resize take the first picture of the list (library ${lib}): ${first}`);
   }
@@ -344,7 +344,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     { id: "mend", type: "edit", x: 800, y: 600, fields: { model: "topaz/restore/image", size: "source" } }, { id: "clip", type: "vupload", x: 0, y: 1200, fields: { video: "data:video/mp4;base64,AAAA" } }, { id: "dance", type: "vedit", x: 400, y: 1200, fields: { model: "bytedance/dreamactor-v2", prompt: "dance" } },
     { id: "depth", type: "model3d", x: 1200, y: 0, fields: { model: "microsoft/moge-3" } }],
     links: ["both", "big", "exact", "wired", "mend", "dance", "depth"].map((to) => ({ id: "l" + to, from: { node: "photo", port: "image" }, to: { node: to, port: "image" } })).concat([["clip", "video", "dance", "video"], ["which", "text", "wired", "model"], ["times", "text", "wired", "modelOpts.upscale_factor"]].map(([node, port, to, into]) => ({ id: "l" + node, from: { node, port }, to: { node: to, port: into } }))) };
-  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big", "exact", "wired", "mend", "dance", "depth"]).then(() => 0)`); return await run("widths()"); };
+  const line = (id) => run(`byId("${id}").el.querySelector("[data-picsize]")?.textContent`), runPhoto = async () => { await run(`runGroup(["both", "brush", "big", "exact", "wired", "mend", "dance", "depth"], undefined, true).then(() => 0)`); return await run("widths()"); };
   await run(`applyGraphData(${JSON.stringify(photoGraph)}), 0`);
   await run(`addPhoto(byId("photo").el.querySelector("[data-upfile]")).then(() => addPhoto(byId("brush").el.querySelector("[data-upfile]"))).then(() => 0)`);
   await until(`["photo", "brush"].every((id) => byId(id).fields.image)`);
