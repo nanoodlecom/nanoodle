@@ -95,8 +95,8 @@ async function browser({ run, open }) {
   same([await js(`return s.fields.names`), await js(`return graph.links.filter((l) => l.from.node === s.id).map((l) => l.from.port).join()`)], ["title\nimage", "title,image"], "a name deleted letter by letter is whole again after one Undo");
   // ---- runs
   for (const round of [1, 2, 3, 4]) {
-    await js("asked.length = 0; await runGroup([a.id, b.id])");
-    same([await js("return asked.sort()"), await js("return s.out")], [round === 1 ? ["A film", "Fox", "a red fox"] : ["Fox", "a red fox"], { title: "Fox", image: "a red fox" }], `editor, run ${round}: each value goes to its own step, and the answer is paid for once`);
+    await js(`asked.length = 0; await runGroup([a.id, b.id], undefined, ${round === 4})`);
+    same([await js("return asked.sort()"), await js("return s.out")], [round === 1 || round === 4 ? ["A film", "Fox", "a red fox"] : [], { title: "Fox", image: "a red fox" }], `editor, run ${round}: both steps use their own value, only a fresh run repeats the requests`);
   }
   await js(`window.wait = addNode("llm", 400, 600, { model: "t/chat", prompt: "slow" }); connect(wait.id, "text", b.id, "system"); b.fields.prompt = "typed"; asked.length = 0; window.going = runGroup([b.id]); for (let i = 0; i < 200 && !(window.release && s.out.image); i++) await new Promise((r) => setTimeout(r, 20)); type("title\\nimages"); type("title\\nimages2"); release(); await going`);
   same([await js("return asked"), await js("return b.el.dataset.status")], [["slow", "a red fox"], "done"], "a name changed during a run still brings its value to the step that waits");

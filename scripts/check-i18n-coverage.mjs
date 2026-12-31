@@ -127,7 +127,8 @@ for (const s of misses) fail(`untranslatable chrome string (add an i18n key in A
 // ---- 3. mechanism pins -----------------------------------------------------
 const pins = [
   ['run button translated', 'run.textContent = running ? t("■ Stop") : t("▶ Run")'],
-  ['run-cost chip translated', '${esc(t("to run"))}'],
+  ['run-cost chip translated', 't("1 paid step") : t("{n} paid steps")'],
+  ['run-cost chip escapes its label', 'el.innerHTML = amt + esc(label);'],
   ['aria-label handled by translateTree', '["placeholder","title","aria-label"].forEach'],
   ['t() $-safe replacement', 'String(s).replace(String(s).trim(),()=>hit)'],
 ];

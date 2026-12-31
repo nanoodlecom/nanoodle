@@ -14,10 +14,11 @@ import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, checkRuns, comparableTraces, protocols, samples, verifySurvey } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
+import { verifySurveys } from "./executors/surveys.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
@@ -214,6 +215,14 @@ async function verify(options, temp) {
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
   state.counts.httpGroups = Object.keys(fixtures.http).length;
+  let batch;
+  try {
+    batch = stageCases(basicCases(entries), kit, temp, baseline?.fixtures);
+    fixtures.files = batch.files;
+  } catch (error) {
+    // Still report independent browser, inspect and input compatibility.
+    state.error = error.message;
+  }
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
   const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures };
@@ -224,11 +233,12 @@ async function verify(options, temp) {
   const { settingKit } = await source("src/setting-kit.mjs");
   verifyMenus(site, settingKit, compare("site"));
   compare("sync")("report schema checker", "function", typeof reportViolations);
-  const selected = basicCases(entries);
-  state.media = await fixtureMedia(options.full ? entries : selected, temp);
-  if (state.media.missing.length) {
-    const needs = state.media.missing.map(m => m.name + " for " + m.case);
-    throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
+  if (batch) {
+    state.media = await fixtureMedia(options.full ? entries : batch.selected, temp);
+    if (state.media.missing.length) {
+      const needs = state.media.missing.map(m => m.name + " for " + m.case);
+      throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
+    }
   }
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
@@ -237,8 +247,10 @@ async function verify(options, temp) {
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
+    const tick = progress(name, fixtures.length * cmds.length);
     const result = await runAll({ cmds, cases: directory, jobs: options.jobs, coverage,
-      show: capture && "contract" }, progress(name, fixtures.length * cmds.length));
+      show: capture && "contract" }, (id, cmd, r) => tick(caseId(id), cmd, r));
+    restoreCaseIds(result);
     state[name] = result.summary;
     compare(name)("count", fixtures.length, result.cases.length);
     checkRuns(result, false, compare(name));
@@ -247,7 +259,7 @@ async function verify(options, temp) {
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
   else {
     log("Checking the editor, player and directory links, saved files and overrides");
-    const files = workflowCases(site.workflow, !!site.editor.runControls.reuse, compare("workflow"));
+    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"));
     state.counts.workflowCases = files.length;
     await checkCases("workflow", files);
   }
@@ -267,30 +279,31 @@ async function verify(options, temp) {
   state.counts.catalogCases = videoCases.length;
   await checkCases("catalog", videoCases);
 
+  if (!batch) return;
+  const { selected, pending } = batch;
+  if (pending.length && !options.refresh) {
+    state.error = "Review these changed basic fixtures before using --refresh\n  " + pending.join("\n  ");
+    return;
+  }
   const { decodePng } = await source("src/local-media.mjs");
-  const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
   log("Running local media and loopback provider fixtures in all three CLIs");
-  const result = await runAll({ ...args, show: "contract", filters: samples }, progress("mock", selected.length * cmds.length));
+  const result = await checkCases("mock", selected.map(c => c.case), { capture: true, coverage: true });
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
-  state.mock = result.summary;
   state.mockCoverage = Object.fromEntries(Object.entries(result.coverage).map(([name, table]) =>
     [name, Object.fromEntries(Object.entries(table).filter(([, id]) => id))]));
-  checkRuns(result, false, compare("mock"));
   const traces = await protocols(result, spec, decodePng, compare("mock"));
   state.counts.mockCases = result.cases.length;
   const replay = replayCases(spec, selected);
   Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
   const runs = await checkCases("replay", replay.cases, { capture: true, coverage: true });
-  // The temporary kit prefixes each original case name with its file name.
-  for (const c of runs.cases) c.id = c.id.replace(/^cases#/, "");
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
   for (const { name } of replay.cases) {
     if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
   }
 
   const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
-  await verifySurvey(result, traces, site.labels, decodeSpriteBytes, compare("mock.media/face#fit-only"));
+  await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
   current.protocols = traces;
   if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 
@@ -309,6 +322,7 @@ async function verify(options, temp) {
     }
     log("Running the full conformance kit including slow and serial tests");
     const tick = progress("full", entries.length * cmds.length);
+    const args = { cmds, cases: kit, jobs: options.jobs, coverage: true };
     const full = await runAll({ ...args, slow: true, show: "contract" }, (id, cmd, r) => {
       tick(id, cmd, r);
       // The callback receives the actual case result. Keep only the structure,

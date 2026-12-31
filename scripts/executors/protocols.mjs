@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { caseDigest } from "./inventory.mjs";
 import { checkUploads } from "./probes.mjs";
 
 // Each filter must match at least one case. The kit uses substring filters.
@@ -40,9 +43,29 @@ const fileErrors = new Map([
   ["interface/api-key#file-is-a-folder", "{{files}}"],
 ]);
 
+// A mock reply or redirect can trigger a second download. Literal links in
+// basic fixtures serve as example inputs. Use kit tokens for real transfers.
+function checkDestinations(value, id) {
+  if (value && typeof value === "object") {
+    for (const part of Object.values(value)) checkDestinations(part, id);
+  } else if (typeof value === "string") {
+    const text = value.trim();
+    if (/^(?:https?:|[/\\]{2})/i.test(text)) {
+      const url = URL.parse(text);
+      if (!url || !["https://cdn.example", "https://files.example"].includes(url.origin)) {
+        throw new Error("Review the mock URL in " + id + " before running it in basic mode.");
+      }
+    }
+  }
+}
+
 export function basicCases(entries) {
   const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
-  for (const { id, case: fixture } of selected) {
+  const seen = new Set();
+  for (const { id, case: fixture, problems } of selected) {
+    if (seen.has(id)) throw new Error("Duplicate basic case ID " + id);
+    seen.add(id);
+    if (problems?.length) throw new Error("Invalid basic case " + id + "\n" + problems.join("\n"));
     // The kit can replace the inline graph or even the inspect command.
     // Only run the graph whose node types we can see here.
     const path = fileErrors.get(id);
@@ -51,12 +74,66 @@ export function basicCases(entries) {
         (path ? JSON.stringify(fixture.args) !== JSON.stringify(["--env-file", path]) : "args" in fixture)) {
       throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
     }
+    // The kit merges fixture variables after installing its proxy. Keep only
+    // the two known values and forbid executables that shadow the normal PATH.
+    if ("programs" in fixture || Object.entries(fixture.env ?? {}).some(([key, value]) =>
+        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
+      throw new Error("Review the mock environment for " + id + " before running it in basic mode.");
+    }
+    // Loopback bypasses the kit's trap proxy. An endpoint with no URL
+    // uses port 8787, and a route can also come from mode, a wire or --set.
+    if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
     if (fixture.command === "inspect") continue;
+    const { note, expect, ...execution } = fixture;
+    checkDestinations(execution, id);
+    for (const node of fixture.graph.nodes) {
+      if (node.type !== "endpoint") continue;
+      if (node.fields?.url !== "{{other}}/x" || !["chat", "image", "video", "audio", "json"].includes(node.fields.mode ?? "chat") ||
+          fixture.inputs || fixture.settings || fixture.graph.links?.some(l => ["url", "mode"].includes(l.to?.port))) {
+        throw new Error("Review " + id + " before changing the mock endpoint address.");
+      }
+    }
     checkUploads(fixture.graph.nodes, id);
     const step = fixture.graph.nodes.find(n => !basicTypes.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
   }
   return selected;
+}
+
+// Use the reviewed in-memory JSON and the same private file copies for both
+// passes. Never reload case files from a checkout while the check is running.
+export function stageCases(entries, kit, temp, reviewed) {
+  const root = realpathSync(dirname(kit)) + sep;
+  const selected = structuredClone(entries), files = Object.create(null), copies = new Map(), pending = [];
+  for (const { id, path, case: fixture } of selected) {
+    let changed = reviewed?.cases?.[id] !== caseDigest(fixture);
+    fixture.name = id;
+    for (const asset of Object.values(fixture.assets || {})) {
+      if (!asset.fixture) continue;
+      const file = realpathSync(resolve(dirname(path), asset.fixture));
+      if (isAbsolute(asset.fixture) || !file.startsWith(root)) throw new Error("Fixture outside conformance in " + id);
+      const key = file.slice(root.length).split(sep).join("/");
+      if (!copies.has(key)) {
+        const bytes = readFileSync(file);
+        files[key] = digest(bytes);
+        copies.set(key, join(temp, "asset-" + copies.size + "-" + basename(file)));
+        writeFileSync(copies.get(key), bytes, { flag: "wx" });
+      }
+      if (files[key] !== reviewed?.files?.[key]) changed = true;
+      asset.fixture = copies.get(key);
+    }
+    if (changed) pending.push(id);
+  }
+  return { selected, files, pending };
+}
+
+// runAll prefixes every item in a temporary cases.json with the file name.
+export const caseId = id => id.replace(/^cases#/, "");
+export function restoreCaseIds(result) {
+  for (const c of result.cases) c.id = caseId(c.id);
+  for (const table of Object.values(result.coverage || {})) {
+    for (const [type, id] of Object.entries(table)) if (id) table[type] = caseId(id);
+  }
 }
 
 const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);
@@ -66,52 +143,6 @@ const refusedOutputs = new Map([
   ["interface/override-options#locked", { Image: null }],
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-
-// Keep the raw JPEG digest in the cross-CLI and flag-replay comparisons.
-// Only the persisted fit-only trace must also work on a different computer.
-// Verify every label locally before excluding its JPEG blocks from the hash.
-export function surveySignature({ width, height, data }, labels, check) {
-  const size = { width: 720, height: 784 };
-  check("dimensions", size, { width, height });
-  if (width !== size.width || height !== size.height) return { width, height };
-  const pixels = Buffer.from(data);
-  for (const [i, axis] of ["+Z", "+X", "-Z", "-X"].entries()) {
-    const left = i % 2 * 360, top = Math.floor(i / 2) * 392;
-    let ink = 0, error = 0;
-    for (let y = top; y < top + 28; y++) {
-      for (let x = left; x < left + 56; x++) {
-        const p = 4 * (y * width + x);
-        if (labels[p] > 160) ink++;
-        for (let c = p; c < p + 3; c++) error = Math.max(error, Math.abs(pixels[c] - labels[c]));
-      }
-    }
-    // Adjacent image data affects the final JPEG blocks around the type.
-    check("label." + axis, true, ink > 0 && error <= 24);
-    for (let y = Math.max(0, top - 1); y < top + 33; y++) {
-      pixels.fill(0, 4 * (y * width + Math.max(0, left - 1)), 4 * (y * width + left + 57));
-    }
-  }
-  return { mime: "image/jpeg", width, height, rgba: digest(pixels) };
-}
-
-export async function verifySurvey(result, traces, labels, decode, check) {
-  const id = "media/face#fit-only";
-  if (!traces[id]) return;
-  const { results } = result.cases.find(c => c.id === id);
-  const first = result.commands.find(c => results[c.name]?.status === "pass");
-  const image = obj => obj.requests[0]?.body?.messages?.[1]?.content?.[1]?.image_url;
-  const raw = image(results[first.name].detail)?.url;
-  const jpeg = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(raw || "");
-  if (!jpeg?.[1].startsWith("/9j/")) return check("jpeg", "image/jpeg", "missing or invalid JPEG");
-  let sheet;
-  try {
-    sheet = await decode(Buffer.from(jpeg[1], "base64"));
-  } catch (error) {
-    return check("jpeg", "decodable", error.message);
-  }
-  const expected = await decode(Buffer.from(labels.split(",")[1], "base64"));
-  image(traces[id]).url = surveySignature(sheet, expected.data, check);
-}
 
 // PNG encoders produce different bytes for the same pixels. Preserve dimensions,
 // MIME type and every decoded channel. Keep short, ordinary text legible in diffs.

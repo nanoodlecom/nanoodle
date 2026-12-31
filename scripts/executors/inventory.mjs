@@ -39,6 +39,11 @@ function codes(value, target) {
   else if (object(value)) for (const k of ["code", "$contains", "$oneOf", "$unordered"]) codes(value[k], target);
 }
 
+// Ignore explanatory text and scheduling. Argument order can matter.
+export function caseDigest({ name, note, slow, serial, killAfterMs, ...scenario }) {
+  return createHash("sha256").update(JSON.stringify(scenario)).digest("base64url");
+}
+
 export function inventory(entries, check) {
   const routes = new Map(), failures = new Set(), warnings = new Set(), groups = new Map(), cases = new Map();
   function route(key) {
@@ -55,9 +60,7 @@ export function inventory(entries, check) {
     if (cases.has(id)) check("duplicate." + id, "unique case ID", "duplicate");
     // A field union cannot see one case change a value, drop an assertion or
     // reuse a route from another case. Pin each expanded scenario by stable ID.
-    // Ignore explanatory text and test scheduling. Argument order can matter.
-    const { name, note, slow, serial, killAfterMs, ...scenario } = c;
-    cases.set(id, createHash("sha256").update(JSON.stringify(scenario)).digest("base64url"));
+    cases.set(id, caseDigest(c));
     groups.set(group, (groups.get(group) || 0) + 1);
     for (const mock of c.routes || []) {
       const record = route(endpoint(mock.path) || "case/" + group);

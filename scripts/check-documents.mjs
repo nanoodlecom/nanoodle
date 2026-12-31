@@ -73,10 +73,10 @@ async function browser({ run, until, open, framed }) {
   // ---- the document port follows the model
   const ports = () => js(`return [...m.el.querySelectorAll('.port[data-port="document"]')].map((p) => p.classList.contains("disabled") ? "off" : "on").join()`);
   await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Plain", prompt: "Sum up" }); await useDocument(d, file("a.pdf", pdf))`);
-  const pick = (id) => js(`m.fields.model = "${id}"; refreshPickedModel(m)`), go = () => js(`await runGroup([m.id])`), said = (n) => js(`return ${n}.el.dataset.status + " " + (${n}.el.querySelector(".result")?.innerText || "")`);
+  const pick = (id) => js(`m.fields.model = "${id}"; refreshPickedModel(m)`), go = (fresh = false) => js(`await runGroup([m.id], undefined, ${fresh})`), said = (n) => js(`return ${n}.el.dataset.status + " " + (${n}.el.querySelector(".result")?.innerText || "")`);
   { const before = await ports(); await pick("t/Reads"); same([before, await ports()], ["", "on"], "only a model that reads PDFs has a document port"); }
   await js(`connect(d.id, "document", m.id, "document")`);
-  for (const round of [1, 2, 3, 4]) { await go(); same([await js("return ask()"), await said("m")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")]]], "done seen\n⧉ copy"], "editor, run " + round + ": the file rides next to the prompt"); }
+  for (const round of [1, 2, 3, 4]) { await go(true); same([await js("return ask()"), await said("m")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")]]], "done seen\n⧉ copy"], "editor, run " + round + ": the file rides next to the prompt"); }
   await js(`Object.assign(m.fields, { format: "JSON", showThinking: true }); window.paid = stats.cost`); await go();
   same([await js("return ask(true)"), await js("return m.out")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")], "json_object", "t/Reads"]], { text: "seen", thinking: "first this" }], "JSON answers and thinking work with it");
   same(await js("return (stats.cost - paid).toFixed(4)"), "0.0123", "and its price is counted");
@@ -98,7 +98,7 @@ async function browser({ run, until, open, framed }) {
 
   // ---- a text file, for any step and model
   await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Plain", prompt: "typed" }); connect(d.id, "text", m.id, "prompt"); await useDocument(d, file("a.txt", "line 1\\nline 2"))`);
-  for (const round of [1, 2, 3, 4]) { await go(); same(await js("return ask()"), [["line 1\nline 2"]], "editor, run " + round + ": a text file is a prompt"); }
+  for (const round of [1, 2, 3, 4]) { await go(true); same(await js("return ask()"), [["line 1\nline 2"]], "editor, run " + round + ": a text file is a prompt"); }
   await js(`await useDocument(d, file("a.pdf", pdf))`); await go();
   same([await js("return ask()"), await said("d")], [[], "error ⚠ A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file."], "a PDF has no text");
   await js(`d.fields.document = ""; d.fields.optional = true`); await go(); same(await js("return ask()"), [["typed"]], "an optional file that is missing leaves the typed prompt");
@@ -117,8 +117,11 @@ async function browser({ run, until, open, framed }) {
   same(await js(`m.el.querySelector(".modelpick").click(); const box = $("mpicksearch"); box.value = "PDF"; box.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); const rows = [...document.querySelectorAll("#mpick button:has(.mname)")].map((b) => b.querySelector(".mname").textContent.trim().replace(/\\s+/g, " ")); closePicker(); return rows`), ["Reads PDF"], "the model list tells which ones read PDFs, and finds them by that word");
 
   // ---- drop, paste, save and share
-  await js(`window.drop = (type, ...files) => { const t = new DataTransfer(); files.forEach((f) => t.items.add(f)); applyGraphData({ v: 1, nodes: [], links: [] }); const at = { bubbles: true, cancelable: true, clientX: 600, clientY: 400 };
-    (type === "drop" ? editor : document.body).dispatchEvent(type === "drop" ? new DragEvent("drop", { ...at, dataTransfer: t }) : new ClipboardEvent("paste", { ...at, clipboardData: t })); return new Promise((r) => setTimeout(r, 300)).then(() => graph.nodes.map((n) => [n.type, documentParts(n.fields.document)?.name])); }`);
+  await js(`window.drop = async (type, ...files) => { const t = new DataTransfer(); files.forEach((f) => t.items.add(f)); applyGraphData({ v: 1, nodes: [], links: [] }); const at = { bubbles: true, cancelable: true, clientX: 600, clientY: 400 };
+    (type === "drop" ? editor : document.body).dispatchEvent(type === "drop" ? new DragEvent("drop", { ...at, dataTransfer: t }) : new ClipboardEvent("paste", { ...at, clipboardData: t }));
+    // Creating the cards is synchronous. Reading the files can take more than one frame on a busy browser.
+    for (let i = 0; i < 100 && graph.nodes.some(n => !n.fields.document); i++) await new Promise(r => setTimeout(r, 50));
+    return graph.nodes.map((n) => [n.type, documentParts(n.fields.document)?.name]); }`);
   for (const how of ["drop", "paste"]) same(await js(`return await drop("${how}", file("a.pdf", pdf), file("b.csv", "1,2"), file("c.zip", "x"))`), [["dupload", "a.pdf"], ["dupload", "b.csv"]], how + ": each document gets a card");
   for (const id of ["examplesmodal", "appmodal", "refuelmodal"]) same(await js(`$("${id}").hidden = false; const got = await drop("paste", file("a.pdf", pdf)); $("${id}").hidden = true; return got`), [], "a paste over an open panel adds nothing: " + id);
   await js(`await drop("paste", file("a.pdf", pdf), file("b.csv", "1,2"))`);

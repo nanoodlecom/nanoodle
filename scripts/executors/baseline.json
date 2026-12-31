@@ -171,7 +171,7 @@
   "commonFields": ["name","optional","locked","timeoutMs","onError"],
   "neverWired": ["onError","branch","target"],
   "maxFrames": 48,
-  "runControls": {"run":[{"type":"button"}],"reuse":[{"type":"checkbox","value":false}],"runest":[{"type":"button"}]},
+  "runControls": {"run":[{"type":"button"}],"rerun":[{"type":"button","aria-keyshortcuts":"Control+Enter Meta+Enter"}],"runest":[{"type":"button"}]},
   "videoOptions": {
     "tvideo": {
       "resolution": {"wire":"resolution","choices":["720p","1080p"],"start":"720p"},
@@ -8757,7 +8757,10 @@
                     "text": "bow slowly\n\nSize XYZ: 0.8 × 1.7 × 0.8. Rest bounds XYZ min [-0.4,0,-0.4], max [0.4,1.7,0.4]. Existing clips: \"walk\" (1 s, loop).\nTargets: whole and the following controls. Pivots and local axis vectors (X, Y, Z, where listed) are in world space at rest. Use them to choose the correct rotation axis.\nn0 group \"walker\" under whole at 0,0,0\nn1 mesh \"body\" under n0 at 0,1.3,0\nn2 group \"legL\" under n0 at -0.2,1,0\nn4 group \"legR\" under n0 at 0.2,1,0\nn3 mesh \"\" under n2 at -0.2,0.5,0\nn5 mesh \"\" under n4 at 0.2,0.5,0\nThe model at rest is picture 1.\nFile: motion.json\nContent:\n{\n  \"move\": {}\n}",
                     "type": "text"
                   },
-                  {"image_url":{"url":{"mime":"image/jpeg","sha256":"12d8da438fe9c5b3a13137fac47702b460e59a902629af333a348acdc33477ba"}},"type":"image_url"}
+                  {
+                    "image_url": {"url":{"mime":"image/jpeg","width":774,"height":284,"rgba":"fa40e890cb829359dfe9bae74e340caa0f11757f4b1bad1600ce1b0a8784376d"}},
+                    "type": "image_url"
+                  }
                 ],
                 "role": "user"
               }
@@ -16247,6 +16250,12 @@
       "text-cut",
       "unknown-node-type",
       "unsupported-target-port"
-    ]
+    ],
+    "files": {
+      "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
+      "cases/media/fixtures/two-tone.jpg": "e1b122a7d67ca3680fa5548f87e125b0d8e955383963bbc5994e3fcd7fe39c2f",
+      "cases/media/fixtures/turned.jpg": "370b56f033ae83e31cac62883d12b99679578594d2dfc8348a55d6f8105b77e0",
+      "fixtures/small-game.html": "80d32fa28648102b20ad82c4b5ec3b3b3d444471418f8b575cd0523738661374"
+    }
   }
 }
