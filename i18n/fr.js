@@ -989,6 +989,7 @@ I18N.fr = {
   "subtotal + unknown GIF":"sous-total + GIF inconnu",
   "subtotal + unknown video":"sous-total + vidéo inconnue",
   "Video duration needed":"Durée de la vidéo nécessaire",
+  "Video price unavailable":"Prix de la vidéo indisponible",
   "all branches":"toutes les branches",
   "The estimate includes all branches. You pay for the steps that run.":"L’estimation inclut toutes les branches. Vous payez uniquement les étapes exécutées.",
   "Decision mode":"Mode de décision",

@@ -7,8 +7,8 @@ name: Post-deploy smoke (live)
 # i.e. until the deploy for this exact commit has finished. Then a fresh headless Chromium runs
 # scripts/smoke-live.mjs against https://nanoodle.com.
 #
-# No paid or generation calls and no API keys: provider hosts are aborted in the browser except
-# the free, keyless model-catalog GETs; nothing is ever run. No secrets are read.
+# No paid calls or API keys. The browser and release checker can read public model catalogs.
+# Executor probes use local files and mock providers.
 on:
   push:
     branches: [main]
@@ -60,3 +60,57 @@ jobs:
           name: post-deploy-smoke
           path: ${{ runner.temp }}/nanoodle-live-smoke
           if-no-files-found: ignore
+
+  published-executors:
+    name: Published executors on production
+    # The live job has already waited for this push or the requested deployment.
+    # A manual smoke of another site or branch must not test production packages.
+    needs: live
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || !inputs.url ||
+       inputs.url == 'https://nanoodle.com' || inputs.url == 'https://nanoodle.com/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Set up Rust, FFmpeg and Chrome
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version
+          echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
+      - name: Install fresh releases and check them against production and the latest SDKs
+        env:
+          NANOODLE_EXPECT_SHA: ${{ github.event_name == 'push' && github.sha || inputs.sha }}
+        run: node scripts/ci-published-executors.mjs "$RUNNER_TEMP/published-executors"
+      - name: Summarize published executor checks
+        if: ${{ !cancelled() }}
+        run: |
+          dir="$RUNNER_TEMP/published-executors"
+          if [ -s "$dir/installation.json" ] && [ "$(node -p 'require(process.argv[1]).phase' "$dir/installation.json")" = snapshot ]; then
+            echo "The checked deployment or releases no longer match the installation. See both JSON files." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -s "$dir/executors.json" ]; then
+            node scripts/executors/summary.mjs "$dir/executors.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Published executor setup stopped before the contract checks. See the job log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep installation evidence and compatibility report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-executors
+          path: ${{ runner.temp }}/published-executors/*.json
+          if-no-files-found: warn

@@ -989,6 +989,7 @@ I18N.pt = {
   "subtotal + unknown GIF":"subtotal + GIF desconhecido",
   "subtotal + unknown video":"subtotal + vídeo desconhecido",
   "Video duration needed":"Duração do vídeo necessária",
+  "Video price unavailable":"Preço do vídeo indisponível",
   "all branches":"todos os ramos",
   "The estimate includes all branches. You pay for the steps that run.":"A estimativa inclui todos os ramos. Você só paga pelas etapas executadas.",
   "Decision mode":"Modo de decisão",

@@ -2243,6 +2243,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .mprice{ font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.7rem; color:var(--muted); text-align:right;
            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:.8rem }
 
+  /* Keep a translated source-length notice readable beside the minimum clip price. */
+  .t-vedit ~ .body .mprice{ white-space:normal; text-wrap:balance }
+
   /* Show unsupported-node feedback after the More menu closes. */
   #appblock[hidden]{ display:none }
   #appblock{ position:fixed; top:calc(58px + var(--ws-h)); left:50%; transform:translateX(-50%);
@@ -4843,6 +4846,7 @@ const priceWaitsNote = ()=> t("An earlier step sets the length, size or another 
 function updateNodePrice(n){
   const t = NODE_TYPES[n.type]; if(!t.modelKind || !n.el) return;
   const el = n.el.querySelector("[data-mp]"); if(!el) return;
+  if(t.modelKind==="video") n = quoteVideoNode(n);
   if(typeof priceWaits==="function") el.title = priceWaits(n) ? priceWaitsNote() : "";
   const fields = effectiveModelFields(n);   // Choice→model wire: price the id that Run will bill
   el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
@@ -7166,6 +7170,7 @@ function imageOutputIsGif(fields){
 // other pricing shapes keep the catalog's precomputed string.
 // nodeFilter is the node's t2v/i2v/v2v filter, so per-mode video prices (Kandinsky 6) match what Run bills.
 function livePrice(kind, fields, nodeFilter, n){
+  if(kind==="video") fields = safeVideoFields(fields);
   const it = kind==="video" && n ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return "";
   if(kind==="image"){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
@@ -7190,7 +7195,12 @@ function livePrice(kind, fields, nodeFilter, n){
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
     const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n?.type, it, videoPriceFields(it.params, fields), ()=> n && wiredStep(n.id, "multi_prompt")), n, graph), wiredRefs);
     const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, nodeFilter, { params:it.params, defaults:it.defaults });   // all shapes; recomputes live as resolution/duration change. Untouched audio switch uses the catalog default.
-    if(u!=null) return `~$${u.toFixed(2)}/clip`;
+    const sourceJob = nodeFilter==="v2v" && videoSourceJob(pricing, quoteFields);
+    if(u!=null) return `~$${sourceJob ? videoSourceAmount(u) : u.toFixed(2)}/clip`;
+    if(sourceJob){
+      const floor = quoteFields.inputVideoSeconds>0 ? null : videoSourceFloor(pricing, quoteFields, sourceJob, it);
+      return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip · "+t("Video duration needed");
+    }
     if(pricing.rates_per_second?.video_edit_quality && videoWired && !quoteFields.inputVideoSeconds) return t("Video duration needed");
     if(pricing.unit==="input_video_second"){
       const rate = inputVideoSecondRate(pricing, fields, { params:it.params, defaults:it.defaults });
@@ -7447,11 +7457,209 @@ function savedVideoSounds(n){
   }).join("");
 }
 
+// JSON can shadow Object.prototype.toString. A job selector (including a
+// list element) with that field throws when read as text. The controls
+// and prices read a copy only when necessary. Keep the original graph intact.
+function safeVideoSelector(value){
+  if(Array.isArray(value)){
+    const list = value.map(safeVideoSelector);
+    return list.some((v,i)=> v!==value[i]) ? list : value;
+  }
+  if(!value || typeof value!=="object" || !Object.hasOwn(value, "toString")) return value;
+  const { toString, ...plain } = value;
+  return plain;
+}
+function safeVideoFields(fields){
+  const opts = fields?.modelOpts;
+  if(!opts) return fields;
+  let copy;
+  for(const key of ["mode","task","generation_mode","variant"]){
+    const value = safeVideoSelector(opts[key]);
+    if(value!==opts[key]) (copy ??= { ...opts })[key] = value;
+  }
+  return copy ? { ...fields, modelOpts:copy } : fields;
+}
+function quoteVideoNode(n){
+  const fields = safeVideoFields(n.fields);
+  return fields===n.fields ? n : { ...n, fields };
+}
+
+// Most callers have already selected the job's prices. The Run notice
+// still sees the original entry with MAGI's rates under its explicit mode.
+function videoSourceTerms(p, fields){
+  const mode = fields?.modelOpts?.mode;
+  return (mode==="video-edit" || mode==="video-extend") && p?.modes?.[mode] || p;
+}
+// A source can be a separate charge, the only charge, or just required
+// for an extension. Match the actual catalog terms, not the name of a step.
+function videoSourceJob(p, fields){
+  p = videoSourceTerms(p, fields);
+  if(!p) return null;
+  if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
+  if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
+  if(p.unit==="USD/input_video_second" && (p.per_second_by_resolution || p.minimum_billable_duration!=null)) return "measured";
+  if(p.unit==="USD/driving_video_second") return "driving";
+  const o = fields?.modelOpts || {}, mode = o.mode && o.mode!=="auto" ? o.mode : o.task || "";
+  if(p.unit==="USD/rounded_source_second" && o.mode==="video-edit") return "rounded";
+  if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
+  if(p.video_edit==null && p.video_edit_billing==="input plus output seconds") return "input_output";
+  if(typeof mode!=="string") return null;
+  if(o.mode==="reference-to-video"){
+    const rule = p.with_video_reference?.billing;
+    return typeof rule==="string" && rule.replace(/\s/g,"")==="output+max(ceil(2*output/3),ceil(sum(max(2,clip))))" ? "with_video_reference" : null;
+  }
+  const key = /^(video-)?extend$/.test(mode) ? "video_extend" : mode==="motion-control" ? "motion_control"
+    : /^(auto|(video-)?edit)?$/.test(mode) ? "video_edit" : null;
+  if(p.type==="seedance25-flash") return key;
+  // Seedance 2.6 lists an exact formula per job. Other entries with
+  // the same mode names use different terms.
+  const rule = key && p?.[key]?.billing;
+  if(typeof rule!=="string") return null;
+  const expected = key==="video_extend" ? "new+max(ceil(2*new/3),min(30,ceil(source)))" : "max(4,ceil(source))";
+  return rule.replace(/\s/g,"")===expected ? key : null;
+}
+// The app fits a saved setting to the current list when it sends the
+// request. A listed option with no rate must never borrow a different rate.
+function videoSourceOption(ctx, name, value){
+  if(typeof value!=="string" && typeof value!=="number") return null;
+  const options = ctx?.params?.[name]?.options;
+  if(!Array.isArray(options) || !options.length) return value;
+  const has = v=> options.some(o=> String(o?.value ?? o)===String(v));
+  if(has(value)) return value;
+  const def = videoSettingDefault(ctx, name);
+  return has(def) ? def : null;
+}
+// The minimum is for the card only. Leave the run total unpriced until
+// the source is known. The duration picker sets only the output length.
+function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
+  p = videoSourceTerms(p, fields);
+  const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
+  const seconds = minimum ? 1 : positive(fields.inputVideoSeconds);
+  if(!seconds) return null;
+  const source = Math.ceil(seconds), res = p.default_resolution==="source" ? "source"
+    : videoSourceOption(ctx, "resolution", fields.resolution || p.default_resolution);
+  const at = rates=> typeof res==="string" ? positive(rates?.[res]) : null;
+  const valid = (lo, hi)=> positive(lo) && positive(hi) && +lo<=+hi;
+  const within = (n, lo, hi)=> Number.isInteger(n) && valid(lo, hi) && n>=lo && n<=hi;
+  if(key==="measured" || key==="driving" || key==="rounded"){
+    const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
+    const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
+    const rate = key==="measured" ? at(p.per_second_by_resolution) : positive(key==="driving" ? p.price_per_second : p.per_second);
+    if(!rate || !valid(lo, hi) || (seconds>hi && (key==="driving" || /are refused/.test(p.billing)))) return null;
+    return rate*Math.max(lo, Math.min(hi, source));
+  }
+  if(key==="input_output"){
+    // Standard and Turbo list an edit rate only. An extension cannot
+    // use it or fall back to the generation rate.
+    const { mode, task } = fields.modelOpts || {};
+    const job = mode==null || mode==="" || mode==="auto" ? task ?? "" : mode;
+    if(!["","auto","edit","video-edit"].includes(job)) return null;
+    const output = positive(videoSourceOption(ctx, "duration", fields.duration ?? p.default_duration));
+    const rate = at(p.video_edit_per_second_by_resolution);
+    if(!rate || !within(output, p.min_duration ?? 1, p.max_duration ?? Number.MAX_SAFE_INTEGER)) return null;
+    // No rounding or minimum is listed for the source. Until measured,
+    // only the requested output contributes to the card's lower bound.
+    return rate*(output + (minimum ? 0 : seconds));
+  }
+  if(key==="with_video_reference"){
+    // Only the Video edit step's main clip has a measured duration here.
+    // A saved list may also go out in a downloaded app, with unknown lengths.
+    const extra = VIDEO_REF_KEYS.refvideo.some(k=>{
+      const v = fields.modelOpts?.[k];
+      return v!=null && !(Array.isArray(v) && !v.length) && !(typeof v==="string" && /^(?:\[\s*\])?$/.test(v.trim()));
+    });
+    const job = p.with_video_reference, rate = at(job.per_second_by_resolution);
+    const max = positive(job.max_reference_seconds), output = positive(videoSourceOption(ctx, "duration", fields.duration ?? p.default_duration));
+    if(extra || fields.extraVideoInput || fields.refVideos>0 || !rate || !max || seconds>max || !within(output, p.min_duration, p.max_duration)) return null;
+    return rate*(output + Math.max(Math.ceil(2*output/3), 2, source));
+  }
+  dur = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
+  if(key==="added"){
+    const rate = positive(p.per_second), min = positive(p.min_source_seconds);
+    if(!rate || !min || (!minimum && seconds<min) || !within(dur, p.min_seconds, p.max_seconds)) return null;
+    return rate*dur;
+  }
+  if(key==="variant" || key==="source_output"){
+    if(!Number.isInteger(dur)) return null;
+    if(key==="variant"){
+      const variant = fields.modelOpts?.variant ?? ctx?.defaults?.variant ?? ctx?.params?.variant?.default;
+      if(variant!=="standard" && variant!=="turbo") return null;
+      const rate = at(p[variant+"_per_second_by_resolution"]);
+      return rate ? rate*(dur + (variant==="standard" ? Math.max(2, source) : source)) : null;
+    }
+    const input = positive(p.source_video_per_second), output = at(p.output_per_second_by_resolution);
+    const floor = at(p.minimum_per_second_by_resolution), billed = Math.max(2, source);
+    return input && output && floor ? Math.max(input*billed + output*dur, floor*(billed+dur)) : null;
+  }
+  if(p.type==="seedance25-flash"){
+    const edit = key==="video_edit", job = edit ? p : p[key];
+    const rate = at(edit ? p.video_edit_per_second_by_resolution : job?.per_second_by_resolution);
+    if(!rate) return null;
+    const lo = edit ? p.min_duration : job.min_source_duration, hi = edit ? p.max_duration : job.max_source_duration;
+    const clip = minimum ? +lo : seconds;
+    if(!within(clip, lo, hi)) return null;   // 2.5 Flash refuses fractional clips
+    if(key!=="video_extend") return rate*clip;
+    const min = positive(job.minimum_billable_source_seconds);
+    if(!min || job.minimum_source_fraction_of_output!=="2/3" || !within(dur, job.min_duration, job.max_duration)) return null;
+    return rate*(dur + Math.max(clip, min, Math.ceil(2*dur/3)));
+  }
+  const rate = at(p[key]?.per_second_by_resolution);
+  if(!rate) return null;
+  if(key!=="video_extend") return rate*Math.max(4, source);
+  const low = _num(p.min_duration), high = _num(p.max_duration);
+  if(!Number.isInteger(dur) || dur<(low || 1) || (high!=null && dur>high)) return null;
+  return rate*(dur + Math.max(Math.ceil(2*dur/3), Math.min(30, source)));
+}
+function videoSourceFloor(p, fields, key, model){
+  const sp = model?.supported_parameters, ctx = sp ? { params:sp.parameters || sp, defaults:sp.defaults } : model;
+  const f = videoDefaultFields(fields, ctx);
+  return videoSourceUsd(p, f, key, pickDur(p, {}, f), ctx, true);
+}
+// Once we have a length, a missing price means an unsupported length or tier.
+function videoPriceNotice(model, fields, job, n, g){
+  const p = model?.pricing;
+  if(job){
+    const f = inputVideoFieldsForNode(p, fields, n, g);
+    if(f.inputVideoSeconds>0 || videoSourceFloor(p, f, job, model)==null) return t("Video price unavailable");
+  }
+  return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
+}
+// Preserve fractional cents, including Mini's $0.1875 rate.
+function videoPartialCent(usd){
+  return Math.abs(usd*100 - Math.round(usd*100))>1e-8;
+}
+function videoSourceAmount(usd){
+  return usd.toFixed(4).replace(/(\.\d\d[1-9]?)0+$/, "$1");
+}
+
+// Only inspect a link after the reader has opened it. Local uploads and
+// finished outputs can supply metadata as soon as the video is wired.
+function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
+  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
+      && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
+  const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
+  if(n && videoSourceJob(pricing, fields)==="with_video_reference" &&
+      g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
+    return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
+  const source = link && g.nodes?.find(s=> s.id===link.from.node);
+  // An editor can still show the previous result after a setting changed.
+  // Its measured duration applies only when Run can reuse that result.
+  const held = source?.out?.video;
+  const url = source?.fields?.video || (source?.fields?.url && openedLink(source))
+    || (held && (typeof currentResult!=="function" || currentResult(source)) ? held : "");
+  // A Choice or Text may have changed the source duration since the card
+  // was saved. Use the same fitted settings as the source's own quote.
+  const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
+    && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
+  return inputVideoPriceFields(pricing, fields, { fields:hint }, inputVideoMeasuredSecs(url));
+}
+
 // Source-video billing is distinct from a requested output duration. Never use
 // maximum_seconds (an input limit) or the node's legacy five-second default as money.
 function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
-  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
-  const measured = _num(measuredSeconds), hint = _num(source && source.fields && source.fields.duration);
+  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !videoSourceJob(pricing, fields))) return fields;
+  const duration = source?.fields?.duration;
+  const measured = _num(measuredSeconds), hint = typeof duration==="number" || typeof duration==="string" ? _num(duration) : null;
   const seconds = measured>0 ? measured : (hint>0 ? hint : null);
   return Object.assign({}, fields || {}, { inputVideoSeconds:seconds });
 }
@@ -7526,7 +7734,7 @@ function videoListedUsd(p, f, run){
 }
 
 // An edit, a longer clip, borrowed motion and wired references can each have a rate of their own, and a clip that goes
-// in is often billed for its own seconds too. Its length isn't known before the run, so each wired clip counts as long
+// in is often billed for its own seconds too. Without a source rule above, each wired clip counts as long
 // as the new video. clip: something is wired into the step's video port. f.refs and f.refVideos: how many references are
 // wired. null: the entry has no such rule, so the new video alone is billed.
 function videoJobUsd(p, f, dur, clip){
@@ -9976,14 +10184,14 @@ function inputVideoSecondRate(pricing, fields, ctx){
 }
 function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCtx){
   const p = pricing || {};
-  const f = fields || {};
+  const f = safeVideoFields(fields)||{};
   const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
   const audioOn = videoAudioOn(f, audioCtx);   // untouched switch bills the catalog default; explicit false stays silent
   // refWired may be a boolean (legacy fixtures / "any refs?") or a count of wired refN ports.
   const refCount = typeof refWired==="number" ? Math.max(0, refWired|0) : (refWired ? 1 : 0);
   const refOn = refCount>0 || f.refVideos>0 || /reference/i.test(String(opts.mode||""));
   const videoOn = !!videoWired || /extend/i.test(String(opts.mode||""));
-  let usd = videoBaseUsd(p, videoDefaultFields(f, audioCtx), audioOn, refOn, videoOn, nodeFilter);
+  let usd = videoBaseUsd(p, videoDefaultFields(f, audioCtx), audioOn, refOn, videoOn, nodeFilter, audioCtx);
   // Models that surcharge audio as a flat multiplier (audio_multiplier) rather than a separate tier: apply
   // it once — those shapes never carry a with-audio table, so a tier branch can't have already handled it.
   if(usd!=null && isFinite(usd) && audioOn && p.audio_multiplier!=null) usd *= (_num(p.audio_multiplier) ?? 1);
@@ -10000,7 +10208,7 @@ function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCt
   if(usd!=null && isFinite(usd)) usd += (_num(p.fixed_per_request) || 0) + videoRefFeeUsd(p, f);
   return usd;
 }
-function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
+function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter, ctx){
   const p = pricing || {}, raw = (p.raw && typeof p.raw==="object") ? p.raw : {};
   const f = fields || {};
   const res = f.resolution, defRes = p.default_resolution ?? raw.defaultResolution;
@@ -10010,6 +10218,8 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
     return seconds>0 && (max==null || seconds<=max) && rate!=null ? (p.minimum_billable_seconds ? Math.max(p.minimum_billable_seconds, Math.ceil(seconds)) : seconds)*rate : null;
   }
   const dur = pickDur(p, raw, f);
+  const sourceJob = (nodeFilter==="v2v" || (!nodeFilter && videoOn)) && videoSourceJob(p, f);
+  if(sourceJob) return videoSourceUsd(p, f, sourceJob, dur, ctx);
   if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
   const rp = (m)=> pickByRes(m, res, defRes);
   let v = videoJobUsd(p, f, dur, videoOn); if(v!=null) return v;
@@ -10413,13 +10623,6 @@ function avatarMeasuredSecs(url){
   cleanVoiceMediaSeconds(url, false).then(function(v){ if(v){ AVATAR_AUDIO_SECS.set(url, v); try{ refreshRunEstimate(); }catch(e){} } });
   return null;
 }
-function inputVideoFieldsForNode(pricing, fields, n, g){
-  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
-  const link = n && g && (g.links || []).find(l=> l.to.node===n.id && l.to.port==="video");
-  const source = link && (g.nodes || []).find(s=> s.id===link.from.node);
-  const url = source && ((source.fields && (source.fields.video || openedLink(source))) || (source.out && source.out.video));
-  return inputVideoPriceFields(pricing, fields, source, inputVideoMeasuredSecs(url));
-}
 const INPUT_VIDEO_SECS = new Map();
 function inputVideoMeasuredSecs(url){
   if(!url || typeof url!=="string") return null;
@@ -10434,6 +10637,7 @@ function inputVideoMeasuredSecs(url){
 }
 function nodeUnitUsd(n){
   const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
+  if(t.modelKind==="video") n = quoteVideoNode(n);
   const fields = effectiveModelFields(n);
   const kind = t.modelKind, it = kind==="video" ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return null;
   if(kind==="image"){
@@ -10528,20 +10732,20 @@ function noteParts(n){
 }
 // Cost for the supplied steps, or the entire workflow for Rerun all.
 function workflowCost(nodes = graph.nodes){
-  let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoUnknown=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
+  let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoNotice="", preciseVideo=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
-  for(const n of nodes){
+  for(let n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
+    if(t.modelKind==="video") n = quoteVideoNode(n);
     const u = nodeUnitUsd(n);
     if(typeof sendsInParts==="function") { const plan = sendsInParts(n); if(plan && !plan.over) more += plan.count - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }   // too many are refused before the first
-    if(u==null){
-      unpriced++;
-      if(t.modelKind==="video"){
-        const p = catItem("video", effectiveModelFields(n).model)?.pricing;
-        if(p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality) videoUnknown=true;
-      }
-      continue;
+    if(t.modelKind==="video" && (u==null || (n.type==="vedit" && videoPartialCent(u)))){
+      const f = effectiveModelFields(n), m = catItem("video", f.model), p = m?.pricing;
+      const job = n.type==="vedit" && videoSourceJob(p, f);
+      if(u==null) videoNotice ||= videoPriceNotice(m, f, job, n, graph);
+      if(u!=null && job) preciseVideo=true;
     }
+    if(u==null){ unpriced++; continue; }
     usd += u; priced++;
     if(t.modelKind==="model3d"){
       const fields = effectiveModelFields(n);
@@ -10559,7 +10763,7 @@ function workflowCost(nodes = graph.nodes){
       if(!it || it.priceFrom || matchFloor(fields)!=null || costsMore(it, fields, n)){ estimate = true; exact = false; }
     }
   }
-  return { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoUnknown };
+  return { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoNotice, preciseVideo };
 }
 const fmtUsd = (v)=> v>=0.01 ? `$${v.toFixed(2)}` : v>0 ? `<$0.01` : `$0.00`;
 // True while a signed-out visitor can still free-sample Run (pristine starter, same topology with
@@ -10673,7 +10877,9 @@ function refreshModelWarns(){
   let moved = false;
   for(const n of graph.nodes){
     const w = n.el?.querySelector("[data-mw]"); if(!w || modelDrifted(n)) continue;
-    const was = w.textContent; updateModelWarn(n);
+    const was = w.textContent;
+    // A change upstream can alter a clip's billable length without touching this card.
+    if(n.type==="vedit") updateNodePrice(n); else updateModelWarn(n);
     if(w.textContent!==was) moved = true;
   }
   if(moved) redraw();
@@ -10693,8 +10899,8 @@ function refreshRunEstimate(){
   // pattern however it got there, so we show it and say which run it is for.
   const demo = inDemoRun();
   const whole = workflowCost(), plan = demo || typeof runPlan!=="function" ? null : runPlan(seen);
-  const figure = ({usd, exact, off3d, lo, hi})=> off3d && hi>lo
-    ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : (exact || usd<.01 ? "" : "~")+fmtUsd(usd);
+  const figure = ({usd, exact, off3d, lo, hi, preciseVideo})=> off3d && hi>lo
+    ? `$${fmtUsdPlain(lo)}–$${fmtUsdPlain(hi)}` : (exact || usd<.01 ? "" : "~")+(preciseVideo ? "$"+videoSourceAmount(usd) : fmtUsd(usd));
   if(typeof refreshRerun==="function") refreshRerun(plan, whole.unpriced ? t("Price unknown") : whole.priced ? figure(whole) : "", demo);
   if(typeof runningNodes!=="undefined" && runningNodes.size){ el.hidden = true; return; }
   const current = plan?.complete;
@@ -10706,9 +10912,9 @@ function refreshRunEstimate(){
     return;
   }
   const buy = plan?.buy;
-  if(!whole.priced && !whole.videoUnknown && !whole.unpriced && !plan?.hasResults){ el.hidden = true; return; }
+  if(!whole.priced && !whole.videoNotice && !whole.unpriced && !plan?.hasResults){ el.hidden = true; return; }
   const cost = buy ? workflowCost(buy) : whole;
-  const { priced, unpriced, more, perhaps, estimate, range3d, videoUnknown } = cost;
+  const { priced, unpriced, more, perhaps, estimate, range3d, videoNotice } = cost;
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes(buy || graph.nodes);   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = (!buy || buy.length>0) && !plan?.skipped && canPassOver(graph.links, byId);
@@ -10716,7 +10922,7 @@ function refreshRunEstimate(){
   const steps = priced+unpriced, again = plan?.reused || 0;
   const amt = priced || !steps ? `<span class="rn-run" aria-hidden="true">▶</span><b>${figure(cost)}</b>&nbsp;` : "";
   // An incomplete price is a subtotal, even when the remaining work fits on one branch.
-  let label = videoUnknown ? t(priced ? "subtotal + unknown video" : "Video duration needed")
+  let label = videoNotice ? (priced ? t("subtotal + unknown video") : videoNotice)
     : gifUnknown ? t("subtotal + unknown GIF")
     : unpriced ? t(priced ? "subtotal · some prices unknown" : "Price unknown") : "";
   if(demo) label = [label, t("with live models")].filter(Boolean).join(" · ");
@@ -11065,6 +11271,13 @@ let picker = null; // { kind, filter, current, onPick }
 // Picker row price. Video models priced per mode (Kandinsky 6: per_video_by_mode) quote the mode this
 // node bills, so an Image → Video picker shows the image_to_video price, not the text_to_video default.
 function pickerRowPrice(m){
+  // The Video edit picker has no clip length. Its default operation can
+  // still have a minimum price of its own, separate from text generation.
+  const sourceJob = picker?.filter==="v2v" && videoSourceJob(m.pricing, {});
+  if(sourceJob){
+    const floor = videoSourceFloor(m.pricing, {}, sourceJob, m);
+    return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip";
+  }
   if(picker && picker.kind==="video" && picker.filter && m.pricing && m.pricing.per_video_by_mode){
     const u = videoUnitUsd(applyVideoQuotePricing(m.id, m.pricing), {}, false, false, picker.filter, { params:m.params, defaults:m.defaults });
     if(u!=null && isFinite(u)) return `~$${u.toFixed(2)}/clip`;
@@ -23701,9 +23914,9 @@ async function runGroup(seedIds, ctx, fresh = false){
 function warnLowBalance(nodes){
   const bal = stats.balance;
   if(bal==null) return;                                  // balance unknown → say nothing
-  const { usd, priced } = workflowCost(nodes);
+  const { usd, priced, preciseVideo } = workflowCost(nodes);
   if(!priced || !(usd>0) || bal>=usd) return;            // nothing priced, $0, or covered → no warning
-  toast(t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}", fmtUsd(bal)).replace("{usd}", fmtUsd(usd)), "warn");
+  toast(t("balance {bal} may not cover this ~{usd} run — top up at nano-gpt.com").replace("{bal}", fmtUsd(bal)).replace("{usd}", preciseVideo ? "$"+videoSourceAmount(usd) : fmtUsd(usd)), "warn");
 }
 // Non-blocking heads-up before Run when any image node asks for GIF output. Still-image catalog
 // sizePrices are not the GIF bill (token-settled); never pretend the chip/estimate covered them.
@@ -27875,6 +28088,7 @@ function applyGraphData(d, opts){
         x:sn.x, y:sn.y, w:sn.w, sizes:sn.sizes, fields:{}, out:{}, el:null,
       } : { ...sn, id, type, out:{}, el:null };
       Object.defineProperty(n, "_unsupportedNode", {value:unsupported ? sn : null});
+      if(!unsupported && NODE_TYPES[type].modelKind==="video") n.fields = safeVideoFields(n.fields);
       stripInjectedMedia(n);
       if(type==="transitionimage" && sn.type!==type) Object.assign(n, migrateTransition(sn.type,n.fields,sn.name));
       // The original version:1 Subnano exports wrote Muse's shape as

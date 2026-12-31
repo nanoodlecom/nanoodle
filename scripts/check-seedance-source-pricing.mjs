@@ -1,0 +1,312 @@
+#!/usr/bin/env node
+// Offline excerpts of GET https://api.nano-gpt.com/api/v1/video-models, 2026-12-30 and 31.
+// Keep the editor's card and Run total in step with the downloaded app.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { videoBlock } from './sync-video-reference.mjs';
+import { videoRuleConstants } from './lib/editor-vm.mjs';
+
+const tiers = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url))).videoTiers;
+const pricing = id => tiers.find(m=>m.id===id).pricing;
+const defaults = { mode:'auto', duration:'5', resolution:'720p' };
+const params = { mode:{default:'auto'}, duration:{default:'5'}, resolution:{default:'720p'} };
+const flash = {
+  id:'bytedance/seedance-2.6-flash', params, defaults,
+  supported_parameters:{ parameters:params, defaults },
+  pricing:pricing('bytedance/seedance-2.6-flash'),
+};
+
+for (const file of ['index.html','play.html']) {
+  const src = readFileSync(new URL('../'+file, import.meta.url), 'utf8');
+  const app = file === 'play.html';
+  assert.ok(src.includes(videoBlock(file)), 'Run node scripts/sync-video-reference.mjs');
+  const block = src.slice(src.indexOf('const EST = {'), src.indexOf(app ? 'let _runCostToken =' : 'const fmtUsd =', src.indexOf('const EST = {')));
+  const chip = app ? '' : src.slice(src.indexOf('function livePrice('), src.indexOf('function costsMore('));
+  const controls = app ? '' : src.slice(src.indexOf('const PRICE_OR_DIM_PARAM ='),src.indexOf('function saveTalkMode('));
+  const graph = { nodes:[], links:[] }, display = {focus(){}};
+  const surfaces = app
+    ? src.slice(src.indexOf('let _runCostToken ='), src.indexOf('function ensureRunCostEl('))
+      + src.slice(src.indexOf('function showRunPreflight('), src.indexOf('async function signIn(', src.indexOf('function showRunPreflight(')))
+    : src.slice(src.indexOf('function refreshRunEstimate('), src.indexOf('let buildingPorts ='))
+      + src.slice(src.indexOf('function pickerRowPrice('), src.indexOf('/* Most-recently-used models'));
+
+  let model = flash;
+  const def = src.slice(src.indexOf('title:"Video edit",'), src.indexOf('inputs:', src.indexOf('title:"Video edit",')));
+  const kind = { modelKind:'video', modelFilter:def.match(/modelFilter:"([^"]+)"/)?.[1] };
+  assert.equal(kind.modelFilter,'v2v',file+' Video edit');
+  const lengths = ['5','15','8'].map(v=>[v,v]);
+  const ctx = {
+    graph, STATE:{graph}, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
+    byId:id=>graph.nodes.find(n=>n.id===id), $:()=>display, ensureRunCostEl:()=>display,
+    graphHasGifImageNodes:()=>false, graphHasGifImageNodesPlay:()=>false,
+    inDemoRun:()=>false, refreshDemoGhosts(){}, fmtUsd:v=>'$'+v.toFixed(2), esc:s=>s,
+    NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'}},
+    SETTING_MODEL_KIND:{vedit:'video',tvideo:'video'},
+    selOpts:()=>[], DIM_NODES:{tvideo:true}, dimDefs:()=>[{f:'duration',known:true,options:lengths}],
+    settingKitPlay:()=>({known:true,base:()=>[{port:'duration',time:true,options:lengths}]}),
+    catItem:k=>k==='video' ? model : null, rawCatItem:()=>model, videoEntry:()=>model, t:s=>s,
+  };
+  graph.byId = ctx.byId;
+  const api = runInNewContext(videoRuleConstants + block + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
+    : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
+  for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
+      {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
+    assert.equal(api.videoSourceJob(flash.pricing, {modelOpts}), null, file+' invalid job');
+  }
+  if (!app) assert.equal(api.pickerRowPrice(flash),'≥$0.76/clip');
+  async function check(mode, source, duration, expected, options={}) {
+    const { resolution='720p', measured, task, variant, type='vedit', label, notice='Video duration needed' } = options;
+    const modelOpts = options.modelOpts || {mode,task,variant};
+    const fields = { model:model.id, prompt:'A ferry', resolution, duration:String(duration), modelOpts };
+    const saved = JSON.stringify(fields);
+    const node = {id:'job',type,fields}, url = 'https://example.org/clip.mp4';
+    const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
+    graph.nodes = source===null ? [node] : [clip,node];
+    graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
+    for (const port of options.extraPorts || []) {
+      const image = /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
+      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
+      graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
+    }
+    api.INPUT_VIDEO_SECS.set(url, measured ?? null);
+    const message = [file,model.id,JSON.stringify(modelOpts),source,measured,duration,resolution].join(' ');
+    const near = value => assert.ok(expected===null ? value===null : value!=null && Math.abs(value-expected)<1e-9,
+      message + ' quoted ' + value + ', expected ' + expected);
+    near(await api.usd(node));
+    await api.refresh();
+    if (expected===null) assert.ok(display.innerHTML.includes(notice), message+' '+display.innerHTML);
+    const fractional = expected!==null && Math.abs(expected*100-Math.round(expected*100))>1e-8;
+    if (fractional) assert.ok(display.innerHTML.includes('$'+expected),message);
+    if (app) {
+      if (fractional) {
+        ctx.RUNS_N = 2;
+        api.paintRunCost();
+        assert.ok(display.innerHTML.includes('$'+2*expected), message);
+        assert.ok(display.title.includes('$'+expected+' each'), message);
+        ctx.RUNS_N = 1;
+      }
+      api.showRunPreflight();
+      if (expected===null) {
+        assert.ok(display.innerHTML.includes(notice), message+' '+display.innerHTML);
+        assert.doesNotMatch(display.innerHTML, /This app costs about/, message);
+      }
+      if (fractional) assert.ok(display.innerHTML.includes('$'+expected), message);
+    } else {
+      const total = api.workflowCost();
+      near(total.priced ? total.usd : null);
+      assert.equal(total.videoNotice, expected===null ? notice : '', message);
+      if (label) assert.match(api.livePrice('video', fields, ctx.NODE_TYPES[type].modelFilter, node), label, message);
+    }
+    assert.equal(JSON.stringify(fields),saved,message+' changed saved fields');
+  }
+  await check('video-extend',5,5,0.95);
+  await check('video-extend',5,10,1.615,{label:/1\.615/});
+  if (!app) {
+    // Completed results are free to keep. The Rerun button quotes the whole graph.
+    let rerun;
+    ctx.runPlan = ()=>({complete:true, buy:[], hasResults:true});
+    ctx.refreshRerun = (_plan, amount)=> { rerun = amount; };
+    api.refresh();
+    assert.match(display.innerHTML, /Up to date/);
+    assert.match(rerun, /\$1\.615/);
+    delete ctx.runPlan;
+    delete ctx.refreshRerun;
+  }
+  await check('video-extend',5,30,4.75);
+  await check('video-extend',5,10,3.23,{resolution:'1080p'});
+  await check('video-extend',5,6,1.90,{measured:13.2});
+  await check('video-extend',31,4,6.46,{resolution:'1080p'});
+  await check('auto',5,10,1.615,{task:'extend'});
+  await check('video-edit',2.8,20,0.76);
+  await check('auto',6.1,5,1.33);
+  await check('motion-control',4.1,15,0.95);
+  await check('video-edit',5,30,2.28,{resolution:'1080p',measured:5.1});
+  await check('video-edit',null,5,null,{label:/0\.76.*Video duration needed/});
+  await check('video-edit',null,5,null,{resolution:'1080p',label:/1\.52.*Video duration needed/});
+  for (const seconds of [null,undefined,0,-1,'5 seconds',Infinity,true,[5],{}]) await check('video-extend',seconds,10,null);
+  await check('auto',null,5,0.80,{type:'tvideo'});
+  await check('text-to-video',null,5,1.60,{resolution:'1080p',type:'tvideo'});
+  // A new selection changes both the producer and the cost of extending its clip.
+  const pick = {id:'pick',type:'choice',fields:{options:'5\n15\n8',selected:'5'}};
+  const clip = {id:'clip',type:'tvideo',fields:{model:model.id,duration:'5',resolution:'720p'}};
+  const job = {id:'job',type:'vedit',fields:{...clip.fields,duration:'10',modelOpts:{mode:'video-extend'}}};
+  graph.nodes = [pick,clip,job];
+  graph.links = [
+    {from:{node:'pick',port:'text'},to:{node:'clip',port:'duration'}},
+    {from:{node:'clip',port:'video'},to:{node:'job',port:'video'}},
+  ];
+  for (const [seconds,extension,total] of [['5',1.615,2.415],['15',2.375,4.775],['8',1.71,2.99]]) {
+    pick.fields.selected = seconds;
+    assert.ok(Math.abs(await api.usd(job)-extension)<1e-9,file+' extension at '+seconds+'s');
+    await api.refresh();
+    assert.ok(display.innerHTML.includes('$'+total),file+' total at '+seconds+'s is '+display.innerHTML);
+    if (!app) assert.ok(api.livePrice('video',job.fields,'v2v',job).includes('$'+extension));
+    assert.equal(clip.fields.duration,'5');
+  }
+  if (!app) {
+    // Keep the measured length while Run can reuse the clip. A changed
+    // selection leaves its old result on the card, but will make a new clip.
+    clip.out = {video:'blob:previous'};
+    api.INPUT_VIDEO_SECS.set(clip.out.video, 12);
+    ctx.currentResult = n=> n===clip && pick.fields.selected==='8';
+    assert.ok(Math.abs(api.usd(job)-2.09)<1e-9);
+    pick.fields.selected='5';
+    assert.ok(Math.abs(api.usd(job)-1.615)<1e-9, 'stale video overrode the new duration');
+    delete ctx.currentResult;
+  }
+  model = {...flash, id:'bytedance/seedance-2.6', pricing:pricing('bytedance/seedance-2.6')};
+  await check('video-edit',99,5,4.60,{measured:9.1,label:/4\.60/});
+  await check('video-extend',5,10,15.64,{resolution:'4k'});
+  await check('motion-control',5,10,null,{resolution:'4k',label:/Video price unavailable/,notice:'Video price unavailable'});
+  // Other descriptions still follow the older source-plus-output estimate.
+  model = {...flash, pricing:{video_extend:{billing:'source plus output', per_second_by_resolution:{'720p':0.2}}}};
+  await check('video-extend',5,10,4);
+
+  // Exercise the full quote, including the separate card floor, banner and
+  // sign-in preflight. A known but refused clip is different from a missing one.
+  const unavailable = { notice:'Video price unavailable', label:/Video price unavailable/ };
+  const object = JSON.parse('{"toString":"edit","other":"keep"}');
+  const malformed = [object,[object],[[object]]];
+  const select = (def, values)=>({ default:def, options:values.map(value=>({value:String(value)})) });
+  const seconds = (min,max)=>select('5',Array.from({length:max-min+1},(_,i)=>min+i));
+  function use(id, params={}) {
+    const defaults = Object.fromEntries(Object.entries(params).map(([k,v])=>[k,v.default]));
+    model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(pricing(id))};
+  }
+  const resolution = select('720p',['720p','1080p']);
+  // The ordinary video port supplies one reference clip. The catalog
+  // permits reference pictures alongside it, but lists no extra video port.
+  for (const fast of [false,true]) {
+    const mode = 'reference-to-video';
+    use('bytedance/seedance-2.6'+(fast ? '-flash' : ''), {duration:seconds(4,30),resolution,
+      mode:select('auto',['auto','text-to-video','image-to-video',mode,'video-edit','video-extend'])});
+    await check(mode,5,5,fast ? 1.425 : 3.45,{measured:9.1,label:fast ? /1\.425/ : /3\.45/});
+    await check(mode,1,5,fast ? 0.855 : 2.07);
+    await check(mode,5,10,fast ? 1.615 : 3.91);
+    await check(mode,5.1,5,fast ? 2.09 : 6.325,{resolution:'1080p'});
+    await check(mode,30,5,fast ? 3.325 : 8.05);
+    await check(mode,30.01,5,null,unavailable);
+    await check(mode,null,5,null,{label:fast ? /0\.855.*Video duration needed/ : /2\.07.*Video duration needed/});
+    await check(mode,undefined,5,null);
+    await check(mode,null,5,fast ? 0.80 : 1.90,{type:'tvideo',extraPorts:['ref1']});
+    await check(mode,10,5,fast ? 1.425 : 3.45,{extraPorts:['ref1']});
+    for (const extraPorts of [['video'],['refvideo'],['refvideo1','refvideo2']])
+      await check(mode,10,5,null,{...unavailable,extraPorts});
+    for (const key of ['reference_videos','reference_video_urls','referenceVideos']) {
+      for (const value of [['https://example.org/extra.mp4'],'[1]',{toString:'[]'}])
+        await check(mode,10,5,null,{...unavailable,modelOpts:{mode,[key]:value}});
+      for (const value of [null,[], ' ', ' [ ] '])
+        await check(mode,10,5,fast ? 1.425 : 3.45,{modelOpts:{mode,[key]:value}});
+    }
+    delete model.pricing.with_video_reference.per_second_by_resolution['1080p'];
+    await check(mode,5,5,null,{...unavailable,resolution:'1080p'});
+  }
+  for (const fast of ['', 'fast-']) {
+    use('bytedance-seedance-2-0-'+fast+'video-edit-turbo', {duration:seconds(4,15),resolution});
+    await check(undefined,9.1,5,fast ? 1.275 : 1.425);
+    await check(undefined,1,10,fast ? 1.18 : 1.30,{resolution:'1080p'});
+    await check(undefined,null,10,null);
+    delete model.pricing.minimum_per_second_by_resolution['1080p'];
+    await check(undefined,5,10,null,{...unavailable,resolution:'1080p'});
+  }
+  use('bytedance-seedance-2-0-mini-video-edit', {
+    duration:seconds(5,12), resolution, variant:select('standard',['standard','turbo'])
+  });
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$0.525/clip');
+  await check(undefined,0.6,5,0.525);
+  await check(undefined,0.6,5,0.57,{variant:'turbo'});
+  await check(undefined,9.1,5,2.8125,{resolution:'1080p',label:/2\.8125/});
+  await check(undefined,9.1,16,2.8125,{resolution:'1080p'}); // fits the listed default
+  await check(undefined,null,5,null,{label:/0\.525.*Video duration needed/});
+  for (const variant of ['missing',['turbo'],...malformed]) await check(undefined,5,5,null,{...unavailable,variant});
+  delete model.pricing.turbo_per_second_by_resolution['720p'];
+  await check(undefined,5,5,null,{...unavailable,variant:'turbo'});
+
+  // Standard and Turbo bill the measured input plus the requested output.
+  // No source minimum or rounding rule is listed for these edits.
+  for (const turbo of [false,true]) {
+    use('bytedance/seedance-2.5'+(turbo ? '-turbo' : ''),{
+      duration:seconds(4,30), resolution:turbo ? resolution : select('720p',['480p','720p','1080p','4k'])
+    });
+    if (!app) assert.equal(api.pickerRowPrice(model),turbo ? '≥$0.65/clip' : '≥$1.10/clip');
+    await check(undefined,10,5,turbo ? 1.95 : 3.30);
+    await check('auto',4,5,turbo ? 1.17 : 1.98,{task:'edit'});
+    await check('video-edit',10,5,turbo ? 1.313 : 2.222,{measured:5.1,label:turbo ? /1\.313/ : /2\.222/});
+    await check('video-edit',0.5,10,turbo ? 1.47 : 5.775,{resolution:'1080p'});
+    await check('auto',null,5,null,{label:turbo ? /0\.65.*Video duration needed/ : /1\.10.*Video duration needed/});
+    for (const clip of [undefined,0,-1,[5],true]) await check('video-edit',clip,10,null);
+    for (const job of ['video-extend','generate',['video-edit'],false,0,...malformed]) {
+      await check(job,10,5,null,unavailable);
+      await check('auto',10,5,null,{...unavailable,task:job});
+    }
+    // Bad JSON in an unrelated selector leaves the real operation in effect.
+    for (const generation_mode of malformed) await check(undefined,10,5,turbo ? 1.95 : 3.30,{
+      modelOpts:{generation_mode,task:'edit'},label:turbo ? /1\.95/ : /3\.30/
+    });
+    await check('auto',null,5,turbo ? 1 : 1.8,{type:'tvideo'});
+    await check('text-to-video',null,5,turbo ? 1 : 1.8,{type:'tvideo'});
+    delete model.pricing.video_edit_per_second_by_resolution['1080p'];
+    await check('video-edit',10,5,null,{...unavailable,resolution:'1080p'});
+    delete model.pricing.video_edit_per_second_by_resolution;
+    await check('video-edit',10,5,null,unavailable);
+    model.pricing.video_edit = {per_second_by_resolution:{'720p':0.5}};
+    await check('video-edit',10,5,5); // legacy nested rates still have their own rule
+
+    // The editor removes settings a model doesn't take before sending.
+    // The player keeps a saved Turbo mode. Never price it as an extension.
+    use(model.id, {
+      duration:seconds(4,30), resolution,
+      task:{type:'string',...select(undefined,turbo ? ['generate','edit'] : ['generate','edit','extend'])},
+      ...(!turbo && {mode:{type:'select',...select('auto',['auto','text-to-video','image-to-video','video-edit','video-extend'])}})
+    });
+    const saved = {mode:'video-extend'};
+    if (!app) api.pruneModelOpts(saved,'vedit',model.id);
+    const auto = turbo && !app;
+    assert.equal(saved.mode,auto ? undefined : 'video-extend');
+    await check(saved.mode,10,5,auto ? 1.95 : null,auto ? {label:/1\.95/} : unavailable);
+    await check('video-extend',null,5,null,unavailable);
+    // If an output hasn't been fitted to a list, enforce the billing bounds.
+    delete model.params.duration.options;
+    for (const duration of [3,5.5,31]) await check('video-edit',10,duration,null,unavailable);
+  }
+
+  use('bytedance/seedance-2.5-flash',{ duration:seconds(4,30),resolution:select('720p',['480p','720p']) });
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$1.20/clip');
+  await check('auto',9,5,2.7);
+  await check('auto',null,5,1.2,{type:'tvideo'});
+  await check('auto',1,10,2.55,{task:'extend'});
+  await check('video-extend',1,10,1.275,{resolution:'480p'});
+  await check('video-extend',12,5,2.55);
+  await check('video-extend',null,10,null,{label:/2\.55.*Video duration needed/});
+  await check('motion-control',4,10,0.6,{resolution:'480p'});
+  for (const mode of ['video-edit','motion-control','video-extend']) {
+    await check(mode,5,10,null,{...unavailable,measured:4.1});
+    await check(mode,31,10,null,unavailable);
+    await check(mode,null,10,null);
+    if (mode!=='video-extend') await check(mode,3,10,null,unavailable);
+  }
+  for (const [id,rate] of [['3d-to-video',0.04],['video-background-remover-pro',0.04],['depth-pro-2/video',0.01],['kandinsky/video-sr-2.0',0.02]]) {
+    use(id);
+    await check(undefined,0.6,9,3*rate);
+    await check(undefined,5,9,10*rate,{measured:9.1});
+    await check(undefined,null,9,null);
+    if (id.startsWith('kandinsky')) await check(undefined,120.1,9,null,unavailable);
+    else await check(undefined,120.1,9,120*rate);
+    if (id!=='depth-pro-2/video') await check(undefined,5,9,null,{...unavailable,resolution:'8k'});
+  }
+  use('bytedance/dreamactor-v2');
+  await check(undefined,0.1,9,0.05);
+  await check(undefined,29.1,9,1.5);
+  await check(undefined,30.1,9,null,unavailable);
+  await check(undefined,null,9,null);
+  use('sand-ai/magi-2.5',{duration:{default:5,min:4,max:30}});
+  await check('video-edit',9.1,5,1);
+  await check('video-edit',0.1,5,0.2);
+  await check('video-edit',31,5,3);
+  await check('video-extend',9.1,5,0.5);
+  await check('video-extend',1.99,5,null,unavailable);
+  await check('video-extend',2,3,null,unavailable);
+  for (const mode of ['video-edit','video-extend']) await check(mode,null,5,null);
+}
+console.log('✓ Source and output prices, unavailable clips and fractional cents in both pages.');

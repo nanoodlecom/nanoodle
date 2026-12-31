@@ -129,6 +129,8 @@ const bundle = [
   "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
   extractFn(SRC, "migrateTransition"),
   extractFn(SRC, "restoreGraphLinks"),
+  extractFn(SRC, "safeVideoSelector"),
+  extractFn(SRC, "safeVideoFields"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),
@@ -156,6 +158,7 @@ const localStorage = {
 };
 const NODE_TYPES = {};
 for (const k of TYPE_KEYS) NODE_TYPES[k] = {};
+NODE_TYPES.vedit.modelKind = "video";
 const notices = [];
 
 const ctx = {
@@ -225,6 +228,23 @@ const norm = (g) => JSON.stringify({ nodes: pickNodes(g), links: g.links, view: 
   ok(norm(s2) === norm(s3), "round-trip 2: not idempotent on the second cycle\n    a: " + norm(s2) + "\n    b: " + norm(s3));
   // n.out is intentionally dropped from the serialized form
   ok(!("out" in (s2.nodes[0] || {})), "serializeGraph must not persist n.out (runtime output)");
+}
+
+// The editor reads the job controls as text while building the card. A
+// malformed selector must not stop the rest of a saved graph from opening.
+{
+  const valid = { mode:"video-edit", task:"edit", variant:"standard", other:{toString:"keep"} };
+  const bad = { mode:{toString:"edit", keep:1}, task:[{toString:"edit"}] };
+  const nodes = [bad, valid].map((modelOpts,i)=>({ id:"v"+i, type:"vedit", x:0, y:i*100, fields:{modelOpts} }));
+  const before = JSON.stringify(nodes);
+  const build = ctx.buildNodeEl, seen = [];
+  ctx.buildNodeEl = n=>seen.push(String(n.fields.modelOpts.mode),String(n.fields.modelOpts.task));
+  try { P.applyGraphData({v:1,nodes,links:[]}); } finally { ctx.buildNodeEl = build; }
+  ok(seen.join("|")==="[object Object]|[object Object]|video-edit|edit", "open video cards with malformed and valid selectors");
+  ok(JSON.stringify(nodes)===before, "opening the graph changed its input JSON");
+  const [first,second] = P.serializeGraph().nodes;
+  ok(first.fields.modelOpts.mode.keep===1 && Array.isArray(first.fields.modelOpts.task), "keep selector type and other fields");
+  ok(JSON.stringify(second.fields.modelOpts)===JSON.stringify(valid), "valid video settings must round-trip unchanged");
 }
 
 // ===========================================================================

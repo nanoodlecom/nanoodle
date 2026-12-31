@@ -989,6 +989,7 @@ I18N.ja = {
   "subtotal + unknown GIF":"小計 + 不明なGIF",
   "subtotal + unknown video":"小計 + 不明な動画",
   "Video duration needed":"動画の長さが必要です",
+  "Video price unavailable":"動画の料金は不明です",
   "all branches":"すべての分岐",
   "The estimate includes all branches. You pay for the steps that run.":"見積もりにはすべての分岐が含まれます。料金は実行されたステップ分のみです。",
   "Decision mode":"判定モード",

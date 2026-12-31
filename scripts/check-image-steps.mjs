@@ -405,10 +405,24 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   }
   await open("/play.html", "!!window.NoodleApp?.mount");
   await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = ${JSON.stringify({ ...photoGraph, nodes: photoGraph.nodes.filter((n) => n.id !== "depth"), links: photoGraph.links.filter((l) => l.to.node !== "depth") })}; NoodleApp.mount(), 0`);   // 3D models run in the editor only
-  await run(`[...document.querySelectorAll('#app-inputs input[type="file"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
+  await run(`[...document.querySelectorAll('#app-inputs input[type="file"][accept^="image"]')].reduce((done, x) => done.then(() => (x.__mask = P.tall, addPhoto(x))), Promise.resolve()).then(() => 0)`);
   await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
-  await until(`/1\\.94/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
-  await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
+  // The six image edits cost $1.68552. The saved placeholder has no duration, so DreamActor cannot be included yet.
+  const photoPrice = `[...document.querySelectorAll("#app-runcost .rc-amt, #app-runcost .rc-lbl")].map(x => x.textContent).join(" ")`;
+  const expectPhotoPrice = (expected) => until(`${photoPrice} === ${JSON.stringify(expected)}`, 8000)
+    .then(() => passed++, async () => ok(false, `player: expected ${expected}, got ${await run(photoPrice)}`));
+  await expectPhotoPrice("~$1.69 subtotal + unknown video");
+  // The 1.5 s driving clip bills two whole seconds at $0.05 each.
+  const drivingClip = "data:video/webm;base64," + readFileSync(new URL("./fixtures/clip.webm", import.meta.url)).toString("base64");
+  await run(`(async () => {
+    const input = document.querySelector('#app-inputs input[type="file"][accept^="video"]'), files = new DataTransfer();
+    files.items.add(new File([await (await fetch(${JSON.stringify(drivingClip)})).blob()], "clip.webm", { type: "video/webm" }));
+    input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await expectPhotoPrice("~$1.79 /run");
+  await run(pressRun);
+  ok(await run(`posts.find(p => p.model === "bytedance/dreamactor-v2")?.videoDataUrl`) === drivingClip, "player: DreamActor receives the measured driving clip");
+  got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
   const notes = `JSON.stringify([...document.querySelectorAll("[data-picsize]")].map((x) => x.hidden ? "" : x.textContent))`;
   ok(await run(notes) === '["",""]', "player: a photo that kept its size needs no word, not " + await run(notes));
   await run(`[...document.querySelectorAll('#app-inputs input[type="file"][accept^="image"]')].reduce((done, x) => done.then(() => addPhoto(x, 6000, 4000)), Promise.resolve()).then(() => 0)`);

@@ -1,0 +1,680 @@
+{
+  "bytedance/seedance-2.6": {
+    "id": "bytedance/seedance-2.6",
+    "pricing": {
+      "currency": "USD",
+      "unit": "second",
+      "audio_included": true,
+      "min_duration": 4,
+      "max_duration": 30,
+      "per_second_by_resolution": {"720p":0.38,"1080p":0.95,"4k":1.52},
+      "with_video_reference": {
+        "per_second_by_resolution": {"720p":0.23,"1080p":0.575,"4k":0.92},
+        "billing": "output + max(ceil(2 * output / 3), ceil(sum(max(2, clip))))",
+        "max_reference_seconds": 30
+      },
+      "video_extend": {"per_second_by_resolution":{"720p":0.23,"1080p":0.575,"4k":0.92},"billing":"new + max(ceil(2 * new / 3), min(30, ceil(source)))"},
+      "video_edit": {"per_second_by_resolution":{"720p":0.46,"1080p":1.15,"4k":1.84},"billing":"max(4, ceil(source))"},
+      "motion_control": {"per_second_by_resolution":{"720p":0.46,"1080p":1.15},"billing":"max(4, ceil(source))"},
+      "talking_avatar": {"per_second_by_resolution":{"720p":0.46},"billing":"max(4, ceil(audio))","max_duration":120}
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":true,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "mode": {
+          "type": "select",
+          "default": "auto",
+          "options": [
+            {"value":"auto"},
+            {"value":"text-to-video"},
+            {"value":"image-to-video"},
+            {"value":"reference-to-video"},
+            {"value":"video-edit"},
+            {"value":"video-extend"},
+            {"value":"motion-control"},
+            {"value":"talking-avatar"}
+          ]
+        },
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"},{"value":"4k"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"},
+            {"value":"16"},
+            {"value":"17"},
+            {"value":"18"},
+            {"value":"19"},
+            {"value":"20"},
+            {"value":"21"},
+            {"value":"22"},
+            {"value":"23"},
+            {"value":"24"},
+            {"value":"25"},
+            {"value":"26"},
+            {"value":"27"},
+            {"value":"28"},
+            {"value":"29"},
+            {"value":"30"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"16:9"},{"value":"9:16"},{"value":"4:3"},{"value":"3:4"},{"value":"1:1"},{"value":"21:9"}]},
+        "generate_audio": {"type":"switch","default":true},
+        "output_format": {"type":"select","default":"mp4","options":[{"value":"mp4"},{"value":"mov"}]},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","resolution":"720p","duration":"5","aspect_ratio":"16:9","generate_audio":true,"output_format":"mp4"}
+    }
+  },
+  "bytedance/seedance-2.6-flash": {
+    "id": "bytedance/seedance-2.6-flash",
+    "pricing": {
+      "currency": "USD",
+      "unit": "second",
+      "audio_included": true,
+      "min_duration": 4,
+      "max_duration": 30,
+      "per_second_by_resolution": {"720p":0.16,"1080p":0.32},
+      "with_video_reference": {"per_second_by_resolution":{"720p":0.095,"1080p":0.19},"billing":"output + max(ceil(2 * output / 3), ceil(sum(max(2, clip))))","max_reference_seconds":30},
+      "video_extend": {"per_second_by_resolution":{"720p":0.095,"1080p":0.19},"billing":"new + max(ceil(2 * new / 3), min(30, ceil(source)))"},
+      "video_edit": {"per_second_by_resolution":{"720p":0.19,"1080p":0.38},"billing":"max(4, ceil(source))"},
+      "motion_control": {"per_second_by_resolution":{"720p":0.19,"1080p":0.38},"billing":"max(4, ceil(source))"},
+      "talking_avatar": {"per_second_by_resolution":{"720p":0.19},"billing":"max(4, ceil(audio))","max_duration":120}
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":true,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "mode": {
+          "type": "select",
+          "default": "auto",
+          "options": [
+            {"value":"auto"},
+            {"value":"text-to-video"},
+            {"value":"image-to-video"},
+            {"value":"reference-to-video"},
+            {"value":"video-edit"},
+            {"value":"video-extend"},
+            {"value":"motion-control"},
+            {"value":"talking-avatar"}
+          ]
+        },
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"},
+            {"value":"16"},
+            {"value":"17"},
+            {"value":"18"},
+            {"value":"19"},
+            {"value":"20"},
+            {"value":"21"},
+            {"value":"22"},
+            {"value":"23"},
+            {"value":"24"},
+            {"value":"25"},
+            {"value":"26"},
+            {"value":"27"},
+            {"value":"28"},
+            {"value":"29"},
+            {"value":"30"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"16:9"},{"value":"9:16"},{"value":"4:3"},{"value":"3:4"},{"value":"1:1"},{"value":"21:9"}]},
+        "generate_audio": {"type":"switch","default":true},
+        "output_format": {"type":"select","default":"mp4","options":[{"value":"mp4"},{"value":"mov"}]},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","resolution":"720p","duration":"5","aspect_ratio":"16:9","generate_audio":true,"output_format":"mp4"}
+    }
+  },
+  "bytedance/seedance-2.5-flash": {
+    "id": "bytedance/seedance-2.5-flash",
+    "pricing": {
+      "currency": "USD",
+      "type": "seedance25-flash",
+      "minimum": 0.45,
+      "per_second_by_resolution": {"480p":0.12,"720p":0.24},
+      "video_reference_per_second_by_resolution": {"480p":0.075,"720p":0.15},
+      "video_reference_billing": "Rate times output seconds plus measured reference input seconds. Each clip counts at least 2 seconds; combine and round input up once, maximum 30 seconds.",
+      "video_edit_per_second_by_resolution": {"480p":0.15,"720p":0.3},
+      "video_edit_billing": "Rate times measured source seconds once, including the equal-length output. Only whole-second 4–30 second sources are currently available.",
+      "min_duration": 4,
+      "max_duration": 30,
+      "default_duration": 5,
+      "default_resolution": "720p",
+      "generated_audio": "required",
+      "reference_audio": "unavailable",
+      "max_reference_images": 10,
+      "max_reference_videos": 5,
+      "max_reference_video_seconds": 30,
+      "video_extend": {
+        "unit": "USD/input_plus_output_second",
+        "per_second_by_resolution": {"480p":0.075,"720p":0.15},
+        "list_per_second_by_resolution": {"480p":0.075,"720p":0.15},
+        "min_duration": 4,
+        "max_duration": 30,
+        "default_duration": 5,
+        "min_source_duration": 1,
+        "max_source_duration": 30,
+        "minimum_billable_source_seconds": 2,
+        "minimum_source_fraction_of_output": "2/3",
+        "billing": "Measured whole-second source (at least 2 seconds and at least two thirds of the new segment duration, rounded up) plus new segment seconds. The original and continuation are returned together. Fractional sources are unavailable."
+      },
+      "motion_control": {
+        "unit": "USD/source_second",
+        "per_second_by_resolution": {"480p":0.15,"720p":0.3},
+        "min_source_duration": 4,
+        "max_source_duration": 30,
+        "generated_audio": "required",
+        "billing": "Measured whole-second source duration, charged once. Fractional, shorter and longer sources are currently unavailable. Output duration and framing follow the source."
+      }
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video->video","input_modalities":["text","image","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":false,"audio_generation":true,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "mode": {
+          "type": "select",
+          "default": "auto",
+          "options": [{"value":"auto"},{"value":"text-to-video"},{"value":"image-to-video"},{"value":"video-edit"},{"value":"video-extend"},{"value":"motion-control"}]
+        },
+        "resolution": {"type":"select","default":"720p","options":[{"value":"480p"},{"value":"720p"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"},
+            {"value":"16"},
+            {"value":"17"},
+            {"value":"18"},
+            {"value":"19"},
+            {"value":"20"},
+            {"value":"21"},
+            {"value":"22"},
+            {"value":"23"},
+            {"value":"24"},
+            {"value":"25"},
+            {"value":"26"},
+            {"value":"27"},
+            {"value":"28"},
+            {"value":"29"},
+            {"value":"30"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"21:9"},{"value":"16:9"},{"value":"4:3"},{"value":"1:1"},{"value":"3:4"},{"value":"9:16"}]},
+        "generate_audio": {"type":"select","default":true,"options":[{"value":"true"}]},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","resolution":"720p","duration":"5","aspect_ratio":"16:9","generate_audio":true}
+    }
+  },
+  "bytedance-seedance-2-0-video-edit-turbo": {
+    "id": "bytedance-seedance-2-0-video-edit-turbo",
+    "pricing": {
+      "currency": "USD",
+      "source_video_per_second": 0.075,
+      "output_per_second_by_resolution": {"720p":0.095,"1080p":0.115},
+      "minimum_per_second_by_resolution": {"720p":0.095,"1080p":0.105},
+      "billing": "source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)",
+      "default_resolution": "720p"
+    },
+    "supported_tasks": ["edit"],
+    "architecture": {"modality":"text+video->video","input_modalities":["text","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":true,"nsfw":true},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"16:9"},{"value":"9:16"},{"value":"4:3"},{"value":"3:4"},{"value":"1:1"},{"value":"21:9"}]},
+        "enable_web_search": {"type":"switch","default":false},
+        "reference_images": {"type":"text","default":""},
+        "reference_audios": {"type":"text","default":""},
+        "task": {"type":"string","enum":["edit"],"options":[{"value":"edit"}],"required":false}
+      },
+      "defaults": {"resolution":"720p","duration":"5","aspect_ratio":"16:9","enable_web_search":false,"reference_images":"","reference_audios":""}
+    }
+  },
+  "bytedance-seedance-2-0-fast-video-edit-turbo": {
+    "id": "bytedance-seedance-2-0-fast-video-edit-turbo",
+    "pricing": {
+      "currency": "USD",
+      "source_video_per_second": 0.065,
+      "output_per_second_by_resolution": {"720p":0.085,"1080p":0.105},
+      "minimum_per_second_by_resolution": {"720p":0.085,"1080p":0.095},
+      "billing": "source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)",
+      "default_resolution": "720p"
+    },
+    "supported_tasks": ["edit"],
+    "architecture": {"modality":"text+video->video","input_modalities":["text","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":true,"nsfw":true},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"16:9"},{"value":"9:16"},{"value":"4:3"},{"value":"3:4"},{"value":"1:1"},{"value":"21:9"}]},
+        "enable_web_search": {"type":"switch","default":false},
+        "reference_images": {"type":"text","default":""},
+        "reference_audios": {"type":"text","default":""},
+        "task": {"type":"string","enum":["edit"],"options":[{"value":"edit"}],"required":false}
+      },
+      "defaults": {"resolution":"720p","duration":"5","aspect_ratio":"16:9","enable_web_search":false,"reference_images":"","reference_audios":""}
+    }
+  },
+  "bytedance-seedance-2-0-mini-video-edit": {
+    "id": "bytedance-seedance-2-0-mini-video-edit",
+    "pricing": {
+      "currency": "USD",
+      "standard_per_second_by_resolution": {"720p":0.075,"1080p":0.1875},
+      "turbo_per_second_by_resolution": {"720p":0.095,"1080p":0.105},
+      "billing": "rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s",
+      "default_duration": 5,
+      "default_resolution": "720p"
+    },
+    "supported_tasks": ["edit"],
+    "architecture": {"modality":"text+video->video","input_modalities":["text","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":true,"nsfw":true},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "variant": {"type":"select","default":"standard","options":[{"value":"standard"},{"value":"turbo"}]},
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"}]},
+        "duration": {"type":"select","default":"5","options":[{"value":"5"},{"value":"6"},{"value":"7"},{"value":"8"},{"value":"9"},{"value":"10"},{"value":"11"},{"value":"12"}]},
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"16:9"},{"value":"9:16"},{"value":"4:3"},{"value":"3:4"},{"value":"1:1"},{"value":"21:9"}]},
+        "enable_web_search": {"type":"switch","default":false},
+        "reference_images": {"type":"text","default":""},
+        "reference_audios": {"type":"text","default":""},
+        "task": {"type":"string","enum":["edit"],"options":[{"value":"edit"}],"required":false}
+      },
+      "defaults": {"variant":"standard","resolution":"720p","duration":"5","aspect_ratio":"16:9","enable_web_search":false,"reference_images":"","reference_audios":""}
+    }
+  },
+  "3d-to-video": {
+    "id": "3d-to-video",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/input_video_second",
+      "per_second_by_resolution": {"720p":0.04,"1080p":0.1},
+      "minimum_billable_duration": 3,
+      "maximum_billable_duration": 120,
+      "default_resolution": "1080p",
+      "billing": "Measured input video duration, rounded up to whole seconds and clamped to 3–120 seconds. Only the first 120 seconds are processed. No extra charge for supported optional inputs or output formats."
+    },
+    "supported_tasks": ["generate"],
+    "architecture": {"modality":"image+video->video","input_modalities":["image","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":false,"image_to_video":true,"video_to_video":true,"audio_input":false,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"1080p","options":[{"value":"720p"},{"value":"1080p"}],"aliases":["target_resolution"]},
+        "seed": {"type":"integer","default":-1,"min":-1,"max":2147483647,"step":1},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]},
+        "prompt": {"type":"string","required":true},
+        "imageUrl": {"type":"string","required":true,"aliases":["image","image_url","imageDataUrl"]},
+        "lastImageUrl": {"type":"string","aliases":["last_image","lastImageDataUrl"]},
+        "task": {"type":"string","enum":["generate"],"options":[{"value":"generate"}],"required":false}
+      },
+      "defaults": {"resolution":"1080p","seed":-1}
+    }
+  },
+  "depth-pro-2/video": {
+    "id": "depth-pro-2/video",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/input_video_second",
+      "per_second_by_resolution": {"source":0.01},
+      "minimum_billable_duration": 3,
+      "maximum_billable_duration": 120,
+      "default_resolution": "source",
+      "billing": "Measured input video duration, rounded up to whole seconds and clamped to 3–120 seconds. Only the first 120 seconds are processed; output follows the source resolution. No extra charge for the colormap."
+    },
+    "supported_tasks": [],
+    "architecture": {"modality":"video->video","input_modalities":["video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":false,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"not_applicable","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "colormap": {"type":"select","default":"grayscale","options":[{"value":"grayscale"},{"value":"inferno"},{"value":"turbo"}]},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]}
+      },
+      "defaults": {"colormap":"grayscale"}
+    }
+  },
+  "kandinsky/video-sr-2.0": {
+    "id": "kandinsky/video-sr-2.0",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/input_video_second",
+      "per_second_by_resolution": {"720p":0.02,"1080p":0.04,"2k":0.06,"4k":0.08},
+      "minimum_billable_duration": 3,
+      "maximum_billable_duration": 120,
+      "default_resolution": "1080p",
+      "billing": "Measured input video duration, rounded up to whole seconds with a 3-second minimum, times the rate of the chosen output resolution. Videos longer than 120 seconds are refused before any charge. The output keeps the aspect ratio and the source audio."
+    },
+    "supported_tasks": [],
+    "architecture": {"modality":"video->video","input_modalities":["video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":false,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"not_applicable","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"1080p","options":[{"value":"720p"},{"value":"1080p"},{"value":"2k"},{"value":"4k"}],"aliases":["target_resolution"]},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]}
+      },
+      "defaults": {"resolution":"1080p"}
+    }
+  },
+  "video-background-remover-pro": {
+    "id": "video-background-remover-pro",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/input_video_second",
+      "per_second_by_resolution": {"480p":0.02,"720p":0.04,"1080p":0.1},
+      "minimum_billable_duration": 3,
+      "maximum_billable_duration": 120,
+      "default_resolution": "720p",
+      "billing": "Measured input video duration, rounded up to whole seconds and clamped to 3–120 seconds. Only the first 120 seconds are processed. No extra charge for supported optional inputs or output formats."
+    },
+    "supported_tasks": [],
+    "architecture": {"modality":"video->video","input_modalities":["video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":false,"image_to_video":false,"video_to_video":true,"audio_input":false,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"not_applicable","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"720p","options":[{"value":"480p"},{"value":"720p"},{"value":"1080p"}],"aliases":["target_resolution"]},
+        "output_format": {"type":"select","default":"mp4","options":[{"value":"mp4"},{"value":"webm"},{"value":"matte"}]},
+        "background_image": {"type":"text","default":"","showWhen":{"output_format":"mp4"}},
+        "background_video": {"type":"text","default":"","showWhen":{"output_format":"mp4"}},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]}
+      },
+      "defaults": {"resolution":"720p","output_format":"mp4","background_image":"","background_video":""}
+    }
+  },
+  "bytedance/dreamactor-v2": {
+    "id": "bytedance/dreamactor-v2",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/driving_video_second",
+      "price_per_second": 0.05,
+      "minimum_billable_duration": 1,
+      "maximum_billable_duration": 30,
+      "minimum": 0.05,
+      "maximum": 1.5,
+      "billing": "Measured driving-video duration rounded up to whole seconds, 1–30 seconds."
+    },
+    "supported_tasks": ["generate"],
+    "architecture": {"modality":"image+video->video","input_modalities":["image","video"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":false,"image_to_video":true,"video_to_video":true,"audio_input":false,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {"task":{"type":"string","enum":["generate"],"options":[{"value":"generate"}],"required":false}}
+    }
+  },
+  "sand-ai/magi-2.5": {
+    "id": "sand-ai/magi-2.5",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/billed_second",
+      "per_second": 0.1,
+      "minimum_billable_duration": 2,
+      "maximum_billable_duration": 30,
+      "default_duration": 5,
+      "modes": {
+        "text-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "image-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "reference-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "video-edit": {"unit":"USD/rounded_source_second","per_second":0.1,"min_seconds":2,"max_seconds":30},
+        "video-extend": {"unit":"USD/added_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5,"min_source_seconds":2}
+      },
+      "billing": "$0.10 per billable second (pay-as-you-go only, fixed public list price with no discounts or referral commissions). Text-to-video, image-to-video, and reference-to-video bill requested whole seconds from 4 to 30 (5 s costs $0.50). Video Edit bills source video duration rounded up to the next whole second, 2 to 30 seconds ($0.20 to $3.00). Video Extend bills only the added whole seconds from 4 to 30 (source must be at least 2 seconds). Output playback duration is never billed. Reference assets, aspect ratio, extension direction, and generated audio add nothing."
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":true,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": 15000,
+      "prompt_length": {"status":"known","unit":"utf16_code_units","trim_whitespace":true},
+      "parameters": {
+        "mode": {
+          "type": "string",
+          "default": "auto",
+          "options": [{"value":"auto"},{"value":"text-to-video"},{"value":"image-to-video"},{"value":"reference-to-video"},{"value":"video-edit"},{"value":"video-extend"}]
+        },
+        "duration": {"type":"integer","min":4,"max":30,"default":5},
+        "aspect_ratio": {"type":"string","default":"","options":[{"value":""},{"value":"16:9"},{"value":"9:16"},{"value":"1:1"},{"value":"4:3"},{"value":"3:4"},{"value":"21:9"}]},
+        "direction": {"type":"string","default":"","options":[{"value":""},{"value":"forward"},{"value":"backward"}]},
+        "generate_audio": {"type":"boolean","default":true,"aliases":["generateAudio"]},
+        "prompt": {"type":"string","required":true},
+        "imageUrl": {"type":"string","aliases":["image","image_url","imageDataUrl"]},
+        "lastImageUrl": {"type":"string","aliases":["last_image","end_image","lastImageDataUrl"]},
+        "videoUrl": {"type":"string","aliases":["video","video_url","videoDataUrl"]},
+        "reference_images": {"type":"array","max_items":50,"aliases":["referenceImages","images"]},
+        "reference_videos": {"type":"array","max_items":10,"aliases":["referenceVideos","videos"]},
+        "reference_audios": {"type":"array","max_items":10,"aliases":["referenceAudios","audios"]},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","duration":5,"aspect_ratio":"","direction":"","generate_audio":true}
+    }
+  },
+  "bytedance/seedance-2.5": {
+    "id": "bytedance/seedance-2.5",
+    "pricing": {
+      "currency": "USD",
+      "variant": "standard",
+      "per_second_by_resolution": {"480p":0.18,"720p":0.36,"1080p":0.9,"4k":1.8},
+      "video_reference_per_second_by_resolution": {"480p":0.11,"720p":0.22,"1080p":0.55,"4k":1.1},
+      "video_reference_billing": "input plus output seconds; each reference video is billed for at least 2 s, 30 s combined",
+      "video_edit_per_second_by_resolution": {"480p":0.11,"720p":0.22,"1080p":0.55,"4k":1.1},
+      "video_edit_billing": "input plus output seconds",
+      "default_duration": 5,
+      "min_duration": 4,
+      "max_duration": 30,
+      "default_resolution": "720p"
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "mode": {
+          "type": "select",
+          "default": "auto",
+          "options": [{"value":"auto"},{"value":"text-to-video"},{"value":"image-to-video"},{"value":"video-edit"},{"value":"video-extend"}]
+        },
+        "resolution": {"type":"select","default":"720p","options":[{"value":"480p"},{"value":"720p"},{"value":"1080p"},{"value":"4k"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"},
+            {"value":"16"},
+            {"value":"17"},
+            {"value":"18"},
+            {"value":"19"},
+            {"value":"20"},
+            {"value":"21"},
+            {"value":"22"},
+            {"value":"23"},
+            {"value":"24"},
+            {"value":"25"},
+            {"value":"26"},
+            {"value":"27"},
+            {"value":"28"},
+            {"value":"29"},
+            {"value":"30"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"21:9"},{"value":"16:9"},{"value":"4:3"},{"value":"1:1"},{"value":"3:4"},{"value":"9:16"}]},
+        "generate_audio": {"type":"switch","default":true},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","resolution":"720p","duration":"5","aspect_ratio":"16:9","generate_audio":true}
+    }
+  },
+  "bytedance/seedance-2.5-turbo": {
+    "id": "bytedance/seedance-2.5-turbo",
+    "pricing": {
+      "currency": "USD",
+      "variant": "turbo",
+      "per_second_by_resolution": {"720p":0.2,"1080p":0.22},
+      "video_reference_input_per_second": 0.11,
+      "video_reference_output_per_second_by_resolution": {"720p":0.13,"1080p":0.15},
+      "video_reference_minimum_per_output_second_by_resolution": {"720p":0.38,"1080p":0.39},
+      "video_reference_billing": "input rate x normalized reference-video seconds (each clip billed for at least 2 s, 30 s combined, rounded up) + output rate x output seconds, never below the minimum rate x output seconds",
+      "video_edit_per_second_by_resolution": {"720p":0.13,"1080p":0.14},
+      "video_edit_billing": "input plus output seconds",
+      "default_duration": 5,
+      "min_duration": 4,
+      "max_duration": 30,
+      "default_resolution": "720p"
+    },
+    "supported_tasks": ["generate","edit"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":false,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {"status":"unknown","unit":null,"trim_whitespace":null},
+      "parameters": {
+        "resolution": {"type":"select","default":"720p","options":[{"value":"720p"},{"value":"1080p"}]},
+        "duration": {
+          "type": "select",
+          "default": "5",
+          "options": [
+            {"value":"4"},
+            {"value":"5"},
+            {"value":"6"},
+            {"value":"7"},
+            {"value":"8"},
+            {"value":"9"},
+            {"value":"10"},
+            {"value":"11"},
+            {"value":"12"},
+            {"value":"13"},
+            {"value":"14"},
+            {"value":"15"},
+            {"value":"16"},
+            {"value":"17"},
+            {"value":"18"},
+            {"value":"19"},
+            {"value":"20"},
+            {"value":"21"},
+            {"value":"22"},
+            {"value":"23"},
+            {"value":"24"},
+            {"value":"25"},
+            {"value":"26"},
+            {"value":"27"},
+            {"value":"28"},
+            {"value":"29"},
+            {"value":"30"}
+          ]
+        },
+        "aspect_ratio": {"type":"select","default":"16:9","options":[{"value":"21:9"},{"value":"16:9"},{"value":"4:3"},{"value":"1:1"},{"value":"3:4"},{"value":"9:16"}]},
+        "generate_audio": {"type":"switch","default":true},
+        "task": {"type":"string","enum":["generate","edit"],"options":[{"value":"generate"},{"value":"edit"}],"required":false}
+      },
+      "defaults": {"resolution":"720p","duration":"5","aspect_ratio":"16:9","generate_audio":true}
+    }
+  }
+}
