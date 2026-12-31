@@ -1,6 +1,14 @@
 {
   "_comment": "Tracks NanoGPT /updates entries already folded into ../updates.json. Uses id:<api-id> plus date|slug for launches and date|intent|title for price and retirement events. See scripts/sync-nanogpt-model-updates.mjs. Do not hand-edit unless backfilling/correcting history.",
   "seen": [
+    "id:2026-12-31-qwen4-35b-a3b-fp8-abliterated",
+    "2026-12-31|qwen/qwen4-35b-a3b-fp8-abliterated",
+    "id:2026-12-31-glm-5-4-tee",
+    "2026-12-31|TEE/glm-5.4",
+    "id:2026-12-30-sand-ai-magi-2-5",
+    "2026-12-30|sand-ai/magi-2.5",
+    "id:2026-12-30-mureka-midi-singing",
+    "2026-12-30|mureka-ai/svs/midi-singing",
     "id:2026-12-30-qwen-image-3-5",
     "2026-12-30|qwen-image-3.5",
     "id:2026-12-30-mureka-skyaudio",
@@ -492,14 +500,6 @@
     "id:1388",
     "2026-10-29|pruna-ai/p-video/upscale",
     "id:1387",
-    "2026-10-29|veed/dubbing",
-    "2026-10-29|veed/dubbing/pro",
-    "id:1385",
-    "2026-10-29|particle-ai/particle-1",
-    "id:1379",
-    "2026-10-27|z-ai/glm-5.3-flash",
-    "2026-10-27|z-ai/glm-5.3",
-    "2026-10-27|deepseek/deepseek-v4.1-flash",
-    "2026-10-27|deepseek/deepseek-v4-flash-0731"
+    "2026-10-29|veed/dubbing"
   ]
 }
