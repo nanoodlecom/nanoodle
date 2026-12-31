@@ -17,11 +17,12 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases, surveySignature, verifySurvey } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
+import { surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
 
@@ -136,7 +137,18 @@ const trip = {
     { calls: 2, result: firstRun, reuse: true }, { calls: 3, result: changedRun, reuse: true },
   ],
 };
-const files = workflowCases(trip, true, (k, a, b) => assert.deepEqual(b, a, k));
+const files = workflowCases(trip, { reuse: true }, (k, a, b) => assert.deepEqual(b, a, k));
+const cached = { ...trip, steps: ["run", "run", "rerun", "ctrl", "cmd", "run"].map((action, i) =>
+  ({ action, calls: Math.max(1, i), result: i === 5 ? changedRun : firstRun })) };
+assert.deepEqual(issues(check => workflowCases(cached, { rerun: true }, check)), []);
+for (let i = 0; i < cached.steps.length; i++) {
+  const wrong = structuredClone(cached);
+  wrong.steps[i].calls++;
+  assert.equal(issues(check => workflowCases(wrong, { rerun: true }, check))[0].path, "runs[" + i + "].calls");
+}
+const staleResult = structuredClone(cached);
+staleResult.steps.at(-1).result = firstRun;
+assert.equal(issues(check => workflowCases(staleResult, { rerun: true }, check))[0].path, "runs[5].result");
 assert.equal(files.length, 3);
 assert.equal(files[0].graph, trip.before.saved);
 assert.equal(files[1].graph, trip.edited);
@@ -151,11 +163,11 @@ const restored = {
   library: { values: [localFile.nodes[0].fields.text, " / "], results: [changedRun, "green + gold"] },
 };
 checkLocalFiles(restored);
-assert.deepEqual(issues(check => workflowCases(restored, true, check)), []);
+assert.deepEqual(issues(check => workflowCases(restored, { reuse: true }, check)), []);
 for (const field of ["values", "results"]) for (const index of [0, 1]) {
   const changed = structuredClone(restored);
   changed.library[field][index] = "old session";
-  const problems = issues(check => workflowCases(changed, true, check));
+  const problems = issues(check => workflowCases(changed, { reuse: true }, check));
   assert.ok(problems.some(row => row.path.startsWith("library.")));
 }
 const unexpected = { ...localFile, nodes: [...localFile.nodes, { id: "maker", type: "spellforge" }] };
@@ -222,7 +234,7 @@ for (const key of ["text", "remix", "download"]) {
 }
 assert.throws(() => directoryLink(designLinks(unexpected)), /Lettering/);
 const linked = { ...restored, links, advertised };
-const sharedCases = workflowCases(linked, true, compareCommit).slice(3);
+const sharedCases = workflowCases(linked, { reuse: true }, compareCommit).slice(3);
 assert.deepEqual(sharedCases.map(c => c.graphArg), [
   links.g, links.j, links.a, links.plainApp, links.patch.fragment, links.g.replace("#g", "#ga"),
 ]);
@@ -230,7 +242,7 @@ assert.ok(sharedCases.every(c => c.apiKey === null && !c.expect.requests.length 
 assert.equal(sharedCases.at(-2).command, "inspect");
 assert.equal(sharedCases.at(-1).expect.refused, true);
 const different = { ...linked, advertised: { ...advertised, player: "1.2.2" } };
-assert.deepEqual(issues(check => workflowCases(different, true, check)).map(i => i.path), ["directory.version"]);
+assert.deepEqual(issues(check => workflowCases(different, { reuse: true }, check)).map(i => i.path), ["directory.version"]);
 for (const target of ["saved", "shared", "edited"]) {
   const data = structuredClone(restored);
   if (target === "edited") data.edited = unexpected;
@@ -245,7 +257,7 @@ for (const mutate of [
 ]) {
   const changed = structuredClone(trip);
   mutate(changed);
-  assert.ok(issues(check => workflowCases(changed, true, check)).length, "missed a workflow change");
+  assert.ok(issues(check => workflowCases(changed, { reuse: true }, check)).length, "missed a workflow change");
 }
 assert.deepEqual(validate(() => {}), []);
 const addedPort = validate(cards => {
@@ -558,6 +570,9 @@ for (const item of [endpoint({}), endpoint({ url: destination }), endpoint({ ...
   endpoint(mockHost, { baseUrl: destination }), endpoint(mockHost, { baseUrl: null }),
   endpoint(mockHost, { settings: { "e.url": destination } }), endpoint(mockHost, { inputs: { URL: destination } }),
   endpoint(mockHost, { env: { NANOGPT_BASE_URL: destination } }), endpoint(mockHost, { env: { NO_PROXY: "*" } }),
+  endpoint(mockHost, { routes: [{ json: { data: [{ url: destination }] } }] }),
+  endpoint(mockHost, { routes: [{ turns: [{ headers: { location: "//localhost:9000/hidden" } }] }] }),
+  endpoint(mockHost, { routes: [{ json: { url: "https://cdn.example@localhost/file" } }] }),
   endpoint(mockHost, { programs: { python3: "replacement" } }),
   ...["url", "mode"].map(port => endpoint(mockHost, {}, [{ to: { node: "e", port } }]))]) {
   assert.throws(() => basicCases([item]), /mock/);
@@ -851,41 +866,41 @@ const decoder = async () => ({ w: 1, h: 1, rgba: Buffer.from([20, 40, 60, 255]) 
 assert.deepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:image/png;base64,Ag==", decoder));
 assert.notDeepEqual(await payload("data:image/png;base64,AQ==", decoder), await payload("data:audio/wav;base64,AQ==", decoder));
 
-// A system font can change the four axis captions. Compare those locally
-// and keep every other part of the survey sensitive to pixel changes.
-{
-  const width = 720, height = 784;
+// Caption pixels must match the local browser. A one-channel edit to
+// either rendered model must still change the persisted trace.
+for (const [id, layout] of Object.entries(surveys)) {
+  const { width, height, request, captions } = layout;
   const sheet = { width, height, data: Buffer.alloc(width * height * 4) };
   const exact = (k, a, b) => assert.deepEqual(b, a, k);
   const dot = (x, y) => 4 * (y * width + x);
-  for (const x of [10, 370]) for (const y of [14, 406]) sheet.data[dot(x, y)] = 255;
-  const first = surveySignature(sheet, sheet.data, exact);
+  for (const [, x, y] of captions) sheet.data[dot(x + 10, y + 14)] = 255;
+  const first = surveySignature(layout, sheet, sheet.data, exact);
   const other = structuredClone(sheet);
   other.data[dot(13, 14)] = 255;
-  assert.deepEqual(first, surveySignature(other, other.data, exact));
-  assert.equal(issues(check => surveySignature(other, sheet.data, check))[0].path, "label.+Z");
-  assert.equal(issues(check => surveySignature({ ...sheet, width: 719 }, sheet.data, check))[0].path, "dimensions.width");
-  other.data[dot(365, 490)]++;
-  assert.notDeepEqual(first, surveySignature(other, other.data, exact));
+  assert.deepEqual(first, surveySignature(layout, other, other.data, exact));
+  assert.equal(issues(check => surveySignature(layout, other, sheet.data, check))[0].path, "label." + captions[0][0]);
+  assert.equal(issues(check => surveySignature(layout, { ...sheet, width: width - 1 }, sheet.data, check))[0].path, "dimensions.width");
+  other.data[dot(365, 170)]++;
+  assert.notDeepEqual(first, surveySignature(layout, other, other.data, exact));
 
-  const id = "media/face#fit-only";
   const url = "data:image/jpeg;base64,/9j/AQ==";
   const sent = value => {
     const r = sampleRun("/chat");
-    r.detail.requests[0].body = { messages: [{}, { content: [{}, { image_url: { url: value } }] }] };
+    if (request === 1) r.detail.requests.unshift({ method: "POST", path: "/build", headers: {} });
+    r.detail.requests[request].body = { messages: [{}, { content: [{}, { image_url: { url: value } }] }] };
     return r;
   };
   const run = exampleCase({ js: sent(url), py: sent(url.replace("AQ", "Ag")), rs: sent(url) });
   run.cases[0].id = id;
   const mismatches = [];
   const traces = await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, mismatches), [id]);
-  assert.deepEqual(mismatches.map(row => row.path), ["py." + id + ".requests[0].body.messages[1].content[1].image_url.url.sha256"]);
-  await verifySurvey(run, traces, url, async () => sheet, exact);
-  assert.deepEqual(traces[id].requests[0].body.messages[1].content[1].image_url.url, first);
+  assert.deepEqual(mismatches.map(row => row.path), ["py." + id + ".requests[" + request + "].body.messages[1].content[1].image_url.url.sha256"]);
+  await verifySurveys(run, traces, { [id]: url }, async () => sheet, exact);
+  assert.deepEqual(traces[id].requests[request].body.messages[1].content[1].image_url.url, first);
   run.cases[0].results.js = sent("data:image/jpeg;base64,AAAA");
   const invalid = [];
-  await verifySurvey(run, traces, url, async () => sheet, (k, a, b) => differences(k, a, b, invalid));
-  assert.equal(invalid[0].path, "jpeg");
+  await verifySurveys(run, traces, { [id]: url }, async () => sheet, (k, a, b) => differences(k, a, b, invalid));
+  assert.equal(invalid[0].path, id + ".jpeg");
 }
 
 const partial = { commands: ["js", "py", "rs"].map(name => ({ name })),

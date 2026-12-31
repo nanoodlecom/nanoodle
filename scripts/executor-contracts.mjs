@@ -14,10 +14,11 @@ import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases, verifySurvey } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
+import { verifySurveys } from "./executors/surveys.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
 const reference = join(ROOT, "scripts/executors/baseline.json");
@@ -232,6 +233,13 @@ async function verify(options, temp) {
   const { settingKit } = await source("src/setting-kit.mjs");
   verifyMenus(site, settingKit, compare("site"));
   compare("sync")("report schema checker", "function", typeof reportViolations);
+  if (batch) {
+    state.media = await fixtureMedia(options.full ? entries : batch.selected, temp);
+    if (state.media.missing.length) {
+      const needs = state.media.missing.map(m => m.name + " for " + m.case);
+      throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
+    }
+  }
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
@@ -251,7 +259,7 @@ async function verify(options, temp) {
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
   else {
     log("Checking the editor, player and directory links, saved files and overrides");
-    const files = workflowCases(site.workflow, !!site.editor.runControls.reuse, compare("workflow"));
+    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"));
     state.counts.workflowCases = files.length;
     await checkCases("workflow", files);
   }
@@ -277,11 +285,6 @@ async function verify(options, temp) {
     state.error = "Review these changed basic fixtures before using --refresh\n  " + pending.join("\n  ");
     return;
   }
-  state.media = await fixtureMedia(options.full ? entries : selected, temp);
-  if (state.media.missing.length) {
-    const needs = state.media.missing.map(m => m.name + " for " + m.case);
-    throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
-  }
   const { decodePng } = await source("src/local-media.mjs");
   log("Running local media and loopback provider fixtures in all three CLIs");
   const result = await checkCases("mock", selected.map(c => c.case), { capture: true, coverage: true });
@@ -300,7 +303,7 @@ async function verify(options, temp) {
   }
 
   const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
-  await verifySurvey(result, traces, site.labels, decodeSpriteBytes, compare("mock.media/face#fit-only"));
+  await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
   current.protocols = traces;
   if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 

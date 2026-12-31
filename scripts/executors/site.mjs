@@ -8,6 +8,7 @@ import { video } from "./catalog.mjs";
 import { editableControls, wireEffects } from "./inspect.mjs";
 import { inspectLibrary, libraryPages } from "./library.mjs";
 import { checkEditorLinks } from "./shares.mjs";
+import { renderLabels, surveys } from "./surveys.mjs";
 import { checkLocalFiles, editorWorkflow, playWorkflow } from "./workflow.mjs";
 
 // The runtime reads several setting tables from the preceding script. Load
@@ -196,7 +197,7 @@ function inspectEditor(declarations, candidates, video) {
       ["file", "hidden", "password"].includes(c.type) ? { type: c.type } : control(c);
     if (c.type === "radio") item.checked = c.checked;
     if (c.hasAttribute("role")) item.role = c.getAttribute("role");
-    for (const attr of ["aria-pressed", "aria-checked"]) if (c.hasAttribute(attr)) item[attr] = c.getAttribute(attr);
+    for (const attr of ["aria-pressed", "aria-checked", "aria-keyshortcuts"]) if (c.hasAttribute(attr)) item[attr] = c.getAttribute(attr);
     (runControls[name] ??= []).push(item);
   }
   for (const type of Object.keys(registry)) {
@@ -256,21 +257,6 @@ function settings(table) {
   })]));
 }
 
-// Render the four expected axis labels independently with this browser's
-// system font. The fit-only survey sent to the mock uses the same JPEG grid.
-function faceLabels() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 720;
-  canvas.height = 784;
-  const pen = canvas.getContext("2d");
-  pen.fillStyle = "#171d36";
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.font = "bold 16px system-ui";
-  pen.fillStyle = "#fff";
-  ["+Z", "+X", "-Z", "-X"].forEach((axis, i) => pen.fillText(axis, 10 + i % 2 * 360, 22 + Math.floor(i / 2) * 392));
-  return canvas.toDataURL("image/jpeg", 0.93);
-}
-
 export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
@@ -279,7 +265,7 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const pages = libraryPages(root);
   const { editor, workflow, directory, labels } = await withPage(offline, async page => {
     const { open, run } = page;
-    const labels = await run("(" + faceLabels + ")()");
+    const labels = await run("(" + renderLabels + ")(" + JSON.stringify(surveys) + ")");
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
     const engine = await run("loadNjsEngine().then(" + browserContract + ")");
     const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
