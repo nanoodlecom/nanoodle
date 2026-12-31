@@ -18,12 +18,17 @@ const SHELL = [
   "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/icon-maskable.png",
 ];
 
+// /legal uses the guide styles, and /apps/ shares the page styles and logo.
+// Cache these separately so a missing stylesheet cannot discard the editor's
+// entire first-install cache (addAll is atomic).
+const PAGE_STYLES = ["/brand/pages.css", "/brand/nanoodle-v1.2.0/connector.svg", "/guide/guide.css"];
+
 // The editor never needs the directory, patch, or lettering fonts. Save
 // these only after a visit to Apps, including when it was the very first
 // page and its requests ran before the worker took control.
 const APP_SHELL = [
   "/apps/", "/apps/apps.css", "/apps/apps.mjs", "/apps/catalog.mjs", "/apps/languages.mjs",
-  "/apps/patch.jpg", "/brand/nanoodle-v1.2.0/connector.svg", "/vendor/lettering/lettering.mjs",
+  "/apps/patch.jpg", "/vendor/lettering/lettering.mjs",
   "/vendor/lettering/fonts/pacifico-latin.woff2", "/vendor/lettering/fonts/pacifico-latin-ext.woff2",
   "/vendor/lettering/fonts/alfa-slab-one-latin.woff2", "/vendor/lettering/fonts/alfa-slab-one-latin-ext.woff2",
   "/vendor/righteous/righteous-latin.woff2", "/vendor/righteous/righteous-latin-ext.woff2",
@@ -90,6 +95,7 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
     c.addAll(SHELL).catch(() => {}),
+    c.addAll(PAGE_STYLES).catch(() => {}),
     refreshEditor(c).catch(() => {}),
   ])));
 });

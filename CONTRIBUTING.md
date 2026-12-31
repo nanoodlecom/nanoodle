@@ -183,6 +183,32 @@ articles, media and remote model calls still need a connection. This test
 also checks a stalled service worker installation. Set `NANOODLE_TEST_BROWSER`
 to `firefox` or `webkit` to repeat the test in those engines.
 
+### Public page styles
+
+Use [Nanoodle’s brand guide](https://branding.nanoodle.com/) and load
+`/brand/pages.css` before the page’s own styles. Guides and welcome pages
+already import it. The shared file supplies the dark canvas, local typefaces,
+connector, wordmark, navigation, actions and keyboard focus. Copy the header
+from [Toast Flip](examples/motion/toast-flip/index.html) and use
+`#0b0d12` for the browser theme color. Keep the artwork’s colors inside the
+preview. The editor and player keep their own styles.
+
+See [Toast Flip on desktop](docs/media/toast-flip-brand.webp) and
+[Toast Flip, Apps and the gallery on a phone](docs/media/nanoodle-pages-phone.webp).
+
+For generated pages, edit the source template and run its sync script.
+Standalone activities embed the brand without network requests. Run
+`node scripts/sync-recipe-players.mjs` to rebuild those pages from the
+reviewed copies. The sync checks the original bytes before adding the
+navigation and styles.
+
+Run `node scripts/check-public-brand.mjs` to check page coverage. Run
+`NANOODLE_BRAND_PART=pages node scripts/smoke-brand.mjs` to check rendered
+backgrounds, fonts, home links and controls at desktop and phone widths.
+Set `NANOODLE_TEST_BROWSER` to `firefox` or `webkit` to repeat the checks.
+
+### Editor and player styles
+
 To try a change to the noodles, export the CSS from the
 [brand studio](https://branding.nanoodle.com/studio/) and add it after
 the current styles on a local copy of the editor. Reload the copy or call

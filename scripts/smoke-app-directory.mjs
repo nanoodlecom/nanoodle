@@ -292,6 +292,24 @@ async function savedLibrary(browser) {
   assert.equal(await mine.count(), 0);
   await p.locator("#mine-filter").click();
   assert.equal(await p.locator("#cards a:visible").count(), 0);
+  // The saved-app link and the long French browse label compete for space
+  // just above the phone layout. The editor label must stay on one line.
+  const desktop = p.viewportSize();
+  await p.locator("#language").selectOption("fr");
+  for (const width of [320, 541]) {
+    await p.setViewportSize({ width, height:844 });
+    await fits(p);
+    assert(await p.locator(".editor span").evaluate(el =>
+      el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), "split editor label at "+width);
+    assert(await p.locator("#language").evaluate(el => {
+      const target = el.getBoundingClientRect();
+      return target.width >= 44 && [...el.closest("nav").querySelectorAll("a")].every(a => {
+        const link = a.getBoundingClientRect();
+        return link.right <= target.left || link.left >= target.right;
+      });
+    }), "language picker overlaps a link at "+width);
+  }
+  await p.setViewportSize(desktop);
   await p.locator("#language").selectOption("es");
   assert.equal(await p.locator("#mine-filter").textContent(), "Mis apps");
   assert.deepEqual(await p.locator("#mine bdi").allTextContents(), [title,"Image"]);

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
   <meta name="color-scheme" content="dark">
   <title>Moon Scout · A talking 3D pilot in Nanoodle</title>
   <meta name="description" content="Listen to Pip, find the blue moon and give a 3D face a voice. Play the game, change the acting or run the six-step Nanoodle example free in your browser.">
@@ -11,15 +12,15 @@
   <meta property="og:description" content="Play a game with Pip, animate a new line and see how a face rig reaches Game.">
   <meta property="og:image" content="https://nanoodle.com/examples/motion/moon-scout/pirate.webp">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+  <link rel="stylesheet" href="/brand/pages.css">
   <link rel="stylesheet" href="moon.css">
   <script type="module" src="moon.js"></script>
 </head>
 <body>
-<header>
-  <a class="logo" href="/" aria-label="Nanoodle home"><img alt="" width="32" height="32" src="/favicon-32.png"><img alt="" width="127" height="26" src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg"></a>
-  <nav aria-label="More on Nanoodle"><a href="/guide/examples/">Examples</a><a href="studio/">Voice studio <span aria-hidden="true">↗</span></a></nav>
-</header>
+<header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <nav class="page-links" aria-label="Nanoodle"><a class="optional" href="/guide/examples/">Examples</a><a class="optional" href="/apps/">Apps</a><a class="page-tool" href="/examples/motion/moon-scout/studio/">Voice studio <span aria-hidden="true">↗</span></a></nav>
+  </header>
 <main>
   <div class="hero">
     <section aria-label="Play Moon Scout" class="console">
@@ -40,10 +41,10 @@
       <p class="hint">Tap to start, then tap a moon. On a keyboard, focus the game and press Enter. Use the arrows and Space to scan. Press R to hear Pip again. After a win, press B or tap Grab the loot.</p>
     </section>
     <section class="intro">
-      <p class="eyebrow">Lip Sync 3D</p>
+      <p class="page-label"><img src="/brand/nanoodle-v1.2.0/type-model3d.svg" alt="" width="20" height="20">Lip Sync 3D</p>
       <h1>Captain Pip’s treasure hunt</h1>
       <p>Listen to Captain Pip. Find the blue moon in two tries, then race to catch eight golden stars in Star Dash.</p>
-      <a class="action gold" href="workflow/">Build for free <span aria-hidden="true">↗</span></a>
+      <a class="page-action" href="workflow/">Build for free <span aria-hidden="true">↗</span></a>
       <p class="first">Pick a pirate, bunny or scout portrait. <strong>Build 3D</strong> takes the picture and instructions together. Face Rig fits the model and Lip Sync 3D times the voice.</p>
       <a href="/#updates=moon-scout" class="quiet">Watch the 30-second walkthrough <span aria-hidden="true">↗</span></a>
       <a href="/#example=moon-scout" class="quiet">Edit the workflow · paid runs <span aria-hidden="true">↗</span></a>
@@ -53,10 +54,10 @@
   <section id="make">
     <div class="row">
       <div>
-        <p class="eyebrow">Inside the game</p>
+        <p class="page-label">Inside the game</p>
         <h2>From portrait to game in six steps</h2>
       </div>
-      <a href="workflow/" class="action mint">Rebuild the game <span aria-hidden="true">→</span></a>
+      <a href="workflow/" class="page-action">Rebuild the game <span aria-hidden="true">→</span></a>
     </div>
     <ol>
       <li><h3>Image</h3><p>Give Pip a feathered hat, bunny ears or an antenna.</p></li>
@@ -81,7 +82,7 @@
       </video>
     </div>
     <div>
-      <p class="eyebrow">15-second clip</p>
+      <p class="page-label">15-second clip</p>
       <h2>Two faces, one set of gestures</h2>
       <p>Listen for the F in “fuel”. Pip’s lower lip comes up to the upper teeth. Then watch the toaster talk while the toast flips.</p>
       <p>Each of the 18 ParticleGANs learned one mouth shape or expression. Other models time the sounds and jaw movement. This Blender clip uses reviewed timing for Pip and automatic alignment with the words for Toast Flip. The game above uses automatic alignment for Pip.</p>

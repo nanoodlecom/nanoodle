@@ -322,8 +322,7 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#0b0d12">
 <link rel="canonical" href="https://nanoodle.com/examples/gallery/">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/tokens/tokens.css">
-<link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
+<link rel="stylesheet" href="/brand/pages.css">
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="recording.css">
 <script src="gallery.js" defer></script>
@@ -333,7 +332,7 @@ const html = `<!doctype html>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-<div class="site-bar">
+<div class="site-bar page-bar">
 <a class="gallery-brand" href="/" aria-label="nanoodle home"><img src="/favicon-32.png" width="32" height="32" alt=""><img src="/brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg" width="102" height="18" alt=""></a>
 <nav aria-label="Site"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button secondary" href="/#examples">All examples <span aria-hidden="true">↗</span></a></nav>
 </div>

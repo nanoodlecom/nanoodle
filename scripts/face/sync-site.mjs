@@ -21,16 +21,22 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 function page(template, section, links, replacements) {
   // The /examples/* policy allows same-origin assets. Keep the tighter
   // no-network policy in the two portable HTML files.
-  let html = read(template).replace(/^<meta http-equiv="Content-Security-Policy".+>$/m,
-    '<link rel="icon" href="/favicon.ico">\n<link rel="canonical" href="https://nanoodle.com/examples/motion/moon-scout/' + section + '/">');
-  html = html.replace("</style>", [
-    ".jump{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem;padding:0 0 1.1rem}",
-    ".jump a{font:650 .9rem/1.5 system-ui;color:#88efde;text-underline-offset:4px;text-decoration:underline;text-decoration-color:#357771}",
-    ".jump a:hover{color:#ffda83}",
-    "</style>",
+  let html = read(template).replace(/^<meta http-equiv="Content-Security-Policy".+>$/m, [
+    '<meta name="theme-color" content="#0b0d12">',
+    '<link rel="icon" href="/favicon.ico">',
+    '<link rel="canonical" href="https://nanoodle.com/examples/motion/moon-scout/' + section + '/">',
+    '<link rel="stylesheet" href="/brand/pages.css">',
   ].join("\n"));
-  const nav = '<nav class="jump" aria-label="Moon Scout"><a href="../">← Moon Scout</a>' +
-    '<a id="editPilot" href="/#example=moon-scout">Edit in Nanoodle · paid runs ↗</a>' + links + "</nav>";
+  // The portable files embed their own tokens and fonts here.
+  html = html.replace("/*NANOODLE*/", [
+    ".page-bar{margin-bottom:1.5rem}",
+    ".page-bar .page-links{margin-inline-start:auto}",
+    "@media(max-width:45rem){.page-bar .page-links{width:100%;justify-content:space-between}}",
+  ].join("\n"));
+  const nav = '<nav class="page-bar" aria-label="Moon Scout">' +
+    '<a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>' +
+    '<a href="../">← Moon Scout</a><div class="page-links">' +
+    '<a id="editPilot" href="/#example=moon-scout">Edit <span>· paid runs ↗</span></a>' + links + "</div></nav>";
   html = html.replace(/<header\b/, nav + "\n<header");
   for (const [token, replacement] of Object.entries(replacements)) {
     assert.equal(html.split(token).length, 2, token);
@@ -84,9 +90,7 @@ export async function syncSite({ check = false } = {}) {
   }
   const script = '<script type="module" src="../open.js"></script>';
   save("workflow/replay.js", read("steps.mjs"));
-  save("workflow/index.html", page("steps.html", "workflow", '<a href="/#updates=moon-scout">Watch 30 s ↗</a><a href="../studio/">Voice studio →</a>', {
-    "data:font/woff2;base64,/*MANROPE*/": "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
-    "data:font/woff2;base64,/*PLEX*/": "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
+  save("workflow/index.html", page("steps.html", "workflow", '<a href="/#updates=moon-scout">Watch 30 s ↗</a><a class="page-tool" href="../studio/">Voice studio</a>', {
     "data:image/jpeg;base64,/*PORTRAIT*/": "/examples/face/pirate-portrait.jpg",
     '<script>/*BROWSER_ENGINE*/</script>': '<script src="/vendor/njs-engine.js"></script>',
     '<script>/*PATCHLING*/</script>': '<script src="/vendor/patchling-app.js"></script>',
@@ -108,7 +112,7 @@ export async function syncSite({ check = false } = {}) {
   if (!check) save(bundle, code);
   // CI can check the generated page, source and bundle without a development dependency.
   const digest = [bundle, ...inputs].map((file) => sha(file === bundle ? code : read(file)) + "  " + file).join("\n");
-  save("studio/index.html", page("studio.html", "studio", '<a href="../workflow/">Run six steps →</a>', {
+  save("studio/index.html", page("studio.html", "studio", '<a class="page-tool" href="../workflow/">Run six steps</a>', {
     "/*STUDIO_DATA*/": text({ cues, diff: read("pip-fit.diff"), toast: { diff: read("toast-fit.diff") }, credits }),
     "<script>/*STUDIO_SCRIPT*/</script>": script + "\n<!-- SHA-256\n" + digest + "\n-->",
     'id="files"': 'id="files" inert',
