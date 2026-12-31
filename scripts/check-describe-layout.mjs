@@ -52,6 +52,21 @@ const inPage = () => {
       window.resetDescribeVersions(); undoStack.length = redoStack.length = 0; panX = 40; panY = 90; scale = .5; applyWorld(); redraw(); await sleep(60);
     },
     start(edit) { window.__plan.edit = edit; document.getElementById("describegoal").value = "change it"; document.getElementById("describego").click(); },
+    // Take the pointer as soon as the real glide starts. A timer can wake
+    // after the whole animation when several browsers are running together.
+    glide(edit) {
+      return new Promise((resolve, reject) => {
+        const observer = new MutationObserver(() => {
+          if (!graph.nodes.some(n => n.el?._glide)) return;
+          observer.disconnect();
+          clearTimeout(timer);
+          resolve();
+        });
+        const timer = setTimeout(() => { observer.disconnect(); reject(new Error("No card began gliding")); }, 15000);
+        observer.observe(world, { attributes: true, subtree: true, attributeFilter: ["style"] });
+        this.start(edit);
+      });
+    },
     async done() { await this.until(() => !describeChangeBusy()); await this.settled(); return document.getElementById("describestatus").textContent; },
     async settled() { await sleep(30); await this.until(() => graph.nodes.every((n) => !n.el.style.transform)); },
     async change(edit) { this.start(edit); return this.done(); },
@@ -125,13 +140,18 @@ try {
   await send("Page.navigate", { url: "http://localhost:" + server.address().port + "/" });
   await run(async () => { for (let i = 0; i < 1200 && !(document.readyState === "complete" && typeof appWorkspaceReady !== "undefined" && appWorkspaceReady && !wsRestorePending); i++) await new Promise((r) => setTimeout(r, 50)); });
 
-  // Stop works while the layout file is still on its way.
-  let r = await run(async (edit) => {
-    await T.chain(); T.start(edit); await T.sleep(600); document.getElementById("describego").click(); await T.sleep(300);
-    return { busy: describeChangeBusy(), status: document.getElementById("describestatus").textContent, cards: graph.nodes.length };
-  }, append);
-  ok(!r.busy && /Stopped/.test(r.status) && r.cards === 4, "Stop does nothing while the layout file is loading", r);
+  // Wait for the actual layout request. The planner can still be running after
+  // a fixed delay, in which case Stop would exercise a different operation.
+  await run(async (edit) => { await T.chain(); T.start(edit); }, append);
+  const end = Date.now() + 15_000;
+  while (!held.length && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 25));
   ok(held.length === 1, "the layout file is asked for when Apply is pressed", held.length);
+  let r = await run(async () => {
+    document.getElementById("describego").click();
+    await T.until(() => !describeChangeBusy());
+    return { busy: describeChangeBusy(), status: document.getElementById("describestatus").textContent, cards: graph.nodes.length };
+  });
+  ok(!r.busy && /Stopped/.test(r.status) && r.cards === 4, "Stop does nothing while the layout file is loading", r);
   hold = false; held.splice(0).forEach((f) => f());
 
   // A tidy canvas stays as it is; one Undo returns it, without eating the step before.
@@ -477,7 +497,7 @@ try {
 
   // A card grabbed during the glide stays under the pointer; the others finish.
   r = await run(async (load, edit) => {
-    await load(); scale = .6; panX = 300; panY = 250; applyWorld(); T.start(edit); await T.until(() => !describeChangeBusy()); await T.sleep(60);
+    await load(); scale = .6; panX = 300; panY = 250; applyWorld(); await T.glide(edit);
     const off = (n) => Math.hypot(...n.el._glide || [0, 0]), card = graph.nodes.filter((n) => n.type !== "comment").sort((a, b) => off(b) - off(a))[0];
     const at = () => { const c = card.el.getBoundingClientRect(); return [c.left, c.top]; };
     const out = { gliding: off(card), start: at() }, grip = { pointerId: 7, button: 0, bubbles: true };
@@ -496,7 +516,7 @@ try {
   r = await run(async (load, edit) => {
     const out = {};
     for (const how of ["click", "pinch", "drag"]) {
-      await load(); scale = .6; panX = 300; panY = 250; applyWorld(); T.start(edit); await T.until(() => !describeChangeBusy()); await T.sleep(60);
+      await load(); scale = .6; panX = 300; panY = 250; applyWorld(); await T.glide(edit);
       const off = (n) => Math.hypot(...n.el._glide || [0, 0]), card = graph.nodes.filter((n) => n.type !== "comment").sort((a, b) => off(b) - off(a))[0];
       const dest = [card.x, card.y], head = card.el.querySelector("header"), box = head.getBoundingClientRect(), gliding = off(card);
       const point = (type, target, d) => target.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: 0, bubbles: true, clientX: box.left + 20 + d, clientY: box.top + 8 + d }));

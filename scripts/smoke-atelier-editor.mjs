@@ -193,38 +193,57 @@ async function menus(){
   await page.context().close();
 }
 
-// Follow real editor links. Opening a design should transfer the visible fields
-// without starting a chat, even when the workspace has other tabs saved.
+// Follow the primary action in a real editor, including a returning workspace.
 async function workshop(){
   const page = await open();
   const context = page.context();
-  async function follow(selector,id,type){
+  const lesson = JSON.parse(await readFile(join(root,"examples/teaching/foxglove.json"),"utf8"));
+  async function follow(selector = "#open"){
     const [editor] = await Promise.all([context.waitForEvent("page"),page.locator(selector).click()]);
     editor.on("pageerror",error=>errors.push(error.message));
-    await editor.waitForFunction(({id,type})=>typeof byId==="function" && byId(id)?.type===type,{id,type},{timeout:90000});
+    await editor.waitForFunction(()=>typeof appWorkspaceReady!=="undefined" && appWorkspaceReady && !wsRestorePending &&
+      graph.nodes.some(n=>["build3d","spellforge","livingworlds"].includes(n.type)),null,{timeout:90000});
+    if(selector==="#open"){
+      assert.deepEqual(await editor.evaluate(()=>graph.nodes.map(n=>[n.id,n.type,!!n.el?.isConnected])),
+        lesson.nodes.map(n=>[n.id,n.type,true]),"Open Nanoodle workflow should load all six cards");
+      assert.deepEqual(await editor.evaluate(()=>graph.links.map(l=>[l.from,l.to])),lesson.links.map(l=>[l.from,l.to]));
+    }
     return editor;
   }
   try {
+    const original = await follow();
+    await original.close();
     const brief = "A red fox with a sky-blue scarf and a cherry blossom ✿";
     await page.fill("#prompt",brief);
-    const fox = await follow("#open","fox","build3d");
+    const fox = await follow();
     assert.equal(await card(fox,"fox").locator('[data-f="prompt"]').inputValue(),brief);
     const stage = card(fox,"fox").locator(".craftstage");
     await stage.locator("canvas").waitFor({timeout:90000});
     assert.deepEqual(await stage.locator("select option").allTextContents(),["Idle","Run","Jump"]);
     assert.equal(await fox.evaluate(()=>!!byId("fox").out?.model),false,"Previewing the sample should leave the output empty");
     await fox.close();
-    for(const [name,id,type] of [["thunder-gate","portal","spellforge"],["sakura","island","livingworlds"]]){
+    for(const [name,id] of [["thunder-gate","spell"],["sakura","world"]]){
       await page.locator('[data-design="'+name+'"]').click();
+      if(id==="world") await page.locator("#settings select").selectOption("alpine");
       await page.locator("#reroll").click();
       const seed = await page.locator("#seed").inputValue();
-      const editor = await follow("#open",id,type);
+      const editor = await follow();
+      assert.equal(await card(editor,"fox").locator('[data-f="prompt"]').inputValue(),brief);
       assert.equal(await card(editor,id).locator('[data-f="seed"]').inputValue(),seed);
+      assert.match(await card(editor,"design").locator('[data-f="prompt"]').inputValue(),/seed\D+18/);
+      if(id==="world"){
+        assert.equal(await editor.evaluate(()=>wiredFieldValue(byId("world"),"biome")),"alpine");
+        assert(await editor.evaluate(()=>graphFitsViewport(2)),"The new workflow should fit on screen");
+        await editor.reload();
+        await editor.waitForFunction(()=>typeof appWorkspaceReady!=="undefined" && appWorkspaceReady && !wsRestorePending);
+        assert.deepEqual(await editor.evaluate(()=>graph.nodes.map(n=>n.id)),lesson.nodes.map(n=>n.id));
+        assert(await editor.evaluate(()=>graphFitsViewport(2)),"Reload should keep the island and biome on screen");
+      }
       await editor.close();
     }
-    const lesson = await follow("aside a","design","artdirector");
-    assert.deepEqual(await lesson.evaluate(()=>graph.nodes.map(n=>n.type)),
-      ["comment","choice","artdirector","spellforge","build3d","livingworlds"]);
+    const solo = await follow("#solo");
+    assert.deepEqual(await solo.evaluate(()=>graph.nodes.map(n=>n.type)),["livingworlds"]);
+    assert.equal(await card(solo,"island").locator('[data-f="seed"]').inputValue(),"32");
     assert.deepEqual(asks,[]);
   } finally { await context.close(); }
 }

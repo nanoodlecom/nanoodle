@@ -13,7 +13,7 @@ const json = path => JSON.parse(read(path + ".json"));
 const out = resolve(process.argv[2] || "foxglove-workshop.html");
 const scratch = mkdtempSync(join(tmpdir(),"foxglove-"));
 const saved = json("helium");
-const kit = { saved, fox:json("apricot"), code:read("apricot.js"), graphs:{} };
+const kit = { saved, fox:json("apricot"), lesson:json("../teaching/foxglove"), code:read("apricot.js"), graphs:{} };
 try {
   const name = join(scratch,"game.html");
   execFileSync(process.execPath,[join(root,"foxglove/pack.mjs"), name, "--compact"]);

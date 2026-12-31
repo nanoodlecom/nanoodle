@@ -3,7 +3,13 @@
 // `load` is how a page reads a web address: fetch, or the player's fetchFile where fetch may not reach other sites.
 
 const MAX_SIDE = 8192;
-const number = (value, fallback) => Number.isFinite(parseFloat(value)) ? parseFloat(value) : fallback;
+// Use the same complete numeric values as the executors. A blank field
+// inherits its default, while "0" explicitly selects the edge.
+const number = (value, fallback) => {
+  if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
 /* ---------- Composite images ---------- */

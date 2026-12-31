@@ -7172,6 +7172,9 @@ function applyVideoQuotePricing(id, pricing){
 // a stale node duration (the old 5/10 soft knob) must not move the estimate. Twin: play videoPriceFields.
 function videoPriceFields(params, fields){
   const pp = params || {};
+  // Use the same catalog and family decision as loraParams before pricing a saved row.
+  if(fields?.model && videoLoraOn(fields) && !modelTakesLora("video", fields.model))
+    fields = { ...fields, loras:[] };
   if(!fields || fields.duration==null || fields.duration==="" || pp.duration || pp.seconds) return fields;
   return Object.assign({}, fields, { duration: "" });
 }
@@ -8400,7 +8403,8 @@ function designWires(n, links, byId){
   const complete = plans.length>0 && plans.every(l=>l.from.port==="plan" && /^(artdirector|spellforge|livingworlds)$/.test(byId(l.from.node)?.type));
   const palette = pictures.length>0 && pictures.every(l=>{
     const source = byId(l.from.node);
-    return source && !optNode(source);
+    // Only a picture upload can leave this wire empty through the optional checkbox.
+    return source && !(source.type==="upload" && optNode(source));
   });
   return { complete, palette };
 }
@@ -9113,7 +9117,11 @@ function resizePlan(sw, sh, mode, tw, th, focusX, focusY){
   const scale = Math.max(bw/sw, bh/sh);                        // fill & crop: cover
   const dw = sw*scale, dh = sh*scale;
   // Percent of the available travel. Legacy graphs and blank fields stay centered.
-  const focus = v=> String(v ?? "").trim() && Number.isFinite(+v) ? Math.max(0, Math.min(100, +v))/100 : 0.5;
+  const focus = v=>{
+    if(typeof v!=="number" && !(typeof v==="string" && v.trim())) return 0.5;
+    const value = Number(v);
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value))/100 : 0.5;
+  };
   return { cw:bw, ch:bh, dx:(bw-dw)*focus(focusX), dy:(bh-dh)*focus(focusY), dw, dh };
 }
 // Resize/crop an image data URL on a canvas. Keeps PNG for PNG sources (preserves alpha),
@@ -26604,15 +26612,16 @@ let topOrder = null;
 function expandBar(){
   const top = $("top");
   document.body.classList.remove("narrowbar");
-  // Reparent only controls that moved into More. Re-appending the whole
-  // toolbar blurs the open Add search on resize or a balance update.
-  for(let i=topOrder.length-1;i>=0;i--){
-    const n = topOrder[i];
-    if(n.parentNode!==top) top.insertBefore(n,topOrder[i+1]||null);
+  // Detaching the whole row loses keyboard focus inside Run and Use in agents.
+  // Restore only the moved controls, with each next sibling already in place.
+  for(let i=topOrder.length-1; i>=0; i--){
+    const item = topOrder[i];
+    if(item.parentNode!==top) top.insertBefore(item, topOrder[i+1] || null);
   }
-  $("authmenu").insertBefore($("signin"), $("authcaret"));   // signin/pastebtn nest INSIDE the auth split-button, so the
-  $("authpop").prepend($("pastebtn"));                       // topOrder can't restore them — re-nest by hand (paste key sits above the create-account link)
-  $("authpop").appendChild($("authnew"));                    // ...and put the create-account link back below it (collapseBar moved it into ⋯ via RELOC)
+  // These three normally live inside the account menu.
+  if($("signin").parentNode!==$("authmenu")) $("authmenu").insertBefore($("signin"), $("authcaret"));
+  if($("pastebtn").parentNode!==$("authpop")) $("authpop").prepend($("pastebtn"));
+  if($("authnew").parentNode!==$("authpop")) $("authpop").appendChild($("authnew"));
 }
 function collapseBar(){
   const pop = $("morepop"), divider = $("moreaccountdivider");
@@ -30545,6 +30554,9 @@ async function loadFromHash(){
     } else if(shelved && !ga){
       toast(t("Opened in a new workspace — the one you were on is still here."), "opened");
     }
+    // Fit a new link before its first save. Otherwise a reload restores the
+    // previous canvas's zoom and can leave entire branches off screen.
+    if(!example && typeof fitView==="function") fitView(typeof hintPad==="function" ? hintPad() : 0);
     if(typeof flushSave==="function"){ if(!flushSave()) throw new Error("store"); }
     else save();
     try{ history.replaceState({}, "", location.pathname + location.search); }catch(_){} // consume the link; edits now win
@@ -33514,9 +33526,7 @@ $("signout").onclick = ()=> setKey(null);
         const ra = sessionStorage.getItem(RESUME_APPID_KEY); if(ra) setPendingApp(ra, sessionStorage.getItem(RESUME_APPTITLE_KEY) || null);   // keep the edit-workflow link across login
       } }catch(_){}
   try{ sessionStorage.removeItem(RESUME_APPID_KEY); sessionStorage.removeItem(RESUME_APPTITLE_KEY); }catch(_){}
-  if(!restored && location.hash.length >= 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
-    if(restored) fitView(hintPad());   // always frame the sharer's graph for THIS screen — the visitor hasn't positioned it (same as loadDefault); hintPad() reserves the first-run banner if it's up
-  }
+  if(!restored && location.hash.length >= 3) restored = await importHashOnce();   // shared link, single-flight with the held replay
   const resumed = !restored && load();
   if(resumed){
     restored = true;

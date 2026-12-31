@@ -1,5 +1,5 @@
-/* data-hash=22a2aa0ab409273c */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-d85e4837344c (205 modules)
+/* data-hash=2bc03058a4698892 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-464e1374f626 (205 modules)
 
 # Face animation model credits
 
@@ -2803,9 +2803,11 @@ function wiredFramesFloor(graph, nodeId) {
   for (const l of (graph && graph.links) || []) {
     if (l.from.node !== nodeId) continue;
     const port = String(l.from.port);
-    if (FRAME_PORT_RE.test(port)) floor = Math.max(floor, Number(port.slice(5)));
+    // Inspection retains broken wires for repair. Only real ports set a minimum.
+    const index = FRAME_PORT_RE.test(port) ? Number(port.slice(5)) : 0;
+    if (index <= MAX_FRAMES) floor = Math.max(floor, index);
   }
-  return Math.min(floor, MAX_FRAMES);
+  return floor;
 }
 
 /**
@@ -3052,6 +3054,14 @@ function assertNodeRecord(node, index) {
   if (issue) throw new NanoodleError(`node at position ${index + 1} ${issue}`, { code: "invalid-node-record" });
 }
 
+// Inspection may read a model or route hint from malformed JSON. Preserve
+// ordinary list coercion but never call a saved object's own toString.
+// Only the hint uses this copy. The original field stays available for repair.
+function inspectionHint(value) {
+  if (Array.isArray(value)) return value.map(inspectionHint);
+  return value !== null && typeof value === "object" ? "[object Object]" : value;
+}
+
 /**
  * Load raw parsed graph JSON into an executable graph (mirrors the app's applyGraphData):
  * - a links value that is not an array is rejected; missing or null means no wires
@@ -3101,7 +3111,11 @@ function materialize(data) {
       // Keep the implicit output key of a graph that predates the menu.
       if (!nodeName(n)) n.name = raw.type === "inktransition" ? "Ink transition" : "Particle morph";
     }
-    if (type === "decide" && modelId(n) !== String(n.fields.model ?? "").trim()) n.fields.model = modelId(n); // it was retired
+    if (type === "decide") {
+      const model = String(inspectionHint(n.fields.model) ?? "").trim();
+      const current = modelId({ type, fields: { model } });
+      if (current !== model) n.fields.model = current; // it was retired
+    }
     if (!Object.hasOwn(NODE_TYPES, type)) {
       n.unknown = true;
       warn("unknown-node-type", `unknown node type "${raw.type}" (node ${n.id}) — kept, but running this workflow will fail; you may need a newer nanoodle library`, n.id);
@@ -3178,7 +3192,7 @@ function topoSort(graph) {
   return order;
 }
 
-__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.MESH_PORT_RE = MESH_PORT_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.REF_VIDEO_PORT_RE = REF_VIDEO_PORT_RE; __x.REF_AUDIO_PORT_RE = REF_AUDIO_PORT_RE; __x.KEYFRAME_PORT_RE = KEYFRAME_PORT_RE; __x.MIDDLE_PORT_RE = MIDDLE_PORT_RE; __x.SOUND_PORT_RE = SOUND_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.portIdx = portIdx; __x.soundPorts = soundPorts; __x.keyframePorts = keyframePorts; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.outputPorts = outputPorts; __x.sourcesOf = sourcesOf; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
+__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.MESH_PORT_RE = MESH_PORT_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.REF_VIDEO_PORT_RE = REF_VIDEO_PORT_RE; __x.REF_AUDIO_PORT_RE = REF_AUDIO_PORT_RE; __x.KEYFRAME_PORT_RE = KEYFRAME_PORT_RE; __x.MIDDLE_PORT_RE = MIDDLE_PORT_RE; __x.SOUND_PORT_RE = SOUND_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.portIdx = portIdx; __x.soundPorts = soundPorts; __x.keyframePorts = keyframePorts; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.outputPorts = outputPorts; __x.sourcesOf = sourcesOf; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.inspectionHint = inspectionHint; __x.materialize = materialize; __x.topoSort = topoSort;
 });
 __def("nodes.mjs", function (__x, __req) {
 const { slice3d, renderSpriteStack } = __req("sprite-stack.mjs");
@@ -3690,10 +3704,8 @@ const STEPS = {
   // ---- local media (pure-JS first like the browser; ffmpeg soft fallback) ----
 
   async resize(n, inp, ctx) {
-    const media = mediaOpts(ctx);
-    return {
-      image: await resizeCropImage(inp.image, n.fields.mode || "fit", n.fields.width, n.fields.height, media),
-    };
+    const { mode, width, height, focusX, focusY } = n.fields;
+    return { image: await resizeCropImage(inp.image, mode || "fit", width, height, { ...mediaOpts(ctx), focusX, focusY }) };
   },
 
   async vframes(n, inp, ctx) {
@@ -3711,16 +3723,14 @@ const STEPS = {
   },
 
   async composite(n, inp, ctx) {
-    const urls = collectPorts(inp, EDIT_IMG_RE);
+    // Keep port numbers through empty optional inputs and whole picture lists.
+    const entries = Object.keys(inp).filter(port => EDIT_IMG_RE.test(port))
+      .flatMap(port => [inp[port]].flat().filter(Boolean).map(url => ({ url, slot: portIdx(port) || 1 })))
+      .sort((a, b) => a.slot - b.slot);
     const media = mediaOpts(ctx);
     return {
-      image: await compositeImages(urls, {
-        layout: n.fields.layout || "over",
-        gap: jsNumber(n.fields.gap) ?? 0,
-        scale: jsNumber(n.fields.scale) ?? 50,
-        x: jsNumber(n.fields.x) ?? 50,
-        y: jsNumber(n.fields.y) ?? 50,
-        background: n.fields.background || "transparent",
+      image: await compositeImages(entries.map(e => e.url), {
+        ...n.fields, gap: jsNumber(n.fields.gap) ?? 0, slots: entries.map(e => e.slot),
       }, media),
     };
   },
@@ -5762,9 +5772,9 @@ __x.catItem = catItem; __x.MODEL_KINDS = MODEL_KINDS; __x.modelId = modelId; __x
 });
 __def("io.mjs", function (__x, __req) {
 const { isAnswer, isRunIf } = __req("branches.mjs");
-const { model3dInputMods, modelId, modelOpts, takesNoPrompt } = __req("catalog.mjs");
+const { model3dInputMods, modelOpts, takesNoPrompt } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { displayName, EDIT_IMG_RE, lockedNode, nodeName, optionalNode, outputPorts, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
+const { displayName, EDIT_IMG_RE, inspectionHint, lockedNode, nodeName, optionalNode, outputPorts, portIdx, topoSort, wiredFramesFloor, MAX_FRAMES, keyframePorts, soundPorts } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
 const { ASSET_STEPS, INK_DEFAULTS, INPUT_SPECS, SETTING_SPECS, keyframeSetting, mixSettings } = __req("io-specs.mjs");
@@ -5829,6 +5839,21 @@ function wireIndex(graph) {
   };
 }
 
+// Empty lists and singleton chains ending in an empty item inherit defaults.
+// Two or more items always put a comma in their string representation.
+function hasSavedValue(value) {
+  let seen;
+  while (Array.isArray(value)) {
+    if (value.length !== 1) return value.length > 1;
+    // The public derive helpers can receive a JS object without loading JSON.
+    seen ??= new Set();
+    if (seen.has(value)) return false;
+    seen.add(value);
+    value = value[0];
+  }
+  return value != null && value !== "";
+}
+
 /* ============================== INPUTS ============================== */
 
 /**
@@ -5843,7 +5868,7 @@ function deriveInputs(graph, catalog = null) {
     const cur = savedFields(n)[field];
     return {
       nodeId: n.id, field, label, kind, optional: !!optional || optionalNode(n),
-      def: cur != null && String(cur) !== "" ? scalarText(cur) : specDef,
+      def: hasSavedValue(cur) ? scalarText(cur) : specDef,
       title: displayName(n), _node: n,
     };
   };
@@ -5853,8 +5878,8 @@ function deriveInputs(graph, catalog = null) {
     // so runs use the stored values.
     if (lockedNode(n)) continue;
     if (n.type === "model3d") {
-      const mods = model3dInputMods(catalog, n.fields.model), wired = fed(n.id, "model"); // a 3D file, or the name of a model that needs something else
-      const pictureWired = ports(n.id).some((port) => EDIT_IMG_RE.test(port)), pictured = pictureWired || !!String(n.fields.image ?? "").trim();
+      const mods = model3dInputMods(catalog, inspectionHint(n.fields.model)), wired = fed(n.id, "model"); // a 3D file, or the name of a model that needs something else
+      const pictureWired = ports(n.id).some((port) => EDIT_IMG_RE.test(port)), pictured = pictureWired || !!String(inspectionHint(n.fields.image) ?? "").trim();
       if (mods.image && !fed(n.id, "image") && (mods.mesh || !mods.text || catalog || n.fields.image)) {
         entries.push(mk(n, "image", "Image", "image", mods.text || mods.mesh || wired || pictureWired));
       }
@@ -5862,7 +5887,7 @@ function deriveInputs(graph, catalog = null) {
       continue;
     }
     if (n.type === "inpaint") {
-      if (!fed(n.id, "prompt")) entries.push(mk(n, "prompt", "What to paint in", "textarea", !fed(n.id, "model") && takesNoPrompt(catalog, n.fields.model)));
+      if (!fed(n.id, "prompt")) entries.push(mk(n, "prompt", "What to paint in", "textarea", !fed(n.id, "model") && takesNoPrompt(catalog, inspectionHint(n.fields.model))));
       // image and/or mask surface whenever not wired (SPEC-io). The app's combined brush widget
       // captures both at once when neither is wired; the library derives two plain image inputs —
       // dropping the mask half would make such graphs un-runnable (the sink needs a mask, and
@@ -5873,6 +5898,7 @@ function deriveInputs(graph, catalog = null) {
       continue;
     }
     if (n.type === "choice") {
+      if (fed(n.id, "selected")) continue;
       // Options that arrive on a wire are not known yet, so neither is the choice.
       const wiredOptions = fed(n.id, "options");
       const options = wiredOptions ? [] : choiceOptions(n.fields);
@@ -5890,10 +5916,10 @@ function deriveInputs(graph, catalog = null) {
     for (const s of specs) {
       if (fed(n.id, s.f)) continue;
       // A list of shots takes the place of the prompt at some models.
-      const shots = n.type === "tvideo" && !fed(n.id, "model") && fed(n.id, "multi_prompt") && shotsForPrompt(n.type, videoEntry(catalog, modelId(n)), modelOpts(n), ["multi_prompt"]);
+      const shots = n.type === "tvideo" && !fed(n.id, "model") && fed(n.id, "multi_prompt") && shotsForPrompt(n.type, videoEntry(catalog, String(inspectionHint(n.fields.model) ?? "").trim()), modelOpts(n), ["multi_prompt"]);
       const optional = s.optional || shots || (n.type === "endpoint" && s.f === "prompt" && ["text", "image", "audio", "video"].some((port) => fed(n.id, port)));
       // The public link of a 3D input stands in for the file.
-      const def = n.type === "mupload" ? String(n.fields.url ?? "").trim() || undefined : s.def;
+      const def = n.type === "mupload" ? String(inspectionHint(n.fields.url) ?? "").trim() || undefined : s.def;
       entries.push(mk(n, s.f, s.label, s.kind, optional, def));
     }
   }
@@ -6086,7 +6112,11 @@ function deriveOutputs(graph) {
       for (let i = 1; i <= count; i++) ports.push({ name: "frame" + i, type: "image" });
     }
     // The authored endpoint route predicts the port before run-time wires or settings.
-    if (n.type === "endpoint") ports = [endpointOutPort(n)];
+    if (n.type === "endpoint") {
+      const fields = { mode: inspectionHint(n.fields.mode) };
+      if (Object.hasOwn(n.fields, "url")) fields.url = inspectionHint(n.fields.url);
+      ports = [endpointOutPort({ fields })];
+    }
     if (n.type === "render3d" && fieldValue(n, "mode") === "video") ports = [ports[1], ports[0]];
     return { key, nodeId: n.id, type: n.type, ports };
   });
@@ -6126,8 +6156,33 @@ function deriveSettings(graph) {
     if (n.unknown) continue;
     let specs = SETTING_SPECS[n.type];
     if (!specs) continue;
-    if (n.type === "vedit") specs = [...specs, ...keyframePorts(wires.ports(n.id)).map(keyframeSetting)];
+    const isSet = (field) => hasSavedValue(n.fields[field]);
+    if (n.type === "vedit") {
+      // A saved graph may spell the same time as keyframe, keyframe0 and keyframe1.
+      const times = new Map();
+      for (const port of keyframePorts(wires.ports(n.id))) {
+        const item = keyframeSetting(port);
+        times.set(item.f, item);
+      }
+      specs = [...specs, ...times.values()];
+    }
     if (n.type === "mixaudio") specs = [...specs, ...soundPorts(wires.ports(n.id)).flatMap(mixSettings)];
+    if (n.type === "composite") {
+      const slots = new Set(wires.ports(n.id).filter(p => EDIT_IMG_RE.test(p)).map(p => portIdx(p) || 1));
+      const overlays = [...slots].sort((a, b) => a - b).slice(1);
+      const layers = [];
+      for (const slot of overlays) {
+        const prefix = "Image " + slot + " · ";
+        for (const s of specs.filter(s => s.when)) {
+          const f = s.f + slot;
+          if (n.fields[f] == null && (overlays.length === 1 || wires.fed(n.id, s.f))) continue;
+          layers.push({ ...s, f, label: prefix + s.label, def: isSet(s.f) ? n.fields[s.f] : s.def });
+        }
+        if (overlays.length > 1) layers.push({ f: "z" + slot, label: prefix + "Stack order", kind: "number",
+          def: String(slot - 1), when: ["layout", "layer"] });
+      }
+      specs = [...specs, ...layers];
+    }
     const preset = n.type === "slice-3d" && fieldValue(n, "preset") === "character" ? CHARACTER_SLICE_DEFAULTS
       : n.type === "transitionimage" && n.fields.effect === "inktransition" ? INK_DEFAULTS : {};
     const asset = ASSET_STEPS.includes(n.type);
@@ -6142,10 +6197,9 @@ function deriveSettings(graph) {
       if (writers && s.f === "path" && writers.every(suppliesPath)) continue;
       if (writers && (s.f === "size" || s.f === "travel") && writers.every((source) => source.type === "motiondirector")) continue;
       if (n.type === "transitionimage" && s.f === "word" && fixedEnds.has(n.id)) continue;
-      const isSet = (field) => String(n.fields[field] ?? "") !== "";
       if ((s.onlySet && !isSet(s.f)) || s.unlessSet?.every((field) => isSet(field) || wires.fed(n.id, field))) continue;
       const cur = n.fields[s.f];
-      const hasValue = (n.type === "motiondirector" || n.type === "artdirector") && s.f === "target" ? cur !== undefined : cur != null && String(cur) !== "";
+      const hasValue = (n.type === "motiondirector" || n.type === "artdirector") && s.f === "target" ? cur !== undefined : hasSavedValue(cur);
       const fallback = s.kind === "number" && preset[s.f] != null ? String(preset[s.f]) : preset[s.f] ?? s.def;
       // vframes frames is shape-affecting — never offer a floor below the highest wired frameK
       const min = (n.type === "vframes" && s.f === "frames")
@@ -6164,7 +6218,8 @@ function deriveSettings(graph) {
       });
     }
     if (n.type === "image" && n.fields && n.fields.model === "custom-civitai") {
-      out.push({ key: `${n.id}.customCivitaiAir`, nodeId: n.id, field: "customCivitaiAir", kind: "text", label: "CivitAI model", def: n.fields.customCivitaiAir || "", title: displayName(n) });
+      out.push({ key: `${n.id}.customCivitaiAir`, nodeId: n.id, field: "customCivitaiAir", kind: "text", label: "CivitAI model",
+        def: n.fields.customCivitaiAir || "", title: displayName(n), ...(lockedNode(n) ? { locked: true } : {}) });
     }
   }
   return out;
@@ -9735,6 +9790,16 @@ const INPUT_SPECS = {
 // and endpoint modes that may carry a route. Every other select accepts only its options.
 const SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"];
 const DURATIONS = ["5", "10"];
+// With an existing clip or sound there is no fixed aspect or duration.
+// A missing override must leave the choice to the source and model.
+const EDIT_DIMENSIONS = [
+  { f: "size", label: "Size", kind: "select", def: "" },
+  { f: "resolution", label: "Resolution", kind: "select", def: "" },
+  { f: "aspect", label: "Aspect ratio", kind: "select", options: ["16:9", "9:16", "1:1", "4:3", "3:4"], open: true },
+  { f: "duration", label: "Duration", kind: "select", options: DURATIONS, open: true },
+  { f: "fps", label: "Frames per second", kind: "select", def: "" },
+  { f: "num_samples", label: "Samples", kind: "number" },
+];
 const VIDEO_TRANSITIONS = ["crossfade", "wipeleft", "wiperight", "wipeup", "wipedown"];
 
 /** The materials of vendor/qr. "plain" is a color with no texture. */
@@ -9898,16 +9963,12 @@ const SETTING_SPECS = {
   vedit: [
     { f: "model", label: "Model", kind: "model" },
     { f: "prompt", label: "Edit instruction", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
+    ...EDIT_DIMENSIONS,
   ],
   lipsync: [
     { f: "model", label: "Model", kind: "model" },
     { f: "prompt", label: "Guidance prompt", kind: "textarea" },
-    { f: "resolution", label: "Resolution", kind: "select", def: "" },
-    { f: "fps", label: "Frames per second", kind: "select", def: "" },
-    { f: "num_samples", label: "Samples", kind: "number" },
+    ...EDIT_DIMENSIONS,
   ],
   music: [
     { f: "model", label: "Model", kind: "model" },
@@ -10000,6 +10061,8 @@ const SETTING_SPECS = {
     { f: "mode", label: "Mode", kind: "select", options: ["fit", "fill", "exact"], def: "fit" },
     { f: "width", label: "Width", kind: "number" },
     { f: "height", label: "Height", kind: "number" },
+    { f: "focusX", label: "Left to right (%)", kind: "number", min: 0, max: 100, def: "50", when: ["mode", "fill"] },
+    { f: "focusY", label: "Top to bottom (%)", kind: "number", min: 0, max: 100, def: "50", when: ["mode", "fill"] },
   ],
   vframes: [
     { f: "dir", label: "Start from", kind: "select", options: ["end", "start"], def: "end" },
@@ -10137,6 +10200,7 @@ const SETTING_SPECS = {
     { f: "x", label: "Left to right (%)", kind: "number", onlySet: true },
     { f: "y", label: "Top to bottom (%)", kind: "number", onlySet: true },
     { f: "scale", label: "Size (%)", kind: "number", def: "30" },
+    { f: "fitInside", label: "Fit inside", kind: "boolean", def: false },
     { f: "start", label: "Start (s)", kind: "number", def: "0" },
     { f: "ending", label: "When it ends", kind: "select", options: ["stay", "loop", "leave"], def: "stay" },
     { f: "sound", label: "Sound", kind: "select", options: ["below", "top", "both"], def: "below" },
@@ -14809,7 +14873,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.34.0";
+const VERSION = "0.34.1";
 
 __x.VERSION = VERSION;
 });
@@ -21756,7 +21820,7 @@ const { ffmpeg, ffprobe, headless, isFinal, readOutput, withTemp, writeInput } =
 const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
 const { decodePngPixels } = __req("png-decoder.mjs");
 const { orientImage, pngOrientation, takeJpegOrientation } = __req("sprite-orientation.mjs");
-const { wholeNumber } = __req("values.mjs");
+const { jsNumber, wholeNumber } = __req("values.mjs");
 const { deflate } = __req("zlib.mjs");
 
 /** Longest side of a picture that is read or made here. */
@@ -22085,11 +22149,13 @@ const canvasPng = async ({ w, h, data }) => bytesToDataUrl(await encodePngRgba(w
 
 /* ---------- resize ---------- */
 
+const focus = (v) => Math.max(0, Math.min(100, jsNumber(v) ?? 50)) / 100;
+
 /**
  * Geometry of a resize (verbatim from index.html / play.html).
  * @returns {{ cw, ch, dx, dy, dw, dh }|null}
  */
-function resizePlan(sw, sh, mode, tw, th) {
+function resizePlan(sw, sh, mode, tw, th, focusX, focusY) {
   if (!(tw > 0) && !(th > 0)) return null;
   if (mode === "fit") {
     let scale;
@@ -22104,10 +22170,10 @@ function resizePlan(sw, sh, mode, tw, th) {
   const bw = tw > 0 ? tw : Math.max(1, Math.round(th * sw / sh));
   const bh = th > 0 ? th : Math.max(1, Math.round(tw * sh / sw));
   if (mode === "exact") return { cw: bw, ch: bh, dx: 0, dy: 0, dw: bw, dh: bh };
-  // fill & crop: cover, centered
+  // Fill and crop. A position is a percentage of the available travel on that axis.
   const scale = Math.max(bw / sw, bh / sh);
   const dw = sw * scale, dh = sh * scale;
-  return { cw: bw, ch: bh, dx: (bw - dw) / 2, dy: (bh - dh) / 2, dw, dh };
+  return { cw: bw, ch: bh, dx: (bw - dw) * focus(focusX), dy: (bh - dh) * focus(focusY), dw, dh };
 }
 
 /** The size a resize asks for, checked: { width, height }, where 0 means "not set". */
@@ -22129,12 +22195,12 @@ function assertOutputSize(w, h) {
  * Anything else comes back as a JPEG, or as a PNG when some of the result is see-through. The size is only
  * limited in pixels: whether the result fits into a request is up to the step that sends it.
  */
-async function resizeCropImage(url, mode, width, height, { fetch, signal } = {}) {
+async function resizeCropImage(url, mode, width, height, { fetch, signal, focusX, focusY } = {}) {
   throwIfAborted(signal);
   const target = resizeTarget(width, height);
   const bytes = await mediaBytes(url, { fetch, signal, noPage: true });
   const planFor = (w, h) => {
-    const plan = resizePlan(w, h, mode || "fit", target.width, target.height);
+    const plan = resizePlan(w, h, mode || "fit", target.width, target.height, focusX, focusY);
     assertOutputSize(plan.cw, plan.ch);
     return plan;
   };
@@ -22153,7 +22219,7 @@ async function resizeCropImage(url, mode, width, height, { fetch, signal } = {})
     const { file, turn, alpha, w, h } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
     const { cw, ch, dw, dh } = planFor(w, h);
     const scale = dw === cw && dh === ch ? [`scale=${cw}:${ch}`]
-      : [`scale=${cw}:${ch}:force_original_aspect_ratio=increase`, `crop=${cw}:${ch}:exact=1`];
+      : [`scale=${cw}:${ch}:force_original_aspect_ratio=increase`, `crop=${cw}:${ch}:(iw-ow)*${focus(focusX)}:(ih-oh)*${focus(focusY)}:exact=1`];
     const draw = async (ending, filters, ...more) => {
       const out = file + ending;
       await ffmpeg(["-i", file, "-vf", [...turn, ...filters].join(","), "-frames:v", "1", ...more, out], { signal });
@@ -22322,10 +22388,12 @@ function compositePlan(sizes, layout = "over", gap = 0, place = {}) {
   const placements = [];
   if (layout === "layer") {
     // The order of the sums is that of the website: 45 pixels at 70 % are 31.499…, not 31.5.
-    const { scale = 50, x = 50, y = 50 } = place;
-    const [{ w: W, h: H }, ...rest] = sizes, size = Math.min(1000, Math.max(1, scale)) / 100, across = x / 100, down = y / 100;
+    const [{ w: W, h: H }, ...rest] = sizes;
     placements.push({ x: 0, y: 0, w: W, h: H });
-    for (const s of rest) {
+    for (const [i, s] of rest.entries()) {
+      const slot = s.slot ?? i + 2;
+      const read = key => jsNumber(place[key + slot]) ?? jsNumber(place[key]) ?? 50;
+      const size = Math.min(1000, Math.max(1, read("scale"))) / 100, across = read("x") / 100, down = read("y") / 100;
       const fit = Math.min(W / s.w, H / s.h) * size;
       const w = Math.max(1, Math.round(s.w * fit)), h = Math.max(1, Math.round(s.h * fit));
       placements.push({ x: Math.round((W - w) * across), y: Math.round((H - h) * down), w, h });
@@ -22384,17 +22452,22 @@ function compositeBackground(background) {
  * Composite 2+ images into one PNG (data URL): contact sheets, view
  * boards, before/after stacks. Source-over alpha compositing.
  */
-async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent", ...place } = {}, { fetch, signal } = {}) {
+async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent", slots, ...place } = {}, { fetch, signal } = {}) {
   if (!urls || urls.length < 2) throw new NanoodleError("Connect at least two pictures.", { code: "missing-input" });
   throwIfAborted(signal);
   const tooLarge = () => unreadable("composite: result would exceed the max image dimension");
   const breathe = breather(signal);
   if (layout === "layer") {
-    // The first picture is the canvas, so one after the other can be drawn and let go.
+    // Sort only the overlays. Keep port/list order for ties and decode one picture at a time.
+    const [base, ...overlays] = urls.map((url, i) => {
+      const slot = slots?.[i] ?? i + 1;
+      return { url, slot, rank: jsNumber(place["z" + slot]) ?? slot - 1 };
+    });
+    overlays.sort((a, b) => a.rank - b.rank);
     let canvas;
-    for (const url of urls) {
+    for (const { url, slot } of [base, ...overlays]) {
       const image = await loadPixels(url, { fetch, signal }, breathe);
-      const [first, laid] = compositePlan([canvas ?? image, image], layout, 0, place).placements;
+      const [first, laid] = compositePlan([canvas ?? image, { w: image.w, h: image.h, slot }], layout, 0, place).placements;
       const at = canvas ? laid : first;
       canvas ??= newCanvas(image.w, image.h, compositeBackground(background));
       await drawImage(canvas, image, at, { over: true, breathe });
@@ -22814,11 +22887,17 @@ function checkOverlayStart(start, below) {
  * a tall one may reach over the edge. `place` names one of nine spots. `x` and `y` take its place: 0 is the left or top
  * edge, 50 the middle, 100 the other edge.
  */
-function overlayPlan(below, top, { place, x, y, scale } = {}) {
+function overlayPlan(below, top, { place, x, y, scale, fitInside } = {}) {
   const spot = String(place || "bottom right");
-  const share = (value, low, high) => clamp(jsNumber(value) ?? (low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100) / 100;
-  const w = Math.max(1, Math.round(below.width * clamp(jsNumber(scale) ?? 30, 1, 400) / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
-  return { x: Math.round((below.width - w) * share(x, /left/, /right/)), y: Math.round((below.height - h) * share(y, /top/, /bottom/)), w, h };
+  // Multiply before dividing as in the editor. 45 × (70 / 100) falls just short of 31.5.
+  const percent = (value, low, high) => clamp(jsNumber(value) ?? (low.test(spot) ? 0 : high.test(spot) ? 100 : 50), 0, 100);
+  let w = Math.max(1, Math.round(below.width * clamp(jsNumber(scale) ?? 30, 1, 400) / 100)), h = Math.max(1, Math.round(w * top.height / top.width));
+  if (/^(true|1)$/i.test(String(fitInside)) && (w > below.width || h > below.height)) {
+    const k = Math.min(below.width / top.width, below.height / top.height);
+    w = Math.max(1, Math.round(top.width * k));
+    h = Math.max(1, Math.round(top.height * k));
+  }
+  return { x: Math.round((below.width - w) * percent(x, /left/, /right/) / 100), y: Math.round((below.height - h) * percent(y, /top/, /bottom/) / 100), w, h };
 }
 
 /** Which moment of the upper video shows at a time of the lower one, or null when it is not there. After its end the last picture stays. */
@@ -22992,7 +23071,7 @@ async function soundOf(dir, low, high, sound, { start, ending }, signal) {
 
 /**
  * One video over another, as an MP4 data: URL.
- * @param {{ place?: any, x?: any, y?: any, scale?: any, start?: any, ending?: any, sound?: any }} how
+ * @param {{ place?: any, x?: any, y?: any, scale?: any, fitInside?: any, start?: any, ending?: any, sound?: any }} how
  *   ending: "stay", "loop" or "leave". sound: "below", "top" or "both"
  */
 async function overlayVideo(below, top, how = {}, { fetch, onProgress, signal } = {}) {
@@ -35737,5 +35816,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-d85e4837344c";
+  window.NanoodleEngine.version = "src-464e1374f626";
 })();

@@ -228,7 +228,7 @@ Replace the code with your own (or delete the parameter and use bare
 ### Run workflows from code
 
 Download [greeting.json](https://nanoodle.com/guide/greeting.json). Its two text inputs
-feed one Join step. Run either pair of commands in the download directory.
+feed one Join step. In the download directory, run the pair for your language.
 The result is `Hello, world!` with no API key or model calls.
 
 ```bash
@@ -239,10 +239,14 @@ npx nanoodle run greeting.json
 # Python after python -m pip install nanoodle
 python -m nanoodle inspect greeting.json
 python -m nanoodle run greeting.json
+
+# Rust after cargo install nanoodle --locked
+nanoodle-rs inspect greeting.json
+nanoodle-rs run greeting.json
 ```
 
 For your own workflow, save the graph from the editor and inspect that file.
-JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
+Each CLI also accepts a quoted share link (`#g=`, `#j=` or `#a=`) in place of the file.
 A shortcut such as `#library=humanize-comment` opens the public example in
 the browser. Choose **Share workflow** for a link that includes your edits.
 
@@ -306,12 +310,19 @@ Find the source on [GitHub](https://github.com/nanoodlecom).
 | [noodle-embed](https://github.com/nanoodlecom/noodle-embed) | `<noodle-embed>` web component — use when a page should render a workflow read-only |
 | [mp4cat](https://github.com/nanoodlecom/mp4cat) | Lossless mp4 concat, browser or Node — use when you just need to join clips, no ffmpeg |
 
-Naming note: the package is `nanoodle` on **both** registries while the repos are
-`nanoodle-js` / `nanoodle-py` — so it's `npm install nanoodle` and `pip install nanoodle`.
+The package is `nanoodle` on npm, PyPI and crates.io. The installed commands
+are `nanoodle` for JavaScript, `nanoodle-py` for Python and `nanoodle-rs` for Rust.
 
 ### Development
 
 No build step. Edit the HTML files, refresh the browser.
+
+To check this checkout against the latest JavaScript, Python and Rust
+executors, run `node scripts/executor-contracts.mjs --basic --latest`.
+It opens the editor, inspects the exported player and tests real CLI commands
+with recorded replies. It reports changed nodes, ports, settings, requests
+and results without running inference. See the [executor check](https://github.com/nanoodlecom/nanoodle/blob/main/scripts/executors/README.md)
+for setup, testing nanoodle.com and reviewing a difference.
 
 `scripts/check-*.mjs` are offline pre-commit checks (wired via
 `.githooks/`, `git config core.hooksPath .githooks`) covering the export
@@ -551,7 +562,7 @@ npx nanoodle run noodle-graph.json --input "Text=A ramen shop on a rainy night, 
 | `--out DIR` | Where files go. Default `./noodle-out`. Nothing is ever overwritten. |
 | `--save-step ID` | Also keep the results of a step in the middle. |
 | `--json` | No progress lines, just the report. |
-| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. |
+| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. Use `npx nanoodle -- run graph.json --env-file .env` so only Nanoodle reads the file. |
 | `--timeout-ms N` | Stop after this time. |
 | `--catalog FILE` | A saved list of models, for better checks and for settings that only some models take. |
 
