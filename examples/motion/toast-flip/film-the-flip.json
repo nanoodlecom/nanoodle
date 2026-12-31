@@ -10,19 +10,7 @@
       "w": 342,
       "fields": {
         "color": "yellow",
-        "text": "Shoot a second angle\n\nFilm the saved flip from a new angle for free. Change Camera angle and run.\n\nThe camera orbits the toaster. The pixel version stays head-on so you can compare the timing."
-      }
-    },
-    {
-      "id": "camera",
-      "type": "choice",
-      "name": "Camera angle (degrees)",
-      "x": 36,
-      "y": 884,
-      "w": 342,
-      "fields": {
-        "options": "24\n-35\n0\n50",
-        "selected": "24"
+        "text": "Shoot a second angle\n\nIn Studio cam, change Azimuth from 24 to −35. Run to film the saved flip from the other side.\n\nThe pixel version stays head-on. Compare the moment the toast lands in both views."
       }
     },
     {
@@ -90,17 +78,6 @@
     }
   ],
   "links": [
-    {
-      "id": "view",
-      "from": {
-        "node": "camera",
-        "port": "text"
-      },
-      "to": {
-        "node": "film",
-        "port": "azimuth"
-      }
-    },
     {
       "id": "movie",
       "from": {

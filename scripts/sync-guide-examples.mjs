@@ -172,10 +172,10 @@ const IRON = {
 };
 
 const GROUPS = [
-  ["first", "Try one first", ["restore-the-photo", "one-photo-whole-campaign", "idea-to-3d-model"]],
-  ["photos", "Photos and design", ["sketch-to-svg", "edit-with-references", "photo-to-editable-layers", "bilingual-tea-poster", "stitched-holiday-cards"]],
+  ["first", "Try one first", ["one-photo-whole-campaign", "idea-to-3d-model", "day-to-night"]],
+  ["photos", "Photos and design", ["sketch-to-svg", "edit-with-references", "photo-to-editable-layers", "restore-the-photo", "bilingual-tea-poster", "stitched-holiday-cards"]],
   ["story", "Scenes and stories", ["blockout-to-shot", "same-shot-three-looks", "storyboard-relay", "tiny-world-film"]],
-  ["motion", "Motion and effects", ["day-to-night", "one-prompt-looping-gif", "photo-to-video", "add-snow-to-a-clip"]],
+  ["motion", "Motion and effects", ["one-prompt-looping-gif", "photo-to-video", "add-snow-to-a-clip"]],
   ["sound", "Voices and dialogue", ["creator-ad", "radio-play"]],
   ["3d", "3D and games", ["slice-3d", "photo-to-game-ready-mesh", "mesh-diet", "character-sprites", "iron-verdict", "idea-to-playable-game", "build-a-3d-game"]],
 ];
@@ -703,7 +703,7 @@ function hubPage() {
   const body = `    <div class="guide-intro">
       <h1>Workflow <span class="grad">guides</span></h1>
       <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/five-ports.svg" />
-      <p class="lede compact">Pick a project. Inspect a design reference or saved result, change one input and check the difference.</p>
+      <p class="lede compact">Pick a project and change one input. <a href="/#examples">Browse all examples</a> to preview a title sequence from a PDF brief or hear a 3D pilot deliver two takes of the same line.</p>
     </div>
     <nav class="next topics" aria-label="Browse by project">
       ${GROUPS.map(([id, name]) => `<a href="#${esc(id)}">${esc(name)}</a>`).join("\n      ")}

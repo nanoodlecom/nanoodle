@@ -179,7 +179,8 @@ function hintsFor(history, sketch) {
   );
   assert(
     index.includes("eh && eh.openExamples && eh.adds") &&
-      index.includes("wantEx.has(exFirst(EXAMPLES[a]))?0:1"),
+      index.includes("wantEx?.has(exFirst(ex)) ? 0 : 1") &&
+      index.includes("order.sort((a,b)=>rank(a)-rank(b))"),
     "Examples rank only when open:examples is confident"
   );
   assert(surface.includes("chooseHints"), "engine publishes list hints");

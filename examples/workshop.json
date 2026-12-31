@@ -1,0 +1,114 @@
+{
+  "pip-radio": {
+    "file": "examples/face/pip-radio.json",
+    "title": "Lip-sync a 3D pilot to a recording",
+    "task": "Watch Pip deliver the same line twice, happy on the left and worried on the right. Try a third take with your own recording.",
+    "first": "mood",
+    "edit": "Choose worried in Mood and run. Press Play on Lip Sync 3D. Try happy with the same recording.",
+    "check": "Watch the eyebrows change and the lips close on both P sounds in “Pip”. If you replace the recording, replace or clear the dialogue too.",
+    "thumb": "examples/previews/pip-radio.webp",
+    "demo": "examples/face/pip-in-orbit/"
+  },
+  "particle-morph": {
+    "file": "examples/motion/particle-morph.noodle-graph.json",
+    "title": "Turn a butterfly into a wordmark",
+    "task": "Scatter the wings into gold threads that spell a name, then gather them back into a butterfly for a looping title.",
+    "first": "mark",
+    "edit": "Replace Luna in Lettering. Leave its backing transparent so the particles follow each letter.",
+    "check": "Read the word at full speed. If the letters disappear too quickly, extend the hold.",
+    "thumb": "examples/previews/particle-morph.webp"
+  },
+  "film-the-flip": {
+    "file": "examples/motion/toast-flip/film-the-flip.json",
+    "title": "Film one product stunt in two styles",
+    "task": "Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.",
+    "first": "film",
+    "edit": "In Studio cam, change Azimuth from 24 to −35 and run both views again.",
+    "check": "The angle should change in the studio film. Check the toast still lands at the same moment in the pixel loop.",
+    "thumb": "examples/previews/film-the-flip.webp",
+    "demo": "examples/motion/toast-flip/"
+  },
+  "crossing-cover": {
+    "file": "guide/crossing-cover.json",
+    "title": "Cut a festival cover and a press still",
+    "task": "Frame a ferry print for two placements. Move the square crop to save the sun without disturbing the wider press shot.",
+    "first": "cover",
+    "edit": "Show the file in Travel print. In Square cover, set Left to right (%) to 78 and run.",
+    "check": "Look for open water ahead of the ferry and the whole sun in the square. Check that the 4:3 still stayed put.",
+    "thumb": "demo-sample.jpg",
+    "demo": "guide/last-crossing#cover"
+  },
+  "ink-transition": {
+    "file": "examples/motion/ink-transition.noodle-graph.json",
+    "title": "Wash from one illustration into another",
+    "task": "Let ink spread across a cherry blossom print to reveal an aurora. Replace either picture to try the transition on your own work.",
+    "first": "film",
+    "edit": "Try a spread from the center. Leave both pictures empty to use the built-in scenes.",
+    "check": "Look at the corners as the ink clears. Check that neither picture loses its subject to the crop.",
+    "thumb": "examples/previews/ink-transition.webp"
+  },
+  "foxglove-local": {
+    "file": "examples/atelier/foxglove-local.json",
+    "title": "Carry a portal’s colors into a game world",
+    "task": "Mix two spells and see the island rooftops pick up the portal color. Switch biomes and inspect the village in 3D.",
+    "first": "spell",
+    "edit": "Change the portal color in Thunder Gate. Pick lagoon in Island biome and run.",
+    "check": "Compare the roofs with the portal. The included fox is a separate model and keeps its original scarf.",
+    "thumb": "examples/atelier/samples/livingworlds-sakura.webp",
+    "demo": "examples/atelier/"
+  },
+  "transition-video": {
+    "file": "examples/motion/transition-video.noodle-graph.json",
+    "title": "Cut from a title into an opening shot",
+    "task": "Dissolve a particle title into a landscape as the sky fills with ink. Compare a crossfade with a wipe on the same two clips.",
+    "first": "film",
+    "edit": "Switch the effect on Transition video and vary the overlap. Keep the two generated clips or wire in your own.",
+    "check": "Play through the join. A longer overlap shortens the film and can cut into the time you need to read the title.",
+    "thumb": "examples/previews/transition-video.webp"
+  },
+  "animate-a-knight": {
+    "file": "examples/motion/animate-a-knight.noodle-graph.json",
+    "title": "Direct a bow on a 3D character",
+    "task": "Give a knight a courtly bow. Specify when the helmet dips, where the sword goes and whether the final pose holds.",
+    "first": "bow",
+    "edit": "Turn off Loop and ask the knight to hold the bow for the last half second.",
+    "check": "Watch both boots and the sword tip. The feet should stay planted and the blade should clear the floor.",
+    "thumb": "examples/motion/once.webp"
+  },
+  "moon-jelly": {
+    "file": "examples/motion/moon-jelly.noodle-graph.json",
+    "title": "Test a character’s flight path",
+    "task": "Send a jellyfish around a five-second loop. Compare drift, orbit and a figure eight before substituting your own cutout.",
+    "first": "path",
+    "edit": "Change Path to orbit and run. Try the same duration with figure8.",
+    "check": "Watch the first and last moments together. The subject should return to its starting point without jumping.",
+    "thumb": "examples/previews/moon-jelly.webp"
+  },
+  "particle-backdrop": {
+    "file": "examples/motion/particle-backdrop.noodle-graph.json",
+    "title": "Loop a backdrop for a stage screen",
+    "task": "Try fireflies at dusk or rain over a city. Add your own photo to keep the setting and change just the atmosphere.",
+    "first": "scene",
+    "edit": "Pick Neon rain and run. Leave Your picture empty for the entire scene or add a photo for the drops and splashes.",
+    "check": "Play the loop twice. Watch for a jump in the rain where the film starts again.",
+    "thumb": "examples/previews/particle-backdrop.webp"
+  },
+  "thunder-loop": {
+    "file": "examples/atelier/thunder-loop-local.json",
+    "title": "Make a looping portal effect",
+    "task": "Blend lightning into a portal, then send its frames and layout straight into a two-second animation.",
+    "first": "portal",
+    "edit": "Increase the lightning mix on Thunder Gate and keep the same seed.",
+    "check": "Check the opening stays clear and the lightning flows across the loop seam.",
+    "thumb": "examples/atelier/samples/thunder-gate.webp",
+    "demo": "examples/atelier/"
+  },
+  "direct-a-sprite": {
+    "file": "examples/motion/direct-a-sprite.noodle-graph.json",
+    "title": "Choreograph a sprite from a written cue",
+    "task": "Draw a paper moth, give it a figure-eight flight path through fireflies and render the wingbeats as a short film.",
+    "first": "director",
+    "edit": "Ask for a slow orbit instead of a figure eight. Keep the same paper moth.",
+    "check": "Look for clipped wings during the turn and a jump between the last and first frames."
+  }
+}

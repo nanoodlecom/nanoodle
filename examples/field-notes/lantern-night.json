@@ -1,0 +1,147 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -260,
+      "w": 740,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Make an event poster with a working QR code\n\nPaint the scene once. Set the title in gold thread and add a ticket link as a QR code. You can update either one without repainting the scene.\n\nScan the exported poster at print size and check the destination. A code that reads on screen can fail on paper."
+      }
+    },
+    {
+      "id": "poster_prompt",
+      "type": "text",
+      "x": 60,
+      "y": 140,
+      "w": 320,
+      "name": "Poster prompt",
+      "fields": {
+        "text": "Vertical illustrated poster artwork, 3:4, for a winter night lantern festival. A snowy old town square at blue dusk, strings of glowing paper lanterns crisscrossing above, a frozen canal with a small wooden bridge, warm golden light reflecting on the snow, pine garlands, cozy storybook gouache painting style, rich deep blues and warm amber. The top fifth of the image is a calm deep-blue night sky with soft stars, left empty. The bottom-right corner is a calm, softly lit patch of snow with little detail. Absolutely no text, no letters, no words, no signs with writing, no QR codes, no logos, no people."
+      }
+    },
+    {
+      "id": "art",
+      "type": "image",
+      "x": 430,
+      "y": 140,
+      "w": 300,
+      "name": "Muse Image 2 poster art",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "3:4"
+      }
+    },
+    {
+      "id": "title_text",
+      "type": "text",
+      "x": 430,
+      "y": 800,
+      "w": 300,
+      "name": "Title words",
+      "fields": {
+        "text": "LANTERN\nNIGHT"
+      }
+    },
+    {
+      "id": "title",
+      "type": "lettering",
+      "x": 780,
+      "y": 140,
+      "w": 300,
+      "name": "Lettering title",
+      "fields": {
+        "font": "serif",
+        "finish": "patch",
+        "color": "#f6c453",
+        "shape": "background",
+        "x": 50,
+        "y": 13
+      }
+    },
+    {
+      "id": "link",
+      "type": "text",
+      "x": 780,
+      "y": 980,
+      "w": 300,
+      "name": "QR link",
+      "fields": {
+        "text": "https://nanoodle.com"
+      }
+    },
+    {
+      "id": "poster",
+      "type": "qr",
+      "x": 1130,
+      "y": 160,
+      "w": 320,
+      "name": "QR code on the poster",
+      "fields": {
+        "look": "snow",
+        "place": "bottom right"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "poster_prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "art",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "art",
+        "port": "image"
+      },
+      "to": {
+        "node": "title",
+        "port": "background"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "title_text",
+        "port": "text"
+      },
+      "to": {
+        "node": "title",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "title",
+        "port": "image"
+      },
+      "to": {
+        "node": "poster",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "link",
+        "port": "text"
+      },
+      "to": {
+        "node": "poster",
+        "port": "text"
+      }
+    }
+  ]
+}
