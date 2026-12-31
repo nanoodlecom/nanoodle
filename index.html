@@ -2718,10 +2718,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     <div id="addpop" role="group" aria-label="Add node"></div>
   </div>
   <button id="run" class="primary" title="Run missing or changed steps. Ctrl/⌘+Enter reruns the whole workflow.">▶ <span>Run</span></button>
-  <button id="save" title="download this graph as JSON"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Save</span></button>
-  <button id="load" title="open a graph JSON file"><svg data-action-symbol="load" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 15V3M7 8L12 3L17 8M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Load</span></button>
+  <button id="save" title="Download this workflow as a .noodle file"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Save</span></button>
+  <button id="load" title="Open a .noodle, .nanoodle or .json workflow"><svg data-action-symbol="load" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 15V3M7 8L12 3L17 8M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Load</span></button>
   <button id="updates" title="What’s new in nanoodle"><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> <span>Updates</span><span id="updbadge" hidden></span></button>
-  <input id="loadfile" type="file" accept="application/json,.json" hidden />
+  <input id="loadfile" type="file" accept=".noodle,.nanoodle,.json,application/json,application/x-nanoodle" hidden />
   <div id="moremenu">
     <button id="morebtn" type="button" title="More actions" aria-label="More actions" aria-controls="morepop" aria-expanded="false">⋯</button>
     <div id="morepop">
@@ -18797,6 +18797,10 @@ document.addEventListener("paste", (e)=>{
 });
 // One input step for each file. e: where on the screen.
 function addFiles(files, e){
+  if(files.length===1 && /\.(?:noodle|nanoodle|json)$/i.test(files[0].name)){
+    loadFile(files[0]);
+    return;
+  }
   const pt = canvasDropPoint(e);
   const accepted = [];
   let bad = 0;
@@ -28372,10 +28376,17 @@ async function loadDefault(){   // noodle-graph.json shipped alongside the page 
   fitView(hintPad());   // always frame the shipped demo for THIS screen — its baked-in view pins top-left on wide monitors; the user hasn't positioned it. hintPad() reserves the (already-shown) first-run banner so the graph frames below it, not under it.
   return true;
 }
+// Workflow files move between devices. Keep uploads in a local backup,
+// but leave endpoint credentials on the device where they were entered.
+function workflowFileField(key, value){
+  if(/^(auth|authorization|api[_-]?key|x-api-key|nanogpt_api_key|access_?token|bearer_token|client_secret)$/i.test(key)) return undefined;
+  return value;
+}
 async function saveFile(){
   // A local backup includes uploads, including the 3D bytes normally kept in IndexedDB.
-  const name = typeof workspaceDownloadName==="function" ? workspaceDownloadName() : "noodle-graph.json";
-  const backup = JSON.parse(JSON.stringify(serializeGraph()));
+  const title = typeof workspaceFileTitle==="function" ? workspaceFileTitle() : "noodle-graph";
+  const name = typeof workspaceDownloadName==="function" ? workspaceDownloadName(title) : "noodle-graph.noodle";
+  const backup = JSON.parse(JSON.stringify({...serializeGraph(), name:title}, workflowFileField));
   const missing = await Promise.all(backup.nodes.map(async n=>{
     const stub = n.type==="mupload" ? n.fields.modelFile : null;
     if(!stub?.name) return false;
@@ -28403,17 +28414,47 @@ function loadFile(file){
   const running = ()=> typeof workspaceBusy==="function" && workspaceBusy();
   if(running()){ flash("can’t change the workflow while running — Stop first"); return; }
   const r = new FileReader();
+  r.onerror = ()=> alert(t("Couldn’t load that file:")+" "+r.error.message);
   r.onload = ()=>{
     if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
     if(running()){ flash("can’t change the workflow while running — Stop first"); return; }   // a run may have started while the file was read
     let parsed = null;
-    try{ parsed = JSON.parse(r.result); }
+    try{ parsed = JSON.parse(r.result.replace(/^\uFEFF/, ""), workflowFileField); }
     catch(e){ alert(t("Couldn’t load that file:")+" "+e.message); return; }
+    // .noodle is a normal graph with an optional title and desktop links.
+    // Older .nanoodle projects wrapped the graph. Never store or follow
+    // local paths from either format in the browser.
+    const legacy = parsed?.desktop===1 && !!parsed.graph;
+    const project = legacy || /\.(?:noodle|nanoodle)$/i.test(file.name||"");
+    const links = legacy ? parsed : parsed?.desktop;
+    const linked = Array.isArray(links?.bindings) && links.bindings.length>0;
+    const title = typeof parsed?.name==="string" && parsed.name.trim() || (file.name||"").replace(/\.(?:noodle|nanoodle|json)$/i, "");
+    if(legacy) parsed = parsed.graph;
+    const unknownGraph = parsed?.v!==undefined && parsed.v!==1;
+    const unknownLinks = !legacy && links!==undefined && links?.v!==1;
+    const unknownProject = !legacy && /\.nanoodle$/i.test(file.name||"");
+    if(project && (unknownGraph || unknownLinks || unknownProject)){
+      alert(t("This workflow uses an unsupported file version."));
+      return;
+    }
+    if(parsed && typeof parsed==="object"){
+      delete parsed.desktop;
+      delete parsed.files;
+      delete parsed.bindings;
+    }
     // Reject a bad file before parking undo or clearing the canvas.
     const malformed = malformedNodeRecordError(parsed?.nodes);
     if(malformed){ alert(t("Couldn’t load that file:")+" "+malformed.message); return; }
     if(typeof graphPayloadOk==="function" && !graphPayloadOk(parsed)){
       alert(t("Couldn’t load that file:")+" invalid graph");
+      return;
+    }
+    // Opening a project keeps any current work in its own tab. A plain
+    // JSON import still replaces the canvas with an Undo boundary below.
+    if(project){
+      if(openWorkspaceWithGraph(parsed, title, {fit:!parsed.view}) && linked){
+        toast(t("Attach the linked media here to run this desktop workflow."), "warn");
+      }
       return;
     }
     if(typeof invalidateWorkspaceCloseHistory==="function") invalidateWorkspaceCloseHistory();
@@ -28428,7 +28469,7 @@ function loadFile(file){
     const outline = window.captureExampleOutline?.();
     try{
       try{ claimInitialCanvas(); }catch(_){}
-      // File Load stays IN this workspace (↺ Undo brings the previous graph back, paid results included).
+      // JSON Load stays IN this workspace (↺ Undo brings the previous graph back, paid results included).
       // Examples and share links open a new workspace instead — they must not replace the one you are on.
       if(had) pushUndo(true);                // BEFORE the mutation — boundary: an unrelated file replaces the graph; ↺ Undo restores the prior graph + its paid results
       // Match the file before applyGraphData normalizes its fields. Keep Load
@@ -29871,16 +29912,21 @@ function workspaceLabelForGraph(json, ga){
   }
   return specific || purpose || "Shared workflow";
 }
-function workspaceDownloadName(){
+function workspaceFileTitle(){
   let name = "noodle-graph";
   try{
     const d = workspaceView();
     const cur = d && d.tabs.find(t => t.id===d.active);
     if(cur && String(cur.name||"").trim()) name = String(cur.name).trim();
   }catch(_){}
-  name = name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim() || "noodle-graph";
-  if(name.length>60) name = name.slice(0, 60).trim();
-  return name+".json";
+  return name;
+}
+function workspaceDownloadName(name=workspaceFileTitle()){
+  name = name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
+  name = name.replace(/(?:\.(?:noodle-graph\.json|noodle|nanoodle|json))+$/i, "");
+  name = Array.from(name).slice(0,60).join("").replace(/^[. ]+|[. ]+$/g, "") || "noodle-graph";
+  if(/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name)) name = "_"+name;
+  return name+".noodle";
 }
 // The workspace index may remember a gallery slug or the public catalog
 // key of a verified file. Neither belongs in graph JSON or a share link.

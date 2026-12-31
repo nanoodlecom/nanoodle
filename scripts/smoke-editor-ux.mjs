@@ -152,7 +152,42 @@ try{
  await page.setViewportSize({width:390,height:844});await page.locator('#wsdrop').click();assert.equal(await page.locator('#wsdropmenu .wsrow').count(),33);
  const menu=await page.locator('#wsdropmenu').evaluate(el=>({scroll:el.scrollHeight>el.clientHeight,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right}));assert(menu.scroll);assert(menu.left>=0&&menu.right<=390);
  await page.locator('#wsdropmenu .wsname').first().click();assert.equal(await page.locator('#wsdropmenu').isVisible(),false);
+ await page.setViewportSize({width:1440,height:1000});
+ const fileInput=page.locator('#loadfile');
+ for(const suffix of ['.noodle','.nanoodle','.json']) assert((await fileInput.getAttribute('accept')).split(',').includes(suffix));
+ const local={v:1,files:['private.jpg'],bindings:[{node:'photo',field:'image',path:'private.jpg'}]};
+ const workflow={v:1,name:'Århus edit',nodes:[
+  {id:'photo',type:'upload',x:0,y:0,fields:{}},
+  {id:'note',type:'text',x:320,y:0,fields:{text:'A new workflow'}},
+  {id:'service',type:'endpoint',x:660,y:0,fields:{auth:'private credential'}}
+ ],links:[],desktop:local};
+ const original=await page.evaluate(()=>readWorkspaces().active);
+ await fileInput.setInputFiles({name:'download (2).NOODLE',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(workflow))});
+ await page.waitForFunction(()=>readWorkspaces()?.tabs.length===34 && graph.nodes[1]?.fields.text==='A new workflow');
+ await page.getByText('Attach the linked media here to run this desktop workflow.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>readWorkspaces().tabs.find(t=>t.id===readWorkspaces().active).name),workflow.name);
+ if(!await page.locator('#save').isVisible()) await page.locator('#morebtn').click();
+ const [saved]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+ assert.equal(saved.suggestedFilename(),'Århus edit.noodle');
+ const bytes=await readFile(await saved.path(),'utf8');
+ const copy=JSON.parse(bytes);
+ assert.equal(copy.name,workflow.name);
+ assert.deepEqual(copy.nodes.map(n=>n.id),workflow.nodes.map(n=>n.id));
+ assert(!bytes.includes('private') && !copy.desktop && !copy.graph);
+ await page.evaluate(id=>switchWorkspace(id),original);
+ assert.equal(await page.evaluate(()=>serializeGraph().nodes.find(n=>n.type==='text')?.fields.text),expected.get(original));
+ await page.evaluate(text=>{
+  const dt=new DataTransfer();
+  dt.items.add(new File([text],'backup.noodle',{type:'application/json'}));
+  document.querySelector('#editor').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+ },bytes);
+ await page.waitForFunction(()=>readWorkspaces()?.tabs.length===35 && graph.nodes[1]?.fields.text==='A new workflow');
+ await fileInput.setInputFiles({name:'legacy.nanoodle',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+  desktop:1,name:'Older project',files:local.files,bindings:local.bindings,graph:copy
+ }))});
+ await page.waitForFunction(()=>readWorkspaces()?.tabs.length===36 && readWorkspaces().tabs.some(t=>t.name==='Older project'));
  assert.deepEqual(externalPosts,[]);assert.deepEqual(errors,[]);
+ console.log('✓ .noodle picker, filename, drop, desktop links, private fields and legacy project import');
  console.log('✓ 33 workspaces: Blank/Example beyond16, file Load at16/17/33, every graph restored after reload, desktop strip and mobile picker usable; zero external POSTs');
 }catch(e){console.error('Browser fixture errors:',JSON.stringify(errors));throw e;}
 finally{await browser?.close();await new Promise(r=>server.close(r));}

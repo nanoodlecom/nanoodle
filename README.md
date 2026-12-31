@@ -245,6 +245,19 @@ Replace the code with your own (or delete the parameter and use bare
   `comfyui-alternative-no-gpu.html`) and localized home pages (`es/`,
   `fr/`, `de/`, `pt/`, `ja/`).
 
+## Move a workflow between web and desktop
+
+**Save** downloads the current tab as a `.noodle` file. Open it with
+**Load** or drop it on the canvas. A workflow opens in its own tab if the
+current canvas has work on it. The browser also accepts older `.nanoodle`
+projects. Plain `.json` files still load in the current tab with Undo.
+
+A `.noodle` file is UTF-8 JSON with the usual `v`, `nodes` and `links` at
+the top level. It can carry a workflow name, canvas settings and uploaded
+inputs. The browser ignores desktop file paths. Attach the media again to
+run steps that use local files. Inspect uploads, prompts and URLs before
+sharing a backup.
+
 ## Run workflows from code
 
 Download [greeting.json](https://nanoodle.com/guide/greeting.json). Its two text inputs

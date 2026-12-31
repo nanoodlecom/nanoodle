@@ -968,6 +968,7 @@ try {
           tabPage.waitForEvent("download"), tabPage.locator("#save").click(),
         ]);
         assert.equal(await backup.failure(), null);
+        assert.ok(backup.suggestedFilename().endsWith(".noodle"));
         return backup.path();
       };
       const settle = () => tabPage.evaluate(() => settleWorkspaceStorage());
@@ -1329,6 +1330,7 @@ try {
           const button=backupPage.locator('button[data-source="browser"][data-id="w2"]');
           await button.waitFor({state:"visible"});
           const [backup]=await Promise.all([backupPage.waitForEvent("download"),button.click()]);
+          assert.ok(backup.suggestedFilename().endsWith(".noodle"));
           const recovered=JSON.parse(await readFile(await backup.path(),"utf8"));
           assert.equal(recovered.nodes[0].fields.text,"IDB ONLY TAB","the same-origin read-only recovery page exports an IDB-only workflow");
           assert.equal(await backupPage.locator('button[data-source="legacy"]').count(),1,"the retained legacy backup is separately available");
