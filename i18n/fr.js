@@ -35,6 +35,7 @@ I18N.fr = {
   "Choose blendWith from portal, fireball, lightning, bloom, frost, nova, void, tide.":"Pour « Second sort », choisissez une valeur parmi portal, fireball, lightning, bloom, frost, nova, void, tide.",
   "Choose biome from meadow, alpine, sakura, ember, lagoon, frost.":"Pour « Biome », choisissez une valeur parmi meadow, alpine, sakura, ember, lagoon, frost.",
   "Connect one readable picture with visible pixels to Palette image.":"Reliez à Image de palette une image lisible avec des pixels visibles.",
+  "Node descriptions":"Descriptions des nœuds",
   "Search nodes…":"Rechercher…",
   "Try Foxglove Workshop ↗":"Essayer Foxglove Workshop ↗",
   "All nodes":"Tous les nœuds",

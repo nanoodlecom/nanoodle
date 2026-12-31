@@ -35,6 +35,7 @@ I18N.es = {
   "Choose blendWith from portal, fireball, lightning, bloom, frost, nova, void, tide.":"Elige para «Segundo hechizo» uno de estos valores (portal, fireball, lightning, bloom, frost, nova, void, tide).",
   "Choose biome from meadow, alpine, sakura, ember, lagoon, frost.":"Elige para «Bioma» uno de estos valores (meadow, alpine, sakura, ember, lagoon, frost).",
   "Connect one readable picture with visible pixels to Palette image.":"Conecta a Imagen de paleta una imagen legible con píxeles visibles.",
+  "Node descriptions":"Descripciones de los nodos",
   "Search nodes…":"Buscar nodos…",
   "Try Foxglove Workshop ↗":"Probar Foxglove Workshop ↗",
   "All nodes":"Todos los nodos",

@@ -162,10 +162,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #addmenu{position:relative}
   /* Keep the search and group choices in reach while just the results scroll. */
   #addpop{
-    --add-width:min(41rem,100vw - 16px);
+    --add-width:min(33rem,100vw - 16px); --add-height:33.5rem;
     position:fixed; z-index:40; width:var(--add-width); top:var(--add-top,56px);
     left:clamp(8px,var(--add-left,8px),100vw - var(--add-width) - 8px);
-    height:min(37.5rem,var(--add-room,100dvh - 68px - var(--db-h,3rem)));
+    height:min(var(--add-height),var(--add-room,100dvh - 68px - var(--db-h,3rem)));
     display:none; flex-direction:column;
     background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
     box-shadow:0 16px 52px #0009; overflow:hidden;
@@ -174,15 +174,16 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #addpop button{ text-align:left; border:none; background:none; display:flex; gap:.65rem; align-items:center; border-radius:.45rem }
   #addpop button:hover{ background:var(--panel2) }
   #addpop button:focus-visible, #addgroup label:has(:focus-visible){ outline:2px solid var(--accent); outline-offset:-2px }
-  #addpop .addfilters{ display:flex; align-items:center; flex:none; gap:.6rem; padding:.38rem .5rem .38rem 1rem; border-bottom:1px solid var(--line) }
-  #addpop .addfilters svg{ color:var(--dim); flex:none }
-  #addpop .addfilters:focus-within svg{ color:var(--accent) }
+  #addpop .addfilters{ display:flex; align-items:center; flex:none; gap:.3rem; padding:.38rem .5rem .38rem 1rem; border-bottom:1px solid var(--line) }
+  #addpop .addfilters > svg{ margin-right:.35rem; color:var(--dim); flex:none }
   #addpop .addfilters:has(#addsearch:focus-visible){ border-color:var(--accent) }
-  #addsearch{ flex:1; min-width:0; height:2.6rem; color:inherit; border:0; padding:0; font-size:.96rem; background:none; outline:0 }
-  #addclose{ justify-content:center; height:2.3rem; color:var(--dim); font-size:.8rem }
+  #addpop .addfilters:has(#addsearch:focus-visible) > svg{ color:var(--accent) }
+  #addsearch{ flex:1; min-width:0; height:2.6rem; color:inherit; border:0; padding:0; font-size:1rem; background:none; outline:0 }
+  #addinfo, #addclose{ order:1; justify-content:center; min-width:2.35rem; height:2.35rem; padding:0 .35rem; color:var(--dim) }
+  #addinfo[aria-pressed="true"]{ background:#7c8cff25; color:#bbc3ff }
   #addpop kbd{ font:inherit; font-size:.72rem; padding:.1rem .34rem; border-radius:.28rem; color:var(--muted);
     background:var(--panel2); border:1px solid var(--line) }
-  #addclose span{ display:none }
+  #addclose svg{ display:none }
   #addpop .addbody{ flex:1; min-height:0; display:flex }
   #addgroup, #addlist{ overflow:auto; min-width:0; scrollbar-width:thin; scrollbar-color:var(--line) transparent; overscroll-behavior:contain }
   #addgroup{ display:grid; grid-auto-rows:minmax(2.06rem,1fr); gap:.12rem; flex:none; width:12rem;
@@ -190,6 +191,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #addgroup label{ position:relative; display:flex; gap:.48rem; align-items:center; padding:0 .62rem; border-radius:.45rem; cursor:pointer;
     color:var(--muted); font-size:.84rem; line-height:1.15; overflow-wrap:anywhere }
   #addgroup label.empty:not(:hover,:has(:checked)){ opacity:.65 }
+  #addpop:has(#addsearch:placeholder-shown) #addgroup label:not(:first-child) small, #addgroup label.empty small{ display:none }
   #addgroup label:hover{ background:var(--panel2); color:var(--ink) }
   #addgroup label:has(:checked){ background:#7c8cff25; color:var(--ink); font-weight:600 }
   #addgroup .step-symbol, #addgroup svg{ width:1rem; height:1rem; color:var(--dim); flex:none }
@@ -198,17 +200,20 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #addgroup label:has(:checked) small{ color:#bbc3ff }
   #addpop .addresults{ display:flex; flex:1; min-height:0; min-width:0; flex-direction:column }
   #addlist{ padding:.35rem .4rem; min-height:0 }
-  #addlist button{ width:100%; padding:.37rem .6rem; white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
+  #addlist button{ width:100%; min-height:2.35rem; padding:.37rem .6rem; white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
   #addlist button > span:nth-child(2){ flex:1; min-width:0; font-weight:600 }
   #addlist button.sel{ background:#7c8cff22 }
   #addlist button.sel::after{ content:"↵" / ""; font:1rem system-ui; color:#b1bcff; margin-left:auto }
   #addpop .k{ width:1.45rem }
   #addpop .d{ margin-top:.08rem; font-size:.77rem; font-weight:400; color:var(--dim) }
+  /* A matched preset changes what Enter inserts, so always name it. */
+  #addpop:has(#addinfo[aria-pressed="false"]) #addlist button:not([data-effect]) .d,
+  #addpop:has(#addinfo[aria-pressed="false"]) #addlist .sug{ display:none }
+  #addlist button[data-effect] > span:nth-child(2){ display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .6rem }
+  #addlist button[data-effect] .d{ color:#bbc3ff }
   #addpop .grp{ font-size:.66rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);
     padding:.65rem .62rem .25rem; pointer-events:none }
   #addpop .grp:first-child{ padding-top:.35rem }
-  #addpop .addhint{ display:flex; gap:1.15rem; align-items:center; flex-wrap:wrap; font-size:.75rem;
-    color:var(--dim); padding:.5rem .95rem; border-top:1px solid var(--line) }
   #addpop .workshop-link{ display:block; margin:.25rem .75rem 0; padding:.7rem .3rem;
     border-top:1px solid var(--line); color:var(--accent); text-align:center; font-size:.8rem }
   /* A workshop link should scroll with its results on short screens. */
@@ -218,6 +223,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #addpop #addreset{ margin:0 auto .5rem; color:#bbc3ff; background:var(--panel2); justify-content:center }
   #addpop [hidden]{ display:none }
   @media (max-width:599px){
+    #addpop{ --add-height:37.5rem }
     #addpop .addbody{ flex-direction:column }
     #addgroup{ display:flex; width:100%; padding:.25rem .4rem; border-right:none; border-bottom:1px solid var(--line) }
     #addgroup label{ flex:none; min-height:2.5rem; gap:.35rem; white-space:nowrap }
@@ -231,11 +237,12 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   }
   @media (pointer:coarse){
     #addgroup{ grid-auto-rows:minmax(2.75rem,1fr) }
-    #addgroup label, #addlist button{ min-height:44px }
+    @media (min-width:600px){ #addpop{ --add-height:39.5rem } }
+    #addgroup label, #addlist button, #addinfo, #addclose{ min-height:44px }
+    #addinfo, #addclose{ min-width:44px }
     #addlist button.sel::after, #addclose kbd{ display:none }
-    #addclose span{ display:inline }
+    #addclose svg{ display:block }
   }
-  @media (pointer:coarse), (max-height:640px), (max-width:599px){ #addpop .addhint{ display:none } }
   @media (forced-colors:active){
     #addgroup label:has(:checked), #addlist button.sel{ outline:2px solid Highlight; outline-offset:-2px }
   }
@@ -20152,7 +20159,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     html += rest.map(([k,t])=> nodeRow(k,t)).join("");
     html += branchHtml; branchHtml = "";
   }
-  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="${esc(t("Search nodes… (image, voice, video)"))}" placeholder="${esc(t("Search nodes… (image, voice, video)"))}">` + html;
+  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="Search nodes…" placeholder="Search nodes…">` + html;
   translateTree(pop);
   const filter = pop.querySelector("input");
   const nodes = [...pop.querySelectorAll("button[data-type]")], typeOf = row=> NODE_TYPES[row.dataset.type];
@@ -26757,6 +26764,13 @@ function filterAddMenu(){
     row.id = "addoption-"+i;
     row.tabIndex = -1;
     row.setAttribute("role","option");
+    // Keep the description accessible even when only names are on screen.
+    if(row.dataset.type && !row.dataset.effect){
+      const desc = row.querySelector(".d");
+      desc.id = row.id+"-desc";
+      row.setAttribute("aria-label",desc.previousElementSibling.textContent);
+      row.setAttribute("aria-describedby",desc.id);
+    }
   });
   syncAddSelection(list.querySelector(".sel"));
   glowBranch();
@@ -26770,8 +26784,11 @@ function buildAddMenu(){
   const choices = ["",...ADD_GROUPS].map(g=>`<label><input class="vh" type="radio" name="addgroup" value="${esc(g)}"${g?"":" checked"}>${g==="Inputs" ? input : g ? stepSymbol(symbols[g]) : grid}<span>${esc(g || "All nodes")}</span><small></small></label>`).join("");
   pop.innerHTML = `<div class="addfilters">
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-      <input id="addsearch" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="addlist" autocomplete="off" spellcheck="false" aria-label="Search nodes… (image, voice, video)" placeholder="Search nodes…">
-      <button type="button" id="addclose" aria-label="Close" tabindex="-1"><kbd>Esc</kbd><span>Close</span></button>
+      <button type="button" id="addinfo" aria-pressed="false" aria-controls="addlist" aria-label="Node descriptions" title="Node descriptions">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
+      </button>
+      <input id="addsearch" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="addlist" autocomplete="off" spellcheck="false" aria-label="Search nodes…" placeholder="Search nodes…">
+      <button type="button" id="addclose" aria-label="Close" tabindex="-1"><kbd>Esc</kbd><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </div>
     <div class="addbody">
       <div id="addgroup" tabindex="-1" role="radiogroup" aria-label="Filter by group">${choices}</div>
@@ -26781,11 +26798,6 @@ function buildAddMenu(){
         <button type="button" id="addreset" hidden></button>
         <a class="workshop-link" href="/examples/atelier/" target="_blank" rel="noopener" hidden>Try Foxglove Workshop ↗</a>
       </div>
-    </div>
-    <div class="addhint" aria-hidden="true">
-      <span><kbd>↑</kbd> <kbd>↓</kbd> Move</span>
-      <span><kbd>↵</kbd> Add node</span>
-      <span><kbd>Tab</kbd> Filter by group</span>
     </div>`;
   translateTree(pop);
   $("addbtn").title = t("Add a node")+" (/)";
@@ -26817,6 +26829,21 @@ function buildAddMenu(){
     }else search.value = "";
     filterAddMenu();
     search.focus({preventScroll:true});
+  };
+  $("addinfo").onclick = e=>{
+    // Keep keyboard users on their selection. If they scrolled past it,
+    // keep the first visible node instead of jumping back to the top.
+    const bounds = list.parentElement.getBoundingClientRect();
+    const visible = row=>{
+      const rect = row.getBoundingClientRect();
+      return rect.top>=bounds.top && rect.bottom<=bounds.bottom;
+    };
+    const selected = list.querySelector(".sel");
+    const anchor = selected && visible(selected) ? selected : [...list.querySelectorAll("button")].find(visible);
+    const toggle = e.currentTarget;
+    toggle.setAttribute("aria-pressed",String(toggle.getAttribute("aria-pressed")!=="true"));
+    anchor?.scrollIntoView({block:"nearest"});
+    if(e.detail && !matchMedia("(pointer:coarse)").matches) search.focus({preventScroll:true});
   };
   $("addclose").onclick = ()=>closeAddMenu(true);
   $("addmenu").onkeydown = e=>{

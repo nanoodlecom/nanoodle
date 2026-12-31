@@ -118,6 +118,25 @@ async function menus(){
     assert.equal(await groups.locator("label:has(:checked) small").textContent(), String(allCount));
     assert(await groups.evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1),
       "All groups should be in view at "+width);
+    const info = menu.getByRole("button", {name:"Node descriptions"});
+    assert.equal(await info.getAttribute("aria-pressed"),"false");
+    assert.equal(await menu.locator("#addlist button .d:visible").count(),0);
+    if(width===1330){
+      // Toggling descriptions should keep our place even if the selected
+      // row has been scrolled off screen.
+      const list = menu.locator("#addlist");
+      const firstVisible = await list.evaluate(el=>{
+        el.scrollTop = Math.round(el.scrollHeight / 2);
+        const top = el.getBoundingClientRect().top;
+        return [...el.querySelectorAll("button")].find(row=>row.getBoundingClientRect().top>=top).id;
+      });
+      await info.click();
+      assert(await menu.locator("#"+firstVisible).evaluate(row=>{
+        const r = row.getBoundingClientRect(), box = row.parentElement.getBoundingClientRect();
+        return r.top>=box.top-1 && r.bottom<=box.bottom+1;
+      }));
+      await info.click();
+    }
     await filter("Game assets");
     assert.deepEqual(await listed(),["build3d", ...types]);
     assert.equal(await box.getAttribute("placeholder"), "Search nodes…");
@@ -132,6 +151,15 @@ async function menus(){
     assert(dim[0] >= 0 && dim[1] <= width && dim[3] <= dim[2]+1 && dim[4] <= page.viewportSize().height, "Add menu outside viewport " + width + ": " + dim);
     await box.fill("Draw 3D");
     assert.deepEqual(await listed(),["build3d"]);
+    const chosen = menu.locator("#addlist button.sel");
+    const desc = chosen.locator(".d");
+    assert.equal(await chosen.getAttribute("aria-describedby"),await desc.getAttribute("id"));
+    await info.click();
+    assert(await desc.isVisible());
+    assert.equal(await box.inputValue(),"Draw 3D");
+    assert.deepEqual(await listed(),["build3d"]);
+    await info.click();
+    assert(await desc.isHidden());
     await box.fill("spell forge");
     assert.deepEqual(await listed(),["spellforge"]);
     assert.ok(await menu.locator(".workshop-link").isHidden());
@@ -160,6 +188,11 @@ async function menus(){
       await box.fill(search);
       assert.deepEqual(await listed(),["build3d"]);
     }
+    // A preset changes the effect on the new node, even in compact mode.
+    await box.fill("wipe up");
+    assert.equal(await chosen.getAttribute("data-effect"),"wipeup");
+    assert(await desc.isVisible());
+    assert.equal(await desc.textContent(),"Wipe up");
     await box.fill("particle gan");
     for (const type of types) assert((await listed()).includes(type), "missing " + type);
     await box.press("Escape");

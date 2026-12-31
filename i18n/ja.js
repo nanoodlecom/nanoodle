@@ -35,6 +35,7 @@ I18N.ja = {
   "Choose blendWith from portal, fireball, lightning, bloom, frost, nova, void, tide.":"「2つ目の魔法」には portal, fireball, lightning, bloom, frost, nova, void, tide のいずれかを選んでください。",
   "Choose biome from meadow, alpine, sakura, ember, lagoon, frost.":"「バイオーム」には meadow, alpine, sakura, ember, lagoon, frost のいずれかを選んでください。",
   "Connect one readable picture with visible pixels to Palette image.":"「配色用の画像」に、読み取り可能で見えるピクセルのある画像を1枚接続してください。",
+  "Node descriptions":"ノードの説明",
   "Search nodes…":"ノードを検索…",
   "Try Foxglove Workshop ↗":"Foxglove Workshop を試す ↗",
   "All nodes":"すべてのノード",
