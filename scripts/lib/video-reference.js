@@ -651,6 +651,9 @@ const CHARACTER_PACKS = {
 };
 const CHARACTER_CLIPS = CHARACTER_PACKS.All.split(" ");
 const CHARACTER_CHOICES = Object.keys(CHARACTER_PACKS).concat(CHARACTER_CLIPS);
+function characterNumber(v){
+  return v==null ? 1 : typeof v==="number" ? v : typeof v==="string" ? +(v.trim() || "1") : NaN;
+}
 function characterSelection(text,take,picks=new Map()){
   const selected = new Set();
   for(const item of (String(text ?? "").trim() || "All").split(",")){
@@ -747,15 +750,17 @@ function missingInput(n, links, byId){
   if(n.type==="skeleton" || n.type==="localskeleton" || n.type==="moveset"){
     const known = key=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
-      return String((wire ? sureText(wire, links, byId) : n.fields[key]) ?? "").trim();
+      const text = wire ? sureText(wire, links, byId) : null;
+      return (text===null ? n.fields[key] : text) ?? "";
     };
     if(n.type==="skeleton" || n.type==="localskeleton"){
-      if(["prompt","model"].some(key=> /\b(?:data:[^\s,]*,|blob:)|^\s*data:/i.test(known(key)))) return t("Use text for Skeleton’s model and fitting notes.");
+      if(["prompt","model"].map(known).some(v=> typeof v!=="string" || /\b(?:data:[^\s,]*,|blob:)|^\s*data:/i.test(v))) return t("Use text for Skeleton’s model and fitting notes.");
     }else{
-      const take = known("take"), speed = known("speed");
-      if(!characterSelection(known("moves"),take)) return t("Choose a pack or list clips. Use Walk@3 for a single take. Clear individual takes before choosing all 8.");
-      if(take && !(Number.isInteger(+take) && +take>=0 && +take<=8)) return t("Choose a take from 1 to 8 or select all takes.");
-      if(speed && !(+speed>=.25 && +speed<=3)) return t("Choose a speed from 0.25 to 3.");
+      // Check the original shapes before coercion. [] would become a blank and [2] a valid take.
+      const moves = known("moves"), take = characterNumber(known("take")), speed = characterNumber(known("speed"));
+      if(typeof moves!=="string" || !characterSelection(moves,take)) return t("Choose a pack or list clips. Use Walk@3 for a single take. Clear individual takes before choosing all 8.");
+      if(!(Number.isInteger(take) && take>=0 && take<=8)) return t("Choose a take from 1 to 8 or select all takes.");
+      if(!(speed>=.25 && speed<=3)) return t("Choose a speed from 0.25 to 3.");
     }
   }
   if(n.type==="transitionvideo"){
