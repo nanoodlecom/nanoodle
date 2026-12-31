@@ -6,10 +6,24 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-30T00:00:00Z</updated>
+  <updated>2026-12-31T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-ee3ca7a7539c</id>
+    <title type="text">New LLM model: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) runs Z.ai&#39;s GLM 5.4 inside a hardware confidential-compute enclave (TEE) with a 262,144-token context window and up to 131,072 output tokens.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-ee3ca7a7539c"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="text">New LLM model: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) runs Z.ai&#39;s GLM 5.4 inside a hardware confidential-compute enclave (TEE) with a 262,144-token context window and up to 131,072 output tokens.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-3fb473f67a1e</id>
+    <title type="text">New LLM model: Qwen4 35B A3B FP8 Abliterated — Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching, and toggleable…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-3fb473f67a1e"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="text">New LLM model: Qwen4 35B A3B FP8 Abliterated — Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching, and toggleable…</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-259cfb4596ee</id>
     <title type="text">New LLM model: Nipux Blitz-1 — Give Nipux Blitz-1 a screenshot of a table. Ask it to turn the rows into JSON, then write a poem about the numbers. Blitz-1 uses diffusion.</title>
@@ -30,6 +44,20 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-961643d70020"/>
     <updated>2026-12-30T00:00:00Z</updated>
     <content type="text">New image model: Qwen Image 3.5 — Generate images from text or run multi-reference edits with up to 10 reference images, 1K and 2K output, 15 aspect ratios, native transparent PNG backgrounds, and consistent multi-turn editing.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-cf33b1e562a4</id>
+    <title type="text">New audio model: Mureka SVS MIDI Singing — Open Mureka SVS MIDI Singing in Studio to turn MIDI melodies with embedded lyrics into solo vocal tracks in English, Chinese, or Japanese.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-cf33b1e562a4"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New audio model: Mureka SVS MIDI Singing — Open Mureka SVS MIDI Singing in Studio to turn MIDI melodies with embedded lyrics into solo vocal tracks in English, Chinese, or Japanese.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-5af5cd286805</id>
+    <title type="text">New video model: MAGI-2.5 — Generate 1080p videos of 4 to 30 seconds with synchronized dialogue, sound effects, ambience, and music in a single pass.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-5af5cd286805"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New video model: MAGI-2.5 — Generate 1080p videos of 4 to 30 seconds with synchronized dialogue, sound effects, ambience, and music in a single pass.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-28:changelog/2026-12-28-0fe12358db67</id>

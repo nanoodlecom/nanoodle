@@ -1,5 +1,27 @@
 [
   {
+    "date": "2026-12-31",
+    "text": "New LLM model: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) runs Z.ai's GLM 5.4 inside a hardware confidential-compute enclave (TEE) with a 262,144-token context window and up to 131,072 output tokens.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) ejecuta GLM 5.4 de Z.ai dentro de un enclave de computación confidencial por hardware (TEE), con una ventana de contexto de 262.144 tokens y hasta 131.072 tokens de salida.",
+      "fr": "Nouveau modèle LLM : GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) exécute GLM 5.4 de Z.ai dans une enclave matérielle de calcul confidentiel (TEE), avec une fenêtre de contexte de 262 144 tokens et jusqu’à 131 072 tokens en sortie.",
+      "de": "Neues LLM-Modell: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) führt GLM 5.4 von Z.ai in einer hardwarebasierten Enklave für vertrauliche Berechnungen (TEE) aus, mit einem Kontextfenster von 262.144 Tokens und bis zu 131.072 Ausgabe-Tokens.",
+      "pt": "Novo modelo LLM: GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) executa o GLM 5.4 da Z.ai em um enclave de computação confidencial em hardware (TEE), com uma janela de contexto de 262.144 tokens e até 131.072 tokens de saída.",
+      "ja": "新しいLLMモデル：GLM 5.4 TEE — GLM 5.4 TEE (TEE/glm-5.4) は、ハードウェアの機密コンピューティング用エンクレーブ（TEE）内でZ.aiのGLM 5.4を実行し、262,144トークンのコンテキストウィンドウと最大131,072トークンの出力に対応します。"
+    }
+  },
+  {
+    "date": "2026-12-31",
+    "text": "New LLM model: Qwen4 35B A3B FP8 Abliterated — Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching, and toggleable…",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Qwen4 35B A3B FP8 Abliterated — Basado en Qwen4 35B A3B (35.000 millones de parámetros en total, 3.000 millones activos), con abliteration FP8 en tiempo de ejecución, admite entradas de texto e imagen, llamadas a herramientas, llamadas paralelas a herramientas, salidas estructuradas, caché de prompts y la opción de activar o desactivar…",
+      "fr": "Nouveau modèle LLM : Qwen4 35B A3B FP8 Abliterated — Basé sur Qwen4 35B A3B (35 milliards de paramètres au total, 3 milliards actifs) avec une ablitération FP8 à l’exécution, il prend en charge les entrées texte et image, les appels d’outils, les appels d’outils parallèles, les sorties structurées, la mise en cache des prompts et des options activables…",
+      "de": "Neues LLM-Modell: Qwen4 35B A3B FP8 Abliterated — Es basiert auf Qwen4 35B A3B (35B Parameter insgesamt, 3B aktive Parameter) mit FP8-Abliteration zur Laufzeit und unterstützt Text- und Bildeingaben, Tool-Aufrufe, parallele Tool-Aufrufe, strukturierte Ausgaben, Prompt-Caching und umschaltbare…",
+      "pt": "Novo modelo LLM: Qwen4 35B A3B FP8 Abliterated — Baseado no Qwen4 35B A3B (35 bilhões de parâmetros no total, 3 bilhões ativos), com abliteração FP8 em tempo de execução, oferece suporte a entradas de texto e imagem, chamadas de ferramentas, chamadas paralelas de ferramentas, saídas estruturadas, cache de prompts e recursos ativáveis/desativáveis…",
+      "ja": "新しいLLMモデル：Qwen4 35B A3B FP8 Abliterated — Qwen4 35B A3B（総パラメータ数350億、アクティブパラメータ数30億）をベースに、実行時のFP8アブリテレーションを採用。テキストと画像の入力、ツール呼び出し、並列ツール呼び出し、構造化出力、プロンプトキャッシュ、切り替え可能な…に対応します。"
+    }
+  },
+  {
     "date": "2026-12-30",
     "text": "New LLM model: Nipux Blitz-1 — Give Nipux Blitz-1 a screenshot of a table. Ask it to turn the rows into JSON, then write a poem about the numbers. Blitz-1 uses diffusion.",
     "i18n": {
@@ -30,6 +52,28 @@
       "de": "Neues Bildmodell: Qwen Image 3.5 — Erstelle Bilder aus Text oder bearbeite sie mit bis zu 10 Referenzbildern, Ausgabe in 1K und 2K, 15 Seitenverhältnissen, nativ transparenten PNG-Hintergründen und konsistenter Bearbeitung über mehrere Schritte hinweg.",
       "pt": "Novo modelo de imagem: Qwen Image 3.5 — Gere imagens a partir de texto ou faça edições com múltiplas referências usando até 10 imagens de referência, saída em 1K e 2K, 15 proporções de imagem, fundos transparentes nativos em PNG e edição consistente ao longo de várias interações.",
       "ja": "新しい画像モデル：Qwen Image 3.5 — テキストから画像を生成したり、最大10枚の参照画像を使って編集したりできます。1K・2K出力、15種類のアスペクト比、ネイティブの透過PNG背景、一貫性を保った複数ターンの編集に対応。"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "text": "New audio model: Mureka SVS MIDI Singing — Open Mureka SVS MIDI Singing in Studio to turn MIDI melodies with embedded lyrics into solo vocal tracks in English, Chinese, or Japanese.",
+    "i18n": {
+      "es": "Nuevo modelo de audio: Mureka SVS MIDI Singing — Abre Mureka SVS MIDI Singing en Studio para convertir melodías MIDI con letras integradas en pistas de voz solista en inglés, chino o japonés.",
+      "fr": "Nouveau modèle audio : Mureka SVS MIDI Singing — Ouvrez Mureka SVS MIDI Singing dans Studio pour transformer des mélodies MIDI avec paroles intégrées en pistes vocales solo en anglais, chinois ou japonais.",
+      "de": "Neues Audiomodell: Mureka SVS MIDI Singing — Öffne Mureka SVS MIDI Singing in Studio, um MIDI-Melodien mit eingebetteten Liedtexten in Solo-Gesangsspuren auf Englisch, Chinesisch oder Japanisch umzuwandeln.",
+      "pt": "Novo modelo de áudio: Mureka SVS MIDI Singing — Abra o Mureka SVS MIDI Singing no Studio para transformar melodias MIDI com letras incorporadas em faixas vocais solo em inglês, chinês ou japonês.",
+      "ja": "新しい音声モデル：Mureka SVS MIDI Singing — StudioでMureka SVS MIDI Singingを開くと、歌詞が埋め込まれたMIDIメロディーを英語、中国語、日本語のソロボーカルトラックに変換できます。"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "text": "New video model: MAGI-2.5 — Generate 1080p videos of 4 to 30 seconds with synchronized dialogue, sound effects, ambience, and music in a single pass.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: MAGI-2.5 — Genera vídeos en 1080p de entre 4 y 30 segundos con diálogos, efectos de sonido, sonido ambiente y música sincronizados en una sola pasada.",
+      "fr": "Nouveau modèle vidéo : MAGI-2.5 — Générez en une seule passe des vidéos en 1080p de 4 à 30 secondes avec dialogues, effets sonores, ambiance sonore et musique synchronisés.",
+      "de": "Neues Videomodell: MAGI-2.5 — Erstelle 1080p-Videos mit einer Länge von 4 bis 30 Sekunden und synchronisierten Dialogen, Soundeffekten, Umgebungsgeräuschen und Musik in einem einzigen Durchgang.",
+      "pt": "Novo modelo de vídeo: MAGI-2.5 — Gere vídeos em 1080p de 4 a 30 segundos com diálogos sincronizados, efeitos sonoros, sons ambientes e música em uma única geração.",
+      "ja": "新しい動画モデル：MAGI-2.5 — 同期したセリフ、効果音、環境音、音楽を含む4〜30秒の1080p動画を、一度の生成で作成できます。"
     }
   },
   {
