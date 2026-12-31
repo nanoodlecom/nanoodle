@@ -435,29 +435,6 @@ for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
   }).skip === true);
 }
 
-// The scheduled freshness mode fails closed and never writes, even with auto-push set.
-{
-  const { spawnSync } = await import("node:child_process");
-  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const dir = mkdtempSync(join(tmpdir(), "nanogpt-freshness-"));
-  const paths = ["updates.json", "changelog.html", "feed.xml", "scripts/nanogpt-model-updates-seen.json"];
-  const before = paths.map(p => readFileSync(join(root, p), "utf8"));
-  try {
-    const cards = join(dir, "cards.json"), seen = join(dir, "seen.json"), catalog = join(dir, "catalog.json");
-    writeFileSync(catalog, JSON.stringify({ data: [] }));
-    const card = { id: "freshness-test", date: "2026-11-10", title: "New test model", text: "[Test](https://nano-gpt.com/conversation?model=test) is now available." };
-    const run = (items, keys) => {
-      writeFileSync(cards, JSON.stringify(items)); writeFileSync(seen, JSON.stringify({ seen: keys }));
-      return spawnSync(process.execPath, [join(root, "scripts/sync-nanogpt-model-updates.mjs"), "--check", "--no-translate"], { encoding: "utf8", env: { ...process.env, NANOGPT_UPDATES_FIXTURE: cards, NANOGPT_SEEN_FILE: seen, NANOGPT_CATALOG_FIXTURE: catalog, NOODLE_SYNC_AUTO_PUSH: "1" } });
-    };
-    check("freshness check fails for pending cards", run([card], []).status === 1);
-    check("freshness check succeeds when caught up", run([card], ["id:freshness-test"]).status === 0);
-    check("freshness check fails for empty upstream", run([], []).status === 1);
-    check("freshness check never changes feed artifacts", paths.every((p, i) => readFileSync(join(root, p), "utf8") === before[i]));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-}
-
 // Long announcements should stop between list items, not mid-phrase.
 {
   const qwen = "Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching, and toggleable reasoning (off by default; low, medium, high, or max effort) across a 1,048,576-token context window and up to 32,768 output tokens.";
@@ -489,6 +466,29 @@ for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
   check("description at the length limit stays unchanged", trimDetail(exact) === exact);
   const sentences = "A".repeat(120) + ". " + "B".repeat(120) + ".";
   check("later sentences are dropped when they do not fit", trimDetail(sentences) === "A".repeat(120) + ".");
+}
+
+// The scheduled freshness mode fails closed and never writes, even with auto-push set.
+{
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "nanogpt-freshness-"));
+  const paths = ["updates.json", "changelog.html", "feed.xml", "scripts/nanogpt-model-updates-seen.json"];
+  const before = paths.map(p => readFileSync(join(root, p), "utf8"));
+  try {
+    const cards = join(dir, "cards.json"), seen = join(dir, "seen.json"), catalog = join(dir, "catalog.json");
+    writeFileSync(catalog, JSON.stringify({ data: [] }));
+    const card = { id: "freshness-test", date: "2026-11-10", title: "New test model", text: "[Test](https://nano-gpt.com/conversation?model=test) is now available." };
+    const run = (items, keys) => {
+      writeFileSync(cards, JSON.stringify(items)); writeFileSync(seen, JSON.stringify({ seen: keys }));
+      return spawnSync(process.execPath, [join(root, "scripts/sync-nanogpt-model-updates.mjs"), "--check", "--no-translate"], { encoding: "utf8", env: { ...process.env, NANOGPT_UPDATES_FIXTURE: cards, NANOGPT_SEEN_FILE: seen, NANOGPT_CATALOG_FIXTURE: catalog, NOODLE_SYNC_AUTO_PUSH: "1" } });
+    };
+    check("freshness check fails for pending cards", run([card], []).status === 1);
+    check("freshness check succeeds when caught up", run([card], ["id:freshness-test"]).status === 0);
+    check("freshness check fails for empty upstream", run([], []).status === 1);
+    check("freshness check never changes feed artifacts", paths.every((p, i) => readFileSync(join(root, p), "utf8") === before[i]));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 if (fail) {
