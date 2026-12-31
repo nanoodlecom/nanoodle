@@ -1,6 +1,7 @@
 // A public link preview contains the shape of the graph and its step labels.
 // Never render prompts, notes, field values, output media or the long URL.
 const labels = {
+  collisionnet:'Collision Network', effectsnet:'Effects Network', steeringnet:'Steering Network',
   artdirector:'Art Director', spellforge:'Spell Forge', livingworlds:'Living Worlds',
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',

@@ -270,6 +270,9 @@
       "encodeWavMono": "function",
       "extForMime": "function",
       "extractBrowserFrames": "function",
+      "gameKit": "function",
+      "gameNetwork": "function",
+      "gamePage": "function",
       "generateSpell": "function",
       "generateWorld": "function",
       "httpError": "function",
@@ -312,6 +315,7 @@
       "build3d",
       "choice",
       "cleanvoice",
+      "collisionnet",
       "combine",
       "comment",
       "compare",
@@ -321,6 +325,7 @@
       "draw2d",
       "dupload",
       "edit",
+      "effectsnet",
       "endpoint",
       "extractaudio",
       "facerig",
@@ -355,6 +360,7 @@
       "split",
       "splitsong",
       "sprite-stack-render",
+      "steeringnet",
       "text",
       "transcribe",
       "transitionimage",
@@ -379,6 +385,7 @@
       "build3d",
       "choice",
       "cleanvoice",
+      "collisionnet",
       "combine",
       "compare",
       "composite",
@@ -387,6 +394,7 @@
       "draw2d",
       "dupload",
       "edit",
+      "effectsnet",
       "endpoint",
       "extractaudio",
       "facerig",
@@ -421,6 +429,7 @@
       "split",
       "splitsong",
       "sprite-stack-render",
+      "steeringnet",
       "text",
       "transcribe",
       "transitionimage",
@@ -615,6 +624,28 @@
       "defaultModel": "elevenlabs/audio-isolation",
       "inputs": [],
       "settings": [{"field":"model","label":"Model","kind":"model"},{"field":"url","label":"Public link (when nothing is wired)","kind":"text"}]
+    },
+    "collisionnet": {
+      "title": "Collision Network",
+      "runs": "local",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": [],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["seed","strength","style","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"network","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [],
+      "needs": [],
+      "inputs": [],
+      "settings": [
+        {"field":"style","label":"Style","kind":"select","options":["rubber","stone","gel"],"default":"rubber"},
+        {"field":"strength","label":"Strength (%)","kind":"number","min":0,"max":100,"default":"70"},
+        {"field":"seed","label":"Seed","kind":"number","min":0,"max":9999,"default":"1"}
+      ]
     },
     "combine": {
       "title": "Combine videos",
@@ -822,6 +853,28 @@
         {"field":"seed","label":"Seed","kind":"number"}
       ]
     },
+    "effectsnet": {
+      "title": "Effects Network",
+      "runs": "local",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": [],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["seed","strength","style","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"network","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [],
+      "needs": [],
+      "inputs": [],
+      "settings": [
+        {"field":"style","label":"Style","kind":"select","options":["sparks","dust","bloom"],"default":"sparks"},
+        {"field":"strength","label":"Strength (%)","kind":"number","min":0,"max":100,"default":"70"},
+        {"field":"seed","label":"Seed","kind":"number","min":0,"max":9999,"default":"1"}
+      ]
+    },
     "endpoint": {
       "title": "Custom endpoint",
       "runs": "endpoint",
@@ -895,7 +948,7 @@
       "runs": "network",
       "aliases": [],
       "portAliases": {},
-      "inputPorts": ["audio","game"],
+      "inputPorts": ["audio","collision","effects","game","steering"],
       "inputPortFamilies": ["^image\\d*$","^mesh\\d*$","^vid\\d*$"],
       "unsupportedInputPorts": [],
       "wireableFields": ["model","prompt","reasoningEffort","rounds","timeoutMs"],
@@ -1859,6 +1912,28 @@
         {"field":"fps","label":"Frames per second","kind":"number","min":1,"max":60,"default":"24"},
         {"field":"yawStart","label":"Start yaw","kind":"number","default":"0"},
         {"field":"yawEnd","label":"End yaw","kind":"number","default":"360"}
+      ]
+    },
+    "steeringnet": {
+      "title": "Steering Network",
+      "runs": "local",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": [],
+      "inputPortFamilies": [],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["seed","strength","style","timeoutMs"],
+      "runIf": true,
+      "outputs": [{"name":"network","type":"text"}],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [],
+      "needs": [],
+      "inputs": [],
+      "settings": [
+        {"field":"style","label":"Style","kind":"select","options":["seek","orbit","evade"],"default":"seek"},
+        {"field":"strength","label":"Strength (%)","kind":"number","min":0,"max":100,"default":"70"},
+        {"field":"seed","label":"Seed","kind":"number","min":0,"max":9999,"default":"1"}
       ]
     },
     "text": {
@@ -2864,17 +2939,76 @@
       },
       "saved": {}
     },
+    "collisionnet": {
+      "title": "Collision Network",
+      "textPorts": ["style","strength","seed"],
+      "inputs": [],
+      "outputs": [{"name":"network","type":"text"}],
+      "variants": {},
+      "accepts": ["runIf","seed","strength","style"],
+      "produces": ["network"],
+      "runnable": true,
+      "controls": {
+        "style": [{"type":"select-one","value":"rubber","options":["rubber","stone","gel"]}],
+        "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
+        "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
+      },
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "saved": {}
+    },
+    "effectsnet": {
+      "title": "Effects Network",
+      "textPorts": ["style","strength","seed"],
+      "inputs": [],
+      "outputs": [{"name":"network","type":"text"}],
+      "variants": {},
+      "accepts": ["runIf","seed","strength","style"],
+      "produces": ["network"],
+      "runnable": true,
+      "controls": {
+        "style": [{"type":"select-one","value":"sparks","options":["sparks","dust","bloom"]}],
+        "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
+        "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
+      },
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "saved": {}
+    },
+    "steeringnet": {
+      "title": "Steering Network",
+      "textPorts": ["style","strength","seed"],
+      "inputs": [],
+      "outputs": [{"name":"network","type":"text"}],
+      "variants": {},
+      "accepts": ["runIf","seed","strength","style"],
+      "produces": ["network"],
+      "runnable": true,
+      "controls": {
+        "style": [{"type":"select-one","value":"seek","options":["seek","orbit","evade"]}],
+        "seed": [{"type":"number","value":"1","min":"0","max":"9999","step":"1"}],
+        "strength": [{"type":"range","value":"70","min":"0","max":"100"},{"type":"number","value":"70","min":"0","max":"100","step":"1"}]
+      },
+      "sockets": {"in":{"style":"text","seed":"text","strength":"text"},"out":{"network":"text"}},
+      "saved": {}
+    },
     "game": {
       "title": "Game",
       "modelKind": "chat",
       "meshInputs": true,
       "videoInputs": true,
       "imageInputs": {"multi":true},
-      "inputs": [{"name":"game","type":"game"},{"name":"audio","type":"audio"}],
+      "inputs": [
+        {"name":"game","type":"game"},
+        {"name":"audio","type":"audio"},
+        {"name":"collision","type":"text"},
+        {"name":"effects","type":"text"},
+        {"name":"steering","type":"text"}
+      ],
       "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
       "variants": {},
       "accepts": [
         "audio",
+        "collision",
+        "effects",
         "game",
         "image",
         "image0",
@@ -2901,6 +3035,7 @@
         "reasoningEffort",
         "rounds",
         "runIf",
+        "steering",
         "vid",
         "vid0",
         "vid1",
@@ -2921,7 +3056,18 @@
         "reasoningEffort": [{"type":"select-one","value":"default","options":["default","low","medium","high"]}]
       },
       "sockets": {
-        "in": {"game":"game","audio":"audio","mesh":"model3d","vid1":"video","image":"image","model":"text","prompt":"text"},
+        "in": {
+          "game": "game",
+          "audio": "audio",
+          "collision": "text",
+          "effects": "text",
+          "steering": "text",
+          "mesh": "model3d",
+          "vid1": "video",
+          "image": "image",
+          "model": "text",
+          "prompt": "text"
+        },
         "out": {"game":"game","image":"image","map":"image","cast":"image","report":"text"}
       },
       "saved": {}
@@ -5085,16 +5231,54 @@
         "runnable": true,
         "primary": {"default":["image"],"fit":["image"],"fill":["image"],"exact":["image"]}
       },
+      "collisionnet": {
+        "title": "Collision Network",
+        "inputs": [],
+        "outputs": [{"name":"network","type":"text"}],
+        "variants": {},
+        "accepts": ["runIf","seed","strength","style"],
+        "produces": ["network"],
+        "runnable": true,
+        "primary": {"default":["network"]}
+      },
+      "effectsnet": {
+        "title": "Effects Network",
+        "inputs": [],
+        "outputs": [{"name":"network","type":"text"}],
+        "variants": {},
+        "accepts": ["runIf","seed","strength","style"],
+        "produces": ["network"],
+        "runnable": true,
+        "primary": {"default":["network"]}
+      },
+      "steeringnet": {
+        "title": "Steering Network",
+        "inputs": [],
+        "outputs": [{"name":"network","type":"text"}],
+        "variants": {},
+        "accepts": ["runIf","seed","strength","style"],
+        "produces": ["network"],
+        "runnable": true,
+        "primary": {"default":["network"]}
+      },
       "game": {
         "title": "Game",
         "meshInputs": true,
         "videoInputs": true,
         "imageInputs": {"multi":true,"re":{}},
-        "inputs": [{"name":"game","type":"game"},{"name":"audio","type":"audio"}],
+        "inputs": [
+          {"name":"game","type":"game"},
+          {"name":"audio","type":"audio"},
+          {"name":"collision","type":"text"},
+          {"name":"effects","type":"text"},
+          {"name":"steering","type":"text"}
+        ],
         "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
         "variants": {},
         "accepts": [
           "audio",
+          "collision",
+          "effects",
           "game",
           "image",
           "image0",
@@ -5121,6 +5305,7 @@
           "reasoningEffort",
           "rounds",
           "runIf",
+          "steering",
           "vid",
           "vid0",
           "vid1",
@@ -5965,6 +6150,21 @@
       "comment": {"title":"Comment","note":true,"inputs":[],"outputs":[],"variants":{},"accepts":[],"produces":[],"runnable":false,"primary":{"default":[]}}
     },
     "settings": {
+      "collisionnet": [
+        {"field":"style","kind":"select","def":"rubber","options":["rubber","stone","gel"]},
+        {"field":"strength","kind":"number","min":0,"max":100,"def":"70","step":"1"},
+        {"field":"seed","kind":"number","min":0,"max":9999,"def":"1","step":"1"}
+      ],
+      "effectsnet": [
+        {"field":"style","kind":"select","def":"sparks","options":["sparks","dust","bloom"]},
+        {"field":"strength","kind":"number","min":0,"max":100,"def":"70","step":"1"},
+        {"field":"seed","kind":"number","min":0,"max":9999,"def":"1","step":"1"}
+      ],
+      "steeringnet": [
+        {"field":"style","kind":"select","def":"seek","options":["seek","orbit","evade"]},
+        {"field":"strength","kind":"number","min":0,"max":100,"def":"70","step":"1"},
+        {"field":"seed","kind":"number","min":0,"max":9999,"def":"1","step":"1"}
+      ],
       "spellforge": [
         {"field":"spell","kind":"select","def":"portal","options":["portal","fireball","lightning","bloom","frost","nova","void","tide"]},
         {"field":"blendWith","kind":"select","def":"void","options":["portal","fireball","lightning","bloom","frost","nova","void","tide"]},
@@ -7292,6 +7492,9 @@
         "build3d.reasoningEffort",
         "cleanvoice.model",
         "cleanvoice.url",
+        "collisionnet.style",
+        "collisionnet.strength",
+        "collisionnet.seed",
         "combine.dedup",
         "compare.op",
         "compare.value",
@@ -7315,6 +7518,9 @@
         "edit.aspect",
         "edit.variations",
         "edit.seed",
+        "effectsnet.style",
+        "effectsnet.strength",
+        "effectsnet.seed",
         "endpoint.url",
         "endpoint.mode",
         "endpoint.model",
@@ -7455,6 +7661,9 @@
         "sprite-stack-render.fps",
         "sprite-stack-render.yawStart",
         "sprite-stack-render.yawEnd",
+        "steeringnet.style",
+        "steeringnet.strength",
+        "steeringnet.seed",
         "transcribe.model",
         "transcribe.language",
         "transcribe.output",
@@ -8312,6 +8521,56 @@
             "nodeId": "paint",
             "title": "Composite images",
             "when": ["layout","layer"]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "interface/game-networks#three-kinds-one-game": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "inputs": [
+          {"def":"A snail in a bubble.","field":"prompt","key":"Game idea","kind":"textarea","label":"Game idea","nodeId":"g","optional":false,"title":"Game"},
+          {"field":"game","key":"Game to change","kind":"textarea","label":"Game to change","nodeId":"g","optional":true,"title":"Game"}
+        ],
+        "nodes": [
+          {"id":"c","name":null,"type":"collisionnet"},
+          {"id":"e","name":null,"type":"effectsnet"},
+          {"id":"s","name":null,"type":"steeringnet"},
+          {"id":"g","name":null,"type":"game"}
+        ],
+        "outputs": [
+          {
+            "key": "Game",
+            "nodeId": "g",
+            "ports": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
+            "type": "game"
+          }
+        ],
+        "settings": [
+          {"def":"rubber","field":"style","key":"c.style","kind":"select","label":"Style","nodeId":"c","options":["rubber","stone","gel"],"title":"Collision Network"},
+          {"def":"70","field":"strength","key":"c.strength","kind":"number","label":"Strength (%)","max":100,"min":0,"nodeId":"c","title":"Collision Network"},
+          {"def":"1","field":"seed","key":"c.seed","kind":"number","label":"Seed","max":9999,"min":0,"nodeId":"c","title":"Collision Network"},
+          {"def":"sparks","field":"style","key":"e.style","kind":"select","label":"Style","nodeId":"e","options":["sparks","dust","bloom"],"title":"Effects Network"},
+          {"def":"70","field":"strength","key":"e.strength","kind":"number","label":"Strength (%)","max":100,"min":0,"nodeId":"e","title":"Effects Network"},
+          {"def":"1","field":"seed","key":"e.seed","kind":"number","label":"Seed","max":9999,"min":0,"nodeId":"e","title":"Effects Network"},
+          {"def":"seek","field":"style","key":"s.style","kind":"select","label":"Style","nodeId":"s","options":["seek","orbit","evade"],"title":"Steering Network"},
+          {"def":"70","field":"strength","key":"s.strength","kind":"number","label":"Strength (%)","max":100,"min":0,"nodeId":"s","title":"Steering Network"},
+          {"def":"1","field":"seed","key":"s.seed","kind":"number","label":"Seed","max":9999,"min":0,"nodeId":"s","title":"Steering Network"},
+          {"def":"chat","field":"model","key":"g.model","kind":"model","label":"Model","nodeId":"g","title":"Game"},
+          {"def":"3","field":"rounds","key":"g.rounds","kind":"number","label":"Repairs at most","nodeId":"g","title":"Game"},
+          {
+            "def": "default",
+            "field": "reasoningEffort",
+            "key": "g.reasoningEffort",
+            "kind": "select",
+            "label": "Reasoning effort",
+            "nodeId": "g",
+            "open": true,
+            "options": ["default","low","medium","high"],
+            "title": "Game"
           }
         ],
         "warnings": []
@@ -9941,6 +10200,50 @@
         "warnings": []
       }
     },
+    "run/game-networks#three-local-recipes": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "c": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "e": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "s": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {
+          "Collision Network": "{\"version\":1,\"kind\":\"collision\",\"style\":\"rubber\",\"strength\":70,\"seed\":1}",
+          "Effects Network": "{\"version\":1,\"kind\":\"effects\",\"style\":\"bloom\",\"strength\":0,\"seed\":9999}",
+          "Steering Network": "{\"version\":1,\"kind\":\"steering\",\"style\":\"evade\",\"strength\":100,\"seed\":0}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "run/game-networks#override-with-text": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"s":{"costUsd":null,"error":null,"runId":null,"status":"done"},"t":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Steering Network":"{\"version\":1,\"kind\":\"steering\",\"style\":\"orbit\",\"strength\":70,\"seed\":42}"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "run/setting-wires#shape-under-another-name": {
       "requests": [
         {
@@ -10541,6 +10844,7 @@
       "interface/file-names": 4,
       "interface/file-types": 6,
       "interface/file-values": 19,
+      "interface/game-networks": 1,
       "interface/input-keys": 16,
       "interface/inspect-damaged-wires": 3,
       "interface/inspect": 21,
@@ -10592,6 +10896,7 @@
       "load/cycles": 8,
       "load/document-wires": 14,
       "load/file": 5,
+      "load/game-networks": 3,
       "load/ids": 12,
       "load/json": 13,
       "load/media-fields": 14,
@@ -10617,6 +10922,7 @@
       "media/extractaudio": 10,
       "media/face": 13,
       "media/framing": 5,
+      "media/game-networks": 1,
       "media/game-references": 5,
       "media/game": 31,
       "media/humanoid": 49,
@@ -10722,6 +11028,7 @@
       "run/director-overrides": 21,
       "run/error-order": 7,
       "run/failure": 11,
+      "run/game-networks": 7,
       "run/gates": 21,
       "run/interrupt": 9,
       "run/lost-streams": 4,
@@ -11055,6 +11362,7 @@
       "interface/file-values#web-link": "_YOHYwP1cGiquJt7ofUOXviHf_G4VrrdNK0IuwyaV6A",
       "interface/file-values#path-without-at": "9WGWFcdIul7m2KaiCkv2-a5SCx8A7ESF-xDkfF1JmUM",
       "interface/file-values#ftp-link": "zADOPC0ehky1tRpz3wygCn-Gm9lrtRwngR_ftDEJa6A",
+      "interface/game-networks#three-kinds-one-game": "mCIRLWfFuZjPKPfU5cpEB841yCJLnRojV4OJy-CwK9s",
       "interface/input-keys#listed-name": "3-trRBK0prLl6wxEbS5bS3pUDRv1KAqCmQUq_iiUiaU",
       "interface/input-keys#case-and-spaces": "EZlY5phAl7nTCrKKTfW13E9h79R4_PwwJrIQveEN3Ko",
       "interface/input-keys#address": "Xgg2SC1v_Izdsa0AQQRUV1a1xllL8-cyaiCWB1YlbL4",
@@ -11800,6 +12108,9 @@
       "load/file#missing-inspect": "JupUmQWpjvnk9SRsvOY7YNMvHU11OTfBFVNd6zUih7U",
       "load/file#folder-inspect": "8_IJXdmsz2Npvdq-L939cvMr-vx-yke9NkOSPCGG7BA",
       "load/file#unicode-path": "IEJSwEK97HENyihQ_z-uJlYaXtlwhyrarymB_IqBetE",
+      "load/game-networks#wrong-family": "dpmIrFkSYEtAYWGqAqjg792BXvUUXHc4zXDA-B-z4-k",
+      "load/game-networks#no-free-text": "kGYDdrGcA0SkVl8M8dO3lxrB38WI8gxbK6zFNEvmSmQ",
+      "load/game-networks#picture-is-not-style": "p5i0IHQu4ly8L3XB4MhuIrijYNrIP-vNOJkqpdHOCY4",
       "load/ids#number": "kWE8vjzlNYh6M44gQfOIj_qMgtZSVbQbPMJLZTqx560",
       "load/ids#number-wired-as-text": "6R57RY1HeTeDMGU4cK0ZqxVr584y87MnvtYCC7Ore5I",
       "load/ids#number-as-input-key": "JctgTKAsavpgZN5prFbcDH2A3X6ta7i_-zd_QZZm7N8",
@@ -12100,6 +12411,7 @@
       "media/framing#right": "VoNcwVWVw0hkkebd6kx78076DuZ8xsXA4zB3evbu0jw",
       "media/framing#bottom": "V3zM1e3mZwcIHXl9Vfq5HLb8hQKaQ2Pc5Oy3W0uM15s",
       "media/framing#fit-tall-overlay": "ImYuP6R073w_pVa9FoM4N2IeMAGUw03T-8sU1qTKaMk",
+      "media/game-networks#build-and-rewire": "bvm_4KU9UqKY8B60LthRYiUAeAhU1IV_O54HBfJj1yw",
       "media/game-references#sprite-edit": "ZfFvuFm6YYJba8nUYb-yPJRLzYVEvWrnDonBL-yTtPM",
       "media/game-references#animated-pictures": "Jxga8H2pTxx5xznBeYZFdtF6w7cwNfm2mJN28fOoOLI",
       "media/game-references#audio-cues": "_JGdVJllom5r1IqAMkPgaqEwZ5VSFIiYhfiYgqnuolc",
@@ -13883,6 +14195,13 @@
       "run/failure#link-without-a-host": "XWfZULRLPRhHLFgk24oJlno65UwXuxiBgSPcZzQRJ0Y",
       "run/failure#damaged-file-in-an-input-step": "DaSPNv98GPP-Ja_aaKK_nuF4mGkZ1e1MuwS-LRCdBTo",
       "run/failure#error-that-states-the-balance": "Wv3ShLUJxPv1G-cEtrVeo7VCTbCPACATI3oSmPcHm00",
+      "run/game-networks#three-local-recipes": "qa3WDQA4XPL3QtDH13z7Zcuefgtvg7xF5S_3dstb2G0",
+      "run/game-networks#override-with-text": "jXAkCZteNTzCidQVamjr-qLMwSOcYANZSGuFaCyoN6k",
+      "run/game-networks#bad-style-0": "g0xjey1H3DzrLR2cwia3iS7cpCr7nn7qfdn4ETD5LYk",
+      "run/game-networks#bad-seed-1": "A4-MLO-H_7CJLp8K_bJvJ8gUYlxoM4L41ow-Gzx4bs4",
+      "run/game-networks#bad-strength-2": "Lp97D3mbaFe6he7MG1UFW7tQiGsgo566S6Odq1_snw8",
+      "run/game-networks#bad-seed-3": "dJdBSN-3TW_pgozlEVAIHuL8QZWTWXyawZ9RquJ868w",
+      "run/game-networks#bad-strength-4": "ERbwCUjRXpr5yYnHairpz3omHb04LrQ2FBJN87UqB0I",
       "run/gates#closed-skips-everything-below": "8t4y5pG70xShosWMaThE7sdijppNbrXIjwM6LhL7DTk",
       "run/gates#open-lets-it-through": "4Hp1h_Ewmi1wCnz1hZ58ubp07XfQ9lC7AMm2suwd560",
       "run/gates#half-is-yes": "NNuS2ESayXSddFUWdljHrnLfkzUyXGSWuyAVbIo4U6U",
@@ -15898,6 +16217,17 @@
       "case/load/json": {"request":["messages","messages.content","messages.role"]},
       "case/load/media-fields": {"request":["messages","messages.content","messages.role"]},
       "case/load/wires": {"request":["negative_prompt","prompt"]},
+      "case/media/game-networks": {
+        "request": [
+          "messages",
+          "messages.content",
+          "messages.content[].image_url",
+          "messages.content[].image_url.url",
+          "messages.content[].text",
+          "messages.content[].type",
+          "messages.role"
+        ]
+      },
       "case/media/sound-quality": {"request":["messages","messages.content","messages.role"]},
       "case/media/texture": {"request":["imageDataUrl"]},
       "case/provider/audio-request": {"request":["a","input","model","voice"]},

@@ -2,6 +2,35 @@
   {
     "date": "2026-12-31",
     "kind": "feature",
+    "text": "Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit.",
+    "i18n": {
+      "es": "Añade redes de colisiones, efectos y movimiento a Juego. Elige Añadir nodo → Juego y arrastra la salida de la red a la entrada correspondiente de Juego. Prueba Goma para rebotar, Chispas para un destello o Perseguir para seguir un objetivo. La vista previa es gratis. Crear un juego consume crédito.",
+      "fr": "Ajoutez des réseaux de collisions, d’effets et de déplacement à Jeu. Choisissez Ajouter un nœud → Jeu et reliez la sortie du réseau à l’entrée correspondante de Jeu. Essayez Caoutchouc pour rebondir, Étincelles pour un éclat ou Poursuivre pour suivre une cible. L’aperçu est gratuit. Créer un jeu utilise des crédits.",
+      "de": "Ergänze dein Spiel um Kollisions-, Effekt- und Bewegungsnetze. Wähle „Node hinzufügen“ → „Spiel“ und ziehe den Ausgang des Netzes zum passenden Eingang von „Spiel“. Probiere Gummi zum Abprallen, Funken beim Aufprall oder Verfolgen für eine Jagd. Die Vorschau ist kostenlos. Ein Spiel zu erstellen verbraucht Guthaben.",
+      "pt": "Adicione redes de colisões, efeitos e movimento a Jogo. Escolha Adicionar nó → Jogo e arraste a saída da rede até a entrada correspondente de Jogo. Experimente Borracha para quicar, Faíscas para um clarão ou Perseguir para seguir um alvo. A prévia é gratuita. Criar um jogo consome créditos.",
+      "ja": "「ゲーム」に衝突、エフェクト、移動のネットワークを追加できます。「ノード追加」→「ゲーム」でネットワークを選び、出力を「ゲーム」の対応する入力にドラッグします。「ゴム」で弾ませたり、「火花」を散らしたり、「追跡」で追いかけたりできます。プレビューは無料です。ゲームの作成にはクレジットを使います。"
+    },
+    "workflow": "https://nanoodle.com/examples/game-networks/",
+    "media": {
+      "src": "updates-media/game-networks.mp4",
+      "poster": "updates-media/game-networks.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/game-networks.en.vtt",
+        "es": "updates-media/game-networks.es.vtt",
+        "fr": "updates-media/game-networks.fr.vtt",
+        "de": "updates-media/game-networks.de.vtt",
+        "pt": "updates-media/game-networks.pt.vtt",
+        "ja": "updates-media/game-networks.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2026-12-31",
+    "kind": "feature",
     "text": "Give a standing character 24 moves in your browser. Open the workflow and press Run. Local Skeleton fits the goblin. Pick Jump in the Moveset preview, or choose All 8 takes and run again for 192 clips. Save the animated GLB or connect it to Game.",
     "i18n": {
       "es": "Dale 24 movimientos a un personaje de pie en tu navegador. Abre el flujo y pulsa «Ejecutar». Esqueleto local ajusta el esqueleto del duende. Elige Jump en la vista previa de Movimientos o selecciona «Las 8 tomas» y vuelve a ejecutar el flujo para obtener 192 clips. Guarda el GLB animado o conéctalo a Juego.",

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network lab · Nanoodle</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="5" cy="22" r="3.2"/><circle cx="16" cy="10" r="3.2"/><circle cx="27" cy="18" r="3.2"/><path d="M8 22c5 0 .5-12 5-12m6 0c5 0 .5 8 5 8"/></svg>nanoodle<small>Network lab</small></div>
+  <div class="actions">
+    <button disabled id="saveOne"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 2 12l6 8m8-16 6 8-6 8m-3-15-2 14"/></svg>Save recipe</button>
+    <button disabled id="save" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save workflow</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="heading"><div><h1>Compare game networks</h1><p id="note"></p></div><a id="playNow" target="_blank" rel="noopener">Play Glimmer Reef <span aria-hidden="true">↗</span></a></div>
+  <div class="bar">
+    <div class="titles" role="group" aria-label="Network">
+      <button disabled data-kind="collision" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.6" cy="12" r="4"/><circle cx="18.4" cy="12" r="4"/><path d="M12 2v4m0 12v4M6 3l2 3m10-3-2 3"/></svg>Collision</button>
+      <button disabled data-kind="effects" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 2.1 6.4L20 12l-6.9 2.5L11 21l-2.2-6.5L2 12l6.8-2.6L11 3zM20 2v4m-2-2h4"/></svg>Effects</button>
+      <button disabled data-kind="steering" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 10 4l3 7 7 3L3 21zM15 4a8 8 0 0 1 6 6"/></svg>Steering</button>
+    </div>
+    <div class="tuning">
+      <label for="level">Strength<input id="level" type="range" min="0" max="100"><output id="levelOut" for="level"></output></label>
+      <div class="tuneSeed"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="9999" step="1" inputmode="numeric">
+      <button disabled type="button" class="square" id="next" title="Next seed" aria-label="Next seed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 8.5 0 1 1 2 8.1M3.5 4v6h6"/></svg></button></div>
+    </div>
+  </div>
+  <div id="choices" role="radiogroup" aria-label="Style for saved workflow"></div>
+  <div class="scrub">
+    <button disabled type="button" id="pause" aria-label="Pause"></button>
+    <button disabled type="button" class="square" id="restart" aria-label="Restart motion" title="Restart motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5l-10 7 10 7z"/></svg></button>
+    <input aria-label="Time" type="range" id="time" min="0" max="1000" value="0">
+    <output id="seconds" for="time"></output>
+  </div>
+  <div class="summary">
+    <strong>Glimmer Reef</strong>
+    <div class="route" id="selection" aria-live="polite"></div>
+    <button disabled id="saveGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save playable game</button>
+  </div>
+  <p id="info">Choose one style per group. <strong>Save playable game</strong> keeps your settings in a free offline copy of Glimmer Reef. <strong>Save workflow</strong> connects all three cards to Game. Generating a new game uses a paid model.</p>
+  <nav aria-label="More ways to use these networks">
+    <a id="cards" target="_blank" rel="noopener">Open three free nodes in the editor ↗</a>
+    <a id="download" download="network-cards.json">Download three free nodes</a>
+  </nav>
+  <p id="notice" role="status">Loading networks…</p>
+  <noscript>Turn on JavaScript to compare the networks.</noscript>
+</main>
+<script src="../../../vendor/njs-engine.js"></script>
+<script src="../connect.js"></script>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

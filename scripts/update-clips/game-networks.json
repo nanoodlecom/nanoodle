@@ -1,0 +1,45 @@
+{
+  "name": "game-networks",
+  "entry": "Add Collision, Effects and Steering networks to Game.",
+  "source": "game-networks-take.mp4",
+  "sourceNote": "Start with one Game node in the editor at 1460 × 1000. Open Add node at 0.25 s and select the Game group at 1.10 s. Choose Collision Network at 2.65 s and drag its output to Game’s Collision Network input from 3.65 to 4.90 s. Show the connection and switch from Stone to Rubber at 6.60 s. At 7.85 s cut to Glimmer Reef using Rubber, seed 1 and strength 70. Swim right, slow the first impact, then swim up to collect a pearl. The crop follows the pointer. Record the original canvas drawings at 1440 × 900, following the fish. The pufferfish speaks using two recorded Sound takes supplied with --voice-dir.",
+  "width": 960,
+  "fps": 20,
+  "crf": 23,
+  "title": "Game networks",
+  "subtitle": "Add collisions, effects and steering to Game",
+  "titleFrameAt": 5.35,
+  "titleZoom": {
+    "scale": 1.035,
+    "cx": 488,
+    "cy": 225
+  },
+  "voice": {
+    "model": "recorded",
+    "voice": "Glimmer Reef pufferfish"
+  },
+  "cues": [
+    {
+      "at": 1.33,
+      "text": "Add a Collision Network, then connect it to Game.",
+      "i18n": {
+        "es": "Añade una Red de colisiones y conéctala a Juego.",
+        "fr": "Ajoute un Réseau de collisions, puis relie-le à Jeu.",
+        "de": "Füge ein Kollisionsnetz hinzu und verbinde es mit Spiel.",
+        "pt": "Adicione uma Rede de colisões e conecte-a a Jogo.",
+        "ja": "「衝突ネットワーク」を追加して「ゲーム」につないでね。"
+      }
+    },
+    {
+      "at": 6.08,
+      "text": "Choose Rubber. Now watch me bounce!",
+      "i18n": {
+        "es": "Elige Goma. ¡Mira cómo reboto!",
+        "fr": "Choisis Caoutchouc. Regarde-moi rebondir !",
+        "de": "Wähl Gummi. Schau, wie ich abpralle!",
+        "pt": "Escolha Borracha. Olha como eu quico!",
+        "ja": "「ゴム」を選んで。ほら、弾むよ！"
+      }
+    }
+  ]
+}
