@@ -1,6 +1,8 @@
 # Foxglove Workshop
 
-[Open the workshop](https://nanoodle.com/examples/atelier/), choose Apricot, Thunder Gate or Blossom Island, and select **Open Nanoodle workflow**. The editor opens with your prompt or settings. Opening a workflow is free.
+[Open the workshop](https://nanoodle.com/examples/atelier/), edit any of the three designs, then select **Open Nanoodle workflow**. The editor opens the connected fox, spell and island with your edits from all three tabs. Opening it is free. Running the full workflow uses two paid steps.
+
+For just one card, use the **Open only** link below its settings. Spell Forge and Living Worlds run locally for free. Build 3D uses Google Helium when you run it.
 
 **Play Foxglove Crossing** takes your portal and island into the game with the sample fox. Tap a path or a gate to walk, then tap **Jump** when the gate lights up. With a keyboard, use WASD or the arrow keys and Space. The game needs WebGL 2.
 
@@ -17,7 +19,9 @@ Apricot is a [hand-built fox](apricot.js) with a turquoise scarf and a flower cl
 
 [Open the connected workflow](https://nanoodle.com/#example=foxglove). Pick a biome and ask for a golden portal. Art Director sends a text brief to Helium. Patchling applies its edit to a Spell Forge plan.
 
-Spell Forge draws the portal locally. Two wires carry the same picture. **Build 3D** sends it to Helium as a reference for the fox’s scarf. **Living Worlds** samples the color locally for the rooftops. Art Director and Build 3D are paid steps.
+Spell Forge draws the portal locally. Two wires carry the same picture. **Build 3D** sends it to Helium as a reference for the fox’s scarf. **Living Worlds** samples the color locally for the rooftops. Pick a custom island accent in the workshop to use that color instead. **Auto** restores the palette wire.
+
+If you edit Thunder Gate, Art Director starts from the recorded plan and asks Helium for those changes. The result can vary. Use **Open only Spell Forge** for the exact settings you previewed.
 
 ## Local designs
 
