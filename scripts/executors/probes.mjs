@@ -1,4 +1,5 @@
 import { dirname, resolve } from "node:path";
+import { faceRequest } from "./surveys.mjs";
 
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
@@ -464,7 +465,9 @@ export function replayCases(spec, entries) {
   const cases = [];
   let inputs = 0, settings = 0;
   for (const { id, path, case: c } of entries) {
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || c.expect?.exit ||
+    // Face Rig still needs its real upload and settings replay. Both requests
+    // stop at the same mock HTTP error, before the local gesture model.
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest) ||
         c.inputs || c.settings || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {
