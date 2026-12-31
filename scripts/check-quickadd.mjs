@@ -155,6 +155,8 @@ eq(keys("in", "game"), ["game"], "game input → the Game step that built it");
 
 eq(keys("out", "document"), ["llm"], "document output → the LLM, which gets a model that reads PDFs");
 eq(keys("in", "document"), ["dupload"], "document input → Document input");
+eq(keys("in", "network"), ["collisionnet","effectsnet","steeringnet"], "Game Network input → all network producers");
+eq(keys("out", "network"), keys("out", "text"), "Network output → Game and ordinary JSON text consumers");
 
 // never offer the dragged node's own kind blindly — uploads/text are pure sources, not consumers
 const imgConsumers = keys("out", "image");
@@ -213,13 +215,12 @@ for (const [type, port, from, want] of [
 }
 
 for (const kind of ["collision","effects","steering"]) {
-  const from = { node:"net", port:"network", dir:"out", ptype:"text", sourceType:kind+"net" };
-  const into = { node:"game", port:kind, dir:"in", ptype:"text", sourceType:"game" };
-  const game = spawnReal("game", 400, 250, "out", "text", from,
-    fixed(["prompt","collision","effects","steering"].map(p=>freePort("new1",p))));
-  ok(game.connected?.tp===kind, kind+" network goes to the named Game socket");
-  const net = spawnReal(kind+"net", 500, 500, "in", "text", into, fixed([freePort("new1","network")]));
-  ok(net.connected?.fp==="network" && net.connected?.tp===kind, "Fill Game."+kind+" with its network");
+  const from = { node:"net", port:"network", dir:"out", ptype:"network", sourceType:kind+"net" };
+  const into = { node:"game", port:"network", dir:"in", ptype:"network", sourceType:"game" };
+  const game = spawnReal("game", 400, 250, "out", "network", from, fixed([freePort("new1","network")]));
+  ok(game.connected?.tp==="network", kind+" network goes to the open Game socket");
+  const net = spawnReal(kind+"net", 500, 500, "in", "network", into, fixed([freePort("new1","network")]));
+  ok(net.connected?.fp==="network" && net.connected?.tp==="network", "Fill Game’s open socket with "+kind);
 }
 
 for (const [port, type] of [["model","model3d"], ["audio","audio"]]) {
@@ -371,12 +372,12 @@ process.stdout.write("✓ Search resolves localized names, reordered terms and c
     $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
     wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",switchSocket:()=>false,
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
-    panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,buildingPorts:false,graph:{links:[]},
-    portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
+    panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,draggingLinkId:null,buildingPorts:false,graph:{links:[]},
+    portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null,querySelector:()=>null},
     getComputedStyle:()=>({getPropertyValue:()=>""}),
     _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
   });
-  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve","suggestedRows"];
+  const funcs=["gameNetworkSlots","gameNetworkChoices","openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve","suggestedRows"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
   ctx.byId=()=>null;
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
@@ -413,12 +414,15 @@ process.stdout.write("✓ Search resolves localized names, reordered terms and c
   pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
   passed(picked===first && !classes.has("open"),"Enter picks the first match");
 
-  for(const kind of ["collision","effects","steering"]){
+  const kinds = ["steering","collision","effects"];
+  for(const [i,kind] of kinds.entries()){
     ctx.byId=id=>({type:id==="g" ? "game" : kind+"net"});
-    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"n",port:"network",dir:"out",ptype:"text"}});
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"n",port:"network",dir:"out",ptype:"network"}});
     passed(rows[0].dataset.type==="game" && rows.some(r=>r.dataset.type==="join"),kind+" can send to Game first, then other text inputs");
-    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"g",port:kind,dir:"in",ptype:"text"}});
-    passed(rows.length===1 && rows[0].dataset.type===kind+"net","Game "+kind+" offers only its matching network");
+    ctx.graph.links=kinds.slice(0,i).map(port=>({from:{node:port,port:"network"},to:{node:"g",port}}));
+    ctx.openQuickAdd(1198,230,{...origin,dataset:{node:"g",port:"network",dir:"in",ptype:"network"}});
+    passed(rows.map(r=>r.dataset.type).sort().join()===kinds.slice(i).map(k=>k+"net").sort().join(),"Game offers the remaining networks before "+kind);
+    ctx.graph.links=[];
     ctx.closeQuickAdd();
   }
   ctx.byId=()=>null;

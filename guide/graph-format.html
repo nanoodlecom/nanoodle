@@ -130,6 +130,9 @@
         <li><span data-type="game">
           <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>game</code>
         </span></li>
+        <li><span data-type="network">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>network</code>
+        </span></li>
         <li><span data-type="document">
           <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>document</code>
         </span></li>
@@ -203,10 +206,12 @@
       <p><a href="/examples/game-networks/">Play Glimmer Reef</a> to try three networks together for free.
       Save the workflow to keep your settings and the wires into Game.</p>
       <p>In <strong>Add node</strong>, choose <strong>Game</strong> to find three local networks.
-      Select the preview to play it, then try a different style or seed. Drag the
-      <code>network</code> output to empty space and choose Game to connect the matching socket.
-      You can also connect all three to the same Game. For example, ask for a drone that circles
-      the player, bounces off rocks and throws sparks on contact. Each
+      Select a preview to play it, then try a different style or seed. Drag its
+      <strong>Network</strong> output to the violet <strong>Network</strong> input on Game,
+      or drop it on empty space and choose Game. A new slot appears for the next network.
+      Connect up to one of each kind in any order. The saved file names the inputs
+      <code>collision</code>, <code>effects</code> and <code>steering</code> by their role.
+      For example, ask for a drone that circles the player, bounces off rocks and throws sparks on contact. Each
       <a href="/guide/run-headless#game-networks">network recipe</a> runs locally.
       Building or changing a Game uses paid chat calls.</p>
       <p><a href="/guide/run-headless#face-rig">Face Rig and Lip Sync 3D</a> connect Build 3D or a GLB input to Game.

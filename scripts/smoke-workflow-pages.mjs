@@ -650,6 +650,7 @@ async function browse(width, scripts) {
     assert.equal(total, projects.length);
     await page.locator('a[href="/guide/examples/slice-3d"].howto-card').click();
     await page.locator('.input-list').waitFor({ state: 'visible' });
+    await page.waitForLoadState('load'); // The list can be visible before guide.css sizes the video.
     assert.match(await page.locator('.cta .primary').getAttribute('href'), /^https:\/\/nanoodle\.com\/#g=/);
     await fit(true);
     if (scripts) {

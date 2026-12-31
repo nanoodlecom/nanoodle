@@ -207,23 +207,26 @@ await test("Describe (json): keep an unsupported card's fields private and prese
 await test("Describe: every port takes what its socket on the card takes, and every example passes", async () => {
   const bad = await e.page.evaluate(() => {
     const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"] };
-    // Game takes a specific Network output at each of its three recipe sockets.
+    // The shared Network socket routes each producer to its own saved Game input.
     const networks = { collision:"collisionnet", effects:"effectsnet", steering:"steeringnet" };
     for (const [type, model] of [...Object.keys(NODE_TYPES).map(k => [k]), ["model3d", "hyper3d/rigging"]]) {
       applyGraphData({ v:1, nodes:[{ id:"n1", type, x:0, y:0, fields:model ? { model } : {} }], links:[] });
       for (const { dataset:{ port, ptype } } of byId("n1").el.querySelectorAll('.port[data-dir="in"]')) {
-        const validate = (source, output) => __validate({
+        const validate = (source, output, input=port) => __validate({
           nodes:[{ id:"a", type:source, fields:{} }, { id:"n1", type, fields:{} }],
-          links:[{ from:{ node:"a", port:output }, to:{ node:"n1", port } }]
+          links:[{ from:{ node:"a", port:output }, to:{ node:"n1", port:input } }]
         });
-        const network = type === "game" && networks[port];
-        if (network) {
-          if (!validate(...from.text).length) out.push(`${type}.${port} accepted plain text`);
-          for (const other of Object.values(networks)) {
-            if (other !== network && !validate(other, "network").length) out.push(`${type}.${port} accepted ${other}`);
+        if (type === "game" && ptype === "network") {
+          for (const [role, network] of Object.entries(networks)) {
+            if (!validate(...from.text, role).length) out.push(`game.${role} accepted plain text`);
+            for (const source of Object.values(networks)) {
+              const errors = validate(source, "network", role);
+              if (source === network ? errors.length : !errors.length) out.push(`game.${role} misclassified ${source}`);
+            }
           }
+          continue;
         }
-        const errs = network ? validate(network, "network") : validate(...from[ptype]);
+        const errs = validate(...from[ptype]);
         if (errs.length) out.push(`${type}.${port}: ${errs}`);
       }
     }

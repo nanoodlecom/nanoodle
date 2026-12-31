@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { gameNetworks } from "./probes.mjs";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const sequence = xs => xs.every(plain) && xs.length > 0;
@@ -78,6 +79,17 @@ const automatic = new Set(["endpoint.model", "lettering.x", "lettering.y", "vlet
 
 export function verifySite(spec, site, ports, check) {
   const { editor, player } = site;
+  // The empty Network socket represents three named text inputs in saved graphs.
+  // Older deployments expose those three inputs individually.
+  const game = editor.registry.game;
+  const grouped = Object.hasOwn(game?.sockets.in ?? {}, "network");
+  if (grouped) {
+    check("editor.game.socket.network", "network", game.sockets.in.network);
+    for (const role of gameNetworks) {
+      check("editor.game.inputs." + role + ".type", "text", game.inputs.find(p => p.name === role)?.type);
+      check("editor." + role + "net.socket.network", "network", editor.registry[role + "net"]?.sockets.out.network);
+    }
+  }
   const types = keys(spec.nodes);
   check("engine.types", types, editor.engine.types);
   check("engine.runners", types.filter(t => spec.nodes[t].runs !== "never"), editor.engine.runners);
@@ -122,7 +134,9 @@ export function verifySite(spec, site, ports, check) {
       // A Game file is provided as an HTML string to the command line.
       if (input) check(path + ".inputs." + socket.name + ".kind", input.kind, socket.type === "game" ? "textarea" : socket.type);
     }
-    for (const port of new Set([...card.accepts, ...Object.keys(card.sockets.in)])) {
+    const inputs = Object.keys(card.sockets.in).flatMap(name =>
+      type === "game" && name === "network" ? gameNetworks : name);
+    for (const port of new Set([...card.accepts, ...inputs])) {
       if (!legacy.has(type + "." + port)) check(path + ".inputs." + port, true, valid.has(port));
     }
     if (card.widgets?.names) check(path + ".names", n.outputNames?.default, card.widgets.names[0].value);
@@ -157,7 +171,8 @@ export function verifySite(spec, site, ports, check) {
       }
     }
     for (const [name, kind] of Object.entries(card.sockets.out)) {
-      check(path + ".socket." + name, kind, card.outputs.find(o => o.name === name)?.type);
+      const recipe = grouped && name === "network" && gameNetworks.some(role => type === role + "net");
+      check(path + ".socket." + name, recipe ? "text" : kind, card.outputs.find(o => o.name === name)?.type);
     }
     for (const port of card.inputs) if (Object.hasOwn(card.sockets.in, port.name)) {
       check(path + ".inputs." + port.name + ".type", port.type, card.sockets.in[port.name]);
