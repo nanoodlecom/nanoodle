@@ -1,5 +1,5 @@
-/* data-hash=e0c4bcdf6934d6fb */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-01d36467bc9f (233 modules)
+/* data-hash=896a0bd70b6dc4ae */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-0684aeb1d672 (233 modules)
 
 # Face animation model credits
 
@@ -15239,7 +15239,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.36.1";
+const VERSION = "0.36.2";
 
 __x.VERSION = VERSION;
 });
@@ -26364,12 +26364,17 @@ function boxIn(dv, parent, ...path) {
 }
 
 /** How long a track plays. Its edit list leaves out what the encoder put in front of the sound and behind it. */
-function trackSeconds(dv, trak, movie) {
+function trackSeconds(dv, trak, movie, video) {
   const media = boxIn(dv, trak, "mdia"), head = boxIn(dv, media, "mdhd"), times = boxIn(dv, media, "minf", "stbl", "stts");
   const scale = dv.getUint32(head.body + (dv.getUint8(head.body) === 1 ? 20 : 12)), last = Math.min(times.end - 8, times.body + dv.getUint32(times.body + 4) * 8);
   let all = 0;
   for (let at = times.body + 8; at <= last; at += 8) all += dv.getUint32(at) * dv.getUint32(at + 4);
   const { start = 0, end = all } = MP4CAT.readEdit(dv, boxIn(dv, trak, "edts", "elst"), movie, scale) ?? {};
+  // With reordered frames the edit offsets presentation, while stts counts
+  // decode time. The edit length already excludes that delay.
+  if (video && start > 0 && Number.isFinite(end) && boxIn(dv, media, "minf", "stbl", "ctts")) {
+    return Math.min(all, end - start) / scale;
+  }
   return (Math.min(all, end) - start) / scale;
 }
 
@@ -26383,9 +26388,9 @@ function mp4Seconds(u8, onlySound) {
   const clock = boxIn(dv, movie, "mvhd");
   for (const trak of boxes(dv, movie)) {
     if (trak.type !== name("trak")) continue;
-    const kind = boxIn(dv, trak, "mdia", "hdlr"), isSound = kind && dv.getUint32(kind.body + 8) === name("soun");
-    if (!kind || (onlySound && !isSound)) continue;
-    longest = Math.max(longest, trackSeconds(dv, trak, clock));
+    const handler = boxIn(dv, trak, "mdia", "hdlr"), kind = handler && dv.getUint32(handler.body + 8);
+    if (!handler || (onlySound && kind !== name("soun"))) continue;
+    longest = Math.max(longest, trackSeconds(dv, trak, clock, kind === name("vide")));
     if (onlySound) break;
   }
   return longest || null;
@@ -40229,5 +40234,5 @@ __x.SPELLING = SPELLING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-01d36467bc9f";
+  window.NanoodleEngine.version = "src-0684aeb1d672";
 })();
