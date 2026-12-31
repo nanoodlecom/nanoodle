@@ -20,8 +20,32 @@ function sourcePricing({ id, pricing: p }) {
     p?.unit === "USD/driving_video_second" || p?.modes?.["video-edit"]?.unit === "USD/rounded_source_second";
 }
 
-// Ignore announcements, translated labels, icons and timestamps. Preserve
-// machine-readable options, rates, conditional parameters and modalities.
+// Some input constraints are top-level fields (reference_images and
+// supported_qualities). Keep new fields by default. Exclude display metadata
+// and account policies, which are independent of the execution contract.
+const metadata = new Set(["object", "created", "owned_by", "name", "description", "label", "tags", "category",
+  "icon_url", "icon_url_dark", "icon_invert_dark", "subscription", "zero_data_retention"]);
+
+function terms(row) {
+  const model = Object.fromEntries(Object.entries(row).filter(([key]) => !metadata.has(key)));
+  // Remove display text only from definitions and option records. A real
+  // parameter, default or condition named "label" or "description" matters.
+  const params = structuredClone(row.supported_parameters ?? null);
+  model.supported_parameters = params;
+  for (const field of Object.values(params?.parameters ?? {})) {
+    if (!field || typeof field !== "object") continue;
+    delete field.label;
+    delete field.description;
+    if (!Array.isArray(field.options)) continue;
+    for (const option of field.options) {
+      if (!option || typeof option !== "object") continue;
+      delete option.label;
+      delete option.description;
+    }
+  }
+  return model;
+}
+
 // Never evaluate a formula or pass remote text into the page or a command.
 export async function readVideoTerms(expected, request, observe) {
   const { data, meta } = await readMetadata(catalogUrl, request);
@@ -30,12 +54,10 @@ export async function readVideoTerms(expected, request, observe) {
   }
   const selected = new Map(), rows = new Map();
   for (const row of data) {
-    const { id, pricing, supported_parameters, supported_tasks, architecture, capabilities } = row ?? {};
+    const { id } = row ?? {};
     if (typeof id !== "string" || !id.trim() || /[\p{C}]/u.test(id)) throw new Error("Invalid video model ID");
     if (rows.has(id)) throw new Error("Duplicate video model " + id);
-    const parameters = JSON.parse(JSON.stringify(supported_parameters ?? null,
-      (key, value) => key === "label" || key === "description" ? undefined : value));
-    const model = { id, pricing, supported_parameters: parameters, supported_tasks, architecture, capabilities };
+    const model = terms(row);
     rows.set(id, model);
     if (Object.hasOwn(expected, id) || sourcePricing(row)) selected.set(id, model);
   }

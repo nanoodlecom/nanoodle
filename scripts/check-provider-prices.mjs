@@ -50,8 +50,24 @@ assert.equal(reviewed.models, rows.length + 1);
 assert.deepEqual(reviewed.changes.map(change => change.path), ["videoCatalog.unrelated"]);
 const extra = translated.at(-1);
 extra.pricing.unit = "second";
+extra.reference_images = { max_edge: 5760 };
+extra.supported_qualities = ["draft", "full"];
+extra.new_output = { type: "audio" };
 extra.supported_parameters = { parameters: { length: { type: "integer", min: 3 } } };
-const later = reviewInventory(videoInventory(translated), reviewed, retained);
+let later;
+await readVideoTerms(tables, catalog(translated), snapshot => { later = reviewInventory(snapshot, reviewed, retained); });
+assert.deepEqual(later.snapshot.unrelated.other, {
+  reference_images: { max_edge: 5760 }, supported_qualities: ["draft", "full"], new_output: { type: "audio" },
+});
+const revised = structuredClone(translated);
+revised.at(-1).reference_images.max_edge = 8192;
+revised.at(-1).supported_qualities.reverse();
+delete revised.at(-1).new_output;
+let changedFields;
+await readVideoTerms(tables, catalog(revised), snapshot => { changedFields = differences("catalog", later.snapshot, snapshot); });
+for (const key of ["reference_images.max_edge", "supported_qualities", "new_output"]) {
+  assert(changedFields.some(change => change.path.startsWith("catalog.unrelated.other." + key)), key);
+}
 assert(later.duringRun.some(change => change.path.endsWith(".unrelated.pricing.unit")));
 assert(later.duringRun.some(change => change.path.endsWith(".unrelated.parameters")));
 const options = { type: "integer", min: 3, options: Array.from({ length: 20 }, (_, i) => ({ value: i })) };
@@ -74,13 +90,17 @@ changed[standard].supported_parameters.defaults.duration = "7";
 changed[standard].architecture.input_modalities.push("depth");
 changed[standard].architecture.output_modalities.push("audio");
 changed[standard].capabilities.audio_input = false;
+changed[standard].supported_qualities = ["draft"];
+changed[standard].supported_parameters.parameters.label = { type: "text", label: "Label" };
+changed[standard].supported_parameters.defaults.description = "clip";
 delete changed[flash];
 const added = standard + "-new";
 changed[added] = { ...changed[standard], id: added };
 await checkProvider(tables, compare("provider"), catalog(Object.values(changed)));
 for (const suffix of ["pricing.video_edit.per_second_by_resolution.720p", "pricing.video_extend.billing",
   "supported_parameters.parameters.resolution.options[3]", "supported_parameters.defaults.duration",
-  "architecture.input_modalities", "architecture.output_modalities", "capabilities.audio_input"]) {
+  "architecture.input_modalities", "architecture.output_modalities", "capabilities.audio_input",
+  "supported_qualities", "supported_parameters.parameters.label", "supported_parameters.defaults.description"]) {
   assert(failures.some(f => f.path === "provider.video." + standard + "." + suffix), suffix);
 }
 assert(failures.some(f => f.path === "provider.video." + flash && f.change === "removed"));

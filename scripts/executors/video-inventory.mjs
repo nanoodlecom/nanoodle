@@ -21,11 +21,12 @@ function fields(value) {
 
 export function videoInventory(models) {
   const entries = [];
-  for (const { id, architecture, capabilities, pricing, supported_tasks, supported_parameters } of models) {
+  for (const { id, architecture, capabilities, pricing, supported_tasks, supported_parameters, ...other } of models) {
     const { parameters, defaults, ...limits } = supported_parameters || {};
     entries.push([id, {
       architecture, capabilities: fields(capabilities), tasks: supported_tasks,
       parameters: fields(parameters), defaults: fields(defaults), limits: fields(limits), pricing: fields(pricing),
+      ...(Object.keys(other).length ? { other: fields(other) } : {}),
     }]);
   }
   // Absent properties must round-trip the same way as a saved report.

@@ -189,8 +189,8 @@ surface, model, job and input in `failures`.
 
 The reviewed set covers fourteen entries. It includes Seedance 2.6 and Flash,
 2.5 Standard, Turbo and Flash, 2.0 Turbo, Fast Turbo and Mini edits,
-3D-to-video, background
-removal, Depth Pro 2, Kandinsky, DreamActor and MAGI. These are list prices
+3D-to-video, background removal, Depth Pro 2, Kandinsky, DreamActor and
+MAGI. These are list prices
 for supported source jobs. They cannot predict discounts or actual charges.
 For example, 2.5 Standard and Turbo charge for input plus output seconds
 on edits. Their catalog entries omit a rounding policy, so the SDKs flag
@@ -213,8 +213,10 @@ failure still allows the offline price and CLI tests to run.
 The same two GETs also check the whole public video list against the
 [reviewed inventory](video-index.json). See `videoCatalog.changes` for new
 or retired models and changes to capabilities, inputs, outputs, tasks,
-parameter definitions, defaults, limits and rates. Long values have a
-per-field digest. `videoCatalog.duringRun` shows changes between the two
+parameter definitions, defaults, limits and rates. Additional fields, including
+reference image limits and quality settings, appear under `other`. The index
+ignores display metadata and account policies. Long values have a per-field
+digest. `videoCatalog.duringRun` shows changes between the two
 GETs. Differences beyond the independently checked source jobs are notices
 in the terminal and CI summary. A new unrelated model alone cannot break
 a release. The job fails on a mismatch in the covered terms or quotes.
