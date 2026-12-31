@@ -11,6 +11,20 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-28df9466548a</id>
+    <title type="text">New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-28df9466548a"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="text">New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-7f1259d4d2ab</id>
+    <title type="text">Retired: Tencent HY3 — removed from the catalog after its provider stopped serving it, and API calls now return a model-retired error. No replacement is verified yet, and chats are not switched automatically — pick another model to continue.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-7f1259d4d2ab"/>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <content type="text">Retired: Tencent HY3 — removed from the catalog after its provider stopped serving it, and API calls now return a model-retired error. No replacement is verified yet, and chats are not switched automatically — pick another model to continue.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-e37073afb9d6</id>
     <title type="text">Add Collision, Effects and Steering networks to Game. Choose Add node → Game, then drag a network’s output to its matching Game input. Try Rubber for a bouncy landing, Sparks for a burst or Seek for a chase. Preview each network for free. Building a game uses model credit.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-31-e37073afb9d6"/>
