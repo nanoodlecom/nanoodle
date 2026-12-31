@@ -250,11 +250,17 @@ from source compatibility. You can also run the workflow manually on main
 with the production URL and an optional commit. Other target URLs skip the
 production package job.
 
-The job reads the live guide and waits up to five minutes if a registry
-still lists an older release. It installs npm, the Python wheel and the
-locked Rust crate in an empty directory. It verifies package identities
-and calls the basic checker with `--live --latest --installed`,
-`--check-releases` and `--check-provider`. The job compares SHA-256 hashes
+The job waits up to five minutes in total for registry versions to catch
+up with the live guide and for the release files to become available.
+If any registries are ahead, the job reports all outdated guide entries
+immediately. Once all versions match, it checks each validated archive URL
+and retries only HTTP 404. Redirects, changed digests and other errors
+fail the job.
+
+It installs npm, the Python wheel and the locked Rust crate in an empty
+directory. It verifies package identities and calls the basic checker with
+`--live --latest --installed`, `--check-releases` and `--check-provider`.
+The job compares SHA-256 hashes
 of runtime code, shipped assets, build inputs, node declarations and the
 report schema with the fresh upstream clones. See `sourceFiles` and
 `installedFiles` for the per-file hashes. Prose documentation and Python

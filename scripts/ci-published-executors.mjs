@@ -30,21 +30,40 @@ function wait(ms, reason) {
   return sleep(ms);
 }
 
-// A published version can take a few minutes to reach a registry's latest
-// listing. Only retry when the deployed guide names a newer stable version.
-export async function publicationFor(guide, lookup = readPublication, pause = wait) {
+// Registry listings and their archives can become available at different
+// times. Both share one wait budget before the first installation.
+export async function publicationFor(guide, lookup = readPublication, pause = wait, request = fetch) {
   for (const name of Object.keys(registries)) {
     if (!guide[name]) throw new Error("Missing or ambiguous production install command for " + registries[name]);
   }
+  let files;
   for (let attempt = 1; ; attempt++) {
     const publication = await lookup();
-    const pending = [];
+    const pending = [], stale = [];
     for (const [name, registry] of Object.entries(registries)) {
       const actual = publication.releases[name], expected = guide[name];
       if (actual === expected) continue;
       const reason = registry + " lists " + actual + ", production specifies " + expected;
-      if (actual.localeCompare(expected, "en", { numeric: true }) >= 0) throw new Error("Stale install guide. " + reason);
-      pending.push(reason);
+      if (actual.localeCompare(expected, "en", { numeric: true }) >= 0) stale.push(reason);
+      else pending.push(reason);
+    }
+    if (stale.length) throw new Error("Stale install guide. " + stale.join(". "));
+    if (!pending.length) {
+      files ??= publication.releaseFiles;
+      assert.deepEqual(publication.releaseFiles, files, "Published files changed while waiting for downloads");
+      // Probe the validated URLs with ordinary GETs. Discard the bodies here.
+      // Installation and --check-releases still verify the actual downloads.
+      for (const { url } of Object.values(files)) {
+        const response = await request(url, {
+          redirect: "error", cache: "no-cache", signal: AbortSignal.timeout(30_000),
+          headers: { "User-Agent": "nanoodle-executor-check (https://github.com/nanoodlecom/nanoodle)" },
+        });
+        await response.body?.cancel();
+        if (response.status === 200) continue;
+        const reason = url + " returned HTTP " + response.status;
+        if (response.status !== 404) throw new Error(reason);
+        pending.push(reason);
+      }
     }
     if (!pending.length) return { ...publication, attempts: attempt };
     if (attempt >= 11) throw new Error("Publication did not catch up. " + pending.join(". "));

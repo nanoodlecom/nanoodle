@@ -20,21 +20,56 @@ const crate = Buffer.from("sample crate");
 const releaseFiles = {
   npm: { url: "https://registry.npmjs.org/nanoodle/-/nanoodle-0.10.0.tgz", sha512: "npm-hash" },
   wheel: { url: "https://files.pythonhosted.org/packages/example/nanoodle-0.2.0-py3-none-any.whl", sha256: "wheel-hash" },
-  crate: { sha256: createHash("sha256").update(crate).digest("hex"), size: crate.length },
+  sdist: { url: "https://files.pythonhosted.org/packages/example/nanoodle-0.2.0.tar.gz", sha256: "sdist-hash" },
+  crate: { url: "https://static.crates.io/crates/nanoodle/nanoodle-1.0.3.crate",
+    sha256: createHash("sha256").update(crate).digest("hex"), size: crate.length },
 };
 const current = { releases, releaseFiles };
 const behind = { releases: { ...releases, js: "0.9.9" } };
+const urls = Object.values(releaseFiles).map(file => file.url);
+const probes = [];
 let calls = 0, waits = 0;
 const pause = ms => { assert.equal(ms, 30_000); waits++; };
-const selected = await publicationFor(releases, () => calls++ ? current : behind, pause);
-assert.deepEqual(selected, { ...current, attempts: 2 });
-assert.equal(waits, 1);
+const selected = await publicationFor(releases, () => calls++ ? current : behind, pause, (url, options) => {
+  assert.equal(options.method ?? "GET", "GET");
+  assert.equal(options.redirect, "error");
+  assert.equal(options.cache, "no-cache");
+  assert(options.signal instanceof AbortSignal);
+  const status = url === releaseFiles.npm.url && calls === 2 ? 404 : 200;
+  return { status, body: { cancel: () => probes.push(url) } };
+});
+assert.deepEqual(selected, { ...current, attempts: 3 });
+assert.deepEqual(probes, [...urls, ...urls]);
+assert.equal(waits, 2);
 await assert.rejects(publicationFor(releases, () => ({ releases: { ...behind.releases, rs: "1.0.4" } }), pause), /Stale/);
-await assert.rejects(publicationFor(releases, () => { throw new Error("Bad metadata"); }, pause), /Bad metadata/);
+const stale = { ...releases, js: "0.9.9", py: "0.1.9" };
+await assert.rejects(publicationFor(stale, () => current, pause, () => assert.fail("Unexpected download")), {
+  message: "Stale install guide. npm lists 0.10.0, production specifies 0.9.9. PyPI lists 0.2.0, production specifies 0.1.9",
+});
+await assert.rejects(publicationFor(releases, () => { throw new Error("Metadata HTTP 404"); }, pause), /Metadata HTTP 404/);
 await assert.rejects(publicationFor({ ...releases, py: null }, () => current, pause), /Missing or ambiguous/);
-assert.equal(waits, 1);
+// A missing npm tarball must not hide another archive's hard failure.
+for (const status of [302, 403, 503]) {
+  await assert.rejects(publicationFor(releases, () => current, pause, url =>
+    new Response(null, { status: url === releaseFiles.npm.url ? 404 : status })), new RegExp("HTTP " + status));
+}
+await assert.rejects(publicationFor(releases, () => current, pause, () => { throw new Error("Network error"); }), /Network error/);
+assert.equal(waits, 2);
+
+calls = waits = 0;
 await assert.rejects(publicationFor(releases, () => behind, pause), /did not catch up/);
-assert.equal(waits, 11);
+assert.equal(waits, 10);
+waits = 0;
+const missing = url => new Response(null, { status: url === releaseFiles.crate.url ? 404 : 200 });
+await assert.rejects(publicationFor(releases, () => calls++ < 3 ? behind : current, pause, missing),
+  /did not catch up.*nanoodle-1\.0\.3\.crate returned HTTP 404/);
+assert.equal(calls, 11);
+assert.equal(waits, 10);
+const changed = structuredClone(current);
+changed.releaseFiles.crate.sha256 = "1".repeat(64);
+calls = waits = 0;
+await assert.rejects(publicationFor(releases, () => calls++ ? changed : current, pause, missing), /Published files changed/);
+assert.equal(waits, 1);
 
 const [npm, venv, pip, cargo] = installCommands(current);
 assert(npm.includes("--ignore-scripts") && npm.includes("nanoodle@" + releases.js));
