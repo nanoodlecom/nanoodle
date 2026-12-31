@@ -1500,7 +1500,7 @@ I18N.de = {
   "Download this workflow as a .noodle file":"Diesen Workflow als .noodle-Datei herunterladen",
   "Saved {name}":"Gespeichert: {name}",
   "Load":"Laden",
-  "Open a .noodle, .nanoodle or .json workflow":"Einen Workflow im Format .noodle, .nanoodle oder .json öffnen",
+  "Open a .noodle or .json workflow":"Einen Workflow im Format .noodle oder .json öffnen",
   "Attach the linked media here to run this desktop workflow.":"Füge die verknüpften Medien hier hinzu, um diesen Desktop-Workflow auszuführen.",
   "This workflow uses an unsupported file version.":"Die Dateiversion dieses Workflows wird nicht unterstützt.",
   "More actions":"Weitere Aktionen",

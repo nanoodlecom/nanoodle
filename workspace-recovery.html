@@ -73,7 +73,7 @@ function show(values,label,source){
     name.textContent=String(tab.name||"Workflow");button.type="button";button.textContent="Download workflow";
     button.dataset.source=source;button.dataset.id=String(tab.id);button.disabled=typeof json!=="string";
     button.onclick=()=>{
-      const stem=name.textContent.replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\.(noodle|nanoodle|json)$/i,"").trim()||"workflow";
+      const stem=name.textContent.replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\.(noodle-graph\.json|noodle|json)$/i,"").trim()||"workflow";
       // Keep the full archive byte-for-byte recoverable. A single workflow
       // has the same title and credential policy as the editor's Save.
       try{

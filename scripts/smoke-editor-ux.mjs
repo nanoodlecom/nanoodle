@@ -154,7 +154,8 @@ try{
  await page.locator('#wsdropmenu .wsname').first().click();assert.equal(await page.locator('#wsdropmenu').isVisible(),false);
  await page.setViewportSize({width:1440,height:1000});
  const fileInput=page.locator('#loadfile');
- for(const suffix of ['.noodle','.nanoodle','.json']) assert((await fileInput.getAttribute('accept')).split(',').includes(suffix));
+ const suffixes=(await fileInput.getAttribute('accept')).split(',').filter(s=>s.startsWith('.')).sort();
+ assert.deepEqual(suffixes,['.json','.noodle']);
  const local={v:1,files:['private.jpg'],bindings:[{node:'photo',field:'image',path:'private.jpg'}]};
  const workflow={v:1,name:'Århus edit',nodes:[
   {id:'photo',type:'upload',x:0,y:0,fields:{}},
@@ -182,12 +183,32 @@ try{
   document.querySelector('#editor').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
  },bytes);
  await page.waitForFunction(()=>readWorkspaces()?.tabs.length===35 && graph.nodes[1]?.fields.text==='A new workflow');
- await fileInput.setInputFiles({name:'legacy.nanoodle',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
-  desktop:1,name:'Older project',files:local.files,bindings:local.bindings,graph:copy
- }))});
- await page.waitForFunction(()=>readWorkspaces()?.tabs.length===36 && readWorkspaces().tabs.some(t=>t.name==='Older project'));
+ // Open the same pre-.noodle web backup under each supported filename.
+ const oldWeb=await readFile(resolve(root,'scripts/fixtures/legacy-noodle-graph.json'));
+ const prior=JSON.parse(oldWeb);
+ for(const name of ['Night desk.json','Night desk.noodle-graph.json','Night desk.noodle']){
+  await fileInput.setInputFiles({name,mimeType:'application/json',buffer:oldWeb});
+  await page.waitForFunction(text=>serializeGraph().nodes[0]?.fields.text===text,prior.nodes[0].fields.text);
+  const loaded=await page.evaluate(()=>serializeGraph());
+  assert.equal(loaded.nodes[1].fields.image,prior.nodes[1].fields.image);
+  assert.deepEqual(loaded.links,prior.links);
+  assert.deepEqual(loaded.view,prior.view);
+  if(name.endsWith('.json')){
+   assert.equal(await page.evaluate(()=>readWorkspaces().tabs.length),35);
+   await page.evaluate(()=>undo());
+   await page.waitForFunction(()=>graph.nodes[1]?.fields.text==='A new workflow');
+  }
+ }
+ await page.waitForFunction(()=>readWorkspaces()?.tabs.length===36 && readWorkspaces().tabs.some(t=>t.name==='Night desk'));
+ const [again]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+ assert.equal(again.suggestedFilename(),'Night desk.noodle');
+ const reopened=JSON.parse(await readFile(await again.path(),'utf8'));
+ assert.equal(reopened.v,1);
+ assert.equal(reopened.nodes[1].fields.image,prior.nodes[1].fields.image);
+ assert.deepEqual(reopened.view,prior.view);
+ assert(!reopened.graph && !reopened.desktop);
  assert.deepEqual(externalPosts,[]);assert.deepEqual(errors,[]);
- console.log('✓ .noodle picker, filename, drop, desktop links, private fields and legacy project import');
+ console.log('✓ .noodle picker, filename, drop, desktop links, private fields and older web JSON backups');
  console.log('✓ 33 workspaces: Blank/Example beyond16, file Load at16/17/33, every graph restored after reload, desktop strip and mobile picker usable; zero external POSTs');
 }catch(e){console.error('Browser fixture errors:',JSON.stringify(errors));throw e;}
 finally{await browser?.close();await new Promise(r=>server.close(r));}
