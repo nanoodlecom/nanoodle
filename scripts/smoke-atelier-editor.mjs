@@ -26,8 +26,8 @@ const browser = await chromium.launch({
   executablePath:process.env.NANOODLE_CHROMIUM || undefined,
   args:["--mute-audio","--use-angle=swiftshader","--enable-unsafe-swiftshader"],
 });
-async function open(nodes,links=[],signed=false,answer=()=>recording.reply){
-  const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100}});
+async function open(nodes,links=[],signed=false,answer=()=>recording.reply,device={}){
+  const context = await browser.newContext({locale:"en-US", reducedMotion:signed ? "reduce" : "no-preference", viewport:{width:1560,height:1100},...device});
   await context.addInitScript(({site,signed})=>{
     // A sandboxed renderer has no service worker. Remove the getter before
     // any startup code checks availability, as in the motion replay harness.
@@ -584,23 +584,33 @@ async function networks(){
   // Reopen a single Game with default placement. Adding a Network must
   // leave both sockets on screen for the drag shown in the Updates video.
   const link = gzipSync(JSON.stringify({v:1,nodes:[game],links:[]})).toString("base64url");
-  const adding = await open("/#g="+link);
-  await adding.waitForFunction(()=>typeof byId==="function" && byId("game")?.el && !wsRestorePending);
-  for(const [i,kind] of kinds.entries()){
-    await adding.locator("#addbtn").click();
-    await adding.locator('#addgroup label:has(input[value="Game"])').click();
-    await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
-    const id = await adding.evaluate(k=>graph.nodes.find(n=>n.type===k+"net").id,kind);
-    const output = card(adding,id).locator('.port[data-dir="out"][data-port="network"]');
-    const input = card(adding,"game").locator('.port[data-dir="in"][data-port="'+kind+'"]');
-    assert.equal(await adding.evaluate(()=>graph.links.length),i);
-    assert(await adding.evaluate(()=>graphFitsViewport(1)),kind+" and Game visible without Fit");
-    await output.dragTo(input,{timeout:10000});
-    assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
-      kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
+  for(const device of [{},{hasTouch:true,isMobile:true,viewport:{width:375,height:667}}]){
+    const adding = await open("/#g="+link,[],false,undefined,device);
+    await adding.waitForFunction(()=>typeof byId==="function" && byId("game")?.el && !wsRestorePending);
+    for(const [i,kind] of kinds.entries()){
+      await adding.locator("#addbtn").click();
+      await adding.locator('#addgroup label:has(input[value="Game"])').click();
+      await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
+      const id = await adding.evaluate(k=>graph.nodes.find(n=>n.type===k+"net").id,kind);
+      const output = card(adding,id).locator('.port[data-dir="out"][data-port="network"]');
+      const input = card(adding,"game").locator('.port[data-dir="in"][data-port="'+kind+'"]');
+      assert.equal(await adding.evaluate(()=>graph.links.length),i);
+      if(!device.hasTouch) assert(await adding.evaluate(()=>graphFitsViewport(1)),kind+" and Game visible without Fit");
+      // A port can be visible yet covered by a neighbouring touch target.
+      for(const port of [input,output]){
+        await port.hover({trial:true,timeout:10000});
+        assert(await port.evaluate(el=>{
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }),kind+" socket reachable");
+      }
+      await output.dragTo(input,{timeout:10000});
+      assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
+        kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
+    }
+    await noOverlap(adding,"Networks added to Game");
+    await adding.context().close();
   }
-  await noOverlap(adding,"Networks added to Game");
-  await adding.context().close();
 
   const collision = node("collision","collisionnet",10,{strength:101});
   const invalid = await open([collision,game],[wire("collision","network","game","collision")],true);
