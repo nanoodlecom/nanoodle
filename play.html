@@ -49542,9 +49542,9 @@ const STEP_SYMBOLS = {
   "localskeleton":["model3d","M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6"],
   "moveset":["model3d","M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
-  "collisionnet":["text","M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21"],
-  "effectsnet":["text","M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21"],
-  "steeringnet":["text","M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z"],
+  "collisionnet":["network","M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21"],
+  "effectsnet":["network","M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21"],
+  "steeringnet":["network","M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z"],
   "spellforge":["image","M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"],
   "livingworlds":["model3d","M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"],
   "artdirector":["text","M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"],
@@ -49558,8 +49558,8 @@ const STEP_SYMBOLS = {
   function stepSymbol(node){
     if(!node || !Object.hasOwn(STEP_SYMBOLS,node.type)) return "";
     const entry=STEP_SYMBOLS[node.type];
-    const ink={text:"#7c8cff",image:"#ff79c6",audio:"#3ddc97",video:"#5ad1e6",model3d:"#a78bfa",game:"#ffa94d",document:"#ead9b5",note:"#ffcf6b"};
-    const kind=primaryOutputPort(node).type || entry[0];
+    const ink={text:"#7c8cff",image:"#ff79c6",audio:"#3ddc97",video:"#5ad1e6",model3d:"#a78bfa",game:"#ffa94d",document:"#ead9b5",network:"#df65ff",note:"#ffcf6b"};
+    const kind=entry[0]==="network" ? "network" : primaryOutputPort(node).type || entry[0];
     return '<svg aria-hidden="true" class="step-symbol" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align:-.24em" stroke="'+ink[kind]+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+entry[1]+'"/></svg>';
   }
   const localNetwork = type=> /^(collisionnet|effectsnet|steeringnet)$/.test(type);
@@ -59775,7 +59775,8 @@ const portSymbols = {
   "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
   "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22",
   "game": "M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1",
-  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"
+  "document": "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14",
+  "network": "M8 6A2.5 2.5 0 1 1 3 6A2.5 2.5 0 1 1 8 6ZM8 18A2.5 2.5 0 1 1 3 18A2.5 2.5 0 1 1 8 18ZM21 12A2.5 2.5 0 1 1 16 12A2.5 2.5 0 1 1 21 12ZM8 7L16 11M8 17L16 13M5.5 8.5V15.5"
 };
 // END PORT SYMBOLS
 const IO_CHIP = { text:"Text", image:"Image", video:"Video", audio:"Audio", model3d:"3D model", game:"Game", document:"Document" };

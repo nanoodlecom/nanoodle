@@ -125,6 +125,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
     --bg:var(--nano-color-canvas,#0b0d12); --panel:var(--nano-color-panel,#12151d); --panel2:var(--nano-color-raised,#171b25); --ink:var(--nano-color-ink,#eef1f7); --dim:var(--nano-color-dim,#aeb7c8); --muted:var(--nano-color-muted,#c3c9d6);
     --line:var(--nano-color-line,#262c3a); --accent:var(--nano-color-accent,#7c8cff); --accent2:var(--nano-color-image-port,#ff79c6); --good:var(--nano-color-success,#3ddc97); --bad:var(--nano-color-error,#ff6b6b); --warn:var(--nano-color-warning,#ffcf6b);
     --text-port:var(--nano-color-text-port,#7c8cff); --game-port:var(--nano-color-game-port,#ffa94d); --image-port:var(--nano-color-image-port,#ff79c6); --video-port:var(--nano-color-video-port,#5ad1e6); --audio-port:var(--nano-color-audio-port,#3ddc97); --model3d-port:var(--nano-color-model3d-port,#a78bfa); --document-port:var(--nano-color-document-port,#ead9b5);
+    --network-port:var(--nano-color-network-port,#df65ff);
     --ws-h:34px;
   }
   *{box-sizing:border-box}
@@ -1418,6 +1419,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   #wires path.wire.armed{ stroke:var(--bad); stroke-width:var(--nano-noodle-remove,3.5px); }   /* touch: first tap arms the snip (red), a second tap removes it */
   #wires path.temp{ fill:none; stroke:var(--nano-noodle-drag-ink,#ffffff88); stroke-width:var(--nano-noodle-stroke,2.5px);
                     stroke-dasharray:var(--nano-noodle-drag-dash,5 4); pointer-events:none }
+  #wires path.temp.network{ stroke:var(--network-port) }
 
   /* Product · 36 — move-align snap guides (world-space SVG lines during single-node drag) */
   #na-move-align-layer{
@@ -1465,6 +1467,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   [data-step-ink="audio"]{ --step-ink:var(--audio-port) }
   [data-step-ink="model3d"]{ --step-ink:var(--model3d-port) }
   [data-step-ink="game"]{ --step-ink:var(--game-port) }
+  [data-step-ink="network"]{ --step-ink:var(--network-port) }
   [data-step-ink="document"]{ --step-ink:var(--document-port) }
   [data-step-ink="note"]{ --step-ink:var(--cmt-ink,var(--warn)) }
   .node header{ background:linear-gradient(100deg,color-mix(in srgb,var(--step-ink,var(--dim)) 12%,transparent),transparent 92%) }
@@ -1520,6 +1523,10 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .port.video{ background:var(--video-port) } .port.audio{ background:var(--audio-port) }
   .port.model3d{ background:var(--model3d-port) }
   .port.game{ background:var(--game-port) }
+  .network-inputs{ display:contents }
+  .port.network{ background:var(--network-port); box-shadow:0 0 7px color-mix(in srgb,var(--network-port) 45%,transparent) }
+  .port.network + span{ color:var(--network-port) }
+  .network-inputs .step-symbol{ width:1em; height:1em; color:var(--network-port) }
   .port.document{ background:var(--document-port) }
   .port.filled{ box-shadow:0 0 0 3px #ffffff22 }
   /* a disabled image input: the model can't see images, so the socket is inert until a vision model is picked */
@@ -2648,9 +2655,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-localskeleton" data-kind="model3d" d="M16 5A3 3 0 1 1 10 5A3 3 0 1 1 16 5ZM13 8V15M6 13L9 10H17L20 13M8 22L10 17L13 15L16 17L18 22M3 7V3H7M3 17V21H6"/>
   <path id="step-drawing-moveset" data-kind="model3d" d="M18 4A2 2 0 1 1 14 4A2 2 0 1 1 18 4ZM6 10L10 7L14 8L18 13L21 12M14 8L10 14L16 16L18 21M10 14L7 19H2M2 5H7M1 13H5"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
-  <path id="step-drawing-collisionnet" data-kind="text" d="M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21"/>
-  <path id="step-drawing-effectsnet" data-kind="text" d="M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21"/>
-  <path id="step-drawing-steeringnet" data-kind="text" d="M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z"/>
+  <path id="step-drawing-collisionnet" data-kind="network" d="M10 12A4 4 0 1 1 2 12A4 4 0 1 1 10 12ZM22 12A4 4 0 1 1 14 12A4 4 0 1 1 22 12ZM12 7V3M8 6L6 4M16 6L18 4M12 17V21"/>
+  <path id="step-drawing-effectsnet" data-kind="network" d="M12 8V2M12 16V22M8 12H3M16 12H21M9 9L5 5M15 15L18 18M15 9L17 7M9 15L6 18M20 3V4M3 20V21"/>
+  <path id="step-drawing-steeringnet" data-kind="network" d="M2 18Q12 9 15 17Q17 21 10 21Q3 21 6 13Q8 8 15 8M14 5L22 7L15 12Z"/>
   <path id="step-drawing-spellforge" data-kind="image" d="M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"/>
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
   <path id="step-drawing-artdirector" data-kind="text" d="M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"/>
@@ -12849,7 +12856,7 @@ function designBody(n){
     return networkPreviewButton() + '<div class="fhint" role="status" data-network-note hidden></div>'
       + pair(choice("style","Style",styles[n.type]),seed)
       + number("strength","Strength (%)",70)
-      + '<div class="fhint">'+esc(t("Preview on this device. Wire network to the matching Game input. Game uses credit."))+'</div>';
+      + '<div class="fhint">'+esc(t("Preview on this device. Connect to Network on Game. Game uses credit."))+'</div>';
   }
   const color = field("color","Accent color",`<input id="${id("color")}" data-f="color" type="text" spellcheck="false" placeholder="${esc(t("Auto"))}" value="${esc(fields.color||"")}"/><input type="color" data-design-color aria-label="${esc(t("Accent color"))}"/>`);
   let controls, example, hint;
@@ -13810,19 +13817,19 @@ const NODE_TYPES = {
   collisionnet: {
     em:"💥", title:"Collision Network", desc:"Give impacts a rubber bounce, a stone thud or a soft wobble", group:"Game",
     kw:"game network local free particlegan particle gan collision physics impact contacts hit bounce rebound rubber stone gel squash circle box swept collision",
-    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
     body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
   effectsnet: {
     em:"✴", title:"Effects Network", desc:"Release sparks, dust or a burst of light on impact", group:"Game",
     kw:"game network local free particlegan particle gan vfx fx emitter burst explosion effects sparks dust bloom particles",
-    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
     body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
   steeringnet: {
     em:"➤", title:"Steering Network", desc:"Let a character chase, circle or dodge a target", group:"Game",
     kw:"game network local free particlegan particle gan movement steering controller npc enemy behavior seek chase follow orbit evade flee dodge",
-    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text"}], preview:"text",
+    textPorts:["style","strength","seed"], inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
     body:n=>designBody(n), mount(n){ mountNetworkCard(n); }, run:(n,inp)=>runDesignNode(n,inp)
   },
   game: {
@@ -13830,7 +13837,7 @@ const NODE_TYPES = {
     kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
     modelKind:"chat",
     inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"},
-      {name:"collision",type:"text",label:"Collision Network"},{name:"effects",type:"text",label:"Effects Network"},{name:"steering",type:"text",label:"Steering Network"}],
+      {name:"collision",type:"text",socket:"network"},{name:"effects",type:"text",socket:"network"},{name:"steering",type:"text",socket:"network"}],
     meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
     imageInputs:{multi:true},   // pictures the game can use: image, image2, …
     outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
@@ -14919,11 +14926,11 @@ function stepSymbol(type, output){
   const ink = Object.hasOwn(STEP_INKS,output) ? output : drawing.dataset.kind;
   return `<svg class="step-symbol" data-step-ink="${ink}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#${drawing.id}"/></svg>`;
 }
-const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1,game:1,document:1};
+const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1,game:1,network:1,document:1};
 for(const [type,spec] of Object.entries(NODE_TYPES)) spec.icon=stepSymbol(type);
 function stepInk(n, ports=outputsOf(n)){
   if(n.type==="render3d" && n.fields.mode==="video") return "video";
-  const type=ports[0]?.type;
+  const type=ports[0]?.socket || ports[0]?.type;
   return Object.hasOwn(STEP_INKS,type) ? type : "note";
 }
 function refreshStepInk(n, ports){
@@ -15073,8 +15080,41 @@ function refreshPicturePorts(){ graph.nodes.forEach(refreshPicturePort); }
 const portsKey = (ports)=> ports.map(p=> p.name + (p.over ? "!" : "") + (p.folded ? "~" : "")).join();
 const outRowsHTML = (n, ports)=> ports.map(p=> portRowHTML(n.id, p, "out")).join("")
   + (ports.some(p=> p.folded) ? `<button type="button" class="morepics" data-morepics>${esc(t("show all {n}").replace("{n}", pictureNo(ports.at(-1).name)))}</button>` : "");
-const portRowHTML = (nodeId, p, dir)=>
-  `<div class="prow${p.over ? " over" : ""}"${p.folded ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${esc(p.type)}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${esc(p.type)}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+// A Network socket carries a JSON text recipe. Keep its canvas identity separate from its wire format.
+const portRowHTML = (nodeId, p, dir)=>{
+  const socket = esc(p.socket || p.type);
+  return `<div class="prow${p.over ? " over" : ""}"${p.folded ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${socket}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${socket}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+};
+
+// Show one slot per connected behavior in wiring order and one open slot until all are used.
+// The visible numbers can compact without moving a recipe to a different Game input on disk.
+function gameNetworkSlots(id){
+  const roles = NODE_TYPES.game.inputs.filter(p=>p.socket==="network").map(p=>p.name);
+  const wired = [...new Set(graph.links.filter(l=>l.to.node===id && roles.includes(l.to.port)).map(l=>l.to.port))];
+  return { wired, free:roles.filter(role=>!wired.includes(role)) };
+}
+function gameNetworkChoices(input){
+  return input.port==="network" ? gameNetworkSlots(input.node).free : [input.port];
+}
+function refreshNetworkInputs(n){
+  const box = n.el?.querySelector(".network-inputs");
+  if(!box) return;
+  const { wired, free } = gameNetworkSlots(n.id);
+  const slots = free.length ? [...wired,"network"] : wired;
+  const key = slots.join();
+  if(box.dataset.slots===key) return;
+  box.dataset.slots = key;
+  box.innerHTML = slots.map((name,i)=>portRowHTML(n.id, {
+    name, type:"network", label:t("Network")+(slots.length>1 ? " "+(i+1) : "")
+  }, "in")).join("");
+  const title = role=>t(NODE_TYPES[role+"net"].title);
+  box.querySelectorAll(".port").forEach((port,i)=>{
+    const role = wired[i], row = port.parentElement;
+    row.title = role ? title(role) : free.map(title).join(" · ");
+    if(role) row.insertAdjacentHTML("beforeend",stepSymbol(role+"net"));
+    port.addEventListener("pointerdown", e=>startWire(port,e));
+  });
+}
 
 // Which new name each old one became: itself, or the name in its place between two that stayed.
 function renamedOutputs(was, now){
@@ -15159,7 +15199,8 @@ function buildNodeEl(n){
   el.className = "node" + (isNote?" note":""); el.dataset.id = n.id; el.dataset.status = "idle";
   el.style.left = n.x+"px"; el.style.top = n.y+"px";
   if(n.w){ el.style.width = n.w+"px"; el.style.maxWidth = "none"; }   // restore a horizontally-stretched card
-  const inRows  = t.inputs.map(p=>portRowHTML(n.id, p, "in")).join("");
+  const inRows = t.inputs.filter(p=>p.socket!=="network").map(p=>portRowHTML(n.id, p, "in")).join("")
+    + (n.type==="game" ? '<div class="network-inputs"></div>' : "");
   const ports = outputsOf(n);
   const outRows = outRowsHTML(n, ports);
   el.innerHTML = `
@@ -19581,6 +19622,7 @@ function colorForType(tp){
   if(tp==="audio") return getCss("--audio-port");
   if(tp==="model3d") return getCss("--model3d-port");
   if(tp==="game") return getCss("--game-port");
+  if(tp==="network") return getCss("--network-port");
   if(tp==="document") return getCss("--document-port");
   return getCss("--text-port");
 }
@@ -19615,7 +19657,7 @@ function redraw(){
   }
   if(tempWire){
     const d = wirePath(tempWire.x1, tempWire.y1, tempWire.x2, tempWire.y2, curve);
-    html += `<path class="temp" d="${d}"></path>`;
+    html += `<path class="temp${tempWire.type==="network" ? " network" : ""}" d="${d}"></path>`;
   }
   // Product · 37 — dual-select bridge ghost (interactive click → connect; not a real link)
   if(_dualBridgeGhost && !tempWire){
@@ -19717,6 +19759,7 @@ function removeLink(id){
 }
 function refreshPortFills(){
   if(buildingPorts) return;
+  for(const n of graph.nodes) if(n.type==="game") refreshNetworkInputs(n);
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   document.querySelectorAll(".port").forEach(p=>{
     p.classList.remove("filled");
@@ -20091,8 +20134,10 @@ function portLikelyRank(name){
 }
 const MAG = 80; // snap radius (px, screen space) — lets people aim loosely
 function compatiblePorts(dir, ptype, skipNode){
+  // Network recipes can still feed ordinary text fields, in either drag direction.
+  const accepts = type=> type===ptype || (dir==="out" ? ptype==="network" && type==="text" : ptype==="text" && type==="network");
   return [...document.querySelectorAll(".port")].filter(p=>
-    p.dataset.dir!==dir && p.dataset.ptype===ptype && p.dataset.node!==skipNode && !p.classList.contains("disabled") && !p.closest(".prow[hidden]"));
+    p.dataset.dir!==dir && accepts(p.dataset.ptype) && p.dataset.node!==skipNode && !p.classList.contains("disabled") && !p.closest(".prow[hidden]"));
 }
 function nearestPort(x, y, ports){
   let best=null, bd=MAG*MAG;
@@ -20105,7 +20150,7 @@ function startWire(port, e){
   if(port.classList && port.classList.contains("disabled")) return;
   e.preventDefault(); e.stopPropagation();
   closeQuickAdd();
-  const dir = port.dataset.dir, ptype = port.dataset.ptype, node = port.dataset.node;
+  const dir = port.dataset.dir, node = port.dataset.node;
   const id = e.pointerId;                            // only this pointer drives the wire — ignore a stray second touch
   const sx = e.clientX, sy = e.clientY;             // where the drag began — used to tell a click from a drag
   // Grab-the-wire: pressing a wired INPUT picks up its existing link and re-anchors the drag to the
@@ -20122,6 +20167,7 @@ function startWire(port, e){
       redraw(); refreshPortFills(); port.classList.remove("filled");   // lift the wire + show the input as freed
     }
   }
+  const ptype = anchor.dataset.ptype;
   if(!pickup) prepareBranches(wireBranchQuery(anchor));   // ready by the time the wire is dropped
   const answer = adir==="out" && typeof offerRunIf==="function" && isAnswer({ from:{ node:anode, port:anchor.dataset.port } }, byId);
   if(adir==="out" && ptype==="text" && typeof offerSettingSockets==="function") offerSettingSockets(anode, answer);
@@ -20129,11 +20175,13 @@ function startWire(port, e){
   if(adir==="out" && typeof refreshLetteringCards==="function") refreshLetteringCards(ptype);
   const fixed = portCenter(anchor);
   let targets = compatiblePorts(adir, ptype, anode);
-  if(ptype==="text" && typeof gameNetworkWire==="function"){
-    const here = byId(anode);
-    targets = targets.filter(({dataset:p})=> adir==="out"
-      ? !gameNetworkWire(here,anchor.dataset.port,byId(p.node),p.port)
-      : !gameNetworkWire(byId(p.node),p.port,here,anchor.dataset.port));
+  if(ptype==="network"){
+    targets = targets.filter(({dataset:p})=>{
+      const [out, input] = adir==="out" ? [anchor.dataset,p] : [p,anchor.dataset];
+      if(input.ptype!=="network") return true;
+      const producer = byId(out.node)?.type;
+      return gameNetworkChoices(input).some(role=>role+"net"===producer);
+    });
   }
   if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   if(!answer && pickup?.to.port!=="runIf") targets = targets.filter(p=> p.dataset.port!=="runIf");   // an ordinary text says nothing about running
@@ -20141,7 +20189,17 @@ function startWire(port, e){
   else if(adir==="in" && typeof switchSocket==="function" && switchSocket(anchor)) targets = targets.filter(p=> !isAnswer({ from:p.dataset }, byId));
   targets.forEach(p=> p.classList.add("compatible"));   // glow every valid destination, by type
   applyPortHighlight(targets.filter(p=> !p.classList.contains("setport")), anchor);   // · 21: likely / fit rings + soft-dim from gallery priors
-  tempWire = { x1:fixed.x, y1:fixed.y, x2:fixed.x, y2:fixed.y };
+  tempWire = { x1:fixed.x, y1:fixed.y, x2:fixed.x, y2:fixed.y, type:ptype };
+  // The magnet spans several rows. A drop on Network must not drift to a text field.
+  const networkRow = el=>{
+    if(adir!=="out") return null;
+    const port = el?.closest(".network-inputs .prow")?.querySelector(".port");
+    if(!port || ptype!=="network" || targets.includes(port)) return port;
+    // Dropping a new kind anywhere on the stack uses its open slot.
+    return targets.find(p=>p.dataset.node===port.dataset.node && p.dataset.port==="network") || port;
+  };
+  const magnets = adir==="out" && ptype==="network"
+    ? targets.filter(p=>p.dataset.ptype!=="network" || p.dataset.port==="network") : targets;
   let snap = null;
   const move = (ev)=>{
     if(ev.pointerId!==id) return;
@@ -20150,7 +20208,8 @@ function startWire(port, e){
     if(snap) snap.p.classList.remove("snap");
     const over = document.elementFromPoint?.(ev.clientX, ev.clientY);
     const row = over?.closest(".setrow") || over?.closest(".node > header, .node-name, .ifrow")?.parentElement.querySelector(".ifrow"), own = row && targets.find(p=> p.parentElement===row);
-    snap = own ? { p:own, c:portCenter(own) } : nearestPort(mx, my, targets);   // magnetism: the setting under the pointer, else the closest compatible port
+    const aimed = networkRow(over) || own;
+    snap = aimed ? (targets.includes(aimed) ? {p:aimed,c:portCenter(aimed)} : null) : nearestPort(mx,my,magnets);
     if(snap){ snap.p.classList.add("snap"); mx = snap.c.x; my = snap.c.y; }
     tempWire.x2 = mx; tempWire.y2 = my;
     redraw();
@@ -20178,11 +20237,14 @@ function startWire(port, e){
     if(ev.pointerId!==id) return;
     cleanup();
     let other = snap?.p;                              // prefer the magnetically-snapped port
-    if(!other){ const tgt = document.elementFromPoint(ev.clientX, ev.clientY); other = tgt && tgt.closest(".port"); }
+    if(!other){ const tgt = document.elementFromPoint(ev.clientX, ev.clientY); other = networkRow(tgt) || tgt?.closest(".port"); }
+    if(other?.dataset.ptype==="network" && other.dataset.dir==="in" && ptype!=="network"){
+      redraw(); refreshPortFills(); return;           // leave a picked-up wire on its original input
+    }
     let connected = false;
     if(other && other!==anchor){
-      const odir = other.dataset.dir, otype = other.dataset.ptype;
-      if(odir!==adir && otype===ptype && !other.classList.contains("disabled")){
+      const {dir:odir, ptype:otype} = other.dataset;
+      if(odir!==adir && (otype===ptype || targets.includes(other)) && !other.classList.contains("disabled")){
         const out = adir==="out" ? anchor : other;
         const inn = adir==="in"  ? anchor : other;
         if(pickup && inn.dataset.node===pickup.to.node && inn.dataset.port===pickup.to.port){
@@ -20279,9 +20341,19 @@ function mayShare(a, b, links, find){ return a.to.port==="runIf" ? a.from.node!=
 // Returns true when the wire was made. A cycle (or self-link) is refused with a notice and
 // nothing mutates — the graph must stay a feed-forward DAG (topoOrder is the run-time backstop).
 function connect(fromNode, fromPort, toNode, toPort){
+  const into = byId(toNode);
+  if(into?.type==="game" && toPort==="network"){
+    const source = byId(fromNode);
+    const role = gameNetworkSlots(toNode).free.find(key=>key+"net"===source?.type);
+    if(!role || fromPort!=="network"){
+      toast(t("Game accepts one network each for collisions, effects and steering."), "warn");
+      return false;
+    }
+    toPort = role;
+  }
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   if(fromPort==="images" && sendsSeveral(fromNode) && !takesSeveral(byId(toNode), toPort)){ toast(t("That input takes one picture. Wire the “{port}” output instead.").replace("{port}", t("image")), "warn"); return false; }
-  const into = byId(toNode), fields = into && typeof isSettingPort==="function" && isSettingPort(into.type, toPort) && effectiveModelFields(into);
+  const fields = into && typeof isSettingPort==="function" && isSettingPort(into.type, toPort) && effectiveModelFields(into);
   if(into?.type==="game"){
     const issue = gameNetworkWire(byId(fromNode), fromPort, into, toPort);
     if(issue){ toast(issue, "warn"); return false; }
@@ -20292,15 +20364,17 @@ function connect(fromNode, fromPort, toNode, toPort){
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
   const link = { id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} };
   // each input takes a single link — drop any existing one, unless a Decide runs only one of the two
-  let fork = null;
-  graph.links = graph.links.filter(l=>{
+  let fork = null, replaced = -1;
+  graph.links = graph.links.filter((l,i)=>{
     if(l.to.node!==toNode || l.to.port!==toPort) return true;
     if(toPort==="runIf") return l.from.node!==fromNode;   // several steps can each let it run, one answer of each
     const apart = typeof splitBetween==="function" && splitBetween(l, link);
     if(apart) fork = apart;
+    else if(into?.type==="game" && fromPort==="network" && replaced<0) replaced = i;
     return !!apart;
   });
-  graph.links.push(link);
+  if(replaced<0) graph.links.push(link);
+  else graph.links.splice(replaced,0,link);   // preserve the Network slot number when changing its source
   if(fork) toast(t("Both wires stay: {name} runs only one side.").replace("{name}", ()=>liveNodeLabel(fork).name));
   const tn = byId(toNode);
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
@@ -20365,6 +20439,10 @@ function bodyHasTextField(k){
   return (_qaTextField[k] = has);
 }
 function quickAddCandidates(dir, type){
+  if(type==="network"){
+    if(dir==="in") return Object.entries(NODE_TYPES).filter(([k])=>nodeOutputs(k).some(p=>p.socket==="network"));
+    type = "text";   // Game first, plus cards that can use the JSON recipe
+  }
   const fits = dir==="out" ? (k)=> nodeAcceptsType(k, type) : (k)=> nodeProducesType(k, type);
   return Object.entries(NODE_TYPES).filter(([k])=> fits(k));
 }
@@ -20424,9 +20502,12 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
   if(!originPort) return openAddMenu($("addbtn"), { clientX, clientY, wx, wy });
   const { dir, ptype:type } = originPort.dataset;
-  const gameSocket = dir==="in" && /^(collision|effects|steering)$/.test(originPort.dataset.port)
-    && byId(originPort.dataset.node)?.type==="game";
+  const gameSocket = dir==="in" && type==="network";
   let cands = quickAddCandidates(dir, type);
+  if(gameSocket){
+    const roles = gameNetworkChoices(originPort.dataset);
+    cands = cands.filter(([key])=>roles.some(role=>key===role+"net"));
+  }
   // A yes or no also lets a step run that has no text input: Combine, Resize, Mask.
   if(dir==="out" && isAnswer({ from:originPort.dataset }, byId)) cands = Object.entries(NODE_TYPES).filter(([k])=> takesRunIf(k));
   if(dir==="in" && switchSocket(originPort)) cands = cands.filter(([k])=> k!=="compare");   // it gives only a yes or no
@@ -20434,7 +20515,6 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
     cands = cands.filter(([k])=> k!=="motiondirector");
   if(originPort && type==="text"){
     const node = byId(originPort.dataset.node), port = originPort.dataset.port;
-    if(gameSocket) cands = cands.filter(([key])=>key===port+"net");
     const local = key=>/^(spellforge|livingworlds)$/.test(key);
     const target = node?.type==="artdirector" ? node.fields.target || "spellforge" : node?.type;
     const motion = key=>/^(motiondirector|animate2d|particles|transitionimage|transitionvideo)$/.test(key);
@@ -20471,9 +20551,9 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   // group the candidates the same way the main Add menu does
   const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
   for(const [k,t] of cands){ const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]); }
-  let html = `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
+  let html = `<div class="qhint">${type==="network" ? esc(t("Network")) : dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
   // A recipe can also go to any text field. Put the matching Game first.
-  const map = dir==="out" && originPort.dataset.port==="network"
+  const map = gameSocket ? null : type==="network"
     ? { order:["game"], byType:{ game:{ type:"game" } } }
     : wireDropHintMap(originPort, cands) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
@@ -20541,7 +20621,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   pop.classList.add("open");
   positionQuickAdd(pop, clientX, clientY, originPort?.closest(".node")?.getBoundingClientRect());
   const start = portCenter(originPort);
-  tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
+  tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top, type};
   redraw();
   filter.focus({preventScroll:true});
   // close on the next outside interaction (deferred so this drag's own pointerup doesn't immediately close it)
@@ -20661,6 +20741,7 @@ function ensureModelForInput(n, type){
   }
 }
 function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
+  if(type==="network" && dir==="out" && typeKey!=="game") type = "text";
   // Picking one row creates one connected pair: Undo should remove that whole choice.
   try{ claimInitialCanvas(); }catch(_){}
   const wasMuted = undoMuted;
@@ -20693,7 +20774,8 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
     select(n);
     const wire = ()=>{
       if(!originPort) return false;
-      const opp = dir==="out" ? "in" : "out", sel = `.port[data-dir="${opp}"][data-ptype="${type}"]`;
+      const opp = dir==="out" ? "in" : "out", sel = `.port[data-dir="${opp}"][data-ptype="${type}"]`
+        + (dir==="in" && type==="text" ? ',.port[data-dir="out"][data-ptype="network"]' : "");
       let ports = [...n.el.querySelectorAll(sel)];
       // A disabled socket may need a compatible model before the wire can land.
       if(dir==="out" && !ports.some(p=> !p.classList.contains("disabled")) && (ports.length || n.type==="model3d" || type==="document")){
@@ -20727,10 +20809,6 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
       // Scene selectors belong on Particles. Paths and generated plans
       // still land on Motion plan, the first text input.
       let scene;
-      if(dir==="out" && typeKey==="game" && start.port==="network"){
-        const sender = byId(start.node)?.type;
-        scene = ports.find(p=>p.dataset.port+"net"===sender);
-      }
       if(dir==="out" && receiver?.type==="motiondirector") scene = ports.find(p=>p.dataset.port==="plan");
       if(dir==="out" && type==="text" && /^(artdirector|spellforge|livingworlds)$/.test(typeKey)){
         const src = byId(start.node), value = src?.type==="choice" ? src.fields.selected || src.fields.options : src?.type==="text" ? src.fields.text : "";
@@ -27379,7 +27457,7 @@ function spawnCenter(type, effect){
         // Below half scale the adjacent inputs' touch targets can overlap.
         // Frame the sockets instead of fitting the full height of both cards.
         const a = portCenter(n.el.querySelector('.port[data-dir="out"][data-port="network"]'));
-        const b = portCenter(game.el.querySelector('.port[data-dir="in"][data-port="'+type.slice(0,-3)+'"]'));
+        const b = portCenter(game.el.querySelector('.port[data-dir="in"][data-port="network"]'));
         panX = editor.clientWidth/2 + (panX-(a.x+b.x)/2)*.5/scale;
         panY = (editor.clientHeight-$("controlbar").offsetHeight)/2 + (panY-(a.y+b.y)/2)*.5/scale;
         scale = .5;
@@ -37545,7 +37623,8 @@ function dblclickPortTabStop(port){
   port.tabIndex = open && geoOn() ? 0 : -1;
   const direction = t(port.dataset.dir==="in" ? "Input" : "Output");
   port.setAttribute?.("role", "group");
-  port.setAttribute?.("aria-label", direction+" · "+t(port.dataset.port));
+  const row = port.dataset.ptype==="network" && port.parentElement;
+  port.setAttribute?.("aria-label", direction+" · "+(row ? row.textContent+(row.title ? " · "+row.title : "") : t(port.dataset.port)));
 }
 function clearDblclickPortCue(){
   if(_dblclickAddWireCueTimer){ clearTimeout(_dblclickAddWireCueTimer); _dblclickAddWireCueTimer = 0; }

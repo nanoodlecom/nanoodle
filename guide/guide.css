@@ -54,6 +54,7 @@ strong{ color:var(--ink); }
 .wire-key a[href$="?type=audio"]{ --wire:var(--nano-color-audio-port) }
 .wire-key a[href$="?type=model3d"]{ --wire:var(--nano-color-model3d-port) }
 .wire-key [data-type="game"]{ --wire:var(--nano-color-game-port,#ffa94d) }
+.wire-key [data-type="network"]{ --wire:var(--nano-color-network-port,#df65ff) }
 .wire-key [data-type="document"]{ --wire:var(--nano-color-document-port,#ead9b5) }
 
 code{ background:var(--panel2); border:1px solid var(--line); border-radius:.35rem;

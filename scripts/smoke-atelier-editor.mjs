@@ -562,22 +562,45 @@ async function networks(){
     {version:1,kind:"effects",style:"bloom",strength:70,seed:1},
     {version:1,kind:"steering",style:"seek",strength:70,seed:2},
   ]);
+  const order = ["steering","collision","effects"];
   const wiring = await page.evaluate(kinds=>{
     const game = addNode("game",1220,20), rows=[];
+    const slots = ()=>[...game.el.querySelectorAll('.col.in .port[data-ptype="network"]')];
+    const labels = ()=>slots().map(p=>p.nextElementSibling.textContent);
+    const initial = labels();
     for(const kind of kinds){
-      const port = game.el.querySelector('[data-dir="in"][data-port="'+kind+'"]');
+      const port = slots().find(p=>!p.classList.contains("filled"));
       openQuickAdd(400,300,port);
       const choices = [...document.querySelectorAll("#quickadd button[data-type]")].map(b=>b.dataset.type);
       closeQuickAdd();
       const wrong = connect(kind==="effects" ? "collision":"effects","network",game.id,kind);
-      const right = connect(kind,"network",game.id,kind);
-      rows.push({choices:[...new Set(choices)],wrong,right});
+      const right = connect(kind,"network",game.id,port.dataset.port);
+      rows.push({choices:choices.sort(),wrong,right,labels:labels()});
     }
     const saved = serializeGraph();
-    return {rows,links:saved.links.filter(l=>l.to.node===game.id).map(l=>l.from.node+"."+l.from.port+" → "+l.to.port)};
-  },kinds);
-  assert.deepEqual(wiring.rows,kinds.map(k=>({choices:[k+"net"],wrong:false,right:true})));
-  assert.deepEqual(wiring.links,kinds.map(k=>k+".network → "+k));
+    const links = saved.links.filter(l=>l.to.node===game.id);
+    const full = slots().every(p=>p.classList.contains("filled"));
+    removeLink(links[1].id);
+    const compacted = slots().map(p=>[p.dataset.port,p.nextElementSibling.textContent]);
+    const text = connect(graph.nodes.find(n=>n.type==="text").id,"text",game.id,"network");
+    const duplicate = connect(kinds[0],"network",game.id,"network");
+    const remaining = graph.links.filter(l=>l.to.node===game.id);
+    applyGraphData(saved);
+    const restored = [...byId(game.id).el.querySelectorAll('.col.in .port.network.filled')].map(p=>p.dataset.port);
+    return {initial,rows,links,full,compacted,text,duplicate,remaining,restored};
+  },order);
+  assert.deepEqual(wiring.initial,["Network"]);
+  assert.deepEqual(wiring.rows,order.map((_,i)=>({
+    choices:order.slice(i).map(k=>k+"net").sort(),wrong:false,right:true,
+    labels:["Network 1","Network 2","Network 3"].slice(0,i+2)
+  })));
+  assert(wiring.full);
+  assert.deepEqual(wiring.links.map(l=>l.from.node+"."+l.from.port+" → "+l.to.port),order.map(k=>k+".network → "+k));
+  assert.deepEqual(wiring.compacted,[["steering","Network 1"],["effects","Network 2"],["network","Network 3"]]);
+  assert.equal(wiring.text,false);
+  assert.equal(wiring.duplicate,false);
+  assert.deepEqual(wiring.remaining,[wiring.links[0],wiring.links[2]]);
+  assert.deepEqual(wiring.restored,order);
   assert.deepEqual(asks,[]);
   await page.context().close();
   const game = node("game","game",450,{model,prompt:"Bounce a ball."});
@@ -593,7 +616,8 @@ async function networks(){
       await adding.locator('#addlist button[data-type="'+kind+'net"]').click();
       const id = await adding.evaluate(k=>graph.nodes.find(n=>n.type===k+"net").id,kind);
       const output = card(adding,id).locator('.port[data-dir="out"][data-port="network"]');
-      const input = card(adding,"game").locator('.port[data-dir="in"][data-port="'+kind+'"]');
+      const input = card(adding,"game").locator('.port[data-dir="in"][data-ptype="network"]:not(.filled)');
+      assert.equal(await input.count(),1);
       assert.equal(await adding.evaluate(()=>graph.links.length),i);
       if(!device.hasTouch) assert(await adding.evaluate(()=>graphFitsViewport(1)),kind+" and Game visible without Fit");
       // A port can be visible yet covered by a neighbouring touch target.
@@ -604,11 +628,49 @@ async function networks(){
           return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
         }),kind+" socket reachable");
       }
-      await output.dragTo(input,{timeout:10000});
+      if(i===1) await input.dragTo(output,{timeout:10000});
+      else await output.dragTo(input,{timeout:10000});
       assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
         kinds.slice(0,i+1).map(k=>[k+"net","network","game",k]));
     }
+    const palette = await adding.evaluate(()=>{
+      const colors = sel=>[...document.querySelectorAll(sel)].map(p=>getComputedStyle(p).backgroundColor);
+      return {ports:colors(".port.network.filled"), other:colors(".port:not(.network)"),
+        wires:[...document.querySelectorAll("#wires path.wire")].map(p=>getComputedStyle(p).stroke)};
+    });
+    assert.equal(palette.ports.length,6);
+    assert.equal(palette.wires.length,3);
+    assert.equal(new Set([...palette.ports,...palette.wires]).size,1);
+    assert(!palette.other.includes(palette.ports[0]),"Network has its own color");
     await noOverlap(adding,"Networks added to Game");
+    if(!device.hasTouch){
+      // An empty row and a filled one are both inside the drag magnet.
+      // A duplicate must never replace the existing recipe by accident.
+      const {second,text} = await adding.evaluate(()=>{
+        const steer = graph.nodes.find(n=>n.type==="steeringnet");
+        removeNode(steer.id);
+        const other = addNode("collisionnet",steer.x,steer.y);
+        const text = addNode("text",Math.min(...graph.nodes.map(n=>n.x))-1000,steer.y);
+        fitView();
+        return {second:other.id,text:text.id};
+      });
+      const output = card(adding,second).locator(".port.network");
+      const open = card(adding,"game").locator(".port.network:not(.filled)");
+      const links = ()=>adding.evaluate(()=>serializeGraph().links);
+      const before = await links();
+      await card(adding,text).locator('.port[data-dir="out"]').dragTo(open);
+      assert.deepEqual(await links(),before,"A text drop on Network must not snap to Model at low zoom");
+      await output.dragTo(open);
+      assert.deepEqual(await links(),before);
+      await output.dragTo(card(adding,"game").locator('.port[data-port="collision"]'));
+      assert.deepEqual((await links()).map(l=>[l.from.node,l.to.port]),[[second,"collision"],[before[1].from.node,"effects"]]);
+      await adding.evaluate(()=>undo());
+      assert.deepEqual(await links(),before);
+      await open.press("/");
+      assert.deepEqual(await adding.locator("#quickadd button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type)),["steeringnet"]);
+      await adding.locator("#quickadd input").press("Enter");
+      assert.deepEqual((await links()).map(l=>l.to.port),kinds);
+    }
     await adding.context().close();
   }
 

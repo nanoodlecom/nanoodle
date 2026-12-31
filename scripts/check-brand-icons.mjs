@@ -78,4 +78,4 @@ for (const [file,expected] of routes) {
   assert.ok(meta('og:image:alt')?.length>15,'Missing preview description in '+file);
   assert.equal(meta('twitter:image:alt'),meta('og:image:alt'),file);
 }
-console.log('✓',names.length,'steps,',toolbar.size,'tools, 5 port types, install icons and',routes.size,'social previews');
+console.log('✓',names.length,'steps,',toolbar.size,'tools,',Object.keys(types).length,'port types, install icons and',routes.size,'social previews');

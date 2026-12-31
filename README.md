@@ -11,7 +11,7 @@ again, about five seconds in?
 ![In the editor, a cyan wire carries Video and a green wire carries New sound into Video with sound. Outline shows both sources beside the canvas.](docs/readme-hero.png)
 
 In **Outline**, expand **Video with sound** to see both inputs under **Receives from**.
-[See the five wire types](https://nanoodle.com/guide/graph-format#ports-and-wires)
+[See what the wire colors mean](https://nanoodle.com/guide/graph-format#ports-and-wires)
 or [follow the soundtrack recipe](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/loop-a-soundtrack.md).
 
 **[Open the editor](https://nanoodle.com/)** to build your own workflow. Turn it
