@@ -487,6 +487,28 @@ assert.deepEqual(parseHelp("  --api-key, --key K"), parseHelp("  --api-key K, --
 const newHelp = help.replace("  run ", "  list      list runners\n  run ").replace("--json  JSON", "--json MODE  JSON");
 assert.deepEqual(differences("cli", cli, parseHelp(newHelp)).map(d => d.path), ["cli.commands", "cli.parameters.--json"]);
 
+// Exercise Game's producer restrictions even against a pre-Network baseline.
+const gameSpec = structuredClone(spec);
+const networks = ["collision", "effects", "steering"];
+gameSpec.nodes.game.inputPorts = networks;
+for (const port of networks) gameSpec.nodes[port + "net"] ??= {
+  ...nodes.text, wireableFields: ["seed", "strength", "style", "timeoutMs"], outputs: [{ name: "network", type: "text" }],
+};
+const gameWires = probes(gameSpec, site, candidates(gameSpec)).cases;
+for (const port of networks) {
+  const sources = group => gameWires.filter(c => c.name.startsWith(group + "-")).flatMap(({ graph }) =>
+    graph.links.filter(l => l.to.port === port && graph.nodes.find(n => n.id === l.to.node).type === "game")
+      .map(l => graph.nodes.find(n => n.id === l.from.node).type + "." + l.from.port));
+  assert.deepEqual(sources("incoming"), [port + "net.network"]);
+  assert.deepEqual(sources("refused").sort(), ["text.text", ...networks.filter(p => p !== port).map(p => p + "net.network")].sort());
+  const type = port + "net";
+  const pictures = gameWires.filter(c => c.name.startsWith("refused-")).flatMap(({ graph }) =>
+    graph.links.filter(l => l.from.port === "image" && graph.nodes.find(n => n.id === l.to.node).type === type).map(l => l.to.port));
+  assert.deepEqual(pictures.sort(), [...gameSpec.nodes[type].wireableFields].sort());
+  const graph = { nodes: [{ id: "network", type }, { id: "game", type: "game" }] };
+  assert.throws(() => basicCases([{ id: "media/game#blind-model", case: { graph } }]), /embedded model/);
+}
+
 const { cases } = probes(spec, site, ports);
 const damaged = cases.find(c => c.name === "saved-setting-types");
 const valuesReport = {
