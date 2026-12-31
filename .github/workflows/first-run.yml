@@ -212,6 +212,7 @@ jobs:
         run: |
           node scripts/smoke-game.mjs
           node scripts/smoke-motion.mjs
+          node scripts/smoke-atelier-editor.mjs workshop
       - name: Check model samples, voice playback and interactive cropping
         if: matrix.journey == 'workflow-pages'
         env:

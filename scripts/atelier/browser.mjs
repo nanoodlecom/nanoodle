@@ -47,6 +47,17 @@ async function graph(id = "open") {
   assert.match(url.hash, /^#j=/);
   return JSON.parse(Buffer.from(url.hash.slice(3), "base64url"));
 }
+const lesson = await get("../teaching/foxglove.json");
+async function connected() {
+  const g = await graph();
+  assert.deepEqual(g.nodes.map(n=>[n.id,n.type]),lesson.nodes.map(n=>[n.id,n.type]));
+  assert.deepEqual(g.links,lesson.links);
+  return Object.fromEntries(g.nodes.map(n=>[n.id,n.fields]));
+}
+async function original() {
+  const url = new URL(await page.locator("#open").evaluate(a => a.href));
+  assert.equal(url.href,(offline ? "https://nanoodle.com" : origin)+"/#example=foxglove");
+}
 async function fullWidth() {
   const dims = await page.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
   assert.equal(dims[0],dims[1],"horizontal overflow");
@@ -71,12 +82,13 @@ try {
   console.log("✓ Opened the workshop",offline?"without a network":"on a local site");
   assert.match(await page.locator("#open").textContent(), /Open Nanoodle workflow/);
   assert.equal(await page.getByRole("button",{ name:/workflow|remix|plan json/i }).count(), 0);
-  assert.equal(await page.locator("aside a").evaluate(a => a.hash), "#example=foxglove");
+  await original();
   const apricot = await get("apricot.json");
-  assert.deepEqual(await graph(), apricot);
+  assert.deepEqual(await graph("solo"), apricot);
   const prompt = "Give the fox an apricot blossom ✿ and a sky blue scarf.";
   await page.fill("#prompt",prompt);
-  assert.equal((await graph()).nodes[0].fields.prompt,prompt);
+  assert.equal((await connected()).fox.prompt,prompt);
+  assert.equal((await graph("solo")).nodes[0].fields.prompt,prompt);
   assert.deepEqual(await page.locator("#stage select option").allTextContents(),["Idle","Run","Jump"]);
   await page.selectOption("#stage select","Jump");
   for (const width of [320,390,768]) {
@@ -100,9 +112,10 @@ try {
     await tab.click();
     await ready();
     const local = await get(key+"-local.json");
-    const plan = async () => (await graph()).nodes[0].fields;
-    assert.equal((await graph()).nodes.length,1);
-    assert.equal((await graph()).nodes[0].type,local.nodes[0].type);
+    const plan = async () => (await graph("solo")).nodes[0].fields;
+    assert.equal((await connected()).fox.prompt,prompt);
+    assert.equal((await graph("solo")).nodes.length,1);
+    assert.equal((await graph("solo")).nodes[0].type,local.nodes[0].type);
     assert.deepEqual(await plan(),record.plan);
     assert.deepEqual(await graph("brief"),await get(key+".json"));
     await page.click(".process summary");
@@ -127,6 +140,23 @@ try {
     assert.equal((await download("still")).subarray(1,4).toString(),"PNG");
     await page.click("#reroll");
     assert.equal((await plan()).seed, record.plan.seed+1);
+    const fields = await connected();
+    assert.equal(fields.fox.prompt,prompt);
+    if (key==="thunder-gate") {
+      assert.deepEqual(fields.spell,await plan());
+      assert.deepEqual(JSON.parse(fields.design.plan),record.plan);
+      assert.match(fields.design.prompt,/seed\D+18/);
+    } else {
+      assert.equal(fields.world.seed,record.plan.seed+1);
+      await page.selectOption("#settings select","alpine");
+      assert.equal((await connected()).biome.selected,"alpine");
+      await page.fill('#settings input[type="color"]',"#123abc");
+      const custom = await graph();
+      assert.equal(custom.nodes.find(n=>n.id==="world").fields.color,"#123abc");
+      assert.deepEqual(custom.links,lesson.links.filter(l=>l.id!=="spell-image-world-image"));
+      await page.click(".color button");
+      assert.equal((await connected()).biome.selected,"alpine");
+    }
     if (!offline) {
       const hash = await page.locator(".play").evaluate(a=>a.hash);
       const recipes = JSON.parse(Buffer.from(hash.slice(5),"base64url"));
@@ -135,13 +165,15 @@ try {
     }
     await page.click("#reset");
     assert.deepEqual(await plan(),record.plan);
+    assert.deepEqual((await connected()).design,rec["thunder-gate"].fields);
     await snap(key+"-replay");
     console.log("✓ Replayed the edit, opened the updated workflow link and exported",key);
   }
   await page.locator('[data-design="apricot"]').click();
-  assert.equal((await graph()).nodes[0].fields.prompt,prompt);
+  assert.equal((await connected()).fox.prompt,prompt);
   await page.click("#reset");
-  assert.deepEqual(await graph(),apricot);
+  await original();
+  assert.deepEqual(await graph("solo"),apricot);
   if (offline) {
     await page.locator(".play").click();
     const game = page.frameLocator("dialog iframe");

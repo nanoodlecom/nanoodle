@@ -25,7 +25,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #open:hover{filter:brightness(1.07)}
 #open span{font-size:1.15rem;line-height:1}
 .play{font-weight:750;text-decoration:none;font-size:.9rem;padding:.45rem 0}
-.play:hover,aside a:hover{text-decoration:underline}
+.play:hover{text-decoration:underline}
 .play span{margin-right:.25rem;font-size:.75rem}
 header{padding:1.75rem 0 1.3rem;align-items:flex-end}
 h1,h2,p{margin:0}
@@ -96,6 +96,7 @@ input[type=range]{width:100%;accent-color:var(--glow);margin:0;cursor:pointer;mi
 textarea{resize:vertical;font-weight:550;line-height:1.55;font-size:.94rem;padding:.9rem 1rem;min-height:15.6rem}
 #info,#price{color:var(--soft);font-size:.86rem;line-height:1.6}
 #info{margin-top:.5rem}
+#solo{align-self:flex-start;margin-top:.4rem;font-size:.86rem;font-weight:700}
 #notice{display:block;margin:.7rem .3rem;color:var(--mint);font-size:.87rem}
 #notice.error{color:#ffb8ad}
 .process{margin-top:1rem;font-size:.92rem}
@@ -109,7 +110,6 @@ pre{min-width:0;font:500 .84rem/1.65 ui-monospace,monospace;margin:0;white-space
 .addition{color:var(--mint)}
 .deletion{color:var(--pink)}
 aside{padding:1.4rem;margin:1rem 0;background:linear-gradient(115deg,#2b263e,#202338)}
-aside a{text-decoration:none;color:var(--ink)}
 aside svg{float:right;margin:0 0 .4rem 1rem}
 aside p{max-width:80ch}
 footer{padding:.3rem 0 2rem}
