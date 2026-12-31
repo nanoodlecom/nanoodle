@@ -11,6 +11,7 @@ export const reviewedVideo = () => JSON.parse(readFileSync(new URL("./video-mode
 // these billing rules, even if the SDKs don't know their names yet.
 function sourcePricing({ id, pricing: p }) {
   return id.startsWith("bytedance/seedance-2.6") || p?.type === "seedance25-flash" ||
+    p?.with_video_reference?.per_second_by_resolution != null ||
     ["video_edit", "video_extend", "motion_control"].some(job =>
       String(p?.[job]?.billing).replace(/\s/g, "").includes("ceil(source)")) ||
     (p?.video_edit_billing === "input plus output seconds" && p.video_edit_per_second_by_resolution) ||
@@ -48,8 +49,15 @@ function terms(row) {
 
 // Never evaluate a formula or pass remote text into the page or a command.
 export async function readVideoTerms(expected, request, observe) {
-  const { data, meta } = await readMetadata(catalogUrl, request);
-  if (!Array.isArray(data) || !data.length || (meta?.count != null && meta.count !== data.length)) {
+  const page = await readMetadata(catalogUrl, request);
+  const { data, meta } = page;
+  // The endpoint promises a complete list. A page can contain every
+  // reviewed model and still omit new options or models. Never follow a
+  // continuation link supplied in the response.
+  const partial = part => part && (part.has_more || part.next || part.next_cursor || part.links?.next ||
+    (part.total != null && part.total !== data.length));
+  if (!Array.isArray(data) || !data.length || meta?.count !== data.length ||
+      partial(page) || partial(meta) || partial(page.pagination) || partial(meta.pagination)) {
     throw new Error("Missing or incomplete public video model list.");
   }
   const selected = new Map(), rows = new Map();

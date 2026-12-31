@@ -33,7 +33,12 @@ assert.deepEqual(await readVideoTerms({}, catalog(rows)), tables, "recognize new
 await assert.rejects(readVideoTerms(tables, catalog([...rows, rows[0]])), /Duplicate/);
 await assert.rejects(readVideoTerms(tables, catalog([null])), /Invalid video model/);
 await assert.rejects(readVideoTerms(tables, catalog([])), /incomplete/);
-await assert.rejects(readVideoTerms(tables, () => Response.json({ data: rows, meta: { count: 1000 } })), /incomplete/);
+for (const partial of [{ meta: undefined }, { meta: { count: 1000 } }, { meta: { count: rows.length, total: 250 } },
+  { meta: { count: rows.length, has_more: true } }, { links: { next: "https://example.invalid/" } },
+  { has_more: true }, { next_cursor: "abc" }, { pagination: { next: 2 } }]) {
+  await assert.rejects(readVideoTerms(tables, () => Response.json({ data: rows, meta: { count: rows.length }, ...partial })),
+    /incomplete/);
+}
 await assert.rejects(readVideoTerms(tables, () => new Response("x".repeat(2 ** 21 + 1))), /file too large/);
 await assert.rejects(readVideoTerms(tables, () => new Response("", { status: 302 })), /HTTP 302/);
 
@@ -108,7 +113,7 @@ assert(failures.some(f => f.path === "provider.video." + added && f.change === "
 
 const cases = Array.from(videoPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 33144);
+assert.equal(byId.size, 38414);
 assert.deepEqual(Object.keys(inventory).sort(), Object.keys(tables).sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -125,6 +130,13 @@ function quote(id, usd) {
 }
 const example = quote(flash + "/video-extend/720p/new-10/source-5", 1.615);
 quote(standard + "/video-extend/720p/new-30/source-31", 13.8);
+quote(standard + "/reference-to-video/720p/new-5/source-9.1", 3.45);
+quote(flash + "/reference-to-video/720p/new-5/source-9.1", 1.425);
+quote(flash + "/reference-to-video/720p/new-5/source-1", 0.855);
+quote(standard + "/reference-to-video/4k/new-30/source-30", 55.2);
+quote(standard + "/reference-to-video/720p/new-5/source-30.25", null);
+quote(flash + "/reference-to-video/720p/new-5/source-null", null);
+quote(standard + "/reference-to-video/720p/new-5/source-9.1/extra-reference", null);
 quote(standard + "/video-edit/720p/new-10/source-5.1", 2.76);
 quote(standard + "/motion-control/4k/new-4/source-5", null);
 quote("bytedance/seedance-2.5/video-edit/720p/new-5/source-10", 3.3);
@@ -167,7 +179,7 @@ const summary = markdown({ ok: false, changes: [], revisions: {}, counts: {}, fa
 assert.match(summary, /Provider specifications/);
 assert.match(summary, /Price forecasts/);
 assert.match(summary, /Catalog changes during verification/);
-assert.match(summary, /33144/);
+assert.match(summary, /38414/);
 assert.match(summary, /Rust has no estimator/);
 
 // Changing coverage or rewiring an intermediate step must change the review

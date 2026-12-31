@@ -169,14 +169,14 @@ Inspect the case names and the failure paths before drawing conclusions.
 ### Check pricing without submitting a job
 
 Both modes test every step in the shared `conformance/estimates` tables
-against the JavaScript and Python libraries. The current kit has 334 steps.
+against the JavaScript and Python libraries. The current kit has 341 steps.
 Each check reads the target node's amount and its basis (catalog, guess or
 unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
 no estimate API. All three CLIs still run the workflow and protocol tests.
 
 A separate [calculator](video-prices.mjs) applies the reviewed
 [public video terms](video-models.json) using integer units of $0.0001.
-It checks 33,144 combinations on **each** SDK and on the actual editor and
+It checks 38,414 combinations on **each** SDK and on the actual editor and
 player quote functions. It exercises the resolution and duration options,
 source lengths on both sides of billing boundaries, fractional seconds,
 missing measurements, unsupported tiers and clips the provider refuses.
@@ -186,6 +186,13 @@ Flash at 720p is billed for ten new and seven source seconds. At $0.095 per
 second the forecast is **$1.615**. Four matching quotes of $1.90 all fail.
 The report lists totals under `estimates.surfaces` and each discrepancy by
 surface, model, job and input in `failures`.
+
+A five-second output can cost different amounts depending on the
+input. Seedance 2.6 Flash at 720p in reference mode counts at least four
+reference seconds. A one-second input gives a forecast of **$0.855**.
+A 9.1-second input counts as ten seconds and gives **$1.425**. The checker
+expects no quote for an unknown length, a reference over 30 seconds or
+additional videos outside the model's declared inputs.
 
 The reviewed set covers fourteen entries. It includes Seedance 2.6 and Flash,
 2.5 Standard, Turbo and Flash, 2.0 Turbo, Fast Turbo and Mini edits,

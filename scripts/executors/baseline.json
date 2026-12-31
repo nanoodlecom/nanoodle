@@ -16840,6 +16840,7 @@
       "model3d/views-in-a-list": "86zbr3WaydBJ9FL_0l2Piva1eAEfmLDTWCwjUScn_c0",
       "model3d/first-view-of-a-list": "h0i4iuBn9Wy6eHvPSJb7W7PjF_9v_L7nolWQO8DQHzw",
       "video/source-seconds-by-job": "zGub983zdixTMBw1UeVwUUi7oQbnuOdIpyzFfYGU8SQ",
+      "video/single-reference-source": "TkKdgY1dDYIC4wR_nVg2I93YKZHYuop_zLi4u0BYm6U",
       "video/source-and-output-with-a-floor": "f-4RO41SpYjI8E6RXcPnDDeOjMfuBxVP1Z2nwdEsTWQ",
       "video/source-and-output-fast": "cPzd-5HgqXNMLH0IZB2nYz8HWPyuF3_Gx6UcY6PXJ6A",
       "video/source-and-output-by-variant": "BtohxGWavzR-HVzaVrtcJMNBldLVPMi4-YFP1vDTt74",
@@ -16905,8 +16906,8 @@
     }
   },
   "provider": {
-    "bytedance/seedance-2.6": {"cases":9234,"digest":"oBVeIrer-GgEx6vuKiYo8CrASVtlSoTOaZnhkDp88Ao"},
-    "bytedance/seedance-2.6-flash": {"cases":6156,"digest":"wbVRwqeqHUZucsCTJQg8A1NWAOwEXgmEtS_iCjqBXqw"},
+    "bytedance/seedance-2.6": {"cases":12396,"digest":"RaX50BPkdAOTFVriMPLAE9aXOFDWn884T9cy1kJpv9s"},
+    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"SMlrAdK4SvcrisTGBixsGRfEcpTyy5pXRoqiEAk5_4M"},
     "bytedance/seedance-2.5-flash": {"cases":6156,"digest":"aIKxoGOljEF3VonUTRosTDP2wnMHpdGw49FQqSvs3B4"},
     "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"GzOOCM-ie0UszzsWKX7x3ngUdzqQcblsV-1spJXeN3c"},
     "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"9SuEAzyLZnbzLEqmgmgNWgb6sT-0Y3ZO1dsJb8-73Uw"},

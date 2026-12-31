@@ -16,7 +16,7 @@ const options = (model, key) => model.supported_parameters.parameters[key].optio
 
 function example(model, fields, source, amount, { image = false, guess = false } = {}) {
   const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
-    fields.duration && "new-" + fields.duration, "source-" + source].filter(Boolean).join("/");
+    fields.duration && "new-" + fields.duration, "source-" + source, fields.modelOpts?.reference_videos && "extra-reference"].filter(Boolean).join("/");
   const graph = {
     nodes: [
       { id: "clip", type: "vupload", fields: { video: "https://example.invalid/clip.mp4", duration: source } },
@@ -55,6 +55,36 @@ function* seedance(model) {
       }
     }
   }
+}
+
+// These two entries expose a reference mode with a single primary video
+// wire. They have no list control for extra video clips. A saved unlisted
+// video array makes the total input length unknown. The 30 s maximum is
+// a limit on reference inputs, unlike the explicit charge cap on extensions.
+function* reference(model) {
+  const rule = model.pricing.with_video_reference;
+  if (rule.max_reference_seconds !== 30 ||
+      !options(model, "mode").includes("reference-to-video")) throw new Error("Review reference rules for " + model.id);
+  const mode = "reference-to-video";
+  for (const resolution of options(model, "resolution")) {
+    const price = rate(rule.per_second_by_resolution[resolution]);
+    for (const duration of options(model, "duration")) {
+      const output = Number(duration);
+      const minimum = output - Math.floor(output / 3);
+      for (const source of [...clips, 9.1]) {
+        const input = Math.max(minimum, 2, Math.ceil(source));
+        const amount = source && source <= 30 ? price * (output + input) : null;
+        yield example(model, { resolution, duration, modelOpts: { mode } }, source, amount);
+      }
+    }
+    const modelOpts = { mode, reference_videos: ["https://example.invalid/second.mp4"] };
+    yield example(model, { resolution, duration: "5", modelOpts }, 9.1, null);
+  }
+}
+
+function* seedance26(model) {
+  yield* seedance(model);
+  yield* reference(model);
 }
 
 // Standard and Turbo 2.5 edit rates apply to both lengths. Their terms
@@ -143,8 +173,8 @@ function* magi(model) {
 }
 
 const generators = new Map([
-  ["bytedance/seedance-2.6", seedance],
-  ["bytedance/seedance-2.6-flash", seedance],
+  ["bytedance/seedance-2.6", seedance26],
+  ["bytedance/seedance-2.6-flash", seedance26],
   ["bytedance/seedance-2.5-flash", seedance],
   ["bytedance/seedance-2.5", combined],
   ["bytedance/seedance-2.5-turbo", combined],
