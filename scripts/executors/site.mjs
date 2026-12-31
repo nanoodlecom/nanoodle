@@ -256,14 +256,30 @@ function settings(table) {
   })]));
 }
 
+// Render the four expected axis labels independently with this browser's
+// system font. The fit-only survey sent to the mock uses the same JPEG grid.
+function faceLabels() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 720;
+  canvas.height = 784;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = "#171d36";
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.font = "bold 16px system-ui";
+  pen.fillStyle = "#fff";
+  ["+Z", "+X", "-Z", "-X"].forEach((axis, i) => pen.fillText(axis, 10 + i % 2 * 360, 22 + Math.floor(i / 2) * 392));
+  return canvas.toDataURL("image/jpeg", 0.93);
+}
+
 export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
   const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
   if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
   const pages = libraryPages(root);
-  const { editor, workflow, directory } = await withPage(offline, async page => {
+  const { editor, workflow, directory, labels } = await withPage(offline, async page => {
     const { open, run } = page;
+    const labels = await run("(" + faceLabels + ")()");
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
     const engine = await run("loadNjsEngine().then(" + browserContract + ")");
     const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
@@ -275,7 +291,7 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
       checkLocalFiles(workflow);
       checkEditorLinks(workflow);
     } catch (error) {
-      return { editor, workflow: { error: "editor: " + error.message } };
+      return { editor, labels, workflow: { error: "editor: " + error.message } };
     }
     if (pages["/apps/"]) {
       try {
@@ -284,7 +300,7 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
         checkApps("saved.open", "completed", error.message);
       }
     }
-    return { editor, workflow, directory };
+    return { editor, workflow, directory, labels };
   }, pages);
   const app = exportedPlayer(root, loadEngine, code => code.replace("return { mount, runGraph,",
     "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
@@ -317,5 +333,5 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     player.directory = directory;
   }
   // Bring VM objects into this realm and drop undefined properties as the wire format does.
-  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps, starter: starter?.probe }));
+  return JSON.parse(JSON.stringify({ editor, player, unavailable, workflow, apps, starter: starter?.probe, labels }));
 }

@@ -8768,7 +8768,10 @@
                     "text": "Parts [id, label]: [[0,\"Block\"]]\nFour front candidates are labelled with their axes.\nNotes: Place a mouth on the front.\nInclude BOTH file headers. The last line is the measured proposal. Return this diff with any corrections on that line:\n--- a/motion.json\n+++ b/motion.json\n@@ -1 +1 @@\n-{\"fit\":null}\n+{\"fit\":{\"front\":\"+Z\",\"parts\":{\"head\":0},\"keys\":[],\"anchor\":[50,32,34]}}\nFile: motion.json\nContent:\n{\"fit\":null}",
                     "type": "text"
                   },
-                  {"image_url":{"url":{"mime":"image/jpeg","sha256":"cab024fc63008229d4e273d69add7b102b66edbc22013b4540c4be90b9fa7303"}},"type":"image_url"}
+                  {
+                    "image_url": {"url":{"mime":"image/jpeg","width":720,"height":784,"rgba":"5225c4d1c4204e3550809b54f1b23345cfc6a8843d44f6a90385ab9524f3b5e6"}},
+                    "type": "image_url"
+                  }
                 ],
                 "role": "user"
               }

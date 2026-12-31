@@ -14,7 +14,7 @@ import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, checkRuns, comparableTraces, protocols, samples } from "./executors/protocols.mjs";
+import { basicCases, checkRuns, comparableTraces, protocols, samples, verifySurvey } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
@@ -289,6 +289,8 @@ async function verify(options, temp) {
     if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
   }
 
+  const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
+  await verifySurvey(result, traces, site.labels, decodeSpriteBytes, compare("mock.media/face#fit-only"));
   current.protocols = traces;
   if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 
