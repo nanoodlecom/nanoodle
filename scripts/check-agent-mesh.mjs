@@ -157,7 +157,7 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       }
       if (expected === "url") assert.match(hint, /public HTTPS link/);
       if (humanoid(target.type) || humanoid(source?.type)) {
-        assert.match(raw, /^npx nanoodle@0\.35\.0 (?:inspect|run) /);
+        assert.match(raw, /^npx nanoodle@0\.36\.0 (?:inspect|run) /);
         assert.doesNotMatch(hint, /JavaScript preview/);
         if (humanoid(target.type)) {
           assert.deepEqual(copied.nodes.at(-1).fields, target.fields);

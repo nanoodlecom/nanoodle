@@ -19,8 +19,11 @@ const siteFiles = new Map([
   ["noodle-graph.json", "application/json"],
   ...["../../vendor/njs-engine.js", "connect.js", "art.js", "reef.js", "standalone.mjs", "lab/lab.js"]
     .map(name => [name, "text/javascript"]),
-  ...["../../vendor/righteous/righteous-latin.woff2", "lab/fonts/ibm-plex-mono-latin-400.woff2",
-    "lab/fonts/manrope-latin-variable.woff2"].map(name => [name, "font/woff2"]),
+  ["../../brand/pages.css", "text/css"],
+  ["../../brand/nanoodle-v1.2.0/connector.svg", "image/svg+xml"],
+  ...["tokens/tokens.css", "fonts/fonts.css"].map(name => ["../../brand/nanoodle-v1.0.0/" + name, "text/css"]),
+  ...["manrope-latin-variable", "ibm-plex-mono-latin-400", "righteous-latin", "righteous-latin-ext"]
+    .map(name => ["../../brand/nanoodle-v1.0.0/fonts/" + name + ".woff2", "font/woff2"]),
 ].map(([name, type]) => [new URL(name.replace(/index\.html$/, ""), origin + folder).pathname, { name, type }]));
 const offline = process.argv[2] && resolve(process.argv[2]);
 const shots = process.env.SHOTS;
@@ -146,6 +149,7 @@ try {
     await lab.waitForSelector("#saveGame:enabled");
     assert.equal((await state(p)).paused, true);
     assert.equal(new URL(lab.url()).pathname, folder + "lab/");
+    assert.equal(await lab.getByRole("link", { name: "nanoodle", exact: true }).getAttribute("href"), "/");
     assert.equal(await lab.locator("#level").inputValue(), "92");
     assert.equal(await lab.locator("input:checked").inputValue(), "gel");
     await lab.click("#pause");

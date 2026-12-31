@@ -1688,8 +1688,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body:has([data-plan-note]) .two:not(:has(> :not([hidden]))){ display:none }
   .body [data-motion-preview]{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:.25rem; text-align:center; }
   .body [data-motion-preview] .fhint:empty{ display:none; }
-  /* Add node frames the card before the pictures are decoded. Reserve the
-     preview now so the last controls stay above the bottom toolbar. */
+  /* The first Fit can run before the motion tools load or pictures decode.
+     Reserve space for the canvas until a preview or a hint takes its place. */
+  .body [data-motion-preview]:not([data-image-preview]):has([data-play-particles][hidden] ~ [data-motion-hint]:empty){ min-height:160px }
   .body [data-image-preview]{ --still-height:160px }
   .body [data-image-preview] [data-play-particles]:not([data-pair]) canvas{ max-height:var(--still-height) }
   .body:not(:has([data-morph-action][data-invalid])) [data-image-preview]:has([data-play-particles][hidden] + [data-motion-hint]:empty){ min-height:var(--still-height) }

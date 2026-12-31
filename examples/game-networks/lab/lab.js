@@ -92,7 +92,7 @@ async function start() {
         circle(c,0,0,a.r,g,color,1.4);circle(c,-6,-7,3.5,"#ffffffad");c.restore();
         const mark=h.x;
         stroke(c,mark,33,mark,53,"#7188a8");stroke(c,mark,147,mark,167,"#7188a8");
-        c.fillStyle="#a2b7d0";c.font="12px Plex, monospace";c.textAlign="center";
+        c.fillStyle="#a2b7d0";c.font="12px 'IBM Plex Mono', monospace";c.textAlign="center";
         c.fillText(h.time.toFixed(3)+" s",mark,25);
         if(dt>0){
           c.fillStyle=color;c.textAlign="left";c.fillText(Math.round(Math.abs(h.a.vx))+" units/s",17,180);
@@ -177,7 +177,7 @@ async function start() {
         for(let j=0;j<=i;j+=15)circle(c,path[j].x,path[j].y,2.2,color+"ab");
         c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));
         glow(c,0,0,27,color+"55");c.beginPath();c.moveTo(13,0);c.lineTo(-9,-9);c.lineTo(-5,0);c.lineTo(-9,9);c.closePath();c.fillStyle=color;c.fill();c.restore();
-        c.fillStyle="#b5c6de";c.font="12px Plex, monospace";
+        c.fillStyle="#b5c6de";c.font="12px 'IBM Plex Mono', monospace";
         c.fillText("Target",109,24);stroke(c,130,30,130,67,"#758eaa8a");
       }
     };
