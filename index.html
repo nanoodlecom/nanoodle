@@ -30652,6 +30652,9 @@ async function loadFromHash(){
     } else if(shelved && !ga){
       toast(t("Opened in a new workspace — the one you were on is still here."), "opened");
     }
+    // Fit a new link before its first save. Otherwise a reload restores the
+    // previous canvas's zoom and can leave entire branches off screen.
+    if(!example && typeof fitView==="function") fitView(typeof hintPad==="function" ? hintPad() : 0);
     if(typeof flushSave==="function"){ if(!flushSave()) throw new Error("store"); }
     else save();
     try{ history.replaceState({}, "", location.pathname + location.search); }catch(_){} // consume the link; edits now win
@@ -33632,9 +33635,7 @@ $("signout").onclick = ()=> setKey(null);
         const ra = sessionStorage.getItem(RESUME_APPID_KEY); if(ra) setPendingApp(ra, sessionStorage.getItem(RESUME_APPTITLE_KEY) || null);   // keep the edit-workflow link across login
       } }catch(_){}
   try{ sessionStorage.removeItem(RESUME_APPID_KEY); sessionStorage.removeItem(RESUME_APPTITLE_KEY); }catch(_){}
-  if(!restored && location.hash.length >= 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
-    if(restored) fitView(hintPad());   // always frame the sharer's graph for THIS screen — the visitor hasn't positioned it (same as loadDefault); hintPad() reserves the first-run banner if it's up
-  }
+  if(!restored && location.hash.length >= 3) restored = await importHashOnce();   // shared link, single-flight with the held replay
   const resumed = !restored && load();
   if(resumed){
     restored = true;
