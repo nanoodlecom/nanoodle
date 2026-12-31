@@ -44,7 +44,7 @@ const ok = (c, msg) => { if (!c) failures.push(msg); };
 
 ok(SRC.includes("function wiredFieldValue("), "index.html defines wiredFieldValue");
 ok(SRC.includes("function effectiveModelFields("), "index.html defines effectiveModelFields");
-ok(/function nodeUnitUsd\(n\)\{\s*const t = NODE_TYPES\[n\.type\]; if\(!t \|\| !t\.modelKind\) return null;\s*const fields = effectiveModelFields\(n\);/.test(SRC.replace(/\s+/g, " ")),
+ok(/function nodeUnitUsd\(n\)\{\s*const t = NODE_TYPES\[n\.type\]; if\(!t \|\| !t\.modelKind\) return null;\s*if\(t\.modelKind==="video"\) n = quoteVideoNode\(n\);\s*const fields = effectiveModelFields\(n\);/.test(SRC.replace(/\s+/g, " ")),
   "nodeUnitUsd prices through effectiveModelFields");
 ok(/function updateNodePrice\(n\)\{[\s\S]*effectiveModelFields\(n\)/.test(SRC),
   "updateNodePrice prices through effectiveModelFields");
@@ -52,7 +52,7 @@ ok(/function endpointWiredField\(n, port\)\{\s*\/\/[^\n]*\s*return wiredFieldVal
   "endpointWiredField aliases wiredFieldValue (no duplicated body)");
 ok(PLAY.includes("function wiredFieldValuePlay("), "play.html defines wiredFieldValuePlay");
 ok(PLAY.includes("function effectiveModelFieldsPlay("), "play.html defines effectiveModelFieldsPlay");
-ok(/async function nodeUnitUsdPlay\(n\)\{\s*const kind = SETTING_MODEL_KIND\[n\.type\]; if\(!kind\) return null;\s*const f = effectiveModelFieldsPlay\(n\);/.test(PLAY.replace(/\s+/g, " ")),
+ok(/async function nodeUnitUsdPlay\(n\)\{\s*const kind = SETTING_MODEL_KIND\[n\.type\]; if\(!kind\) return null;\s*if\(kind==="video"\) n = quoteVideoNode\(n\);\s*const f = effectiveModelFieldsPlay\(n\);/.test(PLAY.replace(/\s+/g, " ")),
   "nodeUnitUsdPlay prices through effectiveModelFieldsPlay");
 
 // Behavioral: Choice.selected wins over leftover fields.model

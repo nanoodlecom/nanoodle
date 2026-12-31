@@ -43152,6 +43152,33 @@ window.NoodleApp = (function () {
     }).join("");
   }
 
+  // JSON can shadow Object.prototype.toString. A job selector (including a
+  // list element) with that field throws when read as text. The controls
+  // and prices read a copy only when necessary. Keep the original graph intact.
+  function safeVideoSelector(value){
+    if(Array.isArray(value)){
+      const list = value.map(safeVideoSelector);
+      return list.some((v,i)=> v!==value[i]) ? list : value;
+    }
+    if(!value || typeof value!=="object" || !Object.hasOwn(value, "toString")) return value;
+    const { toString, ...plain } = value;
+    return plain;
+  }
+  function safeVideoFields(fields){
+    const opts = fields?.modelOpts;
+    if(!opts) return fields;
+    let copy;
+    for(const key of ["mode","task","generation_mode","variant"]){
+      const value = safeVideoSelector(opts[key]);
+      if(value!==opts[key]) (copy ??= { ...opts })[key] = value;
+    }
+    return copy ? { ...fields, modelOpts:copy } : fields;
+  }
+  function quoteVideoNode(n){
+    const fields = safeVideoFields(n.fields);
+    return fields===n.fields ? n : { ...n, fields };
+  }
+
   // Most callers have already selected the job's prices. The Run notice
   // still sees the original entry with MAGI's rates under its explicit mode.
   function videoSourceTerms(p, fields){
@@ -43296,7 +43323,7 @@ window.NoodleApp = (function () {
     // A Choice or Text may have changed the source duration since the card
     // was saved. Use the same fitted settings as the source's own quote.
     const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
-      && typeof effectiveModelFields==="function" ? effectiveModelFields(source) : source?.fields);
+      && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
     return inputVideoPriceFields(pricing, fields, { fields:hint }, inputVideoMeasuredSecs(url));
   }
 
@@ -45830,7 +45857,7 @@ window.NoodleApp = (function () {
   }
   function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCtx){
     const p = pricing || {};
-    const f = fields || {};
+    const f = safeVideoFields(fields)||{};
     const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
     const audioOn = videoAudioOn(f, audioCtx);   // untouched switch bills the catalog default; explicit false stays silent
     // refWired may be a boolean (legacy fixtures / "any refs?") or a count of wired refN ports.
@@ -46193,6 +46220,7 @@ window.NoodleApp = (function () {
   }
   async function nodeUnitUsdPlay(n){
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
+    if(kind==="video") n = quoteVideoNode(n);
     const f = effectiveModelFieldsPlay(n);
     if(/^(image|video)$/.test(kind) && f!==n.fields) await fitWiredModel({ ...n, fields:f }, n.fields.model);   // price what the run will send
     const set = typeof withKnownSettingsPlay==="function" && !n.settled ? await withKnownSettingsPlay(n, f) : f;
@@ -46291,7 +46319,8 @@ window.NoodleApp = (function () {
     if(typeof showShotLengths==="function") showShotLengths().catch(()=>{});
     const nodes = STATE.graph.nodes.filter(n=> SETTING_MODEL_KIND[n.type]);
     let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoNotice="", preciseVideo=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
-    for(const n of nodes){
+    for(let n of nodes){
+      if(SETTING_MODEL_KIND[n.type]==="video") n = quoteVideoNode(n);
       const u = await nodeUnitUsdPlay(n);
       if(typeof sendsInPartsPlay==="function"){ const plan = await sendsInPartsPlay(n); more += (plan?.count || 1) - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }
       if(token !== _runCostToken) return;   // a newer refresh started → drop this stale pass

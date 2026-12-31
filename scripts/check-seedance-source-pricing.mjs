@@ -56,13 +56,15 @@ for (const file of ['index.html','play.html']) {
   if (!app) assert.equal(api.pickerRowPrice(flash),'≥$0.76/clip');
   async function check(mode, source, duration, expected, options={}) {
     const { resolution='720p', measured, task, variant, type='vedit', label, notice='Video duration needed' } = options;
-    const fields = { model:model.id, prompt:'A ferry', resolution, duration:String(duration), modelOpts:{mode,task,variant} };
+    const modelOpts = options.modelOpts || {mode,task,variant};
+    const fields = { model:model.id, prompt:'A ferry', resolution, duration:String(duration), modelOpts };
+    const saved = JSON.stringify(fields);
     const node = {id:'job',type,fields}, url = 'https://example.org/clip.mp4';
     const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
     api.INPUT_VIDEO_SECS.set(url, measured ?? null);
-    const message = [file,model.id,mode,task,variant,source,measured,duration,resolution].join(' ');
+    const message = [file,model.id,JSON.stringify(modelOpts),source,measured,duration,resolution].join(' ');
     const near = value => assert.ok(expected===null ? value===null : value!=null && Math.abs(value-expected)<1e-9,
       message + ' quoted ' + value + ', expected ' + expected);
     near(await api.usd(node));
@@ -90,6 +92,7 @@ for (const file of ['index.html','play.html']) {
       assert.equal(total.videoNotice, expected===null ? notice : '', message);
       if (label) assert.match(api.livePrice('video', fields, ctx.NODE_TYPES[type].modelFilter, node), label, message);
     }
+    assert.equal(JSON.stringify(fields),saved,message+' changed saved fields');
   }
   await check('video-extend',5,5,0.95);
   await check('video-extend',5,10,1.615,{label:/1\.615/});
@@ -157,6 +160,8 @@ for (const file of ['index.html','play.html']) {
   // Exercise the full quote, including the separate card floor, banner and
   // sign-in preflight. A known but refused clip is different from a missing one.
   const unavailable = { notice:'Video price unavailable', label:/Video price unavailable/ };
+  const object = JSON.parse('{"toString":"edit","other":"keep"}');
+  const malformed = [object,[object],[[object]]];
   const select = (def, values)=>({ default:def, options:values.map(value=>({value:String(value)})) });
   const seconds = (min,max)=>select('5',Array.from({length:max-min+1},(_,i)=>min+i));
   function use(id, params={}) {
@@ -181,7 +186,7 @@ for (const file of ['index.html','play.html']) {
   await check(undefined,9.1,5,2.8125,{resolution:'1080p',label:/2\.8125/});
   await check(undefined,9.1,16,2.8125,{resolution:'1080p'}); // fits the listed default
   await check(undefined,null,5,null,{label:/0\.525.*Video duration needed/});
-  for (const variant of ['missing',['turbo']]) await check(undefined,5,5,null,{...unavailable,variant});
+  for (const variant of ['missing',['turbo'],...malformed]) await check(undefined,5,5,null,{...unavailable,variant});
   delete model.pricing.turbo_per_second_by_resolution['720p'];
   await check(undefined,5,5,null,{...unavailable,variant:'turbo'});
 
@@ -198,10 +203,14 @@ for (const file of ['index.html','play.html']) {
     await check('video-edit',0.5,10,turbo ? 1.47 : 5.775,{resolution:'1080p'});
     await check('auto',null,5,null,{label:turbo ? /0\.65.*Video duration needed/ : /1\.10.*Video duration needed/});
     for (const clip of [undefined,0,-1,[5],true]) await check('video-edit',clip,10,null);
-    for (const job of ['video-extend','generate',['video-edit'],false,0]) {
+    for (const job of ['video-extend','generate',['video-edit'],false,0,...malformed]) {
       await check(job,10,5,null,unavailable);
       await check('auto',10,5,null,{...unavailable,task:job});
     }
+    // Bad JSON in an unrelated selector leaves the real operation in effect.
+    for (const generation_mode of malformed) await check(undefined,10,5,turbo ? 1.95 : 3.30,{
+      modelOpts:{generation_mode,task:'edit'},label:turbo ? /1\.95/ : /3\.30/
+    });
     await check('auto',null,5,turbo ? 1 : 1.8,{type:'tvideo'});
     await check('text-to-video',null,5,turbo ? 1 : 1.8,{type:'tvideo'});
     delete model.pricing.video_edit_per_second_by_resolution['1080p'];

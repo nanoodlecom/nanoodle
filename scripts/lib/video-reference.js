@@ -13,6 +13,33 @@ function savedVideoSounds(n){
   }).join("");
 }
 
+// JSON can shadow Object.prototype.toString. A job selector (including a
+// list element) with that field throws when read as text. The controls
+// and prices read a copy only when necessary. Keep the original graph intact.
+function safeVideoSelector(value){
+  if(Array.isArray(value)){
+    const list = value.map(safeVideoSelector);
+    return list.some((v,i)=> v!==value[i]) ? list : value;
+  }
+  if(!value || typeof value!=="object" || !Object.hasOwn(value, "toString")) return value;
+  const { toString, ...plain } = value;
+  return plain;
+}
+function safeVideoFields(fields){
+  const opts = fields?.modelOpts;
+  if(!opts) return fields;
+  let copy;
+  for(const key of ["mode","task","generation_mode","variant"]){
+    const value = safeVideoSelector(opts[key]);
+    if(value!==opts[key]) (copy ??= { ...opts })[key] = value;
+  }
+  return copy ? { ...fields, modelOpts:copy } : fields;
+}
+function quoteVideoNode(n){
+  const fields = safeVideoFields(n.fields);
+  return fields===n.fields ? n : { ...n, fields };
+}
+
 // Most callers have already selected the job's prices. The Run notice
 // still sees the original entry with MAGI's rates under its explicit mode.
 function videoSourceTerms(p, fields){
@@ -157,7 +184,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
   // A Choice or Text may have changed the source duration since the card
   // was saved. Use the same fitted settings as the source's own quote.
   const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
-    && typeof effectiveModelFields==="function" ? effectiveModelFields(source) : source?.fields);
+    && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
   return inputVideoPriceFields(pricing, fields, { fields:hint }, inputVideoMeasuredSecs(url));
 }
 

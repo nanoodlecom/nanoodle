@@ -4839,6 +4839,7 @@ const priceWaitsNote = ()=> t("An earlier step sets the length, size or another 
 function updateNodePrice(n){
   const t = NODE_TYPES[n.type]; if(!t.modelKind || !n.el) return;
   const el = n.el.querySelector("[data-mp]"); if(!el) return;
+  if(t.modelKind==="video") n = quoteVideoNode(n);
   if(typeof priceWaits==="function") el.title = priceWaits(n) ? priceWaitsNote() : "";
   const fields = effectiveModelFields(n);   // Choice→model wire: price the id that Run will bill
   el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
@@ -7162,6 +7163,7 @@ function imageOutputIsGif(fields){
 // other pricing shapes keep the catalog's precomputed string.
 // nodeFilter is the node's t2v/i2v/v2v filter, so per-mode video prices (Kandinsky 6) match what Run bills.
 function livePrice(kind, fields, nodeFilter, n){
+  if(kind==="video") fields = safeVideoFields(fields);
   const it = kind==="video" && n ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return "";
   if(kind==="image"){
     // GIF is token-billed; do not show the still $/img as if it were the GIF price.
@@ -7448,6 +7450,33 @@ function savedVideoSounds(n){
   }).join("");
 }
 
+// JSON can shadow Object.prototype.toString. A job selector (including a
+// list element) with that field throws when read as text. The controls
+// and prices read a copy only when necessary. Keep the original graph intact.
+function safeVideoSelector(value){
+  if(Array.isArray(value)){
+    const list = value.map(safeVideoSelector);
+    return list.some((v,i)=> v!==value[i]) ? list : value;
+  }
+  if(!value || typeof value!=="object" || !Object.hasOwn(value, "toString")) return value;
+  const { toString, ...plain } = value;
+  return plain;
+}
+function safeVideoFields(fields){
+  const opts = fields?.modelOpts;
+  if(!opts) return fields;
+  let copy;
+  for(const key of ["mode","task","generation_mode","variant"]){
+    const value = safeVideoSelector(opts[key]);
+    if(value!==opts[key]) (copy ??= { ...opts })[key] = value;
+  }
+  return copy ? { ...fields, modelOpts:copy } : fields;
+}
+function quoteVideoNode(n){
+  const fields = safeVideoFields(n.fields);
+  return fields===n.fields ? n : { ...n, fields };
+}
+
 // Most callers have already selected the job's prices. The Run notice
 // still sees the original entry with MAGI's rates under its explicit mode.
 function videoSourceTerms(p, fields){
@@ -7592,7 +7621,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
   // A Choice or Text may have changed the source duration since the card
   // was saved. Use the same fitted settings as the source's own quote.
   const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
-    && typeof effectiveModelFields==="function" ? effectiveModelFields(source) : source?.fields);
+    && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
   return inputVideoPriceFields(pricing, fields, { fields:hint }, inputVideoMeasuredSecs(url));
 }
 
@@ -10126,7 +10155,7 @@ function inputVideoSecondRate(pricing, fields, ctx){
 }
 function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCtx){
   const p = pricing || {};
-  const f = fields || {};
+  const f = safeVideoFields(fields)||{};
   const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
   const audioOn = videoAudioOn(f, audioCtx);   // untouched switch bills the catalog default; explicit false stays silent
   // refWired may be a boolean (legacy fixtures / "any refs?") or a count of wired refN ports.
@@ -10579,6 +10608,7 @@ function inputVideoMeasuredSecs(url){
 }
 function nodeUnitUsd(n){
   const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
+  if(t.modelKind==="video") n = quoteVideoNode(n);
   const fields = effectiveModelFields(n);
   const kind = t.modelKind, it = kind==="video" ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return null;
   if(kind==="image"){
@@ -10675,8 +10705,9 @@ function noteParts(n){
 function workflowCost(nodes = graph.nodes){
   let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoNotice="", preciseVideo=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
-  for(const n of nodes){
+  for(let n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
+    if(t.modelKind==="video") n = quoteVideoNode(n);
     const u = nodeUnitUsd(n);
     if(typeof sendsInParts==="function") { const plan = sendsInParts(n); if(plan && !plan.over) more += plan.count - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }   // too many are refused before the first
     if(t.modelKind==="video" && (u==null || (n.type==="vedit" && videoPartialCent(u)))){
@@ -27957,6 +27988,7 @@ function applyGraphData(d, opts){
         x:sn.x, y:sn.y, w:sn.w, sizes:sn.sizes, fields:{}, out:{}, el:null,
       } : { ...sn, id, type, out:{}, el:null };
       Object.defineProperty(n, "_unsupportedNode", {value:unsupported ? sn : null});
+      if(!unsupported && NODE_TYPES[type].modelKind==="video") n.fields = safeVideoFields(n.fields);
       stripInjectedMedia(n);
       if(type==="transitionimage" && sn.type!==type) Object.assign(n, migrateTransition(sn.type,n.fields,sn.name));
       // The original version:1 Subnano exports wrote Muse's shape as
