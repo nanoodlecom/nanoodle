@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-d23fe025b2a9</id>
+    <title type="text">New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-d23fe025b2a9"/>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <content type="text">New image model: Qwen Image 3.5 — generate from text or edit with up to 10 reference images, at 1K or 2K in 15 aspect ratios. Native transparent PNG backgrounds and consistent multi-turn editing; $0.012 per image at 1K, $0.024 at 2K.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-30:changelog/2026-12-30-a3d3c4e62672</id>
     <title type="text">Watch Pip go from a Lip Sync 3D mic test to a rocket launch. Press Open workflow for the full 29-second film. Choose Try Lip Sync 3D to connect the same face rig to a sample radio call. Change Mood and press Run for free.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-30-a3d3c4e62672"/>
@@ -30,13 +37,6 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-6cf91e5b68f7"/>
     <updated>2026-12-29T00:00:00Z</updated>
     <content type="html">Help Apricot leap through three gates in Foxglove Crossing. Press Open workflow to play. Tap a gate to walk there, then press Jump when it lights up. Follow How it was made to change the portal or the island and play again. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/atelier/foxglove/&quot;&gt;Open workflow&lt;/a&gt;</content>
-  </entry>
-  <entry>
-    <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-61e058291954</id>
-    <title type="text">Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free.</title>
-    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-29-61e058291954"/>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <content type="html">Time a frog’s jump to a sound cue. Press Open workflow and try Early Pop, then Late Pop. The same code makes the frog jump a second later. In Pop Pond, Game sends the model timing notes and a 28 KB preview. Your saved game keeps the 370 KB sprite sheet and the original sound. The demo is free. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/motion/pop-pond/&quot;&gt;Open workflow&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-29:changelog/2026-12-29-d81b99586bbf</id>
