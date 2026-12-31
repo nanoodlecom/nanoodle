@@ -147,7 +147,9 @@ const intro = text("guide/run-headless.html").split('id="face-rig"')[1].split("<
 const launch = intro.match(/href="\/play#g=([\w-]+)"/)?.[1];
 assert(launch, "The guide needs a local example");
 assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(launch, "base64url"))), { v: 1, ...example("pip-local") });
-for (const [, file] of intro.matchAll(/href="\/(examples\/face\/[^"]+)"/g)) assert(read(file).length > 0);
+for (const [, file] of intro.matchAll(/href="\/(examples\/face\/[^"]+)"/g)) {
+  assert(read(file.endsWith("/") ? file + "index.html" : file).length > 0);
+}
 const interactive = example("pip-dialogue");
 const local = example("pip-dialogue-local");
 const facePair = g => g.nodes.slice(0, 2).map(n => ({ ...n, y: n.y - g.nodes[0].y }));
