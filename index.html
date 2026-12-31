@@ -30536,6 +30536,7 @@ async function loadFromHash(){
     if(ga) setPendingApp(incoming.appId, incoming.title);
     else setPendingApp(null);
     applyGraphData(graphData);
+    window.resetDescribeVersions?.();   // a shared/handoff graph replaces the workflow → drop the old describe-version chips
     if(example){
       startExampleGuide(example);
       if(!shelved) noteFreshWorkspaceName(example.title);
@@ -30544,7 +30545,6 @@ async function loadFromHash(){
       // but before there is a saved graph to put on a separate tab.
       noteFreshWorkspaceName(null, true);
     }
-    window.resetDescribeVersions?.();   // a shared/handoff graph replaces the workflow → drop the old describe-version chips
     if(!shelved && prev){
       // No workspace list in this runtime, or the stored graph was empty: park it so one
       // undo brings it back. That is the pre-workspace contract.
