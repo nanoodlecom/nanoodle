@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The noodle-graph.json workflow format — nanoodle guide</title>
-<meta name="description" content="Reference for nanoodle's noodle-graph.json format: the top-level shape, node and link objects, port kinds, the full node-type table, and the loader rules editors and headless executors both follow." />
+<title>The .noodle workflow format — nanoodle guide</title>
+<meta name="description" content="Open a .noodle file on desktop or the web. Learn how Nanoodle stores nodes, links, inputs and canvas settings in JSON with a three-step example." />
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
-<meta property="og:title" content="The noodle-graph.json workflow format" />
+<meta property="og:title" content="The .noodle workflow format" />
 <meta property="og:description" content="Nodes, links, ports and fields — nanoodle's workflow save format, documented from the serializer that writes it." />
 <meta property="og:url" content="https://nanoodle.com/guide/graph-format" />
 <meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg" />
@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols." />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="The noodle-graph.json workflow format" />
+<meta name="twitter:title" content="The .noodle workflow format" />
 <meta name="twitter:description" content="Nodes, links, ports and fields — nanoodle's workflow save format." />
 <meta name="twitter:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg" />
 <meta name="twitter:image:alt" content="Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols." />
@@ -42,15 +42,18 @@
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Workflow file format</span></nav>
 
   <main>
-    <h1>The <span class="grad">noodle-graph.json</span> format</h1>
-    <p class="lede">A workflow file lists the steps, the wires that join them and their positions on the canvas.</p>
+    <h1>The <span class="grad">.noodle</span> workflow format</h1>
+    <p class="lede">A <code>.noodle</code> file is UTF-8 JSON. It lists the steps, the wires that join them and their positions on the canvas. You can open the same file in Nanoodle Desktop or the web editor.</p>
     <section>
       <h2 id="greeting">Read a three-step workflow</h2>
       <p><a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">Open the greeting in the editor</a> or
-      download <a href="/guide/greeting.json" download>greeting.json</a> and use
-      <strong>Load</strong> in the <a href="/">editor</a>. Load replaces the graph in the current
-      workspace. Use <strong>Undo</strong> to bring it back. Example and share links open in a new
-      workspace. Use <strong>Save</strong> to keep your own JSON file.</p>
+      download <a href="/guide/greeting.json" download="greeting.noodle">greeting.noodle</a> and drop it onto the
+      <a href="/">editor</a>. You can also choose <strong>Load</strong>. A <code>.noodle</code> or older
+      <code>.nanoodle</code> project opens in a separate tab when you already have work on the canvas.
+      Loading a <code>.json</code> workflow replaces the current canvas. Use <strong>Undo</strong> to bring it back.</p>
+      <p>In the browser, <strong>Save</strong> downloads a <code>.noodle</code> file.
+      Desktop saves edits to the open project automatically. If you import an older JSON file, desktop
+      keeps the original and saves your edits in a new <code>.noodle</code> file.</p>
       <p>The first two nodes supply <code>Hello</code> and <code>world!</code>. The links send those
       values to inputs <code>a</code> and <code>b</code> of the Join step. Its separator is a comma
       and a space. Choose <strong>Run</strong> for <samp>Hello, world!</samp>.</p>
@@ -83,6 +86,8 @@
       <div class="tablewrap" role="region" aria-labelledby="top-level-fields" tabindex="0"><table>
         <tr><th>Key</th><th>What it stores</th></tr>
         <tr><td><code>v</code></td><td>File format version. Use <code>1</code>.</td></tr>
+        <tr><td><code>name</code></td><td>Optional workflow title. The editor can use the filename if you leave it out.</td></tr>
+        <tr><td><code>desktop</code></td><td>Optional links to local files. The browser ignores these paths. Attach the media again to run the workflow there.</td></tr>
         <tr><td><code>nodes</code></td><td>Required list of steps. In the greeting, these are two Text steps and one Join.</td></tr>
         <tr><td><code>links</code></td><td>Wires between steps. Each link has an ID, a source (<code>from</code>) and a destination (<code>to</code>). Use an empty list for independent steps.</td></tr>
         <tr><td><code>nid</code>, <code>lid</code></td><td>Counters the editor uses to make new node and link IDs.</td></tr>
@@ -308,7 +313,7 @@
         <tr><td><code>comment</code></td><td>Comment</td><td>local (never runs)</td><td>—</td><td>—</td><td><code>text</code>, <code>color</code></td></tr>
       </table></div>
       <h2 id="particle-backdrop">Make a looping background</h2>
-      <p><a href="/examples/motion/particle-backdrop.noodle-graph.json" download>Download Particle backdrop</a>,
+      <p><a href="/examples/motion/particle-backdrop.noodle-graph.json" download="particle-backdrop.noodle">Download Particle backdrop</a>,
       choose <strong>Load</strong> and pick a scene. Click the picture on the card to preview one loop.
       Press <strong>Run</strong> for a silent MP4 you can send to <strong>Video lettering</strong>.</p>
       <p>Choose <code>fireflies</code> over a meadow, <code>current</code> for flowing ribbons,
@@ -336,7 +341,7 @@
       name as a step type load with the same effect selected. Saving keeps the old output name
       so scripts can still find the video. You can also type the effect name in <strong>Add node</strong>
       to create a new step with that effect selected.</p>
-      <p>Load <a href="/examples/motion/particle-morph.noodle-graph.json" download>Particle morph</a> and press <strong>Run</strong>.
+      <p>Load <a href="/examples/motion/particle-morph.noodle-graph.json" download="particle-morph.noodle">Particle morph</a> and press <strong>Run</strong>.
       A butterfly breaks into sparks that spell Luna. Edit the name in <strong>Lettering</strong> and keep the background
       see-through. To use your own art, connect a cutout to <code>image</code> and another to <code>image2</code>.
       With both images connected, new cards use <strong>Auto-fit both</strong> (<code>morphFit</code> set to <code>auto</code>).
@@ -345,7 +350,7 @@
       The editor saves <code>morphFit</code> separately from Ink transition’s <code>fit</code>.</p>
       <p>Without the second picture, <code>mode</code> can be <code>morph</code> into a <code>word</code> (up to 64 characters,
       default BLOOM), <code>scatter</code> or <code>gather</code>. Choose a <code>night</code> or <code>solid</code> backdrop.</p>
-      <p>In <a href="/examples/motion/ink-transition.noodle-graph.json" download>Ink transition</a>, leave either input empty
+      <p>In <a href="/examples/motion/ink-transition.noodle-graph.json" download="ink-transition.noodle">Ink transition</a>, leave either input empty
       to use a sample scene. Connect photos to <code>image</code> and <code>image2</code> for a painted reveal between shots.
       Set <code>fit</code> to <code>cover</code> to fill the frame or <code>contain</code> to keep the whole picture.
       In the editor, both effects make a silent MP4 on your device in a browser with H.264 encoding.</p>
@@ -376,11 +381,11 @@
       and <code>fields.effect</code> to <code>crossfade</code> (default), <code>wipeleft</code>, <code>wiperight</code>,
       <code>wipeup</code> or <code>wipedown</code>.</p>
       <p><a id="transition-demo" href="/#g=H4sIAAAAAAAAA5WTQW_bMAyF_wrBsxYkTZthvq29buiwDbusOygyHXOWSUNS4hqB__sgJ2sSrNvak2GBfO_TE7nHHRYLg6IlRSy-75FLLJAlBUWDaegIC0zBSuTEKtzaDaHBRyyu5waHw6fHYnkzN1gx-TJisUeqKnIJC-xsSOw8tRq6Gg2W22CzEBa4RIOdt8PaugYLVHFZudeQCW4_3N9_RIO1-vx7NcdxNEe66Ejof3Sr1YS3eLv6Jx9Lc-p_CV_JgdyxwpEkCn-hrNi3z0HuuCQ9QL6b37wkQxc0xsqWdMm3ODOryXcnM6dtS5LQoNg2H3xJNiSoKdCl8ep6-Zxzosfs-ylQjPB5K5AUWtsQWKh4R28iOZUSppuACqSaI5S0Y0ezB3mQrzXBepsShcoPUGloI1jILzuD9_B0HVgHlk0EFrDgrZTR2Y4MpJoEWBoItCPrYz6A2AyT9l1tZUNw9ySSNGtzbtQAgTpvHU0tqVdgcdqybKDnQBF6TjV8m7hZum2Kuf2nssCg2wDaCzjPXZzhOP4w6Fmas7WoOMScahW0zTnlrTnblk5Dju3wwKPBpGdFx3G4rDmN9JTon9K_R_210leZf_wFHTr8p94DAAA">Open the five-second example</a> or
-      <a href="/examples/motion/transition-video.noodle-graph.json" download>download the workflow</a>.
+      <a href="/examples/motion/transition-video.noodle-graph.json" download="transition-video.noodle">download the workflow</a>.
       Press <strong>Run</strong> to make both clips on your device with Transition image. No uploads or API key are needed.</p>
 
       <h2 id="animate-2d">Move a drawing along a path</h2>
-      <p><a href="/examples/motion/moon-jelly.noodle-graph.json" download>Download the moon jelly workflow</a>
+      <p><a href="/examples/motion/moon-jelly.noodle-graph.json" download="moon-jelly.noodle">Download the moon jelly workflow</a>
       and choose <strong>Load</strong> in the editor. Pick a path and run it twice to check the loop.
       Animate 2D draws a jellyfish when its image input is empty. It creates a silent MP4 on your device
       and needs a browser with H.264 encoding. Connect a picture to replace the jellyfish.</p>
@@ -399,7 +404,7 @@
 
       <h2 id="choose-a-writer">Send a request to one of three writers</h2>
       <p><a href="https://nanoodle.com/#g=H4sIAAAAAAACA62W3Y7bNhCFX2XAa1u78v_qJgiaIAWatkGyRVF0c0FLY4sxxWFJ2rK6MJAHaV8uT1JQkmPJK9nJoleGZOmbOTNnOHpkOxaFA6YoQcuiPx-ZSFjEVMgGzBUaWcQc7h0bMMUzf_Ue_9qi9Tf2LJrcDljBonB6O2ArgTKxLHqsXojYj5RDQmiBg05JIWwU5ZCnIk4h5wUIC1v9gh0Og2PQ0SlogrFIcLg0XMXpKfo9xqkSMZfgSIv4RZ1GWOUxb6WRUYKSRUyj0RL3whU3Wsv9sEKb4S4MfMBSjiDFIvbKZ-tSYcFUKoHbDaSUA4cEdyLGAWhDa8MzIAPuazLaUIzWQk5mY1uSxidJUmYnIR9SbjCBmFRd3j2L5ou6nGf1PAr5e8jFzVpmw2kwHq4kt74wtrAOs7IxPAGX4il3lYCPVt709dcklAMOa6IEuLI5GrApbaXPY4cmgN8sAgcr1Fqi_8s4sKgcqhgDeIt8V8Hqdx2VV7kRDk3QVD3pUX1qX4WodIeTxaX-rYnWEm_WmAklhuNg8VT7672WXKiyVcJVbQChoLoruVpv-RoDeCN2VSliUrFBh4B7nmmJAfyEqJvitipBA4tbD0tsS930qk1_MMidj9V06Xw-LVXOwun_YlPfae6TzHnZVuvIFAPg8Ik26P3Jvf5itfXDorBly1lPg97VL3S2Zzbp7A9pVN6Y2g2nQ9-jZmd-9-ZoZNK2DhmxForLo2ePDtyJnUggQceFLH288d0R7lJX5j2SXgmDsetWFI7Ca5ImQfhE1MtaRIcCSMpwsgjgg-PGQS5cWj6ZkXWwteirUCmrTXdZ1uIk6xMJddL1BhWa80lazCphi9YoNXB3fbiXDcxodFthJqMeTHjbxzmN-NIIXNV5heOuCbeoWcQe1IN6Vx5NjqqD6EE1KxCGfbGObu2KdGbWbww16gtVu6gr0rmJvjFUYzPElGWoGku2sk6KBlt7dup_cxaN2ydITJIMi1iBUlLusdUCfk9bVx13x8PD5-KvqyPbp1hujXqnD7xPFazIY-APv7lVAr8QrAxlcL564TWPUzBlDD-etnsePIInSfWv9etIt6oS-CzuTQFfPv9zj1ICBydUUZ1mwJe09Web9MOTCedQBV8-_wtviTawomoG22dLAL8qWTRkHnec2aoAfvYTDjGX0kLMFViNKoEll9zvOHY4fBwwKdSm8S0kvf98CXyt_XfS8ftIk3HH76PDgDlqPjA6f-Br6-XoObzx6QFtKNMt4riD2EigQPsUWI5w_QBvwiaXYYqesqb9YqcdtPE1sc3clk3a_Fm0sIe2eBZt1EO766BNrzUh7GlCWYELtK4uNDNrw7ocPLsmdNFH6_Lv_DtoraqFXd6dXKPd9eXWZd7Fd9DauXWZt-nNbtzk0qiGsy7m1fGfXWR2jUU4usacdzA_Hv4DR5TfsBIOAAA">Open the three-writer example</a> or
-      <a href="/examples/conditional-execution/noodle-graph.json" download>download the workflow file</a>.
+      <a href="/examples/conditional-execution/noodle-graph.json" download="choose-a-writer.noodle">download the workflow file</a>.
       You can trace the routes for free. Running the workflow uses NanoGPT balance.
       The estimate covers all branches, even though only one writer runs.</p>
       <p>Start at <strong>Request</strong>. The first decision asks whether the topic is
