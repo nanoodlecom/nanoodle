@@ -157,8 +157,8 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
       }
       if (expected === "url") assert.match(hint, /public HTTPS link/);
       if (humanoid(target.type) || humanoid(source?.type)) {
-        assert.match(raw, /^nanoodle (?:inspect|run) /);
-        assert.match(hint, /0\.31\.0/);
+        assert.match(raw, /^npx nanoodle@0\.35\.0 (?:inspect|run) /);
+        assert.doesNotMatch(hint, /JavaScript preview/);
         if (humanoid(target.type)) {
           assert.deepEqual(copied.nodes.at(-1).fields, target.fields);
           assert.doesNotMatch(raw, /YOUR_TEXT/, "fitting notes are optional");
@@ -170,7 +170,7 @@ else await withPage(`(${stub})(${JSON.stringify(models)});`, async ({ open, run,
         }
         if (expected === "hosted") {
           assert.match(hint, /public link/);
-          assert.doesNotMatch(hint, /Use hosted MCP/);
+          assert.match(hint, /Use hosted MCP/);
         }
       } else if (expected === "hosted") assert.match(hint, /hosted MCP/);
       if (target.fields.model === other || expected === "photo") {

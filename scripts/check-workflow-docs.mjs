@@ -70,16 +70,16 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd', 'Portable link', 'Try again']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
-// Released nodes retain their pinned npm runner. The humanoid nodes use the installed CLI.
-const version = '0.34.0';
+// The Agent button, examples and installation snippets use one tested release.
+const version = '0.35.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
 const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d'];
-const hostedTypes = 62;
-assert.equal(registered.size, hostedTypes + 3, 'Review the command checks for any new node types');
+const hostedTypes = 65;
+assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
 const makers = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
 // The deploy excludes README files. Link to the published guide from the workshop.
 assert(read('atelier/index.html').includes('href="/guide/run-headless#asset-makers"'));
@@ -93,9 +93,9 @@ const faceGuide = cli.split('id="face-rig"')[1]?.split('<h3')[0];
 for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
 }
-for (const term of [runner, 'moon-scout/workflow/', 'Python 0.21.0', 'Rust 0.15.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
+for (const term of [runner, 'moon-scout/workflow/', 'Python 0.22.0', 'Rust 0.16.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
-assert(player.includes('const runner = humanoid ? "nanoodle" : "' + runner + '"'));
+assert(player.includes('const runner = "' + runner + '"'));
 assert(read('../llms.txt').includes(runner));
 assert(registered.has('animated'));
 for (const type of ['skeleton', 'localskeleton', 'moveset']) assert(registered.has(type));
@@ -121,9 +121,12 @@ const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.21.0"',
+  'python -m pip install "nanoodle[render3d]==0.22.0"',
+  'cargo install nanoodle --locked --version 0.16.0',
 ]);
-assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.21.0">Python 0.21.0</a>'));
+assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.16.0">Rust 0.16.0</a>'));
+assert(cli.includes('npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-file .env'));
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.22.0">Python 0.22.0</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
 for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
   'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
@@ -143,8 +146,8 @@ assert(snippets(app).includes(runner + ' inspect "$link"'));
 assert.deepEqual([...new Set(player.match(/npx nanoodle\b(?:@[\w.-]+)?/g))], [runner], 'Keep the app and guide in sync');
 // The browser smoke scripts copy real Agent commands. Check their release
 // pins here too, before a slower video journey encounters a stale assertion.
-for (const test of ['player-guidance', 'transition-smoke']) {
-  const pins = read('../scripts/lib/' + test + '.mjs').match(/npx nanoodle@[\w.-]+/g);
+for (const test of ['lib/player-guidance', 'lib/transition-smoke', 'face/browser']) {
+  const pins = read('../scripts/' + test + '.mjs').match(/npx nanoodle@[\w.-]+/g);
   assert.deepEqual([...new Set(pins)], [runner], 'Keep ' + test + ' in sync with the Agent command');
 }
 assert(player.includes('href="/guide/run-headless#media-runner"'));
@@ -154,7 +157,7 @@ for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }
 const hosted = cli.split('id="hosted-mcp"')[1].split('id="hosted-inputs"')[0];
-for (const term of ['href="#game-assets"', '0.18.1 or later', 'href="#asset-makers"', 'nanoodle-mcp 0.20.0 or later', 'the ' + hostedTypes + ' executor', 'local preview for Local Skeleton, Skeleton and Moveset',
+for (const term of ['href="#game-assets"', '0.18.1 or later', 'href="#asset-makers"', 'nanoodle-mcp 0.21.0 or later', 'the ' + hostedTypes + ' executor', 'href="#humanoid">Local Skeleton, Skeleton and Moveset',
   'including Animated, Face Rig and Lip Sync 3D', '0.17.0', '0.16.0', '0.16.1']) {
   assert(hosted.includes(term), 'Missing hosted workflow guidance for ' + term);
 }
