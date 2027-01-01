@@ -362,14 +362,18 @@ check. A passing source test alone cannot satisfy this job.
   should be a number or a switch. Each CLI must expose the original value
   for validation without crashing or turning it into text. These malformed
   graphs never run.
-- Checks that Game accepts the matching Collision, Effects and Steering
+- Checks that Game accepts the matching Collision, Effects, Steering and Voice
   recipes on their own ports and rejects plain text and swapped recipes.
-  The basic run can serialize local recipes as text. It keeps Game and
-  embedded model execution out of those two recipe workflows.
+  The basic run serializes local recipes without running a Game. For Voice
+  Network it replaces all four saved settings and checks the exact output
+  text. It also switches Lip Sync 3D in both directions between Game dialogue
+  and Recording. With a transcript wire and no face, the former must reject
+  the wire and the latter must ask for the missing input. Neither can render.
 - Exercises real `run --set` validation. Every valid batch ends with one
   deliberately invalid control. The CLI must reject that control before
   running anything. The checker counts finite choices and numeric bounds
-  independently and fails if a generated batch misses one. Separate invalid
+  independently. A repeated saved value cannot earn coverage because the
+  CLI may accept it without validating the change. Separate invalid
   values must fail at their own node. In these validation tests an empty
   optional input also closes each available `runIf` gate. This keeps model
   nodes from running if a validator accepts a bad value. Only the reviewed
@@ -431,9 +435,12 @@ check. A passing source test alone cannot satisfy this job.
   An Image input can store a texture recipe beside a picture or in place of it.
   Basic mode allows inspection of those graphs and rejects them before any
   execution, including validation probes. Use `--full` to render a recipe.
-  The test requires
-  an executed example of **every** provider and endpoint node, validates raw
+  The test requires a request from **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
+  A successful Face Rig fit runs an embedded gesture model. In basic mode
+  the mock returns HTTP 400 after receiving the four views. Each executor
+  must report that one request, the error on Face Rig, no fitted output
+  and zero charge. Only the full run checks a successful fit and its outputs.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values.
   If one command fails, the checker still compares the two successful runs.
@@ -447,7 +454,7 @@ check. A passing source test alone cannot satisfy this job.
   between the number labels and the margin below the last mark.
   Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
-- Repeats successful examples after removing saved inputs and settings and
+- Repeats successful examples and the Face Rig refusal after removing saved inputs and settings and
   supplying the same values through `--input` and `--set`. This catches a
   flag that passes validation but changes a request or an output. File inputs
   use actual fixture files. The second pass has to cover every provider and

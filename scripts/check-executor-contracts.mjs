@@ -18,12 +18,12 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
-import { surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
+import { faceRequest, surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
 
@@ -667,6 +667,9 @@ for (const [id, network] of [
   ["run/game-networks#override-with-text", "steeringnet"],
   ["run/voice-network#local", "voicenet"],
   ["run/voice-network#wired-pronunciations", "voicenet"],
+  ["run/voice-network#text-settings", "voicenet"],
+  ["run/voice-network#voice-overrides", "voicenet"],
+  ["run/voice-network#delivery-array", "voicenet"],
 ]) {
   const graph = { nodes: [{ type: "text" }, { type: network }] };
   const c = { id, case: { graph } };
@@ -681,6 +684,35 @@ for (const [id, network] of [
 for (const type of ["localskeleton", "moveset"]) {
   const graph = { nodes: [{ id: "fit", type: "skeleton" }, { id: "local", type }] };
   assert.throws(() => basicCases([{ id: "media/humanoid#fit-below-the-collar", case: { graph } }]), /embedded model/);
+}
+// A successful Face Rig generates local gestures even without a speech clip.
+// Keep the upload and the provider failure on both saved and flag passes.
+const fit = { id: faceRequest, case: {
+  graph: { nodes: [{ id: "b", type: "mupload" }, { id: "r", type: "facerig", fields: { model: "m" } }] },
+  routes: [{ status: 400 }], expect: { exit: 1 },
+} };
+assert.deepEqual(basicCases([fit]), [fit]);
+assert.deepEqual(basicCases([{ ...fit, id: "media/face#fit-only" }]), []);
+assert.throws(() => basicCases([{ ...fit, id: "media/game#blind-model" }]), /embedded model/);
+assert.throws(() => basicCases([{ ...fit, id: faceRequest + "-also" }]), /embedded model/);
+for (const change of [{ routes: [] }, { routes: [{ status: 200 }] }, { routes: [{ status: 400 }, { status: 200 }] },
+  { routes: [{ status: 400, turns: [{ status: 200 }] }] },
+  { expect: { exit: 0 } }, { graph: { nodes: [...fit.case.graph.nodes, { type: "game" }] } }]) {
+  assert.throws(() => basicCases([{ ...fit, case: { ...fit.case, ...change } }]), /Face Rig/);
+}
+const [fitReplay] = replayCases(spec, [fit]).cases;
+assert.deepEqual(fitReplay.settings, { "r.model": "m" });
+assert.deepEqual(fitReplay.routes, fit.case.routes);
+assert.deepEqual(fitReplay.expect, fit.case.expect);
+for (const id of ["media/face#mode-array", "media/face#speech-source-game", "media/face#speech-source-recording"]) {
+  const graph = { nodes: [{ type: "text" }, { type: "lipsync3d" }] };
+  const test = extra => basicCases([{ id, case: { graph, expect: { exit: 1 }, ...extra } }]);
+  assert.equal(test({}).length, 1);
+  for (const change of [{ graph: { nodes: [{ type: "lipsync3d", fields: { mesh: "file" } }] } },
+    { graph: { ...graph, links: [{ to: { port: "mesh" } }] } }, { inputs: { "lip.mesh": "file" } },
+    { settings: { "lip.mesh": "file" } }, { graph: { nodes: [...graph.nodes, { type: "localskeleton" }] } }]) {
+    assert.throws(() => test(change), /free of meshes/);
+  }
 }
 assert.throws(() => basicCases([{ ...newStep, case: {} }]), /review the graph/i);
 // Both forms can make a nominally plain upload run the embedded texture
@@ -791,20 +823,25 @@ const { valid, invalid } = overrides(spec, cases);
 assert.deepEqual(issues(check => overrideCoverage(spec, cases, valid, check)), []);
 const reduced = structuredClone(valid);
 for (const fixture of reduced) {
-  for (const { id, type } of fixture.graph.nodes) {
+  for (const { id, type, fields } of fixture.graph.nodes) {
     if (type === "resize" && fixture.settings[id + ".mode"] === "fill") delete fixture.settings[id + ".mode"];
     if (type === "resize" && fixture.settings[id + ".focusX"] === "0") delete fixture.settings[id + ".focusX"];
+    if (type === "voicenet" && fixture.settings[id + ".delivery"] === "gentle") fields.delivery = "gentle";
   }
 }
 const gaps = issues(check => overrideCoverage(spec, cases, reduced, check));
 assert.ok(gaps.some(d => d.path === "resize.mode.fill"));
 assert.ok(gaps.some(d => d.path === "resize.focusX.0"));
+assert.ok(gaps.some(d => d.path === "voicenet.delivery.gentle"));
 const untested = new Set(Object.entries(nodes).flatMap(([type, node]) => node.settings.map(s => type + "." + s.field)));
 for (const fixture of valid) {
   assert.equal(fixture.apiKey, null);
   assert.equal(fixture.expect.refused, "zz-control");
-  for (const { id, type, fields } of fixture.graph.nodes) for (const field of Object.keys(fields)) {
-    if (Object.hasOwn(fixture.settings, id + "." + field)) untested.delete(type + "." + field);
+  for (const { id, type, fields } of fixture.graph.nodes) for (const { field } of nodes[type].settings) {
+    const key = id + "." + field;
+    if (!Object.hasOwn(fixture.settings, key)) continue;
+    assert.notEqual(String(fields[field] ?? "").trim(), fixture.settings[key].trim(), key);
+    untested.delete(type + "." + field);
   }
 }
 assert.deepEqual([...untested], [], "every setting needs a --set check");
@@ -979,6 +1016,17 @@ const exampleCase = results => ({
   commands: ["js", "py", "rs"].map(name => ({ name })), coverage: { js: {}, py: {}, rs: {} },
   cases: [{ id: "example", results }],
 });
+{
+  const failedFit = sampleRun("/api/v1/chat/completions");
+  Object.assign(failedFit.detail.report, { nodes: { r: { status: "error" } }, runError: { code: "http" } });
+  const run = exampleCase({ js: failedFit, py: structuredClone(failedFit), rs: missingRun });
+  run.cases[0].id = faceRequest;
+  run.cases[0].results.py.detail.requests = [];
+  assert.deepEqual(mockCoverage(run), { js: { facerig: faceRequest }, py: {}, rs: {} });
+  assert.deepEqual(run.coverage.js, {});
+  failedFit.detail.report.runError.code = "other";
+  assert.deepEqual(mockCoverage(run).js, {});
+}
 for (const failed of ["js", "py", "rs"]) {
   const group = { js: sampleRun("/chat"), py: sampleRun("/chat"), rs: sampleRun("/chat"), [failed]: missingRun };
   const changed = failed === "rs" ? "py" : "rs";
@@ -1090,6 +1138,12 @@ const trace = {
 const capture = detail => ({ status: "pass", observed: observed("job", detail) });
 const pass = capture(trace);
 assert.ok(!JSON.stringify(pass).includes("example media"));
+{
+  const fitted = structuredClone(trace);
+  fitted.report.extraOutputs = { r: { controls: "{}", report: "fitted" } };
+  const changed = issues(check => observed("media/face#fit-only", fitted, undefined, check));
+  assert.deepEqual(changed.map(change => change.path), ["controls"]);
+}
 const repeated = structuredClone(trace);
 repeated.requests.push({ method: "GET", path: "/poll?job=8" }, { method: "GET", path: "/download", record: false });
 repeated.report.nodes.n.ms++;

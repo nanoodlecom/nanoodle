@@ -1,4 +1,5 @@
 import { dirname, resolve } from "node:path";
+import { faceRequest } from "./surveys.mjs";
 
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
@@ -259,12 +260,18 @@ export function overrides(spec, cases) {
       if (kind === "number") invalid.push({ name: "dynamic-" + key, graph: probe.graph,
         apiKey: null, settings: { [key]: "not-a-number" }, expect: refused(nodeId) });
     }
-    for (const step of graph.nodes) {
+    // A CLI can accept a repeated saved value without validating it. Keep
+    // prerequisites in the graph and pass the actual choices via --set.
+    if (probe.name.startsWith("options-")) for (const step of graph.nodes) {
       const all = spec.nodes[step.type].settings;
+      const required = all.filter(s => s.when && Object.hasOwn(step.fields, s.field)).map(s => s.when[0]);
       for (const [field, value] of Object.entries(step.fields)) {
         const setting = all.find(s => s.field === field);
-        if (!setting) continue;
-        settings[step.id + "." + field] = setting.kind === "color" ? "#336699" : String(value);
+        if (!setting || required.includes(field)) continue;
+        // The overlay coordinates must exist for the CLI to offer them.
+        if (setting.onlySet) step.fields[field] = "50";
+        else delete step.fields[field];
+        settings[step.id + "." + field] = setting.kind === "color" ? "#336699" : String(value).trim() || "example";
       }
     }
     values += Object.keys(settings).length;
@@ -355,11 +362,13 @@ export function guardProbes(spec, cases) {
 export function overrideCoverage(spec, cases, valid, check) {
   const seen = new Map();
   for (const { graph, settings } of valid) {
-    const types = new Map(graph.nodes.map(n => [n.id, n.type]));
+    const steps = new Map(graph.nodes.map(n => [n.id, n]));
     for (const [key, value] of Object.entries(settings)) {
       const dot = key.indexOf("."), id = key.slice(0, dot);
       if (id === "zz-control") continue;
-      const address = types.get(id) + key.slice(dot);
+      const step = steps.get(id), stored = step.fields[key.slice(dot + 1)];
+      if (String(stored ?? "").trim() === value.trim()) continue;
+      const address = step.type + key.slice(dot);
       if (!seen.has(address)) seen.set(address, new Set());
       seen.get(address).add(value);
     }
@@ -456,7 +465,9 @@ export function replayCases(spec, entries) {
   const cases = [];
   let inputs = 0, settings = 0;
   for (const { id, path, case: c } of entries) {
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || c.expect?.exit ||
+    // Face Rig still needs its real upload and settings replay. Both requests
+    // stop at the same mock HTTP error, before the local gesture model.
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest) ||
         c.inputs || c.settings || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {

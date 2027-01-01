@@ -269,6 +269,16 @@ await withPage(stub, async ({ open, run, until }) => {
   c = await describe("+v.modelOpts.qualty <- q.text");
   ok(c.startsWith(" ") && /v\.modelOpts\.qualty is no option of t\/pixels that a wire can fill\. It has: quality/.test(await run("window.asked")), "and hears about a name that isn't there: " + c);
 
+  // Import builds cards before restoring their wires. A malformed value must
+  // remain available for validation, and only a real mode wire may override it.
+  const invalid = Object.fromEntries(["mode", "take", "strength", "expression", "blink", "dialogue", "cues"].map(key => [key, [{ toString: "x" }]]));
+  const faces = graph([says("game"), node("broken", "lipsync3d", invalid), node("wired", "lipsync3d", { mode: invalid.mode }),
+    node("list", "lipsync3d", { mode: ["game"] })], "c.text > wired.mode");
+  await run(`applyGraphData(${JSON.stringify(faces)}), 0`);
+  ok(await run(`JSON.stringify(byId("broken").fields.mode)`) === JSON.stringify(invalid.mode), "the editor keeps a malformed speech mode for validation");
+  ok(await run(`["broken","wired","list"].map(id => byId(id).el.querySelector("[data-livevoice]").hidden).join()`) === "true,false,true",
+    "the editor recognizes Game dialogue from its wire and ignores list-valued modes");
+
   await open("/play.html", "!!window.NoodleApp?.runGraph");
   await run(`localStorage.setItem("no_lists", "1")`);
   c = JSON.parse(await run(`inPlayer(${late}, ["v"])`));
@@ -281,6 +291,9 @@ await withPage(stub, async ({ open, run, until }) => {
     await open("/play.html", "!!window.NoodleApp?.mount");
     await run(`{ document.body.innerHTML = '<div class="run-row"><button id="app-run">Run</button></div><div id="app-inputs"></div><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = ${JSON.stringify(g)}; NoodleApp.mount(); }`);
   };
+  await mount(faces);
+  const recording = await run(`[...document.querySelectorAll("#app-inputs textarea[data-ns=set]")].map(el => el.closest(".field").hidden).join()`);
+  ok(recording === "false,false,true,true,false,false", "only the wired Game dialogue hides the recording controls in an app: " + recording);
   // Run a local export. Selections from a wire, wired lists and an ordinary
   // dropdown each have a different public form, and the locks hide both sources.
   await mount(graph([

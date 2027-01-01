@@ -257,6 +257,46 @@ function settings(table) {
   })]));
 }
 
+// Run the real preflight in each page without rendering a face, starting
+// a Game or invoking a voice model. Include stale fields replaced by wires.
+export function voiceProblems(missingInput) {
+  const issues = [];
+  const probe = (name, type, fields, refused, sources = {}) => {
+    const step = { id: "step", type, fields };
+    const links = Object.keys(sources).map(key => ({
+      from: { node: key, port: key === "mesh" ? "model" : "text" }, to: { node: "step", port: key },
+    }));
+    try {
+      if (Boolean(missingInput(step, links, key => sources[key])) !== refused) issues.push(name);
+    } catch (error) {
+      issues.push(name + " threw " + error.message);
+    }
+  };
+  for (const voice of [null, "", "  "]) probe("game.blank", "game", { prompt: "Read this.", model: "m", voice }, false);
+  for (const voice of [false, 0, "voice", [], [null], {}, { toString: "text" }]) {
+    probe("game.voice." + JSON.stringify(voice), "game", { prompt: "Read this.", model: "m", voice }, true);
+  }
+  probe("voicenet.valid", "voicenet", { delivery: "gentle" }, false);
+  probe("voicenet.delivery", "voicenet", { delivery: ["gentle"] }, true);
+  const mesh = { id: "mesh", type: "facerig", fields: {} };
+  const lip = (name, fields, refused, extra = {}) =>
+    probe("lipsync3d." + name, "lipsync3d", { mode: "game", ...fields }, refused, { mesh, ...extra });
+  lip("valid", { expression: "happy", blink: false, take: 2, strength: 1 }, false);
+  const audio = { audio: { id: "audio", type: "aupload", fields: {} } };
+  lip("recording", { mode: "recording", dialogue: "Hello" }, false, audio);
+  lip("dialogue", { mode: "recording", dialogue: ["Hello"] }, true, audio);
+  lip("cues", { mode: "recording", cues: [] }, true, audio);
+  for (const [key, value] of Object.entries({ mode: "game", take: 2, strength: 1, expression: "happy", blink: true })) {
+    lip(key, { [key]: [value] }, true);
+  }
+  const stale = { mode: { toString: "game" } };
+  lip("object", stale, true);
+  lip("text", stale, false, { mode: { id: "mode", type: "text", fields: { text: "game" } } });
+  lip("pending", stale, false, { mode: { id: "mode", type: "llm", fields: {} } });
+  lip("optional", stale, true, { mode: { id: "mode", type: "text", fields: { text: "", optional: true } } });
+  return issues;
+}
+
 export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
   const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
   const { chrome, withPage } = await load("lib/chrome-page.mjs");
@@ -268,6 +308,7 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     const labels = await run("(" + renderLabels + ")(" + JSON.stringify(surveys) + ")");
     await open("/", 'typeof NODE_TYPES === "object" && typeof graph === "object" && !wsRestorePending');
     const engine = await run("loadNjsEngine().then(" + browserContract + ")");
+    checkApps("editor.voice", [], await run("(" + voiceProblems + ")(missingInput)"));
     const cards = await run("(" + inspectEditor + ")(" + declarations + "," + JSON.stringify(candidates) + "," + JSON.stringify(video) + ")");
     const editor = { ...cards, engine };
     let workflow, directory;
@@ -289,8 +330,9 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     return { editor, workflow, directory, labels };
   }, pages);
   const app = exportedPlayer(root, loadEngine, code => code.replace("return { mount, runGraph,",
-    "return { reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
+    "return { missingInput, reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
   if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
+  checkApps("player.voice", [], voiceProblems(app.missingInput));
   const player = { registry: declarations(app, candidates), settings: settings(app.SETTING_SPECS), inputs: settings(app.INPUT_SPECS) };
   player.videoOptions = Object.fromEntries(video.types.map(type => [type, app.dimOptionsFromItem(type, video.row, video.fields)]));
   for (const [type, card] of Object.entries(player.registry)) {

@@ -3,14 +3,20 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { caseDigest } from "./inventory.mjs";
 import { checkUploads } from "./probes.mjs";
+import { faceRequest } from "./surveys.mjs";
 
 // These workflows only serialize settings. Never let the basic run turn a
 // Network recipe into a Game, even if a fixture gains a new node or wire.
 const localRecipeSamples = new Set([
   "run/game-networks#three-local-recipes", "run/game-networks#override-with-text",
   "run/voice-network#local", "run/voice-network#wired-pronunciations",
+  "run/voice-network#text-settings", "run/voice-network#voice-overrides", "run/voice-network#delivery-array",
 ]);
 const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steeringnet", "voicenet"]);
+const speechRefusals = new Set([
+  "speech-source-game", "speech-source-recording", "mode-array", "take-array", "strength-array",
+  "expression-array", "blink-array", "cues-array", "dialogue-array",
+].map(name => "media/face#" + name));
 
 // Each filter must match at least one case. The kit uses substring filters.
 // These are canned HTTP replies and local media, including negative and polling paths.
@@ -31,9 +37,10 @@ export const samples = [
   "provider/transcribe-link#public-link", "jobs/transcribe#answers-later", "provider/split-song#six-sounds",
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
-  "media/game#blind-model", "media/craft#draw2d-effort", "media/animated#build-and-bow", "media/face#fit-only", "media/humanoid#fit-below-the-collar",
+  "media/game#blind-model", "media/craft#draw2d-effort", "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
+  faceRequest, ...speechRefusals,
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
-  "run/voice-network#cannot-grant-speech-with-text",
+  "run/voice-network#cannot-grant-speech-with-text", "run/voice-network#voice-object", "run/voice-network#voice-array",
   "run/setting-wires#speech", "run/setting-wires#shape-under-another-name", "run/setting-wires#quiet-text",
 ];
 
@@ -42,7 +49,7 @@ export const samples = [
 // mode, even if it has not yet appeared in the published node table.
 const basicTypes = new Set([
   "animated", "artdirector", "aupload", "build3d", "choice", "cleanvoice", "composite", "decide", "draw2d",
-  "edit", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lipsync", "llm", "model3d",
+  "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lipsync", "llm", "model3d",
   "motiondirector", "mupload", "music", "overlayvideo", "remix", "resize", "skeleton", "splitsong", "text", "transcribe",
   "tts", "tvideo", "upload", "vedit", "videosound", "vision", "vupload",
 ]);
@@ -105,6 +112,30 @@ export function basicCases(entries) {
       }
     }
     checkUploads(fixture.graph.nodes, id);
+    // A successful fit always runs a local gesture model. Keep the real
+    // request, with exactly one failing reply, even during a baseline refresh.
+    if (id === faceRequest) {
+      const { graph, routes } = fixture;
+      const route = routes?.[0];
+      // A turn can override the status of its parent route.
+      if (graph.nodes.length !== 2 || graph.nodes[0].type !== "mupload" || graph.nodes[1].type !== "facerig" ||
+          !Array.isArray(routes) || routes.length !== 1 || route?.status !== 400 || fixture.expect?.exit !== 1 ||
+          Object.keys(route).some(k => !["method", "path", "times", "status", "json"].includes(k))) {
+        throw new Error("Keep the Face Rig request refusal in basic mode and successful fits in the full suite.");
+      }
+      continue;
+    }
+    // These refusals exercise both speech modes with no face to animate,
+    // even if a CLI stops validating the setting or ignores an override.
+    if (speechRefusals.has(id)) {
+      const { graph, settings } = fixture;
+      if (fixture.inputs || fixture.expect?.exit !== 1 || Object.keys(settings || {}).some(k => k !== "lip.mode") ||
+          graph.nodes.some(n => !["text", "lipsync3d"].includes(n.type) || n.fields?.mesh != null) ||
+          graph.links?.some(l => l.to?.port !== "dialogue")) {
+        throw new Error("Keep speech refusals free of meshes and embedded model runs in basic mode.");
+      }
+      continue;
+    }
     const allowed = localRecipeSamples.has(id) ? localRecipeTypes : basicTypes;
     const step = fixture.graph.nodes.find(n => !allowed.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
@@ -151,7 +182,9 @@ export function restoreCaseIds(result) {
 const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);
 const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
-  ["run/voice-network#cannot-grant-speech-with-text", { Game: null }],
+  ...["cannot-grant-speech-with-text", "voice-object", "voice-array"].map(name => ["run/voice-network#" + name, { Game: null }]),
+  ["run/voice-network#delivery-array", { "Voice Network": null }],
+  ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
   ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",
@@ -246,12 +279,28 @@ export function comparableTraces(previous, selected, traces) {
   return comparable;
 }
 
+// The kit credits successful steps. For the basic request check only, count
+// Face Rig's deliberate HTTP failure after verifying that it reached the mock.
+// The full kit still requires a successful fit in each executor.
+export function mockCoverage(result) {
+  const fit = result.cases.find(c => c.id === faceRequest);
+  return Object.fromEntries(result.commands.map(({ name }) => {
+    const table = Object.fromEntries(Object.entries(result.coverage[name]).filter(([, id]) => id));
+    const run = fit?.results[name], { requests, report } = run?.detail ?? {};
+    if (run?.status === "pass" && requests?.length === 1 && requests[0].method === "POST" &&
+        requests[0].path === "/api/v1/chat/completions" && report?.nodes?.r?.status === "error" &&
+        report.runError?.code === "http") table.facerig = faceRequest;
+    return [name, table];
+  }));
+}
+
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
 export async function protocols(result, spec, decodePng, check, selected = samples) {
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
   const required = Object.keys(spec.nodes).filter(t => ["network", "endpoint"].includes(spec.nodes[t].runs));
+  const coverage = mockCoverage(result);
   for (const { name } of result.commands) {
-    check(name + ".missingMock", [], required.filter(t => !result.coverage[name][t]));
+    check(name + ".missingMock", [], required.filter(t => !coverage[name][t]));
   }
   const traces = {}, missingHeaders = new Set();
   for (const { id, results } of result.cases) {

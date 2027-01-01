@@ -8336,6 +8336,16 @@ const STEP_NEEDS = {
 function missingInput(n, links, byId){
   const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port && !leftEmpty(byId(l.from.node)));   // a wire can fill a field too
   if(optNode(n) || n.type==="decide" && (wired("mode") || decideMode(n.fields)!=="pick") || n.type==="split" && (wired("missing") || n.fields.missing==="empty")) return "";
+  if(n.type==="game" && n.fields.voice!=null && (typeof n.fields.voice!=="string" || n.fields.voice.trim())) return t("Connect Voice Network to Network on Game.");
+  if(n.type==="lipsync3d"){
+    // A list can stringify to a valid choice. Only check saved fields
+    // that survive the wires. A blank optional Text leaves the field alone.
+    for(const key of ["mode","take","strength","expression","blink","dialogue","cues"]){
+      if(n.fields[key]==null || typeof n.fields[key]!=="object") continue;
+      const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
+      if(!wire || sureText(wire, links, byId)===null) return t("Check Lip Sync 3D's " + key + " setting.");
+    }
+  }
   const lacks = (STEP_NEEDS[n.type] || []).find(([port, least, says, ...own])=> !own.some(key=> wired(key) || String(n.fields[key] ?? "").trim())
     && links.reduce((sum, l)=> sum + (l.to.node===n.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node)) ? l.from.port==="images" ? 2 : 1 : 0), 0) < least);
   if(lacks) return t(typeof lacks[2]==="function" ? lacks[2]() : lacks[2]);
@@ -8344,7 +8354,6 @@ function missingInput(n, links, byId){
     try{ globalThis.NanoodleEngine?.gameNetwork?.(n.type, networkFields(n, links, byId)); }
     catch(error){ return t(error.message); }
   }
-  if(n.type==="game" && String(n.fields.voice ?? "").trim()) return t("Connect Voice Network to Network on Game.");
   if(/^(spellforge|livingworlds|artdirector)$/.test(n.type)){
     // A saved target might be unsupported even while the engine is loading.
     if(n.type==="artdirector" && n.fields.target!==undefined && !/^(spellforge|livingworlds)$/i.test(String(n.fields.target).trim())) return t("Choose Spell Forge or Living Worlds.");
@@ -8372,7 +8381,7 @@ function missingInput(n, links, byId){
       if(["prompt","model"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Face Rig takes text here. Connect the GLB to the mesh input.");
     }else{
       const source=links.find(l=>l.to.node===n.id && l.to.port==="mode"), incoming=source && sureText(source, links, byId);
-      const pending=source && incoming===undefined, mode=String(incoming ?? n.fields.mode ?? "").trim() || "recording";
+      const pending=source && incoming===undefined, mode=pending ? "" : String(incoming ?? n.fields.mode ?? "").trim() || "recording";
       if(!pending && mode!=="game" && mode!=="recording") return t("Choose Recording or Game dialogue in Lip Sync 3D.");
       const recording=!pending && mode==="recording";
       if(recording && !wired("audio")) return t("Connect a voice to Lip Sync 3D or choose Game dialogue.");
@@ -13446,7 +13455,8 @@ async function mountVoiceNetwork(n){
 // back to Recording restores the typed transcript and cue overrides.
 function refreshSpeechCard(n){
   if(!n?.el || n.type!=="lipsync3d") return;
-  const game=String(wiredFieldValue(n,"mode") ?? n.fields.mode ?? "").trim()==="game";
+  const mode=wiredFieldValue(n,"mode") ?? n.fields.mode;
+  const game=typeof mode==="string" && mode.trim()==="game";
   const wired=(dir,port)=>graph.links.some(l=>l[dir].node===n.id && l[dir].port===port);
   let conflict=false;
   for(const p of n.el.querySelectorAll('.prow .port[data-port="audio"], .prow .port[data-port="cues"]')){
@@ -14052,8 +14062,12 @@ const NODE_TYPES = {
     textPorts:["mode","take","strength","expression","blink","dialogue","cues"],
     inputs:[{name:"mesh",type:"model3d",label:"Face rig"},{name:"audio",type:"audio",label:"Voice"}],
     outputs:[{name:"model",type:"model3d"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"poses"},{name:"controls",type:"text"},{name:"report",type:"text"},{name:"audio",type:"audio"},{name:"cues",type:"text"}], preview:"craft",
-    body:n=>`
-      <div><label>Speech source</label><select data-f="mode">${optsHTML([["recording","Recording"],["game","Game dialogue"]],n.fields.mode||"recording")}</select></div>
+    body:({fields})=>{
+      // A saved list or object is invalid, but a wire can replace it after the
+      // card mounts. Show editable controls and keep the original for Run.
+      const value=(key,fallback)=> fields[key]==null || typeof fields[key]==="object" ? fallback : fields[key];
+      return `
+      <div><label>Speech source</label><select data-f="mode">${optsHTML([["recording","Recording"],["game","Game dialogue"]],value("mode","recording"))}</select></div>
       <div class="fhint" data-livevoice hidden>Connect model to Game for mouth movement. Connect Voice Network to the same Game to hear the words.</div>
       <div class="fhint" data-recording>Connect Face Rig and up to 60 seconds of speech. Dialogue helps time the lips. To change the words, replace the recording.</div>
       <div data-voiceconflict hidden>
@@ -14062,19 +14076,20 @@ const NODE_TYPES = {
         <button type="button" data-unwirevoice>Disconnect recording wires</button>
       </div>
       <div class="two">
-        <div><label>Gesture take</label><input data-f="take" type="number" min="1" max="8" step="1" value="${esc(n.fields.take??1)}"/></div>
-        <div><label>Speech strength</label><input data-f="strength" type="number" min="0.25" max="1.5" step="0.05" value="${esc(n.fields.strength??1)}"/></div>
+        <div><label>Gesture take</label><input data-f="take" type="number" min="1" max="8" step="1" value="${esc(value("take",1))}"/></div>
+        <div><label>Speech strength</label><input data-f="strength" type="number" min="0.25" max="1.5" step="0.05" value="${esc(value("strength",1))}"/></div>
       </div>
       <div class="two">
-        <div><label>Expression</label><select data-f="expression">${optsHTML(["neutral","happy","worried","surprised","focused"].map(v=>[v,v]),n.fields.expression||"neutral")}</select></div>
-        <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" data-f="blink"${/^(true|1|yes|on)$/i.test(String(n.fields.blink??"").trim()||"true")?" checked":""}/><span>Blink</span></label></div>
+        <div><label>Expression</label><select data-f="expression">${optsHTML(["neutral","happy","worried","surprised","focused"].map(v=>[v,v]),value("expression","neutral"))}</select></div>
+        <div><label style="display:flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" data-f="blink"${/^(true|1|yes|on)$/i.test(String(value("blink","")).trim()||"true")?" checked":""}/><span>Blink</span></label></div>
       </div>
-      <div data-recording><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(n.fields.dialogue||"")}</textarea></div>
+      <div data-recording><label>English dialogue</label><textarea data-f="dialogue" maxlength="2000" style="min-height:56px" placeholder="Optional. Type the words you hear. Spell out numbers.">${esc(value("dialogue",""))}</textarea></div>
       <details data-recording><summary>Mouth cues (JSON)</summary>
-        <div><textarea data-f="cues" aria-label="${esc(t("Mouth cues (JSON)"))}" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(n.fields.cues||"")}</textarea></div>
+        <div><textarea data-f="cues" aria-label="${esc(t("Mouth cues (JSON)"))}" data-no-i18n placeholder='{"mouthCues":[{"start":0,"end":0.15,"value":"mbp"}]}'>${esc(value("cues",""))}</textarea></div>
         <div class="fhint">Leave blank for automatic timing. Paste edited mouthCues or Rhubarb JSON to replace it.</div>
       </details>
-      <div class="fhint" data-recording>For a recorded line in Game, connect both model and audio. To speak new lines as you play, choose Game dialogue.</div>`,
+      <div class="fhint" data-recording>For a recorded line in Game, connect both model and audio. To speak new lines as you play, choose Game dialogue.</div>`;
+    },
     mount(n){
       const cut=n.el.querySelector("[data-unwirevoice]");
       cut.addEventListener("pointerdown", e=>e.stopPropagation());

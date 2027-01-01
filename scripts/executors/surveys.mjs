@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 
+// The provider must reject this request before Face Rig generates any poses.
+export const faceRequest = "media/face#fit-request";
+
 // Independently specify the text and layout sent by Animated, Face Rig and Skeleton.
 // Native system fonts vary between machines, even with the same browser.
 export const surveys = {
-  "media/face#fit-only": {
+  [faceRequest]: {
     request: 0, width: 720, height: 784, background: "#171d36", font: "bold 16px system-ui", quality: 0.93,
     captions: [["+Z", 0, 0], ["+X", 360, 0], ["-Z", 0, 392], ["-X", 360, 392]],
     x: 10, y: 22, labelWidth: 56, labelHeight: 28,

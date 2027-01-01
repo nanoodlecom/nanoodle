@@ -16,7 +16,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
@@ -325,8 +325,7 @@ async function verify(options, temp) {
   log("Running local media and loopback provider fixtures in all three CLIs");
   const result = await checkCases("mock", selected.map(c => c.case), { capture: true, coverage: true });
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
-  state.mockCoverage = Object.fromEntries(Object.entries(result.coverage).map(([name, table]) =>
-    [name, Object.fromEntries(Object.entries(table).filter(([, id]) => id))]));
+  state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"));
   state.counts.mockCases = result.cases.length;
   const replay = replayCases(spec, selected);

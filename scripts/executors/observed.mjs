@@ -5,6 +5,14 @@ const keys = value => Object.keys(value || {}).sort();
 const map = (obj, fn) => Object.fromEntries(keys(obj).map(k => [k, fn(obj[k])]));
 const distinct = values => [...new Set(values.map(v => JSON.stringify(v)))].sort().map(s => JSON.parse(s));
 
+// Preserve the successful fit's reviewed control data when the basic
+// request stops before generating poses. The kit checks the media types.
+const fittedControls = JSON.stringify({
+  version: 1, front: "+Z",
+  controls: ["jawOpen", "mouthStretch", "mouthPucker", "mouthPress", "lipBite", "tongueUp", "upperLipRaise", "smile", "frown"],
+  gestures: ["aa", "ee", "ih", "oh", "ou", "mbp", "fv", "ss", "sh", "l", "dd", "rr", "happy", "worried"],
+});
+
 function fields(value) {
   if (value === null) return "null";
   if (Array.isArray(value)) return distinct(value.map(fields));
@@ -119,6 +127,11 @@ export function observed(id, { exit, report, requests }, headerSize, check, uplo
     const present = value => value != null;
     result.outputs = map(report.outputs, present);
     result.extra = map(report.extraOutputs, ports => map(ports, present));
+    if (id === "media/face#fit-only") {
+      const fit = report.extraOutputs?.r;
+      check("controls", fittedControls, fit?.controls);
+      result.fitReport = fit?.report;
+    }
     result.steps = map(report.stepFiles, ports => map(ports, present));
     result.frames = map(report.frameFiles, frames => frames.map(present));
     result.gated = distinct((report.gated || []).map(({ nodeId, yes, skipped }) => ({ nodeId, yes, skipped })));

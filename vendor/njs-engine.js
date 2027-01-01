@@ -1,5 +1,5 @@
-/* data-hash=8643ab92f4ba7c66 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-0bb661badafb (243 modules)
+/* data-hash=83e99fc2a5792854 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-61aaa0ae9cb7 (243 modules)
 
 # Face animation model credits
 
@@ -12659,7 +12659,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     designSettings(type, f, (key) => !full && known(key) && !ports.has(key));
   }
   if (GAME_NETWORK_STEPS.includes(type)) networkSettings(type, f, known);
-  if (type === "game" && filled(f.voice))
+  if (type === "game" && f.voice != null && (typeof f.voice !== "string" || f.voice.trim() !== ""))
     throw new NanoodleError("Connect Voice Network to Network on Game.", { code: "invalid-setting" });
   if (type === "facerig") faceSettings(f, known);
   if (type === "lipsync3d") {
@@ -15779,7 +15779,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.37.0";
+const VERSION = "0.37.1";
 
 __x.VERSION = VERSION;
 });
@@ -41554,5 +41554,5 @@ __x.OPENING = OPENING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.version = "src-0bb661badafb";
+  window.NanoodleEngine.version = "src-61aaa0ae9cb7";
 })();

@@ -9563,7 +9563,7 @@
         "warnings": []
       }
     },
-    "media/face#fit-only": {
+    "media/face#fit-request": {
       "requests": [
         {
           "auth": true,
@@ -9596,27 +9596,181 @@
           "path": "/api/v1/chat/completions"
         }
       ],
-      "exit": 0,
+      "exit": 1,
       "report": {
         "contract": 1,
-        "costExact": true,
-        "costUsd": 0.01,
-        "errors": [],
-        "extraOutputs": {
-          "r": {
-            "controls": "{\"version\":1,\"front\":\"+Z\",\"controls\":[\"jawOpen\",\"mouthStretch\",\"mouthPucker\",\"mouthPress\",\"lipBite\",\"tongueUp\",\"upperLipRaise\",\"smile\",\"frown\"],\"gestures\":[\"aa\",\"ee\",\"ih\",\"oh\",\"ou\",\"mbp\",\"fv\",\"ss\",\"sh\",\"l\",\"dd\",\"rr\",\"happy\",\"worried\"]}",
-            "image": "{{out}}/r_image.png",
-            "report": "Added a projected mouth. Check its placement from the front and side.\nFace points along +Z. Connect the model to Lip Sync 3D for Game dialogue or a recording.\n9 controls · 14 gestures\nNo independent blink controls on this face.",
-            "sheet": "{{out}}/r_sheet.jpg"
-          }
-        },
+        "costExact": false,
+        "costUsd": 0,
+        "errors": [{"code":"http","name":"r","nodeId":"r"}],
         "gated": [],
-        "nodes": {"b":{"costUsd":null,"error":null,"runId":null,"status":"done"},"r":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
-        "outputs": {"r":"{{out}}/r.glb"},
+        "nodes": {"b":{"costUsd":null,"error":null,"runId":null,"status":"done"},"r":{"costUsd":null,"error":"400: No fit for this fixture.","runId":null,"status":"error"}},
+        "outputs": {"r":null},
         "payments": [],
         "promptTrims": [],
         "remainingBalance": null,
-        "runError": null,
+        "runError": {"code":"http"},
+        "warnings": []
+      }
+    },
+    "media/face#speech-source-recording": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Lip Sync 3D","nodeId":"lip"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "media/face#speech-source-game": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"lip"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#mode-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#take-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#strength-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#expression-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#blink-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "media/face#dialogue-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "media/face#cues-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Lip Sync 3D","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
         "warnings": []
       }
     },
@@ -10688,6 +10842,96 @@
         "warnings": [{"code":"invalid-target-port"}]
       }
     },
+    "run/voice-network#text-settings": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"choice":{"costUsd":null,"error":null,"runId":null,"status":"done"},"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Narrator":"{\"version\":1,\"kind\":\"voice\",\"speaker\":\"bright\",\"delivery\":\"gentle\",\"pace\":125}"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "run/voice-network#voice-overrides": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Voice Network":"{\"version\":1,\"kind\":\"voice\",\"speaker\":\"warm\",\"delivery\":\"gentle\",\"pace\":75,\"pronunciations\":\"nyx = nicks\"}"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "run/voice-network#voice-object": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Game","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#voice-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Game","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#delivery-array": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Voice Network","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
     "run/voice-network#wired-pronunciations": {
       "requests": [],
       "exit": 0,
@@ -11270,7 +11514,7 @@
       "media/drawing": 10,
       "media/encoder": 3,
       "media/extractaudio": 10,
-      "media/face": 20,
+      "media/face": 30,
       "media/framing": 5,
       "media/game-networks": 1,
       "media/game-references": 5,
@@ -11418,7 +11662,7 @@
       "run/switch-wires": 22,
       "run/undeclared-options": 9,
       "run/value-words": 6,
-      "run/voice-network": 22,
+      "run/voice-network": 26,
       "run/whole-picture-lists": 21,
       "run/wired-fields": 53,
       "run/wired-values": 6,
@@ -12773,6 +13017,16 @@
       "media/face#bad-expression-before-fit": "31Uc3SlXHs8jH6ApYJY6xheyM47VaJT22xLFd3sqAfk",
       "media/face#bad-overlap-before-fit": "fEhfMu3zLL04i7dIzxM_84h03ejsVv8sWshAke3Hhfs",
       "media/face#fit-only": "dEfERBNvhvNrGqKoQGSgE0PDFSiN6SIHWnNepBWGBuU",
+      "media/face#fit-request": "GinpkVEgy9DNQDEECV-YeKZ0XGUqgzmHe4mqYqw0u5Q",
+      "media/face#speech-source-recording": "xLHPiIyQj0CdFPIK0ZDjvgNOGfW6rjqHg8GfevUjjYw",
+      "media/face#speech-source-game": "RqTDCiWqUugP5T11SzfwaKd7E4IOD3s22AJEJnCpOxQ",
+      "media/face#mode-array": "BRwxYxlj5Fl6QrOx5wMD-qzzb5oQuwwm0acRPN71vZQ",
+      "media/face#take-array": "IgJEEl-sabgvkXMRMm54zYQE84JFQP2jB0s8nEitOvQ",
+      "media/face#strength-array": "EblDqBDVnrshfHNILctL9RMlC4b7mTQ8a3gXtN_wE0E",
+      "media/face#expression-array": "Xo09t0wwIfSWsoNhCBFG8FVB_AxPt6X35qRN6-MCKY8",
+      "media/face#blink-array": "yT4wDgIPpjQwu8wnuWarVDYh0FtMn21SBUMLawC0uZk",
+      "media/face#dialogue-array": "1KAuiA87kfReDUHoLikeVsPTVkGBicZX8awE1Jb4HuY",
+      "media/face#cues-array": "AoXCKStYlibn7xvH9-qWmhAusi44IFBrisESoS3PJCo",
       "media/framing#inspect": "AsemYPYcWnqeyXdhX7lQBzk8PVj56Dyq2qb1SaIZVUk",
       "media/framing#left": "sux9HXNPjCK2_fVeUfKjJwr9fMq51FhQU-dfEE2Mgqs",
       "media/framing#right": "VoNcwVWVw0hkkebd6kx78076DuZ8xsXA4zB3evbu0jw",
@@ -15408,6 +15662,10 @@
       "run/voice-network#competing-voices": "wQc30BhBBjTuJRe04cMjxJNLAAmU8uP3qs34nDsOkQo",
       "run/voice-network#text-settings": "UdmuhqNgOB6S4yCop8dYOgZWc4YDyJX_cua0HFx3TYM",
       "run/voice-network#literal-voice": "e9AjNDy5eVmszqgX6a6FYl058-a1SjQFp7bwcX7ZnYo",
+      "run/voice-network#voice-overrides": "KXHIe3dwDh7nN8iL__EFZo1t2i39XzSloRAjvZ830VM",
+      "run/voice-network#voice-object": "7dRdwcrjsZW_BG-MB0labeQLLM1YPIUywLGDw2dK_Sk",
+      "run/voice-network#voice-array": "v-bLjG5dDM3BHXRtqBvvEoBcK_LFZacDz8jvgU7x0OU",
+      "run/voice-network#delivery-array": "7zKL00KK1ToQXiYc6OnKd_AJg2zx2ESRIFUUX2UOIkU",
       "run/voice-network#malformed-pace": "oEZE-fWTkxu1PYdfbjJT187H3orbQrD6bywa2RSqBos",
       "run/voice-network#fractional-pace": "hu7ADH0QMznVJa3qPnb-u1NOocHPBCMqiy3L0PbXtTk",
       "run/voice-network#wired-pronunciations": "sRUUYLqFv2E8GQmIcu-AB7hPYSat8phKjyNB-atIhuE",
