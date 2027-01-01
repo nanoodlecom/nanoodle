@@ -16,6 +16,20 @@ const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steerin
 const castRefusals = new Set([
   "duplicate-person", "bad-id", "unknown-profile", "bad-label", "too-many-people", "array-cast",
 ].map(name => "run/voice-network#" + name));
+// These wires would discard part of the user's input. The kit's refused
+// assertion requires zero requests, zero cost and no started steps, even
+// when a paid step comes before the bad wire. Keep the Python output names.
+const mediaRefusals = new Map([
+  ["provider/llm-media#catalog-no-vision", "Out"],
+  ["provider/llm-media#catalog-no-audio", "Out"],
+  ["provider/llm-video#catalog-no-video", "Out"],
+  ["provider/vision#catalog-no-vision", "Out"],
+  ["provider/edit#catalog-max-input", "Out"],
+  ["provider/edit#catalog-silent-on-input", "Out"],
+  ["run/preflight-inputs#wires-in-another-order", "Edit"],
+  ["run/preflight-machine#blind-model-with-a-wired-picture", "Broken"],
+  ["run/preflight-model#wired-model-that-cannot-see", "Broken"],
+]);
 const speechRefusals = new Set([
   "speech-source-game", "speech-source-recording", "mode-array", "take-array", "strength-array",
   "expression-array", "blink-array", "cues-array", "dialogue-array",
@@ -30,6 +44,8 @@ export const samples = [
   "interface/override-options", "media/framing", "media/composite-positions", "media/overlayvideo#half-pixel-offset",
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
+  ...mediaRefusals.keys(), "provider/edit#three-images", "provider/llm-media#catalog-row-without-capabilities",
+  "provider/llm-video#catalog-video-input", "provider/llm-video#behind-an-open-gate-fails-then",
   "provider/vision#default-question", "provider/transition-director#particlemorph",
   "interface/setting-repair", "interface/setting-values#select-saved-value",
   "interface/atelier", "provider/atelier",
@@ -106,6 +122,13 @@ export function basicCases(entries) {
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
+    if (mediaRefusals.has(id)) {
+      const { exit, refused, runError } = fixture.expect ?? {};
+      if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
+          !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== "unsupported-model-input") {
+        throw new Error("Keep the refusal before any provider request for " + id + ".");
+      }
+    }
     if (fixture.command === "inspect") continue;
     const { note, expect, ...execution } = fixture;
     checkDestinations(execution, id);
@@ -202,6 +225,7 @@ const refusedOutputs = new Map([
   ...["cannot-grant-speech-with-text", "voice-object", "voice-array"].map(name => ["run/voice-network#" + name, { Game: null }]),
   ["run/voice-network#delivery-array", { "Voice Network": null }],
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
+  ...Array.from(mediaRefusals, ([id, output]) => [id, { [output]: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],

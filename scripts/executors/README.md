@@ -524,6 +524,14 @@ individual price cases, including groups with several prices.
   execution, including validation probes. Use `--full` to render a recipe.
   The test requires a request from **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
+  Nine cases require an incompatible media wire to stop the whole graph
+  before any request, even when an earlier step would incur a charge.
+  They cover chat models that cannot take pictures, sound or video, Vision,
+  Edit picture limits, wire order and a model selected by another step.
+  A separate case opens a decision gate and checks that only the decision
+  request went out. Three successful cases replay pictures, audio and
+  video through CLI overrides, including a chat model whose catalog row
+  omits the capabilities field.
   A successful Face Rig fit runs an embedded gesture model. In basic mode
   the mock returns HTTP 400 after receiving the four views. Each executor
   must report that one request, the error on Face Rig, no fitted output
