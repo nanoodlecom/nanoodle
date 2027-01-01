@@ -9,13 +9,30 @@ from pathlib import Path
 import numpy as np
 import particlegan as pg
 import torch
+from conditional import examples
 from particles import metrics, mlp
 from phrases import CHARACTERS, MEAS, STEPS
+from profiles import collect, fit, predict, signature
 from train import Articulate
 
 
 def summarize(stats):
     return {key: round(float(v), 6) for key, v in stats.items()}
+
+
+def spectrum(rows):
+    # Each unvoiced grain is phase-independent. Compare the average power
+    # in eight 1 kHz bands, after removing the bank mean and normalizing
+    # each grain to unit RMS just as the source does at playback.
+    x = rows.astype("d") - rows.mean(0, dtype="d")
+    x /= np.sqrt((x * x).mean(1, keepdims=True)).clip(1.0e-6)
+    power = np.abs(np.fft.rfft(x)[:, 1:]) ** 2
+    bands = power.reshape(len(x), 8, 4).mean((0, 2))
+    return 10 * np.log10((bands / bands.mean()).clip(1.0e-8))
+
+
+def db_error(a, b):
+    return round(float(np.sqrt(((a - b) ** 2).mean())), 4)
 
 
 def prior_impact(state, ids, generator, raw_bank):
@@ -24,6 +41,8 @@ def prior_impact(state, ids, generator, raw_bank):
     procedure = c["recipe"].split("'")[1]
     recipe = pg.get_recipe(
         procedure,
+        conditioning="conditional",
+        num_classes=len(CHARACTERS),
         z_dim=c["z"],
         batch_size=c["batch"],
         total_steps=c["steps"],
@@ -31,14 +50,20 @@ def prior_impact(state, ids, generator, raw_bank):
         num_particles=20000,
     )
     if repr(recipe) != c["recipe"] or recipe.prior_update != "learned":
-        raise ValueError("A matching ParticleGAN recipe with learned particles is required.")
+        raise ValueError(
+            "A matching ParticleGAN recipe with learned particles is required."
+        )
     # Recreate the pre-training table with the original ParticleGAN initializer.
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(c["seed"])
-        before = pg.init.deterministic_orthogonal_(recipe.make_prior(), seed=c["seed"]).z.detach()
+        before = pg.init.deterministic_orthogonal_(
+            recipe.make_prior(), seed=c["seed"]
+        ).z.detach()
     shift = float((before - state["particles"]).abs().mean())
     if not np.isclose(shift, state["shift"], atol=1e-7):
-        raise ValueError("The movement from the initial prior disagrees with the checkpoint.")
+        raise ValueError(
+            "The movement from the initial prior disagrees with the checkpoint."
+        )
     output = generator(before[ids]).numpy()
     delta = np.mean(np.abs(output - raw_bank[ids]), axis=1)
     return {
@@ -55,7 +80,10 @@ def verify(args):
     assert hashlib.sha256(path.read_bytes()).hexdigest() == details["sha256"]
     reference = torch.load(args.filter, map_location="cpu", weights_only=True)
     recipe = reference["config"]
-    assert details["filter"]["step"] == reference["step"] and recipe == details["filter"]["config"]
+    assert (
+        details["filter"]["step"] == reference["step"]
+        and recipe == details["filter"]["config"]
+    )
     width = recipe["features"]
     # A whole non-padded phrase, with its actual phrase boundaries.
     with np.load(args.data / (CHARACTERS[0] + "-phrases.npz")) as phrases:
@@ -71,55 +99,123 @@ def verify(args):
     values = np.frombuffer(raw, dtype="f")
     assert np.isfinite(values).all()
     results = {"model": details["sha256"], "split": args.split}
+    profile = fit(args.labels)
     for name in ("pulses", "fricatives", "delivery"):
         meta = details["particlegan"][name]
         step = meta["step"]
-        state = torch.load(args.particles / f"{name}-{step}.pt", map_location="cpu", weights_only=True)
+        state = torch.load(
+            args.particles / f"{name}-{step}.pt", map_location="cpu", weights_only=True
+        )
         c = state["config"]
-        assert c == meta["config"] and state["source"] == meta["served"] and state["shift"] > 0
-        assert state["shift"] == meta["shift"] and state["step"] == step and c["group"] == name
-        generator = mlp(c["z"], c["width"], c["shape"][1]).eval()
+        assert (
+            c == meta["config"]
+            and state["source"] == meta["served"]
+            and state["shift"] > 0
+        )
+        assert (
+            state["shift"] == meta["shift"]
+            and state["step"] == step
+            and c["group"] == name
+        )
+        assert c["speakers"] == CHARACTERS
+        generator = mlp(c["z"] + len(CHARACTERS), c["width"], c["shape"][1]).eval()
         generator.load_state_dict(state["generation"])
-        raw_bank = generator(state["particles"]).numpy()
+        train = examples(args.labels, name, "train")
+        pooled = np.concatenate(train)
+        assert c["hash"] == hashlib.sha256(pooled.tobytes()).hexdigest()
+        assert c["counts"] == [len(x) for x in train]
         mean, scale = state["mean"].numpy(), state["scale"].numpy()
-        ids = meta["priorIds"]
-        if isinstance(ids, int):
-            ids = list(range(ids))
-        if len(set(ids)) != len(ids) or min(ids) < 0 or max(ids) >= len(raw_bank):
-            raise ValueError(f"{name} includes duplicate or invalid prior rows")
-        target = raw_bank[ids]
-        decoded = values[: target.size].reshape(target.shape)
-        values = values[target.size :]
-        mae = float(np.mean(np.abs((decoded - mean) / scale - target)))
-        if abs(mae - meta["quantizationMAE"]) > 1.0e-5 or mae > 0.012:
-            raise ValueError(f"{name} device mismatch, average error {mae}")
-        with np.load(args.data / (name + ".npz")) as d:
-            train = d["train"]
-            assert c["hash"] == hashlib.sha256(train.tobytes()).hexdigest()
-            divisor = train.std(0).clip(1.0e-5) * 2.5
-            ref = (d[args.split] - mean) / divisor
-        # The whole served bank and the shipped subset differ by design.
-        # Assess the generated values before any filtering or mixing.
-        normalized = (decoded - mean) / divisor
-        served = raw_bank * scale / divisor
+        divisor = pooled.std(0).clip(1.0e-5) * 2.5
+        refs = examples(args.labels, name, args.split)
+        codes = torch.eye(len(CHARACTERS)) * c["condition"]
+        if name == "pulses":
+            signatures, identities = collect(refs)
+            inferred = predict(profile, signatures)[:, 1:].argmax(1)
+        if name == "fricatives":
+            measured = [spectrum(r) for r in refs]
+            baseline = spectrum(pooled)
+        scores = {}
+        for index, speaker in enumerate(CHARACTERS):
+            # Same generator and identical input particles for every label.
+            def conditioned(table, code=codes[index], model=generator):
+                return model(torch.cat([table, code.expand(len(table), -1)], dim=1))
+
+            raw_bank = conditioned(state["particles"]).numpy()
+            ids = meta["priorIds"]
+            ids = list(range(ids)) if isinstance(ids, int) else ids[index]
+            if len(set(ids)) != len(ids) or min(ids) < 0 or max(ids) >= len(raw_bank):
+                raise ValueError(f"{name} includes duplicate or invalid prior rows")
+            target = raw_bank[ids]
+            decoded = values[: target.size].reshape(target.shape)
+            values = values[target.size :]
+            mae = float(np.mean(np.abs((decoded - mean) / scale - target)))
+            if mae > meta["quantizationMAE"] + 1.0e-5 or mae > 0.012:
+                raise ValueError(f"{name} device mismatch, average error {mae}")
+            normalized = (decoded - mean) / divisor
+            served = raw_bank * scale / divisor
+            # Compare this output with each speaker’s reference data before resynthesis.
+            matches = [metrics(served, (r - mean) / divisor) for r in refs]
+            ref = (refs[index] - mean) / divisor
+            constant = np.broadcast_to(
+                (train[index].mean(0) - mean) / divisor, ref.shape
+            )
+            scores[speaker] = {
+                "training": prior_impact(state, ids, conditioned, raw_bank),
+                "examples": len(ref),
+                "jsMAE": round(mae, 7),
+                "meanStd": summarize(
+                    {
+                        "reference": ref.std(0).mean(),
+                        "served": served.std(0).mean(),
+                        "exportedRows": normalized.std(0).mean(),
+                    }
+                ),
+                "constant": metrics(constant, ref),
+                "served": matches[index],
+                "exportedRows": metrics(normalized, ref),
+                "quantilesByReference": {
+                    key: score["quantiles"] for key, score in zip(CHARACTERS, matches)
+                },
+            }
+            if name == "pulses":
+                actual, values = (
+                    values[: len(CHARACTERS) + 1],
+                    values[len(CHARACTERS) + 1 :],
+                )
+                expected = predict(profile, signature(decoded)[None, :])[0]
+                np.testing.assert_allclose(actual, expected, atol=2e-5, rtol=0)
+                if int(actual[1:].argmax()) != index:
+                    raise ValueError(
+                        "Generated pulse bank leads to the wrong filter channel for "
+                        + speaker
+                    )
+                selected = inferred[identities == index]
+                scores[speaker]["profile"] = {
+                    "hz": round(float(actual[0]), 4),
+                    "timbre": actual[1:].astype("d").round(6).tolist(),
+                    "referenceGroups": len(selected),
+                    "correct": int((selected == index).sum()),
+                }
+            if name == "fricatives":
+                raw = spectrum(raw_bank * scale + mean)
+                scores[speaker]["spectrumDb"] = {
+                    "servedByReference": {
+                        key: db_error(raw, ref)
+                        for key, ref in zip(CHARACTERS, measured)
+                    },
+                    "exportedRows": db_error(spectrum(decoded), measured[index]),
+                    "pooledTraining": db_error(baseline, measured[index]),
+                }
+        if (
+            abs(max(row["jsMAE"] for row in scores.values()) - meta["quantizationMAE"])
+            > 1e-5
+        ):
+            raise ValueError(f"{name} quantization error differs from the export")
         results[name] = {
             "step": step,
-            "prior": len(raw_bank),
+            "prior": len(state["particles"]),
             "exported": len(ids),
-            "distinct": len(set(ids)),
-            "training": prior_impact(state, ids, generator, raw_bank),
-            "examples": len(ref),
-            "jsMAE": round(mae, 7),
-            "meanStd": summarize(
-                {
-                    "reference": ref.std(0).mean(),
-                    "served": served.std(0).mean(),
-                    "exportedRows": normalized.std(0).mean(),
-                }
-            ),
-            "constant": metrics(np.zeros_like(ref), ref),
-            "served": metrics(served, ref),
-            "exportedRows": metrics(normalized, ref),
+            "speakers": scores,
         }
     net = Articulate(width, recipe["width"], recipe["kernels"]).eval()
     net.load_state_dict(reference["model"])
@@ -138,7 +234,7 @@ def verify(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ["data", "voice", "filter", "particles"]:
+    for key in ["data", "voice", "filter", "particles", "labels"]:
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--split", choices=["dev", "test"], default="dev")
     p.add_argument("--out", type=Path)

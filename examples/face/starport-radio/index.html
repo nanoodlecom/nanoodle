@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starport Radio · Four voices on one Network · Nanoodle</title>
+  <meta name="description" content="Give four space travelers new lines, listen for their voices in a quiz, and save a talking game that works offline.">
+  <link rel="canonical" href="https://nanoodle.com/examples/face/starport-radio/">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Ccircle%20cx='16'%20cy='16'%20r='16'%20fill='%230d1020'/%3E%3Cpath%20stroke='%23d9ff85'%20stroke-width='3'%20stroke-linecap='round'%20d='M6%2014v4m5-9v14m5-17v20m5-15v10m5-7v4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/brand/pages.css">
+  <link rel="stylesheet" href="radio.css">
+  <script defer src="/vendor/njs-engine.js"></script>
+  <script defer src="radio.js"></script>
+</head>
+<body>
+  <header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <nav class="page-links" aria-label="Game tools">
+      <a href="../echo-steps/">Echo Steps</a>
+      <a class="page-tool" id="edit" target="_blank" rel="noopener">Open in editor ↗</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Starport Radio</h1>
+    <section id="stage" aria-label="Talking game">
+      <p role="status" id="loading">Tuning in to Starport…</p>
+      <iframe id="play" sandbox="allow-scripts" title="Play Starport Radio" hidden></iframe>
+    </section>
+    <aside aria-label="Game settings">
+      <div class="route">
+        <span>Voice Network</span>
+        <button id="wire" disabled aria-label="Connect Voice Network to Game" aria-pressed="true" title="Disconnect Voice Network"><span></span></button>
+        <span>Game</span>
+      </div>
+      <h2>Choose the cast</h2>
+      <p>Each crew member keeps their voice across lines. Swap two voices to hear the difference.</p>
+      <fieldset id="cast" disabled>
+        <legend>Character voices</legend>
+        <label>Pip<select id="pip"></select></label>
+        <label>Sol<select id="sol"></select></label>
+        <label>Lux<select id="lux"></select></label>
+        <label>Moss<select id="moss"></select></label>
+      </fieldset>
+      <div class="tools">
+        <button id="reset" disabled>Reset cast</button>
+        <button id="toggle" disabled>Disconnect</button>
+      </div>
+      <p id="status" role="status"></p>
+      <div class="save">
+        <button id="save" disabled>Save game</button>
+        <button id="graphFile" disabled>Save graph</button>
+      </div>
+      <p class="note">English speech runs on this device. The saved game works offline. Opening the graph is free. Building a new game in the editor uses credits.</p>
+    </aside>
+  </main>
+</body>
+</html>

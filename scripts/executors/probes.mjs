@@ -175,6 +175,7 @@ export function probes(spec, site, ports) {
     for (const s of t.settings) {
       const values = s.options?.length ? s.options : s.kind === "boolean" ? [true, false] :
         s.kind === "number" ? [s.min ?? 0, s.max ?? 1] :
+        type === "voicenet" && s.field === "cast" ? ["Pip = bright"] :
         type === "voicenet" && s.field === "pronunciations" ? ["Nyx = nicks"] : [s.default || "example"];
       for (const [i, v] of [...new Set(values)].entries()) {
         const fields = { ...(s.when && { [s.when[0]]: s.when[1] }), [s.field]: v };

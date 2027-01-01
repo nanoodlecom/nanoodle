@@ -809,7 +809,7 @@ Game input shown below in saved workflows.
 | Collision Network (`collisionnet`) | `collision` | rubber, stone, gel | Circle and box contacts, bounce, friction and squash |
 | Effects Network (`effectsnet`) | `effects` | sparks, dust, bloom | A directional impact or a radial pickup burst |
 | Steering Network (`steeringnet`) | `steering` | seek, orbit, evade | An opponent, a companion or a fleeing animal |
-| Voice Network (`voicenet`) | `voice` | bright or warm, delivery, pace and pronunciations | Local English dialogue and narration |
+| Voice Network (`voicenet`) | `voice` | speaker, delivery, pace, pronunciations and optional cast | Local English dialogue and narration |
 
 For the first three networks, the first style is the default. Choose a strength from 0 to 100
 and a seed from 0 to 9999. The Network steps are free. Game still calls the
@@ -883,13 +883,34 @@ See [the controls and outputs](https://github.com/nanoodlecom/nanoodle-js/blob/m
 
 #### Give a character a voice
 
-1. **Voice.** Connect `voicenet.network` to `game.voice`. This is enough for a narrator, even in a 2D game. Select `speaker` (`bright` or `warm`), `delivery` (`natural`, `upbeat` or `gentle`) and an integer `pace` from 75 to 125 percent. The defaults are Bright, Natural and 100%.
+1. **Voice.** Connect `voicenet.network` to `game.voice`. This is enough for a narrator, even in a 2D game. Select `speaker` (`bright`, `warm`, `clear` or `deep`), `delivery` (`natural`, `upbeat` or `gentle`) and an integer `pace` from 75 to 125 percent. The defaults are Bright, Natural and 100%.
 2. **Optional face.** Connect a fitted GLB to `lipsync3d.mesh`. Set `fields.mode` to `"game"` and connect `lipsync3d.model` to `game.mesh`. For an unfitted face with named parts or shape keys, run `facerig` first, inspect the pose sheet and save the GLB. Fitting uses one chat edit. A vision model sees four small views.
 3. **When to speak.** In the Game prompt, try “Each time I catch a star, say how many stars are left. Show captions and offer a mute button.” Use `game.audio` for other sounds.
 
 Voice Network runs locally and gives the player settings for a built-in ParticleGAN voice. The finished game synthesizes short English lines on the device. No recording, network call or system speech service is needed during play. Lip Sync 3D runs locally in Chromium. Generating the game can cost money.
 
 With Voice Network connected, game code creates `const host = kitNetwork.voice()` once and calls `host.say("Score " + score)` after player input. For a speaking face, create `const pip = kitNetwork.voice(hero)`, draw the actor with `{ model: hero, speech: pip }` each frame and use `pip.text` for captions. Each Game needs its own Voice Network connection, including edits. Disconnect it to leave speech out of the next build.
+
+For **several characters**, set `cast` in the same Voice Network. Use one assignment per line.
+
+```text
+Pip = bright
+Sol = warm
+Lux = clear
+Moss = deep
+```
+
+Ask Game to use the names, for example “Pip asks which door to open. Sol replies with the number on the key.” The saved graph keeps these assignments. Each name has its own captions, timing and mouth shapes. Repeating `kitNetwork.voice("Pip")` in the same game returns the same speaker. Bind a fitted model on the first call with `kitNetwork.voice("Pip", hero)`. Names ignore case. `kitNetwork.voice.names` lists the available IDs.
+
+```js
+const pip = kitNetwork.voice("Pip")
+const sol = kitNetwork.voice("Sol")
+pip.say("Which door?", { delivery: "upbeat" })
+sol.prepare("The third door.")
+// On a later game event
+sol.say("The third door.")
+pip.stop() // Sol keeps speaking
+```
 
 For a **recording**, keep the default mode and wire a recording or `tts.audio` to `lipsync3d.audio`. Use 0.05 to 60 seconds of speech up to 12 MiB. Optionally supply the exact English words in `dialogue` or edit `cues`. Connect both `model` and `audio` to Game. Set `speech: voice.currentTime` to follow pauses and seeks. See [Face Rig and Lip Sync 3D](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#face-rig-and-lip-sync-3d).
 
@@ -1376,7 +1397,7 @@ Game to show a burst of petals whenever the frog lands.
 | `collisionnet` | `collision` | `rubber`, `stone`, `gel` |
 | `effectsnet` | `effects` | `sparks`, `dust`, `bloom` |
 | `steeringnet` | `steering` | `seek`, `orbit`, `evade` |
-| `voicenet` | `voice` | `bright` or `warm` speaker, delivery, pace and pronunciations |
+| `voicenet` | `voice` | speaker, delivery, pace, pronunciations and optional cast |
 
 The first three networks accept a whole-number `strength` from 0 to 100 (default 70) and a `seed`
 from 0 to 9999 (default 1). Running just these steps makes repeatable JSON recipes
@@ -1407,13 +1428,34 @@ With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our
 
 #### Give a character a voice
 
-1. **Voice.** Connect `voicenet.network` to `game.voice`. This is enough for a narrator, even in a 2D game. Select `speaker` (`bright` or `warm`), `delivery` (`natural`, `upbeat` or `gentle`) and an integer `pace` from 75 to 125 percent. The defaults are Bright, Natural and 100%.
+1. **Voice.** Connect `voicenet.network` to `game.voice`. This is enough for a narrator, even in a 2D game. Select `speaker` (`bright`, `warm`, `clear` or `deep`), `delivery` (`natural`, `upbeat` or `gentle`) and an integer `pace` from 75 to 125 percent. The defaults are Bright, Natural and 100%.
 2. **Optional face.** Connect a fitted GLB to `lipsync3d.mesh`. Set `fields.mode` to `"game"` and connect `lipsync3d.model` to `game.mesh`. For an unfitted face with named parts or shape keys, run `facerig` first, inspect the pose sheet and save the GLB. Fitting uses one chat edit. A vision model sees four small views.
 3. **When to speak.** In the Game prompt, try “Each time I catch a star, say how many stars are left. Show captions and offer a mute button.” Use `game.audio` for other sounds.
 
 Voice Network runs locally and gives the player settings for a built-in ParticleGAN voice. The finished game synthesizes short English lines on the device. No recording, network call or system speech service is needed during play. Lip Sync 3D runs locally in Chromium. Generating the game can cost money.
 
 With Voice Network connected, game code creates `const host = kitNetwork.voice()` once and calls `host.say("Score " + score)` after player input. For a speaking face, create `const pip = kitNetwork.voice(hero)`, draw the actor with `{ model: hero, speech: pip }` each frame and use `pip.text` for captions. Each Game needs its own Voice Network connection, including edits. Disconnect it to leave speech out of the next build.
+
+For **several characters**, set `cast` in the same Voice Network. Use one assignment per line.
+
+```text
+Pip = bright
+Sol = warm
+Lux = clear
+Moss = deep
+```
+
+Ask Game to use the names, for example “Pip asks which door to open. Sol replies with the number on the key.” The saved graph keeps these assignments. Each name has its own captions, timing and mouth shapes. Repeating `kitNetwork.voice("Pip")` in the same game returns the same speaker. Bind a fitted model on the first call with `kitNetwork.voice("Pip", hero)`. Names ignore case. `kitNetwork.voice.names` lists the available IDs.
+
+```js
+const pip = kitNetwork.voice("Pip")
+const sol = kitNetwork.voice("Sol")
+pip.say("Which door?", { delivery: "upbeat" })
+sol.prepare("The third door.")
+// On a later game event
+sol.say("The third door.")
+pip.stop() // Sol keeps speaking
+```
 
 For a **recording**, keep the default mode and wire a recording or `tts.audio` to `lipsync3d.audio`. Use 0.05 to 60 seconds of speech up to 12 MiB. Optionally supply the exact English words in `dialogue` or edit `cues`. Connect both `model` and `audio` to Game. Set `speech: voice.currentTime` to follow pauses and seeks. See [Face Rig and Lip Sync 3D](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#face-rig-and-lip-sync-3d).
 

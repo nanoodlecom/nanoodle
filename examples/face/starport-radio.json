@@ -1,0 +1,45 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "voice",
+      "type": "voicenet",
+      "name": "Crew voices",
+      "x": 40,
+      "y": 60,
+      "fields": {
+        "speaker": "bright",
+        "delivery": "natural",
+        "pace": 100,
+        "cast": "Pip = bright\nSol = warm\nLux = clear\nMoss = deep"
+      },
+      "w": 350
+    },
+    {
+      "id": "game",
+      "type": "game",
+      "name": "Starport Radio",
+      "x": 500,
+      "y": 60,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": 2,
+        "prompt": "Build Starport Radio, a space radio game for four crew members. Use Pip the cat, Sol the pilot, Lux the navigator and Moss the frog from the connected cast. Tap a portrait to speak a line the player types. Show live mouth shapes, individual captions, independent interruptions and a way to hear all four voices in turn. Include a short exchange, then an eight-round voice quiz. Hide who is speaking until the player guesses. Six correct wins. Support touch and keys 1 to 4."
+      },
+      "w": 400
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "voice",
+        "port": "network"
+      },
+      "to": {
+        "node": "game",
+        "port": "voice"
+      }
+    }
+  ]
+}

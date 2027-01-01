@@ -1,4 +1,4 @@
-"""Learn coarticulation with other readers, then tune the compact filter for the two voices.
+"""Learn coarticulation with other readers, then tune the compact filter for the four voices.
 There is one small learned embedding per reader, folded into the first kernel at export.
 """
 

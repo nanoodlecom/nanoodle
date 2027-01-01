@@ -17,6 +17,7 @@ const read = (name) => readFileSync(resolve(root, name), "utf8");
 const graph = (name) => ({ v: 1, ...JSON.parse(read("examples/face/" + name + ".json")) });
 const mime = {
   ".html": "text/html",
+  ".txt": "text/plain",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
   ".css": "text/css",
@@ -45,6 +46,7 @@ const server = createServer((req, res) => {
       .writeHead(200, {
         "Content-Type": mime[extname(file)] || "application/octet-stream",
         ...(path === "/" || path === "/play" ? { "Content-Security-Policy": policy(path) } : {}),
+        ...(path.includes("/examples/face/starport-radio/") ? { "Content-Security-Policy": policy("/examples/*") } : {}),
       })
       .end(readFileSync(file));
   } catch {
@@ -330,7 +332,11 @@ function observeSpeech() {
   Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => [] } });
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...args) {
-    document.documentElement.dataset.voiced = String(this.buffer.getChannelData(0).some(x => Math.abs(x) > 0.05));
+    const samples = this.buffer.getChannelData(0);
+    document.documentElement.dataset.voiced = String(samples.some(x => Math.abs(x) > 0.05));
+    let hash = 2166136261;
+    for (const value of new Uint32Array(samples.buffer, samples.byteOffset, samples.length)) hash = Math.imul(hash ^ value, 16777619);
+    document.documentElement.dataset.audioHash = String(hash >>> 0);
     return start.apply(this, args);
   };
 }
@@ -781,16 +787,33 @@ async function voiceNetwork() {
   await ctx.addInitScript(observeSpeech);
   const p = await ctx.newPage();
   const g = graph("voice-local");
+  const cast = "Pip = bright\nSol = warm\nLux = clear\nMoss = deep";
+  const picks = ["", "pip", "sol", "lux", "moss"];
   const say = async (app, line) => {
+    await line.evaluate(() => delete document.documentElement.dataset.voiced);
     await line.fill("We found nine coins.");
     await line.press("Enter");
-    await app.locator('html[data-voiced="true"]').waitFor({ state: "attached" });
+    const speaking = app.locator('html[data-voiced="true"]');
+    await speaking.waitFor({ state: "attached" });
+    return speaking.getAttribute("data-audio-hash");
+  };
+  const audition = async (app, line, selector) => {
+    await selector.waitFor({ state: "visible" });
+    assert.deepEqual(await selector.locator("option").evaluateAll(options => options.map(o => o.value)), picks);
+    const heard = [];
+    for (const id of picks) {
+      await selector.selectOption(id);
+      heard.push(await say(app, line));
+    }
+    assert.equal(heard[0], heard[1]);
+    assert.equal(new Set(heard).size, 4);
+    return heard;
   };
   async function run(app) {
     await app.locator("#app-run").click();
     const line = app.locator("#app-output .voice-test input").first();
     await line.waitFor().catch(async () => { throw Error((await app.locator("body").innerText()).slice(-780)); });
-    await say(app, line);
+    return audition(app, line, app.locator("#app-output .voice-test select").first());
   }
   try {
     await p.goto(link("/", g), { waitUntil:"domcontentloaded" });
@@ -804,27 +827,101 @@ async function voiceNetwork() {
     const rules = box.locator('[data-f="pronunciations"]');
     await box.locator("details").filter({ has: p.locator('[data-f="pronunciations"]') }).locator("summary").click();
     await rules.fill("Nyx = nicks");
-    await say(p, box.locator("[data-testline]"));
+    const selector = box.locator("[data-trycast]");
+    assert.equal(await selector.isVisible(), false);
+    await box.locator("details").filter({ has: p.locator('[data-f="cast"]') }).locator("summary").click();
+    await box.locator('[data-f="cast"]').fill(cast);
+    const heard = await audition(p, box.locator("[data-testline]"), selector);
     const fields = await p.evaluate(() => byId("voice").fields);
-    assert.deepEqual(fields, { speaker:"bright", delivery:"gentle", pace:"85", pronunciations:"Nyx = nicks" });
+    assert.deepEqual(fields, { speaker:"bright", delivery:"gentle", pace:"85", pronunciations:"Nyx = nicks", cast });
     await p.evaluate(() => runGroup(["voice"]));
     const result = await p.evaluate(() => byId("voice").out);
     assert.deepEqual(Object.keys(result), ["network"]);
-    assert.deepEqual(JSON.parse(result.network), { version:1, kind:"voice", speaker:"bright", delivery:"gentle", pace:85, pronunciations:"nyx = nicks" });
+    assert.deepEqual(JSON.parse(result.network), { version:1, kind:"voice", speaker:"bright", delivery:"gentle", pace:85, pronunciations:"nyx = nicks", cast:cast.toLowerCase() });
+    g.nodes[0].fields = fields;
     await p.goto(link("/play", g), { waitUntil:"domcontentloaded" });
-    await run(p.frameLocator("#appframe"));
+    assert.deepEqual(await run(p.frameLocator("#appframe")), heard);
     const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#export").click()]);
     await file.saveAs(input("voice-player.html"));
     assert.doesNotMatch(readFileSync(input("voice-player.html"), "utf8"), /We found nine coins/);
     offline = true;
     const tab = await ctx.newPage();
     await tab.goto(pathToFileURL(input("voice-player.html")).href);
-    await run(tab);
+    assert.deepEqual(await run(tab), heard);
     assert.equal(requests.length, before);
-    console.log("Voice Network played locally in the editor, signed-out player and offline export.");
+    console.log("All four voices matched in the editor, signed-out player and offline export.");
   } catch (err) {
     await p.screenshot({ path: input("voice-player-error.png") });
     throw err;
+  } finally {
+    offline = false;
+    await ctx.close();
+  }
+}
+
+async function starport() {
+  const ctx = await setup(false), before = requests.length;
+  await ctx.addInitScript(observeSpeech);
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const app = p.frameLocator("#play");
+  const hear = async (host, key) => {
+    const text = host.locator("#line");
+    await text.evaluate(() => delete document.documentElement.dataset.voiced);
+    await text.fill("I found the blue flag!");
+    await host.locator("#scene").focus();
+    await p.keyboard.press(key);
+    const active = host.locator('html[data-voiced="true"]');
+    await active.waitFor({ state: "attached" });
+    const hash = await active.getAttribute("data-audio-hash");
+    await p.keyboard.press("Escape");
+    return hash;
+  };
+  async function download(id) {
+    const [file] = await Promise.all([p.waitForEvent("download"), p.locator(id).click()]);
+    return readFileSync(await file.path(), "utf8");
+  }
+  try {
+    await p.goto(origin + "/examples/face/starport-radio/index.html");
+    await app.locator("#line").waitFor();
+    await p.waitForFunction(() => !!document.querySelector("#play").style.height);
+    await p.screenshot({ path: input("radio-desktop.png"), fullPage: true });
+    const pip = await hear(app, "Digit1"), moss = await hear(app, "Digit4");
+    assert.notEqual(pip, moss);
+    await p.selectOption("#pip", "3");
+    assert.equal(await p.inputValue("#moss"), "0");
+    await p.reload();
+    assert.equal(await p.locator("#pip:enabled").inputValue(), "3");
+    assert.equal(await hear(app, "Digit1"), moss);
+    const graph = JSON.parse(await download("#graphFile"));
+    assert.match(graph.nodes[0].fields.cast, /Pip = deep/);
+    assert.doesNotMatch(JSON.stringify(graph), /blue flag/);
+    const edit = await p.locator("#edit").getAttribute("href");
+    assert.deepEqual(JSON.parse(Buffer.from(edit.split("#j=")[1], "base64url")), graph);
+    const saved = await download("#save");
+    assert.doesNotMatch(saved, /blue flag|radioHeight/);
+    await p.locator("#toggle").click();
+    await app.locator("#quiz:disabled").waitFor({ state: "attached" });
+    assert.doesNotMatch(await download("#save"), /function voicePlayer/);
+    assert.deepEqual(JSON.parse(await download("#graphFile")).links, []);
+    await p.locator("#wire").click();
+    await p.locator("#reset").click();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await app.locator("#quiz:enabled").waitFor();
+    assert.equal(await hear(app, "Digit1"), pip);
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await p.screenshot({ path: input("radio-phone.png"), fullPage: true });
+    offline = true;
+    writeFileSync(input("radio-saved.html"), saved);
+    await p.goto(pathToFileURL(input("radio-saved.html")).href);
+    assert.equal(await hear(p, "Digit4"), pip);
+    assert.equal(requests.length, before);
+    assert.deepEqual(errors, []);
+    console.log("Starport Radio swaps voices across reload, saves the new cast and disconnects to captions.");
+  } catch (error) {
+    await p.screenshot({ path: input("radio-error.png"), fullPage: true });
+    throw error;
   } finally {
     offline = false;
     await ctx.close();
@@ -876,7 +973,7 @@ async function player(live = false) {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.ok(command.startsWith('npx nanoodle@0.37.1 run "'));
+    assert.ok(command.startsWith('npx nanoodle@0.38.0 run "'));
     assert.match(command, /^npx nanoodle@[\d.]+ run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
     if (live) assert.doesNotMatch(command, /@audio/);
@@ -921,7 +1018,7 @@ async function player(live = false) {
   }
 }
 try {
-  const checks = { lesson, editor, narrator, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
+  const checks = { lesson, editor, narrator, starport, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
   const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
   for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);

@@ -2342,7 +2342,7 @@
       "inputPorts": [],
       "inputPortFamilies": [],
       "unsupportedInputPorts": [],
-      "wireableFields": ["delivery","pace","pronunciations","speaker","timeoutMs"],
+      "wireableFields": ["cast","delivery","pace","pronunciations","speaker","timeoutMs"],
       "runIf": true,
       "outputs": [{"name":"network","type":"text"}],
       "extraOutputPorts": [],
@@ -2351,10 +2351,11 @@
       "needs": [],
       "inputs": [],
       "settings": [
-        {"field":"speaker","label":"Voice","kind":"select","options":["bright","warm"],"default":"bright"},
+        {"field":"speaker","label":"Voice","kind":"select","options":["bright","warm","clear","deep"],"default":"bright"},
         {"field":"delivery","label":"Delivery","kind":"select","options":["natural","upbeat","gentle"],"default":"natural"},
         {"field":"pace","label":"Pace (%)","kind":"number","min":75,"max":125,"default":"100"},
-        {"field":"pronunciations","label":"Pronunciations","kind":"textarea"}
+        {"field":"pronunciations","label":"Pronunciations","kind":"textarea"},
+        {"field":"cast","label":"Cast","kind":"textarea"}
       ]
     },
     "vupload": {
@@ -3047,21 +3048,22 @@
     },
     "voicenet": {
       "title": "Voice Network",
-      "textPorts": ["speaker","delivery","pace","pronunciations"],
+      "textPorts": ["speaker","delivery","pace","pronunciations","cast"],
       "inputs": [],
       "outputs": [{"name":"network","type":"text"}],
       "variants": {},
-      "accepts": ["delivery","pace","pronunciations","runIf","speaker"],
+      "accepts": ["cast","delivery","pace","pronunciations","runIf","speaker"],
       "produces": ["network"],
       "runnable": true,
       "controls": {
-        "speaker": [{"type":"select-one","value":"bright","options":["bright","warm"]}],
+        "speaker": [{"type":"select-one","value":"bright","options":["bright","warm","clear","deep"]}],
         "delivery": [{"type":"select-one","value":"natural","options":["natural","upbeat","gentle"]}],
         "pace": [{"type":"number","value":"100","min":"75","max":"125","step":"1"}],
+        "cast": [{"type":"textarea","value":""}],
         "pronunciations": [{"type":"textarea","value":""}]
       },
-      "sockets": {"in":{"speaker":"text","delivery":"text","pace":"text","pronunciations":"text"},"out":{"network":"network"}},
-      "widgets": {"testline":[{"type":"text","value":"Ready to play? Catch three stars!"}]},
+      "sockets": {"in":{"speaker":"text","delivery":"text","pace":"text","cast":"text","pronunciations":"text"},"out":{"network":"network"}},
+      "widgets": {"testline":[{"type":"text","value":"Ready to play? Catch three stars!"}],"trycast":[{"type":"select-one","value":"","options":[""]}]},
       "saved": {}
     },
     "game": {
@@ -5457,7 +5459,7 @@
         "inputs": [],
         "outputs": [{"name":"network","type":"text"}],
         "variants": {},
-        "accepts": ["delivery","pace","pronunciations","runIf","speaker"],
+        "accepts": ["cast","delivery","pace","pronunciations","runIf","speaker"],
         "produces": ["network"],
         "runnable": true,
         "primary": {"default":["network"]}
@@ -6348,10 +6350,11 @@
       ],
       "facerig": [{"field":"model","kind":"model"},{"field":"reasoningEffort","kind":"select","def":"low","options":["default","low","medium","high"]}],
       "voicenet": [
-        {"field":"speaker","kind":"select","def":"bright","options":["bright","warm"]},
+        {"field":"speaker","kind":"select","def":"bright","options":["bright","warm","clear","deep"]},
         {"field":"delivery","kind":"select","def":"natural","options":["natural","upbeat","gentle"]},
         {"field":"pace","kind":"number","min":75,"max":125,"step":"1","def":"100"},
-        {"field":"pronunciations","kind":"textarea","placeholder":"Nyx = nicks"}
+        {"field":"pronunciations","kind":"textarea","placeholder":"Nyx = nicks"},
+        {"field":"cast","kind":"textarea","placeholder":"Pip = bright"}
       ],
       "lipsync3d": [
         {"field":"mode","kind":"select","def":"recording","options":["recording","game"]},
@@ -7831,7 +7834,8 @@
         "voicenet.speaker",
         "voicenet.delivery",
         "voicenet.pace",
-        "voicenet.pronunciations"
+        "voicenet.pronunciations",
+        "voicenet.cast"
       ],
       "design-settings": {
         "spellforge-directed": [],
@@ -7886,7 +7890,8 @@
         "voicenetwork.speaker",
         "voicenetwork.delivery",
         "voicenetwork.pace",
-        "voicenetwork.pronunciations"
+        "voicenetwork.pronunciations",
+        "voicenetwork.cast"
       ],
       "dynamic-settings": [
         "composite.layout",
@@ -11668,7 +11673,7 @@
       "run/switch-wires": 22,
       "run/undeclared-options": 9,
       "run/value-words": 6,
-      "run/voice-network": 26,
+      "run/voice-network": 33,
       "run/whole-picture-lists": 21,
       "run/wired-fields": 53,
       "run/wired-values": 6,
@@ -15684,6 +15689,13 @@
       "run/voice-network#voice-cannot-supply-steering": "YUK-PZ5U_L9V-Qmjrko6H_iN04tBS79BErtxzHLcUHc",
       "run/voice-network#voice-cannot-supply-effects": "rcNhiyOkt12Fw3WuFUWCQy7cGUm9RWwmE-oktyLWpBg",
       "run/voice-network#open-preview-recipe": "2tzWpZacPLwHT_96m5esnsBByr3rJ6La-mNJ79bWLmE",
+      "run/voice-network#named-cast": "hM_tdew8UKf2E9GSuudwE52H9doevbjJBS4lRlaIYO4",
+      "run/voice-network#duplicate-person": "DvHZdxlM2nYqU13Mon0Ofx0NXM9Lla2ZGo4MGr7V1s4",
+      "run/voice-network#bad-id": "8Xup88_VfL8JxEoKgLZDrlgTjoG2j4oh39lQ4jVbmGg",
+      "run/voice-network#unknown-profile": "DcsHf9YckgTey91Ljm2VHcO6lXT0zdKqd1ikh84asws",
+      "run/voice-network#bad-label": "MpMIYM2WMl62RkPY_iRGz-ivLgPHP6ylYq_-l9CVAcI",
+      "run/voice-network#too-many-people": "TrdK6UH4lkJFLnEti0H1H9UmWPUPDfMRARX-T8PuM3Y",
+      "run/voice-network#array-cast": "_euIZLXR415bVupoO-UBc_WTEP3pX4_3E4-To3dfxEU",
       "run/whole-picture-lists#llm": "IQVOaj_VAUauLUTQKO1Bvtn2ov_hbSeSeTy2rRQSC0I",
       "run/whole-picture-lists#llm-list-of-one": "6zBOcQEBCmOcr7EXP4XVKxjbkAo2XcwseLb4VRXdXt8",
       "run/whole-picture-lists#decide": "VuW5YfLkJfwgEvFn882D3Iinz5okCvWCjLnPZ2b9OlA",
