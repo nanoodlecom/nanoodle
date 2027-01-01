@@ -20,7 +20,7 @@ assert.deepEqual(Array.from(film.matchAll(/<source\b[^>]*src="([^"]+)"/g), m => 
 const study = origin + 'play/ashglass/fights.html';
 assert(read('grimpack-v2/ashglass/handoff.mjs').includes("location.replace('" + study + "'"));
 assert(read('grimpack-v2/game-v2.js').includes('location.replace("' + study + '#"'));
-assert(film.includes('href="score.noodle-graph.json" download="grimpack-v2-score.noodle-graph.json"'));
+assert(film.includes('href="score.noodle-graph.json" download="grimpack-v2-score.noodle"'));
 assert(film.includes('three paid audio requests'));
 const score = JSON.parse(read('grimpack-v2/v2/score.noodle-graph.json'));
 assert.equal(score.nodes.filter(n => n.type === 'music').length, 3);
@@ -37,7 +37,7 @@ assert.equal(read('grimpack-v2/v2/grimpack-v2.en.vtt').match(/-->/g).length, 18)
 // graph without navigating away from the story into a JSON viewer.
 const file = 'grimpack-v2.noodle-graph.json';
 const attachment = headers.split(`\n/grimpack-v2/${file}\n`)[1]?.split('\n\n')[0];
-assert(attachment?.includes(`Content-Disposition: attachment; filename="${file}"`),
+assert(attachment?.includes(`Content-Disposition: attachment; filename="grimpack-v2.noodle"`),
   'Serve the portable GRIMPACK workflow as an attachment');
 const graph = JSON.parse(read('grimpack-v2/' + file));
 for (const [id, field, digest] of [

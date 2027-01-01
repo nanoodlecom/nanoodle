@@ -163,7 +163,7 @@ ok(IDX.includes("GLB bytes live in IndexedDB / n._glbBytes, never in the JSON sn
   vm.createContext(ser);
   vm.runInContext([
     "uploadedModelName", "modelFileMime", "newModel3dOutKey", "storeUploadedModel",
-    "readUploadedModel", "restoreUploadedModel", "serializeGraph", "saveFile", "contentBytesToDataUrl",
+    "readUploadedModel", "restoreUploadedModel", "serializeGraph", "workflowFileField", "saveFile", "contentBytesToDataUrl",
   ].map(name => extractFn(IDX, name)).join("\n") +
     "\nObject.assign(globalThis, { serializeGraph, restoreUploadedModel, saveFile });", ser);
 

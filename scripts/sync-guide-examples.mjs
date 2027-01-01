@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
+import { galleryFilename } from "./lib/workflow-download.mjs";
 import { briefFiles } from "./lib/brief-files.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
@@ -162,7 +163,7 @@ const IRON = {
   open: readFileSync(join(ROOT, "scripts", "fixtures", "iron-verdict-open-url.txt"), "utf8").trim(),
   play: "https://nanoodle.com/examples/iron-verdict/",
   skill: "https://github.com/nanoodlecom/noodle-skills/tree/main/skills/character-sprites",
-  graph: "https://nanoodle.com/examples/gallery/character-sprites/workflow.json",
+  graph: "/examples/gallery/character-sprites/workflow.json",
   zip: "/examples/iron-verdict/iron-verdict.zip",
   preview: "/examples/iron-verdict/screenshot.png",
   purpose: "The workflow makes two pictures from your description. One shows the whole knight. The other shows the parts separately. The companion skill combines the parts into 32 poses on your computer. A coding agent wrote the game that moves those poses around the arena.",
@@ -454,7 +455,7 @@ function renderAlternates(s, archive) {
       ${alternateEditorial[a.id] ? `<details><summary>Original notes</summary><p>${esc(a.note)}</p></details>` : ""}
       ${a.workflowNote ? `<p class="howto-note">${esc(a.workflowNote)}</p>` : ""}
       <details><summary>Inputs for this version</summary>${a.inputs.map(i => `<h3>${esc(i.label)}</h3><p>${esc(i.text)}</p>`).join('')}<p class="howto-note">Sampled models: ${a.models.map(esc).join(', ')}.</p></details>
-      <p class="cta"><a class="secondary" href="${esc(shareLink(graph))}">Open this version →</a><a href="/examples/gallery/${esc(local(a.workflow))}" download>Download this version</a><a href="/examples/gallery/${esc(local(a.graph))}">Original graph</a><a href="/examples/gallery/${esc(local(a.sourceRun))}">Run record</a></p></div></details>`;
+      <p class="cta"><a class="secondary" href="${esc(shareLink(graph))}">Open this version →</a><a href="/examples/gallery/${esc(local(a.workflow))}" download="${galleryFilename(a.workflow)}">Download this version</a><a href="/examples/gallery/${esc(local(a.graph))}">Original graph</a><a href="/examples/gallery/${esc(local(a.sourceRun))}">Run record</a></p></div></details>`;
   }).join('\n');
 }
 
@@ -474,7 +475,7 @@ function earlierRun({ original: old, previousTitle, previousWorkflow }, archive)
           : `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n")}
         <p class="meta-row">${old.models.map(m => `<code>${esc(m)}</code>`).join(" · ")}</p>
         <blockquote class="sample">${textHtml(old.note)}</blockquote>${archive ? `
-        <p class="cta"><a class="secondary" href="${esc(shareLink(earlier))}">Open earlier workflow →</a><a href="/examples/gallery/${esc(previousWorkflow)}" download>Download earlier workflow</a></p>` : ""}
+        <p class="cta"><a class="secondary" href="${esc(shareLink(earlier))}">Open earlier workflow →</a><a href="/examples/gallery/${esc(previousWorkflow)}" download="${galleryFilename(previousWorkflow)}">Download earlier workflow</a></p>` : ""}
       </details>`;
 }
 
@@ -490,7 +491,7 @@ function renderStarter({ copy, file, graph, href, inputs }) {
         <p>${esc(copy.task)} Start with <strong>${esc(first)}</strong>. ${esc(copy.edit)}</p>
         <p>${esc(copy.check)}</p>
         <p class="howto-note">${note}</p>
-        <p class="cta"><a class="secondary" href="https://nanoodle.com${esc(href)}">Open starter →</a><a href="/examples/${esc(file)}" download>Download starter</a></p>
+        <p class="cta"><a class="secondary" href="https://nanoodle.com${esc(href)}">Open starter →</a><a href="/examples/${esc(file)}" download="${galleryFilename(file)}">Download starter</a></p>
       </aside>`;
 }
 
@@ -506,7 +507,7 @@ function designStudy(brief, graph) {
       <p>${esc(brief.how)}</p>
       <p>${esc(brief.limit)}</p>
       <details class="run-note"><summary>Read the ${inputs.length === 1 ? "prompt" : "prompts"}</summary>${inputs.join("\n")}</details>
-      <p><a href="/examples/gallery/${esc(local(brief.workflow))}" download>Download workflow</a></p>`;
+      <p><a href="/examples/gallery/${esc(local(brief.workflow))}" download="${galleryFilename(brief.workflow)}">Download workflow</a></p>`;
 }
 
 function samplePage(s, prev, next, archive) {
@@ -557,8 +558,8 @@ function samplePage(s, prev, next, archive) {
   const current = s.workflowNote && !s.workflowNote.startsWith("Inspired by")
     ? `<details class="run-note"><summary>How the current workflow differs</summary><p>${esc(s.workflowNote)}</p></details>` : "";
   const files = [
-    !brief && `<a href="/examples/gallery/${esc(local(s.workflow))}" download>Download workflow</a>`,
-    s.workflow !== s.slug + "/graph.json" && `<a href="/examples/gallery/${esc(local(s.slug + "/graph.json"))}" download>Original sampled graph</a>`,
+    !brief && `<a href="/examples/gallery/${esc(local(s.workflow))}" download="${galleryFilename(s.workflow)}">Download workflow</a>`,
+    s.workflow !== s.slug + "/graph.json" && `<a href="/examples/gallery/${esc(local(s.slug + "/graph.json"))}" download="${galleryFilename(s.slug + "/graph.json")}">Original sampled graph</a>`,
     asset, how.resources, recipe,
     s.audioReview?.src && `<a href="/examples/gallery/${esc(local(s.audioReview.src))}">Audio review notes</a>`,
   ].filter(Boolean).join(" · ");
@@ -587,7 +588,7 @@ function samplePage(s, prev, next, archive) {
       <summary>Saved result · ${esc(recordedCards[s.slug].title)}</summary>
       <p id="result">${esc(recordedCards[s.slug].task)} Reported saved run: ${esc(cost)} on ${esc(s.date)}.</p>
       <p>${esc(recordedCards[s.slug].edit)}</p>
-      <p class="cta"><a class="secondary" href="${esc(shareLink(workflow))}">Open recorded version →</a><a href="/examples/gallery/${esc(local(s.workflow))}" download>Download recorded version</a></p>
+      <p class="cta"><a class="secondary" href="${esc(shareLink(workflow))}">Open recorded version →</a><a href="/examples/gallery/${esc(local(s.workflow))}" download="${galleryFilename(s.workflow)}">Download recorded version</a></p>
       ${current}` : '<h2 id="result">Saved result</h2>'}
       <p>${esc(copy.review)}</p>
       ${renderMedia(s, brief ? recordedCards[s.slug].title : title)}${suggestion ? `
@@ -680,7 +681,7 @@ function ironPage(prev, next) {
         <a class="secondary" href="${esc(IRON.play)}">Play Iron Verdict</a>
       </div>
       <p class="howto-note"><a href="${esc(IRON.skill)}">Get the character-sprites skill</a>
-        · <a href="${esc(IRON.graph)}" download>Download current artwork workflow</a>
+        · <a href="${esc(IRON.graph)}" download="character-sprites-sample.noodle">Download current artwork workflow</a>
         · <a href="${esc(IRON.zip)}" download>Download the original game and source</a>
        </p>`;
 

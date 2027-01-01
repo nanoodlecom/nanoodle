@@ -358,7 +358,7 @@
   byId("save").addEventListener("click", () => {
     stopForEdit();
     const link = document.createElement("a");
-    link.download = "glimmer-reef.json";
+    link.download = "glimmer-reef.noodle";
     link.href = URL.createObjectURL(new Blob([JSON.stringify(workflow(), null, 2)], { type: "application/json" }));
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);

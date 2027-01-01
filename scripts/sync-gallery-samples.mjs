@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { imageDimensions } from './lib/image-dimensions.mjs';
+import { galleryFilename } from './lib/workflow-download.mjs';
 import { briefFiles } from './lib/brief-files.mjs';
 import { recordingNotes } from './lib/recording-notes.mjs';
 import { alternateEditorial, alternateEdits, editorial, mediaLabels as types, leadKind, sampleType } from './lib/gallery-editorial.mjs';
@@ -125,7 +126,7 @@ function renderAlternate(s, a) {
 <p class="technical alternate-review">${esc(a.review)}</p>
 ${renderOutputGrid(a, a.outputs)}
 ${renderRunDetails(a, 'Inputs for this version')}
-<div class="actions"><a class="button primary" href="${openLink(graph)}">Open this version <span aria-hidden="true">↗</span></a><a class="button secondary" href="${local(a.workflow)}" download>Download this version</a><a class="button quiet" href="${local(a.graph)}">Original graph</a><a class="button quiet" href="${local(a.sourceRun)}">Run record</a></div>
+<div class="actions"><a class="button primary" href="${openLink(graph)}">Open this version <span aria-hidden="true">↗</span></a><a class="button secondary" href="${local(a.workflow)}" download="${galleryFilename(a.workflow)}">Download this version</a><a class="button quiet" href="${local(a.graph)}">Original graph</a><a class="button quiet" href="${local(a.sourceRun)}">Run record</a></div>
 </div></details>`;
 }
 
@@ -149,7 +150,7 @@ function renderStarter(slug, workflow) {
 <p class="technical">Starter · ${steps} model step${steps === 1 ? '' : 's'} instead of ${modelCount(JSON.parse(workflow))}</p>
 <h3 id="${slug}-starter">${esc(copy.title)}</h3>
 <p>${esc(copy.edit)}</p>${practice.length ? `<p>Or download the ${practice.join(' and the ')}.</p>` : ''}
-<div class="actions"><a class="button starter-open" href="https://nanoodle.com${esc(href)}">Open starter <span aria-hidden="true">↗</span></a><a class="button quiet" href="${local(slug + '/starter.json')}" download>Download starter</a></div>
+<div class="actions"><a class="button starter-open" href="https://nanoodle.com${esc(href)}">Open starter <span aria-hidden="true">↗</span></a><a class="button quiet" href="${local(slug + '/starter.json')}" download="${galleryFilename(slug + '/starter.json')}">Download starter</a></div>
 </aside>`;
 }
 
@@ -202,7 +203,7 @@ ${briefFiles(brief, { root, local, esc })}
 <details class="run-details"><summary>Read the ${prompts.length === 1 ? 'prompt' : 'prompts'}</summary>
 <div class="run-detail-body"><div class="inputs">${renderInputs(prompts)}</div></div></details>
 ${renderStarter(s.slug, workflow)}
-<div class="actions sample-files"><a class="button quiet" href="${local(brief.workflow)}" download>Download workflow</a><a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
+<div class="actions sample-files"><a class="button quiet" href="${local(brief.workflow)}" download="${galleryFilename(brief.workflow)}">Download workflow</a><a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
 <details class="run-details recorded" id="${s.slug}--recorded">
 <summary>Recorded run · <b>${esc(recordedCards[s.slug].title)}</b> · ${cost(s)}</summary>`;
 }
@@ -215,9 +216,9 @@ const sections = samples.map(s => {
   const input = copy.pairInput ? s.inputs[0] : null;
   const related = copy.related && samples.find(other => other.slug === copy.related);
   const downloads = [
-    `<a class="button secondary" href="${local(s.workflow)}" download>Download workflow</a>`,
+    `<a class="button secondary" href="${local(s.workflow)}" download="${galleryFilename(s.workflow)}">Download workflow</a>`,
     s.workflow === s.slug + '/graph.json' ? '' :
-      `<a class="button quiet" href="${local(s.slug + '/graph.json')}" download>Original sampled graph</a>`,
+      `<a class="button quiet" href="${local(s.slug + '/graph.json')}" download="${galleryFilename(s.slug + '/graph.json')}">Original sampled graph</a>`,
   ].join('');
   return `<section id="${esc(s.slug)}" class="sample" aria-labelledby="${esc(s.slug)}-title" tabindex="-1">${brief ? "\n" + renderBrief(s, brief) : ""}
 <div class="sample-top${featured.length > 1 ? ' sample-top-wide' : ''}">

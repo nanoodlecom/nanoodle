@@ -24,7 +24,7 @@
 </svg></a>
 <h1>Recover saved workspaces</h1>
 <p>This page only reads backups from this browser. It never changes or deletes them and sends nothing to a server.</p>
-<p>Download a workflow, then open it with <b>Load</b> in the editor. Workflow files include uploaded inputs. Generated results and unsaved in-memory edits are not included.</p>
+<p>Open a downloaded <b>.noodle</b> file in Nanoodle Desktop or use <b>Load</b> in the web editor. The file includes inputs saved in the workflow. Generated results and unsaved edits stay out of the download.</p>
 <p id="notice" role="status">Reading saved workspaces…</p>
 <p><button id="retry" type="button">Read backups again</button> <button id="archive" type="button" disabled>Download full recovery archive</button></p>
 <small>The full archive preserves storage records for recovery; use the individual workflow files with Load.</small>
@@ -72,7 +72,21 @@ function show(values,label,source){
     const row=document.createElement("li"),name=document.createElement("span"),button=document.createElement("button");
     name.textContent=String(tab.name||"Workflow");button.type="button";button.textContent="Download workflow";
     button.dataset.source=source;button.dataset.id=String(tab.id);button.disabled=typeof json!=="string";
-    button.onclick=()=>download(json,(String(tab.name||"workflow").replace(/[^a-z0-9_-]/gi,"-").slice(0,64)||"workflow")+".json");
+    button.onclick=()=>{
+      const stem=name.textContent.replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\.(noodle-graph\.json|noodle|json)$/i,"").trim()||"workflow";
+      // Keep the full archive byte-for-byte recoverable. A single workflow
+      // has the same title and credential policy as the editor's Save.
+      try{
+        const graph=JSON.parse(json);
+        if(Array.isArray(graph?.nodes)){
+          graph.name=name.textContent;
+          const file=JSON.stringify(graph,(key,value)=>/^(auth|authorization|api[_-]?key|x-api-key|nanogpt_api_key|access_?token|bearer_token|client_secret)$/i.test(key)?undefined:value,2);
+          download(file,stem+".noodle");
+          return;
+        }
+      }catch{}
+      download(json,stem+".json");
+    };
     row.append(name,button);list.append(row);
   }
   document.getElementById("backups").append(title,list);

@@ -177,7 +177,7 @@ async function directory(browser) {
   await p.locator("#copy").click();
   assert.equal(await p.evaluate(()=>window.copiedText), command);
   const [file] = await Promise.all([p.waitForEvent("download"), p.locator("#graph").click()]);
-  assert.equal(file.suggestedFilename(), "patch.json");
+  assert.equal(file.suggestedFilename(), "patch.noodle");
   assert.deepEqual(JSON.parse(await readFile(await file.path())), graph);
   await p.evaluate(()=>navigator.clipboard.writeText = async ()=>{ throw new Error("Clipboard unavailable"); });
   await p.locator("#copy").click();

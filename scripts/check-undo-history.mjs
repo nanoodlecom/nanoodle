@@ -115,6 +115,7 @@ try {
     restoreGraphLinks: extractFunction(SRC, "restoreGraphLinks"),
     applyGraphData: extractFunction(SRC, "applyGraphData"),
     b64urlToBytes: extractFunction(SRC, "b64urlToBytes"),
+    workflowFileField: extractFunction(SRC, "workflowFileField"),
     loadFile: extractFunction(SRC, "loadFile"),
     loadFromHash: extractFunction(SRC, "loadFromHash"),
     // the builder round-trip signature pair + the __editflow__ message handler (EDITFLOW test)
@@ -224,7 +225,7 @@ const bundle = [
   PIECES.serializeGraph, PIECES.stripInjectedMedia, PIECES.allocateLinkId, PIECES.restoreGraphLinks, PIECES.applyGraphData,
   PIECES.b64urlToBytes,
   PIECES.undoBlock,
-  PIECES.loadFile, PIECES.loadFromHash,
+  PIECES.workflowFileField, PIECES.loadFile, PIECES.loadFromHash,
   PIECES.appHandoffSig, PIECES.appSyncSig, PIECES.messageHandler,
   surface,
 ].join("\n");

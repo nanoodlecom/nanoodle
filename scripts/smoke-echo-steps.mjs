@@ -68,7 +68,7 @@ try {
   frame = await check(page);
   await start(frame, "bright");
   const snapshot = async () => {
-    const graph = JSON.parse(await download(page, "graphFile", "echo-steps.json"));
+    const graph = JSON.parse(await download(page, "graphFile", "echo-steps.noodle"));
     const link = await page.getAttribute("#edit", "href");
     assert(link.startsWith("/#j="));
     assert.deepEqual(JSON.parse(Buffer.from(link.slice(4), "base64url")), graph);

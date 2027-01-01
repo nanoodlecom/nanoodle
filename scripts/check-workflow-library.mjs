@@ -37,6 +37,34 @@ const base = join(root, '..');
 for (const script of ['sync-examples', 'sync-workflow-pages', 'sync-gallery-samples', 'sync-guide-examples']) {
   execFileSync(process.execPath, ['scripts/' + script + '.mjs', '--check'], { cwd: base, stdio: 'inherit' });
 }
+// Keep source URLs usable by scripts. Only editable workflows should open
+// as projects, and two different examples need distinct download names.
+const downloads = new Map();
+const pages = [
+  'examples/library/index.html', 'examples/gallery/index.html', 'guide/field-notes/index.html',
+  'examples/iron-verdict/index.html', 'examples/motion/moon-scout/index.html',
+  'examples/motion/toast-flip/index.html', 'grimpack-v2/v2/index.html',
+  'guide/graph-format.html', 'guide/last-crossing.html',
+  ...readdirSync(join(base, 'guide/examples')).filter(f => f.endsWith('.html')).map(f => 'guide/examples/' + f),
+];
+for (const page of pages) {
+  const source = readFileSync(join(base, page), 'utf8');
+  for (const [, href, filename] of source.matchAll(/<a\b[^>]*\bhref="([^"]+\.json)" download(?:="([^"]+)")?/g)) {
+    const url = new URL(href, site + '/' + page);
+    if (url.origin !== site) continue;
+    const data = JSON.parse(readFileSync(join(base, url.pathname), 'utf8'));
+    if (!Array.isArray(data.nodes)) {
+      assert(!filename?.endsWith('.noodle'), 'Non-workflow download ' + href);
+      continue;
+    }
+    assert.match(filename || '', /^[\w-]+\.noodle$/, page + ' download ' + href);
+    assert.equal(downloads.get(filename) ?? url.pathname, url.pathname, filename + ' names different workflows');
+    downloads.set(filename, url.pathname);
+  }
+}
+assert(downloads.size >= libraryWorkflows.length, 'Missing workflow downloads');
+console.log('Checked', downloads.size, 'distinct .noodle downloads');
+
 function checkGraph({ slug, graph, copy, kind, file }) {
   const id = (kind || 'example') + '/' + slug;
   const nodes = new Map(graph.nodes.map(n => [n.id, n]));

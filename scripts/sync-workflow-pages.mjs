@@ -77,7 +77,7 @@ ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(prac
     '</p>\n  <p class="wf-hint">Choose <b>Use sample</b> in the editor or download the files. ' + files + '</p>' : ''}
 ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary>
     ${practice ? '<p>' + out('/guide/field-notes/#' + practice.story, 'See the original run') + '</p>' : modelList(models)}
-    <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
+    <a href="/examples/${file}" download="${slug}.noodle">Download .noodle</a>
   </details>
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
     (playerSlugs.includes(slug) ? ' ' + out('/examples/library/play/' + slug + '/', 'Try without a key') : '') +
@@ -141,7 +141,7 @@ ${resources.length ? '  <p class="wf-hint"><b>Compare</b> ' + resources.join(' Â
   <details><summary>About this version</summary><p>${esc(c.change)}</p>
     <p><b>On Subnano</b> <cite>${esc(c.articleTitle)}</cite></p>
 ${models.length ? '    <p><b>Models in the workflow' + (c.variants ? 's' : '') + '</b></p>' + modelList(models) : ''}
-${file ? `    <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>` : ''}
+${file ? `    <a href="/examples/${file}" download="${slug}.noodle">Download .noodle</a>` : ''}
   </details>
   <div class="wf-links">${open} ${out(c.url, 'Read the article â†—')}</div>
 </article>`;

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { galleryFilename } from './workflow-download.mjs';
 import { imageDimensions } from './image-dimensions.mjs';
 
 export function briefFiles(brief, { root, local, esc, prefix = '' }) {
@@ -18,7 +19,7 @@ export function briefFiles(brief, { root, local, esc, prefix = '' }) {
       preview = `<img class="brief-strip" src="${src}" alt="${esc(item.alt)}" ${imageDimensions(join(root, path))} loading="lazy">`;
     }
     const mark = item.preview === 'icon' ? `<img src="${src}" alt="" ${imageDimensions(join(root, path))} loading="lazy">` : '';
-    links.push(`<a class="button secondary" href="${src}" download>${mark}${esc(item.label)} <span aria-hidden="true">↓</span></a>`);
+    links.push(`<a class="button secondary" href="${src}" download${item.open ? `="${galleryFilename(item.src)}"` : ''}>${mark}${esc(item.label)} <span aria-hidden="true">↓</span></a>`);
   }
   return links.length ? `${preview}<div class="actions cta brief-files">${links.join('')}</div>` : '';
 }

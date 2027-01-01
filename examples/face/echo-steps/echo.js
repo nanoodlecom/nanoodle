@@ -45,7 +45,7 @@ async function start() {
     const data = new TextEncoder().encode(JSON.stringify(graph));
     byId("edit").href = "/#j=" + btoa(String.fromCharCode(...data)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
     byId("save").onclick = () => save("echo-steps.html", page, "text/html");
-    byId("graphFile").onclick = () => save("echo-steps.json", json, "application/json");
+    byId("graphFile").onclick = () => save("echo-steps.noodle", json, "application/json");
   }
   refresh();
   voice.onchange = refresh;

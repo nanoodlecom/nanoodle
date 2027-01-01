@@ -546,7 +546,11 @@ const photoOf = (g) => {
   ok(W.readWorkspaces().tabs[0].name === "Night desk", "an empty rename must keep the current name");
   W.renameWorkspace(id, "Night desk");
   ok(W.readWorkspaces().tabs[0].name === "Night desk", "renaming to the same name must keep it");
-  ok(W.workspaceDownloadName() === "Night desk.json", "Save uses the tab name as the filename, got " + W.workspaceDownloadName());
+  ok(W.workspaceDownloadName() === "Night desk.noodle", "Save uses the tab name as the filename, got " + W.workspaceDownloadName());
+  ok(W.workspaceDownloadName("Night desk.noodle-graph.json") === "Night desk.noodle", "a legacy suffix never stacks on a workflow");
+  ok(W.workspaceDownloadName("  Scene.NoOdLe  ") === "Scene.noodle", "a workflow gets its extension exactly once");
+  ok(W.workspaceDownloadName("../A | B.json") === "A B.noodle", "folder separators cannot escape into the filename");
+  ok(W.workspaceDownloadName("COM1") === "_COM1.noodle", "a workflow name cannot name a Windows device");
   ok(W.workspaceLabelForGraph(W.textToImageGraph(), false) === "Text to image", "a prompt+image graph is named for what it does, not the node called Prompt");
   ok(W.workspaceLabelForGraph(JSON.parse(FIXTURE), false) === "Night desk", "a named workflow keeps that name");
 
