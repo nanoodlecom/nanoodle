@@ -30,13 +30,13 @@
   },
   {
     "date": "2027-01-01",
-    "text": "New LLM models: DeepSeek V4.1 Flash Abliterated (Logits) & DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) is now included in the subscription. Each input token counts once toward your allowance.",
+    "text": "Updated: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) is now included in the subscription. Each input token counts once toward your allowance.",
     "i18n": {
-      "es": "Nuevos modelos LLM: DeepSeek V4.1 Flash Abliterated (Logits) y DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) ya está incluido en la suscripción. Cada token de entrada cuenta una vez para tu cuota.",
-      "fr": "Nouveaux modèles LLM : DeepSeek V4.1 Flash Abliterated (Logits) et DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) est désormais inclus dans l’abonnement. Chaque token d’entrée compte une seule fois dans votre quota.",
-      "de": "Neue LLM-Modelle: DeepSeek V4.1 Flash Abliterated (Logits) & DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) ist jetzt im Abo enthalten. Jeder Eingabe-Token wird einmal auf dein Kontingent angerechnet.",
-      "pt": "Novos modelos LLM: DeepSeek V4.1 Flash Abliterated (Logits) e DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) agora está incluído na assinatura. Cada token de entrada conta uma vez para sua cota.",
-      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash Abliterated (Logits) と DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) — DeepSeek V4.1 Flash Abliterated (Logits) がサブスクリプションの対象になりました。入力トークンはそれぞれ利用枠に1トークン分としてカウントされます。"
+      "es": "Actualizado: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) ya está incluido en la suscripción. Cada token de entrada cuenta una vez para tu cuota.",
+      "fr": "Mise à jour : DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) est désormais inclus dans l’abonnement. Chaque token d’entrée compte une seule fois dans votre quota.",
+      "de": "Aktualisiert: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) ist jetzt im Abo enthalten. Jeder Eingabe-Token wird einmal auf dein Kontingent angerechnet.",
+      "pt": "Atualizado: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) agora está incluído na assinatura. Cada token de entrada conta uma vez para sua cota.",
+      "ja": "更新：DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) がサブスクリプションの対象になりました。入力トークンはそれぞれ利用枠に1トークン分としてカウントされます。"
     }
   },
   {
@@ -642,24 +642,24 @@
   },
   {
     "date": "2026-12-25",
-    "text": "New LLM model: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 is now included in NanoGPT subscriptions at 1x usage.",
+    "text": "Updated: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 is now included in NanoGPT subscriptions at 1x usage.",
     "i18n": {
-      "es": "Nuevo modelo LLM: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 ya está incluido en las suscripciones de NanoGPT con un consumo de 1x.",
-      "fr": "Nouveau modèle LLM : HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x.",
-      "de": "Neues LLM-Modell: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten.",
-      "pt": "Novo modelo LLM: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 agora está incluído nas assinaturas do NanoGPT com consumo de 1x.",
-      "ja": "新しいLLMモデル：HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4がNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。"
+      "es": "Actualizado: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 ya está incluido en las suscripciones de NanoGPT con un consumo de 1x.",
+      "fr": "Mise à jour : HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x.",
+      "de": "Aktualisiert: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten.",
+      "pt": "Atualizado: HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4 agora está incluído nas assinaturas do NanoGPT com consumo de 1x.",
+      "ja": "更新：HY4.1 Flash Uncensored NVFP4 — HY4.1 Flash Uncensored NVFP4がNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。"
     }
   },
   {
     "date": "2026-12-25",
-    "text": "New LLM model: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash is now included in NanoGPT subscriptions at 1x usage.",
+    "text": "Updated: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash is now included in NanoGPT subscriptions at 1x usage.",
     "i18n": {
-      "es": "Nuevo modelo LLM: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash ya está incluido en las suscripciones de NanoGPT con un consumo de 1x.",
-      "fr": "Nouveau modèle LLM : Tencent Hy4.1 Flash — Tencent Hy4.1 Flash est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x.",
-      "de": "Neues LLM-Modell: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten.",
-      "pt": "Novo modelo LLM: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash agora está incluído nas assinaturas do NanoGPT com consumo de 1x.",
-      "ja": "新しいLLMモデル：Tencent Hy4.1 Flash — Tencent Hy4.1 FlashがNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。"
+      "es": "Actualizado: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash ya está incluido en las suscripciones de NanoGPT con un consumo de 1x.",
+      "fr": "Mise à jour : Tencent Hy4.1 Flash — Tencent Hy4.1 Flash est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x.",
+      "de": "Aktualisiert: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten.",
+      "pt": "Atualizado: Tencent Hy4.1 Flash — Tencent Hy4.1 Flash agora está incluído nas assinaturas do NanoGPT com consumo de 1x.",
+      "ja": "更新：Tencent Hy4.1 Flash — Tencent Hy4.1 FlashがNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。"
     }
   },
   {
@@ -726,13 +726,13 @@
   },
   {
     "date": "2026-12-24",
-    "text": "New LLM models: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored and Meta Muse Ember are now included in your subscription at 1x usage.",
+    "text": "Updated: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored and Meta Muse Ember are now included in your subscription at 1x usage.",
     "i18n": {
-      "es": "Nuevos modelos LLM: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored y Meta Muse Ember ya están incluidos en tu suscripción con un consumo de 1x.",
-      "fr": "Nouveaux modèles LLM : Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored et Meta Muse Ember sont désormais inclus dans votre abonnement avec une consommation de 1x.",
-      "de": "Neue LLM-Modelle: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored und Meta Muse Ember sind jetzt in deinem Abo mit einfacher Verbrauchsanrechnung enthalten.",
-      "pt": "Novos modelos LLM: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored e Meta Muse Ember agora estão incluídos na sua assinatura com consumo de 1x.",
-      "ja": "新しいLLMモデル：Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B、Qwen4 35B A3B Uncensored、Qwen 3.8 27B Uncensored、Meta Muse Emberがサブスクリプションに追加され、使用量は1倍でカウントされます。"
+      "es": "Actualizados: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored y Meta Muse Ember ya están incluidos en tu suscripción con un consumo de 1x.",
+      "fr": "Mise à jour : Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored et Meta Muse Ember sont désormais inclus dans votre abonnement avec une consommation de 1x.",
+      "de": "Aktualisiert: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored und Meta Muse Ember sind jetzt in deinem Abo mit einfacher Verbrauchsanrechnung enthalten.",
+      "pt": "Atualizados: Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B, Qwen4 35B A3B Uncensored, Qwen 3.8 27B Uncensored e Meta Muse Ember agora estão incluídos na sua assinatura com consumo de 1x.",
+      "ja": "更新：Qwen4 35B A3B & Qwen4 35B A3B Uncensored & Qwen 3.8 27B Uncensored & Meta Muse Ember & DeepSeek V4.1 Flash 1214 Uncensored by Heabsy & DeepSeek V4.1 Flash 1214 Abliterated (Dealign) — Qwen4 35B A3B、Qwen4 35B A3B Uncensored、Qwen 3.8 27B Uncensored、Meta Muse Emberがサブスクリプションに追加され、使用量は1倍でカウントされます。"
     }
   },
   {
@@ -802,13 +802,13 @@
   },
   {
     "date": "2026-12-23",
-    "text": "New LLM model: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 is now included in NanoGPT subscriptions at 1x usage. Pay-as-you-go pricing is unchanged.",
+    "text": "Updated: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 is now included in NanoGPT subscriptions at 1x usage. Pay-as-you-go pricing is unchanged.",
     "i18n": {
-      "es": "Nuevo modelo LLM: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 ya está incluido en las suscripciones de NanoGPT con un consumo de 1x. Los precios de pago por uso no cambian.",
-      "fr": "Nouveau modèle LLM : Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x. La tarification à l’usage reste inchangée.",
-      "de": "Neues LLM-Modell: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten. Die Preise für die nutzungsbasierte Abrechnung bleiben unverändert.",
-      "pt": "Novo modelo LLM: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 agora está incluído nas assinaturas do NanoGPT com consumo de 1x. Os preços do pagamento por uso não mudaram.",
-      "ja": "新しいLLMモデル：Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5がNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。従量課金の料金は変わりません。"
+      "es": "Actualizado: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 ya está incluido en las suscripciones de NanoGPT con un consumo de 1x. Los precios de pago por uso no cambian.",
+      "fr": "Mise à jour : Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 est désormais inclus dans les abonnements NanoGPT avec une consommation de 1x. La tarification à l’usage reste inchangée.",
+      "de": "Aktualisiert: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 ist jetzt in NanoGPT-Abos mit einfacher Verbrauchsanrechnung enthalten. Die Preise für die nutzungsbasierte Abrechnung bleiben unverändert.",
+      "pt": "Atualizado: Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5 agora está incluído nas assinaturas do NanoGPT com consumo de 1x. Os preços do pagamento por uso não mudaram.",
+      "ja": "更新：Meta Muse Glimmer 1.5 — Meta Muse Glimmer 1.5がNanoGPTのサブスクリプションに追加され、使用量は1倍でカウントされます。従量課金の料金は変わりません。"
     }
   },
   {
