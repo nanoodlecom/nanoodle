@@ -97,8 +97,8 @@ jobs:
   browser:
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     name: ${{ matrix.journey }} ${{ matrix.group }}
-    # Allow each viewport its own runner to open the full app catalog.
-    timeout-minutes: ${{ startsWith(matrix.group, 'apps-') && 35 || 25 }}
+    # The full catalog and the first-run input and request checks can take 25 minutes.
+    timeout-minutes: ${{ matrix.minutes || 25 }}
     env:
       NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || matrix.browser || 'chromium' }}
     strategy:
@@ -106,6 +106,7 @@ jobs:
       matrix:
         include:
           - journey: first-run
+            minutes: 35
           - journey: workflow-pages
           - journey: examples
             group: links
@@ -113,8 +114,10 @@ jobs:
             group: files
           - journey: examples
             group: apps-desktop
+            minutes: 35
           - journey: examples
             group: apps-phone
+            minutes: 35
           - journey: examples
             group: companions
           - journey: recordings
