@@ -126,13 +126,13 @@ node "$NANOODLE_JS/bin/nanoodle.mjs" run examples/face/pip-local.json \
   --set sync.cues=@examples/face/pip-cues.json --out face-runs/reviewed
 ```
 
-Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.24.1"` for the released package. Use the matching versions of the SDKs with these new node types.
+Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.25.0"` for the released package. Use the matching versions of the SDKs with these new node types.
 
 ## Animate it in a game
 
 ### Speak during play
 
-**Four characters on one Network.** [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to give a character a line, swap two voices or guess who spoke. Save the game to play it offline. The [editable graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
+**Four characters on one Network.** Cast works in JavaScript 0.38.0+, Python 0.25.0+ and Rust 0.20.0+. [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to give a character a line, swap two voices or guess who spoke. Save the game to play it offline. The [editable graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
 
 Run `node scripts/face/make-cast.mjs face-runs` from the website root with a matching JavaScript SDK and Chromium. Open `face-runs/starport-radio.html`. This replays the [authored game](starport-radio/game.txt) locally and runs its playtests. It needs no provider key. **Play scene** gives Pip three turns. Type a line and press 1 to 4 for individual speakers, or choose **Hear all four**. In **Voice quiz**, identify six of eight voices to win. Running the graph through a live Game builder can produce a different game and incur a model charge.
 
