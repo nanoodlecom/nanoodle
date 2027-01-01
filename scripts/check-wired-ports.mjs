@@ -289,6 +289,7 @@ for (const library of bundle ? [false, true] : [false]) {
     ["llm", [sound, tell("reads")], [voice], /no puede enviar «audio» a Reads/],
     ["llm", [file, tell("reads")], [link("pic", "image", "tell", "img1")], /no puede enviar «imagen 1» a Reads/],
     ["edit", [file, edit], pictures, /límite de imágenes de nanoodle para Pair es 2.*«imagen 3»/],
+    ["edit", [file, edit], pictures.slice(0, 2), null],   // image and image3 fit despite the gap
   ]) {
     let ready = false, misses = 0;
     const late = engine(ctx => {
@@ -308,6 +309,12 @@ for (const library of bundle ? [false, true] : [false]) {
     }
     result = await media(late, nodes, links);
     assert.ok(ready && misses >= 2, by + " retries after graph and step preflight both missed");
+    if (!message) {
+      same(result.errors, []);
+      same(result.sent.map(body => body.imageDataUrl), [[IMG, IMG]], by + " sends both pictures once after recovery");
+      if (library) assert.ok(used.includes(type), "the valid edit still delegates");
+      continue;
+    }
     assert.match(result.errors[0], message);
     same(result.sent, [], by + " " + type + " never drops a wire if only the last catalog lookup succeeds");
     assert.ok(!used.includes(type), "the localized refusal precedes the SDK runner");

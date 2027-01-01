@@ -297,6 +297,33 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await run("undoMuted = true, 0");
   await everyRun("editor", "inEditor");
 
+  // An old card can be more permissive than the raw catalog the SDK sees.
+  // Use that last snapshot for a local wire message without changing the card.
+  await run('import("/i18n/es.js").then(() => 0)');
+  const late = async g => JSON.parse(await run(`(async () => {
+    const { chat, image } = catalogs, lang = LANG;
+    try {
+      LANG = "es";
+      catalogs.chat = chat.map(m => m.id === "t/plain" ? { ...m, unknownMedia: true } : m);
+      catalogs.image = image.map(m => m.id === "t/edit" ? { ...m, maxIn: 3 } : m);
+      return await inEditor(${JSON.stringify(g)}, "v");
+    } finally { LANG = lang; catalogs.chat = chat; catalogs.image = image; }
+  })()`));
+  const beforeLate = await run("window.byLibrary");
+  const oldChat = llm("v", { model: "t/plain", prompt: "describe" }), oldEdit = node("v", "edit", { model: "t/edit", prompt: "edit" });
+  for (const [g, why] of [
+    [graph([pic, oldChat], "pic.image > v.img1"), /no puede enviar «imagen 1» a t\/plain/],
+    [graph([node("s", "aupload", { audio: "data:audio/wav;base64,QUJD" }), oldChat], "s.audio > v.audio"), /no puede enviar «audio» a t\/plain/],
+    [graph([pic, oldEdit], "pic.image > v.image", "pic.image > v.image2"), /límite de imágenes de nanoodle para edit es 1.*«imagen 2»/],
+  ]) {
+    const got = await late(g);
+    ok(!got.posts.length && got.status === "error" && why.test(got.note), "the raw list identifies the unusable wire: " + got.note);
+  }
+  ok(await run("window.byLibrary") === beforeLate, "the editor catches incompatible wires before the SDK runs");
+  const valid = await late(graph([pic, oldEdit], "pic.image > v.image"));
+  ok(valid.posts.length === 1 && valid.posts[0].imageDataUrl === PIC && await run("window.byLibrary") === beforeLate + 1,
+    "the current list permits a valid delegated edit");
+
   // A result that is there is used again, so its step may keep a model that is gone.
   const again = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([node("x", "image", { model: "t/image", prompt: "a set" }), node("v", "resize", { width: 4 })], "x.image > v.image"))}); await runGroup(["v"]);
     const list = catalogs.image; catalogs.image = list.filter((m) => m.id !== "t/image"); await runGroup(["v"]); catalogs.image = list; return taken(byId("v").el.dataset.status, byId("x").el.dataset.status); })()`));

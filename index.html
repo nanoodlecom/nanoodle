@@ -4476,23 +4476,23 @@ const EDIT_IMG_RE = /^image\d*$/;     // edit: image, image2, … (multi-referen
 const portIdx = (name)=>{ const m = String(name).match(/(\d+)$/); return m ? +m[1] : 1; };   // trailing number → slot index (no digit = slot 1)
 // Does a (string/capability-gated) node's chosen model accept image inputs? Permissive for ids
 // not in the catalog. Only meaningful for the "vision" form — the edit node gates on maxIn instead.
-function modelSupportsImages(n){
+function modelSupportsImages(n, snapshot){
   const t = NODE_TYPES[n.type]; if(typeof t.imageInputs!=="string") return false;
-  const m = catItem(t.modelKind, n.type==="decide" ? decideModelId(n.fields.model) : n.fields.model);
+  const m = snapshot || catItem(t.modelKind, n.type==="decide" ? decideModelId(n.fields.model) : n.fields.model);
   return !m || !!m[t.imageInputs] || !!m.unknownMedia;
 }
 // Does the selected chat model accept audio? Gates the single audio input port (mirror of
 // modelSupportsImages). Permissive when the id isn't in the catalog (typed-in id never blocked).
-function modelSupportsAudio(n){
+function modelSupportsAudio(n, snapshot){
   const t = NODE_TYPES[n.type]; if(!t.audioInput) return false;
-  const m = catItem(t.modelKind, n.fields.model);
+  const m = snapshot || catItem(t.modelKind, n.fields.model);
   return !m || !!m[t.audioInput] || !!m.unknownMedia;
 }
 // Does the selected chat model accept video? Gates the single video input port on the LLM node
 // (mirror of modelSupportsAudio). Permissive when the id isn't in the catalog.
-function modelSupportsVideo(n){
+function modelSupportsVideo(n, snapshot){
   const t = NODE_TYPES[n.type]; if(!t.videoInput) return false;
-  const m = catItem(t.modelKind, n.fields.model);
+  const m = snapshot || catItem(t.modelKind, n.fields.model);
   return !m || !!m[t.videoInput] || !!m.unknownMedia;
 }
 // Does the selected chat model read documents? Gates the document port on the LLM node the same way.
@@ -4574,7 +4574,7 @@ const REF_PORT_RE = /^ref\d*$/;
      • llm  (imageInputs:"vision")     → capability-gated, ports img1,img2,… , unbounded (+1 trailing slot)
      • edit (imageInputs:{multi:true}) → max_input_images-gated, ports image,image2,… , capped at the model's maxIn
    The edit node keeps the legacy port name "image" for slot 1, so already-wired/saved graphs still load. */
-function imgSpec(n){
+function imgSpec(n, snapshot){
   if(n?.type==="model3d"){   // its own picture, then more views of the same object. Until the list loads, only what is wired.
     const it = catItem("model3d", n.fields.model), views = it?.views;
     const wired = graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).map(l=> portIdx(l.to.port));
@@ -4587,10 +4587,10 @@ function imgSpec(n){
     // ⚖️ Decide: decision models take a fixed number of inline images (catalog image_limits.maxImages)
     let cap = Infinity;
     if(t.modelKind==="decision"){ const dm = catItem("decision", decideModelId(n.fields.model)); const lim = decideImageLimits(dm && dm.decisionInput, !!dm?.decisionInput); cap = lim ? lim.maxImages : Infinity; }
-    return { re:IMG_PORT_RE, name:(i)=> "img"+i, capable:modelSupportsImages(n), cap, min:1, roles:null };
+    return { re:IMG_PORT_RE, name:(i)=> "img"+i, capable:modelSupportsImages(n, snapshot), cap, min:1, roles:null };
   }
   if(!t.modelKind) return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:Infinity, min:2, roles:null };   // Composite takes any number, and needs two
-  const m = catItem(t.modelKind, n.fields.model);
+  const m = snapshot || catItem(t.modelKind, n.fields.model);
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
@@ -16331,10 +16331,11 @@ function model3dReferencePort(n){
 // would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
 // The wording is about nanoodle, not the model: some limits here are our own, below what the provider takes.
 function refusedWire(n, port, links = graph.links, options){
-  const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
+  const snapshot = options?.snapshot;
+  const ty = n && NODE_TYPES[n.type], it = snapshot || ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
   if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port, links, options));
-  const images = imgSpec(n);
+  const images = imgSpec(n, snapshot);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
     if(port==="reference") ok = !!it.reference;
@@ -16343,8 +16344,8 @@ function refusedWire(n, port, links = graph.links, options){
   }
   else if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
   else if(n.type==="vision" && port==="image") ok = chatModelCan(n.fields.model, "vision");
-  else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
-  else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
+  else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n, snapshot);
+  else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n, snapshot);
   else if(ty.documentInput && port==="document") ok = modelSupportsDocument(n);
   else if(ty.fileInputs?.includes(port)) ok = !!musicFileKey(it.params, port);
   else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
@@ -16352,7 +16353,7 @@ function refusedWire(n, port, links = graph.links, options){
   // A run checks every wire, so report the first excess picture in port
   // order. The card still explains each disabled port on its own.
   if(options?.checkAll && n.type==="edit" && place - 1 > cap) return "";
-  return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
+  return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, snapshot?.name || modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
 function missingVideoInput(n, all = graph.links){
@@ -23346,7 +23347,7 @@ function njsRunFor(type, rn, inp, n){
   const jobs = pendingMediaJobs(key);
   const pv = jobs.video.get(n.id), pa = jobs.audio.get(n.id);
   if((pv && !pv.njs) || (pa && !pa.njs)) return null;
-  return async function(){
+  return async function(activeLinks){
     mdl(rn);   // run preflight: a missing model AND a drifted (renamed/retired) id both block BEFORE any paid request — the library can't know what NanoGPT renamed
     if(type==="lipsync") await checkAvatarAudio(inp.audio, catItem("video", rn.fields.model)?.audioMax);
     // Materialize page-local blob: media (Trim / Extract audio / Combine / Soundtrack outputs)
@@ -23362,6 +23363,19 @@ function njsRunFor(type, rn, inp, n){
     }
     const ctx = njsCtx(E, n, key, jobs);
     ctx.catalog = await njsCatalogs();
+    // The SDK can see a more recent list than the card. Use the same row
+    // for this run's wire checks without replacing the editor's catalog.
+    if(activeLinks?.length && (type==="llm" || type==="edit")){
+      const kind = NODE_TYPES[type].modelKind, raw = ctx.catalog[kind].find(row=> row && row.id===rn.fields.model);
+      if(raw){
+        const snapshot = catalogEntry(kind, raw);
+        for(const {from, to} of activeLinks){
+          if(leftEmpty(byId(from.node))) continue;
+          const problem = refusedWire(rn, to.port, activeLinks, { snapshot, checkAll:true });
+          if(problem) throw new Error(problem);
+        }
+      }
+    }
     fitForLibrary(ctx, rn);
     const portrait = type==="lipsync" && await fitPortrait(rn, inp2.image, isLocalMedia(inp2.audio) ? inp2.audio : null);
     if(portrait) inp2 = { ...inp2, image:portrait };
@@ -24062,7 +24076,7 @@ async function runGroup(seedIds, ctx, fresh = false){
             }
             const njsR = (ctx===CTX && !fitted.parts && typeof njsRunFor==="function") ? njsRunFor(n.type, shaped, ready, n) : null;
             let out;
-            try{ out = await (njsR ? njsR() : t.run(shaped, ready, runCtx)) || {}; }
+            try{ out = await (njsR ? njsR(activeLinks) : t.run(shaped, ready, runCtx)) || {}; }
             catch(err){
               // A decision to stop is itself a finished, billed result. It
               // carries no wire value, even when reused after a reload.
