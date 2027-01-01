@@ -277,7 +277,10 @@ reviewed coverage changes only after verification succeeds.
 at the start and end. Each request is a GET to a fixed address. The checker
 never follows pagination or redirects and never passes catalog content to
 an executor. A failed request, empty list, duplicate ID, inconsistent count
-or indication of another page in headers or JSON fails the check.
+or indication of another page in headers or JSON fails the check. This
+includes partial ranges and a final page that points to previous results.
+The check leaves that list out of the diff so a partial response cannot
+make models appear to have been removed.
 Chat and decision lists have no published count. For these, the checker
 can verify the list structure, IDs and changes against the previous inventory.
 
