@@ -117,13 +117,18 @@ catalog.chat = [
 const app = loadEngine();
 ok(app.NODE_TYPES.llm.videoInput === "video_input", "play: RUNTIME llm declares videoInput");
 const node = (id, type, fields) => ({ id, type, x: 0, y: 0, fields: fields || {} });
-async function playRun(model) {
+async function playRun(model, refusal) {
   calls.length = 0;
   const g = app.materialize({ nodes: [
     node("v1", "upload", { image: CLIP }),
     node("m1", "llm", { model, prompt: "Describe the clip" }),
   ], links: [{ id: "l1", from: { node: "v1", port: "image" }, to: { node: "m1", port: "video" } }] });
-  await app.runGraph(g, {});
+  const run = app.runGraph(g, {});
+  if (refusal) {
+    const message = await run.catch(e => e.message);
+    ok(message === refusal && !calls.some(c => c.body), "play: an unsupported video stops the run before any request");
+    await app.NODE_TYPES.llm.run(g.byId("m1"), { video: CLIP }, app.CTX);
+  } else await run;
   const c = calls.find((c) => /\/chat\/completions/.test(c.url));
   return c ? c.body.messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "video_url") : null;
 }
@@ -132,8 +137,8 @@ async function playRun(model) {
   ok(parts && parts.length === 1 && parts[0].video_url.url === CLIP, `play: Argon sends the wired clip as video_url, got ${JSON.stringify(parts)}`);
 }
 {
-  const parts = await playRun("text-only");
-  ok(parts && parts.length === 0, "play: known non-video model drops the wired clip");
+  const parts = await playRun("text-only", "LLM: nanoodle can’t send “video” to text-only. Remove that wire or pick another model.");
+  ok(parts && parts.length === 0, "play: direct sender still omits a clip the model cannot watch");
 }
 
 // Port-row order stays image → audio → video no matter which refresher ran last (a lone

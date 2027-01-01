@@ -664,9 +664,8 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
 
 // vision gate on the DEFAULT (njs) paid path: a wired image must never be posted to a KNOWN
 // text-only model — live 400 "does not support image inputs" on
-// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). The built-in runner leaves the
-// image out and sends the text. The library (0.17.0+) refuses instead, so nobody pays for an answer
-// about a picture the model never saw: no request, and an error that says how to go on.
+// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). Stop before delegation so nobody
+// pays for an answer about a picture the model never saw, whichever sender the app would choose.
 {
   const prevChat = catalog.chat.slice();
   const MISTRAL = "mistralai/mistral-small-24b-instruct-2501";
@@ -674,29 +673,25 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
     nodes: [node("u1", "upload", { image: IMG }), node("t1", "text", { text: "Describe" }), node("m1", "llm", { model: MISTRAL, prompt: "hi" })],
     links: [link("u1", "image", "m1", "img1"), link("t1", "text", "m1", "prompt")],
   };
-  const imgParts = (c) => (c.body.messages || [])
-    .flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "image_url");
   try {
     catalog.chat = [{ id: MISTRAL, capabilities: {} }];   // present, no vision flag = known text-only (the live shape)
+    // Direct library users still get the runner's own preflight, even outside runGraph.
+    await assert.rejects(ENGINE.RUNNERS.llm(data.nodes[2], { img1: IMG, prompt: "Describe" }, {
+      catalog, chat: () => assert.fail("the library sent a message without the picture"),
+    }), { code: "unsupported-model-input", message: MISTRAL + " cannot see images — pick a model that can, or remove the image wire" });
     const problems = [];
     for (const flag of [false, true]) {
       calls.length = 0;
-      const spy = [], errors = [];
+      const spy = [];
       const app = flaggedEngine(flag, spy);
-      await app.runGraph(app.materialize(data), { onStatus: (id, kind, msg) => { if (kind === "error") errors.push([id, msg]); } }).catch(() => {});
-      const chat = calls.filter(paid);
-      if (chat.some((c) => imgParts(c).length)) problems.push("an image_url part was posted to a text-only model");
-      if (!flag) {
-        if (chat.length !== 1) problems.push("the built-in runner did not send the text (" + chat.length + " POSTs)");
-      } else {
-        if (!spy.includes("llm")) problems.push("the library runner never ran");
-        if (chat.length) problems.push("the library paid for an answer without the image");
-        if (errors.length !== 1 || errors[0][0] !== "m1" || errors[0][1] !== MISTRAL + " cannot see images — pick a model that can, or remove the image wire")
-          problems.push("the refusal is not shown on the step: " + JSON.stringify(errors));
-      }
+      const refusal = await app.runGraph(app.materialize(data)).catch(e => e.message);
+      if (calls.some(paid)) problems.push("the app paid for an answer without the image");
+      if (spy.includes("llm")) problems.push("the incompatible graph reached the library");
+      if (refusal !== "LLM: nanoodle can’t send “image 1” to " + MISTRAL + ". Remove that wire or pick another model.")
+        problems.push("the app did not identify the incompatible wire: " + refusal);
     }
     if (problems.length) { failed++; console.log("✗ llm wired image on text-only: " + problems.join("; ")); }
-    else console.log("✓ llm wired image on text-only → built-in sends the text alone, the library refuses before paying and says why");
+    else console.log("✓ llm wired image on text-only → both engines refuse before paying and say why");
   } finally {
     catalog.chat = prevChat;
   }

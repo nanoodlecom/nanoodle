@@ -3453,6 +3453,9 @@ function normChat(m){
     // blended $/run from the shown prompt+completion prices (same EST mix as the run estimate) → price sorts.
     // NOT m.cost_estimate: it's 0 for routers/auto-model that actually charge, which would fake them as "cheapest".
     sortUsd: chatUnitUsd(rates),
+    // The SDKs accept media when the whole capability list is missing.
+    // An explicit empty list of flags still means text-only.
+    ...(!m.capabilities && !decision ? { unknownMedia:true } : {}),
     vision:!!c.vision,
     nsfw:!!c.nsfw,
     reasoning:!!c.reasoning, structured_output:!!c.structured_output,   // gate JSON mode + reasoning controls
@@ -4476,21 +4479,21 @@ const portIdx = (name)=>{ const m = String(name).match(/(\d+)$/); return m ? +m[
 function modelSupportsImages(n){
   const t = NODE_TYPES[n.type]; if(typeof t.imageInputs!=="string") return false;
   const m = catItem(t.modelKind, n.type==="decide" ? decideModelId(n.fields.model) : n.fields.model);
-  return !m || !!m[t.imageInputs];   // permissive when the id isn't in the catalog
+  return !m || !!m[t.imageInputs] || !!m.unknownMedia;
 }
 // Does the selected chat model accept audio? Gates the single audio input port (mirror of
 // modelSupportsImages). Permissive when the id isn't in the catalog (typed-in id never blocked).
 function modelSupportsAudio(n){
   const t = NODE_TYPES[n.type]; if(!t.audioInput) return false;
   const m = catItem(t.modelKind, n.fields.model);
-  return !m || !!m[t.audioInput];
+  return !m || !!m[t.audioInput] || !!m.unknownMedia;
 }
 // Does the selected chat model accept video? Gates the single video input port on the LLM node
 // (mirror of modelSupportsAudio). Permissive when the id isn't in the catalog.
 function modelSupportsVideo(n){
   const t = NODE_TYPES[n.type]; if(!t.videoInput) return false;
   const m = catItem(t.modelKind, n.fields.model);
-  return !m || !!m[t.videoInput];
+  return !m || !!m[t.videoInput] || !!m.unknownMedia;
 }
 // Does the selected chat model read documents? Gates the document port on the LLM node the same way.
 function modelSupportsDocument(n){
@@ -4504,7 +4507,7 @@ function modelSupportsDocument(n){
 // flags onto the item, so `m[flag]` here reads the same bit play's `m.capabilities[flag]` does.
 function chatModelCan(model, flag){
   const m = catItem("chat", model);
-  return !m || !!m[flag];
+  return !m || !!m[flag] || !!m.unknownMedia && ["vision", "audio_input", "video_input"].includes(flag);
 }
 // Video image-role detection: which extra inputs does the picked model's catalog entry list (videoPorts,
 // in the shared block)? No model-name lists (same philosophy as the ⚙️ model-options block). Permissive-OFF

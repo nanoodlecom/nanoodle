@@ -49651,9 +49651,13 @@ window.NoodleApp = (function () {
   // gated knob/part stripped. Used to keep an exported graph from billing for a JSON request an
   // incapable model returns empty, or a 32k-token audio part a text-only model can't hear.
   // No backticks (RUNTIME_JS is a String.raw template).
+  function chatEntryCan(m, flag){
+    // Missing capability metadata leaves media open, as in the SDKs. An
+    // explicit empty set of flags identifies a text-only model.
+    return !m || !!m.capabilities?.[flag] || !m.capabilities && ["vision", "audio_input", "video_input"].includes(flag);
+  }
   async function chatModelCan(model, flag){
-    const m = await rawCatItem("chat", model);
-    return !m || !!((m.capabilities||{})[flag]);
+    return chatEntryCan(await rawCatItem("chat", model), flag);
   }
 
   /* ---------- LoRA (image style adapters), verbatim behavior from index.html ----------
@@ -53071,7 +53075,11 @@ const STEP_SYMBOLS = {
         // the editor's modelSupportsImages gate (permissive for typed-in/offline ids, so only a
         // known-incapable model trips it; twin of the audio gate below).
         const allImgs = collectImageInputs(inp);   // wired image ports (vision models) — sent alongside the prompt
-        const seesImages = await chatModelCan(model, "vision");
+        // Take one snapshot for every wired part. If the catalog was
+        // unavailable earlier, the graph must check it before filtering.
+        const row = await rawCatItem("chat", model);
+        ctx.checkMedia?.(row);
+        const seesImages = chatEntryCan(row, "vision");
         const imgs = seesImages ? allImgs : [];
         if(allImgs.length && !seesImages && onProgress) onProgress("image(s) ignored — this model is text-only");
         // Wired audio port: a text-only chat model can't hear the clip and NanoGPT still bills the (large
@@ -53083,13 +53091,13 @@ const STEP_SYMBOLS = {
           // input_audio.data must be base64 BYTES: a chained https song (Music/Speech CDN) or a
           // local blob: (Trim) has to be downloaded + inlined first — posting the URL string as
           // "base64 data" makes a paid call with garbage audio (twin of the library's fetchMedia).
-          if(await chatModelCan(model, "audio_input")) aud = audioInputPart(/^data:/.test(inp.audio) ? inp.audio : await urlToDataUrl(inp.audio));
+          if(chatEntryCan(row, "audio_input")) aud = audioInputPart(/^data:/.test(inp.audio) ? inp.audio : await urlToDataUrl(inp.audio));
           else if(onProgress) onProgress("audio ignored — this model is text-only");
         }
         // Wired video port (video_input models, e.g. gemini-4-argon) — twin of the editor's modelSupportsVideo gate
         let vid = null;
         if(inp.video){
-          if(await chatModelCan(model, "video_input")) vid = videoInputPart(/^(data:|https:)/i.test(inp.video) ? inp.video : await urlToDataUrl(inp.video));
+          if(chatEntryCan(row, "video_input")) vid = videoInputPart(/^(data:|https:)/i.test(inp.video) ? inp.video : await urlToDataUrl(inp.video));
           else if(onProgress) onProgress("video ignored — this model can’t watch video");
         }
         const messages = [];
@@ -53148,12 +53156,11 @@ const STEP_SYMBOLS = {
         // Cap to the model's max_input_images (best-effort, public catalog): a baked graph can carry
         // more image links than a later-swapped model composites; never send the surplus (a paid call
         // that errors). Catalog unreachable/unknown -> no cap (unchanged). Mirrors the editor's cap.
-        try{
-          var _m = await rawCatItem("image", n.fields.model);
-          var _mi = _m && _m.supported_parameters && _m.supported_parameters.max_input_images;
-          var _cap = _m ? (_mi > 0 ? _mi : 1) : Infinity;
-          if(imgs.length > _cap){ var _drop = imgs.length - _cap; imgs = imgs.slice(0, _cap); if(onProgress) onProgress("dropped " + _drop + " image(s) over this model's limit"); }
-        }catch(e){}
+        var _m = await rawCatItem("image", n.fields.model).catch(()=> null);
+        ctx.checkMedia?.(_m);
+        var _mi = _m && _m.supported_parameters && _m.supported_parameters.max_input_images;
+        var _cap = _m ? (_mi > 0 ? _mi : 1) : Infinity;
+        if(imgs.length > _cap){ var _drop = imgs.length - _cap; imgs = imgs.slice(0, _cap); if(onProgress) onProgress("dropped " + _drop + " image(s) over this model's limit"); }
         const noPrompt = takesNoPrompt(_m), prompt = noPrompt ? "" : (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         if(!prompt && !noPrompt && !promptOptional(n.fields)) throw new Error("no edit instruction");
         if(imgs.reduce(function(s,u){ return s + (u?u.length:0); }, 0) > MEDIA_INLINE_MAX)
@@ -54657,7 +54664,17 @@ const PROMPT_CAPS = {
           // preflight here let every lane miss RUN_CACHE and submit the same seed.
           let shaped = rn;
           p = (async ()=>{
-            await assertModelAvailable(rn);   // no paid request before model preflight
+            // A model chosen during the run, or a catalog that just became
+            // available, must honor the wires that actually reached it.
+            const model = await assertModelAvailable(rn);
+            if(n.type==="llm" || n.type==="edit"){
+              const checkMedia = row=>{
+                const refused = mediaWireProblem(rn, row, activeLinks, byId);
+                if(refused) throw new Error(refused);
+              };
+              if(model) checkMedia(model);
+              else ctx.checkMedia = checkMedia;   // a final retry inside the built-in sender may find the list
+            }
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg, live)=> onStatus && onStatus(id, "run", msg, live);
@@ -55315,6 +55332,7 @@ const PROMPT_CAPS = {
       throw new Error('This app uses a model that’s no longer available ("'+id+'") — the app needs updating by its creator.');
     if(n.type==="vision" && m.capabilities && !m.capabilities.vision)
       throw new Error(t("{model} can’t see pictures. Pick another model.").replace("{model}", function(){ return m.name || id; }));
+    return m;
   }
   // The model a step will use, or "" while an earlier step still has to name it: then the step asks for itself. See plannedModel in index.html.
   async function plannedModel(graph, n){
@@ -55474,14 +55492,41 @@ const PROMPT_CAPS = {
     let m = null; try{ m = await rawCatItem("video", model); }catch(e){}
     return m ? videoEntry(m) : { id:model };
   }
+  // Match the editor's refusedWire before either engine can pay for an
+  // answer that leaves out a connected picture, sound or clip.
+  function chatMediaFlag(port){
+    const llm = NODE_TYPES.llm;
+    return IMG_PORT_RE.test(port) ? llm.imageInputs : port==="audio" ? llm.audioInput : port==="video" ? llm.videoInput : "";
+  }
+  function mediaWireProblem(n, m, links, byId){
+    if(!m || (n.type!=="llm" && n.type!=="edit")) return "";
+    const name = displayName(n), label = m.name || m.id;
+    for(const {from, to} of links){
+      if(to.node!==n.id || leftEmpty(byId(from.node))) continue;
+      const port = to.port;
+      if(n.type==="llm"){
+        const flag = chatMediaFlag(port);
+        if(flag && !chatEntryCan(m, flag)) return wireRefusal(0, 1, name, label, modelPortName(port), videoPortType(port));
+      }else if(EDIT_IMG_RE.test(port)){
+        const max = m.supported_parameters?.max_input_images;
+        const problem = wireRefusal(max>0 ? max : 1, wirePlace(n, port, links, byId), name, label, modelPortName(port), "image");
+        if(problem) return problem;
+      }
+    }
+    return "";
+  }
   // What this step can't run with, as far as its model and its wires can tell before any step has run, or "" (twin of the editor's
   // refusedWire, cardProblem and missingVideoInput). model: the one it will use, or "" while an earlier step still has to name it.
   async function stepProblem(n, model, links, byId){
     const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && !/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? name + ": " + text : text;   // those start with the name
-    if(!/^(image|video|audio)$/.test(kind)) return "";
+    if(n.type==="llm"){
+      if(!links.some(l=> l.to.node===n.id && chatMediaFlag(l.to.port))) return "";
+    }else if(!/^(image|video|audio)$/.test(kind)) return "";
     const words = model && aceStepTextProblem(n, links, byId);
     if(words) return named(words);
     let m = null; if(model) try{ m = await rawCatItem(kind, model); }catch(e){}
+    const refused = mediaWireProblem(n, m, links, byId);
+    if(refused || n.type==="llm") return refused;
     if(!m) return named(model && needsVideoList(n.type, { ...n.fields, model }) && !(await loadCatalogRaw("video")).length ? t(NO_VIDEO_LIST) : linkProblem(n, null, links, byId));
     const video = !!VIDEO_EXTRA_PORTS[n.type], label = m.name || m.id;
     const it = video ? videoEntry(m) : { id:m.id, name:m.name, params:m.supported_parameters || {} };

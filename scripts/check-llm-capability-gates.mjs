@@ -63,7 +63,8 @@ const SCENARIOS = [
     },
   },
   {
-    name: "audio_input=false model DROPS the wired input_audio part (and warns)",
+    name: "audio_input=false stops the graph before a send, a direct sender drops audio and warns",
+    refusal: "LLM: nanoodle can’t send “audio” to audio-no. Remove that wire or pick another model.",
     data: { nodes: [node("u1", "aupload", { audio: WAV }), node("t1", "text", { text: "Transcribe" }), node("m1", "llm", { model: "audio-no" })],
             links: [link("u1", "audio", "m1", "audio"), link("t1", "text", "m1", "prompt")] },
     check(g, fail, notes) {
@@ -104,7 +105,13 @@ if (app) {
     const fail = (m) => failures.push(`"${s.name}": ${m}`);
     try {
       const g = app.materialize(s.data);
-      await app.runGraph(g, { onStatus: (id, kind, msg) => notes.push(msg) });
+      const run = app.runGraph(g, { onStatus: (id, kind, msg) => notes.push(msg) });
+      if (s.refusal) {
+        const message = await run.catch(e => e.message);
+        if (message !== s.refusal || chatCalls().length) fail("expected no send and a wire refusal, got " + message);
+        // The low-level API also works outside a graph. Its fallback must still warn and omit the audio.
+        await app.NODE_TYPES.llm.run(g.byId("m1"), { prompt: "Transcribe", audio: WAV }, app.CTX, note => notes.push(note));
+      } else await run;
       s.check(g, fail, notes);
     } catch (e) {
       fail("threw: " + (e && e.message || e));
