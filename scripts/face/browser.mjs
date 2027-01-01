@@ -889,6 +889,14 @@ async function starport() {
     await p.screenshot({ path: input("radio-desktop.png"), fullPage: true });
     const pip = await hear(app, "Digit1"), moss = await hear(app, "Digit4");
     assert.notEqual(pip, moss);
+    const takes = new Set([pip]);
+    for (const value of ["2", "3", "4"]) {
+      await app.locator("#take").selectOption(value);
+      takes.add(await hear(app, "Digit1"));
+    }
+    assert.equal(takes.size, 4, "Pip should have four different readings");
+    await app.locator("#take").selectOption("1");
+    assert.equal(await hear(app, "Digit1"), pip);
     await p.selectOption("#pip", "3");
     assert.equal(await p.inputValue("#moss"), "0");
     await p.reload();
@@ -916,6 +924,8 @@ async function starport() {
     writeFileSync(input("radio-saved.html"), saved);
     await p.goto(pathToFileURL(input("radio-saved.html")).href);
     assert.equal(await hear(p, "Digit4"), pip);
+    await p.locator("#take").selectOption("3");
+    assert.equal(await hear(p, "Digit4"), [...takes][2], "Saved games keep the selected character's takes");
     assert.equal(requests.length, before);
     assert.deepEqual(errors, []);
     console.log("Starport Radio swaps voices across reload, saves the new cast and disconnects to captions.");
@@ -973,7 +983,7 @@ async function player(live = false) {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.ok(command.startsWith('npx nanoodle@0.38.2 run "'));
+    assert.ok(command.startsWith('npx nanoodle@0.39.0 run "'));
     assert.match(command, /^npx nanoodle@[\d.]+ run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
     if (live) assert.doesNotMatch(command, /@audio/);

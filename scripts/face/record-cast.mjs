@@ -7,7 +7,9 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const dir = resolve(process.argv[2] || "face-runs");
-const spec = JSON.parse(readFileSync(new URL("../update-clips/starport-radio.json", import.meta.url)));
+const name = process.argv[3] || "starport-radio";
+assert(["starport-radio", "starport-takes"].includes(name));
+const spec = JSON.parse(readFileSync(new URL(`../update-clips/${name}.json`, import.meta.url)));
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT || "playwright");
 const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROME, chromiumSandbox: true });
 const shots = resolve(dir, "radio-frames");
@@ -63,11 +65,17 @@ try {
     }
   }
   for (const [i, cue] of spec.cues.entries()) {
-    await page.evaluate(text => {
+    await page.evaluate(({ text, take = 1 }) => {
+      const reading = document.querySelector("#take");
+      if (reading) {
+        reading.value = String(take);
+        if (!reading.value || reading.disabled) throw Error("Cannot select this take");
+        reading.dispatchEvent(new Event("change"));
+      } else if (take !== 1) throw Error("This game has no takes");
       const input = document.querySelector("#line");
       input.value = text;
       input.dispatchEvent(new Event("input"));
-    }, cue.text);
+    }, cue);
     await show(frame + (i ? 8 : 14));
     cue.at = frame / spec.fps;
     const data = await page.evaluate(({ speaker, at }) => {
@@ -88,6 +96,6 @@ try {
   await show(frame + spec.fps);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(spec.fps), "-i", resolve(shots, "%04d.png"),
     "-frames:v", String(frame), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", resolve(dir, spec.source)]);
-  writeFileSync(resolve(dir, "starport-radio.json"), JSON.stringify(spec, null, 2) + "\n");
+  writeFileSync(resolve(dir, name + ".json"), JSON.stringify(spec, null, 2) + "\n");
   console.log("Copy the timed spec to scripts/update-clips and pass --voice-dir", takes);
 } finally { await browser.close(); }

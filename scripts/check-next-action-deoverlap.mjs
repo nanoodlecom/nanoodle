@@ -65,7 +65,7 @@ function editorHarness(functions, overlapping = false) {
     el:{ offsetWidth:220, offsetHeight:160, style:{}, querySelectorAll:() => [] } });
   const ctx = {
     revealAddedNode() {}, graph:{ nodes:overlapping ? [node("a"), node("b")] : [node("a")], links:[] },
-    undoMuted:false, selected:null, scale:1, panX:0, panY:0, spawnN:0, deoverlapFrame:0,
+    undoMuted:false, selected:null, scale:1, panX:0, panY:0, spawnN:0, deoverlapFrame:0, sliding:null,
     editor:{ clientWidth:1200, clientHeight:900 }, planDeoverlap,
     pushUndo() { if (!ctx.undoMuted) snapshots.push(ctx.graph.nodes.map(n => ({ id:n.id, x:n.x, y:n.y }))); },
     addNode(type) { ctx.pushUndo(); events.push("add"); const n = node("new", type); ctx.graph.nodes.push(n); return n; },
@@ -132,7 +132,7 @@ function editorHarness(functions, overlapping = false) {
   const index = readFileSync(join(ROOT, "index.html"), "utf8");
   const tidy = readFileSync(join(ROOT, "vendor/next-action/auto-tidy.mjs"), "utf8");
   const nudge = readFileSync(join(ROOT, "vendor/next-action/collision-nudge.mjs"), "utf8");
-  const functions = ["separateOnAdd", "spawnCenter", "quickSpawn"].map(name => extractFunction(index, name));
+  const functions = ["separateOnAdd", "slideCards", "spawnCenter", "quickSpawn"].map(name => extractFunction(index, name));
   const slide = editorHarness(functions, true);
   slide.ctx.separateOnAdd(slide.ctx.graph.nodes[1]);
   assert(countOverlaps(slide.ctx.graph) === 0, "the shipped separator clears measured overlap");
