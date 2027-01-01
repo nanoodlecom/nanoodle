@@ -42592,8 +42592,7 @@ __x.OPENING = OPENING;
 <script type="module">
 // Patchling writes app edits. Someone opening a shared app never needs it, so it loads with the first edit.
 let patchlingModule = null;
-// applydiff.js is already loaded by index.js. It adds the steps smartapply takes before it asks a model, for fitEdits.
-async function loadPatchling(){ return patchlingModule ||= { ...await import("./vendor/patchling/applydiff.js"), ...await import("./vendor/patchling/index.js") }; }   // release pinned in vendor/patchling/VENDORED.md
+async function loadPatchling(){ return patchlingModule ||= await import("./vendor/patchling/index.js"); }   // release pinned in vendor/patchling/VENDORED.md
 
 /* ======================================================================
    SHARED HELPERS — mirror index.html exactly so signing in once works
@@ -60715,31 +60714,47 @@ function custFailure(e, again){
   custLine("err", tB("NanoGPT refused this edit (HTTP {status}).").replace("{status}", s), more, typeof why==="string" && !/[<{]/.test(why) ? why.slice(0,200) : "");
 }
 
-// Which edits of a reply fit, and what the files are with only those. Each section meets the text the ones before it left.
-// It goes in the way smartapply would place it without a model, or else hunk by hunk. One that changes nothing is no edit.
-function fitEdits(patchling, groups, files){
-  const { applyPatchToFile, applyAdaptedIdentifiers, applyChangesOnly, planAnchored } = patchling;
-  const out = { files:{ ...files }, fit:0, same:0, missed:[], count:{} };
-  const side = (hunk, drop)=> hunk.split("\n").slice(1).filter(l=> l[0]!==drop).map(l=> l.replace(/^[ +-]/, "")).join("\n");
-  for(const [path, sections] of groups){
-    const before = out.fit + out.missed.length;
-    const done = (changed)=>{ if(changed) out.fit++; else out.same++; };
-    const changes = (hunk)=> side(hunk, "+")!==side(hunk, "-");
-    // SEARCH/REPLACE blocks for one file arrive as one section
-    for(const patch of sections.flatMap(p=> p.startsWith("`") ? p.split(/\n(?=\x60[^\x60\n]+\x60\n<<<<<<< SEARCH\r?\n)/) : [p])){
-      const cur = out.files[path] ?? "", block = patch.startsWith("`"), hunks = patch.split(/^(?=@@)/m).slice(1);
-      const whole = applyPatchToFile(cur, patch) ?? (block ? null : applyAdaptedIdentifiers(cur, patch) ?? applyChangesOnly(cur, patch));
-      if(whole!==null){
-        out.files[path] = whole;
-        if(block || !hunks.length) done(whole!==cur); else for(const h of hunks) done(changes(h));
-      }else try{
-        if(block) throw 0;
-        const plan = planAnchored(patch, { [path]:cur });
-        out.files[path] = plan.staged[path] ?? plan.files[path];
-        plan.hunks.forEach((h,i)=>{ if(h.reason) out.missed.push({ path, reason:h.reason, text:hunks[i] ?? patch }); else done(h.status==="matched" && changes(hunks[i] ?? "")); });
-      }catch(_){ for(const text of block || !hunks.length ? [patch] : hunks) out.missed.push({ path, reason:"no exact match", text }); }
-    }
-    out.count[path] = out.fit + out.missed.length - before;
+// A diff without its fence can look cut off when a line count in it is wrong. An open fence tells that it is. SEARCH/REPLACE blocks need none.
+function inFence(diff, open){
+  return /^<<<<<<< SEARCH/m.test(diff) ? diff : "\x60\x60\x60diff\n" + diff.replace(/\n?$/, "\n") + (open ? "" : "\x60\x60\x60");
+}
+// Which edits of a reply fit, and what the files are with only those. One that changes nothing is no edit.
+// An app is one page and one stylesheet: another file is `extra`, and one that the reply deletes is `removed` and stays.
+function fitEdits(patchling, diff, files){
+  const names = Object.keys(files), run = (text)=> patchling.applyPartial(text, files, { accept:["whitespace", "names", "context", "line_number"] });
+  const side = (text, drop)=> text.split("\n").slice(1).filter(l=> l[0]!==drop && l[0]!=="\\").map(l=> l.slice(1));
+  const near = (a, b)=> Math.abs(a)-Math.abs(b), nearer = (a, b)=> 2*Math.abs(a) < Math.abs(b);
+  // Patchling places the edits by their lines. This settles what only a line number can, so that no edit goes to another copy of its lines.
+  const settle = ({ path, reason, text, declared, places })=>{
+    const line = +/^@@ -(\d+)/.exec(text)?.[1];
+    if(!line || !names.includes(path)) return text;
+    const page = files[path].split(/\r?\n/), old = side(text, "+"), next = side(text, "-");
+    const off = (rows)=> page.flatMap((_, i)=> rows.every((row, k)=> row===page[i+k]) ? [i+1-line] : []).sort(near)[0];   // how far from that line they stand
+    if(!old.length) return text.replace(/\d+/, Math.min(line, page.length-1));   // behind the end is at the end
+    if(/^\+.*\w/m.test(text) && nearer(off(next), off(old))) return "@@\n " + next.join("\n ");   // done already: now it changes nothing
+    // Models miscount lines. Of several places the nearest is meant, unless the next one is at most twice as far away.
+    const [at, other] = reason==="ambiguous_match" && /^[- ].*\w/m.test(text) ? places.map(at=> at-declared).sort(near) : [];
+    return nearer(at, other) ? text.replace(/\d+/, line+at) : text;
+  };
+  let end = 0;
+  const placed = run(diff).hunks.map(hunk=>{
+    const at = diff.indexOf(hunk.text, end);
+    if(at<0) return "";
+    const part = diff.slice(end, at) + settle(hunk);
+    end = at + hunk.text.length;
+    return part;
+  }).join("") + diff.slice(end);
+  const { hunks, files:after } = run(placed);
+  const removed = names.filter(p=> !Object.hasOwn(after, p) || hunks.some(h=> h.path===p && h.reason==="incomplete_deletion"));
+  const extra = [...new Set(hunks.map(h=> h.path))].filter(p=> p!==null && !names.includes(p));
+  const out = { files:{}, edits:hunks.length, fit:0, same:0, missed:[], count:{}, extra, removed };
+  for(const p of names) out.files[p] = removed.includes(p) ? files[p] : after[p];
+  for(const { path, status, code, reason, text, declared } of hunks){
+    if(removed.includes(path) || extra.includes(path)) continue;
+    if(status==="already_there"){ out.same++; continue; }
+    if(status==="applied") out.fit++;
+    else out.missed.push({ path, code, reason, text:declared ? text.replace(/^@@ -\d+/, "@@ -" + declared) : text });   // its line in the new files
+    out.count[path] = (out.count[path] || 0) + 1;
   }
   return out;
 }
@@ -60814,7 +60829,7 @@ async function runDiffPass(goal, opts){
   resetUsage();
   try{
     const [patchling] = await Promise.all([loadPatchling(), loadChatCatalog().catch(()=>{})]);
-    const { buildEnvironment, generateDiff, smartapply, callLlmForApply, parsePatchGroups } = patchling;
+    const { buildEnvironment, generateDiff, smartapply, callLlmForApply } = patchling;
     if(!stillCurrent()) return false;
     const { editableFiles, withoutMedia } = window.NanoodleEngine.editMedia;
     const source = editableFiles(before);
@@ -60829,51 +60844,46 @@ async function runDiffPass(goal, opts){
     const diff = source.patch(await generateDiff(env, prompt,
       { apiKey:key, model:MODEL, callLlm:async(request)=>{ const r = await generate(request); reply = r.choices[0].message.content.trim(); return r; } }));
 
-    let patches = null;
-    try{   // [path, sections]. An Update File section has no header of its own, so it would lose its file below.
-      patches = parsePatchGroups(diff).map(([path, sections])=> [path, sections.map(p=> p.startsWith("@@") ? "--- a/" + path + "\n+++ b/" + path + "\n" + p : p)]);
-    }catch(_){}   // smartapply says why below
-    if(!diff.trim() || patches && !patches.length){
+    const open = !/^\s*\x60{3}\s*$/m.test(reply.split(/^\s*\x60{3}\s*diff\s*$/m).at(-1));
+    const plan = fitEdits(patchling, inFence(diff, open), source.text);
+    if(!plan.edits){
       const show = (e)=>{ const pre = $("cust-status").querySelector("pre"); pre.hidden = !pre.hidden; e.currentTarget.setAttribute("aria-expanded", String(!pre.hidden)); };
       custLine("err", tB("The model answered without an edit."), reply ? [[tB("Show its reply"), show], ...again] : again);
       if(reply){ const pre = document.createElement("pre"); pre.textContent = reply; pre.hidden = true; $("cust-status").appendChild(pre); }
       return false;
     }
-    // An app is one page and one stylesheet. Whatever else a reply wants is left out, and the result says so.
-    const notes = [], removes = ([,sections])=> sections.some(p=> /^(\+{2,3}\s+\/dev\/null|deleted file mode )/m.test(p.split(/^@@/m)[0]));
-    let own = patches;
-    if(patches){
-      const extra = patches.filter(([path])=> !Object.hasOwn(before, path)).map(([path])=> path);
-      own = patches.filter(([path])=> Object.hasOwn(before, path));
-      if(own.some(p=> p[0]==="index.html" && removes(p))){ custLine("err", tB("The edit would remove the whole page, so nothing changed."), again); return false; }
-      if(own.some(removes)){ own = own.filter(p=> !removes(p)); notes.push(tB("The edit also wanted to remove the stylesheet, so that part was left out.")); }
-      if(extra.length) notes.push(tB(extra.length===1 ? "The edit also wanted a new file, {name}. Apps have one page and one stylesheet, so it was left out." : "The edit also wanted new files: {name}. Apps have one page and one stylesheet, so they were left out.")
-        .replace("{name}", ()=> extra.join(", ").slice(0,120)));
-    }
+    // Whatever else a reply wants is left out, and the result says so.
+    const notes = [], { extra } = plan;
+    if(plan.removed.includes("index.html")){ custLine("err", tB("The edit would remove the whole page, so nothing changed."), again); return false; }
+    if(plan.removed.length) notes.push(tB("The edit also wanted to remove the stylesheet, so that part was left out."));
+    if(extra.length) notes.push(tB(extra.length===1 ? "The edit also wanted a new file, {name}. Apps have one page and one stylesheet, so it was left out." : "The edit also wanted new files: {name}. Apps have one page and one stylesheet, so they were left out.")
+      .replace("{name}", ()=> extra.join(", ").slice(0,120)));
     if(!stillCurrent()) return false;
-    const plan = fitEdits(patchling, own || [], source.text);
-    let updated = source.text, missed = [];
-    if(!own || own.length) try{
+    let updated = plan.files, missed = plan.missed;
+    // A small model can quote old lines again. It can't tell which of several places is meant, or how an edit goes on that was cut off.
+    const stale = missed.filter(m=> m.code==="no_match" && /^@@.*\n(?:.*\n)*?[- ].*\w/.test(m.text));
+    const patch = Object.keys(before).flatMap(path=>{ const own = stale.filter(m=> m.path===path).map(m=> m.text); return own.length ? ["--- a/" + path, "+++ b/" + path, ...own] : []; }).join("\n");
+    if(patch) try{
       const applyLlm = streamingCallLlm(opts.applyLabel || "Applying changes");
-      updated = await smartapply(notes.length ? own.flatMap(p=> p[1]).join("\n") : diff, source.text, {
+      updated = await smartapply(inFence(patch), updated, {
         // Applying a diff is mechanical whole-file rewriting — the fast, reliable FALLBACK_MODEL
         // beats the user's (possibly slow thinking) pick here, and only runs at all when the
         // deterministic patcher couldn't apply a hunk cleanly.
         apiKey:key, model:FALLBACK_MODEL,
         callLlmForApply: (p,o,d,m,o2) => callLlmForApply(p,o,d,m,{ ...o2, callLlm:applyLlm }),
       });
+      missed = missed.filter(m=> !stale.includes(m));
     }catch(e){
       if(e?.name==="AbortError" || custAbort.signal.aborted) throw e;
       custAbort.abort(); // stop any sibling file rewrite before it repaints this status
-      if(!plan.fit && !plan.same) throw e;
-      updated = plan.files; missed = plan.missed;   // the reply is paid for: keep the edits that fit
+      if(!plan.fit && !plan.same) throw e;   // else the reply is paid for: keep the edits that fit
     }
 
     if(!stillCurrent()) return false;
     const asked = opts.versionGoal || goal, known = new Set(opts.known || healthSeen.get(APP_STATE.versions[APP_STATE.curVer]));   // a Fix it is judged as the edit it fixes
     const rest = missed.length && followUp("Try the rest",
       "Part of the last edit to this app was left out, because these pieces did not match the current files. Make the same changes against the current files, and only these.\n\n"
-      + missed.map(m=> m.path + " (" + m.reason.replace(/_/g," ") + "):\n" + m.text).join("\n\n") + "\n\nThey belong to this request: " + asked, asked, known);
+      + missed.map(m=> (m.path || "No file named") + " (" + m.reason.replace(/_/g," ") + "):\n" + m.text).join("\n\n") + "\n\nThey belong to this request: " + asked, asked, known);
     if(!updated["index.html"]?.trim()){ custLine("err", tB("The edit would remove the whole page, so nothing changed."), again); return false; }
     const restored = source.restore({ "index.html":updated["index.html"], "app.css":updated["app.css"] ?? source.text["app.css"] });
     if(!restored){ custLine("err", tB("The edit changed a media reference. Your app is unchanged."), again); return false; }
