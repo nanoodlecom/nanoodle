@@ -23,5 +23,20 @@ for (const key of ["pulses", "fricatives", "delivery"]) {
     }
   }
 }
+if (VOICE.accents) {
+  const infer = particles(VOICE.accents);
+  for (let label = 0; label < 4 * VOICE.profiles.length; label++) {
+    const count = VOICE.accents.syllables || 5;
+    const output = infer(label * count, count, label);
+    process.stdout.write(Buffer.from(output.buffer, output.byteOffset, output.byteLength));
+  }
+}
+if (VOICE.phonation) {
+  const infer = particles(VOICE.phonation);
+  for (let s = 0; s < VOICE.profiles.length; s++) {
+    const output = infer(0, VOICE.phonation.gain.length, s);
+    process.stdout.write(Buffer.from(output.buffer, output.byteOffset, output.byteLength));
+  }
+}
 const y = articulator(VOICE.filter)(x, size);
 process.stdout.write(Buffer.from(y.buffer, y.byteOffset, y.byteLength));

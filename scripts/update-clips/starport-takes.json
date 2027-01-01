@@ -1,0 +1,100 @@
+{
+  "name": "starport-takes",
+  "entry": "Give one character four ways to say a line.",
+  "source": "starport-takes-raw.mp4",
+  "sourceNote": "Build with scripts/face/make-cast.mjs, then run record-cast.mjs in the same directory with starport-takes as its second argument. Each cue selects Take 1–4 and taps the named portrait. The game itself supplies the voice and mouth timing.",
+  "width": 960,
+  "fps": 20,
+  "crf": 22,
+  "title": "One line, four takes",
+  "subtitle": "Choose a reading and keep the same voice",
+  "titleFrameAt": 5.9,
+  "titleBand": 0.25,
+  "titleZoom": {
+    "cy": 376
+  },
+  "voice": {
+    "model": "recorded",
+    "voice": "Starport Radio cast"
+  },
+  "cues": [
+    {
+      "at": 0.7,
+      "speaker": "sol",
+      "take": 1,
+      "text": "Pick a take, then tap a face.",
+      "i18n": {
+        "es": "Elige una toma y toca una cara.",
+        "fr": "Choisissez une prise et touchez un visage.",
+        "de": "Wähle eine Aufnahme und tippe auf ein Gesicht.",
+        "pt": "Escolha uma tomada e toque em um rosto.",
+        "ja": "テイクを選んで顔をタップしてね。"
+      }
+    },
+    {
+      "at": 3.25,
+      "speaker": "pip",
+      "take": 1,
+      "text": "Can you hear me up here?",
+      "i18n": {
+        "es": "¿Me oyen desde aquí arriba?",
+        "fr": "Vous m’entendez quand je suis là-haut ?",
+        "de": "Hört ihr mich hier oben?",
+        "pt": "Dá para me ouvir aqui em cima?",
+        "ja": "ここからでも聞こえる？"
+      }
+    },
+    {
+      "at": 5.35,
+      "speaker": "pip",
+      "take": 2,
+      "text": "Can you hear me up here?",
+      "i18n": {
+        "es": "¿Me oyen desde aquí arriba?",
+        "fr": "Vous m’entendez quand je suis là-haut ?",
+        "de": "Hört ihr mich hier oben?",
+        "pt": "Dá para me ouvir aqui em cima?",
+        "ja": "ここからでも聞こえる？"
+      }
+    },
+    {
+      "at": 7.55,
+      "speaker": "pip",
+      "take": 3,
+      "text": "Can you hear me up here?",
+      "i18n": {
+        "es": "¿Me oyen desde aquí arriba?",
+        "fr": "Vous m’entendez quand je suis là-haut ?",
+        "de": "Hört ihr mich hier oben?",
+        "pt": "Dá para me ouvir aqui em cima?",
+        "ja": "ここからでも聞こえる？"
+      }
+    },
+    {
+      "at": 9.7,
+      "speaker": "pip",
+      "take": 4,
+      "text": "Can you hear me up here?",
+      "i18n": {
+        "es": "¿Me oyen desde aquí arriba?",
+        "fr": "Vous m’entendez quand je suis là-haut ?",
+        "de": "Hört ihr mich hier oben?",
+        "pt": "Dá para me ouvir aqui em cima?",
+        "ja": "ここからでも聞こえる？"
+      }
+    },
+    {
+      "at": 11.8,
+      "speaker": "moss",
+      "take": 4,
+      "text": "I heard you the first time!",
+      "i18n": {
+        "es": "¡Ya te oí la primera vez!",
+        "fr": "Je t’ai entendu dès la première fois !",
+        "de": "Ich hab dich schon beim ersten Mal gehört!",
+        "pt": "Eu ouvi da primeira vez!",
+        "ja": "一度目で聞こえたよ！"
+      }
+    }
+  ]
+}

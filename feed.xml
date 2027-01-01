@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2027-01-01:changelog/2027-01-01-f0f01d6d82d4</id>
+    <title type="text">Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-01-f0f01d6d82d4"/>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content type="text">Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2027-01-01:changelog/2027-01-01-186f8ddbca80</id>
     <title type="text">Give four characters their own voices with one Voice Network. In Starport Radio, type a line, tap two portraits to hear them together or try the voice quiz. Swap voices and save a game that speaks English offline. In the editor, set Cast on Voice Network and connect its output to Game.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-01-186f8ddbca80"/>

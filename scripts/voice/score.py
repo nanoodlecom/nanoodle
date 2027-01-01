@@ -108,7 +108,42 @@ def onnx(path):
     return ort.InferenceSession(str(path), config, providers=["CPUExecutionProvider"]), digest
 
 
-def isolated_lines(model, vocabulary, signals):
+def transcript_loss(logits, target, separator, apostrophe=None):
+    """Negative log mass of the transcript, with an optional final boundary.
+
+    Forward CTC in log space. Apostrophes are merged into the blank class
+    before collapsing runs, mirroring the punctuation-free scoring text.
+    Count a separator after the last word either way. This is an ASR proxy,
+    not calibrated listener confidence.
+    """
+    values = np.asarray(logits, dtype=np.float64)
+    if values.ndim != 2 or not len(values) or not np.isfinite(values).all():
+        raise ValueError("Expected finite CTC frame scores")
+    labels = [*target, separator]
+    if not target or min(labels) <= 0 or max(labels) >= values.shape[1]:
+        raise ValueError("Invalid target tokens")
+    logp = values - np.logaddexp.reduce(values, axis=1, keepdims=True)
+    if apostrophe is not None:
+        if apostrophe in labels or not 0 < apostrophe < values.shape[1]:
+            raise ValueError("Expected a separate apostrophe token")
+        logp[:, 0] = np.logaddexp(logp[:, 0], logp[:, apostrophe])
+    states = np.zeros(2 * len(labels) + 1, dtype=np.intp)
+    states[1::2] = labels
+    # Only unlike nonblank tokens can skip the intervening blank.
+    jumps = np.flatnonzero(states[2:] != states[:-2]) + 2
+    paths = np.full(states.size, -np.inf)
+    paths[0] = 0
+    for frame in logp[:, states]:
+        nxt = paths.copy()
+        nxt[1:] = np.logaddexp(nxt[1:], paths[:-1])
+        nxt[jumps] = np.logaddexp(nxt[jumps], paths[jumps - 2])
+        paths = nxt + frame
+    # Last required character and optional delimiter each with or without
+    # a trailing blank. These are four disjoint sets of paths.
+    return -float(np.logaddexp.reduce(paths[-4:]))
+
+
+def isolated_lines(model, vocabulary, signals, *, confidence=False):
     """Greedy English Wav2Vec2 CTC decoding. No other clips or language model."""
     vocab = {i: symbol for symbol, i in vocabulary.items()}
     if vocab.get(0) != "<pad>" or "|" not in vocabulary:
@@ -134,7 +169,19 @@ def isolated_lines(model, vocabulary, signals):
                 "letters": len(clean),
             }
         )
+        if confidence:
+            target = [vocabulary[s] for s in "|".join(given).upper()]
+            nats = transcript_loss(logits, target, vocabulary["|"], vocabulary.get("'"))
+            if not np.isfinite(nats):
+                raise ValueError("Too few CTC frames to align the transcript")
+            parts[-1]["ctcNats"] = nats
+    return transcription_totals(parts, confidence=confidence)
+
+
+def transcription_totals(parts, *, confidence=False):
     totals = {key: sum(row[key] for row in parts) for key in ("edits", "words", "characterEdits", "letters")}
+    if confidence:
+        totals["natsPerLetter"] = sum(row["ctcNats"] for row in parts) / totals["letters"]
     return {**totals, "predictions": parts}
 
 
