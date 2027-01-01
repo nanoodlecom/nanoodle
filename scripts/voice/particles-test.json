@@ -1,5 +1,5 @@
 {
-  "model": "26a057f6e3284c393fd904c35d941df2b07efbf2dd3b99c871ffb295a6010cc5",
+  "model": "14ccdbdf883f98e9be7ceec84d9035a203aff1d680d96d2fcf707f3389a9a87e",
   "split": "test",
   "pulses": {
     "step": 5000,
@@ -8,7 +8,7 @@
     "speakers": {
       "slt": {
         "training": {
-          "priorShift": 0.03710439,
+          "priorShift": 0.0371044,
           "initialOutputMAE": 0.02093653,
           "changedRows": 128
         },
@@ -47,12 +47,12 @@
           "rms": 0.119013
         },
         "profile": {
-          "hz": 185.0671,
+          "hz": 182.4115,
           "timbre": [
-            0.808452,
-            0.0084,
-            0.179441,
-            0.003707
+            0.700341,
+            0.007854,
+            0.287552,
+            0.004253
           ],
           "referenceGroups": 64,
           "correct": 64
@@ -60,7 +60,7 @@
       },
       "bdl": {
         "training": {
-          "priorShift": 0.03710439,
+          "priorShift": 0.0371044,
           "initialOutputMAE": 0.01744146,
           "changedRows": 128
         },
@@ -99,12 +99,12 @@
           "rms": 0.142641
         },
         "profile": {
-          "hz": 108.5264,
+          "hz": 106.8728,
           "timbre": [
-            0.000685,
-            0.783743,
-            0.000988,
-            0.214584
+            0.000737,
+            0.70885,
+            0.000936,
+            0.289477
           ],
           "referenceGroups": 68,
           "correct": 68
@@ -112,7 +112,7 @@
       },
       "clb": {
         "training": {
-          "priorShift": 0.03710439,
+          "priorShift": 0.0371044,
           "initialOutputMAE": 0.01437322,
           "changedRows": 128
         },
@@ -151,12 +151,12 @@
           "rms": 0.143846
         },
         "profile": {
-          "hz": 201.0786,
+          "hz": 204.0293,
           "timbre": [
-            0.178856,
-            0.000425,
-            0.820602,
-            0.000117
+            0.289156,
+            0.000384,
+            0.710302,
+            0.000157
           ],
           "referenceGroups": 89,
           "correct": 89
@@ -164,7 +164,7 @@
       },
       "rms": {
         "training": {
-          "priorShift": 0.03710439,
+          "priorShift": 0.0371044,
           "initialOutputMAE": 0.01866736,
           "changedRows": 128
         },
@@ -203,12 +203,12 @@
           "rms": 0.05073
         },
         "profile": {
-          "hz": 118.8113,
+          "hz": 120.6659,
           "timbre": [
-            0.000196,
-            0.159909,
-            4.8e-05,
-            0.839846
+            0.000171,
+            0.289894,
+            7.3e-05,
+            0.709861
           ],
           "referenceGroups": 72,
           "correct": 72
@@ -217,22 +217,22 @@
     }
   },
   "fricatives": {
-    "step": 5000,
+    "step": 20000,
     "prior": 20000,
     "exported": 512,
     "speakers": {
       "slt": {
         "training": {
-          "priorShift": 0.03762363,
-          "initialOutputMAE": 0.01282217,
+          "priorShift": 0.07927829,
+          "initialOutputMAE": 0.02774603,
           "changedRows": 512
         },
         "examples": 1424,
-        "jsMAE": 0.0035988,
+        "jsMAE": 0.0055511,
         "meanStd": {
           "reference": 0.400479,
-          "served": 0.395571,
-          "exportedRows": 0.396768
+          "served": 0.384555,
+          "exportedRows": 0.383417
         },
         "constant": {
           "quantiles": 0.301511,
@@ -242,48 +242,48 @@
           "covariance": 0.007743
         },
         "served": {
-          "quantiles": 0.034187,
-          "mean": 0.027637,
-          "spread": 0.012421,
-          "rms": 0.3969,
-          "covariance": 0.005817
+          "quantiles": 0.035525,
+          "mean": 0.029882,
+          "spread": 0.018522,
+          "rms": 0.38657,
+          "covariance": 0.006902
         },
         "exportedRows": {
-          "quantiles": 0.040295,
-          "mean": 0.029933,
-          "spread": 0.01605,
-          "rms": 0.39849,
-          "covariance": 0.007944
+          "quantiles": 0.039755,
+          "mean": 0.030981,
+          "spread": 0.022145,
+          "rms": 0.38563,
+          "covariance": 0.008221
         },
         "quantilesByReference": {
-          "slt": 0.034187,
-          "bdl": 0.0333,
-          "clb": 0.031316,
-          "rms": 0.034592
+          "slt": 0.035525,
+          "bdl": 0.036101,
+          "clb": 0.035545,
+          "rms": 0.035498
         },
         "spectrumDb": {
           "servedByReference": {
-            "slt": 0.2461,
-            "bdl": 0.3757,
-            "clb": 0.252,
-            "rms": 0.172
+            "slt": 0.2041,
+            "bdl": 0.2977,
+            "clb": 0.228,
+            "rms": 0.2319
           },
-          "exportedRows": 0.2698,
+          "exportedRows": 0.2061,
           "pooledTraining": 0.0831
         }
       },
       "bdl": {
         "training": {
-          "priorShift": 0.03762363,
-          "initialOutputMAE": 0.01280891,
+          "priorShift": 0.07927829,
+          "initialOutputMAE": 0.02783596,
           "changedRows": 512
         },
         "examples": 1884,
-        "jsMAE": 0.0035745,
+        "jsMAE": 0.0055217,
         "meanStd": {
           "reference": 0.400087,
-          "served": 0.394621,
-          "exportedRows": 0.395873
+          "served": 0.386136,
+          "exportedRows": 0.384984
         },
         "constant": {
           "quantiles": 0.300132,
@@ -293,48 +293,48 @@
           "covariance": 0.007605
         },
         "served": {
-          "quantiles": 0.032167,
-          "mean": 0.024082,
-          "spread": 0.011897,
-          "rms": 0.39588,
-          "covariance": 0.005759
+          "quantiles": 0.034632,
+          "mean": 0.029034,
+          "spread": 0.016444,
+          "rms": 0.38786,
+          "covariance": 0.006635
         },
         "exportedRows": {
-          "quantiles": 0.037067,
-          "mean": 0.025702,
-          "spread": 0.014543,
-          "rms": 0.39752,
-          "covariance": 0.00792
+          "quantiles": 0.039709,
+          "mean": 0.030911,
+          "spread": 0.018779,
+          "rms": 0.38706,
+          "covariance": 0.008062
         },
         "quantilesByReference": {
-          "slt": 0.034419,
-          "bdl": 0.032167,
-          "clb": 0.031171,
-          "rms": 0.034095
+          "slt": 0.034684,
+          "bdl": 0.034632,
+          "clb": 0.032915,
+          "rms": 0.03398
         },
         "spectrumDb": {
           "servedByReference": {
-            "slt": 0.2462,
-            "bdl": 0.3723,
-            "clb": 0.2508,
-            "rms": 0.1641
+            "slt": 0.2259,
+            "bdl": 0.3116,
+            "clb": 0.2408,
+            "rms": 0.224
           },
-          "exportedRows": 0.3796,
+          "exportedRows": 0.3052,
           "pooledTraining": 0.1794
         }
       },
       "clb": {
         "training": {
-          "priorShift": 0.03762363,
-          "initialOutputMAE": 0.0128415,
+          "priorShift": 0.07927829,
+          "initialOutputMAE": 0.02773127,
           "changedRows": 512
         },
         "examples": 1775,
-        "jsMAE": 0.0035952,
+        "jsMAE": 0.0054523,
         "meanStd": {
           "reference": 0.399753,
-          "served": 0.395552,
-          "exportedRows": 0.396852
+          "served": 0.385557,
+          "exportedRows": 0.384693
         },
         "constant": {
           "quantiles": 0.304941,
@@ -344,48 +344,48 @@
           "covariance": 0.008265
         },
         "served": {
-          "quantiles": 0.030339,
-          "mean": 0.02497,
-          "spread": 0.012439,
-          "rms": 0.39678,
-          "covariance": 0.005845
+          "quantiles": 0.036998,
+          "mean": 0.03311,
+          "spread": 0.016937,
+          "rms": 0.38765,
+          "covariance": 0.006682
         },
         "exportedRows": {
-          "quantiles": 0.037823,
-          "mean": 0.029432,
-          "spread": 0.015652,
-          "rms": 0.39865,
-          "covariance": 0.008074
+          "quantiles": 0.041296,
+          "mean": 0.033506,
+          "spread": 0.018756,
+          "rms": 0.38718,
+          "covariance": 0.008029
         },
         "quantilesByReference": {
-          "slt": 0.033625,
-          "bdl": 0.032278,
-          "clb": 0.030339,
-          "rms": 0.033595
+          "slt": 0.036795,
+          "bdl": 0.03917,
+          "clb": 0.036998,
+          "rms": 0.038535
         },
         "spectrumDb": {
           "servedByReference": {
-            "slt": 0.2445,
-            "bdl": 0.3708,
-            "clb": 0.252,
-            "rms": 0.1668
+            "slt": 0.2189,
+            "bdl": 0.3101,
+            "clb": 0.2314,
+            "rms": 0.2011
           },
-          "exportedRows": 0.2802,
+          "exportedRows": 0.2259,
           "pooledTraining": 0.0905
         }
       },
       "rms": {
         "training": {
-          "priorShift": 0.03762363,
-          "initialOutputMAE": 0.01282887,
+          "priorShift": 0.07927829,
+          "initialOutputMAE": 0.02775112,
           "changedRows": 512
         },
         "examples": 2144,
-        "jsMAE": 0.0035731,
+        "jsMAE": 0.0055403,
         "meanStd": {
           "reference": 0.398567,
-          "served": 0.395021,
-          "exportedRows": 0.396393
+          "served": 0.384894,
+          "exportedRows": 0.384319
         },
         "constant": {
           "quantiles": 0.299215,
@@ -395,211 +395,1237 @@
           "covariance": 0.007882
         },
         "served": {
-          "quantiles": 0.034368,
-          "mean": 0.026784,
-          "spread": 0.012911,
-          "rms": 0.39642,
-          "covariance": 0.005647
+          "quantiles": 0.041103,
+          "mean": 0.036991,
+          "spread": 0.015801,
+          "rms": 0.38783,
+          "covariance": 0.006458
         },
         "exportedRows": {
-          "quantiles": 0.03982,
-          "mean": 0.029937,
-          "spread": 0.016588,
-          "rms": 0.39828,
-          "covariance": 0.007772
+          "quantiles": 0.044785,
+          "mean": 0.037479,
+          "spread": 0.018717,
+          "rms": 0.38741,
+          "covariance": 0.007915
         },
         "quantilesByReference": {
-          "slt": 0.034683,
-          "bdl": 0.033043,
-          "clb": 0.031579,
-          "rms": 0.034368
+          "slt": 0.044371,
+          "bdl": 0.042468,
+          "clb": 0.042986,
+          "rms": 0.041103
         },
         "spectrumDb": {
           "servedByReference": {
-            "slt": 0.25,
-            "bdl": 0.3768,
-            "clb": 0.2564,
-            "rms": 0.1704
+            "slt": 0.2653,
+            "bdl": 0.3593,
+            "clb": 0.2738,
+            "rms": 0.1958
           },
-          "exportedRows": 0.1288,
+          "exportedRows": 0.1918,
           "pooledTraining": 0.1412
         }
       }
     }
   },
   "delivery": {
-    "step": 5000,
+    "step": 10000,
     "prior": 20000,
-    "exported": 36,
+    "exported": 204,
     "speakers": {
       "slt": {
         "training": {
-          "priorShift": 0.02507474,
-          "initialOutputMAE": 0.01028783,
-          "changedRows": 36
+          "priorShift": 0.07155004,
+          "initialOutputMAE": 0.02893237,
+          "changedRows": 204
         },
         "examples": 118,
-        "jsMAE": 0.0035837,
+        "jsMAE": 0.0044076,
         "meanStd": {
-          "reference": 0.286393,
-          "served": 0.300616,
-          "exportedRows": 0.222089
+          "reference": 0.288698,
+          "served": 0.294463,
+          "exportedRows": 0.264609
         },
         "constant": {
-          "quantiles": 0.218467,
-          "mean": 0.022374,
-          "spread": 0.286393,
-          "rms": 0.11103,
-          "covariance": 0.016548
+          "quantiles": 0.220996,
+          "mean": 0.022497,
+          "spread": 0.288698,
+          "rms": 0.10832,
+          "covariance": 0.016608
         },
         "served": {
-          "quantiles": 0.061883,
-          "mean": 0.052861,
-          "spread": 0.028938,
-          "rms": 0.32776,
-          "covariance": 0.014786
+          "quantiles": 0.043085,
+          "mean": 0.031578,
+          "spread": 0.023473,
+          "rms": 0.3227,
+          "covariance": 0.009511
         },
         "exportedRows": {
-          "quantiles": 0.122556,
-          "mean": 0.092658,
-          "spread": 0.07652,
-          "rms": 0.28776,
-          "covariance": 0.016668
+          "quantiles": 0.050159,
+          "mean": 0.030345,
+          "spread": 0.040358,
+          "rms": 0.29533,
+          "covariance": 0.010024
         },
         "quantilesByReference": {
-          "slt": 0.061883,
-          "bdl": 0.237918,
-          "clb": 0.140194,
-          "rms": 0.261127
+          "slt": 0.043085,
+          "bdl": 0.212534,
+          "clb": 0.161091,
+          "rms": 0.260481
         }
       },
       "bdl": {
         "training": {
-          "priorShift": 0.02507474,
-          "initialOutputMAE": 0.00980199,
-          "changedRows": 36
+          "priorShift": 0.07155004,
+          "initialOutputMAE": 0.03676882,
+          "changedRows": 204
         },
         "examples": 118,
-        "jsMAE": 0.0043057,
+        "jsMAE": 0.0054896,
         "meanStd": {
-          "reference": 0.374562,
-          "served": 0.380415,
-          "exportedRows": 0.24976
+          "reference": 0.381998,
+          "served": 0.379385,
+          "exportedRows": 0.349906
         },
         "constant": {
-          "quantiles": 0.284662,
-          "mean": 0.0357,
-          "spread": 0.374562,
-          "rms": 0.1805,
-          "covariance": 0.02577
+          "quantiles": 0.291718,
+          "mean": 0.036519,
+          "spread": 0.381998,
+          "rms": 0.17596,
+          "covariance": 0.027447
         },
         "served": {
-          "quantiles": 0.068952,
-          "mean": 0.054155,
-          "spread": 0.043151,
-          "rms": 0.42741,
-          "covariance": 0.01964
+          "quantiles": 0.057562,
+          "mean": 0.044211,
+          "spread": 0.037086,
+          "rms": 0.42488,
+          "covariance": 0.017154
         },
         "exportedRows": {
-          "quantiles": 0.163609,
-          "mean": 0.103907,
-          "spread": 0.137716,
-          "rms": 0.32042,
-          "covariance": 0.025936
+          "quantiles": 0.064271,
+          "mean": 0.043439,
+          "spread": 0.04402,
+          "rms": 0.39501,
+          "covariance": 0.017176
         },
         "quantilesByReference": {
-          "slt": 0.210452,
-          "bdl": 0.068952,
-          "clb": 0.279597,
-          "rms": 0.223992
+          "slt": 0.199842,
+          "bdl": 0.057562,
+          "clb": 0.270792,
+          "rms": 0.214555
         }
       },
       "clb": {
         "training": {
-          "priorShift": 0.02507474,
-          "initialOutputMAE": 0.01131167,
-          "changedRows": 36
+          "priorShift": 0.07155004,
+          "initialOutputMAE": 0.03205056,
+          "changedRows": 204
         },
         "examples": 118,
-        "jsMAE": 0.0036094,
+        "jsMAE": 0.0050792,
         "meanStd": {
-          "reference": 0.323175,
-          "served": 0.312163,
-          "exportedRows": 0.231808
+          "reference": 0.321567,
+          "served": 0.306414,
+          "exportedRows": 0.276637
         },
         "constant": {
-          "quantiles": 0.243603,
-          "mean": 0.030406,
-          "spread": 0.323175,
-          "rms": 0.19578,
-          "covariance": 0.021725
+          "quantiles": 0.243028,
+          "mean": 0.029606,
+          "spread": 0.321567,
+          "rms": 0.19082,
+          "covariance": 0.021466
         },
         "served": {
-          "quantiles": 0.053633,
-          "mean": 0.040744,
-          "spread": 0.035128,
-          "rms": 0.36931,
-          "covariance": 0.012556
+          "quantiles": 0.058349,
+          "mean": 0.044546,
+          "spread": 0.04039,
+          "rms": 0.36148,
+          "covariance": 0.013309
         },
         "exportedRows": {
-          "quantiles": 0.153278,
-          "mean": 0.119556,
-          "spread": 0.110787,
-          "rms": 0.3379,
-          "covariance": 0.022068
+          "quantiles": 0.06956,
+          "mean": 0.047073,
+          "spread": 0.055061,
+          "rms": 0.3377,
+          "covariance": 0.014148
         },
         "quantilesByReference": {
-          "slt": 0.178386,
-          "bdl": 0.302841,
-          "clb": 0.053633,
-          "rms": 0.267452
+          "slt": 0.161239,
+          "bdl": 0.28998,
+          "clb": 0.058349,
+          "rms": 0.286156
         }
       },
       "rms": {
         "training": {
-          "priorShift": 0.02507474,
-          "initialOutputMAE": 0.00957465,
-          "changedRows": 36
+          "priorShift": 0.07155004,
+          "initialOutputMAE": 0.03584951,
+          "changedRows": 204
         },
         "examples": 118,
-        "jsMAE": 0.003588,
+        "jsMAE": 0.005569,
         "meanStd": {
-          "reference": 0.367827,
-          "served": 0.361113,
-          "exportedRows": 0.23033
+          "reference": 0.369513,
+          "served": 0.355925,
+          "exportedRows": 0.309829
         },
         "constant": {
-          "quantiles": 0.279669,
-          "mean": 0.022533,
-          "spread": 0.367827,
-          "rms": 0.19816,
-          "covariance": 0.024077
+          "quantiles": 0.280493,
+          "mean": 0.021768,
+          "spread": 0.369513,
+          "rms": 0.19316,
+          "covariance": 0.024658
         },
         "served": {
-          "quantiles": 0.067769,
-          "mean": 0.046487,
-          "spread": 0.045045,
-          "rms": 0.42225,
-          "covariance": 0.017952
+          "quantiles": 0.053372,
+          "mean": 0.037331,
+          "spread": 0.030342,
+          "rms": 0.40753,
+          "covariance": 0.013942
         },
         "exportedRows": {
-          "quantiles": 0.156896,
-          "mean": 0.092993,
-          "spread": 0.154124,
-          "rms": 0.34813,
-          "covariance": 0.027247
+          "quantiles": 0.071227,
+          "mean": 0.040228,
+          "spread": 0.067236,
+          "rms": 0.36873,
+          "covariance": 0.016436
         },
         "quantilesByReference": {
-          "slt": 0.268186,
-          "bdl": 0.223222,
-          "clb": 0.278765,
-          "rms": 0.067769
+          "slt": 0.243134,
+          "bdl": 0.204627,
+          "clb": 0.255497,
+          "rms": 0.053372
+        }
+      }
+    }
+  },
+  "accents": {
+    "step": 4000,
+    "prior": 20000,
+    "exported": 32,
+    "speakers": {
+      "slt-weak": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01339659,
+          "changedRows": 32
+        },
+        "examples": 816,
+        "jsMAE": 0.0039963,
+        "meanStd": {
+          "reference": 0.462482,
+          "served": 0.348978,
+          "exportedRows": 0.301192
+        },
+        "constant": {
+          "quantiles": 0.32508,
+          "mean": 0.012493,
+          "spread": 0.462482,
+          "rms": 0.0386,
+          "covariance": 0.045092
+        },
+        "served": {
+          "quantiles": 0.086672,
+          "mean": 0.030634,
+          "spread": 0.113504,
+          "rms": 0.35591,
+          "covariance": 0.026052
+        },
+        "exportedRows": {
+          "quantiles": 0.139539,
+          "mean": 0.029977,
+          "spread": 0.16129,
+          "rms": 0.31481,
+          "covariance": 0.025217
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.086672,
+          "slt-strong": 0.080134,
+          "slt-weak-end": 0.105611,
+          "slt-strong-end": 0.129974,
+          "bdl-weak": 0.177605,
+          "bdl-strong": 0.146906,
+          "bdl-weak-end": 0.282012,
+          "bdl-strong-end": 0.255281,
+          "clb-weak": 0.087616,
+          "clb-strong": 0.09738,
+          "clb-weak-end": 0.142662,
+          "clb-strong-end": 0.153397,
+          "rms-weak": 0.188129,
+          "rms-strong": 0.190797,
+          "rms-weak-end": 0.248832,
+          "rms-strong-end": 0.25105
+        }
+      },
+      "slt-strong": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.0121241,
+          "changedRows": 32
+        },
+        "examples": 560,
+        "jsMAE": 0.0036794,
+        "meanStd": {
+          "reference": 0.410846,
+          "served": 0.33608,
+          "exportedRows": 0.309898
+        },
+        "constant": {
+          "quantiles": 0.290623,
+          "mean": 0.006787,
+          "spread": 0.410846,
+          "rms": 0.03186,
+          "covariance": 0.030801
+        },
+        "served": {
+          "quantiles": 0.067559,
+          "mean": 0.015854,
+          "spread": 0.081388,
+          "rms": 0.33868,
+          "covariance": 0.015818
+        },
+        "exportedRows": {
+          "quantiles": 0.112864,
+          "mean": 0.025161,
+          "spread": 0.116221,
+          "rms": 0.3218,
+          "covariance": 0.022519
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.099532,
+          "slt-strong": 0.067559,
+          "slt-weak-end": 0.119705,
+          "slt-strong-end": 0.097438,
+          "bdl-weak": 0.187281,
+          "bdl-strong": 0.16309,
+          "bdl-weak-end": 0.278797,
+          "bdl-strong-end": 0.238124,
+          "clb-weak": 0.093139,
+          "clb-strong": 0.090635,
+          "clb-weak-end": 0.142662,
+          "clb-strong-end": 0.118458,
+          "rms-weak": 0.199049,
+          "rms-strong": 0.193421,
+          "rms-weak-end": 0.267592,
+          "rms-strong-end": 0.233738
+        }
+      },
+      "slt-weak-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01136534,
+          "changedRows": 32
+        },
+        "examples": 64,
+        "jsMAE": 0.0034035,
+        "meanStd": {
+          "reference": 0.345148,
+          "served": 0.309243,
+          "exportedRows": 0.273945
+        },
+        "constant": {
+          "quantiles": 0.24241,
+          "mean": 0.030073,
+          "spread": 0.345148,
+          "rms": 0.08065,
+          "covariance": 0.028973
+        },
+        "served": {
+          "quantiles": 0.070676,
+          "mean": 0.034843,
+          "spread": 0.080442,
+          "rms": 0.33816,
+          "covariance": 0.016286
+        },
+        "exportedRows": {
+          "quantiles": 0.110271,
+          "mean": 0.031795,
+          "spread": 0.141558,
+          "rms": 0.30961,
+          "covariance": 0.025466
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.150364,
+          "slt-strong": 0.133387,
+          "slt-weak-end": 0.070676,
+          "slt-strong-end": 0.12592,
+          "bdl-weak": 0.232539,
+          "bdl-strong": 0.200476,
+          "bdl-weak-end": 0.281511,
+          "bdl-strong-end": 0.269676,
+          "clb-weak": 0.150794,
+          "clb-strong": 0.158325,
+          "clb-weak-end": 0.14484,
+          "clb-strong-end": 0.164089,
+          "rms-weak": 0.247777,
+          "rms-strong": 0.245981,
+          "rms-weak-end": 0.26731,
+          "rms-strong-end": 0.255672
+        }
+      },
+      "slt-strong-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01506363,
+          "changedRows": 32
+        },
+        "examples": 54,
+        "jsMAE": 0.0031585,
+        "meanStd": {
+          "reference": 0.35932,
+          "served": 0.303023,
+          "exportedRows": 0.291255
+        },
+        "constant": {
+          "quantiles": 0.249863,
+          "mean": 0.046492,
+          "spread": 0.35932,
+          "rms": 0.06442,
+          "covariance": 0.031892
+        },
+        "served": {
+          "quantiles": 0.084759,
+          "mean": 0.060628,
+          "spread": 0.064721,
+          "rms": 0.32202,
+          "covariance": 0.01822
+        },
+        "exportedRows": {
+          "quantiles": 0.12261,
+          "mean": 0.059515,
+          "spread": 0.143692,
+          "rms": 0.34526,
+          "covariance": 0.033284
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.15553,
+          "slt-strong": 0.123816,
+          "slt-weak-end": 0.115676,
+          "slt-strong-end": 0.084759,
+          "bdl-weak": 0.225337,
+          "bdl-strong": 0.199755,
+          "bdl-weak-end": 0.285845,
+          "bdl-strong-end": 0.243362,
+          "clb-weak": 0.148064,
+          "clb-strong": 0.144166,
+          "clb-weak-end": 0.151187,
+          "clb-strong-end": 0.126314,
+          "rms-weak": 0.242717,
+          "rms-strong": 0.228739,
+          "rms-weak-end": 0.287676,
+          "rms-strong-end": 0.234517
+        }
+      },
+      "bdl-weak": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01421379,
+          "changedRows": 32
+        },
+        "examples": 774,
+        "jsMAE": 0.0041318,
+        "meanStd": {
+          "reference": 0.553453,
+          "served": 0.43533,
+          "exportedRows": 0.382243
+        },
+        "constant": {
+          "quantiles": 0.415453,
+          "mean": 0.019481,
+          "spread": 0.553452,
+          "rms": 0.0543,
+          "covariance": 0.081759
+        },
+        "served": {
+          "quantiles": 0.108082,
+          "mean": 0.043931,
+          "spread": 0.118123,
+          "rms": 0.44573,
+          "covariance": 0.044008
+        },
+        "exportedRows": {
+          "quantiles": 0.171219,
+          "mean": 0.061729,
+          "spread": 0.171209,
+          "rms": 0.41425,
+          "covariance": 0.039622
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.137541,
+          "slt-strong": 0.126463,
+          "slt-weak-end": 0.18083,
+          "slt-strong-end": 0.180078,
+          "bdl-weak": 0.108082,
+          "bdl-strong": 0.101951,
+          "bdl-weak-end": 0.263376,
+          "bdl-strong-end": 0.194885,
+          "clb-weak": 0.106404,
+          "clb-strong": 0.107757,
+          "clb-weak-end": 0.136464,
+          "clb-strong-end": 0.156512,
+          "rms-weak": 0.160229,
+          "rms-strong": 0.131482,
+          "rms-weak-end": 0.215533,
+          "rms-strong-end": 0.210132
+        }
+      },
+      "bdl-strong": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01627997,
+          "changedRows": 32
+        },
+        "examples": 558,
+        "jsMAE": 0.0041741,
+        "meanStd": {
+          "reference": 0.519396,
+          "served": 0.424875,
+          "exportedRows": 0.367182
+        },
+        "constant": {
+          "quantiles": 0.389303,
+          "mean": 0.019257,
+          "spread": 0.519396,
+          "rms": 0.03406,
+          "covariance": 0.062657
+        },
+        "served": {
+          "quantiles": 0.085464,
+          "mean": 0.02253,
+          "spread": 0.095983,
+          "rms": 0.43178,
+          "covariance": 0.033811
+        },
+        "exportedRows": {
+          "quantiles": 0.140768,
+          "mean": 0.030736,
+          "spread": 0.152416,
+          "rms": 0.38159,
+          "covariance": 0.031256
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.11022,
+          "slt-strong": 0.105661,
+          "slt-weak-end": 0.149461,
+          "slt-strong-end": 0.162259,
+          "bdl-weak": 0.123187,
+          "bdl-strong": 0.085464,
+          "bdl-weak-end": 0.246026,
+          "bdl-strong-end": 0.22409,
+          "clb-weak": 0.086174,
+          "clb-strong": 0.095944,
+          "clb-weak-end": 0.125887,
+          "clb-strong-end": 0.147853,
+          "rms-weak": 0.141532,
+          "rms-strong": 0.137569,
+          "rms-weak-end": 0.21272,
+          "rms-strong-end": 0.223394
+        }
+      },
+      "bdl-weak-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.02185738,
+          "changedRows": 32
+        },
+        "examples": 43,
+        "jsMAE": 0.0048539,
+        "meanStd": {
+          "reference": 0.625791,
+          "served": 0.509264,
+          "exportedRows": 0.444488
+        },
+        "constant": {
+          "quantiles": 0.47337,
+          "mean": 0.071712,
+          "spread": 0.625791,
+          "rms": 0.17789,
+          "covariance": 0.118909
+        },
+        "served": {
+          "quantiles": 0.153783,
+          "mean": 0.086676,
+          "spread": 0.120866,
+          "rms": 0.57937,
+          "covariance": 0.062065
+        },
+        "exportedRows": {
+          "quantiles": 0.17688,
+          "mean": 0.067669,
+          "spread": 0.181303,
+          "rms": 0.53318,
+          "covariance": 0.066268
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.242701,
+          "slt-strong": 0.249159,
+          "slt-weak-end": 0.261142,
+          "slt-strong-end": 0.231418,
+          "bdl-weak": 0.244468,
+          "bdl-strong": 0.238851,
+          "bdl-weak-end": 0.153783,
+          "bdl-strong-end": 0.182381,
+          "clb-weak": 0.240679,
+          "clb-strong": 0.252098,
+          "clb-weak-end": 0.211411,
+          "clb-strong-end": 0.21691,
+          "rms-weak": 0.251648,
+          "rms-strong": 0.268985,
+          "rms-weak-end": 0.28847,
+          "rms-strong-end": 0.182346
+        }
+      },
+      "bdl-strong-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01997109,
+          "changedRows": 32
+        },
+        "examples": 52,
+        "jsMAE": 0.0048426,
+        "meanStd": {
+          "reference": 0.572388,
+          "served": 0.500658,
+          "exportedRows": 0.411949
+        },
+        "constant": {
+          "quantiles": 0.421938,
+          "mean": 0.096592,
+          "spread": 0.572388,
+          "rms": 0.06523,
+          "covariance": 0.086806
+        },
+        "served": {
+          "quantiles": 0.148861,
+          "mean": 0.094795,
+          "spread": 0.099752,
+          "rms": 0.53768,
+          "covariance": 0.043775
+        },
+        "exportedRows": {
+          "quantiles": 0.198295,
+          "mean": 0.114681,
+          "spread": 0.166094,
+          "rms": 0.47123,
+          "covariance": 0.051699
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.19397,
+          "slt-strong": 0.193077,
+          "slt-weak-end": 0.234465,
+          "slt-strong-end": 0.184202,
+          "bdl-weak": 0.167996,
+          "bdl-strong": 0.157357,
+          "bdl-weak-end": 0.178005,
+          "bdl-strong-end": 0.148861,
+          "clb-weak": 0.177995,
+          "clb-strong": 0.188166,
+          "clb-weak-end": 0.171845,
+          "clb-strong-end": 0.154401,
+          "rms-weak": 0.17914,
+          "rms-strong": 0.174854,
+          "rms-weak-end": 0.230143,
+          "rms-strong-end": 0.159495
+        }
+      },
+      "clb-weak": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01294547,
+          "changedRows": 32
+        },
+        "examples": 800,
+        "jsMAE": 0.0038615,
+        "meanStd": {
+          "reference": 0.452067,
+          "served": 0.334496,
+          "exportedRows": 0.306741
+        },
+        "constant": {
+          "quantiles": 0.318229,
+          "mean": 0.014117,
+          "spread": 0.452067,
+          "rms": 0.03803,
+          "covariance": 0.041259
+        },
+        "served": {
+          "quantiles": 0.08654,
+          "mean": 0.023601,
+          "spread": 0.117572,
+          "rms": 0.34256,
+          "covariance": 0.02416
+        },
+        "exportedRows": {
+          "quantiles": 0.130741,
+          "mean": 0.034189,
+          "spread": 0.145326,
+          "rms": 0.32152,
+          "covariance": 0.028645
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.106718,
+          "slt-strong": 0.081114,
+          "slt-weak-end": 0.112335,
+          "slt-strong-end": 0.128011,
+          "bdl-weak": 0.187493,
+          "bdl-strong": 0.160129,
+          "bdl-weak-end": 0.290401,
+          "bdl-strong-end": 0.247368,
+          "clb-weak": 0.08654,
+          "clb-strong": 0.081725,
+          "clb-weak-end": 0.133069,
+          "clb-strong-end": 0.136825,
+          "rms-weak": 0.207205,
+          "rms-strong": 0.194827,
+          "rms-weak-end": 0.27227,
+          "rms-strong-end": 0.237903
+        }
+      },
+      "clb-strong": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01288636,
+          "changedRows": 32
+        },
+        "examples": 558,
+        "jsMAE": 0.003484,
+        "meanStd": {
+          "reference": 0.427461,
+          "served": 0.334054,
+          "exportedRows": 0.284894
+        },
+        "constant": {
+          "quantiles": 0.304471,
+          "mean": 0.012805,
+          "spread": 0.427461,
+          "rms": 0.03836,
+          "covariance": 0.03507
+        },
+        "served": {
+          "quantiles": 0.076637,
+          "mean": 0.024971,
+          "spread": 0.093407,
+          "rms": 0.33908,
+          "covariance": 0.017888
+        },
+        "exportedRows": {
+          "quantiles": 0.129749,
+          "mean": 0.023895,
+          "spread": 0.144859,
+          "rms": 0.29892,
+          "covariance": 0.020658
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.114695,
+          "slt-strong": 0.079111,
+          "slt-weak-end": 0.132086,
+          "slt-strong-end": 0.116209,
+          "bdl-weak": 0.187972,
+          "bdl-strong": 0.16645,
+          "bdl-weak-end": 0.287972,
+          "bdl-strong-end": 0.221511,
+          "clb-weak": 0.096296,
+          "clb-strong": 0.076637,
+          "clb-weak-end": 0.139489,
+          "clb-strong-end": 0.111067,
+          "rms-weak": 0.209222,
+          "rms-strong": 0.195189,
+          "rms-weak-end": 0.28291,
+          "rms-strong-end": 0.226262
+        }
+      },
+      "clb-weak-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01312771,
+          "changedRows": 32
+        },
+        "examples": 63,
+        "jsMAE": 0.0036535,
+        "meanStd": {
+          "reference": 0.455049,
+          "served": 0.334799,
+          "exportedRows": 0.298915
+        },
+        "constant": {
+          "quantiles": 0.317894,
+          "mean": 0.049533,
+          "spread": 0.455049,
+          "rms": 0.07869,
+          "covariance": 0.061467
+        },
+        "served": {
+          "quantiles": 0.105593,
+          "mean": 0.058954,
+          "spread": 0.12025,
+          "rms": 0.36538,
+          "covariance": 0.047186
+        },
+        "exportedRows": {
+          "quantiles": 0.142925,
+          "mean": 0.050589,
+          "spread": 0.156135,
+          "rms": 0.33484,
+          "covariance": 0.052433
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.160232,
+          "slt-strong": 0.136961,
+          "slt-weak-end": 0.127081,
+          "slt-strong-end": 0.122065,
+          "bdl-weak": 0.218465,
+          "bdl-strong": 0.190269,
+          "bdl-weak-end": 0.269435,
+          "bdl-strong-end": 0.215316,
+          "clb-weak": 0.143352,
+          "clb-strong": 0.133613,
+          "clb-weak-end": 0.105593,
+          "clb-strong-end": 0.111712,
+          "rms-weak": 0.233089,
+          "rms-strong": 0.22522,
+          "rms-weak-end": 0.27573,
+          "rms-strong-end": 0.205865
+        }
+      },
+      "clb-strong-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01480362,
+          "changedRows": 32
+        },
+        "examples": 54,
+        "jsMAE": 0.0031474,
+        "meanStd": {
+          "reference": 0.430178,
+          "served": 0.31261,
+          "exportedRows": 0.27718
+        },
+        "constant": {
+          "quantiles": 0.297142,
+          "mean": 0.051459,
+          "spread": 0.430178,
+          "rms": 0.10194,
+          "covariance": 0.051578
+        },
+        "served": {
+          "quantiles": 0.103609,
+          "mean": 0.058234,
+          "spread": 0.117568,
+          "rms": 0.34434,
+          "covariance": 0.039078
+        },
+        "exportedRows": {
+          "quantiles": 0.138646,
+          "mean": 0.060546,
+          "spread": 0.152997,
+          "rms": 0.31737,
+          "covariance": 0.041851
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.175168,
+          "slt-strong": 0.144467,
+          "slt-weak-end": 0.160271,
+          "slt-strong-end": 0.105383,
+          "bdl-weak": 0.244259,
+          "bdl-strong": 0.213012,
+          "bdl-weak-end": 0.29641,
+          "bdl-strong-end": 0.232833,
+          "clb-weak": 0.158615,
+          "clb-strong": 0.149962,
+          "clb-weak-end": 0.15646,
+          "clb-strong-end": 0.103609,
+          "rms-weak": 0.256081,
+          "rms-strong": 0.245765,
+          "rms-weak-end": 0.311599,
+          "rms-strong-end": 0.229775
+        }
+      },
+      "rms-weak": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01814827,
+          "changedRows": 32
+        },
+        "examples": 836,
+        "jsMAE": 0.0050827,
+        "meanStd": {
+          "reference": 0.581599,
+          "served": 0.441692,
+          "exportedRows": 0.391208
+        },
+        "constant": {
+          "quantiles": 0.432583,
+          "mean": 0.0171,
+          "spread": 0.581599,
+          "rms": 0.03257,
+          "covariance": 0.067601
+        },
+        "served": {
+          "quantiles": 0.125967,
+          "mean": 0.041208,
+          "spread": 0.139907,
+          "rms": 0.44778,
+          "covariance": 0.038269
+        },
+        "exportedRows": {
+          "quantiles": 0.196372,
+          "mean": 0.064371,
+          "spread": 0.195864,
+          "rms": 0.41874,
+          "covariance": 0.043199
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.093894,
+          "slt-strong": 0.096526,
+          "slt-weak-end": 0.164098,
+          "slt-strong-end": 0.152199,
+          "bdl-weak": 0.126196,
+          "bdl-strong": 0.112144,
+          "bdl-weak-end": 0.236543,
+          "bdl-strong-end": 0.214631,
+          "clb-weak": 0.0941,
+          "clb-strong": 0.114791,
+          "clb-weak-end": 0.144089,
+          "clb-strong-end": 0.14931,
+          "rms-weak": 0.125967,
+          "rms-strong": 0.135935,
+          "rms-weak-end": 0.207534,
+          "rms-strong-end": 0.213038
+        }
+      },
+      "rms-strong": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01800788,
+          "changedRows": 32
+        },
+        "examples": 561,
+        "jsMAE": 0.0055074,
+        "meanStd": {
+          "reference": 0.55822,
+          "served": 0.432397,
+          "exportedRows": 0.365407
+        },
+        "constant": {
+          "quantiles": 0.416623,
+          "mean": 0.012409,
+          "spread": 0.55822,
+          "rms": 0.04768,
+          "covariance": 0.064169
+        },
+        "served": {
+          "quantiles": 0.117795,
+          "mean": 0.031634,
+          "spread": 0.125822,
+          "rms": 0.44136,
+          "covariance": 0.035216
+        },
+        "exportedRows": {
+          "quantiles": 0.181098,
+          "mean": 0.060901,
+          "spread": 0.192813,
+          "rms": 0.40199,
+          "covariance": 0.037568
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.122165,
+          "slt-strong": 0.103461,
+          "slt-weak-end": 0.169023,
+          "slt-strong-end": 0.146882,
+          "bdl-weak": 0.127586,
+          "bdl-strong": 0.106766,
+          "bdl-weak-end": 0.246732,
+          "bdl-strong-end": 0.211616,
+          "clb-weak": 0.100442,
+          "clb-strong": 0.109569,
+          "clb-weak-end": 0.140006,
+          "clb-strong-end": 0.136878,
+          "rms-weak": 0.152999,
+          "rms-strong": 0.117795,
+          "rms-weak-end": 0.217756,
+          "rms-strong-end": 0.21391
+        }
+      },
+      "rms-weak-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.01793646,
+          "changedRows": 32
+        },
+        "examples": 36,
+        "jsMAE": 0.0042171,
+        "meanStd": {
+          "reference": 0.664659,
+          "served": 0.487286,
+          "exportedRows": 0.474157
+        },
+        "constant": {
+          "quantiles": 0.471346,
+          "mean": 0.078241,
+          "spread": 0.664659,
+          "rms": 0.04872,
+          "covariance": 0.143503
+        },
+        "served": {
+          "quantiles": 0.177294,
+          "mean": 0.090479,
+          "spread": 0.180107,
+          "rms": 0.50959,
+          "covariance": 0.105255
+        },
+        "exportedRows": {
+          "quantiles": 0.193098,
+          "mean": 0.066329,
+          "spread": 0.198455,
+          "rms": 0.5359,
+          "covariance": 0.105606
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.146628,
+          "slt-strong": 0.151163,
+          "slt-weak-end": 0.162684,
+          "slt-strong-end": 0.161889,
+          "bdl-weak": 0.162252,
+          "bdl-strong": 0.151817,
+          "bdl-weak-end": 0.197687,
+          "bdl-strong-end": 0.197371,
+          "clb-weak": 0.151097,
+          "clb-strong": 0.172553,
+          "clb-weak-end": 0.146105,
+          "clb-strong-end": 0.158754,
+          "rms-weak": 0.163503,
+          "rms-strong": 0.169907,
+          "rms-weak-end": 0.177294,
+          "rms-strong-end": 0.166141
+        }
+      },
+      "rms-strong-end": {
+        "training": {
+          "priorShift": 0.03588798,
+          "initialOutputMAE": 0.02312388,
+          "changedRows": 32
+        },
+        "examples": 49,
+        "jsMAE": 0.0049996,
+        "meanStd": {
+          "reference": 0.564162,
+          "served": 0.477392,
+          "exportedRows": 0.446935
+        },
+        "constant": {
+          "quantiles": 0.415776,
+          "mean": 0.088923,
+          "spread": 0.564162,
+          "rms": 0.07288,
+          "covariance": 0.100843
+        },
+        "served": {
+          "quantiles": 0.141859,
+          "mean": 0.101972,
+          "spread": 0.096262,
+          "rms": 0.51395,
+          "covariance": 0.059457
+        },
+        "exportedRows": {
+          "quantiles": 0.232526,
+          "mean": 0.161742,
+          "spread": 0.175841,
+          "rms": 0.54616,
+          "covariance": 0.069349
+        },
+        "quantilesByReference": {
+          "slt-weak": 0.176977,
+          "slt-strong": 0.164206,
+          "slt-weak-end": 0.203946,
+          "slt-strong-end": 0.155216,
+          "bdl-weak": 0.163321,
+          "bdl-strong": 0.16563,
+          "bdl-weak-end": 0.198639,
+          "bdl-strong-end": 0.168779,
+          "clb-weak": 0.168214,
+          "clb-strong": 0.174881,
+          "clb-weak-end": 0.161782,
+          "clb-strong-end": 0.142536,
+          "rms-weak": 0.184418,
+          "rms-strong": 0.163642,
+          "rms-weak-end": 0.210686,
+          "rms-strong-end": 0.141859
+        }
+      }
+    }
+  },
+  "phonation": {
+    "step": 7500,
+    "prior": 20000,
+    "exported": 128,
+    "speakers": {
+      "slt": {
+        "training": {
+          "priorShift": 0.05418503,
+          "initialOutputMAE": 0.0276651,
+          "changedRows": 128
+        },
+        "examples": 7417,
+        "jsMAE": 0.0041122,
+        "meanStd": {
+          "reference": 0.369032,
+          "served": 0.31416,
+          "exportedRows": 0.335328
+        },
+        "constant": {
+          "quantiles": 0.23199,
+          "mean": 0.003226,
+          "spread": 0.369032,
+          "rms": 0.00701,
+          "covariance": 0.014891
+        },
+        "served": {
+          "quantiles": 0.061297,
+          "mean": 0.037317,
+          "spread": 0.056524,
+          "rms": 0.31958,
+          "covariance": 0.013693
+        },
+        "exportedRows": {
+          "quantiles": 0.069971,
+          "mean": 0.042478,
+          "spread": 0.047913,
+          "rms": 0.34296,
+          "covariance": 0.017405
+        },
+        "quantilesByReference": {
+          "slt": 0.061297,
+          "bdl": 0.183978,
+          "clb": 0.059869,
+          "rms": 0.170274
+        }
+      },
+      "bdl": {
+        "training": {
+          "priorShift": 0.05418503,
+          "initialOutputMAE": 0.0385359,
+          "changedRows": 128
+        },
+        "examples": 3308,
+        "jsMAE": 0.0056943,
+        "meanStd": {
+          "reference": 0.539525,
+          "served": 0.481673,
+          "exportedRows": 0.501102
+        },
+        "constant": {
+          "quantiles": 0.382637,
+          "mean": 0.006646,
+          "spread": 0.539525,
+          "rms": 0.01193,
+          "covariance": 0.030642
+        },
+        "served": {
+          "quantiles": 0.088799,
+          "mean": 0.057395,
+          "spread": 0.067304,
+          "rms": 0.4899,
+          "covariance": 0.028089
+        },
+        "exportedRows": {
+          "quantiles": 0.100214,
+          "mean": 0.062452,
+          "spread": 0.063564,
+          "rms": 0.5111,
+          "covariance": 0.035045
+        },
+        "quantilesByReference": {
+          "slt": 0.136434,
+          "bdl": 0.088799,
+          "clb": 0.182613,
+          "rms": 0.091862
+        }
+      },
+      "clb": {
+        "training": {
+          "priorShift": 0.05418503,
+          "initialOutputMAE": 0.02276392,
+          "changedRows": 128
+        },
+        "examples": 8673,
+        "jsMAE": 0.0033464,
+        "meanStd": {
+          "reference": 0.302492,
+          "served": 0.253009,
+          "exportedRows": 0.271097
+        },
+        "constant": {
+          "quantiles": 0.175704,
+          "mean": 0.002394,
+          "spread": 0.302492,
+          "rms": 0.00476,
+          "covariance": 0.011031
+        },
+        "served": {
+          "quantiles": 0.060757,
+          "mean": 0.043826,
+          "spread": 0.053211,
+          "rms": 0.26071,
+          "covariance": 0.009989
+        },
+        "exportedRows": {
+          "quantiles": 0.065763,
+          "mean": 0.046365,
+          "spread": 0.049803,
+          "rms": 0.28103,
+          "covariance": 0.013105
+        },
+        "quantilesByReference": {
+          "slt": 0.093214,
+          "bdl": 0.230809,
+          "clb": 0.060757,
+          "rms": 0.216375
+        }
+      },
+      "rms": {
+        "training": {
+          "priorShift": 0.05418503,
+          "initialOutputMAE": 0.03858721,
+          "changedRows": 128
+        },
+        "examples": 2631,
+        "jsMAE": 0.0057076,
+        "meanStd": {
+          "reference": 0.526161,
+          "served": 0.470454,
+          "exportedRows": 0.48731
+        },
+        "constant": {
+          "quantiles": 0.368488,
+          "mean": 0.006818,
+          "spread": 0.526161,
+          "rms": 0.02301,
+          "covariance": 0.031253
+        },
+        "served": {
+          "quantiles": 0.091184,
+          "mean": 0.060153,
+          "spread": 0.065407,
+          "rms": 0.47881,
+          "covariance": 0.02843
+        },
+        "exportedRows": {
+          "quantiles": 0.10573,
+          "mean": 0.067262,
+          "spread": 0.06482,
+          "rms": 0.49858,
+          "covariance": 0.03583
+        },
+        "quantilesByReference": {
+          "slt": 0.126392,
+          "bdl": 0.095994,
+          "clb": 0.173199,
+          "rms": 0.091184
         }
       }
     }
   },
   "filter": {
-    "jsMAE": 0.017563,
-    "max": 0.687668
+    "jsMAE": 0.010257,
+    "max": 0.200274
   }
 }

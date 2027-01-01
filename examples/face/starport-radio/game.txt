@@ -34,6 +34,10 @@ canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:poi
 .console{border-radius:21px;border:1px solid var(--border);background:linear-gradient(130deg,#202640,#161b31);margin-top:20px;padding:22px 24px;box-shadow:0 16px 45px #04061936}
 .label{font-size:.875rem;color:#cad0e8}
 .count{color:#9faac7;letter-spacing:0}
+.takes{display:flex;align-items:center;gap:9px}
+#take{appearance:auto;color:#ebefff;background:#293550;font:650 .94rem/1.3 system-ui,sans-serif;border:1px solid #63749b;min-height:38px;border-radius:10px;padding:5px 8px;cursor:pointer}
+#take:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+#take:disabled{opacity:.55;cursor:default}
 textarea{display:block;border:1px solid #393f5b;border-radius:12px;background:#101328;color:#fff;resize:vertical;width:100%;font-size:1.2rem;font-weight:550;line-height:1.45;padding:13px 16px;min-height:3.55rem;margin:11px 0 15px}
 textarea:focus-visible{outline:2px solid #a4c8f5;outline-offset:1px}
 .modes{flex-wrap:wrap;gap:14px}
@@ -102,7 +106,13 @@ header .tools{width:100%}header .tools button{flex:1}
 </div>
 <section class="console">
   <div id="studio">
-    <div class="row"><label class="label" for="line">Your line</label><span id="counter" class="count"></span></div>
+    <div class="row"><label class="label" for="line">Your line</label><div class="takes">
+      <span id="counter" class="count"></span>
+      <select id="take" aria-label="Reading of your line">
+        <option value="1">Take 1</option><option value="2">Take 2</option>
+        <option value="3">Take 3</option><option value="4">Take 4</option>
+      </select>
+    </div></div>
     <textarea spellcheck="false" id="line" rows="1" maxlength="240" placeholder="Write something in English">Can you hear me up here?</textarea>
     <div class="row modes">
       <div class="mode" role="group" aria-label="Delivery">
@@ -146,7 +156,9 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let cols=4, selected=0, hover=-1, clock=0, focus=-1, frame, last, paintTime=-1;
 let mode="free", delivery="natural", scene="title", sequence=[], playing=-1, due=0;
 let messages=[], history=[], count=0, answer=-1, correct=0, turn=0, response, visible=true;
-const line=$("line");
+const line=$("line"), reading=$("take");
+reading.disabled=!actors.some(Boolean);
+function takeForLine(){return mode==="free"||mode==="compare"?Number(reading.value):1}
 const ink="#17162b", white="#fff6dd", mint="#dcff82";
 function rect(x,y,w,h,r,fill,stroke,width=3) {
   ctx.beginPath();ctx.roundRect(x,y,w,h,r);
@@ -426,7 +438,7 @@ function reset(){
 function speak(i,text,style){
   const p=crew[i];
   p.text=text;
-  actors[i]?.say(text,{delivery:style||"natural"});
+  actors[i]?.say(text,{delivery:style||"natural",take:takeForLine()});
   p.until=clock+Math.max(1.3,text.length*.064);
   p.speaking=alive(i);
   scene="play";count++;
@@ -435,19 +447,19 @@ function speak(i,text,style){
 }
 function prepare(){
   if(mode!=="free"||!visible||$("all").disabled)return;
-  for(const actor of actors)actor?.prepare(line.value,{delivery});
+  for(const actor of actors)actor?.prepare(line.value.trim(),{delivery,take:takeForLine()});
 }
 function next(){
   due=0;
   if(!sequence.length){playing=-1;mode="free";update();return}
   const [i,text,style]=sequence.shift();
   selected=playing=i;speak(i,text,style);
-  for(const [j,words,tone] of sequence.slice(0,2))actors[j]?.prepare(words,{delivery:tone});
+  for(const [j,words,tone] of sequence.slice(0,2))actors[j]?.prepare(words,{delivery:tone,take:takeForLine()});
 }
 function run(name){
   if(mode===name){reset();return}
   reset();mode=name;
-  sequence=name==="scene"?story.slice():crew.map((_,i)=>[i,line.value,delivery]);
+  sequence=name==="scene"?story.slice():crew.map((_,i)=>[i,line.value.trim(),delivery]);
   next();
 }
 function quizStart(){
@@ -529,6 +541,10 @@ for(const b of document.querySelectorAll("[data-style]"))b.onclick=()=>{
   if(mode==="compare")reset();
   prepare();
 };
+reading.onchange=()=>{
+  if(mode==="compare")reset();
+  prepare();
+};
 let timer;
 line.addEventListener("input",()=>{
   clearTimeout(timer);reset();
@@ -538,6 +554,7 @@ line.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();select(selected)}
 });
 document.addEventListener("keydown",e=>{
+  if(e.target===reading)return;
   if(e.code==="Escape"){reset();line.blur();return}
   if(e.target===line||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==="KeyQ"){if(mode==="quiz")reset();else quizStart()}

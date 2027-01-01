@@ -1,0 +1,32 @@
+{
+  "first": [
+    {"text":"Kyn, launch in 5 seconds.","expected":"Kin, launch in five seconds.","pronunciations":"Kyn = kin"},
+    {"text":"The brass key costs 17 coins.","expected":"The brass key costs seventeen coins."},
+    {"text":"Wait! Can you still see the ridge?","pace":116},
+    "Who moved the last flag?",
+    "Watch your step on the narrow stairs.",
+    {"text":"Missed it by a hair.","pace":94},
+    "Take both roads? That's impossible.",
+    "Bring the chest back to camp."
+  ],
+  "second": [
+    {"text":"Nyx found 3 locked gates.","expected":"Nicks found three locked gates.","pronunciations":"Nyx = nicks"},
+    {"text":"Use 6 shields to block the blast.","expected":"Use six shields to block the blast."},
+    {"text":"Stand clear! The roof is coming down!","pace":112},
+    "Where did the courier hide?",
+    "Turn left just past the lantern.",
+    {"text":"I thought we had more time.","pace":90},
+    "We made it. Are you hurt?",
+    "I dropped the map in the grass."
+  ],
+  "qualification": [
+    {"text":"Lux, are the 12 ships docked?","expected":"Lux, are the twelve ships docked?"},
+    {"text":"Eira, search the north side.","expected":"Ira, search the north side.","pronunciations":"Eira = Ira"},
+    "How many rounds do we have left?",
+    {"text":"Run! They saw us!","pace":120},
+    "Start the engines when the light turns blue.",
+    "It's a small world after all.",
+    {"text":"The gate was open all along.","pace":92},
+    "Move the last crate to the back."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "choose": [
+    "You win!",
+    "Do you see the light?",
+    "Just one more try.",
+    "We have a key.",
+    "The train is leaving!",
+    "Save your strength.",
+    "Are they coming back?",
+    "Open the gate.",
+    "I can see the tower from here.",
+    "Walk across the bridge.",
+    "How far can we go?",
+    "Watch your left!"
+  ],
+  "check": [
+    "Try that again!",
+    "Can you see my ship?",
+    "Your map is upside down.",
+    "We found the last piece.",
+    "It's a trap!",
+    "Look at the stars.",
+    "Is this the right room?",
+    "Hold the door.",
+    "There is something in the water.",
+    "Stay close to the wall.",
+    "Where did she go?",
+    "Move your feet!"
+  ],
+  "verify": [
+    "Keep the change.",
+    "We can start again.",
+    "Did you catch that?",
+    "Time to go!",
+    "That was a good shot!",
+    "What is in the box?",
+    "They went the other way.",
+    "Can you find the signal?",
+    "Lock the gate behind us.",
+    "The charge is almost gone.",
+    "You beat my score!",
+    "We should wait for the others."
+  ]
+}
