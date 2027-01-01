@@ -113,6 +113,15 @@ The strongest predicted filter channel matched the source reader for all 293 non
 
 For each speaker we averaged normalized [WeSpeaker embeddings](https://huggingface.co/Alkd/speaker-embedding-onnx/tree/edf8e8c67f02ad879326f49af2bd17d56612e88c) from 18 synthetic Natural lines, then normalized the average. We rendered 32 different game lines for each speaker in Natural, Upbeat and Gentle. The nearest reference by cosine similarity was correct for all 384 clips. This is a closed set test of four synthetic voices. It cannot establish human recognition, naturalness or resemblance to a particular reader. To check where identity comes from, we repeated the Natural test with the same “Bright” delivery and air for every speaker. Changing only the pulse generator’s speaker label on the same 128 particles identified 128 of 128 lines. Holding the pulse label at Bright and changing the other generators identified 52 of 128. Holding all inputs at Bright produced identical audio for matching text. This is a diagnostic of the complete speech system, including the supervised acoustic filter. It does not demonstrate that a GAN outperforms another architecture.
 
+We also tested short cues using the same reference voices. Each style has 16 prompts spoken by all four characters. Very short sounds are harder to identify, even when the saved character is unchanged.
+
+| Cue length | Natural | Upbeat | Gentle | All |
+| --- | ---: | ---: | ---: | ---: |
+| [One word](single-words.json) | 59/64 | 57/64 | 60/64 | 176/192 |
+| [Two or three words](short-lines.json) | 64/64 | 62/64 | 64/64 | 190/192 |
+
+For a game where it matters who called out, give the player a short phrase or show the speaker's name. Keep the same Cast assignment for each character.
+
 The [game lines](game-lines.json) have 202 words. With Natural delivery, the recognizers made the following numbers of word edits. Lower is better. UTMOS is a separate model’s estimate of listening quality. Higher is better.
 
 | Voice | Whisper base.en | Wav2Vec2 | UTMOS |
@@ -174,6 +183,23 @@ python "$p/score.py" --asr "$ASR_DIR" --device cuda --utmos "$UTMOS_FILE" --ctc 
 
 # For the identification check, add kaldi-native-fbank==1.24.0 and supply the pinned WeSpeaker ONNX file.
 python "$p/identity.py" --onnx "$SPEAKER_ONNX" --enroll "$r/dev" --test "$r/test" --out "$r/identity.json"
+```
+
+To repeat the short-cue tests, keep the same Natural references and change the test prompts and delivery.
+
+```sh
+for set in single-words short-lines
+do
+  for style in natural upbeat gentle
+  do
+    dest="$r/$set-$style"
+    for speaker in bright warm clear deep
+    do
+      node "$p/audition.mjs" --speaker "$speaker" --lines "$p/$set.json" --delivery "$style" --out "$dest-$speaker"
+    done
+    python "$p/identity.py" --onnx "$SPEAKER_ONNX" --enroll "$r/dev" --test "$dest" --out "$dest.json"
+  done
+done
 ```
 
 Whisper transcribes groups of four clips with no reference prompt, beam size four and temperature zero. The edit count includes insertions, deletions and substitutions after case, punctuation and number normalization. Use `--group 1` for isolated utterances. CPU mode uses int8 and can give different transcripts from CUDA float16. The optional Wav2Vec2 check decodes each line separately on CPU. It reads the most likely letter at each frame and collapses repeated labels and blanks, without a language model. This catches some short consonants that a recognizer with more context can infer. Spelling differences and homophones count too. Its character score ignores spaces. The quality estimator scores individual clips on CPU. It cannot establish what a person will hear or prefer. Inspect the individual transcripts and listen, especially to names and short commands.
