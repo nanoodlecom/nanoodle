@@ -53,11 +53,14 @@ if (!Array.isArray(lines) || !lines.length || lines.some(s => typeof s !== "stri
 // Only the indicated generator(s) receive the requested speaker label.
 const settings = voiceSettings(options);
 const vary = options.vary;
-if (!["all", "pulses", "other", "none"].includes(vary)) throw new Error("Use --vary all, pulses, other or none.");
+const controls = ["all", "pulses", "fricatives", "delivery", "other", "none"];
+if (!controls.includes(vary)) throw new Error("Use --vary with one of " + controls.join(", ") + ".");
+const enabled = group => vary === "all" || vary === group || (vary === "other" && group !== "pulses");
 const normal = pulseBank(VOICE);
-const pulse = VOICE.profiles.indexOf(settings.speaker);
-const bank = vary === "all" ? normal : () => normal(vary === "pulses" ? pulse : 0);
-const inputs = vary === "pulses" || vary === "none" ? { ...settings, speaker: VOICE.profiles[0] } : settings;
+const profile = VOICE.profiles.indexOf(settings.speaker);
+const bank = vary === "all" ? normal : () => normal(enabled("pulses") ? profile : 0);
+const inputs = enabled("delivery") ? settings : { ...settings, speaker: VOICE.profiles[0] };
+const air = enabled("fricatives") ? profile : 0;
 const plan = voicePlanner(VOICE, PHONES, bank);
 const render = vocalFilter(VOICE, bank);
 const model = createHash("sha256").update(readFileSync(options.model)).digest("hex");
@@ -66,7 +69,8 @@ mkdirSync(out, { recursive: true });
 const items = lines.map((text, i) => {
   const phrase = plan(text.trim(), inputs);
   const { spoken, segments } = phrase;
-  const y = render(phrase);
+  // Once the pulse bank is fixed, this index selects only the air source.
+  const y = render(phrase.speaker === air ? phrase : { ...phrase, speaker: air });
   if (!y.length || !y.every(Number.isFinite) || !y.some(v => Math.abs(v) > 0.01))
     throw new Error("Missing or invalid speech for line " + (i + 1));
   const file = String(i + 1).padStart(3, "0") + ".wav";
