@@ -107,7 +107,18 @@ For example, when the score changes, a game can say “Only two left!” and the
 | Accent | 42,365 | 15 values describing a syllable | 32 per context | 4,000 |
 | Phonation | 156,545 | Small fluctuations over 12 vocal cycles | 128 | 7,500 |
 
-The [other six generators](SEQUENCES.md) each keep 64 learned rows. The spelling generator converts unfamiliar words to phonemes. The acoustic generator predicts timing and resonance. A third ranks accent gestures for each syllable. The final three adjust vocal regularity, waveform detail and energy and phase in frequency bands.
+The [other six generators](SEQUENCES.md) each keep 64 learned rows. On development examples we compared each exported generator with the model we initialized it from. Each row uses a different loss. Compare the two numbers within a row. Smaller is better.
+
+| Generator | Job | Previous loss | Studio 4 loss |
+| --- | --- | ---: | ---: |
+| Spelling | Turns unfamiliar words into speech sounds | 0.29808 | 0.28434 |
+| Acoustic filter | Predicts the length and resonances of each speech sound | 0.63301 | 0.62767 |
+| Accent selection | Scores which generated accent fits a syllable in context | 2.84097 | 2.58824 |
+| Stability | Controls variation from one vocal cycle to the next | 0.48196 | 0.48158 |
+| Waveform detail | Refines harmonics and breath | 0.53186 | 0.53111 |
+| Frequency bands | Corrects energy and phase across the spectrum | 0.54468 | 0.54288 |
+
+The [component checks](sequence-report.json) measure each task separately. For intelligibility, character identity and quality, see [complete lines from both versions](METRICS.md#studio-4).
 
 These six started from the previous supervised weights. We trained every convolution together with its particle projection and learned prior, using an adversarial loss and paired examples. The 144-channel acoustic generator inherits its earlier training from aligned speech and two teachers. Games only need the exported generators, word lists, calibration and player.
 
@@ -131,7 +142,7 @@ Keeping fewer rows costs some coverage in all five banks. These numbers measure 
 
 ## Listen and measure
 
-With a sibling [JavaScript SDK 0.39.0](https://github.com/nanoodlecom/nanoodle-js/tree/v0.39.0), Node 24 and Python 3.12, run these commands from the website root. You can also set `NANOODLE_JS` to an absolute checkout path. Each command writes to a fresh destination.
+With a sibling [JavaScript SDK 0.40.0](https://github.com/nanoodlecom/nanoodle-js/tree/v0.40.0), Node 24 and Python 3.12, run these commands from the website root. You can also set `NANOODLE_JS` to an absolute checkout path. Each command writes to a fresh destination.
 
 ```sh
 python scripts/voice/voice_lab.py audition "Can you hear me up here?" --take 2 --out face-runs/radio

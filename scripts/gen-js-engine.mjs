@@ -168,8 +168,8 @@ function transformModule(name, code) {
     return `const {${names}} =`;
   });
 
-  // export (async) function / class / const / let / var
-  out = out.replace(/^export\s+(async\s+function|function|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
+  // Named functions, generators, classes and variables.
+  out = out.replace(/^export\s+((?:async\s+)?function\*?|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
     exportNames.push(id);
     return `${kind} ${id}`;
   });
@@ -184,6 +184,13 @@ function transformModule(name, code) {
     const source = /\bimport\(\s*(["'])\.\/patchling\/index\.js\1\s*\)/g;
     if (out.match(source)?.length !== 1) throw new Error("nodes.mjs: expected exactly one Patchling import");
     out = out.replace(source, '(window.NoodlePatchling ? Promise.resolve(window.NoodlePatchling) : import(__vendorUrl("patchling/index.js")))');
+  }
+
+  // A host may supply an older editor adapter without applyPartial.
+  // Use the same SDK pack as offline games for this lazy fallback.
+  if (name === "game.mjs") {
+    out = out.replace(/\bimport\(\s*(["'])\.\/patchling\/index\.js\1\s*\)/g,
+      '(window.NoodlePatchling?.applyPartial ? Promise.resolve(window.NoodlePatchling) : import(__vendorUrl("patchling-app.js")).then(() => window.NoodlePatchling))');
   }
 
   const tail = exportNames.length ? `\n${exportNames.map((id) => `__x.${id} = ${id};`).join(" ")}` : "";

@@ -107,7 +107,9 @@ export async function syncSite({ check = false } = {}) {
   const bundle = "studio/controls.js";
   const code = check ? read(resolve(base, bundle)) : execFileSync(process.env.ESBUILD || "esbuild", [
     resolve(here, "studio.mjs"), "--alias:@sdk=" + sdk, "--platform=browser", "--bundle",
-    "--target=es2022", "--format=esm", "--minify",
+    // Keep the edit marker in Patchling's prompt inside a quoted string.
+    // A literal newline puts it at column one where Git sees a conflict.
+    "--target=es2022", "--format=esm", "--minify", "--supported:template-literal=false",
   ], { maxBuffer: 4 * 1024 * 1024, encoding: "utf8" });
   if (!check) save(bundle, code);
   // CI can check the generated page, source and bundle without a development dependency.

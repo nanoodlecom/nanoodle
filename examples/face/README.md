@@ -126,11 +126,13 @@ node "$NANOODLE_JS/bin/nanoodle.mjs" run examples/face/pip-local.json \
   --set sync.cues=@examples/face/pip-cues.json --out face-runs/reviewed
 ```
 
-Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.26.0"` for the released package. Use the matching versions of the SDKs with these new node types.
+Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.27.0"` for the released package. Use the matching versions of the SDKs with these new node types.
 
 ## Animate it in a game
 
 ### Speak during play
+
+**Studio 4.** The game runs [eleven conditional ParticleGANs](../../scripts/voice/README.md#what-is-generated) locally. For this voice use JavaScript 0.40.0+, Python 0.27.0+ or Rust 0.22.0+. You can [compare its speech measurements with Studio 3](../../scripts/voice/METRICS.md#studio-4).
 
 **Four characters on one Network.** Cast works in JavaScript 0.38.0+, Python 0.25.0+ and Rust 0.20.0+. [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to give a character a line, swap two voices or guess who spoke. Save the game to play it offline. The [editable graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
 
