@@ -36,7 +36,7 @@ for (const [expected, file] of hashes) {
 // The recorded-line models stay in the editor. Only the new pronunciation
 // and synthesis data ship in games that can say new words.
 assert(total - voiceBytes <= 512 * 1024, "Review inference size before shipping larger face models");
-assert(voiceBytes <= 1200 * 1024, "Review offline game voice size before adding more data");
+assert(voiceBytes <= 1240 * 1024, "Review offline game voice size before adding more data");
 const pronunciation = JSON.parse(text("vendor/face/phones.json"));
 assert.equal(pronunciation.sha256, createHash("sha256").update(read("vendor/face/phones.mjs")).digest("hex"));
 assert.equal(PHONES.phones[0], "pau");
@@ -52,7 +52,11 @@ assert.equal(voice.words, VOICE.common.trim().split(/\s+/).length / 2);
 assert.equal(VOICE.readout.centers.length, VOICE.profiles.length);
 assert.equal(VOICE.readout.head.length, VOICE.profiles.length);
 assert(VOICE.readout.width > 0);
-for (const group of ["pulses", "fricatives", "delivery"]) {
+const voiceGroups = { pulses: 128, fricatives: 512, delivery: 204, accents: 32, phonation: 128 };
+assert.deepEqual(Object.keys(voice.particlegan).sort(), Object.keys(voiceGroups).sort());
+assert.equal(VOICE.alternates.repeat, true);
+assert.equal(VOICE.accents.syllables, voiceGroups.accents);
+for (const [group, rows] of Object.entries(voiceGroups)) {
   const info = voice.particlegan[group];
   assert.equal(info.group, group);
   assert(info.step > 0 && info.step <= info.config.steps && info.config.pg);
@@ -62,22 +66,32 @@ for (const group of ["pulses", "fricatives", "delivery"]) {
   assert.match(info.config.recipe, /num_particles=20000\b/);
   assert(info.shift > 0 && info.quantizationMAE < 0.012);
   const net = VOICE[group];
-  const rows = { pulses: 128, fricatives: 512, delivery: 36 }[group];
   const measured = report[group];
   assert.equal(measured.step, info.step);
   assert.equal(measured.exported, rows);
   assert.match(info.config.recipe, /conditioning='conditional'/);
-  assert.deepEqual(info.config.speakers, ["slt", "bdl", "clb", "rms"]);
+  const readers = ["slt", "bdl", "clb", "rms"];
+  const classes = group === "accents"
+    ? readers.flatMap(r => ["weak", "strong", "weak-end", "strong-end"].map(s => r + "-" + s))
+    : readers;
+  assert.deepEqual(info.config.speakers, classes);
   assert.deepEqual(Object.keys(measured.speakers), info.config.speakers);
   assert(net.condition > 0 && net.condition === info.config.condition);
   assert.equal(net.z, info.config.z);
-  const exported = group === "delivery" ? rows * VOICE.profiles.length : rows;
+  const perClass = group === "delivery" || group === "accents";
+  const exported = perClass ? rows * classes.length : rows;
   assert.equal(net.gain.length, exported);
   assert.equal(net.mean.length, info.config.shape[1]);
   assert.equal(net.scale.length, net.mean.length);
   assert.equal(Buffer.from(net.prior, "base64").byteLength, exported * net.z);
   const first = net.layers[0];
-  assert.equal(Buffer.from(first[4], "base64").byteLength, first[2].length * (net.z + VOICE.profiles.length));
+  if (net.counts) {
+    assert.equal(net.counts.length, 256);
+    assert.equal(net.counts.reduce((a, b) => a + b, 0), 4096);
+    assert(net.layers.every(layer => Array.isArray(layer[4]) && Buffer.from(layer[4][1], "base64").length > 4));
+  }
+  const columns = net.counts ? first[4][0] : Buffer.from(first[4], "base64").byteLength;
+  assert.equal(columns, first[2].length * (net.z + classes.length));
   for (const [index, speaker] of info.config.speakers.entries()) {
     const score = measured.speakers[speaker];
     assert.equal(score.training.changedRows, rows);
@@ -90,7 +104,7 @@ for (const group of ["pulses", "fricatives", "delivery"]) {
       assert.equal(timbre.indexOf(Math.max(...timbre)), index);
       assert(referenceGroups > 0 && correct >= 0.95 * referenceGroups, "Check held-out pulse identity");
     }
-    if (group === "delivery") {
+    if (perClass) {
       assert.equal(info.priorIds[index].length, rows);
       assert.equal(new Set(info.priorIds[index]).size, rows);
     } else assert.equal(info.priorIds, rows);

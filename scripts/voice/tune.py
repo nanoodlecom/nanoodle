@@ -7,7 +7,7 @@ import torch
 from phrases import CHARACTERS, MEAS, PHONES, STEPS, packed
 from torch import nn
 from torch.nn.functional import cross_entropy
-from train import Articulate, N, data_order, objective, validate
+from train import Articulate, N, beat_loss, data_order, match_transients, motion_loss, objective, validate
 
 
 class PhoneReader(nn.Module):
@@ -83,6 +83,21 @@ def align_releases(x, y, scale):
     return x, shifted
 
 
+def interpolate_channels(inputs, amount):
+    """Calibrate the phone filter between the paired reader channels.
+
+    Real playback uses continuous timbre coefficients from the learned
+    ParticleGAN pulse readout. Preserve every other feature and keep the
+    primary channel stronger than the secondary one, including in silence.
+    """
+    if not 0 <= amount < 0.5:
+        raise ValueError("Choose a channel mixture in [0, .5)")
+    src = inputs[..., N : N + len(CHARACTERS)]
+    x = inputs.clone()
+    x[..., N : N + len(CHARACTERS)] = torch.lerp(src, src.roll(2, dims=-1), amount)
+    return x
+
+
 def train(args):
     if args.out.exists():
         raise ValueError(f"Choose a new output file. {args.out} already exists.")
@@ -113,7 +128,9 @@ def train(args):
             "batch": args.batch,
         },
     )
-    net = Articulate(config["features"], config["width"], config["kernels"]).to(device)
+    if args.channels:
+        config["distinct"]["channels"] = args.channels
+    net = Articulate.from_config(config).to(device)
     net.load_state_dict(ref["model"])
     # Keep running statistics fixed. The skip connections and speaker
     # embeddings were already folded into the filter by train.py.
@@ -125,7 +142,11 @@ def train(args):
         raise ValueError("Expected a positive step inside the schedule and a nonnegative weight.")
     for i in range(stop):
         x, y = batch(i)
+        if args.channels:
+            x = interpolate_channels(x, args.channels)
         pred = net(x)
+        if config.get("elastic"):
+            y = match_transients(pred, y, config["elastic"])
         acoustic = objective(pred, y)
         # This auxiliary loss backpropagates through the reader while its own
         # weights stay fixed. Ignore silence and padding when classifying.
@@ -134,6 +155,10 @@ def train(args):
         errors = cross_entropy(reader(pred), labels, reduction="none")
         identify = (w * errors).sum() / w.sum().clamp_min(1)
         loss = acoustic + identify * args.weight
+        if config.get("beat"):
+            loss = loss + config["beat"] * beat_loss(pred, y, x)
+        if config.get("motion"):
+            loss = loss + config["motion"] * motion_loss(pred, y)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1)
@@ -163,6 +188,9 @@ if __name__ == "__main__":
     for key in ["source", "data", "out"]:
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    p.add_argument(
+        "--channels", type=float, default=0.0, help="Calibrate a continuous mixture of paired filter channels"
+    )
     p.add_argument("--weight", type=float, default=0.08)
     p.add_argument("--batch", type=int, default=48)
     p.add_argument("--lr", type=float, default=0.00011)

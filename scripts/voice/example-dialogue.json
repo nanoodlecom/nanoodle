@@ -1,0 +1,20 @@
+{
+  "first": [
+    { "text": "Nyx, we need 38 stars!", "expected": "Nicks, we need thirty eight stars!", "pronunciations": "Nyx = nicks" },
+    "I saw the signal in the clouds.",
+    "Watch the blue gate.",
+    { "text": "The left one opens first.", "pace": 92 }
+  ],
+  "second": [
+    { "text": "Give Zed 2 turns.", "expected": "Give Zed two turns." },
+    "Can you hear that echo?",
+    "Follow the tracks past the orchard.",
+    { "text": "Back to the ship!", "pace": 110 }
+  ],
+  "qualification": [
+    "Try the silver switch this time.",
+    { "text": "Kyn, take the wheel!", "expected": "Kin, take the wheel!", "pronunciations": "Kyn = kin", "pace": 104 },
+    { "text": "The next round costs 17 coins.", "expected": "The next round costs seventeen coins." },
+    "Did we leave the rope outside?"
+  ]
+}

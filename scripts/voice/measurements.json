@@ -1,0 +1,2674 @@
+{
+  "version": 1,
+  "previousVersion": "0.38.3",
+  "sdkVersion": "0.39.0",
+  "order": [
+    "previous",
+    "studio2",
+    "studio3"
+  ],
+  "qualificationStudy": [
+    {
+      "stepsBeforeAdaptation": 16000,
+      "voice": "d35e426f8914784a9eb34918d24627bd3cd62592cbfa04e468e4ea511d65eebf",
+      "pcm": "124562dd74c3ea8a1367ef9a74ee313539e81d6b7cbe32d1f6146f4d60726e24",
+      "quality": 3.89823159,
+      "edits": 68,
+      "words": 1076
+    },
+    {
+      "stepsBeforeAdaptation": 28000,
+      "voice": "ee942331aa0dfe7f46a3ce23c2b48f832b932fb0f6f28b93daa3caec8ec8ecfc",
+      "pcm": "2b2f3722363b8c57eb69afe0b690450d8bdb4056a000239ff52a3e2ded19910d",
+      "quality": 3.92038016,
+      "edits": 71,
+      "words": 1076
+    },
+    {
+      "stepsBeforeAdaptation": 36000,
+      "voice": "95fd71eb775fc4d838031b8d4907214156d49901eb7609400948a762b562e3b6",
+      "pcm": "21538539eb0d328193267a4b103d617911b234f8ff8ea67994659848773643fa",
+      "quality": 3.96306144,
+      "edits": 71,
+      "words": 1076
+    },
+    {
+      "stepsBeforeAdaptation": 40000,
+      "voice": "9bf07c07d1beedb8fdb1dece31383c4632db8674387799b1be80bacb085b472a",
+      "pcm": "c404dbf799e046c9f9c0822eb5019a22811767de579b5e18c7ec3a9793d357ab",
+      "quality": 3.94321221,
+      "edits": 66,
+      "words": 1076
+    },
+    {
+      "stepsBeforeAdaptation": 52000,
+      "voice": "33ea58ae92e9e2ab9c55ef57d2d9413985a4048fca561bb042f0fd0ee1a0e549",
+      "pcm": "98728be925743721dca59e0a7bc52c4aa18e6a5148c83d6320c8e14c84837ba2",
+      "quality": 3.95365478,
+      "edits": 67,
+      "words": 1076
+    }
+  ],
+  "selection": {
+    "stage": "confirmation",
+    "reference": "242d33aab4542ba53987ef8d30816280606fbe2e685c8bdf27785ad25e5778d7",
+    "readings": 308,
+    "words": 2528,
+    "letters": 10676,
+    "selected": "finalGlide",
+    "finalists": [
+      {
+        "id": "finalGlide",
+        "sha256": "cc4e60e44f56714ccacb48ba2fbf22631382f2e89d07de8c1f5fa590f3706755",
+        "score": 51.38338235,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.06001041,
+          "sound": 0.31557047,
+          "wordEdits": 92,
+          "characterEdits": 170,
+          "casting": 308,
+          "expression": 0.26306555,
+          "natsPerLetter": 0.08698085,
+          "modulationDB": 1.00789564,
+          "cycles": 0.49048113,
+          "peaks": 0.3792895,
+          "beats": 0.41735157,
+          "coupling": 0.0595158
+        },
+        "realtime": 0.11375087,
+        "p05": 0.36742926
+      },
+      {
+        "id": "againW",
+        "sha256": "2673cc4f68ea0538850ad39f099db354f55ed826d841d2b2b2f7df21d4b535a4",
+        "score": 51.30939517,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.05170858,
+          "sound": 0.31324903,
+          "wordEdits": 92,
+          "characterEdits": 169,
+          "casting": 308,
+          "expression": 0.24764764,
+          "natsPerLetter": 0.0856713,
+          "modulationDB": 0.95956957,
+          "cycles": 0.50091289,
+          "peaks": 0.38236461,
+          "beats": 0.42577062,
+          "coupling": 0.0619258
+        },
+        "realtime": 0.07200636,
+        "p05": 0.37253782
+      },
+      {
+        "id": "finalWarm",
+        "sha256": "a38a0fbd9c71915a7b46ac05ccc4cd982505bbab6051a6975ca7be98f8c3689f",
+        "score": 51.282573,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.0603209,
+          "sound": 0.3196296,
+          "wordEdits": 90,
+          "characterEdits": 165,
+          "casting": 308,
+          "expression": 0.2668888,
+          "natsPerLetter": 0.08528865,
+          "modulationDB": 0.9776635,
+          "cycles": 0.50118929,
+          "peaks": 0.38283592,
+          "beats": 0.42670869,
+          "coupling": 0.06126055
+        },
+        "realtime": 0.0861858,
+        "p05": 0.37273037
+      },
+      {
+        "id": "finalClear",
+        "sha256": "fbf5b72090d3442b2ff44b238ab4406818032adf5882ec68f8724242c1858751",
+        "score": 51.21371006,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.04634263,
+          "sound": 0.3177716,
+          "wordEdits": 95,
+          "characterEdits": 173,
+          "casting": 308,
+          "expression": 0.24706388,
+          "natsPerLetter": 0.08582096,
+          "modulationDB": 0.94472196,
+          "cycles": 0.50076392,
+          "peaks": 0.38149923,
+          "beats": 0.42501779,
+          "coupling": 0.06091466
+        },
+        "realtime": 0.09813205,
+        "p05": 0.3704904
+      },
+      {
+        "id": "finalMix",
+        "sha256": "5da8b91be4d99ce92816f7db452fc2dff48f7370e42998c8ea1b6c7e1513ae52",
+        "score": 50.87215476,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.05353707,
+          "sound": 0.32265136,
+          "wordEdits": 100,
+          "characterEdits": 173,
+          "casting": 308,
+          "expression": 0.24519616,
+          "natsPerLetter": 0.08476932,
+          "modulationDB": 0.9943683,
+          "cycles": 0.50229456,
+          "peaks": 0.39002785,
+          "beats": 0.43700873,
+          "coupling": 0.06079388
+        },
+        "realtime": 0.08258006,
+        "p05": 0.36771786
+      },
+      {
+        "id": "finalLift",
+        "sha256": "fb84a686ce53c4a129bbaacbdffcd96d509837521a100614a5bfbc19b5515246",
+        "score": 50.85043907,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.06138875,
+          "sound": 0.33459174,
+          "wordEdits": 100,
+          "characterEdits": 179,
+          "casting": 308,
+          "expression": 0.29196864,
+          "natsPerLetter": 0.08484704,
+          "modulationDB": 1.01793636,
+          "cycles": 0.48779297,
+          "peaks": 0.37830939,
+          "beats": 0.43859816,
+          "coupling": 0.05965299
+        },
+        "realtime": 0.08944561,
+        "p05": 0.33392844
+      },
+      {
+        "id": "finalFlow",
+        "sha256": "ec723612e33799d987ae724244e883af713978e7de05cbf963ce53d7edbe54e4",
+        "score": 50.5488797,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.0586277,
+          "sound": 0.31836084,
+          "wordEdits": 96,
+          "characterEdits": 172,
+          "casting": 308,
+          "expression": 0.3120624,
+          "natsPerLetter": 0.08541143,
+          "modulationDB": 1.03331308,
+          "cycles": 0.49460965,
+          "peaks": 0.39264908,
+          "beats": 0.44513189,
+          "coupling": 0.06171648
+        },
+        "realtime": 0.10267162,
+        "p05": 0.33105117
+      },
+      {
+        "id": "againQ",
+        "sha256": "cbf228985c18e3426728ec23f91e056ee5fb46a46e4095668f8e893f935ae8a8",
+        "score": 50.43806424,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.06340626,
+          "sound": 0.33870581,
+          "wordEdits": 102,
+          "characterEdits": 182,
+          "casting": 308,
+          "expression": 0.31190354,
+          "natsPerLetter": 0.08522196,
+          "modulationDB": 1.02987571,
+          "cycles": 0.49282742,
+          "peaks": 0.38124504,
+          "beats": 0.44779894,
+          "coupling": 0.06186329
+        },
+        "realtime": 0.07983655,
+        "p05": 0.3265903
+      },
+      {
+        "id": "finalShade",
+        "sha256": "01eff1db0b375dd1762187b3c1ddb4a188242e6c5404f24423447a7f40f610dd",
+        "score": 50.28386742,
+        "eligible": true,
+        "metrics": {
+          "mos": 4.06100463,
+          "sound": 0.34904754,
+          "wordEdits": 99,
+          "characterEdits": 177,
+          "casting": 308,
+          "expression": 0.31148581,
+          "natsPerLetter": 0.08463345,
+          "modulationDB": 1.0170338,
+          "cycles": 0.50129069,
+          "peaks": 0.38124432,
+          "beats": 0.44982565,
+          "coupling": 0.0611278
+        },
+        "realtime": 0.09543643,
+        "p05": 0.31930098
+      }
+    ]
+  },
+  "audit": {
+    "reference": "ccd301e7727fd919865c0628c5402397874ea43c5152ec8b8e6abc020cec807f",
+    "readings": 428,
+    "delivery": "natural",
+    "recorded": {
+      "mos": 4.38165202,
+      "words": {
+        "edits": 109,
+        "words": 3840,
+        "characterEdits": 170,
+        "letters": 16576
+      },
+      "natsPerLetter": 0.04867567,
+      "sounds": {
+        "words": 3840,
+        "raw": 109,
+        "folded": 102,
+        "sameSounds": 7,
+        "knownReference": 3748,
+        "hypotheses": 3854,
+        "knownHypothesis": 3725
+      }
+    },
+    "models": {
+      "previous": {
+        "sha256": "26a057f6e3284c393fd904c35d941df2b07efbf2dd3b99c871ffb295a6010cc5",
+        "bytes": 1142552,
+        "pcm": "8bfa768b12348c0b00ad87aac4a2f0246923e32f270ec489799b93304f7f6cdf",
+        "total": {
+          "quality": {
+            "gap": 0.68286543,
+            "perVoice": [
+              0.69642915,
+              0.68328135,
+              0.6445965,
+              0.70715472
+            ],
+            "groups": {
+              "intonation": 0.51635286,
+              "rhythm": 0.32194918,
+              "pulses": 0.73574603,
+              "resonance": 1.20970773,
+              "articulation": 0.63057135
+            },
+            "features": {
+              "pitchRangeST": 0.9857403,
+              "pitchMotionST": 0.17532213,
+              "pitchSweepST": 0.59316154,
+              "flatFraction": 0.31118748,
+              "speechSeconds": 0.52249892,
+              "quietFraction": 0.31015875,
+              "levelRangeDB": 0.39097434,
+              "levelMotionDB": 0.19186385,
+              "syllableFraction": 0.19425006,
+              "pitchRippleST": 1.5500116,
+              "periodicityDB": 0.42525702,
+              "upperPeriodicityDB": 0.41528055,
+              "pulseVariationDB": 0.55243496,
+              "contrastDB": 2.31606246,
+              "midTiltDB": 0.32414499,
+              "highTiltDB": 0.31167737,
+              "upperCrestDB": 1.88694608,
+              "voicedChangeDB": 0.49634807,
+              "transitionDB": 1.28493297,
+              "onsetDB": 0.50126062,
+              "consonantDB": 0.71069437,
+              "voicedFraction": 0.1596207
+            }
+          },
+          "means": [
+            4.75887844,
+            0.42779788,
+            1.16116554,
+            0.25275802,
+            2.91517523,
+            0.07829992,
+            17.4169041,
+            2.49299072,
+            0.6714236,
+            0.09187565,
+            16.60593925,
+            7.96135752,
+            12.91617964,
+            4.46163869,
+            -23.08544273,
+            -33.14275339,
+            6.93201389,
+            1.76632126,
+            3.45704046,
+            7.90150664,
+            15.3013642,
+            0.6913018
+          ],
+          "words": {
+            "edits": 272,
+            "words": 3840,
+            "characterEdits": 429,
+            "letters": 16576
+          },
+          "hits": 428,
+          "n": 428,
+          "mos": 3.43788373,
+          "natsPerLetter": 0.10759186,
+          "coupling": 0.11245866,
+          "sounds": {
+            "words": 3840,
+            "raw": 272,
+            "folded": 265,
+            "sameSounds": 7,
+            "knownReference": 3748,
+            "hypotheses": 3828,
+            "knownHypothesis": 3615
+          }
+        },
+        "byVoice": {
+          "bright": {
+            "quality": {
+              "gap": 0.69642915,
+              "perVoice": [
+                0.69642915
+              ],
+              "groups": {
+                "intonation": 0.347534,
+                "rhythm": 0.23872659,
+                "pulses": 0.93438032,
+                "resonance": 1.49457123,
+                "articulation": 0.46693359
+              },
+              "features": {
+                "pitchRangeST": 0.60193401,
+                "pitchMotionST": 0.07298866,
+                "pitchSweepST": 0.56254752,
+                "flatFraction": 0.15266582,
+                "speechSeconds": 0.53303429,
+                "quietFraction": 0.20177893,
+                "levelRangeDB": 0.14573849,
+                "levelMotionDB": 0.16355386,
+                "syllableFraction": 0.14952739,
+                "pitchRippleST": 1.41200721,
+                "periodicityDB": 1.06765566,
+                "upperPeriodicityDB": 0.3216424,
+                "pulseVariationDB": 0.936216,
+                "contrastDB": 3.18493703,
+                "midTiltDB": 0.12286752,
+                "highTiltDB": 0.11295792,
+                "upperCrestDB": 2.55752244,
+                "voicedChangeDB": 0.28018075,
+                "transitionDB": 1.051892,
+                "onsetDB": 0.29131442,
+                "consonantDB": 0.54669996,
+                "voicedFraction": 0.16458084
+              }
+            },
+            "means": [
+              3.3589553,
+              0.31147227,
+              0.85557563,
+              0.3185977,
+              2.70747664,
+              0.0843969,
+              17.8577749,
+              2.34946434,
+              0.68514439,
+              0.05898053,
+              18.51686071,
+              9.80914493,
+              11.99910342,
+              4.68354391,
+              -22.81098165,
+              -34.94268876,
+              7.49400373,
+              1.81686148,
+              3.32663189,
+              8.19411836,
+              17.73625921,
+              0.71861388
+            ],
+            "words": {
+              "edits": 58,
+              "words": 960,
+              "characterEdits": 88,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.6387068,
+            "natsPerLetter": 0.09724189,
+            "coupling": 0.07766757,
+            "sounds": {
+              "words": 960,
+              "raw": 58,
+              "folded": 57,
+              "sameSounds": 1,
+              "knownReference": 937,
+              "hypotheses": 956,
+              "knownHypothesis": 910
+            }
+          },
+          "warm": {
+            "quality": {
+              "gap": 0.68328135,
+              "perVoice": [
+                0.68328135
+              ],
+              "groups": {
+                "intonation": 0.41882125,
+                "rhythm": 0.38554479,
+                "pulses": 0.87197214,
+                "resonance": 1.17815186,
+                "articulation": 0.56191672
+              },
+              "features": {
+                "pitchRangeST": 0.89194368,
+                "pitchMotionST": 0.09266685,
+                "pitchSweepST": 0.5620882,
+                "flatFraction": 0.12858625,
+                "speechSeconds": 0.51360345,
+                "quietFraction": 0.54593424,
+                "levelRangeDB": 0.54900016,
+                "levelMotionDB": 0.13677394,
+                "syllableFraction": 0.18241216,
+                "pitchRippleST": 2.19667745,
+                "periodicityDB": 0.28528648,
+                "upperPeriodicityDB": 0.77715993,
+                "pulseVariationDB": 0.22876469,
+                "contrastDB": 2.10393482,
+                "midTiltDB": 0.48687325,
+                "highTiltDB": 0.37468809,
+                "upperCrestDB": 1.7471113,
+                "voicedChangeDB": 0.43444965,
+                "transitionDB": 1.33797123,
+                "onsetDB": 0.63015004,
+                "consonantDB": 0.2148983,
+                "voicedFraction": 0.19211438
+              }
+            },
+            "means": [
+              5.00491843,
+              0.55683718,
+              1.32135992,
+              0.17986126,
+              2.59990654,
+              0.07052085,
+              16.98943403,
+              2.86573864,
+              0.69021913,
+              0.1004084,
+              10.50343993,
+              3.43186569,
+              12.12365084,
+              4.79014231,
+              -19.92509756,
+              -24.1969036,
+              7.2875905,
+              1.93061483,
+              3.85622678,
+              8.114989,
+              7.295895,
+              0.65478046
+            ],
+            "words": {
+              "edits": 69,
+              "words": 960,
+              "characterEdits": 112,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.43206894,
+            "natsPerLetter": 0.10460987,
+            "coupling": 0.11214568,
+            "sounds": {
+              "words": 960,
+              "raw": 69,
+              "folded": 67,
+              "sameSounds": 2,
+              "knownReference": 937,
+              "hypotheses": 959,
+              "knownHypothesis": 904
+            }
+          },
+          "clear": {
+            "quality": {
+              "gap": 0.6445965,
+              "perVoice": [
+                0.6445965
+              ],
+              "groups": {
+                "intonation": 0.59754474,
+                "rhythm": 0.27608252,
+                "pulses": 0.53850633,
+                "resonance": 1.20722854,
+                "articulation": 0.60362037
+              },
+              "features": {
+                "pitchRangeST": 1.14391329,
+                "pitchMotionST": 0.14989489,
+                "pitchSweepST": 0.5449772,
+                "flatFraction": 0.55139359,
+                "speechSeconds": 0.5202486,
+                "quietFraction": 0.08282464,
+                "levelRangeDB": 0.23621832,
+                "levelMotionDB": 0.20762092,
+                "syllableFraction": 0.33350012,
+                "pitchRippleST": 0.96719151,
+                "periodicityDB": 0.1755796,
+                "upperPeriodicityDB": 0.31801588,
+                "pulseVariationDB": 0.69323831,
+                "contrastDB": 2.07585527,
+                "midTiltDB": 0.53029824,
+                "highTiltDB": 0.53338228,
+                "upperCrestDB": 1.68937837,
+                "voicedChangeDB": 0.09232223,
+                "transitionDB": 1.26967959,
+                "onsetDB": 0.48052673,
+                "consonantDB": 1.00075655,
+                "voicedFraction": 0.17481674
+              }
+            },
+            "means": [
+              3.45233559,
+              0.29850083,
+              0.82336814,
+              0.32789454,
+              3.1388785,
+              0.10534824,
+              18.98529131,
+              2.06901253,
+              0.64796123,
+              0.0621026,
+              24.99448786,
+              13.84313063,
+              13.63318672,
+              4.09034969,
+              -29.10191195,
+              -40.5244005,
+              6.13125515,
+              1.66183424,
+              3.33764694,
+              7.71612248,
+              21.57259552,
+              0.71604398
+            ],
+            "words": {
+              "edits": 71,
+              "words": 960,
+              "characterEdits": 116,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.36162701,
+            "natsPerLetter": 0.11334633,
+            "coupling": 0.06863463,
+            "sounds": {
+              "words": 960,
+              "raw": 71,
+              "folded": 69,
+              "sameSounds": 2,
+              "knownReference": 937,
+              "hypotheses": 953,
+              "knownHypothesis": 894
+            }
+          },
+          "deep": {
+            "quality": {
+              "gap": 0.70715472,
+              "perVoice": [
+                0.70715472
+              ],
+              "groups": {
+                "intonation": 0.70151147,
+                "rhythm": 0.38744283,
+                "pulses": 0.59812535,
+                "resonance": 0.95887927,
+                "articulation": 0.8898147
+              },
+              "features": {
+                "pitchRangeST": 1.30517023,
+                "pitchMotionST": 0.38573813,
+                "pitchSweepST": 0.70303323,
+                "flatFraction": 0.41210427,
+                "speechSeconds": 0.52310933,
+                "quietFraction": 0.4100972,
+                "levelRangeDB": 0.63294037,
+                "levelMotionDB": 0.25950666,
+                "syllableFraction": 0.11156058,
+                "pitchRippleST": 1.62417023,
+                "periodicityDB": 0.17250634,
+                "upperPeriodicityDB": 0.24430399,
+                "pulseVariationDB": 0.35152083,
+                "contrastDB": 1.89952272,
+                "midTiltDB": 0.15654094,
+                "highTiltDB": 0.2256812,
+                "upperCrestDB": 1.55377221,
+                "voicedChangeDB": 1.17843963,
+                "transitionDB": 1.48018907,
+                "onsetDB": 0.60305129,
+                "consonantDB": 1.08042267,
+                "voicedFraction": 0.10697085
+              }
+            },
+            "means": [
+              7.21930444,
+              0.54438125,
+              1.64435846,
+              0.18467856,
+              3.21443925,
+              0.05293368,
+              15.83511616,
+              2.68774736,
+              0.66236965,
+              0.14601108,
+              12.40896849,
+              4.76128882,
+              13.90877759,
+              4.28251885,
+              -20.50377975,
+              -32.90702073,
+              6.81520618,
+              1.6559745,
+              3.30765621,
+              7.58079674,
+              14.60070707,
+              0.67576889
+            ],
+            "words": {
+              "edits": 74,
+              "words": 960,
+              "characterEdits": 113,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.31913218,
+            "natsPerLetter": 0.11516933,
+            "coupling": 0.19138676,
+            "sounds": {
+              "words": 960,
+              "raw": 74,
+              "folded": 72,
+              "sameSounds": 2,
+              "knownReference": 937,
+              "hypotheses": 960,
+              "knownHypothesis": 907
+            }
+          }
+        },
+        "alignment": {
+          "shapeDB": 5.07375729,
+          "pitchST": 1.45578835,
+          "levelDB": 3.34303107,
+          "voicing": 0.12594917,
+          "warp": 0.13528603,
+          "durationMS": 204.85981308
+        },
+        "vowelPairs": {
+          "intervalMS": 33.336011,
+          "durationMS": 33.417329,
+          "pitchST": 1.852861,
+          "levelDB": 2.888222,
+          "turnST": 1.778416
+        },
+        "modulationDB": 2.12623728,
+        "cycleGap": 0.79573134,
+        "rtf": 0.03940226,
+        "identityP05": 0.22814035
+      },
+      "studio2": {
+        "sha256": "0481b7695d0034d0456414e1a4051c984ca8ebaec24e5c9b7b85888f5568b9a2",
+        "bytes": 1118019,
+        "pcm": "80bf42e3aa1fcd68b42b2b4dd92af474a87da576bc4730070744eb88b75b8d3f",
+        "total": {
+          "quality": {
+            "gap": 0.57824334,
+            "perVoice": [
+              0.56227509,
+              0.4661205,
+              0.4757429,
+              0.80883487
+            ],
+            "groups": {
+              "intonation": 0.39839224,
+              "rhythm": 0.25863958,
+              "pulses": 1.10061028,
+              "resonance": 0.53724108,
+              "articulation": 0.5963335
+            },
+            "features": {
+              "pitchRangeST": 0.51340366,
+              "pitchMotionST": 0.17806668,
+              "pitchSweepST": 0.53003789,
+              "flatFraction": 0.37206075,
+              "speechSeconds": 0.56121354,
+              "quietFraction": 0.14074435,
+              "levelRangeDB": 0.22633275,
+              "levelMotionDB": 0.18915454,
+              "syllableFraction": 0.17575272,
+              "pitchRippleST": 2.10311482,
+              "periodicityDB": 0.59155993,
+              "upperPeriodicityDB": 0.63671211,
+              "pulseVariationDB": 1.07105429,
+              "contrastDB": 0.96165812,
+              "midTiltDB": 0.19058742,
+              "highTiltDB": 0.35406784,
+              "upperCrestDB": 0.64265093,
+              "voicedChangeDB": 0.78524152,
+              "transitionDB": 1.12515549,
+              "onsetDB": 0.35701829,
+              "consonantDB": 0.49669247,
+              "voicedFraction": 0.21755974
+            }
+          },
+          "means": [
+            4.95607533,
+            0.46455667,
+            1.17139684,
+            0.22414812,
+            2.97018692,
+            0.09128013,
+            18.58688738,
+            2.49451138,
+            0.67346286,
+            0.06426618,
+            17.47161109,
+            8.87735065,
+            11.95338339,
+            3.89278887,
+            -22.31979571,
+            -34.36727554,
+            5.9957067,
+            1.67031291,
+            3.56888469,
+            8.32971031,
+            13.43676271,
+            0.69331594
+          ],
+          "words": {
+            "edits": 258,
+            "words": 3840,
+            "characterEdits": 370,
+            "letters": 16576
+          },
+          "hits": 428,
+          "n": 428,
+          "mos": 3.76388842,
+          "natsPerLetter": 0.09672035,
+          "coupling": 0.07559786,
+          "sounds": {
+            "words": 3840,
+            "raw": 258,
+            "folded": 247,
+            "sameSounds": 11,
+            "knownReference": 3748,
+            "hypotheses": 3850,
+            "knownHypothesis": 3664
+          }
+        },
+        "byVoice": {
+          "bright": {
+            "quality": {
+              "gap": 0.56227509,
+              "perVoice": [
+                0.56227509
+              ],
+              "groups": {
+                "intonation": 0.44438768,
+                "rhythm": 0.24480004,
+                "pulses": 0.93268522,
+                "resonance": 0.73412856,
+                "articulation": 0.45537395
+              },
+              "features": {
+                "pitchRangeST": 0.55702831,
+                "pitchMotionST": 0.16108346,
+                "pitchSweepST": 0.3155411,
+                "flatFraction": 0.74389786,
+                "speechSeconds": 0.54536576,
+                "quietFraction": 0.10539864,
+                "levelRangeDB": 0.25922669,
+                "levelMotionDB": 0.18992839,
+                "syllableFraction": 0.12408074,
+                "pitchRippleST": 1.60533438,
+                "periodicityDB": 0.64159093,
+                "upperPeriodicityDB": 0.1825689,
+                "pulseVariationDB": 1.30124668,
+                "contrastDB": 1.48458807,
+                "midTiltDB": 0.27393766,
+                "highTiltDB": 0.09087396,
+                "upperCrestDB": 1.08711453,
+                "voicedChangeDB": 0.6108184,
+                "transitionDB": 0.79007498,
+                "onsetDB": 0.27116708,
+                "consonantDB": 0.34509401,
+                "voicedFraction": 0.25971528
+              }
+            },
+            "means": [
+              4.51791762,
+              0.3802763,
+              0.96672851,
+              0.26378318,
+              2.73897196,
+              0.09959905,
+              19.03788602,
+              2.38356005,
+              0.69055959,
+              0.05115418,
+              19.20007895,
+              10.29471004,
+              11.33449229,
+              3.96939735,
+              -22.30986585,
+              -35.23686138,
+              6.39119779,
+              1.71105743,
+              3.5099038,
+              8.51208959,
+              15.91998674,
+              0.70822019
+            ],
+            "words": {
+              "edits": 58,
+              "words": 960,
+              "characterEdits": 87,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.94124834,
+            "natsPerLetter": 0.09156894,
+            "coupling": 0.05258221,
+            "sounds": {
+              "words": 960,
+              "raw": 58,
+              "folded": 56,
+              "sameSounds": 2,
+              "knownReference": 937,
+              "hypotheses": 963,
+              "knownHypothesis": 918
+            }
+          },
+          "warm": {
+            "quality": {
+              "gap": 0.4661205,
+              "perVoice": [
+                0.4661205
+              ],
+              "groups": {
+                "intonation": 0.35105976,
+                "rhythm": 0.20712638,
+                "pulses": 0.92079141,
+                "resonance": 0.368655,
+                "articulation": 0.48296993
+              },
+              "features": {
+                "pitchRangeST": 0.66694382,
+                "pitchMotionST": 0.07708688,
+                "pitchSweepST": 0.50996642,
+                "flatFraction": 0.15024192,
+                "speechSeconds": 0.53643024,
+                "quietFraction": 0.10685387,
+                "levelRangeDB": 0.14110491,
+                "levelMotionDB": 0.05188742,
+                "syllableFraction": 0.19935546,
+                "pitchRippleST": 2.58832316,
+                "periodicityDB": 0.15398736,
+                "upperPeriodicityDB": 0.24446202,
+                "pulseVariationDB": 0.6963931,
+                "contrastDB": 0.44607025,
+                "midTiltDB": 0.25281495,
+                "highTiltDB": 0.37513851,
+                "upperCrestDB": 0.4005963,
+                "voicedChangeDB": 0.74170584,
+                "transitionDB": 1.15729175,
+                "onsetDB": 0.25690021,
+                "consonantDB": 0.14310075,
+                "voicedFraction": 0.11585111
+              }
+            },
+            "means": [
+              5.22991829,
+              0.55884534,
+              1.34421307,
+              0.18958723,
+              2.61901869,
+              0.09513498,
+              18.77501196,
+              3.01873934,
+              0.70295321,
+              0.08341355,
+              11.06883216,
+              4.25244459,
+              11.26601223,
+              4.09383919,
+              -19.16535262,
+              -26.72999697,
+              6.27770425,
+              1.83229285,
+              3.98270241,
+              9.04412964,
+              7.37009493,
+              0.66093326
+            ],
+            "words": {
+              "edits": 71,
+              "words": 960,
+              "characterEdits": 93,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.73228943,
+            "natsPerLetter": 0.10357102,
+            "coupling": 0.07663338,
+            "sounds": {
+              "words": 960,
+              "raw": 71,
+              "folded": 67,
+              "sameSounds": 4,
+              "knownReference": 937,
+              "hypotheses": 958,
+              "knownHypothesis": 913
+            }
+          },
+          "clear": {
+            "quality": {
+              "gap": 0.4757429,
+              "perVoice": [
+                0.4757429
+              ],
+              "groups": {
+                "intonation": 0.22409896,
+                "rhythm": 0.27042912,
+                "pulses": 0.81175638,
+                "resonance": 0.53072578,
+                "articulation": 0.54170425
+              },
+              "features": {
+                "pitchRangeST": 0.31935479,
+                "pitchMotionST": 0.09649592,
+                "pitchSweepST": 0.17106714,
+                "flatFraction": 0.30947797,
+                "speechSeconds": 0.61174374,
+                "quietFraction": 0.08971895,
+                "levelRangeDB": 0.18139489,
+                "levelMotionDB": 0.15962807,
+                "syllableFraction": 0.30965997,
+                "pitchRippleST": 1.16292725,
+                "periodicityDB": 0.10210185,
+                "upperPeriodicityDB": 0.67259799,
+                "pulseVariationDB": 1.30939842,
+                "contrastDB": 1.09084802,
+                "midTiltDB": 0.08787,
+                "highTiltDB": 0.26932778,
+                "upperCrestDB": 0.67485735,
+                "voicedChangeDB": 0.39469842,
+                "transitionDB": 1.15112282,
+                "onsetDB": 0.43666349,
+                "consonantDB": 0.55896531,
+                "voicedFraction": 0.16707119
+              }
+            },
+            "means": [
+              4.30785629,
+              0.3722825,
+              0.99185852,
+              0.26802879,
+              3.21084112,
+              0.10924584,
+              19.50642778,
+              1.98691492,
+              0.64812225,
+              0.05417874,
+              25.1259643,
+              14.39658587,
+              12.51134441,
+              3.67664664,
+              -27.45489335,
+              -39.59335267,
+              5.37036438,
+              1.55082408,
+              3.42063668,
+              7.83342582,
+              17.17294266,
+              0.71096857
+            ],
+            "words": {
+              "edits": 74,
+              "words": 960,
+              "characterEdits": 98,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.74586186,
+            "natsPerLetter": 0.10297269,
+            "coupling": 0.03860141,
+            "sounds": {
+              "words": 960,
+              "raw": 74,
+              "folded": 71,
+              "sameSounds": 3,
+              "knownReference": 937,
+              "hypotheses": 962,
+              "knownHypothesis": 914
+            }
+          },
+          "deep": {
+            "quality": {
+              "gap": 0.80883487,
+              "perVoice": [
+                0.80883487
+              ],
+              "groups": {
+                "intonation": 0.57402258,
+                "rhythm": 0.31220277,
+                "pulses": 1.73720813,
+                "resonance": 0.51545497,
+                "articulation": 0.90528588
+              },
+              "features": {
+                "pitchRangeST": 0.51028772,
+                "pitchMotionST": 0.37760047,
+                "pitchSweepST": 1.12357688,
+                "flatFraction": 0.28462523,
+                "speechSeconds": 0.5513144,
+                "quietFraction": 0.26100595,
+                "levelRangeDB": 0.3236045,
+                "levelMotionDB": 0.3551743,
+                "syllableFraction": 0.06991471,
+                "pitchRippleST": 3.05587449,
+                "periodicityDB": 1.46855958,
+                "upperPeriodicityDB": 1.44721951,
+                "pulseVariationDB": 0.97717893,
+                "contrastDB": 0.82512615,
+                "midTiltDB": 0.14772706,
+                "highTiltDB": 0.68093113,
+                "upperCrestDB": 0.40803555,
+                "voicedChangeDB": 1.39374343,
+                "transitionDB": 1.40213242,
+                "onsetDB": 0.46334237,
+                "consonantDB": 0.9396098,
+                "voicedFraction": 0.32760138
+              }
+            },
+            "means": [
+              5.76860914,
+              0.54682255,
+              1.38278723,
+              0.17519329,
+              3.31191589,
+              0.06114064,
+              17.02822375,
+              2.58883121,
+              0.6522164,
+              0.06831827,
+              14.49156895,
+              6.5656621,
+              12.70168463,
+              3.83127229,
+              -20.34907102,
+              -35.90889112,
+              5.94356036,
+              1.58707729,
+              3.36229587,
+              7.92919619,
+              13.28402649,
+              0.69314173
+            ],
+            "words": {
+              "edits": 55,
+              "words": 960,
+              "characterEdits": 92,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.63615404,
+            "natsPerLetter": 0.08876873,
+            "coupling": 0.13457446,
+            "sounds": {
+              "words": 960,
+              "raw": 55,
+              "folded": 53,
+              "sameSounds": 2,
+              "knownReference": 937,
+              "hypotheses": 967,
+              "knownHypothesis": 919
+            }
+          }
+        },
+        "alignment": {
+          "shapeDB": 4.35736413,
+          "pitchST": 1.37599137,
+          "levelDB": 3.03964624,
+          "voicing": 0.10905144,
+          "warp": 0.14044743,
+          "durationMS": 224.78971963
+        },
+        "vowelPairs": {
+          "intervalMS": 35.214631,
+          "durationMS": 36.734002,
+          "pitchST": 1.791102,
+          "levelDB": 2.831389,
+          "turnST": 1.599613
+        },
+        "modulationDB": 2.06086548,
+        "cycleGap": 0.6667031,
+        "rtf": 0.0586933,
+        "identityP05": 0.29793477
+      },
+      "studio3": {
+        "sha256": "14ccdbdf883f98e9be7ceec84d9035a203aff1d680d96d2fcf707f3389a9a87e",
+        "bytes": 1184527,
+        "pcm": "e27c315ebc528fa11e090e03a2d3848ce8425ae612672d66f6f57d751eea52cc",
+        "total": {
+          "quality": {
+            "gap": 0.29502438,
+            "perVoice": [
+              0.28784926,
+              0.34628006,
+              0.23707757,
+              0.30889062
+            ],
+            "groups": {
+              "intonation": 0.18822691,
+              "rhythm": 0.22629302,
+              "pulses": 0.5147685,
+              "resonance": 0.2567516,
+              "articulation": 0.28908185
+            },
+            "features": {
+              "pitchRangeST": 0.27815946,
+              "pitchMotionST": 0.12808535,
+              "pitchSweepST": 0.1354582,
+              "flatFraction": 0.21120464,
+              "speechSeconds": 0.63126049,
+              "quietFraction": 0.10793216,
+              "levelRangeDB": 0.165316,
+              "levelMotionDB": 0.11206694,
+              "syllableFraction": 0.11488952,
+              "pitchRippleST": 0.51657948,
+              "periodicityDB": 0.66569783,
+              "upperPeriodicityDB": 0.36728855,
+              "pulseVariationDB": 0.50950815,
+              "contrastDB": 0.30843087,
+              "midTiltDB": 0.20004169,
+              "highTiltDB": 0.15956583,
+              "upperCrestDB": 0.35896799,
+              "voicedChangeDB": 0.32451208,
+              "transitionDB": 0.21820992,
+              "onsetDB": 0.13618539,
+              "consonantDB": 0.4508079,
+              "voicedFraction": 0.31569393
+            }
+          },
+          "means": [
+            5.35520483,
+            0.51141961,
+            1.42212467,
+            0.22513567,
+            2.67259346,
+            0.09619191,
+            19.06320786,
+            2.5785887,
+            0.69847993,
+            0.16603485,
+            16.11366504,
+            7.90872873,
+            13.01202436,
+            3.48606557,
+            -21.89872552,
+            -33.00679551,
+            5.30209107,
+            1.82406532,
+            4.20913171,
+            9.24204671,
+            13.20053328,
+            0.71427492
+          ],
+          "words": {
+            "edits": 202,
+            "words": 3840,
+            "characterEdits": 309,
+            "letters": 16576
+          },
+          "hits": 428,
+          "n": 428,
+          "mos": 4.04695192,
+          "natsPerLetter": 0.077632,
+          "coupling": 0.05754299,
+          "sounds": {
+            "words": 3840,
+            "raw": 202,
+            "folded": 184,
+            "sameSounds": 18,
+            "knownReference": 3748,
+            "hypotheses": 3842,
+            "knownHypothesis": 3664
+          }
+        },
+        "byVoice": {
+          "bright": {
+            "quality": {
+              "gap": 0.28784926,
+              "perVoice": [
+                0.28784926
+              ],
+              "groups": {
+                "intonation": 0.11750944,
+                "rhythm": 0.19085363,
+                "pulses": 0.67002748,
+                "resonance": 0.26577243,
+                "articulation": 0.19508331
+              },
+              "features": {
+                "pitchRangeST": 0.190357,
+                "pitchMotionST": 0.02436785,
+                "pitchSweepST": 0.12177794,
+                "flatFraction": 0.13353498,
+                "speechSeconds": 0.52844075,
+                "quietFraction": 0.09341121,
+                "levelRangeDB": 0.11925394,
+                "levelMotionDB": 0.0833598,
+                "syllableFraction": 0.12980245,
+                "pitchRippleST": 0.74015133,
+                "periodicityDB": 1.17355987,
+                "upperPeriodicityDB": 0.3458886,
+                "pulseVariationDB": 0.42051012,
+                "contrastDB": 0.43533921,
+                "midTiltDB": 0.32041343,
+                "highTiltDB": 0.16627375,
+                "upperCrestDB": 0.14106334,
+                "voicedChangeDB": 0.35815552,
+                "transitionDB": 0.09992578,
+                "onsetDB": 0.1532425,
+                "consonantDB": 0.20548113,
+                "voicedFraction": 0.1586116
+              }
+            },
+            "means": [
+              3.77053231,
+              0.33040816,
+              1.06202939,
+              0.31935551,
+              2.50392523,
+              0.10005727,
+              18.36219657,
+              2.23349155,
+              0.71669647,
+              0.14610516,
+              18.34741398,
+              9.78733871,
+              12.95926029,
+              3.52871282,
+              -22.16488143,
+              -34.58632613,
+              5.67708131,
+              1.79190955,
+              4.009336,
+              8.94361711,
+              13.87219573,
+              0.73647304
+            ],
+            "words": {
+              "edits": 44,
+              "words": 960,
+              "characterEdits": 72,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 4.14337542,
+            "natsPerLetter": 0.08428093,
+            "coupling": 0.04698934,
+            "sounds": {
+              "words": 960,
+              "raw": 44,
+              "folded": 39,
+              "sameSounds": 5,
+              "knownReference": 937,
+              "hypotheses": 961,
+              "knownHypothesis": 923
+            }
+          },
+          "warm": {
+            "quality": {
+              "gap": 0.34628006,
+              "perVoice": [
+                0.34628006
+              ],
+              "groups": {
+                "intonation": 0.23740896,
+                "rhythm": 0.27177832,
+                "pulses": 0.63486009,
+                "resonance": 0.31977174,
+                "articulation": 0.26758117
+              },
+              "features": {
+                "pitchRangeST": 0.24538639,
+                "pitchMotionST": 0.26279283,
+                "pitchSweepST": 0.09634351,
+                "flatFraction": 0.34511308,
+                "speechSeconds": 0.71249829,
+                "quietFraction": 0.09951164,
+                "levelRangeDB": 0.26990541,
+                "levelMotionDB": 0.15265121,
+                "syllableFraction": 0.12432505,
+                "pitchRippleST": 0.49214002,
+                "periodicityDB": 0.79625136,
+                "upperPeriodicityDB": 0.67431668,
+                "pulseVariationDB": 0.5767323,
+                "contrastDB": 0.45940287,
+                "midTiltDB": 0.09661676,
+                "highTiltDB": 0.24931238,
+                "upperCrestDB": 0.47375497,
+                "voicedChangeDB": 0.18572742,
+                "transitionDB": 0.19772378,
+                "onsetDB": 0.11937301,
+                "consonantDB": 0.49139772,
+                "voicedFraction": 0.3436839
+              }
+            },
+            "means": [
+              6.1046172,
+              0.65551363,
+              1.59805604,
+              0.15495218,
+              2.42140187,
+              0.10492305,
+              20.03733765,
+              3.13908874,
+              0.72076329,
+              0.20702546,
+              9.66267688,
+              3.58613057,
+              11.48387859,
+              3.71354048,
+              -18.59566687,
+              -24.600552,
+              5.62270073,
+              2.01073411,
+              4.65637786,
+              9.87943159,
+              12.98292919,
+              0.69258298
+            ],
+            "words": {
+              "edits": 48,
+              "words": 960,
+              "characterEdits": 83,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.98568277,
+            "natsPerLetter": 0.07746474,
+            "coupling": 0.0536503,
+            "sounds": {
+              "words": 960,
+              "raw": 48,
+              "folded": 44,
+              "sameSounds": 4,
+              "knownReference": 937,
+              "hypotheses": 959,
+              "knownHypothesis": 916
+            }
+          },
+          "clear": {
+            "quality": {
+              "gap": 0.23707757,
+              "perVoice": [
+                0.23707757
+              ],
+              "groups": {
+                "intonation": 0.22810585,
+                "rhythm": 0.21332216,
+                "pulses": 0.3600165,
+                "resonance": 0.18422717,
+                "articulation": 0.19971619
+              },
+              "features": {
+                "pitchRangeST": 0.34414384,
+                "pitchMotionST": 0.11607405,
+                "pitchSweepST": 0.23241794,
+                "flatFraction": 0.21978758,
+                "speechSeconds": 0.61982398,
+                "quietFraction": 0.10429278,
+                "levelRangeDB": 0.14810627,
+                "levelMotionDB": 0.12464846,
+                "syllableFraction": 0.06973931,
+                "pitchRippleST": 0.5407313,
+                "periodicityDB": 0.4979216,
+                "upperPeriodicityDB": 0.15429717,
+                "pulseVariationDB": 0.24711594,
+                "contrastDB": 0.14483351,
+                "midTiltDB": 0.16242463,
+                "highTiltDB": 0.14925009,
+                "upperCrestDB": 0.28040042,
+                "voicedChangeDB": 0.10790108,
+                "transitionDB": 0.19878714,
+                "onsetDB": 0.1048436,
+                "consonantDB": 0.27394501,
+                "voicedFraction": 0.31310411
+              }
+            },
+            "means": [
+              4.93566083,
+              0.37767936,
+              1.17319595,
+              0.27643922,
+              2.78383178,
+              0.10906449,
+              19.71254178,
+              2.06319099,
+              0.68783366,
+              0.12314699,
+              24.30527679,
+              13.42463515,
+              14.55411362,
+              3.27870111,
+              -27.18803586,
+              -39.17288884,
+              4.65764483,
+              1.66734701,
+              4.09050653,
+              8.73844933,
+              13.71922511,
+              0.72640933
+            ],
+            "words": {
+              "edits": 55,
+              "words": 960,
+              "characterEdits": 82,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 4.13533707,
+            "natsPerLetter": 0.07862027,
+            "coupling": 0.03951459,
+            "sounds": {
+              "words": 960,
+              "raw": 55,
+              "folded": 49,
+              "sameSounds": 6,
+              "knownReference": 937,
+              "hypotheses": 963,
+              "knownHypothesis": 919
+            }
+          },
+          "deep": {
+            "quality": {
+              "gap": 0.30889062,
+              "perVoice": [
+                0.30889062
+              ],
+              "groups": {
+                "intonation": 0.16988339,
+                "rhythm": 0.22921797,
+                "pulses": 0.39416995,
+                "resonance": 0.25723505,
+                "articulation": 0.49394672
+              },
+              "features": {
+                "pitchRangeST": 0.3327506,
+                "pitchMotionST": 0.10910667,
+                "pitchSweepST": 0.0912934,
+                "flatFraction": 0.14638291,
+                "speechSeconds": 0.66427895,
+                "quietFraction": 0.134513,
+                "levelRangeDB": 0.12399837,
+                "levelMotionDB": 0.08760828,
+                "syllableFraction": 0.13569127,
+                "pitchRippleST": 0.29329529,
+                "periodicityDB": 0.19505848,
+                "upperPeriodicityDB": 0.29465178,
+                "pulseVariationDB": 0.79367426,
+                "contrastDB": 0.19414791,
+                "midTiltDB": 0.22071195,
+                "highTiltDB": 0.07342711,
+                "upperCrestDB": 0.54065323,
+                "voicedChangeDB": 0.64626431,
+                "transitionDB": 0.37640299,
+                "onsetDB": 0.16728244,
+                "consonantDB": 0.83240774,
+                "voicedFraction": 0.44737611
+              }
+            },
+            "means": [
+              6.61000897,
+              0.68207727,
+              1.85521729,
+              0.14979577,
+              2.98121495,
+              0.07072285,
+              18.14075544,
+              2.8785835,
+              0.66862631,
+              0.18786179,
+              12.1392925,
+              4.8368105,
+              13.05084493,
+              3.42330788,
+              -19.64631793,
+              -33.66741507,
+              5.25093743,
+              1.82627061,
+              4.08030647,
+              9.40668882,
+              12.22778307,
+              0.70163433
+            ],
+            "words": {
+              "edits": 55,
+              "words": 960,
+              "characterEdits": 72,
+              "letters": 4144
+            },
+            "hits": 107,
+            "n": 107,
+            "mos": 3.92341241,
+            "natsPerLetter": 0.07016208,
+            "coupling": 0.09001771,
+            "sounds": {
+              "words": 960,
+              "raw": 55,
+              "folded": 52,
+              "sameSounds": 3,
+              "knownReference": 937,
+              "hypotheses": 959,
+              "knownHypothesis": 906
+            }
+          }
+        },
+        "alignment": {
+          "shapeDB": 4.07298394,
+          "pitchST": 1.35250355,
+          "levelDB": 2.85881242,
+          "voicing": 0.10198543,
+          "warp": 0.13424496,
+          "durationMS": 257.54672897
+        },
+        "vowelPairs": {
+          "intervalMS": 34.145421,
+          "durationMS": 33.110836,
+          "pitchST": 1.661268,
+          "levelDB": 2.667876,
+          "turnST": 1.493667
+        },
+        "modulationDB": 0.95466072,
+        "cycleGap": 0.47632309,
+        "rtf": 0.11414207,
+        "identityP05": 0.39267808
+      }
+    },
+    "pairedVsPrevious": {
+      "mos": {
+        "before": 3.43788373,
+        "after": 4.04695192,
+        "delta": 0.60906818,
+        "interval": [
+          0.58865011,
+          0.62948625
+        ],
+        "jackknifeSE": 0.01029865,
+        "increased": 107,
+        "decreased": 0,
+        "tied": 0
+      },
+      "wer": {
+        "before": 0.07083333,
+        "after": 0.05260417,
+        "delta": -0.01822917,
+        "interval": [
+          -0.03044511,
+          -0.00601322
+        ],
+        "jackknifeSE": 0.00616159,
+        "increased": 14,
+        "decreased": 42,
+        "tied": 51
+      },
+      "cer": {
+        "before": 0.02588079,
+        "after": 0.01864141,
+        "delta": -0.00723938,
+        "interval": [
+          -0.01233304,
+          -0.00214573
+        ],
+        "jackknifeSE": 0.00256918,
+        "increased": 19,
+        "decreased": 45,
+        "tied": 43
+      },
+      "modulation": {
+        "before": 2.12623728,
+        "after": 0.95466072,
+        "delta": -1.17157656,
+        "range": [
+          -1.18504763,
+          -1.16285157
+        ],
+        "betterWithout": 107
+      },
+      "cycles": {
+        "before": 0.79573134,
+        "after": 0.47632309,
+        "delta": -0.31940825,
+        "range": [
+          -0.32260854,
+          -0.31635042
+        ],
+        "betterWithout": 107
+      },
+      "coupling": {
+        "before": 0.11245866,
+        "after": 0.05754299,
+        "delta": -0.05491568,
+        "range": [
+          -0.05542719,
+          -0.05448843
+        ],
+        "betterWithout": 107
+      },
+      "distances": {
+        "gap": {
+          "delta": -0.38784105,
+          "range": [
+            -0.3917703,
+            -0.38396008
+          ],
+          "betterWithout": 107
+        },
+        "intonation": {
+          "delta": -0.32812595,
+          "range": [
+            -0.33723019,
+            -0.32023415
+          ],
+          "betterWithout": 107
+        },
+        "rhythm": {
+          "delta": -0.09565616,
+          "range": [
+            -0.10273539,
+            -0.09133019
+          ],
+          "betterWithout": 107
+        },
+        "pulses": {
+          "delta": -0.22097753,
+          "range": [
+            -0.23132615,
+            -0.21226165
+          ],
+          "betterWithout": 107
+        },
+        "resonance": {
+          "delta": -0.95295613,
+          "range": [
+            -0.95849361,
+            -0.94607983
+          ],
+          "betterWithout": 107
+        },
+        "articulation": {
+          "delta": -0.3414895,
+          "range": [
+            -0.34542797,
+            -0.33720912
+          ],
+          "betterWithout": 107
+        }
+      }
+    }
+  },
+  "evaluators": {
+    "utmos.onnx": "ece7ddb0999d0f12ffe8d7586b3618b8b6fa89269b5152288e4440d686409f69",
+    "model.onnx": "e46614273f03ff4b87923a965e417fa72004825522cb007c9c25633b8475490d",
+    "vocab.json": "4178db26b3c7570f6a47f14ac6a1c7b32950b8c2800fb097287e53776934f1c5",
+    "wespeaker.onnx": "fe9ad5d8200b998ab627916b27e792f03f72b514867f8f60c79fff98fda6e395"
+  },
+  "game": {
+    "testLines": {
+      "development": "1324e9634c7b43147cfa67bfa1c8ccdcd2d6fe550130c709220f8a1b534b03a4",
+      "game-lines": "78bb1a193d47259ad3857f2024f9295d7ae4f382faba2b1383058e27b21d0b2a",
+      "clarity": "25abb42ef0eae12a787b25ade76e1141ad200036a1487b9cf138b93048384971",
+      "watch": "f4f76f8b1e89dac7a71051ce4f82c0bd3b864c78dcf699a70db068bdac3d9eb7"
+    },
+    "readings": 192,
+    "delivery": "natural",
+    "models": {
+      "previous": {
+        "totals": {
+          "mos": 3.45758668,
+          "words": 1332,
+          "ctc": 65,
+          "folded": 63,
+          "letters": 5080,
+          "characterEdits": 75,
+          "natsPerLetter": 0.05370261,
+          "whisper": 18
+        },
+        "identity": {
+          "natural": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19040473,
+              "median": 0.28081313,
+              "smallest": 0.14196312
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19040473,
+              "median": 0.28081313,
+              "smallest": 0.14196312
+            }
+          },
+          "upbeat": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.1889699,
+              "median": 0.27799878,
+              "smallest": 0.16007584
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.1889699,
+              "median": 0.27799878,
+              "smallest": 0.16007584
+            }
+          },
+          "gentle": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19320738,
+              "median": 0.28820392,
+              "smallest": 0.10369056
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19320738,
+              "median": 0.28820392,
+              "smallest": 0.10369056
+            }
+          },
+          "commands": {
+            "within": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.20376424,
+              "median": 0.29326004,
+              "smallest": 0.09136325
+            },
+            "original": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.20376424,
+              "median": 0.29326004,
+              "smallest": 0.09136325
+            }
+          }
+        },
+        "short": {
+          "edits": 38,
+          "words": 808,
+          "characterEdits": 57,
+          "letters": 3340,
+          "natsPerLetter": 0.05822797
+        },
+        "pcm": "ab179dde4dbbb03dd7194d9c12463f1a39341cab1ff942d97b05674cf4b0f212"
+      },
+      "studio2": {
+        "totals": {
+          "mos": 3.77316233,
+          "words": 1332,
+          "ctc": 53,
+          "folded": 50,
+          "letters": 5080,
+          "characterEdits": 51,
+          "natsPerLetter": 0.04212143,
+          "whisper": 17
+        },
+        "identity": {
+          "natural": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.23975414,
+              "median": 0.36267573,
+              "smallest": 0.18764752
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.20606895,
+              "median": 0.29593372,
+              "smallest": 0.13850006
+            }
+          },
+          "upbeat": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.25437653,
+              "median": 0.36310977,
+              "smallest": 0.17870075
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.20596029,
+              "median": 0.29746944,
+              "smallest": 0.12046182
+            }
+          },
+          "gentle": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.23854502,
+              "median": 0.34745055,
+              "smallest": 0.06015188
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19829671,
+              "median": 0.29584569,
+              "smallest": 0.03940231
+            }
+          },
+          "commands": {
+            "within": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.24724367,
+              "median": 0.36073807,
+              "smallest": 0.18648905
+            },
+            "original": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.20749813,
+              "median": 0.30435461,
+              "smallest": 0.13658148
+            }
+          }
+        },
+        "short": {
+          "edits": 24,
+          "words": 808,
+          "characterEdits": 25,
+          "letters": 3340,
+          "natsPerLetter": 0.030192
+        },
+        "pcm": "a2c9e217815dbcea22ddc1ecd37c1937cbdce8e8aa068f1d5d33af9687072ae0"
+      },
+      "studio3": {
+        "totals": {
+          "mos": 4.04862877,
+          "words": 1332,
+          "ctc": 37,
+          "folded": 36,
+          "letters": 5080,
+          "characterEdits": 24,
+          "natsPerLetter": 0.02076052,
+          "whisper": 7
+        },
+        "identity": {
+          "natural": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.31263971,
+              "median": 0.43261153,
+              "smallest": 0.18610418
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.20030496,
+              "median": 0.30611527,
+              "smallest": 0.09823519
+            }
+          },
+          "upbeat": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.32325968,
+              "median": 0.43082649,
+              "smallest": 0.26146796
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.19458368,
+              "median": 0.30047619,
+              "smallest": 0.12419662
+            }
+          },
+          "gentle": {
+            "within": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.32378969,
+              "median": 0.42976415,
+              "smallest": 0.24481732
+            },
+            "original": {
+              "hits": 192,
+              "trials": 192,
+              "perVoice": [
+                48,
+                48,
+                48,
+                48
+              ],
+              "p05": 0.2035827,
+              "median": 0.30231434,
+              "smallest": 0.12069795
+            }
+          },
+          "commands": {
+            "within": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.33728832,
+              "median": 0.44363159,
+              "smallest": 0.220074
+            },
+            "original": {
+              "hits": 128,
+              "trials": 128,
+              "perVoice": [
+                32,
+                32,
+                32,
+                32
+              ],
+              "p05": 0.21239105,
+              "median": 0.31324184,
+              "smallest": 0.10615277
+            }
+          }
+        },
+        "short": {
+          "edits": 22,
+          "words": 808,
+          "characterEdits": 21,
+          "letters": 3340,
+          "natsPerLetter": 0.02593094
+        },
+        "pcm": "8a6c2525f4f151f937bf4935b9fa063fe6e7f7ca27ca19ec85ceca8259a35e40"
+      }
+    },
+    "pairedVsPrevious": {
+      "mos": {
+        "before": 3.45758668,
+        "after": 4.04862877,
+        "delta": 0.5910421,
+        "interval": [
+          0.54888463,
+          0.63319956
+        ],
+        "jackknifeSE": 0.02095572,
+        "increased": 48,
+        "decreased": 0,
+        "tied": 0
+      },
+      "ctc": {
+        "before": 0.0487988,
+        "after": 0.02777778,
+        "delta": -0.02102102,
+        "interval": [
+          -0.03941691,
+          -0.00262513
+        ],
+        "jackknifeSE": 0.00914427,
+        "increased": 5,
+        "decreased": 16,
+        "tied": 27
+      },
+      "characters": {
+        "before": 0.01476378,
+        "after": 0.00472441,
+        "delta": -0.01003937,
+        "interval": [
+          -0.01567157,
+          -0.00440717
+        ],
+        "jackknifeSE": 0.00279967,
+        "increased": 1,
+        "decreased": 18,
+        "tied": 29
+      },
+      "nats": {
+        "before": 0.05370261,
+        "after": 0.02076052,
+        "delta": -0.03294209,
+        "interval": [
+          -0.05637607,
+          -0.00950811
+        ],
+        "jackknifeSE": 0.01164861,
+        "increased": 8,
+        "decreased": 40,
+        "tied": 0
+      },
+      "whisper": {
+        "before": 0.01351351,
+        "after": 0.00525526,
+        "delta": -0.00825826,
+        "interval": [
+          -0.02083449,
+          0.00431797
+        ],
+        "jackknifeSE": 0.00625142,
+        "increased": 3,
+        "decreased": 6,
+        "tied": 39
+      }
+    },
+    "optionalUTMOSv2Check": {
+      "window": "fixed-20-50-80",
+      "folds": 5,
+      "predictions": [
+        [
+          2.20892262,
+          2.47169617,
+          2.6525407
+        ],
+        [
+          2.27666299,
+          2.43886266,
+          2.52823201
+        ],
+        [
+          2.31061695,
+          2.5070951,
+          2.70134492
+        ],
+        [
+          2.09022904,
+          2.32818663,
+          2.60704778
+        ],
+        [
+          2.16016442,
+          2.3056632,
+          2.43090902
+        ]
+      ],
+      "views": [
+        [
+          2.2093192,
+          2.41030075,
+          2.58401489
+        ],
+        [
+          2.26356986,
+          2.50813148,
+          2.83876096
+        ],
+        [
+          2.49326442,
+          2.60535389,
+          2.56529153
+        ],
+        [
+          1.82366211,
+          2.06530407,
+          2.38953815
+        ],
+        [
+          2.25678043,
+          2.46241357,
+          2.5424689
+        ]
+      ],
+      "comparisons": [
+        {
+          "before": 2.2093192,
+          "after": 2.58401489,
+          "delta": 0.37469568,
+          "interval": [
+            0.33522435,
+            0.41416701
+          ],
+          "jackknifeSE": 0.01962049,
+          "increased": 48,
+          "decreased": 0,
+          "tied": 0
+        },
+        {
+          "before": 2.41030075,
+          "after": 2.58401489,
+          "delta": 0.17371413,
+          "interval": [
+            0.13657679,
+            0.21085148
+          ],
+          "jackknifeSE": 0.01846031,
+          "increased": 44,
+          "decreased": 4,
+          "tied": 0
+        }
+      ]
+    }
+  },
+  "browser": {
+    "studio3UnderLoad": {
+      "chromium": {
+        "version": "160.0.8195.19",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 216.8,
+            "p95Ms": 293.6,
+            "maxMs": 293.6
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0.25,
+            "p95Ms": 0.4,
+            "maxMs": 0.4
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 94.85,
+            "p95Ms": 209.6,
+            "maxMs": 234.6
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 0.6,
+            "p95Ms": 0.6,
+            "maxMs": 0.6
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 0.9,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 139.3,
+            "p95Ms": 163.5,
+            "maxMs": 163.5
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 207.3,
+            "p95Ms": 291.4,
+            "maxMs": 291.4
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 425.1,
+            "p95Ms": 681.6,
+            "maxMs": 681.6
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 193.2,
+            "p95Ms": 236.5,
+            "maxMs": 236.5
+          }
+        }
+      },
+      "firefox": {
+        "version": "162.0",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 288,
+            "p95Ms": 353,
+            "maxMs": 353
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 144.5,
+            "p95Ms": 319,
+            "maxMs": 351
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 1,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 1,
+            "p95Ms": 3,
+            "maxMs": 3
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 231,
+            "p95Ms": 323,
+            "maxMs": 323
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 415,
+            "p95Ms": 427,
+            "maxMs": 427
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 737,
+            "p95Ms": 1027,
+            "maxMs": 1027
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 321,
+            "p95Ms": 353,
+            "maxMs": 353
+          }
+        }
+      }
+    },
+    "studio3": {
+      "chromium": {
+        "version": "160.0.8195.19",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 132.1,
+            "p95Ms": 140.7,
+            "maxMs": 140.7
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0.2,
+            "p95Ms": 0.2,
+            "maxMs": 0.2
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 44.15,
+            "p95Ms": 98.5,
+            "maxMs": 104.1
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 0.4,
+            "p95Ms": 0.5,
+            "maxMs": 0.5
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 0.5,
+            "p95Ms": 0.6,
+            "maxMs": 0.6
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 66.9,
+            "p95Ms": 67.7,
+            "maxMs": 67.7
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 119.7,
+            "p95Ms": 120.2,
+            "maxMs": 120.2
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 280.9,
+            "p95Ms": 284.8,
+            "maxMs": 284.8
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 109.2,
+            "p95Ms": 115,
+            "maxMs": 115
+          }
+        }
+      },
+      "firefox": {
+        "version": "162.0",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 165,
+            "p95Ms": 167,
+            "maxMs": 167
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 66.5,
+            "p95Ms": 146,
+            "maxMs": 148
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 1,
+            "p95Ms": 2,
+            "maxMs": 2
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 134,
+            "p95Ms": 139,
+            "maxMs": 139
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 182,
+            "p95Ms": 187,
+            "maxMs": 187
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 435,
+            "p95Ms": 442,
+            "maxMs": 442
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 148,
+            "p95Ms": 152,
+            "maxMs": 152
+          }
+        }
+      }
+    },
+    "previous": {
+      "chromium": {
+        "version": "160.0.8195.19",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 75.8,
+            "p95Ms": 80.7,
+            "maxMs": 80.7
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0.2,
+            "p95Ms": 0.3,
+            "maxMs": 0.3
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 18.05,
+            "p95Ms": 34.7,
+            "maxMs": 39.4
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 0.4,
+            "p95Ms": 0.6,
+            "maxMs": 0.6
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 0.5,
+            "p95Ms": 0.6,
+            "maxMs": 0.6
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 28.7,
+            "p95Ms": 30,
+            "maxMs": 30
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 48.4,
+            "p95Ms": 50.4,
+            "maxMs": 50.4
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 105.1,
+            "p95Ms": 105.6,
+            "maxMs": 105.6
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 55.6,
+            "p95Ms": 56.5,
+            "maxMs": 56.5
+          }
+        }
+      },
+      "firefox": {
+        "version": "162.0",
+        "latency": {
+          "cold": {
+            "n": 5,
+            "medianMs": 79,
+            "p95Ms": 82,
+            "maxMs": 82
+          },
+          "prepared": {
+            "n": 20,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "new": {
+            "n": 60,
+            "medianMs": 19,
+            "p95Ms": 38,
+            "maxMs": 41
+          },
+          "prepared2": {
+            "n": 5,
+            "medianMs": 1,
+            "p95Ms": 2,
+            "maxMs": 2
+          },
+          "prepared4": {
+            "n": 5,
+            "medianMs": 1,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "together2": {
+            "n": 5,
+            "medianMs": 26,
+            "p95Ms": 30,
+            "maxMs": 30
+          },
+          "together4": {
+            "n": 5,
+            "medianMs": 46,
+            "p95Ms": 50,
+            "maxMs": 50
+          },
+          "long": {
+            "n": 5,
+            "medianMs": 117,
+            "p95Ms": 121,
+            "maxMs": 121
+          },
+          "reload": {
+            "n": 5,
+            "medianMs": 64,
+            "p95Ms": 64,
+            "maxMs": 64
+          }
+        }
+      }
+    }
+  }
+}

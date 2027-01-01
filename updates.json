@@ -2,6 +2,34 @@
   {
     "date": "2027-01-01",
     "kind": "feature",
+    "text": "Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/",
+    "i18n": {
+      "es": "Dale a un personaje cuatro formas de decir una frase. En Starport Radio, toca a Pip, elige Take 2 y vuelve a tocar a Pip. Escucha cómo cambia el ritmo. Guarda el juego para probar tus propias frases sin conexión. https://nanoodle.com/examples/face/starport-radio/",
+      "fr": "Faites dire la même réplique de quatre façons à un personnage. Dans Starport Radio, touchez Pip, choisissez Take 2 et touchez Pip à nouveau. Écoutez le changement de rythme. Enregistrez le jeu pour essayer vos répliques hors ligne. https://nanoodle.com/examples/face/starport-radio/",
+      "de": "Lass eine Figur denselben Satz auf vier Arten sagen. Tippe in Starport Radio auf Pip, wähle Take 2 und tippe noch einmal auf Pip. Hör zu, wie sich der Rhythmus ändert. Speichere das Spiel, um eigene Sätze offline auszuprobieren. https://nanoodle.com/examples/face/starport-radio/",
+      "pt": "Dê a um personagem quatro maneiras de dizer a mesma frase. Em Starport Radio, toque em Pip, escolha Take 2 e toque em Pip de novo. Ouça como o ritmo muda. Salve o jogo para testar suas próprias falas sem conexão. https://nanoodle.com/examples/face/starport-radio/",
+      "ja": "同じキャラクターがひとつのせりふを4通りに話します。Starport Radio で Pip をタップし、Take 2 を選んでもう一度 Pip をタップして、リズムの違いを聞いてみましょう。ゲームを保存すれば、オフラインでも自分のせりふを試せます。 https://nanoodle.com/examples/face/starport-radio/"
+    },
+    "media": {
+      "src": "updates-media/starport-takes.mp4",
+      "poster": "updates-media/starport-takes.webp",
+      "w": 960,
+      "h": 720,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/starport-takes.en.vtt",
+        "es": "updates-media/starport-takes.es.vtt",
+        "fr": "updates-media/starport-takes.fr.vtt",
+        "de": "updates-media/starport-takes.de.vtt",
+        "pt": "updates-media/starport-takes.pt.vtt",
+        "ja": "updates-media/starport-takes.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
+    "date": "2027-01-01",
+    "kind": "feature",
     "text": "Give four characters their own voices with one Voice Network. In Starport Radio, type a line, tap two portraits to hear them together or try the voice quiz. Swap voices and save a game that speaks English offline. In the editor, set Cast on Voice Network and connect its output to Game.",
     "i18n": {
       "es": "Da voz a cuatro personajes con una sola Red de voz. En Starport Radio, escribe una frase y toca dos retratos para oírlos a la vez o prueba el concurso de voces. Intercambia las voces y guarda un juego que hable inglés sin conexión. En el editor, define el Reparto en Red de voz y conecta su salida a Juego.",

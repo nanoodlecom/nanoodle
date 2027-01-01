@@ -13,6 +13,7 @@ const { values: options } = parseArgs({ options: {
   delivery: { type: "string" },
   vary: { type: "string", default: "all" },
   pace: { type: "string" },
+  take: { type: "string", default: "1" },
 } });
 if (!options.out) throw new Error("Supply a new folder with --out. Choose a voice with --speaker bright, warm, clear or deep.");
 
@@ -64,10 +65,11 @@ const air = enabled("fricatives") ? profile : 0;
 const plan = voicePlanner(VOICE, PHONES, bank);
 const render = vocalFilter(VOICE, bank);
 const model = createHash("sha256").update(readFileSync(options.model)).digest("hex");
+if (!/^[1234]$/.test(options.take)) throw Error("Choose --take 1, 2, 3 or 4.");
 const out = resolve(options.out);
 mkdirSync(out, { recursive: true });
 const items = lines.map((text, i) => {
-  const phrase = plan(text.trim(), inputs);
+  const phrase = plan(text.trim(), inputs, 1, Number(options.take));
   const { spoken, segments } = phrase;
   // Once the pulse bank is fixed, this index selects only the air source.
   const y = render(phrase.speaker === air ? phrase : { ...phrase, speaker: air });
@@ -78,6 +80,6 @@ const items = lines.map((text, i) => {
   const rows = segments.map(s => s.row);
   return { text, spoken, file, samples: y.length, rows };
 });
-const manifest = { model, settings, vary, hz: VOICE.hz, items };
+const manifest = { model, settings, vary, take: Number(options.take), hz: VOICE.hz, items };
 writeFileSync(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(settings.speaker, items.length, "lines", out);

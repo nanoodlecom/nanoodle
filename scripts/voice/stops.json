@@ -1,0 +1,38 @@
+{
+  "dev": [
+    ["t + stop","Say * twice.","kick","kicked"],
+    ["t + stop","You said * today.","pass","passed"],
+    ["t + stop","Read * to me.","finish","finished"],
+    ["t + stop","Did I hear * too?","ask","asked"],
+    ["d + stop","It sounds like * to you.","call","called"],
+    ["d + stop","I heard * today.","warn","warned"],
+    ["d + stop","The word was * twice.","fire","fired"],
+    ["d + stop","Then say * to begin.","save","saved"],
+    ["dental","I thought you said * there.","jump","jumped"],
+    ["dental","Read * this time.","lock","locked"],
+    ["dental","I heard * then.","roll","rolled"],
+    ["dental","Please say * there.","change","changed"],
+    ["other onset","I said * before.","walk","walked"],
+    ["other onset","The word is * now.","help","helped"],
+    ["other onset","I heard * sometime.","move","moved"],
+    ["other onset","Say * once.","push","pushed"]
+  ],
+  "check": [
+    ["t + stop","The word was * twice.","stop","stopped"],
+    ["t + stop","I heard * today.","watch","watched"],
+    ["t + stop","Say * to start.","cross","crossed"],
+    ["t + stop","Then say * twice.","pick","picked"],
+    ["d + stop","Did you hear * too?","climb","climbed"],
+    ["d + stop","I said * today.","pull","pulled"],
+    ["d + stop","Now read * to me.","clean","cleaned"],
+    ["d + stop","Please say * twice.","fill","filled"],
+    ["dental","I really heard * there.","track","tracked"],
+    ["dental","Now say * this time.","drop","dropped"],
+    ["dental","Say * there.","dodge","dodged"],
+    ["dental","I heard * this time.","grab","grabbed"],
+    ["other onset","Say * one more time.","race","raced"],
+    ["other onset","The word was * before.","fix","fixed"],
+    ["other onset","Read * again.","storm","stormed"],
+    ["other onset","I thought I heard * once.","rain","rained"]
+  ]
+}

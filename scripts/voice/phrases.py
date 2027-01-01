@@ -124,7 +124,7 @@ def inputs(labels, annotations, speaker, style):
     return np.array(row, dtype="f")
 
 
-def contour(d):
+def contour(d, *, fine=False, register=False):
     # A common voice scale in semitones, for global delivery rather than speaker identity.
     # Nine intonation samples, five local rates, five levels.
     f = d["features"]
@@ -159,19 +159,34 @@ def contour(d):
         return None
     rel = np.array(rel)
     pitch = 12 * np.log2(f[voiced, 0])
-    pitch = np.clip(pitch - np.median(pitch), -9, 9)
+    typical = np.median(pitch)
+    pitch = np.clip(pitch - typical, -9, 9)
 
     def smooth(t, v, n):
         t = (t - times[first]) / (times[last] - times[first])
         w = np.exp(-0.5 * ((t[None, :] - np.linspace(0, 1, n)[:, None]) / (0.52 / (n - 1))) ** 2)
         return w @ v / np.maximum(w.sum(1), 1e-9)
 
-    return np.r_[
-        smooth(times[voiced], pitch, 9), smooth(*rel.T, 5), smooth(times[voiced], f[voiced, 1], 5)
-    ].astype("f")[None, :]
+    broad = [smooth(times[voiced], pitch, 9), smooth(*rel.T, 5), smooth(times[voiced], f[voiced, 1], 5)]
+    if register:
+        if fine:
+            raise ValueError("Choose a single set of additional delivery targets")
+        # Keep the line's typical note as a twentieth joint coordinate.
+        # The caller centres it on the training reader's median.
+        broad.append([typical])
+    if not fine:
+        return np.concatenate(broad).astype("f")[None, :]
+    # Predict *linked* midpoints in the same ParticleGAN row. Remove the
+    # coarse prediction already available from linear interpolation.
+    close = [smooth(times[voiced], pitch, 17), smooth(*rel.T, 9), smooth(times[voiced], f[voiced, 1], 9)]
+    detail = [
+        (dense[1::2] - 0.5 * (z[:-1] + z[1:])).clip(-limit, limit)
+        for z, dense, limit in zip(broad, close, (3.6, 0.35, 0.82))
+    ]
+    return np.concatenate(broad + detail).astype("f")[None, :]
 
 
-def learn_one(record, si, lex):
+def learn_one(record, si, lex, *, with_times=False):
     ends = record["ends"]
     raw = record["labels"].astype(int)
     f = record["features"]
@@ -220,6 +235,8 @@ def learn_one(record, si, lex):
     silence = np.array(ids) == 0
     keep = np.where(silence, 0.05, 1.0)
     y = np.column_stack([keep, np.log(dur.clip(0.02, 0.32) / 0.08), target.reshape(len(ids), -1)])
+    if with_times:
+        return x, times
     return x, y.astype("f")
 
 
