@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from particles import mlp
-from phrases import F0, FILTERS, FUNCTION, STEPS
+from phrases import CHARACTERS, FILTERS, FUNCTION, STEPS
+from profiles import fit
 from torch import nn
 from torch.nn.utils.fusion import fuse_conv_bn_eval
 from train import Articulate
@@ -66,7 +67,9 @@ def aligner(path):
         "head": linear(net.last),
     }
     width = 1 + 10 + FILTERS
-    export.update(mean=rounded(info["center"][:width]), scale=rounded(info["scale"][:width]))
+    export.update(
+        mean=rounded(info["center"][:width]), scale=rounded(info["scale"][:width])
+    )
     print("Articulate", info["step"], len(compact(export)), "bytes", flush=True)
     return export, {"step": info["step"], "config": c, "dev": info["dev"]}
 
@@ -114,25 +117,54 @@ def takes(style):
 def generator(path):
     info = torch.load(path, weights_only=True, map_location="cpu")
     c = info["config"]
-    g = mlp(c["z"], c["width"], c["shape"][-1]).eval()
+    if c["speakers"] != CHARACTERS or not c.get("condition"):
+        raise ValueError(
+            "Expected a conditional ParticleGAN with the four speaker labels."
+        )
+    n = len(CHARACTERS)
+    g = mlp(c["z"] + n, c["width"], c["shape"][-1]).eval()
     g.load_state_dict(info["generation"])
     assert c["pg"] == "0.20.1" and info["shift"] > 0 and len(info["particles"]) == 20000
     group = c["group"]
     table = info["particles"]
-    style = g(table) * info["scale"] + info["mean"]
-    ids = takes(style.numpy()) if group == "delivery" else list(range(128 if group == "pulses" else 512))
-    scale, encoded, z = quant(table[ids])
+    codes = torch.eye(n) * c["condition"]
+
+    def generate(t, code):
+        return g(torch.cat((t, code.expand(len(t), -1)), dim=1))
+
+    full = [generate(table, code) for code in codes]
+    # Excitation uses precisely the same particles across identities. Each
+    # delivery has its own choice of 36 real rows from the shared prior.
+    if group == "delivery":
+        ids = [
+            takes((values * info["scale"] + info["mean"]).numpy()) for values in full
+        ]
+    else:
+        ids = [list(range(128 if group == "pulses" else 512))] * n
+    chosen = (
+        [row for group_ids in ids for row in group_ids]
+        if group == "delivery"
+        else ids[0]
+    )
+    scale, encoded, z = quant(table[chosen])
     params = [linear(layer) for layer in g if isinstance(layer, nn.Linear)]
     for layer in g:
         if isinstance(layer, nn.Linear):
             layer.weight.copy_(quant(layer.weight)[2])
-    error = float((g(z) - ((style[ids] - info["mean"]) / info["scale"])).abs().mean())
-    print(group, len(ids), "quantized MAE", round(error, 6), flush=True)
-    assert error < 0.012
+    parts = z.chunk(n) if group == "delivery" else [z] * n
+    errors = [
+        float((generate(t, code) - raw[rows]).abs().mean())
+        for code, raw, t, rows in zip(codes, full, parts, ids)
+    ]
+    print(
+        group, len(chosen), "maximum quantized MAE", round(max(errors), 6), flush=True
+    )
+    assert max(errors) < 0.012
     return {
         "layers": params,
         "prior": encoded,
         "z": c["z"],
+        "condition": c["condition"],
         "gain": scale,
         "mean": rounded(info["mean"]),
         "scale": rounded(info["scale"]),
@@ -142,9 +174,9 @@ def generator(path):
         "served": info["source"],
         "config": c,
         "shift": info["shift"],
-        "priorIds": ids if group == "delivery" else len(ids),
+        "priorIds": ids if group == "delivery" else len(chosen),
         "dev": info["dev"],
-        "quantizationMAE": round(error, 8),
+        "quantizationMAE": round(max(errors), 8),
     }
 
 
@@ -154,21 +186,29 @@ def build(args):
     models = {}
     genmeta = {}
     for group, k in zip(["pulses", "fricatives", "delivery"], args.steps):
-        models[group], genmeta[group] = generator(args.particles / (group + "-" + str(k) + ".pt"))
+        models[group], genmeta[group] = generator(
+            args.particles / (group + "-" + str(k) + ".pt")
+        )
         if genmeta[group]["group"] != group or genmeta[group]["step"] != k:
             raise ValueError("Unexpected particle checkpoint for " + group)
     notes = (args.credits / "NOTICE.md").read_text()
 
     def credit(section):
-        return notes.split("## " + section + "\n", 1)[1].split("```text\n", 1)[1].split("\n```", 1)[0]
+        return (
+            notes.split("## " + section + "\n", 1)[1]
+            .split("```text\n", 1)[1]
+            .split("\n```", 1)[0]
+        )
 
-    credit_text = "Nanoodle trained three ParticleGAN generators on CMU ARCTIC. The quantized vocal filter uses CMU ARCTIC."
+    credit_text = "Nanoodle trained three speaker-conditioned ParticleGAN generators on CMU ARCTIC. The quantized vocal filter uses CMU ARCTIC."
     if "libri" in metadata["config"]:
-        credit_text += " It also uses acoustic measurements and phone alignments from LibriSpeech."
-    credit_text += (
-        " English dictionary adapted from CMUdict. Word counts from LibriSpeech and its alignments.\n"
-    )
-    credit_text += notes.split("## LibriSpeech\n", 1)[1].split("Nanoodle filtered", 1)[0]
+        credit_text += (
+            " It also uses acoustic measurements and phone alignments from LibriSpeech."
+        )
+    credit_text += " English dictionary adapted from CMUdict. Word counts from LibriSpeech and its alignments.\n"
+    credit_text += notes.split("## LibriSpeech\n", 1)[1].split("Nanoodle filtered", 1)[
+        0
+    ]
     credit_text += "\n\n" + "\n\n".join(
         credit(k) for k in ["SLT, BDL, AWB, JMK", "RMS", "CLB, KSP", "CMUdict"]
     )
@@ -177,7 +217,8 @@ def build(args):
         hz=16000,
         steps=STEPS,
         frequencies=FILTERS,
-        speakers=F0,
+        readout=fit(args.labels),
+        profiles=["bright", "warm", "clear", "deep"],
         common=dictionary,
         weak=" ".join(sorted(FUNCTION)),
         filter=net,
@@ -205,9 +246,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--filter", type=Path, required=True)
+    p.add_argument("--labels", type=Path, required=True)
     p.add_argument("--particles", type=Path, required=True)
     p.add_argument("--steps", type=int, nargs=3, required=True)
     p.add_argument("--words", type=int, default=12000)
-    p.add_argument("--credits", type=Path, default=Path(__file__).resolve().parents[2] / "vendor/face")
+    p.add_argument(
+        "--credits",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "vendor/face",
+    )
     p.add_argument("--out", type=Path, required=True)
     build(p.parse_args())

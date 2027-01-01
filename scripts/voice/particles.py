@@ -16,7 +16,7 @@ from phrases import contour
 from torch import nn
 
 
-def measure(path, speakers, keys):
+def measure(path, speakers, keys, out_dir=None):
     cells = {k: {s: [] for s in ("train", "dev", "test")} for k in keys}
     for sp in speakers:
         files = sorted((path / sp).glob("*.npz"))
@@ -32,7 +32,7 @@ def measure(path, speakers, keys):
     for k, v in cells.items():
         out = {q: np.concatenate(m).astype("f") for q, m in v.items()}
         print(k, {q: m.shape for q, m in out.items()}, flush=True)
-        np.savez(path / (k + ".npz"), speakers=np.array(speakers), **out)
+        np.savez((out_dir or path) / (k + ".npz"), speakers=np.array(speakers), **out)
 
 
 def mlp(in_dim, width, out_dim):
@@ -51,7 +51,9 @@ def metrics(x, ref):
 
     ranks = (np.arange(40) + 0.5) / 40
     return {
-        "quantiles": diff(np.quantile(x, ranks, axis=0), np.quantile(ref, ranks, axis=0)),
+        "quantiles": diff(
+            np.quantile(x, ranks, axis=0), np.quantile(ref, ranks, axis=0)
+        ),
         "mean": diff(x.mean(0), ref.mean(0)),
         "spread": diff(x.std(0), ref.std(0)),
         "rms": round(float(np.mean(x * x) ** 0.5), 5),
@@ -153,7 +155,11 @@ def train(group, a):
         flush=True,
     )
     stop = min(a.stop or a.steps, a.steps)
-    print("constant", metrics(np.zeros_like(reference), reference * factor / 2.5), flush=True)
+    print(
+        "constant",
+        metrics(np.zeros_like(reference), reference * factor / 2.5),
+        flush=True,
+    )
 
     def seconds():
         return elapsed + time.monotonic() - start
@@ -163,7 +169,9 @@ def train(group, a):
         k = policy.completed_steps
         if k == 1 or k % 250 == 0 or k == stop:
             dl, gl = float(result["loss_d"]), float(result["loss_gan"])
-            print(f"{k:5}/{a.steps} {seconds():7.2f}s D {dl:.5f} G {gl:.5f}", flush=True)
+            print(
+                f"{k:5}/{a.steps} {seconds():7.2f}s D {dl:.5f} G {gl:.5f}", flush=True
+            )
             assert math.isfinite(dl + gl)
         if k % a.every == 0 or k == stop:
             with torch.no_grad():
@@ -172,9 +180,19 @@ def train(group, a):
                 sample = served.generator(z)
                 check = policy.sample(len(z), fixed_first_n=True)
                 torch.testing.assert_close(check, sample, atol=1e-5, rtol=1e-5)
-                err = metrics(sample[:4096].cpu().numpy() * factor / 2.5, reference * factor / 2.5)
+                err = metrics(
+                    sample[:4096].cpu().numpy() * factor / 2.5, reference * factor / 2.5
+                )
                 shift = float((first - z).abs().mean())
-                print("served", served.source, "particle shift", round(shift, 7), "dev", err, flush=True)
+                print(
+                    "served",
+                    served.source,
+                    "particle shift",
+                    round(shift, 7),
+                    "dev",
+                    err,
+                    flush=True,
+                )
                 assert math.isfinite(err["rms"])
                 compact = {
                     "config": config,
@@ -202,7 +220,9 @@ if __name__ == "__main__":
     p.add_argument("groups", choices=["delivery", "fricatives", "pulses"], nargs="+")
     p.add_argument("--measure", nargs="+")
     p.add_argument(
-        "--rescale", action="store_true", help="Match the scale of each source bank to its generator."
+        "--rescale",
+        action="store_true",
+        help="Match the scale of each source bank to its generator.",
     )
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--out", type=Path)

@@ -47,7 +47,11 @@ assert.equal(report.model, voice.sha256, "Measure the exported generators for th
 assert.equal(report.split, "test");
 assert.equal(voice.sha256, createHash("sha256").update(read("vendor/face/voice.mjs")).digest("hex"));
 assert.equal(VOICE.hz, 16000);
+assert.deepEqual(VOICE.profiles, ["bright", "warm", "clear", "deep"]);
 assert.equal(voice.words, VOICE.common.trim().split(/\s+/).length / 2);
+assert.equal(VOICE.readout.centers.length, VOICE.profiles.length);
+assert.equal(VOICE.readout.head.length, VOICE.profiles.length);
+assert(VOICE.readout.width > 0);
 for (const group of ["pulses", "fricatives", "delivery"]) {
   const info = voice.particlegan[group];
   assert.equal(info.group, group);
@@ -62,17 +66,35 @@ for (const group of ["pulses", "fricatives", "delivery"]) {
   const measured = report[group];
   assert.equal(measured.step, info.step);
   assert.equal(measured.exported, rows);
-  assert.equal(measured.training.changedRows, rows);
-  assert(measured.exportedRows.quantiles < measured.constant.quantiles, group + " must beat the training mean");
+  assert.match(info.config.recipe, /conditioning='conditional'/);
+  assert.deepEqual(info.config.speakers, ["slt", "bdl", "clb", "rms"]);
+  assert.deepEqual(Object.keys(measured.speakers), info.config.speakers);
+  assert(net.condition > 0 && net.condition === info.config.condition);
   assert.equal(net.z, info.config.z);
-  assert.equal(net.gain.length, rows);
+  const exported = group === "delivery" ? rows * VOICE.profiles.length : rows;
+  assert.equal(net.gain.length, exported);
   assert.equal(net.mean.length, info.config.shape[1]);
   assert.equal(net.scale.length, net.mean.length);
-  assert.equal(Buffer.from(net.prior, "base64").byteLength, rows * net.z);
-  if (group === "delivery") {
-    assert.equal(info.priorIds.length, rows);
-    assert.equal(new Set(info.priorIds).size, rows);
-  } else assert.equal(info.priorIds, rows);
+  assert.equal(Buffer.from(net.prior, "base64").byteLength, exported * net.z);
+  const first = net.layers[0];
+  assert.equal(Buffer.from(first[4], "base64").byteLength, first[2].length * (net.z + VOICE.profiles.length));
+  for (const [index, speaker] of info.config.speakers.entries()) {
+    const score = measured.speakers[speaker];
+    assert.equal(score.training.changedRows, rows);
+    assert(score.jsMAE < 0.012 && score.examples > 0);
+    assert(score.exportedRows.quantiles < score.constant.quantiles, group + " must beat the speaker mean");
+    if (group === "pulses") {
+      const { hz, timbre, referenceGroups, correct } = score.profile;
+      assert(hz > 70 && hz < 300);
+      assert.equal(timbre.length, VOICE.profiles.length);
+      assert.equal(timbre.indexOf(Math.max(...timbre)), index);
+      assert(referenceGroups > 0 && correct >= 0.95 * referenceGroups, "Check held-out pulse identity");
+    }
+    if (group === "delivery") {
+      assert.equal(info.priorIds[index].length, rows);
+      assert.equal(new Set(info.priorIds[index]).size, rows);
+    } else assert.equal(info.priorIds, rows);
+  }
   assert(net.layers.length >= 2);
 }
 for (const list of ["common", "alternate"]) {

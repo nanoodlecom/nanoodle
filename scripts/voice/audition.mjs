@@ -11,12 +11,14 @@ const { values: options } = parseArgs({ options: {
   model: { type: "string", default: fileURLToPath(new URL("../../vendor/face/voice.mjs", import.meta.url)) },
   speaker: { type: "string" },
   delivery: { type: "string" },
+  vary: { type: "string", default: "all" },
   pace: { type: "string" },
 } });
-if (!options.out) throw new Error("Supply a new folder with --out. Choose a voice with --speaker bright or --speaker warm.");
+if (!options.out) throw new Error("Supply a new folder with --out. Choose a voice with --speaker bright, warm, clear or deep.");
 
 const engine = process.env.NANOODLE_JS || fileURLToPath(new URL("../../../nanoodle-js", import.meta.url));
 const load = name => import(pathToFileURL(resolve(engine, "src/voice", name)));
+const { pulseBank } = await load("network.mjs");
 const { voicePlanner } = await load("plan.mjs");
 const { vocalFilter } = await load("wave.mjs");
 const { voiceSettings } = await load("settings.mjs");
@@ -47,14 +49,22 @@ const lines = JSON.parse(readFileSync(options.lines, "utf8"));
 if (!Array.isArray(lines) || !lines.length || lines.some(s => typeof s !== "string" || s.length > 320)) {
   throw new Error("Supply a JSON list of English lines, at most 320 characters each.");
 }
+// The controls keep real generators, learned particles and the same text.
+// Only the indicated generator(s) receive the requested speaker label.
 const settings = voiceSettings(options);
-const plan = voicePlanner(VOICE, PHONES);
-const render = vocalFilter(VOICE);
+const vary = options.vary;
+if (!["all", "pulses", "other", "none"].includes(vary)) throw new Error("Use --vary all, pulses, other or none.");
+const normal = pulseBank(VOICE);
+const pulse = VOICE.profiles.indexOf(settings.speaker);
+const bank = vary === "all" ? normal : () => normal(vary === "pulses" ? pulse : 0);
+const inputs = vary === "pulses" || vary === "none" ? { ...settings, speaker: VOICE.profiles[0] } : settings;
+const plan = voicePlanner(VOICE, PHONES, bank);
+const render = vocalFilter(VOICE, bank);
 const model = createHash("sha256").update(readFileSync(options.model)).digest("hex");
 const out = resolve(options.out);
 mkdirSync(out, { recursive: true });
 const items = lines.map((text, i) => {
-  const phrase = plan(text.trim(), settings);
+  const phrase = plan(text.trim(), inputs);
   const { spoken, segments } = phrase;
   const y = render(phrase);
   if (!y.length || !y.every(Number.isFinite) || !y.some(v => Math.abs(v) > 0.01))
@@ -64,6 +74,6 @@ const items = lines.map((text, i) => {
   const rows = segments.map(s => s.row);
   return { text, spoken, file, samples: y.length, rows };
 });
-const manifest = { model, settings, hz: VOICE.hz, items };
+const manifest = { model, settings, vary, hz: VOICE.hz, items };
 writeFileSync(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(settings.speaker, items.length, "lines", out);

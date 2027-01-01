@@ -8872,7 +8872,7 @@ const WIRE_INPUT_FIELDS = {
   localskeleton:"prompt",
   moveset:"moves take speed",
   animated:"model prompt clip duration loop rounds reasoningEffort",
-  facerig:"model prompt reasoningEffort", lipsync3d:"mode take strength expression blink dialogue cues", voicenet:"speaker delivery pace pronunciations",
+  facerig:"model prompt reasoningEffort", lipsync3d:"mode take strength expression blink dialogue cues", voicenet:"speaker delivery pace pronunciations cast",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
   edit:"model prompt size aspect variations seed modelOpts loras loraUrl loraStrength",
@@ -13423,7 +13423,7 @@ function mountMoveset(n){
 
 function voiceFields(n){
   const fields = {};
-  for(const key of ["speaker","delivery","pace","pronunciations"]) fields[key]=wiredFieldValue(n,key) ?? n.fields[key];
+  for(const key of ["speaker","delivery","pace","pronunciations","cast"]) fields[key]=wiredFieldValue(n,key) ?? n.fields[key];
   return fields;
 }
 // Audition only a voice actually feeding this character's game. A face can
@@ -13447,9 +13447,13 @@ async function mountVoiceNetwork(n){
     return;
   }
   const stop=engine.voiceControls(line, button, ()=>voiceFields(n), {
-    play:t("Try voice"), stop:t("Stop"), onError:error=>toast(t(error.message),"warn")
+    cast:n.el.querySelector("[data-trycast]"), play:t("Try voice"), stop:t("Stop"), onError:error=>toast(t(error.message),"warn")
   });
-  for(const control of n.el.querySelectorAll("[data-f]")) control.addEventListener("input",stop);
+  line.refreshWires=()=>{
+    stop();
+    stop.updateCast?.();
+  };
+  for(const control of n.el.querySelectorAll("[data-f]")) control.addEventListener("input",line.refreshWires);
 }
 // Keep a connected socket visible until its wire is removed. Switching
 // back to Recording restores the typed transcript and cue overrides.
@@ -14160,20 +14164,25 @@ const NODE_TYPES = {
   voicenet: {
     em:"🔉", title:"Voice Network", desc:"Give Game a voice for new lines during play", group:"Game",
     kw:"game network local free game voice game speech narrator pronounce speak talk dialogue offline ParticleGAN Lip Sync",
-    textPorts:["speaker","delivery","pace","pronunciations"],
+    textPorts:["speaker","delivery","pace","pronunciations","cast"],
     inputs:[], outputs:[{name:"network",type:"text",socket:"network",label:"Network"}], preview:"text",
     body:n=>`
       <div class="fhint">Connect to Network on Game. Describe what to say and when. English speech runs on this device.</div>
       <div class="two">
-        <div><label>Speaker</label><select data-f="speaker">${optsHTML([["bright","Bright"],["warm","Warm"]],n.fields.speaker||"bright")}</select></div>
+        <div><label>Speaker</label><select data-f="speaker">${optsHTML([["bright","Bright"],["warm","Warm"],["clear","Clear"],["deep","Deep"]],n.fields.speaker||"bright")}</select></div>
         <div><label>Delivery</label><select data-f="delivery">${optsHTML([["natural","Natural"],["upbeat","Upbeat"],["gentle","Gentle"]],n.fields.delivery||"natural")}</select></div>
       </div>
       <div><label>Pace (%)</label><input data-f="pace" type="number" min="75" max="125" step="1" value="${esc(n.fields.pace??100)}"></div>
+      <details><summary>Cast</summary>
+        <div class="fhint">Assign a voice to each character. Write up to four names, one per line. Use those names in Game. <code data-no-i18n>bright · warm · clear · deep</code></div>
+        <div><label>Characters and voices</label><textarea data-f="cast" rows="3" spellcheck="false" placeholder="Pip = bright">${esc(n.fields.cast??"")}</textarea></div>
+      </details>
       <details><summary>Pronunciations</summary>
         <div class="fhint">Spell a name the way it sounds, like Nyx = nicks. Use one line per name, up to eight.</div>
         <div><label>Names and readings</label><textarea data-f="pronunciations" rows="2" spellcheck="false" placeholder="Nyx = nicks">${esc(n.fields.pronunciations??"")}</textarea></div>
       </details>
       <div><label>Try an English line</label><input type="text" data-testline data-no-i18n maxlength="320" aria-label="Try an English line" value="Ready to play? Catch three stars!"></div>
+      <select data-trycast hidden aria-label="Try a cast member"><option value="">Default speaker</option></select>
       <button type="button" data-speakline aria-pressed="false">Try voice</button>`,
     mount(n){ mountVoiceNetwork(n); },
     run:(n,inp)=>runDesignNode(n,inp)
@@ -16561,6 +16570,7 @@ function refreshWiredSettings(n){
   if(!n?.el || !Object.hasOwn(SETTING_WIRES, n.type)) return;
   refreshDims(n); refreshModelOpts(n); dressSettings(n);
   if(n.type==="vlettering") refreshLetteringCards();
+  if(n.type==="voicenet") n.el.querySelector("[data-testline]")?.refreshWires?.();
   if(NODE_TYPES[n.type].modelKind) updateNodePrice(n);
 }
 // A switch: a yes or no wire can't turn it (see answerAtSwitch).
@@ -36598,8 +36608,8 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.facerig[0]+")",
       prompt:"optional placement notes about the head and its parts", reasoningEffort:"default|low|medium|high"
     }, note:"Connect a GLB face to mesh. Prefer Build 3D with named Head, Mouth, UpperLip, LowerLip, Teeth, Tongue, LeftEye, RightEye, LeftBrow and RightBrow. Patchling edits the fit. Connect model to lipsync3d.mesh." },
-    voicenet:{ fields:{ speaker:"bright (default) or warm", delivery:"natural (default), upbeat or gentle", pace:"75 to 125 percent, whole number (default 100)", pronunciations:"optional, up to eight lines like Nyx = nicks. Use English letters and one to four words per reading." },
-      note:"Connect network to game.voice for local ParticleGAN speech, with or without a face. Put lines and triggers in Game." },
+    voicenet:{ fields:{ speaker:"bright (default), warm, clear or deep", cast:"optional, up to four lines like Pip = bright. Use the same names in the Game prompt.", delivery:"natural (default), upbeat or gentle", pace:"75 to 125 percent, whole number (default 100)", pronunciations:"optional, up to eight lines like Nyx = nicks. Use English letters and one to four words per reading." },
+      note:"Connect network to game.voice for local ParticleGAN speech, with or without a face. One network supports a named cast. Put lines and triggers in Game." },
     lipsync3d:{ fields:{
       mode:"game for lines spoken during play, recording (default) to follow a voice",
       take:"1 to 8", strength:"0.25 to 1.5", expression:"neutral|happy|worried|surprised|focused", blink:"boolean",
