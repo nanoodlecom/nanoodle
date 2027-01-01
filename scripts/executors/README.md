@@ -289,6 +289,9 @@ Use `modelCatalogs.changes` for differences against the index and
 a chat model appears by name. The checker reports these changes for review.
 The summary separates field changes that match a reviewed recurring UTC
 discount. Both the time window and every rate must agree with the schedule.
+Consecutive windows at the same rate form a single interval. For example,
+a Friday discount that continues all weekend and ends at 01:00 UTC on
+Monday has no intervening midnight price changes.
 The report retains the original differences and lists matching paths in
 `modelCatalogs.scheduled`. Changed schedules, stale quotes, promotional
 offers and any changes during verification remain visible for review.
@@ -533,6 +536,14 @@ individual price cases, including groups with several prices.
   an independent local rendering and saves a decoded pixel hash outside
   the labels’ JPEG blocks. The Skeleton comparison keeps the grid pixels
   between the number labels and the margin below the last mark.
+  The Game repair check sends a five-part edit with a missing line number,
+  repeated lines and a change the repair reply omits. It verifies the four
+  mock requests in order, including which changes still need repair. It
+  checks the finished play even when a command reports success. Both Game
+  previews must match byte for byte across commands and flag replays.
+  To allow different fonts on another machine, the checker verifies the
+  scene colors, goal and player positions away from the text and records
+  the dimensions and play results in the baseline.
   Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples and the Face Rig refusal after removing saved inputs and settings and

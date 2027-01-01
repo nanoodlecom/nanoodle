@@ -23,7 +23,7 @@ import { checkReleases, installPins, readPublication, readReleases } from "./exe
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
-import { faceRequest, surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
+import { faceRequest, surveys, surveySignature, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, checkWorkflowDownload, localWorkflow, workflowCases } from "./executors/workflow.mjs";
 
@@ -1185,6 +1185,49 @@ for (const [id, layout] of Object.entries(surveys)) {
   const invalid = [];
   await verifySurveys(run, traces, { [id]: url }, async () => sheet, (k, a, b) => differences(k, a, b, invalid));
   assert.equal(invalid[0].path, id + ".jpeg");
+}
+
+// Game sends two contact sheets. The second must show the actual repair,
+// including the moving hero and visible goal, regardless of caption font.
+{
+  const id = "media/game#parts", width = 1560, height = 951;
+  const before = { width, height, data: Buffer.alloc(width * height * 4, 17) };
+  const paint = (sheet, tile, x, y, rgb) =>
+    sheet.data.set(rgb, 4 * ((Math.floor(tile / 3) * 317 + y) * width + tile % 3 * 520 + x));
+  const colors = [[190, 50, 50], [190, 190, 50], [50, 190, 50], [50, 190, 190], [50, 50, 190], [190, 50, 190]];
+  for (const [i, rgb] of colors.entries()) {
+    for (let t = 0; t < 7; t++) for (let y = 70; y < 300; y++) paint(before, t, 13 + i * 86, y, rgb);
+    paint(before, 7, 69 + i * 75, 108, rgb);
+    paint(before, 7, 66 + i * 75, 182, [255, 170, 51]);
+  }
+  const after = structuredClone(before), hero = [255, 170, 51];
+  paint(before, 2, 98, 158, hero);
+  paint(after, 2, 152, 158, hero);
+  paint(after, 5, 432, 158, hero);
+  for (let t = 0; t < 7; t++) for (let y = 130; y < 200; y++) paint(after, t, 435, y, [255, 255, 255]);
+  const sent = url => ({ body: { messages: [{}, { content: [{}, { image_url: { url } }] }] } });
+  const response = sampleRun("/chat"), prefix = "data:image/jpeg;base64,/9j/";
+  response.detail.requests = [{}, sent(prefix + "AQ=="), {}, sent(prefix + "Ag==")];
+  const run = exampleCase({ js: response });
+  run.cases[0].id = id;
+  async function verify(second, request = sent(prefix + "Ag==")) {
+    response.detail.requests[3] = request;
+    const traces = { [id]: structuredClone(response.detail) }, faults = [];
+    await verifyGameRepairs(run, traces, bytes => bytes.at(-1) === 1 ? before : second,
+      (k, a, b) => differences(k, a, b, faults));
+    return faults.map(f => f.path.replace(id + ".requests[3].", ""));
+  }
+  assert.deepEqual(await verify(after), []);
+  assert.deepEqual(await verify(after, {}), ["jpeg"]);
+  for (const value of ["data:image/jpeg;base64,AAAA", [prefix + "Ag=="], prefix + "Ag==="]) {
+    assert.deepEqual(await verify(after, sent(value)), ["jpeg"]);
+  }
+  assert.deepEqual(await verify({ ...after, width: 1 }), ["dimensions"]);
+  assert.ok((await verify(before)).includes("play.won"));
+  paint(after, 5, 432, 158, [0, 0, 0]);
+  assert.deepEqual(await verify(after), ["play.won"]);
+  paint(after, 6, 13, 84, [0, 0, 0]);
+  assert.deepEqual(await verify(after), ["colors.6", "play.won"]);
 }
 
 const partial = { commands: ["js", "py", "rs"].map(name => ({ name })),

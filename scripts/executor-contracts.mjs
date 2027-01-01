@@ -22,7 +22,7 @@ import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { basicGroups, trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
-import { verifySurveys } from "./executors/surveys.mjs";
+import { verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
 import { checkCatalogs } from "./executors/model-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
@@ -372,6 +372,7 @@ async function verify(options, temp) {
 
   const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
   await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
+  await verifyGameRepairs(result, traces, decodeSpriteBytes, compare("mock"));
   current.protocols = traces;
   if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 

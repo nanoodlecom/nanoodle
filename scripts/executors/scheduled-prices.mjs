@@ -3,6 +3,7 @@
 import { isDeepStrictEqual as same } from "node:util";
 
 const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const dayMinutes = 24 * 60, weekMinutes = days.length * dayMinutes;
 const rates = ["inputPer1kTokens", "outputPer1kTokens", "cacheReadInputPer1kTokens"];
 const stamp = text => {
   const ms = typeof text === "string" && text.length === 24 ? Date.parse(text) : NaN;
@@ -10,28 +11,41 @@ const stamp = text => {
 };
 
 function minute(text) {
-  if (text === "24:00") return 1440;
+  if (text === "24:00") return dayMinutes;
   if (typeof text !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(text)) return NaN;
   return Number(text.slice(0, 2)) * 60 + Number(text.slice(3));
 }
 
-// A day consists of the declared discount windows and the full-price gaps
-// between them. Do not infer a meaning for overlapping or overnight ranges.
-function week(windows) {
+// Keep only the instants when the price changes. Adjacent daily discounts
+// can form one continuous window, including across Saturday/Sunday.
+function weeklyChanges(windows) {
   if (!Array.isArray(windows) || !windows.length) return null;
-  const slots = days.map(() => []);
+  const slots = [];
   for (const window of windows) {
     const { days: names, start_time, end_time } = window ?? {};
     const start = minute(start_time), end = minute(end_time);
     if (!same(window, { days: names, start_time, end_time }) || !(start < end) ||
         !Array.isArray(names) || !names.length || !names.every(name => days.includes(name))) return null;
-    for (const name of names) slots[days.indexOf(name)].push({ start, end });
+    for (const name of names) {
+      const offset = days.indexOf(name) * dayMinutes;
+      slots.push({ start: offset + start, end: offset + end });
+    }
   }
-  for (const day of slots) {
-    day.sort((a, b) => a.start - b.start);
-    if (day.some(({ start }, i) => i && day[i - 1].end > start)) return null;
+  slots.sort((a, b) => a.start - b.start);
+  const changes = [];
+  for (const { start, end } of slots) {
+    const previousEnd = changes.at(-1)?.minute ?? -1;
+    if (start < previousEnd) return null;
+    if (start === previousEnd) changes.pop();
+    else changes.push({ minute: start, active: true });
+    changes.push({ minute: end, active: false });
   }
-  return slots;
+  if (changes[0].minute === 0 && changes.at(-1).minute === weekMinutes) {
+    changes.shift();
+    changes.pop();
+  }
+  // A permanent discount has no finite validity window to check.
+  return changes.length ? changes : null;
 }
 
 // Only prompt and completion change units. The cache rate remains per 1k
@@ -46,9 +60,9 @@ const prices = ({ pricing, effective_pricing, pricing_adjustments }) =>
 function schedule(row) {
   const rule = row?.pricing_adjustments?.[0], info = row?.effective_pricing;
   if (rule?.kind !== "recurring_utc_window" || !info?.list_price) return null;
-  const slots = week(rule.windows), starts = stamp(rule.effective_from), updated = stamp(info.updated_at);
+  const changes = weeklyChanges(rule.windows), starts = stamp(rule.effective_from), updated = stamp(info.updated_at);
   const list = info.list_price;
-  if (!slots || !rates.every(key => Number.isFinite(list[key]) && list[key] * 0.5 > 0) ||
+  if (!changes || !rates.every(key => Number.isFinite(list[key]) && list[key] * 0.5 > 0) ||
       Object.keys(list).length !== rates.length || !Number.isFinite(starts) || !Number.isFinite(updated)) return null;
   const half = Object.fromEntries(rates.map(key => [key, list[key] * 0.5]));
   const standard = million(list), discounted = million(half);
@@ -57,14 +71,16 @@ function schedule(row) {
   function quote(at) {
     if (!Number.isFinite(at) || at < starts || at < updated) return null;
     const day = new Date(at);
-    const midnight = day.setUTCHours(0, 0, 0, 0), elapsed = (at - midnight) / 60_000;
-    const today = slots[day.getUTCDay()];
-    const current = today.find(slot => elapsed < slot.end);
-    const active = !!current && elapsed >= current.start;
-    const start = active ? current.start : today.findLast(slot => slot.end <= elapsed)?.end ?? 0;
-    const end = active ? current.end : current?.start ?? 1440;
-    const iso = minutes => new Date(midnight + minutes * 60_000).toISOString();
-    const valid_from = iso(start), valid_until = iso(end);
+    if (!Number.isFinite(day.getTime())) return null;
+    const sunday = day.setUTCHours(0, 0, 0, 0) - day.getUTCDay() * dayMinutes * 60_000;
+    const elapsed = (at - sunday) / 60_000;
+    const previous = changes.findLast(change => change.minute <= elapsed);
+    const next = changes.find(change => change.minute > elapsed);
+    const active = (previous ?? changes.at(-1)).active;
+    const start = sunday + (previous?.minute ?? changes.at(-1).minute - weekMinutes) * 60_000;
+    const end = sunday + (next?.minute ?? changes[0].minute + weekMinutes) * 60_000;
+    if (start < starts || start < updated) return null;
+    const valid_from = new Date(start).toISOString(), valid_until = new Date(end).toISOString();
     return {
       pricing: active ? discounted : standard,
       effective_pricing: {

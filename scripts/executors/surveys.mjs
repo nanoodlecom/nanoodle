@@ -100,29 +100,67 @@ export function surveySignature(layout, { width, height, data }, labels, check) 
   return { mime: "image/jpeg", width, height, rgba: createHash("sha256").update(pixels).digest("hex") };
 }
 
-// Wait until raw JPEG hashes have been compared across CLIs and flag replays.
-// Only replace the hash in the persisted trace that must work on another host.
+// Only inspect the first passing run here. Other CLIs and flag replays
+// have already been compared with it using the original JPEG hashes.
+async function verifySheet(result, traces, id, request, decode, check, signature) {
+  const { results } = result.cases.find(c => c.id === id);
+  const first = result.commands.find(c => results[c.name]?.status === "pass");
+  const image = obj => obj.requests[request]?.body?.messages?.[1]?.content?.[1]?.image_url;
+  const raw = image(results[first.name].detail)?.url;
+  const jpeg = typeof raw === "string" && /^data:image\/jpeg;base64,(\/9j\/[A-Za-z0-9+/=]+)$/.exec(raw);
+  const bytes = jpeg && Buffer.from(jpeg[1], "base64");
+  if (!bytes || bytes.toString("base64") !== jpeg[1]) return check("jpeg", "image/jpeg", "missing or invalid JPEG");
+  let sheet;
+  try {
+    sheet = await decode(bytes);
+  } catch (error) {
+    return check("jpeg", "decodable", error.message);
+  }
+  image(traces[id]).url = await signature(sheet);
+}
+
 export async function verifySurveys(result, traces, labels, decode, compare) {
   for (const [id, layout] of Object.entries(surveys)) {
     if (!traces[id]) continue;
-    const { results } = result.cases.find(c => c.id === id);
-    const first = result.commands.find(c => results[c.name]?.status === "pass");
     const check = (key, a, b) => compare(id + "." + key, a, b);
-    const image = obj => obj.requests[layout.request]?.body?.messages?.[1]?.content?.[1]?.image_url;
-    const raw = image(results[first.name].detail)?.url;
-    const jpeg = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(raw || "");
-    if (!jpeg?.[1].startsWith("/9j/")) {
-      check("jpeg", "image/jpeg", "missing or invalid JPEG");
-      continue;
-    }
-    let sheet;
-    try {
-      sheet = await decode(Buffer.from(jpeg[1], "base64"));
-    } catch (error) {
-      check("jpeg", "decodable", error.message);
-      continue;
-    }
-    const expected = await decode(Buffer.from(labels[id].split(",")[1], "base64"));
-    image(traces[id]).url = surveySignature(layout, sheet, expected.data, check);
+    await verifySheet(result, traces, id, layout.request, decode, check, async sheet => {
+      const expected = await decode(Buffer.from(labels[id].split(",")[1], "base64"));
+      return surveySignature(layout, sheet, expected.data, check);
+    });
+  }
+}
+
+// small-game.html has eight views in a three-column contact sheet. Check
+// the world and cast away from both captions and the in-game clock. The
+// repair doubles walking speed and moves the goal from offscreen to x=800.
+export async function verifyGameRepairs(result, traces, decode, compare) {
+  const id = "media/game#parts";
+  if (!traces[id]) return;
+  for (const request of [1, 3]) {
+    const check = (key, a, b) => compare(id + ".requests[" + request + "]." + key, a, b);
+    await verifySheet(result, traces, id, request, decode, check, ({ width, height, data }) => {
+      check("dimensions", [1560, 951], [width, height]);
+      if (width !== 1560 || height !== 951) return { width, height };
+      const near = (tile, x, y, rgb, tolerance = 36) => {
+        const p = 4 * ((317 * Math.floor(tile / 3) + y) * width + 520 * (tile % 3) + x);
+        return rgb.every((c, i) => Math.abs(data[p + i] - c) <= tolerance);
+      };
+      // Every fourth stripe runs through the six primary and secondary
+      // hues. Allow for the animated 25-degree hue shift and JPEG loss.
+      const colors = [[179, 52, 52], [179, 179, 52], [52, 179, 52], [52, 179, 179], [52, 52, 179], [179, 52, 179]];
+      const orange = [255, 170, 51], white = [255, 255, 255];
+      for (let tile = 0; tile < 8; tile++) {
+        check("colors." + tile, true, colors.every((rgb, i) => tile === 7
+          ? near(tile, 69 + 75 * i, 108, rgb) && near(tile, 66 + 75 * i, 182, orange)
+          : [84, 116, 216, 252, 288].every(y => near(tile, 13 + 86 * i, y, rgb, 60))));
+      }
+      check("emptyTile", true, [72, 260, 448].every(x => [72, 156, 252].every(y => near(8, x, y, [17, 17, 17], 8))));
+      const flags = [0, 1, 2, 3, 4, 5, 6].filter(t => [138, 186].every(y => near(t, 435, y, white))).length;
+      const walk = [98, 152].filter(x => near(2, x, 158, orange));
+      const won = near(5, 432, 158, orange);
+      check("play", request === 1 ? { flags: 0, walk: [98], won: false } : { flags: 7, walk: [152], won: true },
+        { flags, walk, won });
+      return { mime: "image/jpeg", width, height, flags, walk, won };
+    });
   }
 }
