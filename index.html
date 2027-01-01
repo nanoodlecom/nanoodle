@@ -37225,27 +37225,30 @@ RULES for the diff:
   }
   // A reply that can't be used, with the reason written for the planner. submit() sends it back once.
   const unusable = (why, cards)=> Object.assign(new Error(why), { name:"SmartApplyError", cards });
-  // JSON repeats lines, so a hunk can fit on several cards, and the engine would take the first. The @@ number settles
-  // it when it is exactly one of those places. It needs no settling when they all give the same workflow, like a whole
-  // card put between two others. Returns the ids of the cards the first undecided hunk fits, or null.
-  function severalPlaces(before, patch){
+  // JSON repeats lines, so a hunk can fit on several cards. The @@ number settles it when it is exactly one of those
+  // places. It needs no settling when they all give the same workflow, like a whole card put between two others. The
+  // engine still wants the number of one place then, so `heads` gets a header for that hunk.
+  // Returns the ids of the cards the first undecided hunk fits, or null.
+  function severalPlaces(before, patch, heads = []){
     const lines = before.split("\n"), hunks = [];
-    let h = null;
+    let h = null, below = 0;
     for(const row of patch.split("\n")){
       const at = /^@@(?: -(\d+))?/.exec(row);
       if(at) hunks.push(h = { start:+at[1]||0, old:[], now:[], edit:-1 });
       else if(/^(diff |--- |\+\+\+ )/.test(row)) h = null;
       else if(h && /^[-+ ]/.test(row)){ if(row[0]!==" " && h.edit<0) h.edit = h.old.length; if(row[0]!=="+") h.old.push(row.slice(1)); if(row[0]!=="-") h.now.push(row.slice(1)); }
     }
-    for(const { start, old, now, edit } of hunks){
+    for(const [n, { start, old, now, edit }] of hunks.entries()){
       const fits = same=>{ const at = []; for(let i=0; i+old.length<=lines.length; i++) if(old.every((row,k)=> same(lines[i+k], row))) at.push(i); return at; };
       let at = fits((a,b)=> a===b);
       if(!at.length) at = fits((a,b)=> a.trim()===b.trim());
-      if(at.length<2 || at.includes(start-1)) continue;
+      const here = at.includes(start-1) ? start-1 : at.find(i=> i>=below) ?? at[0];   // hunks come in order
+      if(at.length) below = here+old.length;
+      if(at.length<2 || here===start-1) continue;
       const put = i=>{ try{ const g = JSON.parse(mendCommas([...lines.slice(0,i), ...now, ...lines.slice(i+old.length)].join("\n")));
         return JSON.stringify([g.nodes, g.links].map(list=> list.map(x=> JSON.stringify(x)).sort())); }catch(_){ return i; } };
       const first = put(at[0]);
-      if(at.every(i=> i===at[0] || put(i)===first)) continue;
+      if(at.every(i=> i===at[0] || put(i)===first)){ heads[n] = `@@ -${here+1},${old.length} +${here+1},${now.length} @@`; continue; }
       const links = lines.findIndex(l=> l.startsWith('  "links"'));
       return [...new Set(at.map(i=>{
         let k = i+Math.max(edit,0);
@@ -37277,12 +37280,15 @@ RULES for the diff:
       content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, ${lines ? "in the one-statement-per-line format of that file" : "with the exact existing lines as context"}.` }] : [];
     const call = again ? clients.fix : clients.gen;
     const inline = before[GRAPH_FILE].includes("NANOODLE_MEDIA_") ? "\nKeep each NANOODLE_MEDIA_ token exactly once in its original field. Edit the surrounding words." : "";
+    let closed = false;
     const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: (await contract(lines)) + inline, temperature:0, callLlm: async a=>{
       const reply = await call({ ...a, messages:[...a.messages, ...follow] });
-      if(!reply.choices[0].message.content.trim()) throw unusable("it was empty");
+      const { content } = reply.choices[0].message;
+      if(!content.trim()) throw unusable("it was empty");
+      closed = !/^<<<<<<< SEARCH/m.test(content) && /^\s*```\s*$/m.test(content.split(/^\s*```\s*diff\s*$/m).at(-1));
       return reply;
     } });
-    if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
+    if(!lines) return applyJson(gd, rawDiff, closed, json, prevSimple, key, model);
     try{
       const next = lines.applyLinesDiff(prevSimple, rawDiff, true);
       return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links, next.nodes) } };
@@ -37291,17 +37297,20 @@ RULES for the diff:
     }
     // The planner answered in JSON all the same. That is fine where it can only mean one place.
     // It never saw the JSON, so its line numbers say nothing about which place that is.
-    try{ return await applyJson(gd, rawDiff.replace(/^@@.*/gm, "@@").replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), json, prevSimple, key, model); }
+    try{ return await applyJson(gd, rawDiff.replace(/^@@.*/gm, "@@").replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), closed, json, prevSimple, key, model); }
     catch(e){ throw e.name==="SmartApplyError" ? unusable("it is written as JSON, but the file has one statement per line", e.cards) : e; }
   }
-  async function applyJson(gd, rawDiff, before, prevSimple, key, model){
+  async function applyJson(gd, rawDiff, closed, before, prevSimple, key, model){
     let parsed;
     try{ parsed = gd.parseDiffPerFile(rawDiff); }
     catch(e){ throw unusable(e.message); }   // a patch it will not read, like a rename or mismatched paths
     if(!parsed.some(([path])=> path===GRAPH_FILE)) throw unusable(`it held no diff for ${GRAPH_FILE}`);
-    const cards = severalPlaces(before[GRAPH_FILE], rawDiff);
+    const heads = [], cards = severalPlaces(before[GRAPH_FILE], rawDiff, heads);
     if(cards) throw unusable(`the old lines of a hunk fit several places${cards.length ? ` (nodes ${cards.join(", ")})` : ""} and its @@ line number is not exactly one of them. Include the "id" line of the node, or both lines of the link, as context`, cards);
-    const updated = await gd.smartapply(rawDiff, before, { apiKey:key, model,
+    let n = 0;
+    const placed = rawDiff.replace(/^@@.*/gm, head=> heads[n++] || head);
+    // The fence tells that the diff is complete. Without it, one with a wrong line count can look cut off.
+    const updated = await gd.smartapply(closed ? "```diff\n" + placed.trimEnd() + "\n```" : placed, before, { apiKey:key, model,
       callLlmForApply: async ()=>{ throw unusable("the old lines of a hunk are not in the file"); } });
     const outText = updated[GRAPH_FILE];
     if(outText==null) throw unusable("it deletes the whole file");
