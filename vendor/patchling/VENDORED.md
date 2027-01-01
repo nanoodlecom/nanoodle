@@ -1,6 +1,6 @@
 # Patchling
 
-The editor and app builder import this self-hosted copy of Patchling 0.3.6: the [npm release](https://www.npmjs.com/package/patchling/v/0.3.6), which matches tag [`v0.3.6`](https://github.com/255BITS/patchling/releases/tag/v0.3.6) at commit `cc0f775861a3e24e5bf56ad911f4a3293a54ab34`. The MIT license is included in [LICENSE](LICENSE).
+The editor and app builder import this self-hosted copy of Patchling 0.4.0: the [npm release](https://www.npmjs.com/package/patchling/v/0.4.0), which matches tag [`v0.4.0`](https://github.com/255BITS/patchling/releases/tag/v0.4.0) at commit `c192dd39291221b677bcb0df2f895ea452c32993`. The MIT license is included in [LICENSE](LICENSE).
 
 `index.js` and every module it reaches are here. The review UI (`element.js`, `react.js`, `change-session.js`) and the type files are left out because nothing in Nanoodle loads them.
 

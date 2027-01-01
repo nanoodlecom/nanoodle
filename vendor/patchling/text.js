@@ -76,6 +76,34 @@ export function colorCodeDiff(diffText) {
     .join('\n');
 }
 
+// The first `> Reasoning ... Reasoned ... seconds` block at or after `from`, as
+// [start, end]. One regular expression would rescan the text from every opener.
+function findReasoning(text, from) {
+  const opener = />\s*Reasoning/g;
+  opener.lastIndex = from;
+  const start = opener.exec(text)?.index;
+  const reasoned = start === undefined ? -1 : text.indexOf('Reasoned', opener.lastIndex);
+  const seconds = reasoned < 0 ? -1 : text.indexOf('seconds', reasoned + 'Reasoned'.length);
+  return seconds < 0 ? null : [start, seconds + 'seconds'.length];
+}
+
+// The first complete think block, likewise.
+function findThink(text, from) {
+  const start = text.indexOf('<think>', from);
+  const close = start < 0 ? -1 : text.indexOf('</think>', start);
+  return close < 0 ? null : [start, close + '</think>'.length];
+}
+
+// Cut every block that `find` locates and pass it to `onBlock`.
+function cutBlocks(text, find, onBlock = (block) => {}) {
+  let rest = '', pos = 0;
+  for (let span; (span = find(text, pos)); pos = span[1]) {
+    rest += text.slice(pos, span[0]);
+    onBlock(text.slice(...span));
+  }
+  return rest + text.substring(pos);
+}
+
 /**
  * Extract and remove the chain-of-thought reasoning block from an LLM response.
  *
@@ -86,17 +114,15 @@ export function colorCodeDiff(diffText) {
  * @returns {[string, string]} tuple of [finalContent, reasoning]
  */
 export function swallowReasoning(fullResponse, preserveWhitespace = false) {
-  const pattern = />\s*Reasoning[\s\S]*?Reasoned[\s\S]*?seconds/g;
   const reasoningList = [];
 
-  const finalContent = fullResponse.replace(pattern, (match) => {
+  const finalContent = cutBlocks(fullResponse, findReasoning, (match) => {
     const reasoning = match
       .split(/\r\n|\r|\n/)
       .map((line) => line.replace(/^\++/, '').trim())
       .join('\n')
       .trim();
     reasoningList.push(reasoning);
-    return '';
   });
 
   return [preserveWhitespace ? finalContent : finalContent.trim(), reasoningList.join('\n')];
@@ -181,7 +207,7 @@ export function stripBadOutput(updated, original) {
 export function extractDiffBlocks(text) {
   const blocks = [];
   // A CR on a payload row can be literal data in an LF-framed Git patch.
-  const literalCR = text.includes('\r') && /^(?:diff --git |--- |@@)[^\r\n]*\n/m.test(text);
+  const literalCR = text.includes('\r') && /^(?:diff --git |--- |@@|\*\*\* Begin Patch)[^\r\n]*\n/m.test(text);
   const lines = literalCR ? text.split('\n') : text.split(/\r\n|\r|\n/);
   let inBlock = false;
   let indent = '';
@@ -226,7 +252,7 @@ export function extractDiffBlocks(text) {
  */
 export function stripThinkTags(response, preserveWhitespace = false) {
   const [withoutReasoning] = swallowReasoning(response, preserveWhitespace);
-  let withoutThink = withoutReasoning.replace(/<think>[\s\S]*?<\/think>/g, '');
+  let withoutThink = cutBlocks(withoutReasoning, findThink);
   // Force-close a dangling, unterminated <think> tag (mirrors the XML parser,
   // which swallows everything after an unclosed tag) so chain-of-thought is not
   // written into the file.
@@ -234,13 +260,16 @@ export function stripThinkTags(response, preserveWhitespace = false) {
   if (preserveWhitespace) {
     // The parsers leave the whitespace between successive wrappers.
     // Remove it and just one final separator before the source text.
-    const wrapper = /(\s*)(?:<think>.*?<\/think>|>\s*Reasoning.*?Reasoned.*?seconds)/sy;
+    const wrapper = /(\s*)(?:(<think>)|>\s*Reasoning)/y;
     let pos = 0;
     let wrapped = false;
     let match;
     while ((match = wrapper.exec(response))) {
+      const span = (match[2] ? findThink : findReasoning)(response, match.index + match[1].length);
+      if (!span) break;
       wrapped = true;
       pos += match[1].length;
+      wrapper.lastIndex = span[1];
     }
     if (!wrapped) return withoutThink;
     return withoutThink.slice(pos).replace(/^(?:\r\n|[\r\n])/, '');
