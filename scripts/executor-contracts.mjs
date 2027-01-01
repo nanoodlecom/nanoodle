@@ -19,7 +19,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
-import { trackCases, writeReport } from "./executors/report.mjs";
+import { basicGroups, trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
@@ -272,7 +272,7 @@ async function verify(options, temp) {
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
   const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures, provider: priceInventory(video) };
-  if (baseline) differences("contract", { ...baseline, protocols: undefined }, current, state.changes);
+  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
     preview(state.changes, 6).map(c => c.path).join(", "));
@@ -294,7 +294,10 @@ async function verify(options, temp) {
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
+  current.basicCases = state.basicCases = {};
   async function checkCases(name, fixtures, { capture = false, coverage = false } = {}) {
+    const check = compare(name);
+    if (Object.hasOwn(basicGroups, name)) state.counts[basicGroups[name]] = fixtures.length;
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
@@ -303,8 +306,13 @@ async function verify(options, temp) {
       show: capture && "contract" }, (id, cmd, r) => tick(caseId(id), cmd, r));
     restoreCaseIds(result);
     state[name] = result.summary;
-    compare(name)("count", fixtures.length, result.cases.length);
-    checkRuns(result, false, compare(name));
+    const ids = result.cases.map(c => c.id);
+    check("cases", fixtures.map(c => c.name), ids);
+    if (Object.hasOwn(basicGroups, name)) {
+      check("unique", ids.length, new Set(ids).size);
+      state.basicCases[name] = ids;
+    }
+    checkRuns(result, false, check);
     return result;
   }
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
@@ -316,24 +324,21 @@ async function verify(options, temp) {
     const path = join(temp, "Århus edit" + extname(name));
     writeFileSync(path, text, { flag: "wx", mode: 0o600 });
     const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"), path);
-    state.counts.workflowCases = files.length;
     await checkCases("workflow", files);
   }
   const { valid, invalid, values } = overrides(spec, cases);
   Object.assign(state.counts, overrideCoverage(spec, cases, valid, compare("overrides.coverage")));
   log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
-  Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length, overrideCases: valid.length + invalid.length });
+  Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length });
   await checkCases("overrides", guardProbes(spec, [...valid, ...invalid]));
 
   const input = inputCases(spec);
   log("Checking --input access, locks and wires for " + input.count + " fields in each CLI");
   state.counts.inputFields = input.count;
-  state.counts.inputCases = input.cases.length;
   await checkCases("inputs", guardProbes(spec, input.cases));
 
   log("Checking saved, wired and overridden video choices against a fixed catalog");
   const videoCases = catalogCases();
-  state.counts.catalogCases = videoCases.length;
   await checkCases("catalog", videoCases);
 
   if (!batch) return;
@@ -345,14 +350,13 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   log("Running local media and loopback provider fixtures in all three CLIs");
   const result = await checkCases("mock", selected.map(c => c.case), { capture: true, coverage: true });
-  compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"));
-  state.counts.mockCases = selected.length;
   const replay = replayCases(spec, selected);
-  Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
+  Object.assign(state.counts, { replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
   const runs = await checkCases("replay", replay.cases, { capture: true, coverage: true });
+  if (baseline) differences("contract.basicCases", baseline.basicCases, current.basicCases, state.changes);
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
   for (const { name } of replay.cases) {
     if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);

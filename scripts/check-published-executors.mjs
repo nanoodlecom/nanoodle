@@ -7,6 +7,7 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
+import { basicGroups } from "./executors/report.mjs";
 import { checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
   publicationFor } from "./ci-published-executors.mjs";
 
@@ -170,10 +171,17 @@ const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
 assert(onlyNodes > 0);
 assert.equal(batches - onlyNodes, Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0));
 const inspections = batches * 3;
-report.counts = { batches, inspections, workflowCases: 2, overrideCases: 2, inputCases: 2,
-  catalogCases: 2, mockCases: 2, replayCases: 2 };
-const ok = { pass: 2, fail: 0, skip: 0 };
-for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) report[group] = { js: ok, py: ok, rs: ok };
+report.counts = { batches, inspections };
+report.basicCases = structuredClone(baseline.basicCases);
+assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", "inputs", "mock", "overrides", "replay", "workflow"]);
+for (const [group, field] of Object.entries(basicGroups)) {
+  const ids = report.basicCases[group];
+  assert(ids.length && ids.every(id => typeof id === "string" && id.length));
+  assert.equal(ids.length, new Set(ids).size);
+  const ok = { pass: ids.length, fail: 0, skip: 0 };
+  report.counts[field] = ids.length;
+  report[group] = { js: ok, py: ok, rs: ok };
+}
 checkSnapshot(setup, report);
 // A truncated run can have self-consistent pass totals. Require the whole
 // reviewed set, including every step of multi-step price fixtures.
@@ -192,11 +200,19 @@ for (const kind of catalogKinds) {
   const incomplete = { ...report.modelCatalogs, snapshot: { ...snapshot, [kind]: {} } };
   assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);
 }
-for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) {
-  const truncated = { ...report[group], js: { ...ok, pass: 1 } };
+for (const [group, field] of Object.entries(basicGroups)) {
+  const partial = { pass: report.counts[field] - 1, fail: 0, skip: 0 };
+  const truncated = { ...report[group], js: partial };
   assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  // A shorter selection shared by all three executors can agree internally.
+  const counts = { ...report.counts, [field]: partial.pass };
+  const each = { js: partial, py: partial, rs: partial };
+  assert.throws(() => checkSnapshot(setup, { ...report, counts, [group]: each }), /Incomplete/);
+  const basicCases = structuredClone(report.basicCases);
+  basicCases[group][0] = basicCases[group].at(-1);
+  assert.throws(() => checkSnapshot(setup, { ...report, basicCases }), /basic cases/);
 }
-assert.throws(() => checkSnapshot(setup, { ...report, replay: { js: ok, py: ok } }), /replay checks for rs/);
+assert.throws(() => checkSnapshot(setup, { ...report, replay: { ...report.replay, rs: undefined } }), /replay checks for rs/);
 assert.throws(() => checkSnapshot(setup, { ...report, estimates: { ...report.estimates, surfaces: { ...surfaces, py: page } } }),
   /price checks for py/);
 assert.throws(() => checkSnapshot(setup, { ...report, sourceFiles: { ...sourceFiles, py: {} } }), /package.py.estimate.py/);

@@ -14,6 +14,7 @@ import { deployment } from "./executors/deployment.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
 import { candidates, probes } from "./executors/probes.mjs";
+import { basicGroups } from "./executors/report.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
@@ -148,20 +149,19 @@ export function checkSnapshot(setup, report) {
   assert.deepEqual(end.releases, setup.releases);
   assert.deepEqual(end.installed, setup.releases);
   assert.deepEqual(end.releaseFiles, setup.releaseFiles);
-  const groups = { workflow: "workflowCases", overrides: "overrideCases", inputs: "inputCases",
-    catalog: "catalogCases", mock: "mockCases", replay: "replayCases" };
+  const baseline = read(new URL("./executors/baseline.json", import.meta.url));
+  assert.deepEqual(report.basicCases, baseline.basicCases, "Missing or changed basic cases");
   for (const name of Object.keys(registries)) {
     const { installed, commit, version } = report.revisions[name];
     assert.equal(version, setup.releases[name], "Source version differs for " + name);
-    for (const [group, count] of Object.entries(groups)) {
-      const result = report[group]?.[name], expected = report.counts?.[count];
-      assert(Number.isSafeInteger(expected) && expected > 0 && result?.pass === expected && result.fail === 0 && result.skip === 0,
+    for (const [group, count] of Object.entries(basicGroups)) {
+      const result = report[group]?.[name], expected = baseline.basicCases[group].length;
+      assert(expected > 0 && report.counts?.[count] === expected && result?.pass === expected && result.fail === 0 && result.skip === 0,
         "Incomplete " + group + " checks for " + name);
     }
     assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
     assert(commit && end[name] === commit, "Missing final upstream check for " + name);
   }
-  const baseline = read(new URL("./executors/baseline.json", import.meta.url));
   const batches = inspectionBatches(baseline);
   assert.equal(report.counts.batches, batches, "Incomplete inspection batches");
   assert.equal(report.counts.inspections, batches * Object.keys(registries).length, "Incomplete CLI inspections");

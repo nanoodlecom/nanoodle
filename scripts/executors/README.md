@@ -296,7 +296,10 @@ bytecode caches are excluded. The **published-executors** artifact includes
 `installation.json` with the last setup phase and `executors.json` once
 checks start. A completed installation has phase `verified`. The package
 versions, deployment and upstream commits must stay current through the last
-check. A passing source test alone cannot satisfy this job.
+check. The job compares the actual case names in `basicCases` with the
+reviewed selection for all six groups. Every CLI must pass that entire
+selection. It also checks the expected number of graph inspections and
+individual price cases, including groups with several prices.
 
 ## What the check verifies
 

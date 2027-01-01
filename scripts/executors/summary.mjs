@@ -46,7 +46,8 @@ function area(path) {
     engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
     report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    sync: "Generated and shared files", freshness: "Revisions", deployment: "Deployed files", releases: "Published versions",
+    basicCases: "Basic cases", sync: "Generated and shared files", freshness: "Revisions",
+    deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
     overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
     mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
@@ -68,7 +69,7 @@ function table(rows, title) {
         .replace(/^catalog\.(?:js|py|rs)\.cases#([\w-]+)-\d+$/, "$1");
       const entry = change === "added" ? after : before;
       if (change !== "changed" && typeof entry === "string" &&
-          /^(nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
+          /^(basicCases\.\w+|nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
         example += " " + entry;
       }
       examples.add(code(example));
