@@ -25,7 +25,7 @@ import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./e
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
 import { faceRequest, surveys, surveySignature, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
-import { checkLocalFiles, workflowCases } from "./executors/workflow.mjs";
+import { checkLocalFiles, checkWorkflowDownload, localWorkflow, workflowCases } from "./executors/workflow.mjs";
 
 const fromHere = file => fileURLToPath(new URL(file, import.meta.url));
 const path = fromHere("./executors/baseline.json");
@@ -237,16 +237,56 @@ assert.equal(files[0].graph, trip.before.saved);
 assert.equal(files[1].graph, trip.edited);
 assert.equal(files[2].settings["finish.sep"], " + ");
 assert.ok(files.every(c => c.apiKey === null && c.expect.requests.length === 0 && c.expect.costUsd === 0));
-const localFile = { nodes: [
-  { id: "source", type: "text", fields: { text: '{"first":"gold","second":"blue"}' } },
-  { id: "parts", type: "split" }, { id: "finish", type: "join", fields: { sep: " / " } },
-] };
+const { view: ignoredView, ...localFile } = localWorkflow("gold");
+const originalFiles = () => ({ saved: localWorkflow(), shared: localWorkflow() });
+const recorded = { ...localWorkflow(), nid: 1, lid: 1 };
+const savedCopy = { ...recorded, name: "Århus edit" };
+const download = {
+  name: "Århus edit.noodle", text: JSON.stringify(savedCopy, null, 2), type: "application/json",
+  accept: ".noodle,.json,application/json,application/x-nanoodle",
+};
+assert.deepEqual(checkWorkflowDownload(download, recorded), saved.workflowFile);
+const legacy = checkWorkflowDownload({ ...download, name: "edit.json", text: JSON.stringify(recorded),
+  accept: "application/json,.json" }, recorded);
+assert.equal(legacy.extension, ".json");
+assert.ok(!legacy.keys.includes("name"));
+for (const change of [
+  { name: "../other.noodle" }, { name: "edit.zip" }, { type: "text/html" }, { accept: ".png" },
+  { text: "{" }, { text: JSON.stringify({ graph: recorded }) }, { text: JSON.stringify({ ...recorded, name: {} }) },
+  { text: JSON.stringify({ ...savedCopy, nid: 99 }) },
+]) assert.throws(() => checkWorkflowDownload({ ...download, ...change }, recorded));
+// Detect even a serializer and a download that changed together.
+for (const mutate of [
+  graph => { graph.nodes[0].type = "llm"; },
+  graph => { graph.nodes[1].fields.names = "second\nfirst"; },
+  graph => { graph.links[1].from.port = "first"; },
+  graph => { graph.nodes[2].fields.sep = "-"; },
+  graph => { graph.nodes[0].out = { text: "stale" }; },
+  graph => { graph.bindings = []; },
+]) {
+  const copy = structuredClone(recorded);
+  mutate(copy);
+  assert.throws(() => checkWorkflowDownload({ ...download, text: JSON.stringify(copy) }, copy));
+}
 const restored = {
-  ...trip, edited: localFile, before: { saved: localFile, shared: localFile }, after: { saved: localFile, shared: localFile },
+  ...trip, edited: localWorkflow("gold"), before: originalFiles(), after: originalFiles(),
   library: { values: [localFile.nodes[0].fields.text, " / "], results: [changedRun, "green + gold"] },
 };
 checkLocalFiles(restored);
 assert.deepEqual(issues(check => workflowCases(restored, { reuse: true }, check)), []);
+const downloadPath = "/temp/Århus edit.noodle";
+const roundTrip = { ...restored, player: [firstRun, changedRun, firstRun] };
+const fromFile = workflowCases(roundTrip, { reuse: true }, compareCommit, downloadPath).slice(files.length);
+assert.ok(issues(check => workflowCases(restored, { reuse: true }, check, downloadPath)).some(i => i.path.startsWith("player")));
+assert.deepEqual(fromFile.map(c => c.command ?? "run"), ["inspect", "run", "run"]);
+assert.ok(fromFile.every(c => c.graphArg === downloadPath && !c.graph && c.apiKey === null && !c.expect.requests.length));
+assert.equal(fromFile[0].expect.report.inputs[0].def, restored.before.saved.nodes[0].fields.text);
+assert.equal(fromFile[0].expect.report.settings.find(s => s.field === "sep").def, " / ");
+assert.deepEqual(fromFile[0].expect.report.outputs[0].ports, [{ name: "text", type: "text" }]);
+assert.deepEqual(fromFile.slice(1).map(c => [c.expect.outputs.finish, c.expect.costUsd]),
+  [[firstRun, 0], ["green + gold", 0]]);
+assert.deepEqual(fromFile[2].inputs, files[2].inputs);
+assert.deepEqual(fromFile[2].settings, files[2].settings);
 for (const field of ["values", "results"]) for (const index of [0, 1]) {
   const changed = structuredClone(restored);
   changed.library[field][index] = "old session";
@@ -501,6 +541,11 @@ const reviewedRun = {
   full: { js: { pass: 7, fail: 0, skip: 1 } },
 };
 const passed = markdown(reviewedRun);
+const savedSummary = markdown({ ...reviewedRun, workflowFile: saved.workflowFile, changes: [
+  { path: "contract.workflowFile.extension", change: "changed", before: ".json", after: ".noodle" },
+], ok: false });
+assert.match(savedSummary, /Editor download `\.noodle` · `application\/json`/);
+assert.ok(savedSummary.includes("Saved workflows") && savedSummary.includes("workflowFile.extension"));
 const installSummary = markdown({ ...reviewedRun, guide: published, counts: { ...reviewedRun.counts, overlayPlans: 100 } });
 assert.ok(installSummary.includes("Install guide") && installSummary.includes("100 video placements"));
 for (const version of Object.values(published)) assert.ok(installSummary.includes(version));

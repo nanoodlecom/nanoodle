@@ -1,5 +1,12 @@
 import { ftruncateSync, writeSync } from "node:fs";
 
+// Each published CLI must run the entire reviewed selection. Preserve the
+// individual names so replacing one case with a duplicate cannot pass.
+export const basicGroups = {
+  workflow: "workflowCases", overrides: "overrideCases", inputs: "inputCases",
+  catalog: "catalogCases", mock: "mockCases", replay: "replayCases",
+};
+
 // Always use the private file descriptor reserved at startup. A stopped
 // run should leave its latest evidence, but never a successful verdict.
 export function writeReport(fd, state, progress) {

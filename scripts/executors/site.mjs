@@ -9,7 +9,7 @@ import { editableControls, wireEffects } from "./inspect.mjs";
 import { inspectLibrary, libraryPages } from "./library.mjs";
 import { checkEditorLinks } from "./shares.mjs";
 import { renderLabels, surveys } from "./surveys.mjs";
-import { checkLocalFiles, editorWorkflow, playWorkflow } from "./workflow.mjs";
+import { playWorkflow, readWorkflow } from "./workflow.mjs";
 
 // The runtime reads several setting tables from the preceding script. Load
 // that exact bundle first in the same offline VM, as a saved player does.
@@ -313,9 +313,9 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
     const editor = { ...cards, engine };
     let workflow, directory;
     try {
-      workflow = await run("(" + editorWorkflow +
-        ")({ applyGraphData, byId, runningNodes, NODE_TYPES, serializeGraph, shareableGraph, buildShareUrl })");
-      checkLocalFiles(workflow);
+      const observed = await readWorkflow(run);
+      workflow = observed.workflow;
+      editor.workflowFile = observed.workflowFile;
       checkEditorLinks(workflow);
     } catch (error) {
       return { editor, labels, workflow: { error: "editor: " + error.message } };

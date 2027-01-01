@@ -18,6 +18,10 @@ function source(name, revision) {
 }
 
 function area(path) {
+  if (/^(?:freshness\.)?provider\.catalogs\./.test(path)) return "Model catalogs";
+  if (path.startsWith("freshness.provider.")) return "Provider specifications";
+  if (/^freshness\.(releases|releaseFiles|installed)\b/.test(path)) return "Published versions";
+  if (/^freshness\.live\b/.test(path)) return "Deployed files";
   if (/^(contract\.player\.starter|apps\.starter|inspect\.\w+\.starter)\b/.test(path)) return "Starter workflow";
   if (/^contract\.player\.(apps|directory)\b/.test(path)) return "Directory apps";
   if (/^contract\.nodes\.[^.]+$/.test(path)) return "Node types";
@@ -27,7 +31,7 @@ function area(path) {
     if (/\.(settings|conditionalSettings)\b/.test(path)) return "Settings and options";
     return "Node definitions";
   }
-  if (/^contract\.fixtures\.estimates(?:\.|$)/.test(path)) return "Price fixtures";
+  if (/^contract\.fixtures\.(?:estimates|estimateCases)(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
@@ -37,10 +41,13 @@ function area(path) {
   const key = path.replace(/^contract\./, "").split(".")[0];
   const groups = {
     estimates: "Price forecasts", provider: "Provider specifications", videoCatalog: "Video catalog",
+    modelCatalogs: "Model catalogs",
     editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
-    engine: "Browser engine", graphFormat: "Saved workflows", report: "Report schema", cli: "CLI interface",
+    engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
+    report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    sync: "Generated and shared files", freshness: "Revisions", deployment: "Deployed files", releases: "Published versions",
+    basicCases: "Basic cases", sync: "Generated and shared files", freshness: "Revisions",
+    deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
     overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
     mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
@@ -62,7 +69,7 @@ function table(rows, title) {
         .replace(/^catalog\.(?:js|py|rs)\.cases#([\w-]+)-\d+$/, "$1");
       const entry = change === "added" ? after : before;
       if (change !== "changed" && typeof entry === "string" &&
-          /^(nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
+          /^(basicCases\.\w+|nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
         example += " " + entry;
       }
       examples.add(code(example));
@@ -83,6 +90,8 @@ export function markdown(report) {
     Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
   if (deployment) lines.push("Live build " + code(deployment.build) + " · " +
     Object.keys(deployment.sha256).length + " public files read", "");
+  if (report.workflowFile) lines.push("Editor download " + code(report.workflowFile.extension) +
+    " · " + code(report.workflowFile.type), "");
   if (report.advertised) lines.push("Site commands · player " + code(report.advertised.player) +
     " · directory " + code(report.advertised.directory || "missing"), "");
   if (report.releases) lines.push("Published · npm " + code(report.releases.js) +
@@ -107,9 +116,14 @@ export function markdown(report) {
     const { models, changes, duringRun } = report.videoCatalog;
     lines.push(models + " public video models compared with the catalog index.", "");
     if (changes.length || duringRun.length) {
-      lines.push("Catalog notices cover all models. The independent price checks cover the reviewed source jobs.", "",
+      lines.push("Video catalog notices cover all video models. Independent price checks cover the reviewed source jobs.", "",
         ...table(changes, "Public catalog changes for review"), ...table(duringRun, "Catalog changes during verification"));
     }
+  }
+  if (report.modelCatalogs) {
+    const { models, changes, duringRun } = report.modelCatalogs;
+    lines.push("Other public model lists · " + Object.entries(models).map(([kind, n]) => code(kind) + " " + code(n)).join(" · "), "",
+      ...table(changes, "Other model changes for review"), ...table(duringRun, "Other model changes during verification"));
   }
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {

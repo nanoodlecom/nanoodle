@@ -1,0 +1,79 @@
+// Additional public lists are observations, not local pricing formulas.
+// A new option is worth reporting even if no example workflow uses it.
+import { readFileSync } from "node:fs";
+import { ENDPOINTS } from "../lib/model-endpoints.mjs";
+import { differences } from "./contract.mjs";
+import { readModels } from "./provider.mjs";
+import { formatIndex } from "./video-inventory.mjs";
+
+export const catalogKinds = Object.keys(ENDPOINTS).filter(kind => kind !== "video");
+const reviewed = () => JSON.parse(readFileSync(new URL("./model-index.json", import.meta.url)));
+
+// Preserve parameter and option names, defaults, constraints, rates and
+// modalities. Only object keys are sorted. Arrays can specify precedence.
+function ordered(value) {
+  if (Array.isArray(value)) return value.map(ordered);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])]));
+}
+
+async function inventory(kind, request) {
+  const rows = await readModels(kind, request);
+  const entries = [];
+  for (const [id, model] of rows) {
+    const { id: _, ...entry } = model;
+    // Adding one route can shift dozens of detailed parameter records.
+    // Keep the provider order on the model and compare declarations by name.
+    const routes = entry.sampling_parameters?.providers;
+    if (routes != null && !Array.isArray(routes)) {
+      throw new Error("Expected a sampling provider list for " + id);
+    }
+    if (Array.isArray(routes) && routes.length && routes.every(r => typeof r?.provider === "string" && r.provider) &&
+        new Set(routes.map(r => r.provider)).size === routes.length) {
+      entry.sampling_parameters.providers = Object.fromEntries(routes.map(({ provider, ...fields }) => [provider, fields]));
+    }
+    entries.push([id, entry]);
+  }
+  return ordered(Object.fromEntries(entries));
+}
+
+// Read each fixed endpoint once. An outage in one family must not turn all
+// its rows into removals or prevent us from checking the other families.
+export async function checkCatalogs(check, previous, request, baseline = reviewed()) {
+  const results = await Promise.allSettled(catalogKinds.map(kind => inventory(kind, request)));
+  const models = {}, snapshot = {}, changes = [], duringRun = [];
+  for (const [index, kind] of catalogKinds.entries()) {
+    const result = results[index];
+    if (result.status === "rejected") {
+      check("catalogs." + kind, "complete model list", result.reason?.message ?? String(result.reason));
+      continue;
+    }
+    const current = snapshot[kind] = result.value;
+    models[kind] = Object.keys(current).length;
+    const path = "modelCatalogs." + kind;
+    differences(path, baseline[kind], current, changes);
+    if (previous?.[kind]) differences(path, previous[kind], current, duringRun);
+  }
+  return { models, changes, duringRun, snapshot };
+}
+
+export function formatCatalogs(snapshot) {
+  return "{\n" + catalogKinds.map(kind => {
+    const rows = formatIndex(snapshot[kind]).trimEnd().replaceAll("\n", "\n  ");
+    return "  " + JSON.stringify(kind) + ": " + rows;
+  }).join(",\n") + "\n}\n";
+}
+
+export function reviewedIndex({ ok, checkedAtEnd, modelCatalogs: result }) {
+  if (!ok || !result || result.duringRun.length || !catalogKinds.every(kind =>
+    result.models[kind] > 0 && result.models[kind] === result.initial?.[kind] &&
+    result.models[kind] === checkedAtEnd?.modelCatalogs?.[kind] &&
+    result.models[kind] === Object.keys(result.snapshot[kind]).length)) {
+    throw new Error("Expected a successful --check-provider report from stable model lists");
+  }
+  return formatCatalogs(result.snapshot);
+}
+
+if (import.meta.main) {
+  process.stdout.write(reviewedIndex(JSON.parse(readFileSync(process.argv[2], "utf8"))));
+}

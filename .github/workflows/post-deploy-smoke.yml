@@ -101,7 +101,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/published-executors"
           if [ -s "$dir/installation.json" ] && [ "$(node -p 'require(process.argv[1]).phase' "$dir/installation.json")" = snapshot ]; then
-            echo "The checked deployment or releases no longer match the installation. See both JSON files." >> "$GITHUB_STEP_SUMMARY"
+            echo "Published executor verification failed. Check the job log, installation.json and executors.json for incomplete results or mismatches." >> "$GITHUB_STEP_SUMMARY"
           elif [ -s "$dir/executors.json" ]; then
             node scripts/executors/summary.mjs "$dir/executors.json" >> "$GITHUB_STEP_SUMMARY"
           else

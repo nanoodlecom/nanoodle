@@ -9,13 +9,10 @@ import { galleryStarters, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { workshop } from './lib/example-browser.mjs';
 import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
+import { ENDPOINTS } from './lib/model-endpoints.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const ENDPOINTS = {
-  chat: '/api/v1/models?detailed=true', image: '/api/v1/image-models',
-  video: '/api/v1/video-models', audio: '/api/v1/audio-models',
-  model3d: '/api/v1/3d-models', decision: '/api/v1/decision-models',
-};
+export { ENDPOINTS };
 
 // Compile candidate array endings before evaluating: nested objects, strings containing
 // brackets, quoted property names and arbitrary property ordering remain real JavaScript.
