@@ -43,9 +43,14 @@ node scripts/executor-contracts.mjs --site-ref HEAD --latest
 To check a particular development branch, replace `HEAD` with its name,
 for example `--site-ref develop` if that branch exists. To replay a specific
 site version, pass the full commit ID from the report. Use `--site DIR`
-to test another local worktree without switching branches. Both options keep
-the baseline, companion selection and PR pins from the checkout of this
-script. The target site can predate the checker. Only use trusted checkouts.
+to test another local worktree without switching branches.
+
+All three site selectors use the checks, baseline and companion pins from
+the checkout running this command. The editor, exported player, browser
+engine, shared helpers and app files come from the selected site. For
+example, a previous release's own tests may have marked a dropped input
+as a known difference. The current checks still reject that submission.
+The target site can predate the checker. Only use trusted checkouts.
 
 ## Choose the revisions
 
@@ -277,7 +282,10 @@ reviewed coverage changes only after verification succeeds.
 at the start and end. Each request is a GET to a fixed address. The checker
 never follows pagination or redirects and never passes catalog content to
 an executor. A failed request, empty list, duplicate ID, inconsistent count
-or indication of another page in headers or JSON fails the check.
+or indication of another page in headers or JSON fails the check. This
+includes partial ranges and a final page that points to previous results.
+The check leaves that list out of the diff so a partial response cannot
+make models appear to have been removed.
 Chat and decision lists have no published count. For these, the checker
 can verify the list structure, IDs and changes against the previous inventory.
 
@@ -521,6 +529,14 @@ individual price cases, including groups with several prices.
   execution, including validation probes. Use `--full` to render a recipe.
   The test requires a request from **every** provider and endpoint node, validates raw
   reports against the schema and compares requests, outputs, failures and costs.
+  Nine cases require an incompatible media wire to stop the whole graph
+  before any request, even when an earlier step would incur a charge.
+  They cover chat models that cannot take pictures, sound or video, Vision,
+  Edit picture limits, wire order and a model selected by another step.
+  A separate case opens a decision gate and checks that only the decision
+  request went out. Three successful cases replay pictures, audio and
+  video through CLI overrides, including a chat model whose catalog row
+  omits the capabilities field.
   A successful Face Rig fit runs an embedded gesture model. In basic mode
   the mock returns HTTP 400 after receiving the four views. Each executor
   must report that one request, the error on Face Rig, no fitted output
@@ -544,6 +560,12 @@ individual price cases, including groups with several prices.
   To allow different fonts on another machine, the checker verifies the
   scene colors, goal and player positions away from the text and records
   the dimensions and play results in the baseline.
+  Two saved-game checks start with a tree and a flag at the same position.
+  An edit without a line number needs one request for more context. A
+  repeated numbered edit must move only the flag without another request.
+  Both checks compare the entire saved HTML file with the expected page
+  and require a winning play. They also replay the page and prompt through
+  `--input` and the model and round count through `--set`.
   Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples and the Face Rig refusal after removing saved inputs and settings and

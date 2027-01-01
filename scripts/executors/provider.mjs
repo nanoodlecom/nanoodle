@@ -1,5 +1,5 @@
 // These are public list terms, not receipts. Offline runs use the reviewed
-// 2026-12-31 subset. Network data never goes to the SDKs or the pages.
+// 2027-01-01 subset. Network data never goes to the SDKs or the pages.
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
 import { videoInventory } from "./video-inventory.mjs";
@@ -57,24 +57,47 @@ function terms(row, kind) {
   return model;
 }
 
-// A response may include every model we already know and still omit new
-// rows. Check the envelope and headers without following pagination links.
+// A final page can have no next link and a count that matches its own rows.
+// Check both directions, only in the list envelope, never in a model's options.
+function partialPage(part, length) {
+  if (!part || typeof part !== "object") return false;
+  if (part.links?.next || part.links?.prev || part.links?.previous) return true;
+  for (const [field, value] of Object.entries(part)) {
+    if (value == null) continue;
+    const key = field.replaceAll("_", "").toLowerCase();
+    if (["count", "total", "totalcount"].includes(key) && value !== length) return true;
+    if (["page", "currentpage", "lastpage", "totalpages", "pagecount"].includes(key) && value > 1) return true;
+    if (key === "offset" && value > 0) return true;
+    if (value && (key === "hasmore" || /^has(next|prev|previous)(page)?$/.test(key) ||
+        /^(next|prev|previous)(cursor|page|pagetoken|pageurl)?$/.test(key))) return true;
+  }
+  return false;
+}
+
+// Accept a complete, zero-based range. Row counts and byte counts use
+// different units. An unknown total cannot establish completeness.
+function partialRange(range, length) {
+  if (range == null) return false;
+  const match = /^(?:(items|bytes)\s+)?0-(\d+)\/(\d+)$/i.exec(range);
+  if (!match) return true;
+  const total = Number(match[3]);
+  return !Number.isSafeInteger(total) || Number(match[2]) + 1 !== total ||
+    (match[1]?.toLowerCase() !== "bytes" && total !== length);
+}
+
 function incomplete(page, headers, length) {
   const links = headers.get("link") ?? "";
   for (const [, quoted, token] of links.matchAll(/;\s*rel\s*=\s*(?:"([^"]*)"|([^,;\s]+))/gi)) {
     if (/(^|\s)(next|prev|previous)(\s|$)/i.test(quoted ?? token)) return true;
   }
   const count = headers.get("x-total-count");
-  if (headers.get("x-next-page") || headers.get("x-prev-page") || Number(headers.get("x-total-pages")) > 1 ||
-      (count != null && Number(count) !== length)) return true;
+  if (headers.get("x-next-page") || headers.get("x-prev-page") || headers.get("x-previous-page") ||
+      ["x-page", "x-current-page", "x-total-pages"].some(key => Number(headers.get(key)) > 1) ||
+      Number(headers.get("x-offset")) > 0 || (count != null && Number(count) !== length) ||
+      partialRange(headers.get("content-range"), length)) return true;
 
-  const more = ["has_more", "hasMore", "has_next", "hasNext", "hasNextPage", "has_next_page",
-    "next", "next_cursor", "nextCursor", "next_page_token", "nextPageToken", "next_page", "nextPage"];
-  const totals = ["total", "count", "totalCount", "total_count"];
-  return [page, page.meta, page.pagination, page.meta?.pagination, page.pageInfo, page.meta?.pageInfo].some(part =>
-    part && (more.some(key => part[key]) || part.links?.next || part.links?.prev ||
-      part.total_pages > 1 || part.totalPages > 1 || part.offset > 0 ||
-      totals.some(key => part[key] != null && part[key] !== length)));
+  return [page, page.meta].some(part => part &&
+    [part, part.pagination, part.pageInfo, part.page_info].some(info => partialPage(info, length)));
 }
 
 // Never evaluate a formula or pass remote text into the page or a command.

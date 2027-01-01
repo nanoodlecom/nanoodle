@@ -145,7 +145,7 @@ export async function siteCheckout(options, temp, log, build) {
       await git("checkout", "--quiet", "--detach", choices[0]);
     }
   }
-  for (const file of ["index.html", "play.html", "scripts/play-engine.mjs", "scripts/lib/chrome-page.mjs"]) {
+  for (const file of ["index.html", "play.html"]) {
     if (!existsSync(join(site, file))) throw new Error("Missing Nanoodle site file " + join(site, file));
   }
   return site;
@@ -275,6 +275,20 @@ export async function commandLine(cmd, version, temp, check) {
   return { surface, reported };
 }
 
+// An older site's own checks may explicitly allow differences we now reject.
+// Keep the probes here and give each one the selected runtime files.
+export function siteChecks(site) {
+  return [
+    [ROOT, "scripts/sync-video-reference.mjs", "--check", "--site", site],
+    [ROOT, "scripts/gen-js-engine.mjs", "--check", "--site", site],
+    [ROOT, "scripts/check-js-parity.mjs", "--site", site],
+    [ROOT, "scripts/check-njs-delegation.mjs", "--site", site],
+    [ROOT, "scripts/check-njs-editor-delegation.mjs", "--site", site],
+    [ROOT, "scripts/check-wired-ports.mjs", "--site", site],
+    [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
+  ];
+}
+
 export async function synchronized(dirs, check, site = ROOT) {
   const { js, py, rs } = dirs;
   const checks = [
@@ -283,12 +297,7 @@ export async function synchronized(dirs, check, site = ROOT) {
     [js, "conformance/sync.mjs", "--check", "--to", py, "--to", rs],
     [js, "scripts/page-assets.mjs", "--check", site],
     [js, "scripts/browser-assets.mjs", "--check", site],
-    [site, "scripts/sync-video-reference.mjs", "--check"],
-    [site, "scripts/gen-js-engine.mjs", "--check"],
-    [site, "scripts/check-js-parity.mjs"],
-    [site, "scripts/check-njs-delegation.mjs"],
-    [site, "scripts/check-njs-editor-delegation.mjs"],
-    [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
+    ...siteChecks(site),
   ];
   for (const [dir, script, ...args] of checks) {
     try {

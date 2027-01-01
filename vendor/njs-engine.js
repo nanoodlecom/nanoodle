@@ -1,5 +1,5 @@
-/* data-hash=1c1b938da53eeb32 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-6711e553e6f8 (243 modules)
+/* data-hash=5a602eb48f67deac */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-435e84afa28c (243 modules)
 
 # Face animation model credits
 
@@ -13055,9 +13055,9 @@ const settingWires = (type, wires) => wires.filter(({ to }) => isSettingPort(typ
 
 /**
  * Does this step wait for the list with its model? Without it nothing says how to read a text for a setting, or whether
- * the model takes a voice sample, a picture or a video. The settings of a chat model are always the same. `counts`: something else of the list
- * matters: how many pictures the model makes (picture-sets.mjs), how long the parts of a text or a recording may be, or how to
- * ask for a job.
+ * the model takes a voice sample, a picture or a video. Chat uses a supplied list without requesting one.
+ * `counts` also covers how many pictures the model makes (picture-sets.mjs), how long the parts of a text or a
+ * recording may be, or how to ask for a job.
  */
 function lacksList(type, model, wires, catalog, counts) {
   const kind = MODEL_KINDS[type], hasSample = type === "tts" && wires.some(({ to }) => to.port === "audio");
@@ -15869,7 +15869,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.39.1";
+const VERSION = "0.39.2";
 
 __x.VERSION = VERSION;
 });
@@ -16661,7 +16661,7 @@ __def("model-settings.mjs", function (__x, __req) {
  */
 const { isAirModel } = __req("air.mjs");
 const { modelId, modelOpts } = __req("catalog.mjs");
-const { ASPECT_RATIO_MODELS, EXTRA_IMAGE_SIZES, SAMPLE_COUNT_MODELS, ruleFor } = __req("model-rules.mjs");
+const { ASPECT_RATIO_MODELS, EXTRA_IMAGE_SIZES, SAMPLE_COUNT_MODELS, TEMPERATURE_LOCKED_RE, ruleFor } = __req("model-rules.mjs");
 const { lostToMask, ownMask } = __req("own-mask.mjs");
 const { shapeOf, sidesOf, sourceShape } = __req("source-shape.mjs");
 const { isUnset } = __req("unset.mjs");
@@ -16759,8 +16759,22 @@ const overruled = (copies, send) => Object.keys(send).filter((key) => !isUnset(c
 
 /* ---- chat ---- */
 
-/** For an llm step. A blank effort is left to the provider, and thinking is never switched off for want of the chosen effort. */
-function chatSettings(node, row) {
+/** A single provider's limit need not apply to another route for the same model. */
+function temperatureRange(row) {
+  const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const spec = row?.sampling_parameters;
+  if (!record(spec) || spec.status !== "declared" || spec.scope !== "automatic_routes" || TEMPERATURE_LOCKED_RE.test(row.id)) return null;
+  const names = spec.supported_parameters, bounds = spec.constraints?.temperature;
+  if (!Array.isArray(names) || !names.includes("temperature") || !record(spec.constraints) || !record(bounds)) return null;
+  for (const name of names) if (typeof name !== "string") return null;
+  const lower = Object.hasOwn(bounds, "minimum"), upper = Object.hasOwn(bounds, "maximum");
+  if (!lower && !upper) return null;
+  const min = lower ? bounds.minimum : 0, max = upper ? bounds.maximum : 2;
+  return Number.isFinite(min) && Number.isFinite(max) && min >= 0 && min <= max && max <= 2 ? { min, max } : null;
+}
+
+/** A blank effort is left to the provider, and thinking is never switched off for want of the chosen effort. */
+function chatEffort(node, row) {
   const saved = node.fields.reasoningEffort, listed = row?.reasoning_efforts;
   const value = saved == null || typeof saved === "object" ? "" : String(saved).trim();
   if (!value || value === "default" || (row?.capabilities && !row.capabilities.reasoning)) return { send: {}, notSent: [] };
@@ -16768,6 +16782,17 @@ function chatSettings(node, row) {
   const instead = [row?.reasoning?.default_effort, "medium"].find((effort) => efforts.includes(effort)) ?? (efforts[0] === "none" ? null : efforts[0]);
   const used = efforts.find((effort) => isSame(value, effort)) ?? instead;
   return { send: used === null ? {} : { reasoning_effort: used }, notSent: used === value ? [] : [{ field: "reasoningEffort", value, used }] };
+}
+
+/** Fit the temperature once the model and all wired values are known. Only a chosen number can give a warning. */
+function chatSettings(node, row) {
+  const { send, notSent } = chatEffort(node, row), range = temperatureRange(row);
+  if (range) {
+    const value = jsNumber(node.fields.temperature), used = clamp(value ?? 0.8, range);
+    send.temperature = used;
+    if (value != null && value !== used) notSent.push({ field: "temperature", value, used });
+  }
+  return { send, notSent };
 }
 
 /* ---- pictures ---- */
@@ -16946,7 +16971,7 @@ function notSentMessage(entry, model) {
   return `${field} ${shown} is not offered by ${model}, so ${used === null ? "its default" : JSON.stringify(String(used))} is used. Change or clear the setting.${byHand}`;
 }
 
-__x.clamp = clamp; __x.rangeOf = rangeOf; __x.isSame = isSame; __x.fromList = fromList; __x.choicesOf = choicesOf; __x.rangeValues = rangeValues; __x.chatSettings = chatSettings; __x.imageLists = imageLists; __x.shapeField = shapeField; __x.imageSettings = imageSettings; __x.videoSettings = videoSettings; __x.sampleRule = sampleRule; __x.samplesOf = samplesOf; __x.nothingSays = nothingSays; __x.notSentMessage = notSentMessage;
+__x.clamp = clamp; __x.rangeOf = rangeOf; __x.isSame = isSame; __x.fromList = fromList; __x.choicesOf = choicesOf; __x.rangeValues = rangeValues; __x.temperatureRange = temperatureRange; __x.chatEffort = chatEffort; __x.chatSettings = chatSettings; __x.imageLists = imageLists; __x.shapeField = shapeField; __x.imageSettings = imageSettings; __x.videoSettings = videoSettings; __x.sampleRule = sampleRule; __x.samplesOf = samplesOf; __x.nothingSays = nothingSays; __x.notSentMessage = notSentMessage;
 });
 __def("public-link.mjs", function (__x, __req) {
 /** The public link that an Image, Audio or Video input can hold beside its file. */
@@ -28848,7 +28873,7 @@ const { catalogFormat, trackModes, wordList } = __req("audio-params.mjs");
 const { catItem, MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
 const { rowOptions } = __req("image-options.mjs");
 const { SOUND_EFFECT_RE, TEMPERATURE_LOCKED_RE } = __req("model-rules.mjs");
-const { choicesOf, imageLists, imageSettings, rangeOf, rangeValues, sampleRule, videoSettings } = __req("model-settings.mjs");
+const { choicesOf, imageLists, imageSettings, rangeOf, rangeValues, sampleRule, temperatureRange, videoSettings } = __req("model-settings.mjs");
 const { videoLoraOn } = __req("price-tables.mjs");
 const { sourceShape } = __req("source-shape.mjs");
 const { paramsOf, showWhenOK, videoJobRow } = __req("video-jobs.mjs");
@@ -28947,7 +28972,8 @@ function soundSettings(node, row, catalog) {
 
 /** A chat model has these with or without a list that knows it. */
 function chatControls(model, row) {
-  const out = TEMPERATURE_LOCKED_RE.test(model) ? [] : [{ port: "temperature", label: "temperature", min: 0, max: 2 }];
+  const range = temperatureRange(row) ?? { min: 0, max: 2 };
+  const out = TEMPERATURE_LOCKED_RE.test(model) ? [] : [{ port: "temperature", label: "temperature", ...range }];
   if (!row?.capabilities || row.capabilities.reasoning) out.push({ port: "showThinking", label: "show thinking", onoff: true });
   return out;
 }
@@ -29000,7 +29026,7 @@ __def("wired-model.mjs", function (__x, __req) {
 const { catItem, MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
 const { fitOptions, rowOptions } = __req("image-options.mjs");
 const { TEMPERATURE_LOCKED_RE } = __req("model-rules.mjs");
-const { chatSettings, choicesOf, fromList, shapeField } = __req("model-settings.mjs");
+const { chatEffort, choicesOf, fromList, shapeField } = __req("model-settings.mjs");
 const { isAutomatic } = __req("source-shape.mjs");
 const { isUnset } = __req("unset.mjs");
 const { isOtherTalk, paramsOf, showWhenOK, withNamedSwitch } = __req("video-jobs.mjs");
@@ -29022,7 +29048,7 @@ function fitWiredModel({ type }, fields, { catalog, saved, wired }) {
 
 /** An effort that the model does not list is left to the model. */
 function forChat(fields, row) {
-  const { notSent } = chatSettings({ fields }, row), fitted = { ...fields };
+  const { notSent } = chatEffort({ fields }, row), fitted = { ...fields };
   if (notSent.length) delete fitted.reasoningEffort;
   if (row.capabilities && !row.capabilities.reasoning) delete fitted.showThinking;
   if (TEMPERATURE_LOCKED_RE.test(row.id)) delete fitted.temperature;
@@ -43386,5 +43412,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-6711e553e6f8";
+  window.NanoodleEngine.version = "src-435e84afa28c";
 })();

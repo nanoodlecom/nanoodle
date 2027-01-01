@@ -11,7 +11,7 @@
 //   editor (index.html llm run): modelSupportsImages(n) gates collectImageInputs —
 //     known text-only drops + toasts, vision/unknown keeps, permissive on miss.
 //   play (play.html RUNTIME llm run): chatModelCan(model, "vision") gates the POST —
-//     known text-only drops + notes, vision keeps.
+//     a known text-only model stops the run, the direct sender omits the image and warns.
 //
 // Offline: editor side extracts the REAL functions + the REAL llm run() (same
 // technique as check-image-ports.mjs); play side drives the REAL runGraph() with a
@@ -141,7 +141,7 @@ const chatImgParts = (call) =>
   (call.body.messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : []))
     .filter((p) => p.type === "image_url");
 
-async function playRun(model) {
+async function playRun(model, refusal) {
   calls.length = 0;
   const notes = [];
   const g = app.materialize({ nodes: [
@@ -152,7 +152,12 @@ async function playRun(model) {
     link("u1", "image", "m1", "img1"),
     link("t1", "text", "m1", "prompt"),
   ]});
-  await app.runGraph(g, { onStatus: (id, kind, msg) => notes.push(String(msg || "")) });
+  const run = app.runGraph(g, { onStatus: (id, kind, msg) => notes.push(String(msg || "")) });
+  if (refusal) {
+    const message = await run.catch(e => e.message);
+    ok(message === refusal && !chatCalls().length, "play: a known text-only model stops the run before a chat request");
+    await app.NODE_TYPES.llm.run(g.byId("m1"), { img1: IMG }, app.CTX, note => notes.push(note));
+  } else await run;
   return { call: chatCalls()[0], notes };
 }
 
@@ -161,8 +166,8 @@ async function playRun(model) {
   ok(call && chatImgParts(call).length === 1, "play: vision model keeps the wired image_url part");
 }
 {
-  const { call, notes } = await playRun("vision-no");
-  ok(call && chatImgParts(call).length === 0, "play: known text-only model drops the wired image (no billed image tokens it cannot see)");
+  const { call, notes } = await playRun("vision-no", "LLM: nanoodle can’t send “image 1” to vision-no. Remove that wire or pick another model.");
+  ok(call && chatImgParts(call).length === 0, "play: a direct sender omits the image the model cannot see");
   ok(notes.some((m) => /image.*ignored.*text-only/i.test(m)),
     `play: dropping the image surfaces a note, notes=${JSON.stringify(notes)}`);
 }
@@ -171,9 +176,8 @@ async function playRun(model) {
   // the gate must read the RESOLVED model (rn). Exact repro: img1 wired on a vision model, then
   // mistralai/mistral-small-24b-instruct-2501 selected. NanoGPT 400'd "does not support image
   // inputs" because the delegated path (default ON) bypassed the built-in gate; the built-in
-  // path below must drop + note.
+  // and delegated paths must now both stop before a send.
   calls.length = 0;
-  const notes = [];
   const MISTRAL = "mistralai/mistral-small-24b-instruct-2501";
   const g = app.materialize({ nodes: [
     node("u1", "upload", { image: IMG }),
@@ -185,11 +189,10 @@ async function playRun(model) {
     link("t1", "text", "m1", "prompt"),
     link("c1", "text", "m1", "model"),
   ]});
-  await app.runGraph(g, { onStatus: (id, kind, msg) => notes.push(String(msg || "")) });
-  const call = chatCalls()[0];
-  ok(call && chatImgParts(call).length === 0, "play: Choice-wired text-only model drops the wired image (gate reads the resolved model)");
-  ok(notes.some((m) => /image.*ignored.*text-only/i.test(m)),
-    `play: Choice-wired drop surfaces a note, notes=${JSON.stringify(notes)}`);
+  const message = await app.runGraph(g).catch(e => e.message);
+  ok(!chatCalls().length, "play: Choice-wired text-only model stops the request");
+  ok(message === "LLM: nanoodle can’t send “image 1” to " + MISTRAL + ". Remove that wire or pick another model.",
+    "play: the refusal names the resolved model and port");
 }
 {
   // Drift preflight (assertModelAvailable) supersedes permissive-keep for a catalog-MISSING
@@ -204,4 +207,4 @@ if (fail) {
   console.error(`\n✗ vision-image-gate: ${fail} assertion(s) failed.`);
   process.exit(1);
 }
-console.log("\n✓ vision-image-gate: wired images ride only to models that can see them — dropped + disclosed on known text-only, kept on vision, permissive on unknown; drifted ids still blocked pre-send.");
+console.log("\n✓ vision-image-gate: incompatible wires stop the run and direct senders still omit unsupported pictures.");

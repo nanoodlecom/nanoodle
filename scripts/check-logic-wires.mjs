@@ -151,6 +151,10 @@ const CASES = [
   ["and stops where that Text stays blank",
     REWORD(""), "v", (_, n, got) => n === 0 && got.status === "error" && /no edit instruction/.test(got.note)],
   ...[["an Edit without a picture", graph([llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "w.text > v.prompt"), /Connect a picture/],
+    ["an Edit over the model’s picture limit", graph([pic, llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "pic.image > v.image2", "pic.image > v.image", "w.text > v.prompt"), /picture limit .* is 1.*“image 2”/],
+    ["an LLM that cannot hear the sound", graph([node("s", "aupload", { audio: "data:audio/wav;base64,QUJD" }), llm("w", { prompt: "first" }), llm("v", { model: "t/plain" })], "s.audio > v.audio", "w.text > v.prompt"), /can’t send “audio”/],
+    ["an LLM that cannot see the picture", graph([pic, llm("w", { prompt: "first" }), llm("v", { model: "t/plain" })], "pic.image > v.img1", "w.text > v.prompt"), /can’t send “image 1”/],
+    ["an LLM that cannot watch the clip", graph([node("m", "vupload", { video: "data:video/mp4;base64,AAAA" }), llm("w", { prompt: "first" }), llm("v", { model: "t/plain" })], "m.video > v.video", "w.text > v.prompt"), /can’t send “video”/],
     ["an Edit behind an optional Image input that was left empty", graph([node("u", "upload", { optional: true }), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /Connect a picture/],
     ["an Avatar without a picture", graph([node("w", "tts", { model: "t/voice", prompt: "hello" }), node("v", "lipsync", { model: "t/video" })], "w.audio > v.audio"), /Connect a picture/],
     ["an Edit behind an empty Image input", graph([node("u", "upload"), llm("w", { prompt: "first" }), node("v", "edit", { model: "t/edit" })], "u.image > v.image", "w.text > v.prompt"), /upstream failed/],
@@ -189,6 +193,9 @@ const CASES = [
     graph([node("m", "text", { text: "t/effort" }), llm("v", { ...SAVED, reasoningEffort: "high" })], "m.text > v.model"), "v", ([p]) => p.reasoning_effort === "high"],
   ["the typed model keeps its options",
     graph([llm("v", SAVED)]), "v", ([p]) => p.reasoning_effort === "medium" && p.response_format.type === "json_object"],
+  ["an LLM with no capability list keeps both the picture and the sound",
+    graph([pic, node("s", "aupload", { audio: "data:audio/wav;base64,QUJD" }), llm("v", { model: "t/unknown", prompt: "Describe" })], "pic.image > v.img1", "s.audio > v.audio"), "v",
+    ([p], n) => n === 1 && p.messages[0].content[1]?.image_url?.url === PIC && p.messages[0].content[2]?.input_audio?.data === "QUJD"],
   ["a Vision step whose wired model can't see stops before it is paid for",
     graph([pic, node("m", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /send “image” to t\/plain|t\/plain can’t see pictures/.test(got.note)],
   ["also when another step names the model",
@@ -212,7 +219,7 @@ function stub() {
   const chat = (id, more = {}) => ({ id, name: id, capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 }, ...more });
   const lists = {
     "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }), chat("t/dear", { pricing: { prompt: 5000, completion: 5000 } }),
-      chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
+      chat("t/unknown", { capabilities: undefined }), chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_output_images: 4 } },
       { id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } },
@@ -289,6 +296,33 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   await open("/", "typeof catalogs !== 'undefined' && ['chat','image','video','decision'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()", 20000);
   await run("undoMuted = true, 0");
   await everyRun("editor", "inEditor");
+
+  // An old card can be more permissive than the raw catalog the SDK sees.
+  // Use that last snapshot for a local wire message without changing the card.
+  await run('import("/i18n/es.js").then(() => 0)');
+  const late = async g => JSON.parse(await run(`(async () => {
+    const { chat, image } = catalogs, lang = LANG;
+    try {
+      LANG = "es";
+      catalogs.chat = chat.map(m => m.id === "t/plain" ? { ...m, unknownMedia: true } : m);
+      catalogs.image = image.map(m => m.id === "t/edit" ? { ...m, maxIn: 3 } : m);
+      return await inEditor(${JSON.stringify(g)}, "v");
+    } finally { LANG = lang; catalogs.chat = chat; catalogs.image = image; }
+  })()`));
+  const beforeLate = await run("window.byLibrary");
+  const oldChat = llm("v", { model: "t/plain", prompt: "describe" }), oldEdit = node("v", "edit", { model: "t/edit", prompt: "edit" });
+  for (const [g, why] of [
+    [graph([pic, oldChat], "pic.image > v.img1"), /no puede enviar «imagen 1» a t\/plain/],
+    [graph([node("s", "aupload", { audio: "data:audio/wav;base64,QUJD" }), oldChat], "s.audio > v.audio"), /no puede enviar «audio» a t\/plain/],
+    [graph([pic, oldEdit], "pic.image > v.image", "pic.image > v.image2"), /límite de imágenes de nanoodle para edit es 1.*«imagen 2»/],
+  ]) {
+    const got = await late(g);
+    ok(!got.posts.length && got.status === "error" && why.test(got.note), "the raw list identifies the unusable wire: " + got.note);
+  }
+  ok(await run("window.byLibrary") === beforeLate, "the editor catches incompatible wires before the SDK runs");
+  const valid = await late(graph([pic, oldEdit], "pic.image > v.image"));
+  ok(valid.posts.length === 1 && valid.posts[0].imageDataUrl === PIC && await run("window.byLibrary") === beforeLate + 1,
+    "the current list permits a valid delegated edit");
 
   // A result that is there is used again, so its step may keep a model that is gone.
   const again = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify(graph([node("x", "image", { model: "t/image", prompt: "a set" }), node("v", "resize", { width: 4 })], "x.image > v.image"))}); await runGroup(["v"]);

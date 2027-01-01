@@ -35,7 +35,6 @@ export function terminalNodeCheck(player){
 }
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PLAY = join(ROOT, "play.html");
 
 // ---- extract the builder module that injects the engine -------------------
 function extractScript(html) {
@@ -148,8 +147,8 @@ export function recordingFetch(url, opts = {}) {
 
 // extend(ctx): optional hook to add globals (Image, __createElement, …) to the
 // vm context before the engine script runs — see check-js-parity.mjs's canvas shim.
-export function loadEngine(extend, { prepareRuntime } = {}) {
-  const code = prepare(extractScript(readFileSync(PLAY, "utf8")));
+export function loadEngine(extend, { prepareRuntime, site = ROOT } = {}) {
+  const code = prepare(extractScript(readFileSync(join(site, "play.html"), "utf8")));
   const localStorage = {
     _k: "test-api-key",
     getItem(k) { return k === "ngpt_key" ? this._k : null; },

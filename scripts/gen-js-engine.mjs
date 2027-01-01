@@ -12,7 +12,7 @@
 // and embeds a version stamp (sibling commit) plus a content hash that
 // this script's own --check mode verifies.
 //
-// Usage: node scripts/gen-js-engine.mjs [--check]
+// Usage: node scripts/gen-js-engine.mjs [--check [--site DIR]]
 //   --check  regenerate in memory and diff against the embedded block
 //            (exit 1 on drift, exit 0 + skip message when no sibling repo)
 
@@ -20,10 +20,12 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkedSite } from "./lib/probe-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const PLAY = join(HERE, "..", "play.html");
-const VENDOR = join(HERE, "..", "vendor", "njs-engine.js");   // editor lazy-loads this (index.html stays lean)
+const SITE = checkedSite();
+const PLAY = join(SITE, "play.html");
+const VENDOR = join(SITE, "vendor", "njs-engine.js");   // editor lazy-loads this (index.html stays lean)
 const JS_ROOT = process.env.NANOODLE_JS ? resolve(process.env.NANOODLE_JS) : resolve(HERE, "../../nanoodle-js");
 const SRC = join(JS_ROOT, "src");
 const ENTRY = "browser.mjs";
@@ -82,7 +84,7 @@ function stripLocalImports(name, code, deps) {
 // Keep the SDK's local dispatcher in the registry but share the site's renderers.
 // A matching MP4 join needs no extra files. Load other tools only on first use.
 function vendorCalls(file, names) {
-  const source = readFileSync(join(HERE, "..", "vendor", file), "utf8");
+  const source = readFileSync(join(SITE, "vendor", file), "utf8");
   return "{ " + names.map(id => {
     if (!source.includes(`export async function ${id}(`)) throw new Error(`${file}: expected async export ${id}`);
     return `${id}: async (...args) => (await import(__vendorUrl("${file}"))).${id}(...args)`;
@@ -108,7 +110,7 @@ function browserRenderers(name, code, deps) {
     const asset = /\bimport\(\s*(["'])\.\/page-assets\/([\w/-]+\.mjs)\1\s*\)/g;
     if (code.match(asset)?.length !== (name === "qr-code.mjs" ? 1 : 8)) throw new Error(`${name}: check page asset imports`);
     code = code.replace(asset, (_, quote, file) => {
-      if (!existsSync(join(HERE, "..", "vendor", file))) throw new Error(`${name}: missing vendor/${file}`);
+      if (!existsSync(join(SITE, "vendor", file))) throw new Error(`${name}: missing vendor/${file}`);
       return `import(__vendorUrl("${file}"))`;
     });
   }
@@ -245,7 +247,7 @@ const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — gen
 // Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it. A downloaded app has no
 // other file of ours, so the licence comes along.
 const patchling = collect(join(SRC, "patchling"), "index.js");
-const patchlingFile = classicScript(patchling, "index.js", `Patchling for apps with a Game step — generated from nanoodle-js/src/patchling (${patchling.size} modules)\n\n${readFileSync(join(HERE, "..", "vendor", "patchling", "LICENSE"), "utf8").trim()}\n`,
+const patchlingFile = classicScript(patchling, "index.js", `Patchling for apps with a Game step — generated from nanoodle-js/src/patchling (${patchling.size} modules)\n\n${readFileSync(join(SITE, "vendor", "patchling", "LICENSE"), "utf8").trim()}\n`,
   (entry) => `  window.NoodlePatchling = ${entry};`) + "\n";
 new Function("window", patchlingFile);
 
@@ -280,7 +282,7 @@ const vendorCur = existsSync(VENDOR) ? readFileSync(VENDOR, "utf8") : null;
 
 // Keep the small, lazy GLB viewer standalone while sharing the slicer's
 // transform and GLB chunk reader. The helper module has no imports.
-const viewerPath = join(HERE, "..", "vendor", "glb-viewer.js");
+const viewerPath = join(SITE, "vendor", "glb-viewer.js");
 const viewer = readFileSync(viewerPath, "utf8");
 const scene = readFileSync(join(SRC, "gltf-scene.mjs"), "utf8").replace(/^export /gm, "").trimEnd();
 const sceneBlock = /  \/\/ GLTF-SCENE:BEGIN[\s\S]*?  \/\/ GLTF-SCENE:END/;
@@ -288,7 +290,7 @@ if (!sceneBlock.test(viewer)) throw new Error("glb-viewer.js is missing its shar
 const nextViewer = viewer.replace(sceneBlock, () => "  // GLTF-SCENE:BEGIN\n" +
   scene.split("\n").map(line => line ? "  " + line : "").join("\n") + "\n  // GLTF-SCENE:END");
 
-const packPath = join(HERE, "..", "vendor", "patchling-app.js"), packCur = existsSync(packPath) ? readFileSync(packPath, "utf8") : null;
+const packPath = join(SITE, "vendor", "patchling-app.js"), packCur = existsSync(packPath) ? readFileSync(packPath, "utf8") : null;
 
 if (check) {
   const stale = [];

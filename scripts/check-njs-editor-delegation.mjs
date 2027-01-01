@@ -15,17 +15,19 @@
 // Offline; skips cleanly when vendor/njs-engine.js is absent.
 
 import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { videoRules } from "./lib/editor-vm.mjs";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
+import { ROOT } from "./play-engine.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
-const VENDOR = join(ROOT, "vendor", "njs-engine.js");
+const site = probeSite();
+const { editorSource: SRC, videoRules } = editorForSite(site);
+const VENDOR = join(site, "vendor", "njs-engine.js");
 
 if (!existsSync(VENDOR)) {
+  if (site !== ROOT) throw new Error("Missing " + VENDOR);
   console.log("⊘ skip njs-editor-delegation: vendor/njs-engine.js missing (run scripts/gen-js-engine.mjs)");
   process.exit(0);
 }
@@ -740,6 +742,33 @@ console.log("✓ a credential switch pauses the accepted job for the owning acco
   await assert.rejects(run, {code:"credential-changed"});
 }
 console.log("✓ editor delegation checks the credential before starting paid work");
+
+// The editor may have cached an older, more permissive row. Exercise the
+// real wire checks with the catalog seen by the SDK just before it runs.
+{
+  const spy = [], on = makeCtx({ flagOn: true, spy });
+  const helpers = ["catalogEntry", "normChat", "chatRate", "chatPromptCap", "chatUnitUsd", "imgSpec", "refusedWire"];
+  vm.runInContext(helpers.map(extractFn).join("\n") + "\nCATALOG.chat.norm = normChat;", on);
+  on.catalogs.chat = [{ id: "x", name: "Cached", vision: true, audio_input: true }];
+  on.liveNodeLabel = () => ({ name: "LLM" });
+  on.byId = id => ({ id, type: id === "sound" ? "aupload" : "upload", fields: {} });
+  on.optNode = () => false;
+  const n = { id: "ask", type: "llm", fields: { model: "x", prompt: "Describe" } };
+  const send = (port, value) => {
+    const from = port === "audio" ? { node: "sound", port } : { node: "picture", port: "image" };
+    return on.njsRunFor(n.type, n, { [port]: value }, n)([{ from, to: { node: n.id, port } }]);
+  };
+  calls.length = 0;
+  on.njsCatalogs = async () => ({ chat: [{ id: "x", name: "Current", capabilities: {} }] });
+  await assert.rejects(send("img1", IMG), /can’t send “image 1” to Current/);
+  await assert.rejects(send("audio", "data:audio/wav;base64,QUJD"), /can’t send “audio” to Current/);
+  assert.deepEqual([spy.length, calls.length], [0, 0], "identify the wire before delegation or payment");
+  on.njsCatalogs = async () => ({ chat: [{ id: "x", name: "Unspecified" }] });
+  await send("img1", IMG);
+  assert.deepEqual(spy, ["llm"]);
+  assert.deepEqual(calls.map(c => JSON.parse(c.body).messages[0].content[1].image_url.url), [IMG]);
+  console.log("✓ editor uses the delegated catalog for media wires and keeps pictures when flags are absent");
+}
 
 // The library runs on the settings this page resolved: no aspect for a model that lists none, a combined size it does
 // not know yet, and nothing at all when the audio is longer than the avatar takes.

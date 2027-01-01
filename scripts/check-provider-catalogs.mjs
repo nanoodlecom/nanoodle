@@ -112,10 +112,13 @@ assert.doesNotMatch(outage, /Revisions/);
 
 const unavailable = await checkCatalogs(reject, snapshot, request(next, {
   image: new Response("", { status: 503 }), chat: Response.json({ object: "list", data: base.chat, has_more: true }),
+  audio: Response.json({ data: next.audio.slice(1), meta: { count: 1, previous_cursor: "first" } }),
 }), snapshot);
-assert.deepEqual(failures.map(([key]) => key), ["catalogs.chat", "catalogs.image"]);
-assert.deepEqual(Object.keys(unavailable.models), ["audio", "model3d", "decision"]);
-assert(unavailable.changes.length && !unavailable.changes.some(c => /\.(chat|image)\./.test(c.path)));
+assert.deepEqual(failures.map(([key]) => key), ["catalogs.chat", "catalogs.image", "catalogs.audio"]);
+assert.deepEqual(Object.keys(unavailable.models), ["model3d", "decision"]);
+for (const list of [unavailable.changes, unavailable.duringRun]) {
+  assert(list.length && !list.some(c => /\.(chat|image|audio)\./.test(c.path)));
+}
 const altered = structuredClone(base);
 altered.chat[0].sampling_parameters.providers = snapshot.chat.writer.sampling_parameters.providers;
 const malformed = await checkCatalogs(reject, snapshot, request(altered), snapshot);
@@ -133,6 +136,13 @@ for (const response of [
   { object: "list", data: base.chat, meta: { pagination: { total_count: 27 } } },
   { object: "list", data: base.chat, meta: { totalCount: 10 } },
   { object: "list", data: base.chat, pageInfo: { hasNextPage: true } },
+  { object: "list", data: base.chat, previous: "first" },
+  { object: "list", data: base.chat, meta: { previous_cursor: "first" } },
+  { object: "list", data: base.chat, pagination: { current_page: 2 } },
+  { object: "list", data: base.chat, meta: { pagination: { last_page: 2 } } },
+  { object: "list", data: base.chat, pagination: { next_page_url: "page2" } },
+  { object: "list", data: base.chat, meta: { pagination: { prev_page_url: "page1" } } },
+  { object: "list", data: base.chat, meta: { page_info: { has_previous_page: true } } },
   { object: "list", data: base.chat, meta: { offset: 1 } },
   { object: "list", data: base.chat, pagination: { links: { next: "https://example.invalid/" } } },
 ]) await assert.rejects(readModels("chat", () => Response.json(response)), /incomplete|Invalid|Duplicate/);
@@ -141,10 +151,22 @@ for (const headers of [
   { Link: '<https://example.invalid/p2>; rel="next"' },
   { Link: '<p2>; rel=prev, <p4>; rel="alternate next"' },
   { "X-Total-Count": "17" }, { "X-Next-Page": "2" }, { "X-Total-Pages": "3" },
+  { "X-Page": "2" }, { "X-Previous-Page": "1" }, { "X-Current-Page": "3" }, { "X-Offset": "1" },
+  { "Content-Range": "items 0-0/2" }, { "Content-Range": "1-1/2" }, { "Content-Range": "items 0-1/2" },
+  { "Content-Range": "items 0-0/*" }, { "Content-Range": "bytes 0-100/123" },
 ]) await assert.rejects(readModels("chat", withHeaders(headers)), /incomplete/);
 assert.equal((await readModels("chat", withHeaders({
   Link: '<docs>; rel="help"', "X-Total-Count": "1", "X-Total-Pages": "1", "X-Next-Page": "",
 }))).size, 1);
+// A last page can look like a complete list, even on endpoints with a count.
+for (const kind of Object.keys(ENDPOINTS)) {
+  const data = [{ id: "one", supported_parameters: { next: true, page: 4, count: 5 } }];
+  const page = { object: "list", data, meta: { count: 1 }, pageInfo: { hasNextPage: false } };
+  await assert.rejects(readModels(kind, () => Response.json({ ...page, pageInfo: { hasPreviousPage: true } })), /incomplete/);
+  const complete = { ...page, pagination: { current_page: 1, prev_page_url: null, next_page_url: null } };
+  const rows = await readModels(kind, () => Response.json(complete, { headers: { "Content-Range": "items 0-0/1" } }));
+  assert.deepEqual([...rows.keys()], ["one"]);
+}
 await assert.rejects(readModels("model3d", () => Response.json({ data: base.model3d })), /incomplete/);
 await assert.rejects(readModels("chat", () => new Response("", { headers: { "Content-Length": 8 * 1024 ** 2 + 1 } })), /too large/);
 await assert.rejects(readModels("constructor", () => assert.fail("unknown family sent a request")), /Unknown/);
