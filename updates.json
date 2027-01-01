@@ -30,11 +30,25 @@
   },
   {
     "date": "2026-12-31",
-    "text": "New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second."
+    "text": "New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: MAGI-2.5 — clips de 4 a 30 segundos en 1080p con diálogos, efectos de sonido, sonido ambiente y música generados en una sola pasada. Un solo modelo permite generar vídeo a partir de texto, de imágenes con un fotograma final opcional o de referencias de hasta 50 imágenes, 10 vídeos y 10 clips de audio, además de editar y extender vídeos mediante instrucciones; $0.10 por segundo.",
+      "fr": "Nouveau modèle vidéo : MAGI-2.5 — des clips en 1080p de 4 à 30 secondes avec dialogues, effets sonores, ambiances et musique générés en une seule passe. Un seul modèle couvre la génération de vidéos à partir de texte, d’images avec une image de fin facultative, ou de références comprenant jusqu’à 50 images, 10 vidéos et 10 clips audio, ainsi que le montage et la prolongation guidés par prompt ; $0.10 par seconde.",
+      "de": "Neues Videomodell: MAGI-2.5 — 1080p-Clips von 4 bis 30 Sekunden mit Dialogen, Soundeffekten, Umgebungsgeräuschen und Musik, alles in einem Durchgang generiert. Ein Modell deckt Text-zu-Video, Bild-zu-Video mit optionalem Endbild, Referenz-zu-Video aus bis zu 50 Bildern, 10 Videos und 10 Audioclips sowie promptgesteuerte Bearbeitung und Verlängerung ab; $0.10 pro Sekunde.",
+      "pt": "Novo modelo de vídeo: MAGI-2.5 — clipes em 1080p de 4 a 30 segundos com diálogo, efeitos sonoros, som ambiente e música gerados em uma única etapa. Um único modelo oferece geração de vídeo a partir de texto, de imagem com quadro final opcional e de referências com até 50 imagens, 10 vídeos e 10 clipes de áudio, além de edição e extensão guiadas por prompt; $0.10 por segundo.",
+      "ja": "新しい動画モデル：MAGI-2.5 — セリフ、効果音、環境音、音楽を含む4〜30秒の1080p動画を一度の生成で作成。テキストからの動画生成、任意の終了フレームを指定できる画像からの動画生成、最大50枚の画像・10本の動画・10個の音声クリップを参照した動画生成、プロンプトによる編集と延長に、1つのモデルで対応。1秒あたり$0.10。"
+    }
   },
   {
     "date": "2026-12-31",
-    "text": "Retired: Tencent HY3 — removed from the catalog after its provider stopped serving it, and API calls now return a model-retired error. No replacement is verified yet, and chats are not switched automatically — pick another model to continue."
+    "text": "Retired: Tencent HY3 — removed from the catalog after its provider stopped serving it, and API calls now return a model-retired error. No replacement is verified yet, and chats are not switched automatically — pick another model to continue.",
+    "i18n": {
+      "es": "Retirado: Tencent HY3 — eliminado del catálogo después de que su proveedor dejara de ofrecerlo; las llamadas a la API ahora devuelven un error de modelo retirado. Aún no se ha verificado ningún sustituto y los chats no cambian de modelo automáticamente — elige otro modelo para continuar.",
+      "fr": "Modèle retiré : Tencent HY3 — supprimé du catalogue après l’arrêt de sa mise à disposition par son fournisseur ; les appels API renvoient désormais une erreur indiquant que le modèle a été retiré. Aucun remplacement n’a encore été vérifié et les conversations ne basculent pas automatiquement vers un autre modèle — choisissez-en un autre pour continuer.",
+      "de": "Eingestellt: Tencent HY3 — aus dem Katalog entfernt, nachdem der Anbieter es nicht mehr bereitstellt. API-Aufrufe geben jetzt einen Fehler zurück, der auf die Einstellung des Modells hinweist. Noch ist kein Ersatz verifiziert, und Chats werden nicht automatisch umgestellt — wähle ein anderes Modell, um fortzufahren.",
+      "pt": "Descontinuado: Tencent HY3 — removido do catálogo depois que seu provedor deixou de disponibilizá-lo, e as chamadas à API agora retornam um erro de modelo descontinuado. Nenhum substituto foi verificado ainda, e os chats não mudam de modelo automaticamente — escolha outro modelo para continuar.",
+      "ja": "提供終了：Tencent HY3 — プロバイダーが提供を停止したためカタログから削除され、API呼び出しはモデル提供終了エラーを返すようになりました。検証済みの代替モデルはまだなく、チャットのモデルも自動では切り替わりません。続けるには別のモデルを選んでください。"
+    }
   },
   {
     "date": "2026-12-31",
