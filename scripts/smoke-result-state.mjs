@@ -122,6 +122,35 @@ export async function verifyResultState(browser, { origin }) {
     await page.evaluate(async ()=>{ byId("text").fields.text = "no"; save(); await runGroup(["q"]); });
     await check(q, false);
 
+    // A result may not hide the step below it, nor be hidden by it. Undo still takes back the last edit, not the move.
+    const edits = await page.evaluate(g=>{
+      applyGraphData(g);
+      byId("mark").x = 20; byId("mark").y = byId("q").el.offsetHeight+30;
+      byId("far").y = byId("mark").y; byId("mark").el.style.left = "20px";
+      for(const id of ["mark","far"]) byId(id).el.style.top = byId(id).y+"px";
+      return undoStack.length;
+    }, { v:1, nodes:[qr, mark, { ...mark, id:"far", x:900 }], links:[] });
+    const rects = ()=> page.evaluate(()=>{
+      const box = id=>{ const n = byId(id); return { y:n.y, top:parseFloat(n.el.style.top), end:n.y+n.el.offsetHeight }; };
+      return { q:box("q"), mark:box("mark"), far:box("far"), edits:undoStack.length };
+    });
+    const before = await rects();
+    await page.evaluate(()=>{ pushUndo(); byId("far").fields.text = "Birch"; save(); });
+    await page.evaluate(()=>runGroup(["q"]));
+    await page.waitForFunction(was=>{
+      const n = byId("mark");
+      return n.y>was && parseFloat(n.el.style.top)===n.y && n.y>=byId("q").el.offsetHeight && byId("q").el.querySelector(".result img")?.complete;
+    }, before.mark.y);
+    const after = await rects();
+    assert.ok(after.mark.y-after.q.end>=8 && after.mark.y-after.q.end<=40, "the step below is moved by just enough");
+    assert.equal(after.far.y, before.far.y, "another column stays");
+    assert.equal(after.edits, edits+1, "the move is no undo step");
+    await page.evaluate(()=>runGroup(["q"], undefined, true));
+    await page.waitForTimeout(400);
+    assert.equal((await rects()).mark.y, after.mark.y, "running again moves nothing");
+    assert.equal(await page.evaluate(()=>{ undo(); return byId("far").fields.text; }), "Maple", "undo takes back the last edit");
+    await page.waitForFunction(y=>byId("mark").y===y, after.mark.y);   // and the result still hides nothing
+
     // The shared player and standalone export use their own per-run inputs.
     const app = page.frameLocator("#appframe"), copy = await offline.newPage();
     await page.goto(origin+"/play"+graph([node("text", "text", { text:original }), qr, node("other", "qr", { look:"plain", text:"Other" })],
