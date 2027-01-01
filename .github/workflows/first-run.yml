@@ -97,8 +97,8 @@ jobs:
   browser:
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     name: ${{ matrix.journey }} ${{ matrix.group }}
-    # Opening every shared app on desktop and phone can take over 25 minutes.
-    timeout-minutes: ${{ matrix.group == 'apps' && 35 || 25 }}
+    # Allow each viewport its own runner to open the full app catalog.
+    timeout-minutes: ${{ startsWith(matrix.group, 'apps-') && 35 || 25 }}
     env:
       NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || matrix.browser || 'chromium' }}
     strategy:
@@ -112,7 +112,9 @@ jobs:
           - journey: examples
             group: files
           - journey: examples
-            group: apps
+            group: apps-desktop
+          - journey: examples
+            group: apps-phone
           - journey: examples
             group: companions
           - journey: recordings
