@@ -132,9 +132,9 @@ const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
   'python -m pip install "nanoodle[render3d]==0.24.1"',
-  'cargo install nanoodle --locked --version 0.18.1',
+  'cargo install nanoodle --locked --version 0.19.0',
 ]);
-assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.18.1">Rust 0.18.1</a>'));
+assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.19.0">Rust 0.19.0</a>'));
 assert(cli.includes('npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-file .env'));
 assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.24.1">Python 0.24.1</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
