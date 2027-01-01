@@ -54094,7 +54094,7 @@ const PROMPT_CAPS = {
     const { video:PENDING_VIDEO, audio:PENDING_AUDIO } = accountRunState(credential);
     const pv = runKey ? PENDING_VIDEO.get(runKey) : null, pa = runKey ? PENDING_AUDIO.get(runKey) : null;
     if((pv && !pv.njs) || (pa && !pa.njs)) return null;
-    return async function(rn, inp, onCost, runKey, note){
+    return async function(rn, inp, onCost, runKey, note, checkMedia){
       // Materialize page-local blob: media (Trim / Extract audio / Combine / Soundtrack outputs)
       // into data: URLs before the library sees them — its runners post non-https strings
       // verbatim, and an object URL is dead outside this page. Same urlToDataUrl the built-in
@@ -54108,6 +54108,7 @@ const PROMPT_CAPS = {
       }
       const ctx = njsCtx(E, onCost, runKey, note, credential);
       ctx.catalog = await njsCatalogs();
+      checkMedia?.(ctx.catalog[SETTING_MODEL_KIND[type]].find(row=> row && row.id===rn.fields.model));
       if(type==="lipsync") await checkAvatarAudio(inp.audio, mostSound(await rawCatItem("video", mdl(rn))));
       fitForLibrary(ctx, rn);
       // An image wire left over from another avatar or video-edit model: the built-in steps and the
@@ -54673,7 +54674,7 @@ const PROMPT_CAPS = {
                 if(refused) throw new Error(refused);
               };
               if(model) checkMedia(model);
-              else ctx.checkMedia = checkMedia;   // a final retry inside the built-in sender may find the list
+              else ctx.checkMedia = checkMedia;   // a final retry inside either sender may find the list
             }
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
@@ -54685,7 +54686,7 @@ const PROMPT_CAPS = {
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const njsR = fitted.parts ? null : njsRunFor(n.type, shaped, ready, runKey, credential);   // the library sends one request
-            return njsR ? njsR(shaped, ready, onCostCb, runKey, noteCb) : t.run(shaped, ready, ctx, noteCb);
+            return njsR ? njsR(shaped, ready, onCostCb, runKey, noteCb, ctx.checkMedia) : t.run(shaped, ready, ctx, noteCb);
           })();
           if(seeded) RUN_CACHE.set(id, { sig, pending: p });
           const out = await p || {};

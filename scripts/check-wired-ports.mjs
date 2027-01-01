@@ -276,24 +276,35 @@ for (const library of bundle ? [false, true] : [false]) {
   result = await media(recovering, [sound, tell("reads")], [voice]);
   assert.match(result.errors[0], /can’t send “audio” to Reads/);
   same(result.sent, [], by + " honors the model list if a retry succeeds");
-  if (!library) {
-    // Keep the list down through graph and step preflight, then let the
-    // real built-in runner receive it on its last lookup before the POST.
-    for (const [type, nodes, links, message] of [
-      ["llm", [sound, tell("reads")], [voice], /can’t send “audio” to Reads/],
-      ["edit", [file, edit], pictures, /picture limit for Pair is 2/],
-    ]) {
-      let ready = false;
-      const late = engine(ctx => {
-        const record = ctx.fetch;
-        ctx.fetch = (url, opts) => !ready && /\/api\/v1\/(image-)?models/.test(url) ? Promise.resolve({ ok: false }) : record(url, opts);
-      });
+  // Recover only inside the sender. The delegated path creates its client
+  // just before njsCatalogs reads the lists. Both paths must use the same
+  // localized wire message, even when preflight had no catalog at all.
+  for (const [type, nodes, links, message] of [
+    ["llm", [sound, tell("reads")], [voice], /no puede enviar «audio» a Reads/],
+    ["llm", [file, tell("reads")], [link("pic", "image", "tell", "img1")], /no puede enviar «imagen 1» a Reads/],
+    ["edit", [file, edit], pictures, /límite de imágenes de nanoodle para Pair es 2.*«imagen 3»/],
+  ]) {
+    let ready = false, misses = 0;
+    const late = engine(ctx => {
+      ctx.NOODLE_LANG = "es";
+      const record = ctx.fetch;
+      ctx.fetch = (url, opts) => {
+        if (!ready && /\/api\/v1\/(image-)?models/.test(url)) { misses++; return Promise.resolve({ ok: false }); }
+        return record(url, opts);
+      };
+      if (library) ctx.NanoodleEngine.NanoClient = class extends win.NanoodleEngine.NanoClient {
+        constructor(...args) { super(...args); ready = true; }
+      };
+    });
+    if (!library) {
       const run = late.NODE_TYPES[type].run;
       late.NODE_TYPES[type].run = (...args) => { ready = true; return run(...args); };
-      result = await media(late, nodes, links);
-      assert.match(result.errors[0], message);
-      same(result.sent, [], type + " never drops a wire if only the last catalog lookup succeeds");
     }
+    result = await media(late, nodes, links);
+    assert.ok(ready && misses >= 2, by + " retries after graph and step preflight both missed");
+    assert.match(result.errors[0], message);
+    same(result.sent, [], by + " " + type + " never drops a wire if only the last catalog lookup succeeds");
+    assert.ok(!used.includes(type), "the localized refusal precedes the SDK runner");
   }
   const keepsMedia = async (target, id) => {
     const { sent } = await media(target, [sound, file, tell(id)], [voice, link("pic", "image", "tell", "img1")]);
