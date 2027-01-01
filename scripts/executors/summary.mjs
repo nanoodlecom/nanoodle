@@ -37,6 +37,7 @@ function area(path) {
   const key = path.replace(/^contract\./, "").split(".")[0];
   const groups = {
     estimates: "Price forecasts", provider: "Provider specifications", videoCatalog: "Video catalog",
+    modelCatalogs: "Model catalogs",
     editor: "Editor", runControls: "Run controls", designControls: "Design controls", player: "Player",
     engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
     report: "Report schema", cli: "CLI interface",
@@ -110,9 +111,14 @@ export function markdown(report) {
     const { models, changes, duringRun } = report.videoCatalog;
     lines.push(models + " public video models compared with the catalog index.", "");
     if (changes.length || duringRun.length) {
-      lines.push("Catalog notices cover all models. The independent price checks cover the reviewed source jobs.", "",
+      lines.push("Video catalog notices cover all video models. Independent price checks cover the reviewed source jobs.", "",
         ...table(changes, "Public catalog changes for review"), ...table(duringRun, "Catalog changes during verification"));
     }
+  }
+  if (report.modelCatalogs) {
+    const { models, changes, duringRun } = report.modelCatalogs;
+    lines.push("Other public model lists · " + Object.entries(models).map(([kind, n]) => code(kind) + " " + code(n)).join(" · "), "",
+      ...table(changes, "Other model changes for review"), ...table(duringRun, "Other model changes during verification"));
   }
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {

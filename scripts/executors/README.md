@@ -58,7 +58,7 @@ script. The target site can predate the checker. Only use trusted checkouts.
 | `--check-heads` | Require the selected SDK checkouts to be clean and match upstream at the end. Included in `--latest`. |
 | `--installed` | Run the three CLI packages found on PATH against the selected sources. Skips the Rust build. |
 | `--check-releases` | Require the tested versions and the site's copyable commands to match the current published releases. Verifies public package downloads and digests online. |
-| `--check-provider` | Compare reviewed source-video terms to the public NanoGPT catalog before and after verification. No credentials. |
+| `--check-provider` | Check public NanoGPT listings for chat, images, video, audio, 3D and decisions before and after verification. Verify reviewed source-video prices. No credentials. |
 | `--full` | Adds the entire shared conformance suite, including slow cases, and checks execution coverage by node type. Combine with any one source selection. |
 
 For an offline checkout, set up Node.js 24.22.3 or later in the 24 series,
@@ -241,6 +241,34 @@ a remote formula or imports a new rate automatically. Review changes in
 `video-models.json`, update the independent expectations and shared fixtures
 where needed and test the affected SDKs and pages. Use `--refresh` to record
 reviewed coverage changes only after verification succeeds.
+
+### Check the other model lists
+
+`--check-provider` also reads the [five other public lists](../lib/model-endpoints.mjs)
+at the start and end. Each request is a GET to a fixed address. The checker
+never follows pagination or redirects and never passes catalog content to
+an executor. A failed request, empty list, duplicate ID, inconsistent count
+or indication of another page fails the check. Chat and decision lists have
+no published count. For these, the checker can verify the list structure,
+IDs and changes against the previous inventory.
+
+The [reviewed model index](model-index.json) keeps the declared inputs,
+outputs, routes, parameter choices, defaults, limits, rates and retirement
+information. It excludes display metadata, examples and account policies.
+Use `modelCatalogs.changes` for differences against the index and
+`modelCatalogs.duringRun` for changes between requests. A route added to
+a chat model appears by name. The checker reports these changes for review.
+Only the independently tested price cases above verify the amount a runner
+quotes. A listed rate alone does not establish what a provider would bill.
+
+After a successful run with stable lists, review the candidate index with
+
+```sh
+node scripts/executors/model-inventory.mjs prices.json > next-model-index.json
+git diff --no-index scripts/executors/model-index.json next-model-index.json
+```
+
+The offline basic check does not fetch any of these lists.
 
 ### Verify production after deployment
 

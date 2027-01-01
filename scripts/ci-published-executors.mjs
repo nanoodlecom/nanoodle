@@ -12,6 +12,7 @@ import { differences } from "./executors/contract.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
+import { catalogKinds } from "./executors/model-inventory.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
@@ -139,12 +140,15 @@ export function checkSnapshot(setup, report) {
   assert.deepEqual(end.releases, setup.releases);
   assert.deepEqual(end.installed, setup.releases);
   assert.deepEqual(end.releaseFiles, setup.releaseFiles);
+  const groups = { workflow: "workflowCases", overrides: "overrideCases", inputs: "inputCases",
+    catalog: "catalogCases", mock: "mockCases", replay: "replayCases" };
   for (const name of Object.keys(registries)) {
     const { installed, commit, version } = report.revisions[name];
     assert.equal(version, setup.releases[name], "Source version differs for " + name);
-    for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) {
-      const result = report[group]?.[name];
-      assert(result?.pass > 0 && result.fail === 0 && result.skip === 0, "Incomplete " + group + " checks for " + name);
+    for (const [group, count] of Object.entries(groups)) {
+      const result = report[group]?.[name], expected = report.counts?.[count];
+      assert(Number.isSafeInteger(expected) && expected > 0 && result?.pass === expected && result.fail === 0 && result.skip === 0,
+        "Incomplete " + group + " checks for " + name);
     }
     assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
     assert(commit && end[name] === commit, "Missing final upstream check for " + name);
@@ -154,10 +158,18 @@ export function checkSnapshot(setup, report) {
   const catalog = report.videoCatalog;
   assert(catalog?.models >= Object.keys(report.provider).length && catalog.models === Object.keys(catalog.snapshot).length &&
     Array.isArray(catalog.changes) && Array.isArray(catalog.duringRun), "Incomplete video catalog comparison");
+  const others = report.modelCatalogs;
+  assert(Array.isArray(others?.changes) && Array.isArray(others.duringRun), "Missing public model comparison");
+  for (const kind of catalogKinds) {
+    const count = others.models?.[kind], initial = others.initial?.[kind];
+    assert(Number.isSafeInteger(initial) && initial > 0 && count > 0 && count === end.modelCatalogs?.[kind] &&
+      count === Object.keys(others.snapshot?.[kind] ?? {}).length, "Incomplete public " + kind + " model comparison");
+  }
   // A provider response proves what the catalog said. Require evidence
   // that both installed libraries and both pages actually quoted the jobs.
   const { sourceVideo, shared, surfaces } = report.estimates;
   const baseline = read(new URL("./executors/baseline.json", import.meta.url));
+  assert.deepEqual(report.workflowFile, baseline.workflowFile, "Missing or changed editor download");
   assert.equal(sourceVideo, Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0));
   assert(Number.isSafeInteger(shared) && shared >= Object.keys(baseline.fixtures.estimates).length);
   for (const name of ["js", "py", "editor", "player"]) {

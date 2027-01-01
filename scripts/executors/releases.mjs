@@ -9,8 +9,7 @@ const sources = {
 
 // Bound the decoded body even when the server omits Content-Length. Never
 // unpack an archive or keep it on disk. Only the metadata needs buffering.
-async function read(url, request, hash) {
-  const limit = hash ? maxArchive : 2 * 1024 * 1024;
+async function read(url, request, hash, limit = hash ? maxArchive : 2 * 1024 * 1024) {
   try {
     const response = await request(url, {
       redirect: "error", cache: "no-cache", signal: AbortSignal.timeout(30_000),
@@ -39,6 +38,8 @@ async function read(url, request, hash) {
 }
 
 export const readMetadata = (url, request = fetch) => read(url, request);
+// Detailed chat rows include parameter constraints for individual routes.
+export const readChatMetadata = (url, request = fetch) => read(url, request, null, 8 * 1024 * 1024);
 
 async function metadata(request) {
   const releases = {}, data = {};

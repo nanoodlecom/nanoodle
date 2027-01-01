@@ -23,6 +23,7 @@ import { trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
+import { checkCatalogs } from "./executors/model-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -40,7 +41,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --check-releases  verify npm, PyPI and crates.io downloads, versions and site install commands
-  --check-provider  verify source-video prices and model options against the public NanoGPT catalog
+  --check-provider  compare six public model lists and verify source-video prices and options
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -115,6 +116,12 @@ function print() {
     describe(state.videoCatalog.changes, "Public video catalog changes for review");
     describe(state.videoCatalog.duringRun, "Video catalog changes during verification");
   }
+  if (state.modelCatalogs) {
+    const { models, changes, duringRun } = state.modelCatalogs;
+    console.log("Other public model lists  " + Object.entries(models).map(([name, n]) => name + " " + n).join(", "));
+    describe(changes, "Model changes for review");
+    describe(duringRun, "Model changes during verification");
+  }
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
@@ -155,9 +162,14 @@ async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
   const provider = reviewedVideo();
   const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
+  let initialCatalogs;
   if (options["check-provider"]) {
-    log("Comparing reviewed source-video rules with the public NanoGPT catalog");
+    log("Comparing public NanoGPT catalogs and checking source-video rules");
     state.provider = await checkProvider(provider, compare("provider"), undefined, observe);
+    const { snapshot, ...summary } = await checkCatalogs(compare("provider"));
+    initialCatalogs = snapshot;
+    // Do not rewrite the whole inventory on every progress checkpoint.
+    state.modelCatalogs = summary;
   }
   if (options["check-releases"]) {
     log("Verifying executor versions and archives from npm, PyPI and crates.io");
@@ -309,12 +321,13 @@ async function verify(options, temp) {
   const { valid, invalid, values } = overrides(spec, cases);
   Object.assign(state.counts, overrideCoverage(spec, cases, valid, compare("overrides.coverage")));
   log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
-  Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length });
+  Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length, overrideCases: valid.length + invalid.length });
   await checkCases("overrides", guardProbes(spec, [...valid, ...invalid]));
 
   const input = inputCases(spec);
   log("Checking --input access, locks and wires for " + input.count + " fields in each CLI");
   state.counts.inputFields = input.count;
+  state.counts.inputCases = input.cases.length;
   await checkCases("inputs", guardProbes(spec, input.cases));
 
   log("Checking saved, wired and overridden video choices against a fixed catalog");
@@ -334,7 +347,7 @@ async function verify(options, temp) {
   compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"));
-  state.counts.mockCases = result.cases.length;
+  state.counts.mockCases = selected.length;
   const replay = replayCases(spec, selected);
   Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
@@ -399,6 +412,9 @@ async function verify(options, temp) {
     }
     if (options["check-provider"]) {
       state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"), undefined, observe);
+      const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
+      state.modelCatalogs = { ...final, initial: state.modelCatalogs.models };
+      state.checkedAtEnd.modelCatalogs = final.models;
     }
     if (state.releases) {
       Object.assign(state.checkedAtEnd, await readPublication());

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
+import { catalogKinds } from "./executors/model-inventory.mjs";
 import { checkSnapshot, expectedCommit, installCommands, installedFiles, installedPath, publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
@@ -156,14 +157,30 @@ const page = { pass: sourceVideo, fail: 0 }, sdk = { pass: sourceVideo + shared,
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
 report.estimates = { shared, sourceVideo, surfaces };
 report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
-const ok = { pass: 1, fail: 0, skip: 0 };
+const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
+const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
+report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [] };
+checkedAtEnd.modelCatalogs = models;
+report.workflowFile = baseline.workflowFile;
+report.counts = { workflowCases: 2, overrideCases: 2, inputCases: 2, catalogCases: 2, mockCases: 2, replayCases: 2 };
+const ok = { pass: 2, fail: 0, skip: 0 };
 for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) report[group] = { js: ok, py: ok, rs: ok };
 checkSnapshot(setup, report);
+for (const kind of catalogKinds) {
+  const incomplete = { ...report.modelCatalogs, snapshot: { ...snapshot, [kind]: {} } };
+  assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);
+}
+for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) {
+  const truncated = { ...report[group], js: { ...ok, pass: 1 } };
+  assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+}
 assert.throws(() => checkSnapshot(setup, { ...report, replay: { js: ok, py: ok } }), /replay checks for rs/);
 assert.throws(() => checkSnapshot(setup, { ...report, estimates: { ...report.estimates, surfaces: { ...surfaces, py: page } } }),
   /price checks for py/);
 assert.throws(() => checkSnapshot(setup, { ...report, sourceFiles: { ...sourceFiles, py: {} } }), /package.py.estimate.py/);
 for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { commit: build + "8".repeat(33) } } },
+  { modelCatalogs: null }, { modelCatalogs: { ...report.modelCatalogs, initial: {} } },
+  { checkedAtEnd: { ...checkedAtEnd, modelCatalogs: {} } }, { workflowFile: null }, { counts: {} },
   { deployment: { build: "abcdef0" } }, { videoCatalog: null }, { estimates: { ...report.estimates, sourceVideo: 0 } }, behind, { releaseFiles: {} }, { provider: null },
   { guide: behind.releases }, { sourceFiles: undefined }, { revisions: { ...revisions, py: { commit } } },
   ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releases: {} }, { releaseFiles: {} }, { provider: {} }]
