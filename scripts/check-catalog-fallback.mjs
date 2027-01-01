@@ -142,6 +142,7 @@ function buildSandbox(src, opts = {}) {
   const names = ["localStorage", "fetch", "EST", "getKey", "NANOGPT",
     "normChat", "normImg", "normVideo", "normAudio", "norm3d", "NODE_TYPES"];
   const program =
+    ["chatRate", "chatPromptCap", "chatUnitUsd"].map(name => extractFunction(src, name)).join("\n") + "\n" +
     `${normChat}\n${normDecision}\n` +
     `${slab}\n${extractFunction(src, "lackedInput")}\n` +
     `return { catalogs, CATALOG, primeCatalogsFromCache, fetchCatalog, loadCatalog,` +

@@ -31,7 +31,7 @@ function area(path) {
     if (/\.(settings|conditionalSettings)\b/.test(path)) return "Settings and options";
     return "Node definitions";
   }
-  if (/^contract\.fixtures\.(?:estimates|estimateCases)(?:\.|$)/.test(path)) return "Price fixtures";
+  if (/^contract\.fixtures\.(?:estimates|estimateCases|chat|decision)(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
@@ -101,9 +101,10 @@ export function markdown(report) {
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
   if (report.estimates) {
-    const { shared, sourceVideo, surfaces } = report.estimates;
+    const { shared, sourceVideo, chat, decision, surfaces } = report.estimates;
     lines.push(shared + " shared price cases per SDK and " + sourceVideo +
-      " source-video cases per surface. Rust has no estimator.", "",
+      " source-video" + (chat ? ", " + chat + " chat and " + decision + " decision" : "") +
+      " cases per surface. Rust has no estimator.", "",
       "| Price checks | Passed | Failed |", "| --- | ---: | ---: |");
     for (const [name, row] of Object.entries(surfaces)) {
       lines.push("| " + (sources[name] || code(name)) + " | " + row.pass + " | " + row.fail + " |");
@@ -121,9 +122,14 @@ export function markdown(report) {
     }
   }
   if (report.modelCatalogs) {
-    const { models, changes, duringRun } = report.modelCatalogs;
+    const { models, changes, duringRun, scheduled = [], staleSchedules = [] } = report.modelCatalogs;
+    const review = changes.filter(row => !scheduled.includes(row.path));
     lines.push("Other public model lists · " + Object.entries(models).map(([kind, n]) => code(kind) + " " + code(n)).join(" · "), "",
-      ...table(changes, "Other model changes for review"), ...table(duringRun, "Other model changes during verification"));
+      ...table(review, "Other model changes for review"), ...table(duringRun, "Other model changes during verification"));
+    if (scheduled.length) lines.push(scheduled.length +
+      " field changes match reviewed UTC pricing windows. The JSON report retains each change.", "");
+    if (staleSchedules.length) lines.push("Stale or invalid chat pricing windows (" + staleSchedules.length +
+      ") " + staleSchedules.slice(0, 10).map(code).join(", "), "");
   }
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
   if (report.workflow || report.overrides) {

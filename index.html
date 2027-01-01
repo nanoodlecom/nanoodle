@@ -3435,10 +3435,24 @@ function normDecision(m){
 }
 function normChat(m){
   const p = m.pricing||{}, c = m.capabilities||{};
+  // Only keep the numeric fields the quote needs in the cached catalog.
+  const pin = chatRate(p.prompt), pout = chatRate(p.completion), extra = {};
+  for(const key of ["request", "firstContextThresholdTokens", "inputPer1kTokensAboveFirstThreshold", "outputPer1kTokensAboveFirstThreshold",
+                    "highContextThresholdTokens", "inputPer1kTokensAbove200k", "outputPer1kTokensAbove200k"]){
+    const value = chatRate(p[key]);
+    if(value!=null) extra[key] = value;
+  }
+  const cap = chatPromptCap(p.max_billable_prompt_tokens);
+  if(cap!=null) extra.max_billable_prompt_tokens = cap;
+  const decision = Array.isArray(m.architecture?.output_modalities) && m.architecture.output_modalities.includes("decisions");
+  const fee = extra.request==null ? "" : `$${extra.request}/request`;
+  const tokens = pin==null && pout==null ? "" : decision ? `$${(pin||0).toFixed(2)} ·1M in · output free`
+    : `$${(pin||0).toFixed(2)}/$${(pout||0).toFixed(2)} ·1M`;
+  const rates = { promptUsd1M:pin, completionUsd1M:pout, ...extra };
   return { id:m.id, name:m.name||m.id, created:m.created,
     // blended $/run from the shown prompt+completion prices (same EST mix as the run estimate) → price sorts.
     // NOT m.cost_estimate: it's 0 for routers/auto-model that actually charge, which would fake them as "cheapest".
-    sortUsd: (p.prompt!=null || p.completion!=null) ? ((+p.prompt||0)*EST.llmInTokens + (+p.completion||0)*EST.llmOutTokens)/1e6 : null,
+    sortUsd: chatUnitUsd(rates),
     vision:!!c.vision,
     nsfw:!!c.nsfw,
     reasoning:!!c.reasoning, structured_output:!!c.structured_output,   // gate JSON mode + reasoning controls
@@ -3451,14 +3465,10 @@ function normChat(m){
     maxOut: m.max_output_tokens,   // provider-reported output capacity (informational)
     // Decision models (architecture.output_modalities ["decisions"]) answer typed questions instead of
     // chatting: only the ⚖️ Decide node lists them, and they never appear in the LLM / Vision pickers.
-    decision: !!(m.architecture && Array.isArray(m.architecture.output_modalities) && m.architecture.output_modalities.indexOf("decisions")>=0),
+    decision,
     decisionInput: m.decision_input || null,
-    promptUsd1M: p.prompt!=null ? +p.prompt : null,          // $ per 1M input tokens — numeric, drives the run estimate
-    completionUsd1M: p.completion!=null ? +p.completion : null,
-    price: (p.prompt!=null && m.architecture && Array.isArray(m.architecture.output_modalities) && m.architecture.output_modalities.indexOf("decisions")>=0)
-         ? `$${(+p.prompt).toFixed(2)} ·1M in · output free`
-         : p.prompt!=null ? `$${(+p.prompt).toFixed(2)}/$${(+p.completion).toFixed(2)} ·1M`
-         : (p.note==="varies_by_modality" ? "price varies by input" : "") };   // omni models: no flat token price
+    ...rates,
+    price: [tokens, fee].filter(Boolean).join(" + ") || (p.note==="varies_by_modality" ? "price varies by input" : "") };
 }
 // Edit models verified live (2026-06-26) to HONOR a brushed mask on the inpaint path: the masked
 // region is repainted while pixels OUTSIDE the mask stay essentially untouched (measured avg change
@@ -6739,7 +6749,8 @@ function refreshLlmOpts(n){
 function llmOpts(n){
   const f = n.fields, o = {};
   if(f.temperature!=null && f.temperature!=="") o.temperature = +f.temperature;
-  if(f.maxTokens && Number.isFinite(+f.maxTokens)) o.max_tokens = Math.trunc(+f.maxTokens);
+  const limit = typeof f.maxTokens==="number" || typeof f.maxTokens==="string" ? +f.maxTokens : 0;
+  if(limit && Number.isFinite(limit)) o.max_tokens = Math.trunc(limit);
   if(f.format==="JSON") o.response_format = { type:"json_object" };
   if(f.reasoningEffort && f.reasoningEffort!=="default") o.reasoning_effort = f.reasoningEffort;
   if(f.showThinking===true || f.showThinking==="true") o.showThinking = true;
@@ -10405,11 +10416,34 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter, ctx)
   return videoListedUsd(p, f, { dur:dur, audio:audioOn, image:nodeFilter==="i2v", video:videoOn, refs:refOn ? f.refs || 1 : 0, refVideos:f.refVideos }) ?? genericScanUsd(p, dur);
 }
 // chat: $ per 1M tokens × assumed (or node-derived) token counts
-function chatUnitUsd(it, inTokens, outTokens){
-  if(!it) return null;
-  const pin=_num(it.promptUsd1M), pout=_num(it.completionUsd1M);
-  if(pin==null && pout==null) return null;                       // omni "varies_by_modality" → unknown
-  return ((pin||0)*(inTokens ?? EST.llmInTokens) + (pout||0)*(outTokens ?? EST.llmOutTokens))/1e6;
+function chatRate(value){
+  if(typeof value!=="number" && !(typeof value==="string" && value.trim())) return null;
+  return Number.isFinite(+value) && +value>=0 ? +value : null;
+}
+function chatPromptCap(value){
+  const cap = typeof value==="string" && /^\d+$/.test(value.trim()) ? +value : value;
+  return Number.isInteger(cap) && cap>=0 ? cap : null;
+}
+function chatUnitUsd(p, inTok, outTok){
+  if(!p) return null;
+  let pin=chatRate(p.promptUsd1M), pout=chatRate(p.completionUsd1M);
+  const fee=chatRate(p.request);
+  if(pin==null && pout==null && fee==null) return null;    // varies by modality
+  const input=inTok ?? EST.llmInTokens, output=outTok ?? EST.llmOutTokens;
+  // The uncapped input selects a tier for the whole request. Its rates are per 1k, the base rates per 1M.
+  for(const [threshold, i, o] of [
+    [p.highContextThresholdTokens, p.inputPer1kTokensAbove200k, p.outputPer1kTokensAbove200k],
+    [p.firstContextThresholdTokens, p.inputPer1kTokensAboveFirstThreshold, p.outputPer1kTokensAboveFirstThreshold],
+  ]){
+    const limit=chatRate(threshold), a=chatRate(i), b=chatRate(o);
+    if(limit==null || input<=limit || (a==null && b==null)) continue;
+    if(a!=null) pin=a*1000;
+    if(b!=null) pout=b*1000;
+    break;
+  }
+  const billed = Math.min(input, chatPromptCap(p.max_billable_prompt_tokens) ?? input);
+  const usd = ((pin||0)*billed + (pout||0)*output)/1e6 + (fee||0);
+  return Number.isFinite(usd) && usd>=0 ? usd : null;
 }
 // audio: per-1k-chars / per-char-block / per-generation / per-second / per-billing-interval / per-minute
 function audioUnitUsd(pricing, chars, seconds){
@@ -10719,7 +10753,8 @@ function nodeUnitUsd(n){
   if(n.type==="motiondirector" || n.type==="artdirector") return chatUnitUsd(it, motionTokens(n, fields, wiredFieldValue), EST.llmOutTokens);
   if(kind==="chat"){
     const f=fields||{}; const inTok = Math.max(200, Math.round(((f.system||"").length+(f.prompt||"").length)/4)+200);
-    const outTok = f.maxTokens && Number.isFinite(+f.maxTokens) ? Math.trunc(+f.maxTokens) : EST.llmOutTokens;
+    const outTok = llmOpts({fields:{maxTokens:f.maxTokens}}).max_tokens ?? EST.llmOutTokens;
+    if(outTok<1) return null;   // a sent limit below one has no usable price
     return chatUnitUsd(it, inTok, outTok); }
   if(kind==="audio" && t.modelFilter==="denoise"){   // 🎧 Clean voice bills the source's length: the wired node's duration knob, else 30 s
     const l = graph.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")), src = l && byId(l.from.node);

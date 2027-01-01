@@ -28,8 +28,12 @@ def main():
 
     data = json.loads(Path(jobs).read_text(encoding="utf-8"))
     results = []
-    for graph, index in data["graphs"]:
+    for graph, index, chars in data["graphs"]:
         try:
+            if chars is not None:
+                node = graph["nodes"][0]
+                field = "question" if node["type"] == "decide" else "prompt"
+                node["fields"][field] = "x" * chars
             estimate = nanoodle.estimate_graph_cost(graph, data["catalogs"][index])
             item, = (entry for entry in estimate.items if entry["node_id"] == "v")
             results.append({"usd": item["usd"], "basis": item["basis"]})

@@ -711,6 +711,7 @@ for (const [id, network] of [
   ["run/game-networks#three-local-recipes", "steeringnet"],
   ["run/game-networks#override-with-text", "steeringnet"],
   ["run/voice-network#local", "voicenet"],
+  ["run/voice-network#named-cast", "voicenet"],
   ["run/voice-network#wired-pronunciations", "voicenet"],
   ["run/voice-network#text-settings", "voicenet"],
   ["run/voice-network#voice-overrides", "voicenet"],
@@ -723,6 +724,32 @@ for (const [id, network] of [
   for (const type of ["game", "llm", "localskeleton"]) {
     const expanded = { nodes: [...graph.nodes, { type }] };
     assert.throws(() => basicCases([{ id, case: { graph: expanded } }]), /embedded model/);
+  }
+}
+const cast = "Pip = bright\nSol = deep";
+const castEntry = { id: "run/voice-network#named-cast", case: { settings: { "n.pace": "86" },
+  graph: { nodes: [{ id: "v", type: "voicenet", fields: { cast } },
+    { id: "n", type: "voicenet", fields: { pace: 123 } }] } } };
+const castSpec = { nodes: { voicenet: { inputs: [], settings: [{ field: "cast", kind: "textarea" }] } } };
+const [castReplay] = replayCases(castSpec, [castEntry]).cases;
+assert.deepEqual(castReplay.settings, { "v.cast": cast, "n.pace": "86" });
+assert.equal(castReplay.graph.nodes[0].fields.cast, undefined);
+assert.equal(castEntry.case.graph.nodes[0].fields.cast, cast);
+const conflict = structuredClone(castEntry);
+conflict.case.settings["v.cast"] = "old";
+assert.deepEqual(replayCases(castSpec, [conflict]).cases, []);
+// Check refusals with a pending chat step. Any change that could run a
+// Game, accept a charge or skip the expected refusal needs review first.
+for (const name of ["duplicate-person", "bad-id", "unknown-profile", "bad-label", "too-many-people", "array-cast"]) {
+  const id = "run/voice-network#" + name;
+  const graph = { nodes: [{ id: "a", type: "llm" }, { id: "v", type: "voicenet" }], links: [] };
+  const expect = { exit: 1, refused: "v", runError: { code: "invalid-setting" }, requests: [] };
+  const select = extra => basicCases([{ id, case: { graph, expect, ...extra } }]);
+  assert.equal(select({}).length, 1);
+  for (const change of [{ graph: { nodes: [...graph.nodes, { type: "game" }] } },
+    { routes: [{ status: 200 }] }, { graph: { ...graph, links: [{}] } }, { expect: { ...expect, exit: 0 } },
+    { expect: { ...expect, requests: ["chat"] } }, { expect: { ...expect, refused: "a" } }]) {
+    assert.throws(() => select(change), /cast refusals/);
   }
 }
 // The hosted Skeleton fixture must never silently pick up either local model.

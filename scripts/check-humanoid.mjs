@@ -133,7 +133,7 @@ for (const play of [false, true]) {
   const estimate = play ? "nodeUnitUsdPlay" : "nodeUnitUsd";
   vm.runInContext(
     [
-      lift("chatUnitUsd"),
+      lift("chatRate"), lift("chatPromptCap"), lift("chatUnitUsd"),
       lift(estimate),
       lift("isPaidNanoType"),
       src.slice(

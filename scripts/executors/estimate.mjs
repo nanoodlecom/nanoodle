@@ -13,8 +13,12 @@ if (pkg.name !== "nanoodle" || (command && realpathSync(join(root, pkg.bin.nanoo
 const { estimateGraphCost } = await import(pathToFileURL(join(root, pkg.main)));
 if (typeof estimateGraphCost !== "function") throw new Error("Missing estimateGraphCost");
 const { graphs, catalogs } = json(jobs);
-const results = graphs.map(([graph, index]) => {
+const results = graphs.map(([graph, index, chars]) => {
   try {
+    if (chars != null) {
+      const node = graph.nodes[0];
+      node.fields[node.type === "decide" ? "question" : "prompt"] = "x".repeat(chars);
+    }
     const items = estimateGraphCost(graph, catalogs[index]).items.filter(item => item.nodeId === "v");
     if (items.length !== 1) return { error: "expected one result" };
     const { usd, basis } = items[0];

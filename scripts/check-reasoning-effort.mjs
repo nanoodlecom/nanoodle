@@ -113,6 +113,7 @@ function loadEditor() {
   };
   vm.createContext(ctx);
   const code = [
+    extractFn(IDX, "chatRate"), extractFn(IDX, "chatPromptCap"), extractFn(IDX, "chatUnitUsd"),
     extractFn(IDX, "normChat"),
     extractFallback(),
     extractFn(IDX, "reasoningEffortOpts"),
