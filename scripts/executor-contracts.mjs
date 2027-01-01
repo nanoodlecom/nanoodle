@@ -2,7 +2,7 @@
 // Compare the editing surface and exported player in this checkout to real CLI behavior.
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
@@ -98,6 +98,7 @@ function print() {
   if (state.provider) console.log("NanoGPT video catalog  " + Object.keys(state.provider).join(", "));
   if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
+  if (state.workflowFile) console.log("Editor download " + state.workflowFile.extension + " (" + state.workflowFile.type + ")");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
   if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.editorControls + " card controls, " + c.playerSettings + " player settings, " +
@@ -202,6 +203,7 @@ async function verify(options, temp) {
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
   state.advertised = site.workflow.advertised;
+  state.workflowFile = site.editor.workflowFile;
   if (state.releases) {
     const guide = join(root, "guide/run-headless.html");
     state.guide = installPins(existsSync(guide) ? readFileSync(guide, "utf8") : "");
@@ -295,7 +297,12 @@ async function verify(options, temp) {
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
   else {
     log("Checking the editor, player and directory links, saved files and overrides");
-    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"));
+    // Preserve the exact UTF-8 file and suffix. Keep the browser's suggested
+    // title out of paths and exercise spaces and non-ASCII names in every CLI.
+    const { name, text } = site.workflow.download;
+    const path = join(temp, "Århus edit" + extname(name));
+    writeFileSync(path, text, { flag: "wx", mode: 0o600 });
+    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"), path);
     state.counts.workflowCases = files.length;
     await checkCases("workflow", files);
   }

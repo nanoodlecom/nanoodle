@@ -324,10 +324,16 @@ check. A passing source test alone cannot satisfy this job.
   and Cmd+Enter must each execute Split again. Editing the text must invalidate
   the result. Older editors with **Reuse inputs** are checked with the switch
   off and on. Cached results must stay out of saved and shared files.
-  Only viewport movement is ignored in their
-  comparison. The player and all three CLIs run the actual saved and shared
-  graphs. Each CLI also repeats the example with a different input and
-  separator. The results must be exact and all requests must stay at zero.
+  The comparison ignores viewport movement. The player and all three CLIs
+  run the serialized and shared graphs.
+- Captures the editor's **Save** download and checks its graph before any
+  replay. The report records the filename extension, media type, file picker
+  formats and top-level keys under `workflowFile`. The player runs the
+  downloaded graph. Each CLI inspects the original UTF-8 bytes under a name
+  with spaces, a non-ASCII letter and the editor's actual suffix (`.noodle`
+  today). Each runs that file once with the saved values and again with a
+  different input and separator. Results must match exactly with zero
+  provider requests and zero cost.
 - Builds actual compressed (`#g=`) and fallback JSON (`#j=`) editor links
   and reads the player's **Agent** command with compression (`#a=`) and
   without it (`#a=u`). The checker decodes each link locally and verifies its

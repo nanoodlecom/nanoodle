@@ -468,6 +468,12 @@
     "mp4": ["concatMp4","isMp4","mp4ParamsMatch","muxAvc","parseMp4","readEdit"],
     "editMedia": ["editableFiles","editableSource","withoutMedia"]
   },
+  "workflowFile": {
+    "extension": ".noodle",
+    "type": "application/json",
+    "accept": [".json",".noodle","application/json","application/x-nanoodle"],
+    "keys": ["lid","links","name","nid","nodes","v","view"]
+  },
   "nodes": {
     "animate2d": {
       "title": "Animate 2D",
