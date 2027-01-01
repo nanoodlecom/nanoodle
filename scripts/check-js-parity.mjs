@@ -20,8 +20,10 @@ import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT, loadEngine, calls, catalog as playCatalog } from "./play-engine.mjs";
+import { loadEngine, calls, catalog as playCatalog } from "./play-engine.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
+const site = probeSite();
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JS_ROOT = process.env.NANOODLE_JS
   ? resolve(process.env.NANOODLE_JS)
@@ -576,7 +578,7 @@ function diffReqs(playReqs, jsReqs, other = "js") {
 
 async function main() {
   // Warm play engine once (uses scripts/play-engine.mjs recordingFetch → calls[])
-  loadEngine(extendDom);
+  loadEngine(extendDom, { site });
 
   let failed = 0;
   for (const sc of SCENARIOS) {
@@ -584,7 +586,7 @@ async function main() {
     calls.length = 0;
     // seed the SAME catalog into both engines (empty arrays = no catalog, permissive)
     for (const k of ["chat", "image", "video", "audio"]) playCatalog[k] = (sc.catalog && sc.catalog[k]) || [];
-    const playApp = loadEngine(extendDom);
+    const playApp = loadEngine(extendDom, { site });
     const g = playApp.materialize(sc.data);
     const refusal = await playApp.runGraph(g, {}).catch(e => e.message);
     // Filter to paid API traffic only (skip catalog GETs if any)

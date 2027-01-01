@@ -11,10 +11,10 @@
 // Offline; skips cleanly when the njs-engine block is absent.
 
 import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import assert from "node:assert/strict";
-import { loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
+import { ROOT, loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
 // Seed audio ids before any fetch caches a non-empty catalog. "x" is the remix
 // placeholder already in GRAPHS — once audio is non-empty it must be listed too.
@@ -26,11 +26,12 @@ catalog.audio.push(
   { id: "mureka-ai/mureka-v9.5/generate-bgm", supported_parameters: {} },
 );
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const html = readFileSync(join(ROOT, "play.html"), "utf8");
+const site = probeSite();
+const html = readFileSync(join(site, "play.html"), "utf8");
 
 const m = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(html);
 if (!m) {
+  if (site !== ROOT) throw new Error("Missing embedded njs-engine in " + join(site, "play.html"));
   console.log("⊘ skip njs-delegation: no njs-engine block in play.html (run scripts/gen-js-engine.mjs)");
   process.exit(0);
 }
@@ -259,7 +260,7 @@ function flaggedEngine(on, spy, extend) {
       getItem: (k) => (k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (on ? "1" : "0") : null),   // flag defaults ON, so "off" is the explicit "0" opt-out
       setItem() {}, removeItem() {},
     };
-  });
+  }, { site });
   if (on) {
     // hand the vm the REAL bundle, with each runner wrapped so we can prove delegation ran
     const wrapped = { ...ENGINE, RUNNERS: {} };
@@ -284,7 +285,7 @@ for (const [status, scenario] of [[401, "current"], [403, "current"], [401, "rep
       if (scenario === "challenge") return new Response("<!doctype html><title>Vercel Security Checkpoint</title>", { status });
       return Response.json({ error: "invalid fixture key" }, { status });
     };
-  });
+  }, { site });
   const n = node("auth", "llm", { model: "x", prompt: "test" });
   const delegate = app.__njs.runFor(n.type, n, {}, n.id);
   await assert.rejects(() => delegate(n, {}, () => {}, n.id), { code: scenario === "challenge" ? "blocked" : "auth", status });
@@ -325,7 +326,7 @@ for (const [type, kind, statusPath, idParam] of [
       if (phase === "terminal") return Response.json({ status: "FAILED", error: "job is finished" });
       return Response.json({ status: "COMPLETED", audioUrl: media, output: { url: media } });
     };
-  });
+  }, { site });
   const pending = kind === "video" ? app.__njs.PENDING_VIDEO : app.__njs.PENDING_AUDIO;
   const run = (prompt = "a trial") => {
     const n = node("job-node", type, { model: "x", prompt });
@@ -802,7 +803,7 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
     return new Function([...deps, name].map(grab).join("\n") + "\nreturn " + name + ";")();
   }
   const playSrc = html.replace(/<!-- NJS-ENGINE:BEGIN[\s\S]*?NJS-ENGINE:END -->/, "");
-  const indexSrc = readFileSync(join(ROOT, "index.html"), "utf8");
+  const indexSrc = readFileSync(join(site, "index.html"), "utf8");
   const load = (src) => ({
     loraFamily: extractFn(src, "loraFamily"),
     loraCap: extractFn(src, "loraCap", ["loraFamily"]),

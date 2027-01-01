@@ -5,8 +5,13 @@
 // Offline: the editor's own functions in node:vm, and play.html's engine with a recording fetch. No API spend.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
-import { loadEngine, calls, catalog } from "./play-engine.mjs";
+import { join } from "node:path";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
+import { ROOT, loadEngine, calls, catalog } from "./play-engine.mjs";
+
+const site = probeSite();
+const { editorSource, editorVM, videoRules } = editorForSite(site);
 
 const same = (got, want, msg) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want, msg);
 const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -168,9 +173,10 @@ const VIDEO = {
 }
 
 /* ---- app player: built-in sender and library engine send the same fitted request ---- */
-const html = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const html = readFileSync(join(site, "play.html"), "utf8");
 const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(html);
 const win = {};
+if (!bundle && site !== ROOT) throw new Error("Missing embedded njs-engine in " + join(site, "play.html"));
 if (bundle) new Function("window", bundle[1])(win);
 catalog.video = Object.entries(VIDEO).map(([id, parameters]) => ({ id, name: id, supported_parameters: { parameters }, capabilities: { text_to_video: true, image_to_video: true }, pricing: {} }));
 
@@ -182,7 +188,7 @@ for (const library of bundle ? [false, true] : [false]) {
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.push(k); return fn(...a); }])) };
     extend?.(ctx);
-  });
+  }, { site });
   const app = engine();
   const send = async (graph) => {
     const notes = [];

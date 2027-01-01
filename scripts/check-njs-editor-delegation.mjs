@@ -15,17 +15,19 @@
 // Offline; skips cleanly when vendor/njs-engine.js is absent.
 
 import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { videoRules } from "./lib/editor-vm.mjs";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
+import { ROOT } from "./play-engine.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
-const VENDOR = join(ROOT, "vendor", "njs-engine.js");
+const site = probeSite();
+const { editorSource: SRC, videoRules } = editorForSite(site);
+const VENDOR = join(site, "vendor", "njs-engine.js");
 
 if (!existsSync(VENDOR)) {
+  if (site !== ROOT) throw new Error("Missing " + VENDOR);
   console.log("⊘ skip njs-editor-delegation: vendor/njs-engine.js missing (run scripts/gen-js-engine.mjs)");
   process.exit(0);
 }
