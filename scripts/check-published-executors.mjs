@@ -6,7 +6,10 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
-import { checkSnapshot, expectedCommit, installCommands, installedFiles, installedPath, publicationFor } from "./ci-published-executors.mjs";
+import { catalogKinds } from "./executors/model-inventory.mjs";
+import { basicGroups } from "./executors/report.mjs";
+import { checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
+  publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
 assert.equal(expectedCommit("", build), build);
@@ -151,19 +154,71 @@ for (const [name, version] of Object.entries(releases)) {
 const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
 const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
 const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
-const shared = Object.keys(baseline.fixtures.estimates).length;
+const shared = baseline.fixtures.estimateCases;
+const groups = Object.keys(baseline.fixtures.estimates).length;
+assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
 const page = { pass: sourceVideo, fail: 0 }, sdk = { pass: sourceVideo + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
 report.estimates = { shared, sourceVideo, surfaces };
 report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
-const ok = { pass: 1, fail: 0, skip: 0 };
-for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) report[group] = { js: ok, py: ok, rs: ok };
+const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
+const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
+report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [] };
+checkedAtEnd.modelCatalogs = models;
+report.workflowFile = baseline.workflowFile;
+const batches = inspectionBatches(baseline);
+const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
+assert(onlyNodes > 0);
+assert.equal(batches - onlyNodes, Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0));
+const inspections = batches * 3;
+report.counts = { batches, inspections };
+report.basicCases = structuredClone(baseline.basicCases);
+assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", "inputs", "mock", "overrides", "replay", "workflow"]);
+for (const [group, field] of Object.entries(basicGroups)) {
+  const ids = report.basicCases[group];
+  assert(ids.length && ids.every(id => typeof id === "string" && id.length));
+  assert.equal(ids.length, new Set(ids).size);
+  const ok = { pass: ids.length, fail: 0, skip: 0 };
+  report.counts[field] = ids.length;
+  report[group] = { js: ok, py: ok, rs: ok };
+}
 checkSnapshot(setup, report);
-assert.throws(() => checkSnapshot(setup, { ...report, replay: { js: ok, py: ok } }), /replay checks for rs/);
+// A truncated run can have self-consistent pass totals. Require the whole
+// reviewed set, including every step of multi-step price fixtures.
+for (const count of [groups, shared - 1, shared + 1]) {
+  if (count === shared) continue;
+  const partial = { pass: sourceVideo + count, fail: 0 };
+  const estimates = { sourceVideo, shared: count, surfaces: { ...surfaces, js: partial, py: partial } };
+  assert.throws(() => checkSnapshot(setup, { ...report, estimates }), /shared price/);
+}
+for (const counts of [{ batches: undefined }, { inspections: undefined }, { inspections: 0 },
+  { inspections: inspections - 1 }, { inspections: inspections + 1 },
+  { batches: 0, inspections: 0 }, { batches: batches - 1, inspections: inspections - 3 }]) {
+  assert.throws(() => checkSnapshot(setup, { ...report, counts: { ...report.counts, ...counts } }), /inspect/i);
+}
+for (const kind of catalogKinds) {
+  const incomplete = { ...report.modelCatalogs, snapshot: { ...snapshot, [kind]: {} } };
+  assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);
+}
+for (const [group, field] of Object.entries(basicGroups)) {
+  const partial = { pass: report.counts[field] - 1, fail: 0, skip: 0 };
+  const truncated = { ...report[group], js: partial };
+  assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  // A shorter selection shared by all three executors can agree internally.
+  const counts = { ...report.counts, [field]: partial.pass };
+  const each = { js: partial, py: partial, rs: partial };
+  assert.throws(() => checkSnapshot(setup, { ...report, counts, [group]: each }), /Incomplete/);
+  const basicCases = structuredClone(report.basicCases);
+  basicCases[group][0] = basicCases[group].at(-1);
+  assert.throws(() => checkSnapshot(setup, { ...report, basicCases }), /basic cases/);
+}
+assert.throws(() => checkSnapshot(setup, { ...report, replay: { ...report.replay, rs: undefined } }), /replay checks for rs/);
 assert.throws(() => checkSnapshot(setup, { ...report, estimates: { ...report.estimates, surfaces: { ...surfaces, py: page } } }),
   /price checks for py/);
 assert.throws(() => checkSnapshot(setup, { ...report, sourceFiles: { ...sourceFiles, py: {} } }), /package.py.estimate.py/);
 for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { commit: build + "8".repeat(33) } } },
+  { modelCatalogs: null }, { modelCatalogs: { ...report.modelCatalogs, initial: {} } },
+  { checkedAtEnd: { ...checkedAtEnd, modelCatalogs: {} } }, { workflowFile: null }, { counts: {} },
   { deployment: { build: "abcdef0" } }, { videoCatalog: null }, { estimates: { ...report.estimates, sourceVideo: 0 } }, behind, { releaseFiles: {} }, { provider: null },
   { guide: behind.releases }, { sourceFiles: undefined }, { revisions: { ...revisions, py: { commit } } },
   ...[{ live: "abcdef0" }, { js: null }, { rs: "abcdef0" }, { installed: {} }, { releases: {} }, { releaseFiles: {} }, { provider: {} }]

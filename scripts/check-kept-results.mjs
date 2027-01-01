@@ -24,6 +24,9 @@ const PAID = ["story", "voice", "heard", "last"];
 function stub() {
   const set = (k, v) => localStorage.getItem(k) ?? localStorage.setItem(k, v);
   set("noodle_hint_dismissed", "1"); set("noodle_lang", "en"); set("ngpt_key", "offline-key"); set("njs_engine", "0");
+  // An isolated Chrome may report offline even when the fixture serves files.
+  // Control the browser's connection separately from the media server below.
+  Object.defineProperty(navigator, "onLine", { value: localStorage.getItem("offline") !== "1" });
   const model = (id, category, caps, modality) => ({ id, name: id, object: "model", category, capabilities: caps, architecture: { modality, input_modalities: modality.split("->")[0].split("+"), output_modalities: [modality.split("->")[1]] }, pricing: { prompt: 1, completion: 1, per_thousand_chars: 0.01, per_minute: 0.06, currency: "USD" }, supported_parameters: {} });
   const lists = { "/api/v1/models": [model("t/chat", "", { vision: true }, "text+image->text")], "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text", "image"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 }, decision_input: { available: true, image_input: true } }], "/api/v1/audio-models": [model("t/voice", "audio_tts", { text_to_speech: true }, "text->audio"), { ...model("t/voice-design", "audio_tts", { text_to_speech: true }, "text->audio"), supported_parameters: { max_chars: 20 } }, model("t/ears", "audio_stt", { speech_to_text: true }, "audio->text")], "/api/v1/image-models": [{ ...model("t/pic", "", { image_generation: true }, "text->image"), pricing: { per_image: { auto: 0.01 }, currency: "USD" }, supported_parameters: { resolutions: ["auto"] } }] };
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
@@ -97,11 +100,11 @@ function stub() {
 
 if (!chrome) { console.log("⊘ kept-results: no Chrome, nothing checked"); process.exit(0); }
 // What the browser gets for a link in a card, which can load what the page's own code can't read.
-let online = false, slow = null;
+let mediaAvailable = false, slow = null;
 const wav = Buffer.alloc(1644); wav.write("RIFF"); wav.writeUInt32LE(1636, 4); wav.write("WAVEfmt ", 8); [[16, 16, 4], [1, 20, 2], [1, 22, 2], [8000, 24, 4], [16000, 28, 4], [2, 32, 2], [16, 34, 2], [1600, 40, 4]].forEach(([v, at, size]) => wav.writeUIntLE(v, at, size)); wav.write("data", 36);
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const rule = /^\/\n\s+Content-Security-Policy: (.*)$/m.exec(readFileSync(new URL("../_headers", import.meta.url), "utf8"))[1], editor = readFileSync(new URL("../index.html", import.meta.url));
-const files = new Proxy({}, { get: (_, at) => at === "/" ? { body: editor, headers: { "Content-Type": "text/html", "Content-Security-Policy": rule } } : !online || !String(at).startsWith("https://media.example.test/") ? undefined
+const files = new Proxy({}, { get: (_, at) => at === "/" ? { body: editor, headers: { "Content-Type": "text/html", "Content-Security-Policy": rule } } : !mediaAvailable || !String(at).startsWith("https://media.example.test/") ? undefined
   : at.endsWith(".png") ? Promise.resolve(slow).then(() => ({ body: png })) : { body: wav, headers: { "Content-Type": "audio/wav" } } });
 try { await withPage(stub, visits, files); } catch (e) { ok(false, e.stack); }
 console.log(failed ? `✗ check-kept-results: ${failed} failed` : `✓ check-kept-results: ${passed} checks`);
@@ -190,7 +193,7 @@ async function visits({ run, until, open, send, origin, web }) {
 
   // A file this page may not read: its link is kept, and the result comes back while the browser still loads it from there.
   const all = PAID.map((id) => "w1|" + id).sort().join(), buy = async () => { await change("story", "system", "take " + Math.random()); return again(); }, seconds = (s) => Math.round(Date.now() / 1000) + s;
-  await visit(`localStorage.setItem("link", "closed")`); online = true;
+  await visit(`localStorage.setItem("link", "closed")`); mediaAvailable = true;
   sent = await buy();
   ok(kinds(sent) === "chat,voice,heard,chat" && await run("stored()") === all, `a result this page may not read is kept as its link (${await run("stored()")})`);
   seen = await visit(); count(await run("cards()"), 0, "a result that is a link");
@@ -198,10 +201,18 @@ async function visits({ run, until, open, send, origin, web }) {
   ok(kinds(await again()) === "", "and a run doesn't buy it again");
   await change("heard", "language", "es"); await visit(); const next = await again();
   ok(kinds(next) === "heard,chat" && next[0].link === sent[2].link, `the next step gets the link (${JSON.stringify(next)})`);
-  online = false; seen = await visit();
-  ok(seen.done === "story,heard,last" && !/voice/.test(await run("stored()")), `once the browser can't load it, it is gone (${seen.done})`); count(await run("cards()"), 3, "a link that is gone");
+  // Offline, a failed load hides the audio but leaves its link for the next visit.
+  mediaAvailable = false; seen = await visit(`localStorage.setItem("offline", "1")`);
+  ok(seen.done === "story,heard,last" && !seen.sent && await run("stored()") === all, `offline keeps the unverified link (${seen.done})`);
+  mediaAvailable = true; seen = await visit(`localStorage.removeItem("offline")`);
+  ok(seen.done === PAID.join() && !seen.sent && await run("byId('voice').out.audio") === sent[2].link, `reconnecting restores the same audio (${seen.done})`);
+  // Online, the same load failure confirms the file is gone. Only its record should be deleted.
+  mediaAvailable = false; web.length = 0; seen = await visit();
+  const remaining = await run("stored()");
+  ok(web.includes(sent[2].link) && seen.done === "story,heard,last" && !seen.sent && remaining === "w1|heard,w1|last,w1|story",
+    `once the browser can't load it, it is gone (${seen.done}, stored ${remaining})`); count(await run("cards()"), 3, "a link that is gone");
   // A link says itself when it ends. Then nobody asks for it.
-  online = true;
+  mediaAvailable = true;
   const stamp = (at) => new Date(at * 1000).toISOString().replace(/[-:]|\.\d+/g, "");
   const noon = Date.UTC(2026, 0, 2, 12), ends = await run(`[["?Expires=${noon / 1000}"], ["?X-Amz-Date=20260102T110000Z&X-Amz-Expires=3600"], ["?X-Goog-Expires=3600&X-Goog-Date=20260102T110000Z"], ["?sig=a%2Bb&se=2026-01-02T12%3A00%3A00Z"], ["?se=no&Expires=soon"], [""]].map(([q]) => linkEnds("https://media.example.test/1" + q)).join()`);
   ok(ends === [noon, noon, noon, noon, "", ""].join(), `the end of a link is read from it (${ends})`);
@@ -227,7 +238,7 @@ async function visits({ run, until, open, send, origin, web }) {
   ok(kinds(sent) === "" && await run("byId('pic').out.image") === pic && /story,pic,sees,last$/.test(seen.done), `then the picture is back and no step is bought (${JSON.stringify(sent)}, ${seen.done})`); count(await run("cards()"), 0, "a picture that is a link");
   slow = null; seen = await visit(); ok(seen.done === "story,pic,sees,last", `and after another reload (${seen.done})`);
   await load(GRAPH); await run(`["w1|pic", "w1|sees"].forEach(forgetResult)`);
-  online = false; await run(`localStorage.removeItem("link")`); await change("heard", "language", "de"); await buy();
+  mediaAvailable = false; await run(`localStorage.removeItem("link")`); await change("heard", "language", "de"); await buy();
 
   // Workspaces: a second one with the same step names has its own. Closing it deletes them, Undo brings them back.
   await run(`openWorkspaceWithGraph(${JSON.stringify(GRAPH)}, "Second"), new Promise((r) => setTimeout(r, 400))`);

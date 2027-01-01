@@ -54,8 +54,10 @@
       <p>Download <a href="/guide/greeting.json" download>greeting.json</a> into your project
       directory. It joins two Text nodes into one output named <strong>Greeting</strong>.
       Each example runs locally and prints <samp>Hello, world!</samp>.</p>
-      <p>To run your own workflow, choose <strong>Save</strong> in the editor, then substitute
-      its JSON filename and output name below. For graphs that call models, set
+      <p>To run your own workflow, choose <strong>Save</strong> in the editor. All three
+      runners read the downloaded <code>.noodle</code> file directly and also accept
+      older <code>.json</code> workflows. Substitute your filename and output name in
+      the examples below. For graphs that call models, set
       <code>NANOGPT_API_KEY</code> in your environment. NanoGPT bills those calls to your balance.</p>
 
       <h3 id="javascript">JavaScript</h3>
@@ -159,9 +161,9 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.24.1">Python 0.24.1</a>,
         activate a virtual environment with Python 3.11 or newer first.</p>
 <pre><code>python -m pip install "nanoodle[render3d]==0.24.1"</code></pre>
-        <p>For <a href="https://docs.rs/crate/nanoodle/0.18.1">Rust 0.18.1</a>,
+        <p>For <a href="https://docs.rs/crate/nanoodle/0.19.1">Rust 0.19.1</a>,
         install the CLI with Cargo and run <code>nanoodle-rs --version</code> to check it.</p>
-<pre><code>cargo install nanoodle --locked --version 0.18.1</code></pre>
+<pre><code>cargo install nanoodle --locked --version 0.19.1</code></pre>
       </details>
       <p>To check which options your runner supports, use <code>npx nanoodle --help</code>
       or <code>python -m nanoodle run --help</code>. Look for <code>--save-step</code>

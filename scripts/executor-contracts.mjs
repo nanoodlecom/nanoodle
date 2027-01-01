@@ -2,7 +2,7 @@
 // Compare the editing surface and exported player in this checkout to real CLI behavior.
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
@@ -19,10 +19,11 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
-import { trackCases, writeReport } from "./executors/report.mjs";
+import { basicGroups, trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
+import { checkCatalogs } from "./executors/model-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
 import { workflowCases } from "./executors/workflow.mjs";
 
@@ -40,7 +41,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --check-releases  verify npm, PyPI and crates.io downloads, versions and site install commands
-  --check-provider  verify source-video prices and model options against the public NanoGPT catalog
+  --check-provider  compare six public model lists and verify source-video prices and options
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -98,6 +99,7 @@ function print() {
   if (state.provider) console.log("NanoGPT video catalog  " + Object.keys(state.provider).join(", "));
   if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
+  if (state.workflowFile) console.log("Editor download " + state.workflowFile.extension + " (" + state.workflowFile.type + ")");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
   if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.editorControls + " card controls, " + c.playerSettings + " player settings, " +
@@ -114,10 +116,16 @@ function print() {
     describe(state.videoCatalog.changes, "Public video catalog changes for review");
     describe(state.videoCatalog.duringRun, "Video catalog changes during verification");
   }
+  if (state.modelCatalogs) {
+    const { models, changes, duringRun } = state.modelCatalogs;
+    console.log("Other public model lists  " + Object.entries(models).map(([name, n]) => name + " " + n).join(", "));
+    describe(changes, "Model changes for review");
+    describe(duringRun, "Model changes during verification");
+  }
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
-  if (state.failures.some(d => d.path.startsWith("freshness."))) {
+  if (state.failures.some(d => /^freshness\.(site|js|py|rs)\.(commit|clean|checkout)\b/.test(d.path))) {
     console.log("The selected revisions are no longer current or have local edits. Recheck the latest revisions.");
   }
   if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");
@@ -154,9 +162,14 @@ async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
   const provider = reviewedVideo();
   const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
+  let initialCatalogs;
   if (options["check-provider"]) {
-    log("Comparing reviewed source-video rules with the public NanoGPT catalog");
+    log("Comparing public NanoGPT catalogs and checking source-video rules");
     state.provider = await checkProvider(provider, compare("provider"), undefined, observe);
+    const { snapshot, ...summary } = await checkCatalogs(compare("provider"));
+    initialCatalogs = snapshot;
+    // Do not rewrite the whole inventory on every progress checkpoint.
+    state.modelCatalogs = summary;
   }
   if (options["check-releases"]) {
     log("Verifying executor versions and archives from npm, PyPI and crates.io");
@@ -202,6 +215,7 @@ async function verify(options, temp) {
   log("Loading every card, saving the graph and checking player declarations");
   const site = await readSite(ports, root, compare("apps"));
   state.advertised = site.workflow.advertised;
+  state.workflowFile = site.editor.workflowFile;
   if (state.releases) {
     const guide = join(root, "guide/run-headless.html");
     state.guide = installPins(existsSync(guide) ? readFileSync(guide, "utf8") : "");
@@ -242,6 +256,7 @@ async function verify(options, temp) {
   const fixtures = inventory(entries, compare("fixtures"));
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
+  fixtures.estimateCases = estimates.cases.length;
   const video = Array.from(videoPrices(provider));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
@@ -257,7 +272,7 @@ async function verify(options, temp) {
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
   const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures, provider: priceInventory(video) };
-  if (baseline) differences("contract", { ...baseline, protocols: undefined }, current, state.changes);
+  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
     preview(state.changes, 6).map(c => c.path).join(", "));
@@ -279,7 +294,10 @@ async function verify(options, temp) {
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
 
+  current.basicCases = state.basicCases = {};
   async function checkCases(name, fixtures, { capture = false, coverage = false } = {}) {
+    const check = compare(name);
+    if (Object.hasOwn(basicGroups, name)) state.counts[basicGroups[name]] = fixtures.length;
     const directory = join(temp, name);
     mkdirSync(directory);
     writeFileSync(join(directory, "cases.json"), JSON.stringify(fixtures));
@@ -288,15 +306,24 @@ async function verify(options, temp) {
       show: capture && "contract" }, (id, cmd, r) => tick(caseId(id), cmd, r));
     restoreCaseIds(result);
     state[name] = result.summary;
-    compare(name)("count", fixtures.length, result.cases.length);
-    checkRuns(result, false, compare(name));
+    const ids = result.cases.map(c => c.id);
+    check("cases", fixtures.map(c => c.name), ids);
+    if (Object.hasOwn(basicGroups, name)) {
+      check("unique", ids.length, new Set(ids).size);
+      state.basicCases[name] = ids;
+    }
+    checkRuns(result, false, check);
     return result;
   }
   if (site.workflow.error) compare("workflow")("run", "completed", site.workflow.error);
   else {
     log("Checking the editor, player and directory links, saved files and overrides");
-    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"));
-    state.counts.workflowCases = files.length;
+    // Preserve the exact UTF-8 file and suffix. Keep the browser's suggested
+    // title out of paths and exercise spaces and non-ASCII names in every CLI.
+    const { name, text } = site.workflow.download;
+    const path = join(temp, "Århus edit" + extname(name));
+    writeFileSync(path, text, { flag: "wx", mode: 0o600 });
+    const files = workflowCases(site.workflow, site.editor.runControls, compare("workflow"), path);
     await checkCases("workflow", files);
   }
   const { valid, invalid, values } = overrides(spec, cases);
@@ -312,7 +339,6 @@ async function verify(options, temp) {
 
   log("Checking saved, wired and overridden video choices against a fixed catalog");
   const videoCases = catalogCases();
-  state.counts.catalogCases = videoCases.length;
   await checkCases("catalog", videoCases);
 
   if (!batch) return;
@@ -324,14 +350,13 @@ async function verify(options, temp) {
   const { decodePng } = await source("src/local-media.mjs");
   log("Running local media and loopback provider fixtures in all three CLIs");
   const result = await checkCases("mock", selected.map(c => c.case), { capture: true, coverage: true });
-  compare("mock")("cases", selected.map(c => c.id), result.cases.map(c => c.id));
   state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"));
-  state.counts.mockCases = result.cases.length;
   const replay = replayCases(spec, selected);
-  Object.assign(state.counts, { replayCases: replay.cases.length, replayInputs: replay.inputs, replaySettings: replay.settings });
+  Object.assign(state.counts, { replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
   const runs = await checkCases("replay", replay.cases, { capture: true, coverage: true });
+  if (baseline) differences("contract.basicCases", baseline.basicCases, current.basicCases, state.changes);
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name));
   for (const { name } of replay.cases) {
     if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
@@ -392,6 +417,9 @@ async function verify(options, temp) {
     }
     if (options["check-provider"]) {
       state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"), undefined, observe);
+      const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
+      state.modelCatalogs = { ...final, initial: state.modelCatalogs.models };
+      state.checkedAtEnd.modelCatalogs = final.models;
     }
     if (state.releases) {
       Object.assign(state.checkedAtEnd, await readPublication());
