@@ -83,6 +83,9 @@ for (const [patchling, directMotion] of [[site, siteDirector], [packed, frame.No
   const tilted = await directMotion({ ...settings, plan: path, chat: async () => block(tilt) });
   assert.equal(tilted, canonical({ ...path, tilt: -45 }));
   assert.equal(canonical(path), shape, "The caller's plan is unchanged");
+  // A closed fence shows that the answer is whole, so a wrong line count does not look like a lost line.
+  const miscounted = tilt.replace("-7 +7", "-7,3 +7,2"), tiltOnly = canonical({ tilt: -45 });
+  assert.equal(await directMotion({ ...settings, chat: async () => block(miscounted) + "\nDone." }), tiltOnly);
 
   async function reject(response, error, overrides = {}, expectedCalls = 1) {
     let attempts = 0;
@@ -113,6 +116,7 @@ for (const [patchling, directMotion] of [[site, siteDirector], [packed, frame.No
   await reject(block(pathEdit("drift").replace('+  "path"', '+ "path"')), /did not change/);
   await reject(block(pathEdit("orbit", "bounce")), /could not apply/);
   await reject("x".repeat(16385), /16,384/);
+  for (const open of [miscounted, "```diff\n" + miscounted]) await reject(open, /could not apply/);
   await reject(null, /text reply/);
   await reject(block(orbit.replaceAll("motion.json", "other.json")), /motion\.json alone/);
   await reject(block(orbit.replace("+++ b/motion.json", "+++ /dev/null")), /motion\.json alone/);

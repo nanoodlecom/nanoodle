@@ -19,7 +19,7 @@ export async function patchMotionFile({ step, before, prompt, instructions, mode
     throw new Error(`Could not load ${step}. Reopen the app and try again.`);
   const files = { [file]: before };
   const options = { model: model.trim(), apiKey: "host", signal };
-  let called = false;
+  let called = false, closed = false;
   const diff = await patchling.generateDiff(patchling.buildEnvironment(files), prompt.trim(), {
     ...options, prepend: instructions, images, temperature: 0,
     callLlm: async ({ messages }) => {
@@ -29,6 +29,7 @@ export async function patchMotionFile({ step, before, prompt, instructions, mode
       let content = await chat(messages, options.model, { temperature: 0, signal });
       if (typeof content !== "string" || content.length > limit)
         throw new Error(`${step} needs a text reply of at most ${limit.toLocaleString("en-US")} characters. Try a smaller change.`);
+      closed = /\n\s*```\s*$/m.test(content.split(/^\s*```\s*diff\s*$/m).at(-1));
       // Some chat providers omit Markdown fences around a complete diff.
       if (/^(diff --git |--- )/.test(content.trimStart()) && !content.includes("```"))
         content = "```diff\n" + content.trim() + "\n```";
@@ -40,7 +41,8 @@ export async function patchMotionFile({ step, before, prompt, instructions, mode
   checkPatch(diff, step, file);
   let result;
   try {
-    result = await patchling.smartapply(diff, files, {
+    // Without its fence, a diff with a wrong line count looks as if the end of the answer had cut it off.
+    result = await patchling.smartapply(closed ? "```diff\n" + diff.replace(/\n$/, "") + "\n```" : diff, files, {
       ...options, anchoredContext: true,
       callLlmForApply: async () => { throw new Error("The diff does not fit."); },
     });
