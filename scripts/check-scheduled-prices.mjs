@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Fixed UTC snapshots of the reviewed chat discount, with no provider calls.
+// Fixed UTC snapshots of recurring and one-off chat discounts, with no provider calls.
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { ENDPOINTS } from "./lib/model-endpoints.mjs";
 import { catalogKinds, checkCatalogs, reviewedIndex } from "./executors/model-inventory.mjs";
-import { scheduledRates, scheduledTransition } from "./executors/scheduled-prices.mjs";
+import { scheduledRates, scheduledTransition, staleSchedule } from "./executors/scheduled-prices.mjs";
 import { markdown } from "./executors/summary.mjs";
 
 const standard = { prompt: 0.285, completion: 1.14, cacheReadInputPer1kTokens: 0.000006,
@@ -86,14 +86,33 @@ const ids = ["writer", "writer.v4.1", "writer.v4.1:thinking"];
 const chat = row => Object.fromEntries(ids.map(id => [id, structuredClone(row)]));
 const catalogs = rows => Object.fromEntries(catalogKinds.map(k => [k, k === "chat" ? rows : { other: {} }]));
 const baseline = catalogs(chat(base));
-async function compare(rows, previous = baseline, delayAudio) {
+async function compare(rows, { reviewed = baseline, previous = reviewed, delayAudio } = {}) {
   const request = async url => {
     const kind = catalogKinds.find(k => url === "https://api.nano-gpt.com" + ENDPOINTS[k]);
     if (kind === "audio" && delayAudio) await delayAudio();
     const data = Object.entries(catalogs(rows)[kind]).map(([id, value]) => ({ id, ...value }));
     return Response.json({ object: "list", data, meta: { count: data.length } });
   };
-  return checkCatalogs(key => assert.fail(key), previous, request, baseline);
+  return checkCatalogs(key => assert.fail(key), previous, request, reviewed);
+}
+
+// Gemini Flash advertised a discount with an end time and no effective_pricing.
+// An unchanged cached row can become stale without any difference in its fields.
+const offer = { kind: "promotional_utc_window", label: "promotional_discount", timezone: "UTC",
+  active: true, discount_percentage: 50, multiplier: 0.5, valid_until: utc(8),
+  applies_to: ["prompt", "completion", "cache_read", "cache_write"] };
+const promotion = { pricing: { prompt: 0.75, completion: 3.75 }, pricing_adjustments: [offer] };
+assert.equal(staleSchedule(promotion, time(8) - 1), false);
+assert.equal(staleSchedule(promotion, time(8)), true);
+assert.equal(staleSchedule({ pricing_adjustments: [{ ...offer, active: false }] }, time(9)), false);
+assert.equal(staleSchedule({ pricing_adjustments: [{ kind: "other" }, offer] }, time(9)), true);
+const combined = { ...row(6, 10, false), pricing_adjustments: [{ ...offer, valid_from: utc(7) }] };
+assert.equal(staleSchedule(combined, time(7) - 1), true);
+assert.equal(staleSchedule(combined, time(7)), false);
+assert.equal(staleSchedule(combined, time(8)), true);
+for (const patch of [{ valid_until: undefined }, { valid_until: "bad" }, { active: "true" },
+  { active: undefined }, { valid_from: utc(7) }, { effective_from: utc(7) }, { effective_from: null }]) {
+  assert.equal(staleSchedule({ pricing_adjustments: [{ ...offer, ...patch }] }, time(6)), true);
 }
 
 const clock = mock.method(Date, "now", () => time(5));
@@ -109,16 +128,16 @@ try {
   mixed.writer.route = "extra";
   mixed.writer["pricing.prompt"] = "ambiguous";
   mixed["writer.v4.1"].pricing.unreviewed = true;
-  const reported = await compare(mixed, result.snapshot);
+  const reported = await compare(mixed, { previous: result.snapshot });
   assert.equal(reported.duringRun.length, 3);
   assert.equal(reported.scheduled.length, 23);
   assert(!reported.scheduled.includes("modelCatalogs.chat.writer.pricing.prompt"));
   assert(!reported.scheduled.some(path => path.includes("writer.v4.1.") || path.endsWith(".route")));
   // A slower family crossing the boundary cannot change when chat was read.
-  const stable = await compare(chat(sale), result.snapshot, async () => {
+  const stable = await compare(chat(sale), { previous: result.snapshot, async delayAudio() {
     await new Promise(resolve => setImmediate(resolve));
     clock.mock.mockImplementation(() => time(6));
-  });
+  } });
   assert.deepEqual(stable.scheduled, result.scheduled);
   assert.deepEqual(stable.duringRun, []);
   assert.deepEqual(JSON.parse(reviewedIndex({ ok: true, checkedAtEnd: { modelCatalogs: stable.models },
@@ -141,6 +160,19 @@ try {
   const invalid = chat(base);
   invalid.writer.effective_pricing.valid_until = "bad";
   assert.deepEqual((await compare(invalid)).staleSchedules, ["writer"]);
+
+  clock.mock.mockImplementation(() => time(8));
+  const promoIndex = catalogs(chat(promotion));
+  const cached = await compare(promoIndex.chat, { reviewed: promoIndex });
+  assert.deepEqual(cached.changes, []);
+  assert.deepEqual(cached.duringRun, []);
+  assert.deepEqual(cached.staleSchedules, ids);
+  assert.throws(() => reviewedIndex({ ok: true, checkedAtEnd: { modelCatalogs: cached.models },
+    modelCatalogs: { ...cached, initial: cached.models } }), /stable/);
+  const restored = await compare(chat({ pricing: { prompt: 1.5, completion: 7.5 } }), { reviewed: promoIndex });
+  assert.equal(restored.changes.length, 9);
+  assert.deepEqual(restored.scheduled, []);
+  assert.deepEqual(restored.staleSchedules, []);
 } finally { clock.mock.restore(); }
 
-console.log("Verified recurring UTC prices, stale and malformed offers, and complete catalog drift offline.");
+console.log("Verified recurring UTC prices, expiring promotions, malformed offers and catalog drift offline.");

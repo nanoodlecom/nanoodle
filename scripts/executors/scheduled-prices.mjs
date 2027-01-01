@@ -96,8 +96,17 @@ export function scheduledRates(row) {
 // validity even if there are no changed fields to classify.
 export function staleSchedule(row, at) {
   const info = row.effective_pricing;
-  if (info?.pricing_type !== "scheduled") return false;
-  return !(stamp(info.valid_from) <= at && at < stamp(info.valid_until));
+  if (info?.pricing_type === "scheduled" &&
+      !(stamp(info.valid_from) <= at && at < stamp(info.valid_until))) return true;
+
+  // One-off discounts can have just an end time and no effective_pricing.
+  // Inactive offers describe past or upcoming prices, not the current quote.
+  const offers = row.pricing_adjustments;
+  return Array.isArray(offers) && offers.some(offer => {
+    if (offer?.kind !== "promotional_utc_window" || offer.active === false) return false;
+    return offer.active !== true || !(at < stamp(offer.valid_until)) ||
+      ["valid_from", "effective_from"].some(key => Object.hasOwn(offer, key) && !(stamp(offer[key]) <= at));
+  });
 }
 
 export function scheduledTransition(reviewed, observed, now) {

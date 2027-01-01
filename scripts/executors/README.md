@@ -294,6 +294,10 @@ The report retains the original differences and lists matching paths in
 offers and any changes during verification remain visible for review.
 Even an unchanged row with an expired or invalid time window appears in
 `modelCatalogs.staleSchedules` and blocks a refresh of the model index.
+This includes an active `promotional_utc_window` in `pricing_adjustments`
+from the instant `valid_until` is reached, even without `effective_pricing`.
+Inactive promotions do not invalidate the current quote. Promotion changes
+and restored rates still require review.
 The offline tests exercise both full and discounted prices regardless of
 the current time.
 Only the independently tested price cases above verify the amount a runner
