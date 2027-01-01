@@ -15618,6 +15618,7 @@ function buildNodeEl(n){
   world.appendChild(el);
   n.el = el;
   refreshStepInk(n,ports);
+  if(!isNote) resultRO?.observe(el.querySelector(".result"));   // see makeResultRoom
   fitRO?.observe(el);   // content growth (image result, ghost teaser) re-judges ⊡ — see syncFitBtn
   translateTree(el);   // localize header title, labels, placeholders (skips model id, user fields, results)
 
@@ -19601,6 +19602,9 @@ function setStatus(n, status, msg){
   if(typeof refreshMediaPreviews==="function") refreshMediaPreviews();
   if(!n?.el) return;
   if((status==="run" || status==="error") && typeof releaseGlb==="function" && !trackedResult(n)) releaseGlb(n, "out");
+  // The height before this run. A card that is already running has its notice on it.
+  if(status==="run" && n.el.dataset.status!=="run") n._resultH = n.el.querySelector(".result")?.offsetHeight || 0;
+  else if(status!=="run" && n._resultH!=null) requestAnimationFrame(()=>makeResultRoom(n));
   n.el.dataset.status = status==="done" && gateClosed(n) ? "skip" : status;
   if(status==="done" || status==="run") checkResultsSoon();
   if(status==="run"){
@@ -22098,6 +22102,10 @@ function syncEmptyCanvas(){
 // growth is the LAST thing to happen, so nothing else re-judges ⊡). One shared observer over
 // every node card catches those; buildNodeEl enrolls each new card.
 const fitRO = typeof ResizeObserver!=="undefined" ? new ResizeObserver(()=>syncFitBtn()) : null;
+// A picture or a player gets its height some time after its step is done.
+const resultRO = typeof ResizeObserver!=="undefined" ? new ResizeObserver(seen=>{
+  for(const { target } of seen) makeResultRoom(byId(target.closest(".node")?.dataset.id));
+}) : null;
 // Bring a specific set of nodes into view (used after a described change adds nodes that flow
 // off the right edge on a busy canvas). Centers on just those nodes, only zooming OUT if they
 // don't fit; no-ops when they're already fully visible so we never yank a settled camera.
@@ -27807,11 +27815,20 @@ function separateOnAdd(added, dropPt){
   }
   if(!starts.size) return;
   save();
+  slideCards(starts);
+}
+// Show cards on their way from where they were ({ id: {x,y} }) to where the workflow has them now.
+let sliding = null;
+function slideCards(starts){
   const paint = (id, x, y)=>{ const n = byId(id); if(n?.el){ n.el.style.left = x+"px"; n.el.style.top = y+"px"; } };
+  // A slide that is still under way ends here, for the cards that this one leaves alone.
+  if(sliding) for(const id of sliding.keys()) if(!starts.has(id)){ const n = byId(id); if(n) paint(id, n.x, n.y); }
+  sliding = null;
   let reduce = false;
   try{ reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(_){}
   if(reduce){ for(const id of starts.keys()){ const n = byId(id); if(n) paint(id, n.x, n.y); } redraw(); return; }
   const t0 = performance.now(), dur = 180, token = ++deoverlapFrame;
+  sliding = starts;
   const step = (now)=>{
     if(token!==deoverlapFrame) return;
     const u = Math.min(1, (now-t0)/dur), e = 1-Math.pow(1-u, 3);
@@ -27820,9 +27837,44 @@ function separateOnAdd(added, dropPt){
       paint(id, s.x+(n.x-s.x)*e, s.y+(n.y-s.y)*e);
     }
     redraw();
-    if(u<1) requestAnimationFrame(step);
+    if(u<1) requestAnimationFrame(step); else sliding = null;
   };
   requestAnimationFrame(step);
+}
+// A result makes its card taller. Which cards below move down, and where to, so that it hides none of them and
+// none of them hides it: only those that are in the way, then those that these would cover in turn.
+function roomBelow(cards, id, gap=24){
+  const from = cards.find(c=>c.id===id), moved = new Map();
+  if(!from) return moved;
+  const under = (a,c)=> Math.min(a.x+a.w, c.x+c.w)-Math.max(a.x, c.x) >= Math.min(a.w, c.w)/4;
+  const pushing = [from];
+  // Cards that start beside its header were put next to it or on it by hand.
+  for(const c of cards.filter(c=>c!==from && c.y>=from.y+40).sort((a,b)=>a.y-b.y)){
+    let y = c.y;
+    for(const p of pushing){
+      const bottom = (moved.get(p.id) ?? p.y)+p.h;
+      if(under(p,c) && y<bottom+8) y = Math.round(bottom+gap);
+    }
+    if(y>c.y){ moved.set(c.id, y); pushing.push(c); }
+  }
+  return moved;
+}
+// Only after a run: a saved layout stays as it is when its results come back with the page.
+function makeResultRoom(n){
+  if(n?._resultH==null || !n.el?.isConnected || byId(n.id)!==n || n.el.dataset.status==="run") return;
+  const h = n.el.querySelector(".result")?.offsetHeight || 0, grew = h>n._resultH;
+  n._resultH = h;
+  if(!grew) return;
+  const cards = graph.nodes.filter(m=>m.el).map(m=>({ id:m.id, x:m.x, y:m.y, w:m.el.offsetWidth, h:m.el.offsetHeight }));
+  const starts = new Map();
+  for(const [id,y] of roomBelow(cards, n.id)){
+    const m = byId(id);
+    starts.set(id, { x:parseFloat(m.el.style.left), y:parseFloat(m.el.style.top) });
+    m.y = y;
+  }
+  if(!starts.size) return;
+  save();
+  slideCards(starts);
 }
 // Use the settled world position. During an entrance animation the DOM rect
 // can still describe the old position even though the next paint is elsewhere.
@@ -28341,6 +28393,7 @@ function applyGraphData(d, opts){
           n.out = prev.out;
           if(prev._sig!=null) n._sig = prev._sig;
           if(prev._retry) n._retry = true;
+          if(prev._resultH!=null) n._resultH = 0;   // undo also brings back old places: make room again
         }
       }
       graph.nodes.push(n); buildNodeEl(n);
