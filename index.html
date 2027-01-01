@@ -37353,7 +37353,10 @@ RULES for the diff:
     try{ return await applyJson(gd, rawDiff.replace(/^@@.*/gm, "@@").replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), closed, json, prevSimple, key, model); }
     catch(e){ throw e.name==="SmartApplyError" ? unusable("it is written as JSON, but the file has one statement per line", e.cards) : e; }
   }
-  async function applyJson(gd, rawDiff, closed, before, prevSimple, key, model){
+  async function applyJson(gd, reply, closed, before, prevSimple, key, model){
+    // A reply that gives the same diff twice means it once. A node or link would come twice otherwise.
+    const sections = reply.split(/^(?=--- )/m), edits = sections.map(s=> s.replace(/^(?:diff --git|index) .*/gm, "").trim());
+    const rawDiff = sections.filter((_, i)=> edits.indexOf(edits[i])===i).join("");
     let parsed;
     try{ parsed = gd.parseDiffPerFile(rawDiff); }
     catch(e){ throw unusable(e.message); }   // a patch it will not read, like a rename or mismatched paths

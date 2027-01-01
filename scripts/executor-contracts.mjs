@@ -240,6 +240,10 @@ async function verify(options, temp) {
     const media = await source("src/edit-source.mjs");
     engine.editMedia = Object.keys(media).filter(k => typeof media[k] === "function").sort();
   }
+  if (site.editor.engine.replyEdits) {
+    const { placeEdits, inFence } = await source("src/game.mjs");
+    engine.replyEdits = Object.entries({ inFence, placeEdits }).filter(([, edit]) => typeof edit === "function").map(([name]) => name);
+  }
   compare("site")("engine", engine, site.editor.engine);
   const mediaTools = await import(pathToFileURL(join(root, "vendor/media-tools/media-tools.mjs")).href);
   const videoOverlay = await source("src/video-overlay.mjs");

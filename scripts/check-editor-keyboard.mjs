@@ -75,7 +75,7 @@ function builder(){
  getKey:()=> 'offline-test',loadChatCatalog:async()=>{},resetUsage(){},loadPatchling:async()=>ctx,buildEnvironment:x=>x,NoodleApp:{materialize:x=>x,describeGraph:()=> 'offline graph'},streamingCallLlm:()=>()=>{},ioSignature:()=> 'offline',exitFirstRun(){},syncTitleFromFiles(){},renderApp(){},commit(){return true;},persist(){},usageMeter:()=>'',esc:s=>s,friendlyRunError:e=>e.message,newSuggestion(){},syncSuggest(){},syncApply(){},toast(){},
  tB:s=>s,healthWatch:null,CUST_RUN:{},previewHealth:async()=>null,healthSeen:new WeakMap,followUp:()=>[],applyPartial:(_,files)=>({files,hunks:[{path:'index.html',status:'refused',code:'no_match',reason:'no_anchor',text:'@@\n-offline',declared:null,places:[]}]})};
  Object.assign(ctx,{waitForAppRun:async()=>true,appRunBlocks:()=>false,keepRequest:()=>()=>{},goalId:()=>'offline',markEdit(){}});
- vm.createContext(ctx);vm.runInContext(['renderVersions','selectVersion','pushVersion','stopCustomize','setCustBusy','custLine','inFence','fitEdits','escTitleTag','withTitle','withHeading','withName','runDiffPass','applyCustomize'].map(n=>fn(play,n)).join('\n'),ctx);ctx.renderVersions();return ctx;
+ vm.createContext(ctx);vm.runInContext(['renderVersions','selectVersion','pushVersion','stopCustomize','setCustBusy','custLine','fitEdits','escTitleTag','withTitle','withHeading','withName','runDiffPass','applyCustomize'].map(n=>fn(play,n)).join('\n'),ctx);ctx.renderVersions();return ctx;
 }
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
 async function until(predicate){for(let n=0;n<50&&!predicate();n++)await Promise.resolve();assert(predicate(),'deferred stage was not reached');}

@@ -25,7 +25,7 @@ const constant = (src, name) => src.match(new RegExp("^ *const " + name + " = .*
 // ---- Customize: index.html and app.css of an app. → the files, what the line under the box says, and the second requests ----
 const page = '<!doctype html>\n<title>t</title>\n<h1 id="app-title">t</h1>\n<p>one</p>\n<p>two</p>\n';
 const css = ":root{\n  --a:1;\n}\n.x{\n  color:red;\n}\n.y{\n  margin:0;\n  padding:0;\n}\n.z{\n  color:red;\n}\n.w{\n  background:linear-gradient(90deg, #ffffff, #000000) no-repeat;\n}\n";
-const customizeSource = ["inFence", "fitEdits", "editsText", "escTitleTag", "withTitle", "withHeading", "withName", "runDiffPass"].map(n => lift(play, n)).concat(constant(play, "nOf"), constant(play, "HEALTH")).join("\n");
+const customizeSource = ["fitEdits", "editsText", "escTitleTag", "withTitle", "withHeading", "withName", "runDiffPass"].map(n => lift(play, n)).concat(constant(play, "nOf"), constant(play, "HEALTH")).join("\n");
 async function customize(reply, second = () => assert.fail("a second request")) {
   const elements = {}, files = { "index.html": page, "app.css": css }, seconds = [];
   let said;
@@ -136,6 +136,16 @@ for (const [format, old, now, lost] of [["lines", 'n1.text = "one"', 'n1.text = 
     return { text: got.startsWith("refused: ") ? was : got, was, done: was.replace('"one"', '"ONE"') };
   });
 }
+// A reply that gives the whole diff twice adds its node and its link once.
+for (const [format, hunks] of [["lines", '@@\n n2.prompt = "two"\n+node n3 text\n+n3.text = "three"'],
+  ["json", '@@\n       "id": "n1",\n       "type": "text",\n       "fields": {\n         "text": "one"\n       }\n     },\n+    {\n+      "id": "n3",\n+      "type": "text",\n+      "fields": {\n+        "text": "three"\n+      }\n+    },']]) {
+  const once = await describe(format, f => `${fence}diff\n${heads(f)}${hunks}\n${fence}`);
+  assert.equal(JSON.parse(once).nodes.length, 3, format);
+  for (const git of ["", "diff --git a/F b/F\nindex 12..34 100644\n"]) for (const between of ["\n", `\n${fence}\n${fence}diff\n`]) {
+    const part = f => git.replaceAll("F", f) + heads(f) + hunks;
+    assert.equal(await describe(format, f => `${fence}diff\n${part(f)}${between}${part(f)}\n${fence}`), once, format + between + git); cases++;
+  }
+}
 for (const type of Object.keys(steps)) {
   const was = (await step(type, () => "DONE")).code;
   fits[type] = await shapesOf(type, "@@\n-const one = 1;\n+const one = 9;", "@@\n-const nine = 1;\n+const nine = 9;", async reply => {
@@ -147,7 +157,7 @@ for (const type of Object.keys(steps)) {
 for (const [name, n] of Object.entries(fits)) assert.ok(n >= 6, `${name} used ${n} of ${Object.keys(shapes).length} replies`);
 
 // ---- 2. Customize: what it does with each edit of a reply ----
-const fitEdits = new Function(lift(play, "fitEdits") + "; return fitEdits;")();
+const fitEdits = new Function("window", lift(play, "fitEdits") + "; return fitEdits;")(window);
 const fit = (diff, files = { "index.html": page, "app.css": css }) => {
   const { files: after, missed, ...rest } = fitEdits(patchling, `${fence}diff\n${diff}\n${fence}`, files);
   return { page: after["index.html"], css: after["app.css"], missed: missed.map(m => `${m.path} ${m.code}`), texts: missed.map(m => m.text), ...rest };
@@ -186,10 +196,37 @@ assert.equal(fit(`${heads("index.html")}@@ -40,0 +41 @@\n+<p>three</p>`).page, p
   const r = fitEdits(patchling, `${fence}diff\n${heads("index.html")}@@ -4,2 +4,2 @@\n-<p>one</p>\n+<p>1`, { "index.html": page });
   assert.deepEqual([r.files["index.html"], r.fit, r.missed.map(m => m.reason)], [page, 0, ["cut_off"]]);
 }
+{ // A reply that gives an edit twice means it once: below a second file header, in a second fence, or with another way to write its numbers.
+  const once = page.replace("<p>one</p>\n", "<p>one</p>\n<p>new</p>\n"), part = heads("index.html") + "@@ -4,0 +5 @@\n+<p>new</p>";
+  for (const diff of [`${part}\n${part}`, `${part}\n${fence}\n${fence}diff\n${part}`, `${part}\n${part.replace("-4,0 +5", "-4,0 +5,1")}`]) {
+    const r = fit(diff);
+    assert.deepEqual([r.page, r.fit, r.missed], [once, 1, []], diff); cases++;
+  }
+  const block = `<<<<<<< SEARCH\n<p>one</p>\n=======\n<p>1</p>\n>>>>>>> REPLACE`, twice = fit(`${block}\n${block.replaceAll("one", "two").replace("1", "2")}`, { "index.html": page });
+  assert.deepEqual([twice.page, twice.missed], [page.replace("one", "1").replace("two", "2"), []], "two blocks in one fence"); cases++;
+}
+{ // An added line that is there already counts for the numbers below it, so the later edit goes to the second red line and not to the first.
+  const was = "a\nnew\nb\nred\nc\nd\ne\nred\nf\n", r = fit(`${heads("app.css")}@@ -1,2 +1,3 @@\n a\n+new\n b\n@@ -7 +8 @@\n-red\n+blue`, { "app.css": was });
+  assert.deepEqual([r.css, r.fit, r.same, r.missed], [was.replace("red\nf", "blue\nf"), 1, 1, []]); cases++;
+}
+{ // The reply took a line out that is gone already. Its twin stays.
+  const was = "a\nb\nc\nd\ne\nf\ng\na\nx\nb\n", r = fit(`${heads("app.css")}@@ -1,3 +1,2 @@\n a\n-x\n b`, { "app.css": was });
+  assert.deepEqual([r.css, r.fit], [was, 0]); cases++;
+}
+{ // An empty line above the end of the fence is no part of the edit, and a wrong line count in a closed fence is no sign of a lost line.
+  for (const diff of [`@@ -4 +4 @@\n-<p>one</p>\n+<p>1</p>\n`, `@@ -4,2 +4,2 @@\n-<p>one</p>\n+<p>1</p>\n`, `@@ -4,2 +4,2 @@\n-<p>one</p>\n+<p>1</p>`]) {
+    const r = fit(heads("index.html") + diff);
+    assert.deepEqual([r.page, r.missed], [page.replace("<p>one</p>", "<p>1</p>"), []], diff); cases++;
+  }
+}
 { // Blocks for two files, each with its path.
   const block = (path, a, b) => `${path}\n<<<<<<< SEARCH\n${a}\n=======\n${b}\n>>>>>>> REPLACE\n`;
   const r = await customize(`${fence}diff\n${block("index.html", "<p>one</p>", "<p>1</p>")}${block("app.css", "  --a:1;", "  --a:2;")}${fence}`);
   assert.ok(r.page.includes("<p>1</p>") && r.css.includes("--a:2;")); assert.match(r.text, /Applied/); assert.equal(r.seconds.length, 0);
+}
+{ // An edit that fits nowhere can be tried again, also when the other one of the reply changes nothing.
+  const r = await customize(`${fence}diff\n${both("@@ -4 +4 @@\n-<p>nine</p>\n+<p>9</p>", "@@ -2 +2 @@\n-  --a:1;\n+  --a:1;")}\n${fence}`, () => "x");
+  assert.deepEqual([r.page, r.css, r.seconds.length], [page, css, 1]); assert.match(r.text, /so nothing changed/); assert.match(r.rest, /<p>9<\/p>/); cases++;
 }
 { // A second model gets the lines that are not there, and nothing else. An edit that fits two places is the user's to settle.
   const reply = `${fence}diff\n${both("@@ -4 +4 @@\n-<p>one</p>\n+<p>1</p>\n@@ -5 +5 @@\n-<p>two.</p>\n+<p>2</p>", "@@\n" + red)}\n${fence}`;
