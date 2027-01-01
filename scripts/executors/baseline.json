@@ -9919,6 +9919,111 @@
         "warnings": []
       }
     },
+    "media/game#parts": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
+              {"content":"BRIEF\nwalk to the flag","role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": [
+                  {"text":{"length":6703,"sha256":"b78bcf8193f62bfcd73bc436a6fb5db13b439a5b74e40c7c8b3e55f450e99bd7"},"type":"text"},
+                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":0,"walk":[98],"won":false}},"type":"image_url"}
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [{"content":{"length":3613,"sha256":"2c0fa31f925b0d2362fae158400b443190b6e20b5cb71e4ce313759d28c0573d"},"role":"user"}],
+            "model": "tencent/hy4-flash",
+            "reasoning_effort": "none",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": [
+                  {"text":{"length":6807,"sha256":"329ed6e8fcd3b680c99e000107afdd7bf77026a3c6b251294f29111f96a56f5a"},"type":"text"},
+                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":7,"walk":[152],"won":true}},"type":"image_url"}
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.04,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Walk_cast.jpg",
+            "image": "{{out}}/Walk_image.jpg",
+            "map": "{{out}}/Walk_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.04,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Walk":"{{out}}/Walk.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "media/game#blind-model": {
       "requests": [
         {
@@ -11323,111 +11428,6 @@
         "runError": null,
         "warnings": []
       }
-    },
-    "media/game#parts": {
-      "requests": [
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
-              {"content":"BRIEF\nwalk to the flag","role":"user"}
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {
-                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
-                "role": "system"
-              },
-              {
-                "content": [
-                  {"text":{"length":6703,"sha256":"b78bcf8193f62bfcd73bc436a6fb5db13b439a5b74e40c7c8b3e55f450e99bd7"},"type":"text"},
-                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":0,"walk":[98],"won":false}},"type":"image_url"}
-                ],
-                "role": "user"
-              }
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [{"content":{"length":3613,"sha256":"2c0fa31f925b0d2362fae158400b443190b6e20b5cb71e4ce313759d28c0573d"},"role":"user"}],
-            "model": "tencent/hy4-flash",
-            "reasoning_effort": "none",
-            "temperature": 0
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {
-                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
-                "role": "system"
-              },
-              {
-                "content": [
-                  {"text":{"length":6807,"sha256":"329ed6e8fcd3b680c99e000107afdd7bf77026a3c6b251294f29111f96a56f5a"},"type":"text"},
-                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":7,"walk":[152],"won":true}},"type":"image_url"}
-                ],
-                "role": "user"
-              }
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        }
-      ],
-      "exit": 0,
-      "report": {
-        "contract": 1,
-        "costExact": true,
-        "costUsd": 0.04,
-        "errors": [],
-        "extraOutputs": {
-          "g": {
-            "cast": "{{out}}/Walk_cast.jpg",
-            "image": "{{out}}/Walk_image.jpg",
-            "map": "{{out}}/Walk_map.jpg",
-            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
-          }
-        },
-        "gated": [],
-        "nodes": {"g":{"costUsd":0.04,"error":null,"runId":null,"status":"done"}},
-        "outputs": {"Walk":"{{out}}/Walk.html"},
-        "payments": [],
-        "promptTrims": [],
-        "remainingBalance": null,
-        "runError": null,
-        "warnings": []
-      }
     }
   },
   "cli": {
@@ -11763,7 +11763,7 @@
       "media/framing": 5,
       "media/game-networks": 1,
       "media/game-references": 5,
-      "media/game": 32,
+      "media/game": 34,
       "media/humanoid": 49,
       "media/lettering": 23,
       "media/makers-files": 6,
@@ -11824,7 +11824,7 @@
       "provider/llm-response": 18,
       "provider/llm-video": 11,
       "provider/lora": 25,
-      "provider/motion-answers": 16,
+      "provider/motion-answers": 17,
       "provider/motion-request": 13,
       "provider/music-files": 47,
       "provider/needs-another-input": 4,
@@ -13284,6 +13284,8 @@
       "media/game-references#draw2d-references": "93gZK6PrHPJ1takoMc_O1_--pVUjMjSYnJE5OE3BMeM",
       "media/game-references#build3d-references": "H-hWiet4IqptnOJgxv1E7vY5bi8yyLMSq4tKe8wG6no",
       "media/game#bodies": "2mWBPoOscZk0AwRo3hFFAmPXHayVKcj-SXKikhoH6aA",
+      "media/game#ambiguous-part": "hG2YCrAFYMO43bxx5xekfRgCMc04ya88JqHDlE2Xbyo",
+      "media/game#repeated-part": "qzpQRYWMwa_KUeoSlhnwf9Uf64tatMcTZrjwiOcQSJk",
       "media/game#parts": "WPQ56FDOL4PkoHnVGQsOTWVYCMYmMBJfXtGQ7LgcUHM",
       "media/game#blind-model": "mfmrCNYNS1tgy-1610CD_SZz86c5Ai59OFGTlXgjc30",
       "media/game#most-rounds": "y9Nl7q1dYdENBEryvUA6hATpb9J1sF7OscSP0hE1G3s",
@@ -14412,20 +14414,21 @@
       "provider/lora#moss-image-lora": "g3dLHMVDDNBH6Y7WXQ8rqpsvsSF6ZCV8x50e32Oy0ic",
       "provider/motion-answers#what-counts-as-a-diff": "nIayF-Q3RNha_Qga5kXlLrdKhvQwwTF6xoEj2kJvhcU",
       "provider/motion-answers#thinking-before-the-diff": "_tErLBbrX9LY24e4j5BrA8mX9dbwdceJN46LKWeDvzI",
-      "provider/motion-answers#one-file": "xJebkIr6z5tk2gt1E8hzQpmQ-hrZHK6q4YGGrQHa_zA",
-      "provider/motion-answers#line-numbers": "JwGng6GhIxkp3Qs09doTXoFSoSocNv_rL6DOXQVaXLE",
+      "provider/motion-answers#one-file": "Zi4qY0gc3KeV_UeIquTLkeTweB_uFZTfKIHQRhwzIhc",
+      "provider/motion-answers#line-numbers": "qzQaymzWQVU21LzLr4RqSzPiHZEV9e5MZ_vsjJlFcb8",
       "provider/motion-answers#where-a-hunk-goes": "cAqlA8qJeD9pmARAyPK-PctfVUzHhbhTkU2tEIpUMoU",
       "provider/motion-answers#lines-that-stand-several-times": "S15MipPkFriko4-BiDkCaakyOq-LOMPMVs7-BkO70Aw",
-      "provider/motion-answers#lines-that-differ-a-little": "2-Xosn2tOEkSCUeqITVqS6vXCwfMh-RaHDoi0U_n3Pk",
-      "provider/motion-answers#line-ends": "T07heZ7ix11aTX4HYBtc0XN9YddcNk3kjmB20_8L_xs",
+      "provider/motion-answers#lines-that-differ-a-little": "XnaEHD6-n7-yCnGMbhexLzN-beiAxkO5Tu-LAx6_M9E",
+      "provider/motion-answers#line-ends": "0NBznKnhWFb7fmDBnkl_m2w8_kYM2aT_NkrZSaUYjr4",
       "provider/motion-answers#what-the-new-plan-must-be": "I4xFyVlyN2kM-VTsUejtzYBtX3txTVjgvOatOXj30v4",
       "provider/motion-answers#points": "LfCfU5Nk2sVim5zHfJebuzfQ8mhwFUJK91ysMy2sYkQ",
       "provider/motion-answers#how-numbers-are-written": "yXmygOfP4opwSKJhejZ2vFYCWu5ZAIYMGNc9vfuBdno",
       "provider/motion-answers#long-answers": "G3TZtSO3vL4vaA1kTWoKqlSqwsDOK7Tzr5uVbQyWuLw",
-      "provider/motion-answers#other-names": "Qebhi5tNjufbPNuToa1Ef-VI2CeeghmcvuqIIaUJLe8",
-      "provider/motion-answers#the-end-of-the-file": "cVHbe16p0Y7n4y0hkmjzsyo9gxET7ZRe9HgO6Sbk8BY",
-      "provider/motion-answers#rules-that-few-answers-show": "5r1IZUPizn0DhqPeU6Tw1p04vIigmy9QV5PmZQzkWPM",
-      "provider/motion-answers#answers-by-chance": "6emIREdvJQVX2yVgx9sbLCu_FLsTFpd3pTH4viYnJ4E",
+      "provider/motion-answers#other-names": "B0eD2Qw1Lv1aFD3L4eMpcO9LChmizPakWmLuGXfHS9E",
+      "provider/motion-answers#the-end-of-the-file": "prTou1jdb_AXRVs9eR7ydcQkwncFyEFFMG34e8g6zd8",
+      "provider/motion-answers#rules-that-few-answers-show": "xlKuEb9WUq-_OgjQf-_z6jywb4moNqc2QKEg07Cy7PY",
+      "provider/motion-answers#answers-by-chance": "ghCRAXjSMfD-pKqCzo7gxXCKqsQwqpWzwAvn0d7vB-I",
+      "provider/motion-answers#answers-with-small-mistakes": "TBPGZoi2pvQ7ACY3MbzTYiq06ZKzikx2UtQAYshnRnE",
       "provider/motion-request#request": "7BadH8L8KrqPTwlA3BzOlbVPtYjV6pqb7nwR8oQ4Wwg",
       "provider/motion-request#instructions-twice": "nGudijexqbrvfuPUTHTDnX6VILFs-r3MwTwqLO0drTI",
       "provider/motion-request#model-without-a-temperature": "tL9ohwJVr1DljWQBAcy2ussVrc6upscqIzommPD4q08",
