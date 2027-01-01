@@ -44,6 +44,8 @@ pip.stop() // Stops Pip, leaves Sol alone.
 
 Each name returns the same speaker for the life of the game. Its `text`, `word`, `viseme`, `active` and `stop()` belong to that character. To bind a fitted model, pass it on the first call, as in `kitNetwork.voice("Pip", hero)`. Play short lines on events and draw captions during playback. Use `kitNetwork.voice.names` to list the IDs. An unknown name raises an error. The default `kitNetwork.voice()` is still available for narration.
 
+Start with a single short line after the first tap or key press. If the browser blocks workers, speech is computed on the page and `prepare` cannot run in the background. Wait for the first speaker's `active` flag to clear before starting a group. You can overlap characters once audio is running. Keep captions visible in case a device is slow to start.
+
 The graph saves the mapping, so reloading or changing the speaking order preserves the voices. This is a fixed cast of synthetic speakers. It does not enroll players or remember conversations. Give each character a distinct preset for the clearest contrast. Up to four names are allowed. Start each name with a letter, then use English letters, digits, underscores or hyphens, up to 24 characters in total. Case is ignored.
 
 Run `node scripts/face/make-cast.mjs face-runs` from the website root to replay the [authored game](../../examples/face/starport-radio/game.txt) and its playtests with the matching JavaScript SDK and Chromium installed. Open `face-runs/starport-radio.html` to play offline.

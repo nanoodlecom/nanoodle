@@ -87,6 +87,8 @@ On a Framework running Linux (AMD Ryzen AI Max+ PRO 495), the [browser benchmark
 
 The busy runs shared the CPU with other experiments. The remaining runs used the same machine after those jobs finished. This illustrates how much the machine matters. It is not a mobile latency estimate. See [measurements.json](measurements.json) for longer lines, simultaneous characters and reloads. Precompute predictable responses and split a long speech at sentence breaks.
 
+We also played the scene, quiz and four readings offline in WebKit 27.2 on Linux. With the worker available, four speakers triggered on the first tap all played. In a stress test with workers disabled on a busy computer, starting four long lines in a single handler delayed the audio start event beyond the 2.5-second limit for the first two lines. The player drops late audio to keep a later gesture from replaying it. A short opening exchange with one speaker avoids that burst of work. After starting audio with one character, all four could play together in the same test.
+
 ## Score and tune a voice
 
 Use Python 3.12 and Node 24. The website and the matching JavaScript SDK should be sibling directories. Alternatively point `NANOODLE_JS` at the SDK checkout. From the website root, create a virtual environment and run the following. Only the explicit download step fetches the [pinned evaluator models](meters.py). Keep them out of games. A fresh installation with `pip` also needs package access.
