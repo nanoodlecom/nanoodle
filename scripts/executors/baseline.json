@@ -18048,8 +18048,8 @@
     }
   },
   "provider": {
-    "bytedance/seedance-2.6": {"cases":12396,"digest":"RaX50BPkdAOTFVriMPLAE9aXOFDWn884T9cy1kJpv9s"},
-    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"SMlrAdK4SvcrisTGBixsGRfEcpTyy5pXRoqiEAk5_4M"},
+    "bytedance/seedance-2.6": {"cases":12396,"digest":"Cy1m09--fFtgbYxSytXWpOVxb_35yYZSEO4QOWFbC2s"},
+    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"2APggZvaJ-eyd-2zl7LVtno3L_bqbUYCKO5c4mSpmRk"},
     "bytedance/seedance-2.5-flash": {"cases":6156,"digest":"aIKxoGOljEF3VonUTRosTDP2wnMHpdGw49FQqSvs3B4"},
     "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"GzOOCM-ie0UszzsWKX7x3ngUdzqQcblsV-1spJXeN3c"},
     "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"9SuEAzyLZnbzLEqmgmgNWgb6sT-0Y3ZO1dsJb8-73Uw"},

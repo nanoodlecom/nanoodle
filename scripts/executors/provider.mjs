@@ -1,5 +1,5 @@
 // These are public list terms, not receipts. Offline runs use the reviewed
-// 2026-12-31 subset. Network data never goes to the SDKs or the pages.
+// 2027-01-01 subset. Network data never goes to the SDKs or the pages.
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
 import { videoInventory } from "./video-inventory.mjs";
