@@ -192,6 +192,12 @@ assert.equal(interactive.nodes.find(n => n.type === "lipsync3d").fields.mode, "g
 assert.deepEqual(interactive.links.map(l => l.from.node + "." + l.from.port + ">" + l.to.node + "." + l.to.port),
   ["rig.model>sync.mesh", "sync.model>game.mesh", "voice.network>game.voice"]);
 assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(voicePreview[1], "base64url"))), { v: 1, ...example("voice-local") });
+assert(intro.includes('href="/examples/face/starport-radio/"'));
+assert(text("examples/face/starport-radio/index.html").includes('sandbox="allow-scripts"'));
+const radio = example("starport-radio");
+assert.deepEqual(radio.nodes.map(n => n.type), ["voicenet", "game"]);
+assert.deepEqual(radio.nodes[0].fields.cast.split("\n"), ["Pip = bright", "Sol = warm", "Lux = clear", "Moss = deep"]);
+assert.deepEqual(radio.links.map(l => l.from.node + "." + l.from.port + ">" + l.to.node + "." + l.to.port), ["voice.network>game.voice"]);
 assert(intro.includes('href="/examples/face/echo-steps/"'));
 assert(text("examples/face/echo-steps/index.html").includes('sandbox="allow-scripts"'));
 assert(text("examples/face/echo-steps/game.txt").includes("window.kitNetwork?.voice?.()"));

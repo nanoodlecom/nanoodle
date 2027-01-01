@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-31T00:00:00Z</updated>
+  <updated>2027-01-01T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2027-01-01:changelog/2027-01-01-186f8ddbca80</id>
+    <title type="text">Give four characters their own voices with one Voice Network. In Starport Radio, type a line, tap two portraits to hear them together or try the voice quiz. Swap voices and save a game that speaks English offline. In the editor, set Cast on Voice Network and connect its output to Game.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-01-186f8ddbca80"/>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content type="html">Give four characters their own voices with one Voice Network. In Starport Radio, type a line, tap two portraits to hear them together or try the voice quiz. Swap voices and save a game that speaks English offline. In the editor, set Cast on Voice Network and connect its output to Game. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/examples/face/starport-radio/&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-31:changelog/2026-12-31-28df9466548a</id>
     <title type="text">New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second.</title>

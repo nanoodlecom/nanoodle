@@ -1,0 +1,102 @@
+{
+  "name": "starport-radio",
+  "entry": "Give four characters their own voices with one Voice Network.",
+  "source": "starport-radio-take.mp4",
+  "sourceNote": "Use scripts/face/make-cast.mjs, then record-cast.mjs to render the saved Starport Radio game at 20 fps. Each cue taps the named character's portrait. The WAVs come from the same Voice Network that moves the mouths.",
+  "width": 960,
+  "fps": 20,
+  "crf": 22,
+  "title": "Four voices, one Network",
+  "subtitle": "Give each character a voice that stays with them",
+  "titleFrameAt": 0.1,
+  "voice": {
+    "model": "recorded",
+    "voice": "Starport Radio cast"
+  },
+  "cues": [
+    {
+      "at": 0.7,
+      "speaker": "pip",
+      "text": "One voice network gives us four voices.",
+      "i18n": {
+        "es": "Una sola red de voz nos da cuatro voces.",
+        "fr": "Un seul réseau vocal nous donne quatre voix.",
+        "de": "Ein Sprachnetz gibt uns vier Stimmen.",
+        "pt": "Uma rede de voz nos dá quatro vozes.",
+        "ja": "1 つの音声ネットワークで 4 人の声が出せるよ。"
+      }
+    },
+    {
+      "at": 3.75,
+      "speaker": "sol",
+      "text": "Type a line and tap a face.",
+      "i18n": {
+        "es": "Escribe una frase y toca una cara.",
+        "fr": "Écrivez une phrase et touchez un visage.",
+        "de": "Gib einen Satz ein und tippe ein Gesicht an.",
+        "pt": "Digite uma frase e toque em um rosto.",
+        "ja": "せりふを入力して顔をタップしてね。"
+      }
+    },
+    {
+      "at": 6.1,
+      "speaker": "lux",
+      "text": "Who's flying the ship?",
+      "i18n": {
+        "es": "¿Quién pilota la nave?",
+        "fr": "Qui pilote le vaisseau ?",
+        "de": "Wer fliegt das Schiff?",
+        "pt": "Quem está pilotando a nave?",
+        "ja": "誰が操縦してるの？"
+      }
+    },
+    {
+      "at": 8.25,
+      "speaker": "moss",
+      "text": "Who's flying the ship?",
+      "i18n": {
+        "es": "¿Quién pilota la nave?",
+        "fr": "Qui pilote le vaisseau ?",
+        "de": "Wer fliegt das Schiff?",
+        "pt": "Quem está pilotando a nave?",
+        "ja": "誰が操縦してるの？"
+      }
+    },
+    {
+      "at": 10.3,
+      "speaker": "pip",
+      "text": "Wait! Nobody's flying the ship?",
+      "i18n": {
+        "es": "¡Un momento! ¿Nadie pilota la nave?",
+        "fr": "Attendez ! Personne ne pilote le vaisseau ?",
+        "de": "Moment! Niemand fliegt das Schiff?",
+        "pt": "Espera! Ninguém está pilotando a nave?",
+        "ja": "待って！ 誰も操縦してないの？"
+      }
+    },
+    {
+      "at": 13.05,
+      "speaker": "sol",
+      "text": "Relax. I'm flying the ship.",
+      "i18n": {
+        "es": "Tranquilos. Yo piloto la nave.",
+        "fr": "Du calme. C’est moi qui pilote.",
+        "de": "Ganz ruhig. Ich fliege das Schiff.",
+        "pt": "Calma. Eu estou pilotando a nave.",
+        "ja": "大丈夫。僕が操縦してるよ。"
+      }
+    },
+    {
+      "at": 15.75,
+      "speaker": "moss",
+      "text": "Save the game and take us with you.",
+      "i18n": {
+        "es": "Guarda el juego y llévanos contigo.",
+        "fr": "Enregistrez le jeu et emmenez-nous.",
+        "de": "Speichere das Spiel und nimm uns mit.",
+        "pt": "Salve o jogo e leve a gente com você.",
+        "ja": "ゲームを保存して、僕たちを連れていってね。"
+      }
+    }
+  ]
+}

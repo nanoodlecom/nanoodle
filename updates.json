@@ -1,5 +1,34 @@
 [
   {
+    "date": "2027-01-01",
+    "kind": "feature",
+    "text": "Give four characters their own voices with one Voice Network. In Starport Radio, type a line, tap two portraits to hear them together or try the voice quiz. Swap voices and save a game that speaks English offline. In the editor, set Cast on Voice Network and connect its output to Game.",
+    "i18n": {
+      "es": "Da voz a cuatro personajes con una sola Red de voz. En Starport Radio, escribe una frase y toca dos retratos para oírlos a la vez o prueba el concurso de voces. Intercambia las voces y guarda un juego que hable inglés sin conexión. En el editor, define el Reparto en Red de voz y conecta su salida a Juego.",
+      "fr": "Donnez une voix à quatre personnages avec un seul Réseau vocal. Dans Starport Radio, écrivez une phrase et touchez deux portraits pour entendre les voix ensemble, ou essayez le quiz vocal. Échangez les voix et enregistrez un jeu qui parle anglais hors ligne. Dans l’éditeur, remplissez Distribution dans Réseau vocal et reliez sa sortie à Jeu.",
+      "de": "Gib vier Figuren mit einem einzigen Sprachnetz eigene Stimmen. Gib in Starport Radio einen Satz ein und tippe zwei Porträts an, um beide gleichzeitig zu hören, oder probiere das Stimmenquiz aus. Tausche die Stimmen und speichere ein Spiel, das offline Englisch spricht. Lege im Editor die Besetzung im Sprachnetz fest und verbinde den Ausgang mit Spiel.",
+      "pt": "Dê voz a quatro personagens com uma única Rede de voz. Em Starport Radio, digite uma frase e toque em dois retratos para ouvir as vozes ao mesmo tempo ou experimente o quiz. Troque as vozes e salve um jogo que fala inglês sem conexão. No editor, defina o Elenco na Rede de voz e conecte a saída a Jogo.",
+      "ja": "1 つの音声ネットワークで 4 人に別々の声を割り当てられます。Starport Radio でせりふを入力して 2 人の顔をタップすると、同時に話します。声当てクイズも遊べます。声を入れ替えてゲームを保存すれば、オフラインでも英語で話します。エディターでは音声ネットワークの「キャスト」を設定し、出力をゲームにつないでください。"
+    },
+    "workflow": "https://nanoodle.com/examples/face/starport-radio/",
+    "media": {
+      "src": "updates-media/starport-radio.mp4",
+      "poster": "updates-media/starport-radio.webp",
+      "w": 960,
+      "h": 720,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/starport-radio.en.vtt",
+        "es": "updates-media/starport-radio.es.vtt",
+        "fr": "updates-media/starport-radio.fr.vtt",
+        "de": "updates-media/starport-radio.de.vtt",
+        "pt": "updates-media/starport-radio.pt.vtt",
+        "ja": "updates-media/starport-radio.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
     "date": "2026-12-31",
     "text": "New video model: MAGI-2.5 — 1080p clips of 4 to 30 seconds with dialogue, sound effects, ambience and music generated in a single pass. One model covers text-to-video, image-to-video with an optional end frame, reference-to-video from up to 50 images, 10 videos and 10 audio clips, prompt-guided editing and extension; $0.10 per second."
   },

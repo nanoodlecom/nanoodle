@@ -17,6 +17,7 @@ const read = (name) => readFileSync(resolve(root, name), "utf8");
 const graph = (name) => ({ v: 1, ...JSON.parse(read("examples/face/" + name + ".json")) });
 const mime = {
   ".html": "text/html",
+  ".txt": "text/plain",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
   ".css": "text/css",
@@ -45,6 +46,7 @@ const server = createServer((req, res) => {
       .writeHead(200, {
         "Content-Type": mime[extname(file)] || "application/octet-stream",
         ...(path === "/" || path === "/play" ? { "Content-Security-Policy": policy(path) } : {}),
+        ...(path.includes("/examples/face/starport-radio/") ? { "Content-Security-Policy": policy("/examples/*") } : {}),
       })
       .end(readFileSync(file));
   } catch {
@@ -857,6 +859,75 @@ async function voiceNetwork() {
   }
 }
 
+async function starport() {
+  const ctx = await setup(false), before = requests.length;
+  await ctx.addInitScript(observeSpeech);
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const app = p.frameLocator("#play");
+  const hear = async (host, key) => {
+    const text = host.locator("#line");
+    await text.evaluate(() => delete document.documentElement.dataset.voiced);
+    await text.fill("I found the blue flag!");
+    await host.locator("#scene").focus();
+    await p.keyboard.press(key);
+    const active = host.locator('html[data-voiced="true"]');
+    await active.waitFor({ state: "attached" });
+    const hash = await active.getAttribute("data-audio-hash");
+    await p.keyboard.press("Escape");
+    return hash;
+  };
+  async function download(id) {
+    const [file] = await Promise.all([p.waitForEvent("download"), p.locator(id).click()]);
+    return readFileSync(await file.path(), "utf8");
+  }
+  try {
+    await p.goto(origin + "/examples/face/starport-radio/index.html");
+    await app.locator("#line").waitFor();
+    await p.waitForFunction(() => !!document.querySelector("#play").style.height);
+    await p.screenshot({ path: input("radio-desktop.png"), fullPage: true });
+    const pip = await hear(app, "Digit1"), moss = await hear(app, "Digit4");
+    assert.notEqual(pip, moss);
+    await p.selectOption("#pip", "3");
+    assert.equal(await p.inputValue("#moss"), "0");
+    await p.reload();
+    assert.equal(await p.locator("#pip:enabled").inputValue(), "3");
+    assert.equal(await hear(app, "Digit1"), moss);
+    const graph = JSON.parse(await download("#graphFile"));
+    assert.match(graph.nodes[0].fields.cast, /Pip = deep/);
+    assert.doesNotMatch(JSON.stringify(graph), /blue flag/);
+    const edit = await p.locator("#edit").getAttribute("href");
+    assert.deepEqual(JSON.parse(Buffer.from(edit.split("#j=")[1], "base64url")), graph);
+    const saved = await download("#save");
+    assert.doesNotMatch(saved, /blue flag|radioHeight/);
+    await p.locator("#toggle").click();
+    await app.locator("#quiz:disabled").waitFor({ state: "attached" });
+    assert.doesNotMatch(await download("#save"), /function voicePlayer/);
+    assert.deepEqual(JSON.parse(await download("#graphFile")).links, []);
+    await p.locator("#wire").click();
+    await p.locator("#reset").click();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await app.locator("#quiz:enabled").waitFor();
+    assert.equal(await hear(app, "Digit1"), pip);
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await p.screenshot({ path: input("radio-phone.png"), fullPage: true });
+    offline = true;
+    writeFileSync(input("radio-saved.html"), saved);
+    await p.goto(pathToFileURL(input("radio-saved.html")).href);
+    assert.equal(await hear(p, "Digit4"), pip);
+    assert.equal(requests.length, before);
+    assert.deepEqual(errors, []);
+    console.log("Starport Radio swaps voices across reload, saves the new cast and disconnects to captions.");
+  } catch (error) {
+    await p.screenshot({ path: input("radio-error.png"), fullPage: true });
+    throw error;
+  } finally {
+    offline = false;
+    await ctx.close();
+  }
+}
+
 async function player(live = false) {
   const sample = live ? "pip-dialogue-local" : "pip-local";
   const prefix = live ? "dialogue" : "face";
@@ -947,7 +1018,7 @@ async function player(live = false) {
   }
 }
 try {
-  const checks = { lesson, editor, narrator, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
+  const checks = { lesson, editor, narrator, starport, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
   const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
   for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);

@@ -21,7 +21,7 @@ A 2D game can read `announcer.word` and `announcer.viseme` each frame, even with
 
 ## Four characters on one wire
 
-Open **Cast** in Voice Network. For [Starport Radio](../../examples/face/starport-radio.json), enter the four assignments below. Use **Try voice** to hear the same line from different cast members.
+[Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to hear the cast and try the voice quiz. To reuse the [graph](../../examples/face/starport-radio.json), open **Cast** in Voice Network and enter the four assignments below. Use **Try voice** to hear the same line from different cast members.
 
 ```text
 Pip = bright

@@ -132,7 +132,7 @@ Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/na
 
 ### Speak during play
 
-**Four characters on one Network.** The [Starport Radio graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
+**Four characters on one Network.** [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to give a character a line, swap two voices or guess who spoke. Save the game to play it offline. The [editable graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
 
 Run `node scripts/face/make-cast.mjs face-runs` from the website root with a matching JavaScript SDK and Chromium. Open `face-runs/starport-radio.html`. This replays the [authored game](starport-radio/game.txt) locally and runs its playtests. It needs no provider key. **Play scene** gives Pip three turns. Type a line and press 1 to 4 for individual speakers, or choose **Hear all four**. In **Voice quiz**, identify six of eight voices to win. Running the graph through a live Game builder can produce a different game and incur a model charge.
 
