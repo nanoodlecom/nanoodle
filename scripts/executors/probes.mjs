@@ -461,19 +461,22 @@ export function inputCases(spec) {
 
 // Remove saved values and give them back through the command line. The original
 // expectations and exact traces must still hold. A case with existing overrides
-// can already address the same field by a display name, so leave it alone.
+// can already address the same field by a display name, so leave it alone
+// except for the reviewed pace override on a separate narrator.
 export function replayCases(spec, entries) {
   const cases = [];
   let inputs = 0, settings = 0;
   for (const { id, path, case: c } of entries) {
+    const namedCast = id === "run/voice-network#named-cast" && c?.settings &&
+      Object.keys(c.settings).length === 1 && Object.hasOwn(c.settings, "n.pace");
     // Face Rig still needs its real upload and settings replay. Both requests
     // stop at the same mock HTTP error, before the local gesture model.
     if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest) ||
-        c.inputs || c.settings || c.args || c.argv) continue;
+        c.inputs || (c.settings && !namedCast) || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {
       const row = spec.nodes[type];
-      if (!row || !fields || fields.locked) continue;
+      if (!row || !fields || fields.locked || (namedCast && id === "n")) continue;
       const wired = new Set((test.graph.links || []).filter(l => l.to.node === id).map(l => l.to.port));
       const saved = { ...fields };
       // Keep the setting that enables a lone overlay's controls. With multiple
@@ -504,6 +507,7 @@ export function replayCases(spec, entries) {
         else delete fields[field];
       }
     }
+    if (namedCast && !test.settings["v.cast"]) throw new Error("Missing named cast replay through --set");
     if (!test.inputs && !test.settings) continue;
     inputs += Object.keys(test.inputs || {}).length;
     settings += Object.keys(test.settings || {}).length;

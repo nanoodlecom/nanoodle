@@ -154,16 +154,18 @@ for (const [name, version] of Object.entries(releases)) {
 const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
 const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
 const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
+const chat = baseline.fixtures.chat.cases, decision = baseline.fixtures.decision.cases;
+const common = sourceVideo + chat + decision;
 const shared = baseline.fixtures.estimateCases;
 const groups = Object.keys(baseline.fixtures.estimates).length;
 assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
-const page = { pass: sourceVideo, fail: 0 }, sdk = { pass: sourceVideo + shared, fail: 0 };
+const page = { pass: common, fail: 0 }, sdk = { pass: common + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
-report.estimates = { shared, sourceVideo, surfaces };
+report.estimates = { shared, sourceVideo, chat, decision, surfaces };
 report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
 const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
 const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
-report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [] };
+report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [], scheduled: [], staleSchedules: [] };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
 const batches = inspectionBatches(baseline);
@@ -183,13 +185,24 @@ for (const [group, field] of Object.entries(basicGroups)) {
   report[group] = { js: ok, py: ok, rs: ok };
 }
 checkSnapshot(setup, report);
+for (const patch of [{ scheduled: undefined }, { staleSchedules: undefined }, { scheduled: ["modelCatalogs.chat.unknown"] }]) {
+  const modelCatalogs = { ...report.modelCatalogs, ...patch };
+  assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs }), /pricing window|scheduled price/);
+}
 // A truncated run can have self-consistent pass totals. Require the whole
 // reviewed set, including every step of multi-step price fixtures.
 for (const count of [groups, shared - 1, shared + 1]) {
   if (count === shared) continue;
-  const partial = { pass: sourceVideo + count, fail: 0 };
-  const estimates = { sourceVideo, shared: count, surfaces: { ...surfaces, js: partial, py: partial } };
+  const partial = { pass: common + count, fail: 0 };
+  const estimates = { ...report.estimates, shared: count, surfaces: { ...surfaces, js: partial, py: partial } };
   assert.throws(() => checkSnapshot(setup, { ...report, estimates }), /shared price/);
+}
+for (const [kind, total] of Object.entries({ chat, decision })) {
+  for (const count of [undefined, 0, total - 1, total + 1]) {
+    const page = { pass: common - total + (count ?? 0), fail: 0 }, sdk = { pass: page.pass + shared, fail: 0 };
+    const estimates = { ...report.estimates, [kind]: count, surfaces: { editor: page, player: page, js: sdk, py: sdk } };
+    assert.throws(() => checkSnapshot(setup, { ...report, estimates }), new RegExp(kind + " price"));
+  }
 }
 for (const counts of [{ batches: undefined }, { inspections: undefined }, { inspections: 0 },
   { inspections: inspections - 1 }, { inspections: inspections + 1 },

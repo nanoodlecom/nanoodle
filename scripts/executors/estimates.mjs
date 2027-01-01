@@ -77,16 +77,16 @@ function command(name, dirs, jobs, packages) {
     exe ? "" : join(dirs.py, "src"), exe];
 }
 
-// One invocation per SDK. Deduplicate the provider catalog across the matrix.
+// Deduplicate the provider catalog within each batch.
 // Neither the expected results nor the caller's credentials go to the probes.
-function writeJobs(temp, cases) {
+function writeJobs(temp, cases, start) {
   const catalogs = [], models = new Map();
-  const graphs = cases.map(({ graph, model, catalogs: rows }) => {
-    if (!model) return [graph, catalogs.push(rows) - 1];
+  const graphs = cases.map(({ graph, model, catalogs: rows, chars }) => {
+    if (!model) return [graph, catalogs.push(rows) - 1, chars];
     if (!models.has(model)) models.set(model, catalogs.push({ video: [model] }) - 1);
-    return [graph, models.get(model)];
+    return [graph, models.get(model), null];
   });
-  const file = join(temp, "price-graphs.json");
+  const file = join(temp, "price-graphs-" + start + ".json");
   writeFileSync(file, JSON.stringify({ graphs, catalogs }), { flag: "wx", mode: 0o600 });
   return file;
 }
@@ -100,31 +100,66 @@ export async function pagePrices(root, page, cases) {
   const end = text.indexOf(app ? "let _runCostToken =" : "const fmtUsd =", start);
   if (start < 0 || end < 0) throw new Error("Missing price functions in " + page);
   const { videoRuleConstants } = await import(pathToFileURL(join(root, "scripts/lib/editor-vm.mjs")));
-  let entry;
+  let entry, kind, requested;
+  function lookup(family, id) {
+    if (family !== kind || !entry?.id || id !== entry.id) throw new Error("Unexpected price catalog lookup");
+    requested = true;
+    return entry;
+  }
   const graph = { byId: id => graph.nodes.find(n => n.id === id) };
   const context = {
     graph, STATE: { graph }, byId: graph.byId, t: s => s,
-    NODE_TYPES: { vedit: { modelKind: "video", modelFilter: "v2v" } },
-    SETTING_MODEL_KIND: { vedit: "video" }, selOpts: () => [],
-    catItem: kind => kind === "video" ? entry : null, videoEntry: () => entry, rawCatItem: () => entry,
+    NODE_TYPES: { vedit: { modelKind: "video", modelFilter: "v2v" },
+      llm: { modelKind: "chat" }, decide: { modelKind: "decision" } },
+    SETTING_MODEL_KIND: { vedit: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
+    catItem: lookup, videoEntry: () => entry, rawCatItem: lookup,
   };
   const name = app ? "nodeUnitUsdPlay" : "nodeUnitUsd";
-  const { price, lengths } = runInNewContext(videoRuleConstants + text.slice(start, end) +
-    "\n;({ price: " + name + ", lengths: INPUT_VIDEO_SECS })", context, { timeout: 5000 });
+  // The editor normalizes the raw entry first. Missing tier fields in the
+  // normalizer must be observable even when the quote function is correct.
+  const rules = app ? text.slice(end) : text;
+  const helpers = [
+    rules.match(/^( *)function llmOpts\(n\)\{[\s\S]*?^\1\}/m)?.[0],
+    rules.match(/^ *const IMG_PORT_RE = .+$/m)?.[0],
+    rules.match(/^ *var DECIDE_DEFAULT_MODEL = .+$/m)?.[0],
+    rules.match(/^ *function decideModelId\(id\).+$/m)?.[0],
+    rules.match(/^ *function decideMode\(f\).+$/m)?.[0],
+  ];
+  if (!app) helpers.push(rules.match(/^function normDecision\(m\)\{[\s\S]*?^\}/m)?.[0],
+    rules.match(/^function normChat\(m\)\{[\s\S]*?^\}/m)?.[0]);
+  if (helpers.some(fn => !fn)) throw new Error("Missing chat or decision pricing dependency in " + page);
+  const normalizers = app ? "null" : "{ chat: normChat, decision: normDecision }";
+  const code = [videoRuleConstants, ...helpers, text.slice(start, end)].join("\n");
+  const { price, lengths, normalize } = runInNewContext(code +
+    "\n;({ price: " + name + ", lengths: INPUT_VIDEO_SECS, normalize: " + normalizers + " })", context, { timeout: 5000 });
   const results = [];
   for (const row of cases) {
     const { model } = row;
-    if (entry?.id !== model.id) {
-      entry = { ...model, params: model.supported_parameters.parameters, defaults: model.supported_parameters.defaults || {} };
-    }
     Object.assign(graph, row.graph);
-    // The URL is a label. Mark it as already inspected so the pages never
-    // try loading media to discover a duration on their own.
-    lengths.set(graph.byId("clip").fields.video, null);
+    requested = false;
+    kind = model ? "video" : row.catalogs.chat ? "chat" : "decision";
     try {
-      results.push({ usd: await price(graph.byId("v")) });
+      if (model) {
+        if (entry?.id !== model.id) {
+          entry = { ...model, params: model.supported_parameters.parameters, defaults: model.supported_parameters.defaults || {} };
+        }
+        // Mark the label as inspected so the pages never load media.
+        lengths.set(graph.byId("clip").fields.video, null);
+      } else {
+        const node = graph.byId("v");
+        const raw = row.catalogs[kind][0];
+        entry = app ? raw : normalize[kind](raw);
+        const field = node.type === "decide" ? "question" : "prompt";
+        const fields = { ...node.fields, [field]: "x".repeat(row.chars) };
+        graph.nodes = graph.nodes.map(n => n === node ? { ...node, fields } : n);
+      }
+      const usd = await price(graph.byId("v"));
+      if (!requested) throw new Error("Missing price catalog lookup");
+      results.push({ usd });
     } catch (error) {
-      throw new Error(row.id + " " + error.message);
+      // A bad model must not erase the evidence for the rest of a batch.
+      // checkPrices records the surface and exact case ID for this error.
+      results.push({ error: error?.message || "quote failed" });
     }
   }
   return results;
@@ -152,25 +187,46 @@ export function checkPrices(name, cases, results, check) {
   return counts;
 }
 
-export async function verifyEstimates({ root, dirs, temp, versions, installed, fixtures, video }, check) {
-  const all = fixtures.concat(video);
-  const jobs = writeJobs(temp, all);
+export async function verifyEstimates({ root, dirs, temp, versions, installed, fixtures, video, chat, decision }, check, run = execute) {
+  const pages = video.concat(chat, decision), all = fixtures.concat(pages);
   const env = { PATH: process.env.PATH, HOME: temp, TMPDIR: temp, LANG: "C.UTF-8", NO_COLOR: "1" };
-  const result = { shared: fixtures.length, sourceVideo: video.length, surfaces: {} };
-  for (const name of ["js", "py", "editor", "player"]) {
-    const library = name === "js" || name === "py", cases = library ? all : video;
+  const result = { shared: fixtures.length, sourceVideo: video.length, chat: chat.length, decision: decision.length, surfaces: {} };
+  // A single process can time out on a busy machine with 40,000+ graphs.
+  // Keep the command deadline and check later batches even after a failure.
+  const size = 8192;
+  result.surfaces.js = { pass: 0, fail: 0 };
+  result.surfaces.py = { pass: 0, fail: 0 };
+  for (let start = 0; start < all.length; start += size) {
+    const cases = all.slice(start, start + size), jobs = writeJobs(temp, cases, start);
+    for (const name of ["js", "py"]) {
+      const total = result.surfaces[name], batch = name + ".batch[" + start + "]";
+      let response;
+      try {
+        const { stdout } = await run(command(name, dirs, jobs, installed), temp, env);
+        response = JSON.parse(stdout);
+      } catch (error) {
+        check(batch + ".probe", "complete " + cases[0].id + " through " + cases.at(-1).id, error.message);
+        total.fail += cases.length;
+        continue;
+      }
+      check(batch + ".version", versions[name], response?.version);
+      const count = Array.isArray(response?.results) ? response.results.length : null;
+      if (count !== cases.length) {
+        check(batch + ".count", cases.length, count);
+        total.fail += cases.length;
+        continue;
+      }
+      const { pass, fail } = checkPrices(name, cases, response.results, check);
+      total.pass += pass;
+      total.fail += fail;
+    }
+  }
+  for (const name of ["editor", "player"]) {
     try {
-      let prices;
-      if (library) {
-        const { stdout } = await execute(command(name, dirs, jobs, installed), temp, env);
-        const response = JSON.parse(stdout);
-        check(name + ".version", versions[name], response.version);
-        prices = response.results;
-      } else prices = await pagePrices(root, name, video);
-      result.surfaces[name] = checkPrices(name, cases, prices, check);
+      result.surfaces[name] = checkPrices(name, pages, await pagePrices(root, name, pages), check);
     } catch (error) {
       check(name + ".probe", "all price cases completed", error.message);
-      result.surfaces[name] = { pass: 0, fail: cases.length };
+      result.surfaces[name] = { pass: 0, fail: pages.length };
     }
   }
   return result;

@@ -173,6 +173,12 @@ export function checkSnapshot(setup, report) {
     Array.isArray(catalog.changes) && Array.isArray(catalog.duringRun), "Incomplete video catalog comparison");
   const others = report.modelCatalogs;
   assert(Array.isArray(others?.changes) && Array.isArray(others.duringRun), "Missing public model comparison");
+  assert(Array.isArray(others.scheduled) && Array.isArray(others.staleSchedules),
+    "Missing chat pricing window checks");
+  const paths = Map.groupBy(others.changes, row => row.path);
+  assert(new Set(others.scheduled).size === others.scheduled.length &&
+    others.scheduled.every(path => path.startsWith("modelCatalogs.chat.") && paths.get(path)?.length === 1),
+    "Invalid scheduled price annotations");
   for (const kind of catalogKinds) {
     const count = others.models?.[kind], initial = others.initial?.[kind];
     assert(Number.isSafeInteger(initial) && initial > 0 && count > 0 && count === end.modelCatalogs?.[kind] &&
@@ -180,12 +186,16 @@ export function checkSnapshot(setup, report) {
   }
   // A provider response proves what the catalog said. Require evidence
   // that both installed libraries and both pages actually quoted the jobs.
-  const { sourceVideo, shared, surfaces } = report.estimates;
+  const { sourceVideo, chat, decision, shared, surfaces } = report.estimates;
   assert.equal(sourceVideo, Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0));
+  for (const [kind, count] of Object.entries({ chat, decision })) {
+    assert.equal(count, baseline.fixtures[kind].cases, "Incomplete " + kind + " price checks");
+    assert(Number.isSafeInteger(count) && count >= baseline.fixtures[kind].models);
+  }
   assert.equal(shared, baseline.fixtures.estimateCases, "Incomplete shared price checks");
   assert(Number.isSafeInteger(shared) && shared >= Object.keys(baseline.fixtures.estimates).length);
   for (const name of ["js", "py", "editor", "player"]) {
-    const pass = sourceVideo + (name === "js" || name === "py" ? shared : 0);
+    const pass = sourceVideo + chat + decision + (name === "js" || name === "py" ? shared : 0);
     assert.deepEqual(surfaces[name], { pass, fail: 0 }, "Incomplete price checks for " + name);
   }
   const changes = differences("package", report.sourceFiles, setup.installedFiles);

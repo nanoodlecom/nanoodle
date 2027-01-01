@@ -183,7 +183,8 @@ console.log("dedicated decision catalog and retirement");
       ...pairs.get("index.html"),
     };
     vm.createContext(ctx);
-    vm.runInContext(IDX.slice(IDX.indexOf("function normDecision("), IDX.indexOf("// Edit models verified")) +
+    vm.runInContext(IDX.slice(IDX.indexOf("function chatRate("), IDX.indexOf("function audioUnitUsd(")) +
+      IDX.slice(IDX.indexOf("function normDecision("), IDX.indexOf("// Edit models verified")) +
       IDX.slice(IDX.indexOf("const CATALOG = {"), IDX.indexOf("/* ======================================================================\n   PROMPT LENGTH CAPS")) +
       IDX.slice(IDX.indexOf("function normalizePickerQuery("), IDX.indexOf("function rankPickerMatches(")) +
       ';globalThis.__e={loadCatalog,refreshCatalog,defModelFor,modelDrifted,pickerMatches,setPicker:v=>{picker=v;}};let picker;',ctx);
@@ -204,6 +205,7 @@ console.log("dedicated decision catalog and retirement");
     E.setPicker({ kind:"decision", filter:"decision" });
     ok(E.pickerMatches().some(m=>m.id===text.id && !m.vision) &&
       E.pickerMatches().some(m=>m.id===next && m.promptUsd1M===0.02 && m.completionUsd1M===0), "editor: text workflow can use text-only model and prices come from Decisions");
+    ok(E.pickerMatches().find(m=>m.id===next)?.sortUsd===0.00002, "editor: the picker sorts by the forecast for the decision model");
   }
   {
     const paths = [];

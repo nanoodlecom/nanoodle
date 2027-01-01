@@ -278,6 +278,11 @@ export function voiceProblems(missingInput) {
   }
   probe("voicenet.valid", "voicenet", { delivery: "gentle" }, false);
   probe("voicenet.delivery", "voicenet", { delivery: ["gentle"] }, true);
+  probe("voicenet.cast", "voicenet", { speaker: "clear", cast: "Pip = Bright\nSol = deep\r\nC = clear\nD = warm" }, false);
+  for (const cast of ["Pip = warm\npip = deep", "X# = warm", "Kit = fake", "Pip = deep=warm",
+    "A = clear\nB = clear\nC = clear\nD = clear\nE = clear", ["Pip = warm"]]) {
+    probe("voicenet.cast." + JSON.stringify(cast), "voicenet", { cast }, true);
+  }
   const mesh = { id: "mesh", type: "facerig", fields: {} };
   const lip = (name, fields, refused, extra = {}) =>
     probe("lipsync3d." + name, "lipsync3d", { mode: "game", ...fields }, refused, { mesh, ...extra });

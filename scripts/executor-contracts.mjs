@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
+import { chatPrices, decisionPrices } from "./executors/chat-prices.mjs";
 import { checkHeads, checkLocal, commandLine, fixtureMedia, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
@@ -90,8 +91,9 @@ function print() {
     " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
   if (state.estimates) {
-    const { shared, sourceVideo, surfaces } = state.estimates;
-    console.log(shared + " shared price cases per SDK and " + sourceVideo + " source-video cases per surface");
+    const { shared, sourceVideo, chat, decision, surfaces } = state.estimates;
+    console.log(shared + " shared price cases per SDK, " + sourceVideo + " source-video, " +
+      chat + " chat and " + decision + " decision cases per surface");
     for (const [name, result] of Object.entries(surfaces)) {
       console.log("estimates " + name + " " + result.pass + " passed, " + result.fail + " failed");
     }
@@ -117,9 +119,12 @@ function print() {
     describe(state.videoCatalog.duringRun, "Video catalog changes during verification");
   }
   if (state.modelCatalogs) {
-    const { models, changes, duringRun } = state.modelCatalogs;
+    const { models, changes, duringRun, scheduled = [], staleSchedules = [] } = state.modelCatalogs;
     console.log("Other public model lists  " + Object.entries(models).map(([name, n]) => name + " " + n).join(", "));
-    describe(changes, "Model changes for review");
+    if (scheduled.length) console.log(scheduled.length + " field changes match reviewed UTC pricing windows");
+    if (staleSchedules.length) console.log("Stale or invalid chat pricing windows (" + staleSchedules.length + ") " +
+      brief(staleSchedules).replace(/[\p{C}]/gu, " "));
+    describe(changes.filter(row => !scheduled.includes(row.path)), "Model changes for review");
     describe(duringRun, "Model changes during verification");
   }
   if (state.error) console.error(state.error);
@@ -257,6 +262,9 @@ async function verify(options, temp) {
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
   fixtures.estimateCases = estimates.cases.length;
+  const chat = chatPrices(), decision = decisionPrices();
+  fixtures.chat = chat.inventory;
+  fixtures.decision = decision.inventory;
   const video = Array.from(videoPrices(provider));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
@@ -286,10 +294,10 @@ async function verify(options, temp) {
       throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
     }
   }
-  log("Checking library forecasts and independent source-video quotes in both pages and SDKs");
+  log("Checking library forecasts and independent video, chat and decision quotes in both pages and SDKs");
   checkpoint({ phase: "estimates" });
   state.estimates = await verifyEstimates({ root, dirs, temp, versions, installed: options.installed,
-    fixtures: estimates.cases, video }, compare("estimates"));
+    fixtures: estimates.cases, video, chat: chat.cases, decision: decision.cases }, compare("estimates"));
 
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
@@ -418,7 +426,8 @@ async function verify(options, temp) {
     if (options["check-provider"]) {
       state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"), undefined, observe);
       const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
-      state.modelCatalogs = { ...final, initial: state.modelCatalogs.models };
+      const staleSchedules = [...new Set([...state.modelCatalogs.staleSchedules, ...final.staleSchedules])];
+      state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models };
       state.checkedAtEnd.modelCatalogs = final.models;
     }
     if (state.releases) {

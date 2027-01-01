@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
 import { differences } from "./contract.mjs";
 import { readModels } from "./provider.mjs";
+import { scheduledTransition, staleSchedule } from "./scheduled-prices.mjs";
 import { formatIndex } from "./video-inventory.mjs";
 
 export const catalogKinds = Object.keys(ENDPOINTS).filter(kind => kind !== "video");
@@ -19,6 +20,7 @@ function ordered(value) {
 
 async function inventory(kind, request) {
   const rows = await readModels(kind, request);
+  const observedAt = Date.now();
   const entries = [];
   for (const [id, model] of rows) {
     const { id: _, ...entry } = model;
@@ -34,27 +36,47 @@ async function inventory(kind, request) {
     }
     entries.push([id, entry]);
   }
-  return ordered(Object.fromEntries(entries));
+  return { catalog: ordered(Object.fromEntries(entries)), observedAt };
+}
+
+// Annotate only exact price changes. A model ID or field can contain dots,
+// so leave ambiguous paths and all changes during verification for review.
+function scheduledPaths(baseline, current, observedAt, changes) {
+  const scheduled = [], paths = Map.groupBy(changes, change => change.path);
+  for (const [id, row] of Object.entries(baseline ?? {})) {
+    const transition = scheduledTransition(row, current[id], observedAt);
+    if (!transition) continue;
+    for (const { path } of differences("modelCatalogs.chat." + id, transition.before, transition.after)) {
+      if (paths.get(path)?.length === 1) scheduled.push(path);
+    }
+  }
+  return scheduled;
 }
 
 // Read each fixed endpoint once. An outage in one family must not turn all
 // its rows into removals or prevent us from checking the other families.
 export async function checkCatalogs(check, previous, request, baseline = reviewed()) {
   const results = await Promise.allSettled(catalogKinds.map(kind => inventory(kind, request)));
-  const models = {}, snapshot = {}, changes = [], duringRun = [];
+  const models = {}, snapshot = {}, changes = [], duringRun = [], staleSchedules = [];
+  let scheduled = [];
   for (const [index, kind] of catalogKinds.entries()) {
     const result = results[index];
     if (result.status === "rejected") {
       check("catalogs." + kind, "complete model list", result.reason?.message ?? String(result.reason));
       continue;
     }
-    const current = snapshot[kind] = result.value;
+    const { catalog: current, observedAt } = result.value;
+    snapshot[kind] = current;
     models[kind] = Object.keys(current).length;
     const path = "modelCatalogs." + kind;
     differences(path, baseline[kind], current, changes);
     if (previous?.[kind]) differences(path, previous[kind], current, duringRun);
+    if (kind === "chat") {
+      scheduled = scheduledPaths(baseline.chat, current, observedAt, changes);
+      for (const [id, row] of Object.entries(current)) if (staleSchedule(row, observedAt)) staleSchedules.push(id);
+    }
   }
-  return { models, changes, duringRun, snapshot };
+  return { models, changes, duringRun, scheduled, staleSchedules, snapshot };
 }
 
 export function formatCatalogs(snapshot) {
@@ -65,7 +87,8 @@ export function formatCatalogs(snapshot) {
 }
 
 export function reviewedIndex({ ok, checkedAtEnd, modelCatalogs: result }) {
-  if (!ok || !result || result.duringRun.length || !catalogKinds.every(kind =>
+  if (!ok || !result || result.duringRun.length || !Array.isArray(result.staleSchedules) ||
+      result.staleSchedules.length || !catalogKinds.every(kind =>
     result.models[kind] > 0 && result.models[kind] === result.initial?.[kind] &&
     result.models[kind] === checkedAtEnd?.modelCatalogs?.[kind] &&
     result.models[kind] === Object.keys(result.snapshot[kind]).length)) {

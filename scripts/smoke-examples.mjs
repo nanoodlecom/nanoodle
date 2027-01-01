@@ -134,7 +134,10 @@ const files = [...savedFiles, ...galleryStarters, ...lessons, ...tutorialWorkflo
     ? 'gallery/' + openWorkflow(samples.find(s => s.slug === c.slug)).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...savedFiles, ...galleryStarters, ...cards, ...lessons, ...otherWorkflows.filter(x => x.kind !== 'player'), ...diagrams, ...downloads, ...portable, ...hosted];
-const group = process.env.NANOODLE_TEST_GROUP || 'all';
+// CI gives each app viewport its own browser job. Local apps and all still cover both.
+const selection = process.env.NANOODLE_TEST_GROUP || 'all';
+const appWidth = selection === 'apps-desktop' ? 1440 : selection === 'apps-phone' ? 390 : null;
+const group = appWidth ? 'apps' : selection;
 assert.ok(['all', 'links', 'files', 'apps', 'media', 'picker'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
@@ -2546,7 +2549,9 @@ async function runWidths(...widths) {
 
 // Keep the extra engines' media runs sequential. Release their media
 // processes between viewports too. A fresh context alone shares them.
-if (group === 'media') {
+if (appWidth) {
+  await runWidths(appWidth);
+} else if (group === 'media') {
   await runWidths(390);
   await runWidths(1440);
 } else {

@@ -9,10 +9,13 @@ import { faceRequest } from "./surveys.mjs";
 // Network recipe into a Game, even if a fixture gains a new node or wire.
 const localRecipeSamples = new Set([
   "run/game-networks#three-local-recipes", "run/game-networks#override-with-text",
-  "run/voice-network#local", "run/voice-network#wired-pronunciations",
+  "run/voice-network#local", "run/voice-network#wired-pronunciations", "run/voice-network#named-cast",
   "run/voice-network#text-settings", "run/voice-network#voice-overrides", "run/voice-network#delivery-array",
 ]);
 const localRecipeTypes = new Set(["text", "collisionnet", "effectsnet", "steeringnet", "voicenet"]);
+const castRefusals = new Set([
+  "duplicate-person", "bad-id", "unknown-profile", "bad-label", "too-many-people", "array-cast",
+].map(name => "run/voice-network#" + name));
 const speechRefusals = new Set([
   "speech-source-game", "speech-source-recording", "mode-array", "take-array", "strength-array",
   "expression-array", "blink-array", "cues-array", "dialogue-array",
@@ -30,7 +33,7 @@ export const samples = [
   "provider/vision#default-question", "provider/transition-director#particlemorph",
   "interface/setting-repair", "interface/setting-values#select-saved-value",
   "interface/atelier", "provider/atelier",
-  "interface/game-networks", ...localRecipeSamples,
+  "interface/game-networks", ...localRecipeSamples, ...castRefusals,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
@@ -136,6 +139,18 @@ export function basicCases(entries) {
       }
       continue;
     }
+    // A malformed cast must stop the whole graph before the unrelated chat
+    // request. No Game node can speak even if preflight stops rejecting it.
+    if (castRefusals.has(id)) {
+      const [chat, voice] = fixture.graph.nodes;
+      if (fixture.graph.nodes.length !== 2 || chat.type !== "llm" || voice.type !== "voicenet" ||
+          fixture.graph.links?.length || fixture.routes?.length || fixture.expect?.exit !== 1 ||
+          fixture.expect?.refused !== voice.id || fixture.expect?.runError?.code !== "invalid-setting" ||
+          !Array.isArray(fixture.expect.requests) || fixture.expect.requests.length) {
+        throw new Error("Keep cast refusals free of Game nodes and provider requests in basic mode.");
+      }
+      continue;
+    }
     const allowed = localRecipeSamples.has(id) ? localRecipeTypes : basicTypes;
     const step = fixture.graph.nodes.find(n => !allowed.has(n.type));
     if (step) throw new Error("Review " + id + " before running " + step.type + " in basic mode. Keep embedded model runs in the full suite.");
@@ -184,6 +199,7 @@ const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
   ...["cannot-grant-speech-with-text", "voice-object", "voice-array"].map(name => ["run/voice-network#" + name, { Game: null }]),
   ["run/voice-network#delivery-array", { "Voice Network": null }],
+  ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],

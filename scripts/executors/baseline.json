@@ -10963,6 +10963,135 @@
         "warnings": []
       }
     },
+    "run/voice-network#named-cast": {
+      "requests": [],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [],
+        "gated": [],
+        "nodes": {"n":{"costUsd":null,"error":null,"runId":null,"status":"done"},"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {
+          "Narrator": "{\"version\":1,\"kind\":\"voice\",\"speaker\":\"deep\",\"delivery\":\"upbeat\",\"pace\":86}",
+          "Pilot": "{\"version\":1,\"kind\":\"voice\",\"speaker\":\"clear\",\"delivery\":\"natural\",\"pace\":100,\"cast\":\"pip = bright\\ngate-2 = deep\\nliv = clear\\nd_4 = warm\"}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "run/voice-network#duplicate-person": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#bad-id": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#unknown-profile": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#bad-label": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#too-many-people": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "run/voice-network#array-cast": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Pilot","nodeId":"v"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
     "smoke/branch": {
       "requests": [
         {
@@ -17384,6 +17513,8 @@
       "video/references-in-a-list": "Nuc7P0LkZao9fxeqaiAMS-vxtw--LBe2siWuef9dwPw"
     },
     "estimateCases": 341,
+    "chat": {"models":611,"thresholds":59,"capped":1,"scheduled":3,"cases":1406,"digest":"XSNr2IHt3M4DMYksvEGCUX-hv20arXQMpNCoVuzPDMQ"},
+    "decision": {"models":26,"thresholds":1,"vision":10,"cases":91,"digest":"HZCWhnoghC3-37mxXoF0ee5_-ZxjvWWfWk4ZkRtpBEE"},
     "files": {
       "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
       "cases/media/fixtures/two-tone.jpg": "e1b122a7d67ca3680fa5548f87e125b0d8e955383963bbc5994e3fcd7fe39c2f",
@@ -18046,6 +18177,13 @@
       "run/voice-network#voice-array",
       "run/voice-network#delivery-array",
       "run/voice-network#wired-pronunciations",
+      "run/voice-network#named-cast",
+      "run/voice-network#duplicate-person",
+      "run/voice-network#bad-id",
+      "run/voice-network#unknown-profile",
+      "run/voice-network#bad-label",
+      "run/voice-network#too-many-people",
+      "run/voice-network#array-cast",
       "smoke/branch",
       "smoke/failure",
       "smoke/gate-closed",
@@ -18112,6 +18250,7 @@
       "run/setting-wires#quiet-text",
       "run/voice-network#text-settings",
       "run/voice-network#wired-pronunciations",
+      "run/voice-network#named-cast",
       "smoke/branch",
       "smoke/gate-closed",
       "smoke/llm-call",

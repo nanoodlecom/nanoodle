@@ -174,6 +174,35 @@ Each check reads the target node's amount and its basis (catalog, guess or
 unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
 no estimate API. All three CLIs still run the workflow and protocol tests.
 
+The SDK checks run at most 8,192 graphs per process. If a process times out
+or returns the wrong number of quotes, the entire batch fails. The checker
+continues with the other batches and reports their totals and any mismatches.
+The number in `estimates.py.batch[8192]` is the first graph's zero-based
+position across the shared, video, chat and decision cases.
+
+The [text price checks](chat-prices.mjs) read the reviewed [model index](model-index.json)
+offline. They run **1,406 chat and 91 decision cases** on each SDK and on the
+editor and player quote functions. Each of the 611 chat models gets a short
+prompt with an explicit output limit and a longer prompt with the default
+output estimate. The 26 decision models cover labels, scores and yes/no
+answers. The ten image-capable models also get two pictures in Pick mode,
+which estimates two calls. These are synthetic forecasts. No media or
+prompts go to a provider.
+
+The checker verifies both sides of 60 context thresholds, including the
+half-token rounding boundary in chat. The full prompt selects the rate.
+For Universal Summarizer, a 20,000-token input at $30 per million has only
+10,000 billable tokens. The expected input amount is **$0.30**. The SDKs
+still mark this as a guess because a separate request charge is unknown.
+The checker also distinguishes a $0.015 FastGPT request, a zero rate and an
+unknown rate. These checks exercise the calculators even at boundaries where
+a provider might reject a real request.
+
+The report lists `estimates.chat` and `estimates.decision`. An inventory
+digest covers each case, its terms, inputs, expected amount and SDK basis.
+Review changes to `fixtures.chat` and `fixtures.decision` alongside the
+model index before refreshing the baseline.
+
 A separate [calculator](video-prices.mjs) applies the reviewed
 [public video terms](video-models.json) using integer units of $0.0001.
 It checks 38,414 combinations on **each** SDK and on the actual editor and
@@ -258,6 +287,19 @@ information. It excludes display metadata, examples and account policies.
 Use `modelCatalogs.changes` for differences against the index and
 `modelCatalogs.duringRun` for changes between requests. A route added to
 a chat model appears by name. The checker reports these changes for review.
+The summary separates field changes that match a reviewed recurring UTC
+discount. Both the time window and every rate must agree with the schedule.
+The report retains the original differences and lists matching paths in
+`modelCatalogs.scheduled`. Changed schedules, stale quotes, promotional
+offers and any changes during verification remain visible for review.
+Even an unchanged row with an expired or invalid time window appears in
+`modelCatalogs.staleSchedules` and blocks a refresh of the model index.
+This includes an active `promotional_utc_window` in `pricing_adjustments`
+from the instant `valid_until` is reached, even without `effective_pricing`.
+Inactive promotions do not invalidate the current quote. Promotion changes
+and restored rates still require review.
+The offline tests exercise both full and discounted prices regardless of
+the current time.
 Only the independently tested price cases above verify the amount a runner
 quotes. A listed rate alone does not establish what a provider would bill.
 
@@ -402,8 +444,10 @@ individual price cases, including groups with several prices.
 - Checks that Game accepts the matching Collision, Effects, Steering and Voice
   recipes on their own ports and rejects plain text and swapped recipes.
   The basic run serializes local recipes without running a Game. For Voice
-  Network it replaces all four saved settings and checks the exact output
-  text. It also switches Lip Sync 3D in both directions between Game dialogue
+  Network it checks the exact recipe, including a four-character cast
+  supplied as saved text and through `--set`. Six malformed casts must
+  stop the graph before an unrelated chat step can send a request.
+  It also switches Lip Sync 3D in both directions between Game dialogue
   and Recording. With a transcript wire and no face, the former must reject
   the wire and the latter must ask for the missing input. Neither can render.
 - Exercises real `run --set` validation. Every valid batch ends with one
