@@ -1,0 +1,531 @@
+{
+  "version": 1,
+  "delivery": "natural",
+  "take": 1,
+  "models": {
+    "studio3": {
+      "voice": "14ccdbdf883f98e9be7ceec84d9035a203aff1d680d96d2fcf707f3389a9a87e",
+      "phones": "7ba91da28a9c750dd4878750b89c888b897ed7b2b7056c1a8f72976b87275dd3",
+      "bytes": 1269681,
+      "testWords": {
+        "words": 12633,
+        "exact": 0.567561,
+        "empty": 0
+      }
+    },
+    "studio4": {
+      "voice": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
+      "phones": "5afc2a1b85728cbf51c17ee312ca9799a87e5aeb91c8c96442ae871f648a34da",
+      "bytes": 1262905,
+      "testWords": {
+        "words": 12633,
+        "exact": 0.594791,
+        "empty": 0
+      }
+    }
+  },
+  "qualification": {
+    "trials": 8,
+    "clips": 144
+  },
+  "confirmation": {
+    "reference": "242d33aab4542ba53987ef8d30816280606fbe2e685c8bdf27785ad25e5778d7",
+    "clips": 308,
+    "results": [
+      {
+        "selected": true,
+        "calibrated": [
+          "filter",
+          "affinity",
+          "render",
+          "stability",
+          "subband"
+        ],
+        "ripple": "unchanged",
+        "composite": 50.60131706,
+        "utmos": 4.05047461,
+        "acousticGap": 0.31847686,
+        "words": {
+          "edits": 98,
+          "words": 2528,
+          "characterEdits": 188,
+          "letters": 10676,
+          "natsPerLetter": 0.09680162,
+          "perVoice": [
+            24,
+            24,
+            26,
+            24
+          ]
+        },
+        "identity": {
+          "hits": 308,
+          "trials": 308,
+          "p05": 0.35902855,
+          "smallest": 0.22431427,
+          "perVoice": [
+            77,
+            77,
+            77,
+            77
+          ]
+        },
+        "realtimeFactor": 0.03295869
+      },
+      {
+        "selected": false,
+        "calibrated": [
+          "render"
+        ],
+        "ripple": "unchanged",
+        "composite": 50.5013934,
+        "utmos": 4.04980931,
+        "acousticGap": 0.31141801,
+        "words": {
+          "edits": 100,
+          "words": 2528,
+          "characterEdits": 189,
+          "letters": 10676,
+          "natsPerLetter": 0.09750959,
+          "perVoice": [
+            27,
+            26,
+            23,
+            24
+          ]
+        },
+        "identity": {
+          "hits": 308,
+          "trials": 308,
+          "p05": 0.3645747,
+          "smallest": 0.23150042,
+          "perVoice": [
+            77,
+            77,
+            77,
+            77
+          ]
+        },
+        "realtimeFactor": 0.03315609
+      },
+      {
+        "selected": false,
+        "calibrated": [
+          "render"
+        ],
+        "ripple": 0.886515,
+        "composite": 50.42094354,
+        "utmos": 4.04932598,
+        "acousticGap": 0.31451493,
+        "words": {
+          "edits": 101,
+          "words": 2528,
+          "characterEdits": 189,
+          "letters": 10676,
+          "natsPerLetter": 0.09770974,
+          "perVoice": [
+            27,
+            24,
+            25,
+            25
+          ]
+        },
+        "identity": {
+          "hits": 308,
+          "trials": 308,
+          "p05": 0.36514926,
+          "smallest": 0.1989902,
+          "perVoice": [
+            77,
+            77,
+            77,
+            77
+          ]
+        },
+        "realtimeFactor": 0.03278091
+      },
+      {
+        "selected": false,
+        "calibrated": [
+          "affinity",
+          "render",
+          "stability",
+          "subband"
+        ],
+        "ripple": "unchanged",
+        "composite": 50.34977323,
+        "utmos": 4.05273662,
+        "acousticGap": 0.31642093,
+        "words": {
+          "edits": 103,
+          "words": 2528,
+          "characterEdits": 196,
+          "letters": 10676,
+          "natsPerLetter": 0.0984775,
+          "perVoice": [
+            28,
+            24,
+            26,
+            25
+          ]
+        },
+        "identity": {
+          "hits": 308,
+          "trials": 308,
+          "p05": 0.36801556,
+          "smallest": 0.23268709,
+          "perVoice": [
+            77,
+            77,
+            77,
+            77
+          ]
+        },
+        "realtimeFactor": 0.03276934
+      }
+    ],
+    "studio3": {
+      "composite": 51.38339959,
+      "utmos": 4.06001073,
+      "acousticGap": 0.31557043,
+      "words": {
+        "edits": 92,
+        "words": 2528,
+        "characterEdits": 170,
+        "letters": 10676,
+        "natsPerLetter": 0.08698062,
+        "perVoice": [
+          26,
+          23,
+          21,
+          22
+        ]
+      },
+      "identity": {
+        "hits": 308,
+        "trials": 308,
+        "p05": 0.36742929,
+        "smallest": 0.19095722,
+        "perVoice": [
+          77,
+          77,
+          77,
+          77
+        ]
+      },
+      "realtimeFactor": 0.03122839
+    }
+  },
+  "test": {
+    "reference": "ccd301e7727fd919865c0628c5402397874ea43c5152ec8b8e6abc020cec807f",
+    "prompts": 107,
+    "evaluators": {
+      "utmos.onnx": "ece7ddb0999d0f12ffe8d7586b3618b8b6fa89269b5152288e4440d686409f69",
+      "model.onnx": "e46614273f03ff4b87923a965e417fa72004825522cb007c9c25633b8475490d",
+      "vocab.json": "4178db26b3c7570f6a47f14ac6a1c7b32950b8c2800fb097287e53776934f1c5",
+      "wespeaker.onnx": "fe9ad5d8200b998ab627916b27e792f03f72b514867f8f60c79fff98fda6e395"
+    },
+    "results": {
+      "studio3": {
+        "composite": 51.35915058,
+        "utmos": 4.04695218,
+        "acousticGap": 0.29502434,
+        "words": {
+          "edits": 202,
+          "words": 3840,
+          "characterEdits": 309,
+          "letters": 16576,
+          "natsPerLetter": 0.07763222,
+          "perVoice": [
+            44,
+            48,
+            55,
+            55
+          ]
+        },
+        "identity": {
+          "hits": 428,
+          "trials": 428,
+          "p05": 0.39267793,
+          "smallest": 0.32920104,
+          "perVoice": [
+            107,
+            107,
+            107,
+            107
+          ]
+        },
+        "realtimeFactor": 0.03110173,
+        "acousticGroups": {
+          "intonation": 0.18822691,
+          "rhythm": 0.22629304,
+          "pulses": 0.5147685,
+          "resonance": 0.2567515,
+          "articulation": 0.28908176
+        },
+        "utmosBySpeaker": [
+          4.14337563,
+          3.9856831,
+          4.13533732,
+          3.92341266
+        ],
+        "pcm": "e27c315ebc528fa11e090e03a2d3848ce8425ae612672d66f6f57d751eea52cc"
+      },
+      "studio4": {
+        "composite": 50.91736528,
+        "utmos": 4.04613974,
+        "acousticGap": 0.28745427,
+        "words": {
+          "edits": 216,
+          "words": 3840,
+          "characterEdits": 306,
+          "letters": 16576,
+          "natsPerLetter": 0.08390608,
+          "perVoice": [
+            49,
+            49,
+            63,
+            55
+          ]
+        },
+        "identity": {
+          "hits": 428,
+          "trials": 428,
+          "p05": 0.38496038,
+          "smallest": 0.26002276,
+          "perVoice": [
+            107,
+            107,
+            107,
+            107
+          ]
+        },
+        "realtimeFactor": 0.03293589,
+        "acousticGroups": {
+          "intonation": 0.1631723,
+          "rhythm": 0.22134669,
+          "pulses": 0.4911144,
+          "resonance": 0.26515582,
+          "articulation": 0.29648214
+        },
+        "utmosBySpeaker": [
+          4.1389136,
+          3.98536731,
+          4.13714922,
+          3.92312885
+        ],
+        "pcm": "1508e21e0b60b8705142678f676d63132884853e8b6cf1c46efddd1470f3ef07"
+      }
+    }
+  },
+  "game": {
+    "lines": "f4f76f8b1e89dac7a71051ce4f82c0bd3b864c78dcf699a70db068bdac3d9eb7",
+    "clips": 192,
+    "results": {
+      "studio3": {
+        "perSpeaker": {
+          "bright": {
+            "whisper": 2,
+            "wav2vec2": 7,
+            "characters": 4,
+            "words": 333,
+            "utmos": 4.14033542,
+            "wavs": "c261fb4483f57ee7d83b11e3ff8ef4741cab2f882e547213082b9d4b9eaec22e"
+          },
+          "warm": {
+            "whisper": 1,
+            "wav2vec2": 5,
+            "characters": 1,
+            "words": 333,
+            "utmos": 4.00768125,
+            "wavs": "9aac664668a34e9798bc4a692374de77f8619ce7b30a2694ef0962e4b2b90969"
+          },
+          "clear": {
+            "whisper": 1,
+            "wav2vec2": 8,
+            "characters": 3,
+            "words": 333,
+            "utmos": 4.11272083,
+            "wavs": "60b2bdd6de8bde827d70d7aaded218fe409ea39e0ff6e007b26ac579b4a145a2"
+          },
+          "deep": {
+            "whisper": 3,
+            "wav2vec2": 17,
+            "characters": 16,
+            "words": 333,
+            "utmos": 3.93377292,
+            "wavs": "de7b019c683ac6a46238d079ae3191eea58a7368ea3a81c713319578d52f280a"
+          }
+        },
+        "utmos": 4.0486276,
+        "words": 1332,
+        "whisper": 7,
+        "wav2vec2": 37,
+        "characters": 24
+      },
+      "studio4": {
+        "perSpeaker": {
+          "bright": {
+            "whisper": 0,
+            "wav2vec2": 8,
+            "characters": 6,
+            "words": 333,
+            "utmos": 4.14443542,
+            "wavs": "79af184bb08a6ec3deb7e710f2da302e72ac45075849e0fc89b9081596358ccb"
+          },
+          "warm": {
+            "whisper": 3,
+            "wav2vec2": 6,
+            "characters": 3,
+            "words": 333,
+            "utmos": 4.0142375,
+            "wavs": "bcbec938c76138b7f74d0ab6d826b838b15c0987f2dcceecf9a22ff9958df10a"
+          },
+          "clear": {
+            "whisper": 1,
+            "wav2vec2": 5,
+            "characters": 2,
+            "words": 333,
+            "utmos": 4.11261875,
+            "wavs": "edf8d9649abfe2527359c72d0793385feebf7287b1c6b6115588a928fe5bee4c"
+          },
+          "deep": {
+            "whisper": 3,
+            "wav2vec2": 16,
+            "characters": 13,
+            "words": 333,
+            "utmos": 3.938325,
+            "wavs": "9626c1ccac1501fc08789b922cb3b8d4b9a8abcd51f85969cec727c46ce44772"
+          }
+        },
+        "utmos": 4.05240417,
+        "words": 1332,
+        "whisper": 7,
+        "wav2vec2": 35,
+        "characters": 24
+      }
+    }
+  },
+  "browser": {
+    "studio3": {
+      "chromium": {
+        "version": "160.0.8195.19",
+        "latency": {
+          "cold": {
+            "n": 7,
+            "medianMs": 141.7,
+            "p95Ms": 143.6,
+            "maxMs": 143.6
+          },
+          "new": {
+            "n": 84,
+            "medianMs": 46.2,
+            "p95Ms": 101.6,
+            "maxMs": 109.2
+          },
+          "prepared": {
+            "n": 28,
+            "medianMs": 0.2,
+            "p95Ms": 0.3,
+            "maxMs": 0.3
+          },
+          "together4": {
+            "n": 7,
+            "medianMs": 125.3,
+            "p95Ms": 129.6,
+            "maxMs": 129.6
+          }
+        }
+      },
+      "firefox": {
+        "version": "162.0",
+        "latency": {
+          "cold": {
+            "n": 7,
+            "medianMs": 172,
+            "p95Ms": 180,
+            "maxMs": 180
+          },
+          "new": {
+            "n": 84,
+            "medianMs": 68.5,
+            "p95Ms": 150,
+            "maxMs": 159
+          },
+          "prepared": {
+            "n": 28,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "together4": {
+            "n": 7,
+            "medianMs": 189,
+            "p95Ms": 192,
+            "maxMs": 192
+          }
+        }
+      }
+    },
+    "studio4": {
+      "chromium": {
+        "version": "160.0.8195.19",
+        "latency": {
+          "cold": {
+            "n": 7,
+            "medianMs": 146.1,
+            "p95Ms": 150.4,
+            "maxMs": 150.4
+          },
+          "new": {
+            "n": 84,
+            "medianMs": 46.9,
+            "p95Ms": 98.4,
+            "maxMs": 99.4
+          },
+          "prepared": {
+            "n": 28,
+            "medianMs": 0.2,
+            "p95Ms": 0.3,
+            "maxMs": 0.4
+          },
+          "together4": {
+            "n": 7,
+            "medianMs": 124.6,
+            "p95Ms": 128.4,
+            "maxMs": 128.4
+          }
+        }
+      },
+      "firefox": {
+        "version": "162.0",
+        "latency": {
+          "cold": {
+            "n": 7,
+            "medianMs": 199,
+            "p95Ms": 206,
+            "maxMs": 206
+          },
+          "new": {
+            "n": 84,
+            "medianMs": 83,
+            "p95Ms": 184,
+            "maxMs": 189
+          },
+          "prepared": {
+            "n": 28,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          },
+          "together4": {
+            "n": 7,
+            "medianMs": 231,
+            "p95Ms": 236,
+            "maxMs": 236
+          }
+        }
+      }
+    }
+  }
+}

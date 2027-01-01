@@ -46,15 +46,56 @@ def node(tool, path, payload=b"", args=()):
     ).stdout
 
 
+def fixed(model, key):
+    """Materialize one selected particle for the independent reference decoders."""
+    if "latent" not in model:
+        return model
+    from base64 import b64decode, b64encode
+
+    from packing import unpack_bytes
+
+    def matrix(raw, width):
+        return np.frombuffer(b64decode(raw, validate=True), dtype="i1").reshape(-1, width).astype("d")
+
+    latent = model["latent"]
+    z = matrix(latent["prior"], latent["z"])
+    projection = matrix(latent["lift"], latent["z"])
+    delta = projection @ z[key % len(z)] * latent["gain"] * latent["scale"]
+    adjusted = deepcopy(model)
+    counts = adjusted.pop("counts")
+    for layer in adjusted["layers"]:
+        layer[4] = b64encode(unpack_bytes(layer[4], counts)).decode()
+    first = adjusted["layers"][0]
+    first[3] = (np.asarray(first[3]) + delta).tolist()
+    return adjusted
+
+
 @torch.no_grad()
 def check(args):
     torch.set_num_threads(1)
     voice = args.voice / "voice.mjs"
     spec = json.loads((args.voice / "voice.json").read_text())
-    post = spec["filter"].get("render")
+    initial = spec.get("initialFilter", spec.get("filter"))
+    post = initial.get("render")
+    temporal = spec["particlegan"].get("render")
     common = spec.get("performance", {})
     phase = 0
-    if post:
+    if temporal:
+        from sequence import Sequence
+        from sequence_export import codes, packed_net
+
+        payload = json.loads(voice.read_text().split("export const VOICE = ")[1].strip()[:-1])
+        render = payload["render"]
+        checkpoint = torch.load(args.renderer, map_location="cpu", weights_only=True)
+        cfg = checkpoint["config"]
+        assert temporal["config"] == cfg and temporal["fit"] == checkpoint["fit"]
+        phase = render["phase"]
+        outputs = (len(render["layers"][-1][2]) - phase) // 2
+        model = Sequence("render", render, cfg["z"], 0).eval()
+        model.load_state_dict(checkpoint["generator"])
+        quant = packed_net("render", render)
+        table = codes(render)
+    elif post:
         checkpoint = torch.load(args.renderer, map_location="cpu", weights_only=True)
         cfg = checkpoint["config"]
         assert post["config"] == cfg and post["step"] == checkpoint["step"]
@@ -65,8 +106,9 @@ def check(args):
     else:
         outputs = 48
         model = Correction(outputs=outputs).eval()
-    quant = deepcopy(model)
-    if post:
+    if not temporal:
+        quant = deepcopy(model)
+    if post and not temporal:
         # Also reproduce the *shipped* int8 weights independent of the
         # floating point model. This isolates conversion from synthesis.
         payload = json.loads(voice.read_text().split("export const VOICE = ")[1].strip()[:-1])
@@ -87,7 +129,7 @@ def check(args):
                 layer[1] = torch.nn.Identity()
                 if quant.focus and i:
                     conv.weight[:, :, k // 2].diagonal().sub_(0.72)
-    patch = spec["filter"].get("cycles")
+    patch = initial.get("cycles")
     if patch:
         from cycles import Cycles
 
@@ -111,6 +153,7 @@ def check(args):
         speaker = int(person)
         assert speaker == expected
         perf = {**common, **spec.get("tuning", [{}] * 4)[speaker]}
+        key = int(read(1, "<u4")[0])
         timbre = torch.from_numpy(read(4).copy())[None]
         t = read(int(states), "<f8")
         f = read(len(t) * MEAS).reshape(len(t), MEAS)
@@ -144,11 +187,11 @@ def check(args):
         excitation = struct.pack("<II", speaker, count) + x[:, 0].tobytes()
         flags = ()
         breath = None
-        if "stability" in spec["filter"]:
+        if "stability" in initial:
             from stability import controls
 
             actual = json.loads(voice.read_text().split("export const VOICE = ")[1].strip()[:-1])
-            drive, level, bend = controls(x, actual["stability"], perf)
+            drive, level, bend = controls(x, fixed(actual["stability"], key), perf)
             x[:, 0] = (x[:, 0].astype("d") * 2 ** (bend / 12.0)).clip(70, 360)
             excitation = struct.pack("<II", speaker, count) + x[:, 0].tobytes()
             breath = torch.from_numpy(level.astype("f"))[None]
@@ -169,7 +212,19 @@ def check(args):
         synth = Synth(count, colour, outputs, phase, perf)
         frames = torch.from_numpy(x)[None]
         for tag, net in [("int8", quant), ("float", model)]:
-            delta = net(frames, timbre) * perf.get("mix", post["mix"] if post else 0)
+            if temporal:
+                idx = key % len(table)
+                z = table[idx] if net is quant else checkpoint["z"][temporal["rows"][idx]]
+                pitch = (frames[..., :1] / 150.0).log2()
+                base = torch.cat([pitch, frames[..., 1:]], -1)
+                norm = (base - torch.tensor(render["center"])) * torch.tensor(render["scale"])
+                narrow = frames[..., 10:] - frames[..., 10:] @ synth.smooth
+                profile = timbre[:, None].expand(-1, count, -1)
+                inputs = torch.cat([norm, 2.5 * narrow, 3 * (profile - 0.25)], dim=-1)
+                limit = render["limit"]
+                delta = limit * torch.tanh(net(inputs, z[None]) / limit) * perf.get("mix", render["mix"])
+            else:
+                delta = net(frames, timbre) * perf.get("mix", post["mix"] if post else 0)
             raw = synth(frames, source[None], torch.tensor([speaker]), delta, motion, breath=breath)
             if patch:
                 full = blocks(frames, timbre, source[None], raw)
@@ -177,14 +232,14 @@ def check(args):
             y = raw[0].numpy()
             if perf.get("lowAttack") or perf.get("highAttack"):
                 y = transient_detail(y, perf.get("lowAttack", 0.0), perf.get("highAttack", 0.0))
-            if "subband" in spec["filter"] and perf.get("equalization", 1.0):
+            if "subband" in initial and perf.get("equalization", 1.0):
                 from subband import Analysis, decode
 
                 rule = json.loads(voice.read_text().split("export const VOICE = ")[1].strip()[:-1])["subband"]
                 y = Analysis(rule["centers"])(
                     torch.as_tensor(y, dtype=torch.float32)[None],
                     timbre,
-                    decode(rule),
+                    decode(fixed(rule, key)),
                     perf.get("equalization", 1.0),
                 )[0].numpy()
             clip = np.tanh(y * (0.109 / np.sqrt((y * y).mean())))

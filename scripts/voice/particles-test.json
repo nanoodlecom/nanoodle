@@ -1,5 +1,5 @@
 {
-  "model": "14ccdbdf883f98e9be7ceec84d9035a203aff1d680d96d2fcf707f3389a9a87e",
+  "model": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
   "split": "test",
   "pulses": {
     "step": 5000,
@@ -1625,7 +1625,7 @@
     }
   },
   "filter": {
-    "jsMAE": 0.010257,
-    "max": 0.200274
+    "jsMAE": 0.005314,
+    "max": 0.133638
   }
 }

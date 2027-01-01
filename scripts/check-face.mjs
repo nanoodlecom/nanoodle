@@ -47,29 +47,81 @@ assert.equal(report.model, voice.sha256, "Measure the exported generators for th
 assert.equal(report.split, "test");
 assert.equal(voice.sha256, createHash("sha256").update(read("vendor/face/voice.mjs")).digest("hex"));
 assert.equal(VOICE.hz, 16000);
+assert.match(VOICE.notice, /ten conditional ParticleGANs on CMU ARCTIC speech and one on CMUdict/);
 assert.deepEqual(VOICE.profiles, ["bright", "warm", "clear", "deep"]);
 assert.equal(voice.words, VOICE.common.trim().split(/\s+/).length / 2);
 assert.equal(VOICE.readout.centers.length, VOICE.profiles.length);
 assert.equal(VOICE.readout.head.length, VOICE.profiles.length);
 assert(VOICE.readout.width > 0);
 const voiceGroups = { pulses: 128, fricatives: 512, delivery: 204, accents: 32, phonation: 128 };
-assert.deepEqual(Object.keys(voice.particlegan).sort(), Object.keys(voiceGroups).sort());
+const sequences = {
+  phones: PHONES, filter: VOICE.filter, affinity: VOICE.accents.affinity,
+  render: VOICE.render, stability: VOICE.stability, subband: VOICE.subband,
+};
+const temporal = JSON.parse(text("scripts/voice/sequence-report.json"));
+assert.equal(temporal.model, voice.sha256);
+assert.equal(temporal.spelling, pronunciation.sha256);
+const release = JSON.parse(text("scripts/voice/studio4.json"));
+assert.equal(release.models.studio4.voice, voice.sha256);
+assert.equal(release.models.studio4.phones, pronunciation.sha256);
+assert.equal(release.models.studio4.bytes, voiceBytes);
+assert.deepEqual(release.models.studio4.testWords, temporal.int8Test);
+assert.equal(release.game.lines, createHash("sha256").update(read("scripts/voice/watch.json")).digest("hex"));
+assert.deepEqual(pronunciation.particlegan, voice.particlegan.phones);
+assert.deepEqual(Object.keys(voice.particlegan).sort(), [...Object.keys(voiceGroups), ...Object.keys(sequences)].sort());
+function checkRecipe(info) {
+  assert(info.step > 0 && info.step <= info.config.steps && info.config.pg);
+  assert.match(info.config.recipe, /model='gan'/);
+  assert.match(info.config.recipe, /conditioning='conditional'/);
+  assert.match(info.config.recipe, /prior_kind='particles'/);
+  assert.match(info.config.recipe, /prior_update='learned'/);
+  assert.match(info.config.recipe, /num_particles=20000\b/);
+}
+assert.equal(temporal.split, "dev");
+for (const [group, model] of Object.entries(sequences)) {
+  const info = voice.particlegan[group], measured = temporal[group];
+  const { z, prior, gain, lift, scale } = model.latent;
+  const layers = model.layers ?? [...model.encoder, model.time, model.expand, ...model.decoder, model.head, ...model.fine];
+  assert.equal(info.group, group);
+  assert.equal(info.config.group, group);
+  assert.equal(info.step, info.fit.step);
+  assert.equal(info.step, measured.step);
+  checkRecipe(info);
+  assert(info.shift > 0 && info.fit.projectionRms > 0);
+  assert.equal(info.fit.layerRms.length, layers.length);
+  assert(info.fit.layerRms.every(x => Number.isFinite(x) && x > 0), group + " has a frozen layer");
+  assert(info.fit.changedRows >= measured.exported && info.fit.changedRows <= measured.prior);
+  assert.equal(z, info.config.z);
+  assert(gain > 0 && scale > 0 && z > 0);
+  assert.equal(Buffer.from(lift, "base64").length, layers[0][2].length * z);
+  assert.equal(info.rows.length, measured.exported);
+  assert.equal(new Set(info.rows).size, measured.exported);
+  assert(info.rows.every(i => Number.isInteger(i) && i >= 0 && i < measured.prior));
+  const table = Buffer.from(prior, "base64");
+  assert.equal(measured.prior, 20000);
+  assert.equal(measured.exported, 64);
+  assert.equal(info.changedInt8Rows, measured.exported, group + " reused an untrained particle");
+  assert.equal(table.length, z * measured.exported);
+  assert.equal(new Set(info.rows.map((_, i) => table.subarray(i * z, (i + 1) * z).toString("hex"))).size, measured.exported);
+  assert(measured.jsMAE < 1e-4 && measured.jsParticleMAE > 1e-7 && measured.particleMAE > 0);
+  assert(measured.pairedLoss <= measured.baselineLoss * 1.02, group + " regressed against the warm start");
+}
+for (const key of ["int8Dev", "int8Test"]) {
+  assert.equal(temporal[key].words, pronunciation.initial[key].words);
+  assert.equal(temporal[key].empty, 0);
+  assert(temporal[key].exact >= pronunciation.initial[key].exact, "Review pronunciation accuracy");
+}
 assert.equal(VOICE.alternates.repeat, true);
 assert.equal(VOICE.accents.syllables, voiceGroups.accents);
 for (const [group, rows] of Object.entries(voiceGroups)) {
   const info = voice.particlegan[group];
   assert.equal(info.group, group);
-  assert(info.step > 0 && info.step <= info.config.steps && info.config.pg);
-  assert.match(info.config.recipe, /model='gan'/);
-  assert.match(info.config.recipe, /prior_kind='particles'/);
-  assert.match(info.config.recipe, /prior_update='learned'/);
-  assert.match(info.config.recipe, /num_particles=20000\b/);
+  checkRecipe(info);
   assert(info.shift > 0 && info.quantizationMAE < 0.012);
   const net = VOICE[group];
   const measured = report[group];
   assert.equal(measured.step, info.step);
   assert.equal(measured.exported, rows);
-  assert.match(info.config.recipe, /conditioning='conditional'/);
   const readers = ["slt", "bdl", "clb", "rms"];
   const classes = group === "accents"
     ? readers.flatMap(r => ["weak", "strong", "weak-end", "strong-end"].map(s => r + "-" + s))

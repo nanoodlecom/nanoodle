@@ -1,5 +1,7 @@
 # Training the four-speaker Voice Network
 
+**Studio 4 uses eleven conditional ParticleGANs.** [Train and verify the six temporal generators](SEQUENCES.md) to reproduce the final stage from the published Studio 3 starting point. The steps below cover data preparation, the five original generators and the Studio 3 initialization. To repeat those older experiments, use the [Studio 3 checkout](https://github.com/nanoodlecom/nanoodle/tree/ef6995d60ff77e33a317599b144f0840ab25d7af) including its weight files.
+
 Training uses the corpora, PyWORLD, Torch and ParticleGAN. Playback runs in plain JavaScript. Use Python 3.12, Node 24, curl and a separate working directory with tens of GB free. The reference run used an RTX A6000. Use the Torch wheel appropriate to the hardware. Data hashes, training settings, selected iterations and prior rows are in the [model record](../../vendor/face/voice.json). GPU arithmetic can vary between runs.
 
 ```sh
@@ -93,7 +95,7 @@ python "$p/calibrated.py" --source "$r/second/snapshot-04300.pt" --data "$r/data
   --batch 144 --limit 94 --out "$r/wt4.pt"
 ```
 
-The student in the game has 144 channels and seven temporal convolutions in its main path. Its cumulative step count is 36,500, from 28,000 base steps, 1,200 adaptation steps and 3,000 then 4,300 steps of distillation. The second pass kept an exponential moving average of 0.993. [Calibration](calibrated.py) compensates for rounding in the int8 layers. The extra teachers, differentiable losses, critics and evaluators are training tools. Only the student is needed to predict the acoustic features for a line.
+The student used to initialize Studio 4 has 144 channels and seven temporal convolutions in its main path. Its cumulative step count is 36,500, from 28,000 base steps, 1,200 adaptation steps and 3,000 then 4,300 steps of distillation. The second pass kept an exponential moving average of 0.993. [Calibration](calibrated.py) compensates for rounding in the int8 layers. The extra teachers, differentiable losses, critics and evaluators are training tools. Only the student is needed to predict the acoustic features for a line.
 
 ## Timing, rendering and alternate takes
 
@@ -117,7 +119,7 @@ During development we also rendered aligned speech with intermediate voices. The
 | Frequency bands | [Pair](revoice.py) a profiled alignment with the player output. Train [band_tune.py](band_tune.py) with `--fine --rotation 1.5 --width 36 --batch 16 --steps 15000 --every 1500 --dilations 1 2 3 6 3 1 --texture .57 --tone .22 --penalty .26 --judge .067 --features .115 --lr .0012`. Keep step 7,500 for the seven-band correction. |
 | Readings | [Render](retakes.py) 16 policies on two development models. [Choose](pick_takes.py) using separation, pace and variation across 24 prompts, four voices and four takes. Policy 1 uses variety 0.65, pace 1 and ending 1. A repeatability check used another 12 prompts. |
 
-## Export and verify
+## Export and verify Studio 3
 
 This command assumes the selected fitted inputs have the names below. Recover the shared settings, including the three network strengths, and the per-voice tuning from the released model record. Those values came from the [development search](METRICS.md). All five generators keep actual prior rows. The acoustic weights and selected inputs are packed for the player.
 

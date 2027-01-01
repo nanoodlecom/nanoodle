@@ -84,7 +84,7 @@ For this English voice we used recorded speech, its transcript, and the start an
 | CMU ARCTIC (SLT, BDL, CLB and RMS) | 4 | 3,589 | 3.1 hours |
 | LibriSpeech train-clean-100 | 251 | 21,043 | 74.0 hours |
 
-These are the acoustic filter’s training clips after alignment checks and splitting by prompt. Durations sum the final alignment time of each accepted clip, including pauses. We split the longer audiobook clips into 63,746 phrases for training. The conditional ParticleGANs used the same four ARCTIC speakers, with a speaker label on every measurement. For each phrase we measured pitch, timing and emphasis. We also measured syllable accents, the shape of vocal pulses, the way consecutive pulses differ and the sound of unvoiced air.
+These are the acoustic filter’s training clips after alignment checks and splitting by prompt. Durations sum the final alignment time of each accepted clip, including pauses. We split the longer audiobook clips into 63,746 phrases for training. The five source ParticleGANs used the same four ARCTIC speakers, with a speaker label on every measurement. For each phrase we measured pitch, timing and emphasis. We also measured syllable accents, the shape of vocal pulses, the way consecutive pulses differ and the sound of unvoiced air.
 
 One training example is the word “three” in CMU ARCTIC `arctic_a0031`. The dictionary gives `TH R IY1`. The 1 marks stress on the vowel “ee”. The recordings tell us how long each person spent on each sound.
 
@@ -97,7 +97,7 @@ For example, when the score changes, a game can say “Only two left!” and the
 
 ## What is generated
 
-Five conditional ParticleGANs supply all distribution draws. Each learned a prior of 20,000 particles. The browser runs the trained generators on a compact set of those rows. It holds the speaker label fixed, including when a game changes the take. The accent generator has four additional contexts per speaker. The same text and options replay the same performance in the same player.
+**All eleven voice generators use conditional ParticleGAN.** Each learned its own prior of 20,000 particles. The first five produce the sound source and performance. The browser runs the trained generators on a compact set of those rows. It holds the speaker label fixed, including when a game changes the take. The accent generator has four additional contexts per speaker. The same text and options replay the same performance in the same player.
 
 | Signal | Training examples | Generated values | Rows kept | Checkpoint |
 | --- | ---: | --- | ---: | ---: |
@@ -107,13 +107,17 @@ Five conditional ParticleGANs supply all distribution draws. Each learned a prio
 | Accent | 42,365 | 15 values describing a syllable | 32 per context | 4,000 |
 | Phonation | 156,545 | Small fluctuations over 12 vocal cycles | 128 | 7,500 |
 
-The rest of the networks perform supervised tasks. They turn phones into timing and acoustic features, rank which generated gestures fit the words, and refine the sound. The acoustic model has 144 channels. It learned from aligned speech and two teacher networks. The browser needs only the compact student and the small playback networks. The player selects a whole delivery before it shapes the syllables. This keeps pitch, timing and emphasis connected.
+The [other six generators](SEQUENCES.md) each keep 64 learned rows. The spelling generator converts unfamiliar words to phonemes. The acoustic generator predicts timing and resonance. A third ranks accent gestures for each syllable. The final three adjust vocal regularity, waveform detail and energy and phase in frequency bands.
 
-The [voice module](../../vendor/face/voice.mjs) takes 1,184,527 bytes. The English pronunciation model adds 85,154 bytes. The player synthesizes mono audio at 16 kHz. Neither training recordings nor the speech evaluators are part of an exported game. The [model record](../../vendor/face/voice.json) gives the steps, settings, hashes and particle selection. The [training notes](TRAINING.md) map each part to its source.
+These six started from the previous supervised weights. We trained every convolution together with its particle projection and learned prior, using an adversarial loss and paired examples. The 144-channel acoustic generator inherits its earlier training from aligned speech and two teachers. Games only need the exported generators, word lists, calibration and player.
+
+A word’s spelling selects its particle consistently across characters. A line’s text and take select the other temporal particles. Try changing the take on a line with a new character name to vary phrasing while keeping its pronunciation.
+
+The [voice module](../../vendor/face/voice.mjs) takes 1,184,436 bytes. The [English pronunciation model](../../vendor/face/phones.mjs) adds 78,469 bytes. Together the eleven generators have 819,258 weights and biases and 61,184 stored latent values, shared across all four speakers. This count excludes calibration and dictionary entries. The player synthesizes mono audio at 16 kHz. Neither training recordings nor the speech evaluators are part of an exported game. The [model record](../../vendor/face/voice.json) gives the steps, settings, hashes and particle selection. The [training notes](TRAINING.md) map each part to its source.
 
 ## How closely the generators match the data
 
-The [test report](particles-test.json) compares the learned distributions with held-out examples. We looked at 40 evenly spaced quantiles for each output coordinate and averaged the absolute errors in normalized units, weighting each condition equally. The constant baseline predicts the training mean for each condition. Smaller is better.
+The [sequence report](sequence-report.json) compares the six new generators with their starting weights and checks that the JavaScript player responds to their learned particles. The [source report](particles-test.json) compares the five source distributions with held-out examples. We looked at 40 evenly spaced quantiles for each output coordinate and averaged the absolute errors in normalized units, weighting each condition equally. The constant baseline predicts the training mean for each condition. Smaller is better.
 
 | Signal | Held-out examples | Constant | Full bank | Game bank |
 | --- | ---: | ---: | ---: | ---: |
