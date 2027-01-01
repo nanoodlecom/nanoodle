@@ -289,6 +289,9 @@ Use `modelCatalogs.changes` for differences against the index and
 a chat model appears by name. The checker reports these changes for review.
 The summary separates field changes that match a reviewed recurring UTC
 discount. Both the time window and every rate must agree with the schedule.
+Consecutive windows at the same rate form a single interval. For example,
+a Friday discount that continues all weekend and ends at 01:00 UTC on
+Monday has no intervening midnight price changes.
 The report retains the original differences and lists matching paths in
 `modelCatalogs.scheduled`. Changed schedules, stale quotes, promotional
 offers and any changes during verification remain visible for review.
