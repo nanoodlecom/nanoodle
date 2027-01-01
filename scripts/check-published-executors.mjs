@@ -7,7 +7,8 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
-import { checkSnapshot, expectedCommit, installCommands, installedFiles, installedPath, publicationFor } from "./ci-published-executors.mjs";
+import { checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
+  publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
 assert.equal(expectedCommit("", build), build);
@@ -152,7 +153,9 @@ for (const [name, version] of Object.entries(releases)) {
 const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
 const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
 const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
-const shared = Object.keys(baseline.fixtures.estimates).length;
+const shared = baseline.fixtures.estimateCases;
+const groups = Object.keys(baseline.fixtures.estimates).length;
+assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
 const page = { pass: sourceVideo, fail: 0 }, sdk = { pass: sourceVideo + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
 report.estimates = { shared, sourceVideo, surfaces };
@@ -162,10 +165,29 @@ const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {}
 report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [] };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
-report.counts = { workflowCases: 2, overrideCases: 2, inputCases: 2, catalogCases: 2, mockCases: 2, replayCases: 2 };
+const batches = inspectionBatches(baseline);
+const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
+assert(onlyNodes > 0);
+assert.equal(batches - onlyNodes, Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0));
+const inspections = batches * 3;
+report.counts = { batches, inspections, workflowCases: 2, overrideCases: 2, inputCases: 2,
+  catalogCases: 2, mockCases: 2, replayCases: 2 };
 const ok = { pass: 2, fail: 0, skip: 0 };
 for (const group of ["workflow", "overrides", "inputs", "catalog", "mock", "replay"]) report[group] = { js: ok, py: ok, rs: ok };
 checkSnapshot(setup, report);
+// A truncated run can have self-consistent pass totals. Require the whole
+// reviewed set, including every step of multi-step price fixtures.
+for (const count of [groups, shared - 1, shared + 1]) {
+  if (count === shared) continue;
+  const partial = { pass: sourceVideo + count, fail: 0 };
+  const estimates = { sourceVideo, shared: count, surfaces: { ...surfaces, js: partial, py: partial } };
+  assert.throws(() => checkSnapshot(setup, { ...report, estimates }), /shared price/);
+}
+for (const counts of [{ batches: undefined }, { inspections: undefined }, { inspections: 0 },
+  { inspections: inspections - 1 }, { inspections: inspections + 1 },
+  { batches: 0, inspections: 0 }, { batches: batches - 1, inspections: inspections - 3 }]) {
+  assert.throws(() => checkSnapshot(setup, { ...report, counts: { ...report.counts, ...counts } }), /inspect/i);
+}
 for (const kind of catalogKinds) {
   const incomplete = { ...report.modelCatalogs, snapshot: { ...snapshot, [kind]: {} } };
   assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);

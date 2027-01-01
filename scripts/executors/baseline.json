@@ -17371,6 +17371,7 @@
       "video/price-by-the-size-of-the-clip": "VWSh1X9AQYLAqaNUz8lYS7F8PJkNNsqz4zozNhXUD4w",
       "video/references-in-a-list": "Nuc7P0LkZao9fxeqaiAMS-vxtw--LBe2siWuef9dwPw"
     },
+    "estimateCases": 341,
     "files": {
       "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
       "cases/media/fixtures/two-tone.jpg": "e1b122a7d67ca3680fa5548f87e125b0d8e955383963bbc5994e3fcd7fe39c2f",

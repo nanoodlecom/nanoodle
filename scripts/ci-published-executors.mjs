@@ -13,6 +13,7 @@ import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
+import { candidates, probes } from "./executors/probes.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
@@ -126,6 +127,13 @@ export function installedFiles(root, version) {
   }, true);
 }
 
+// Rebuild the probe list from the reviewed declarations. The starter and
+// each directory app are inspected as separate graphs by every CLI.
+export function inspectionBatches(baseline) {
+  const { cases } = probes(baseline, { editor: { registry: baseline.editor } }, candidates(baseline));
+  return cases.length + Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0);
+}
+
 export function checkSnapshot(setup, report) {
   assert(report.ok === true && !report.progress && !report.error, "Expected a complete compatibility report");
   assert.equal(report.deployment.build, setup.build, "The deployment changed during installation");
@@ -153,6 +161,11 @@ export function checkSnapshot(setup, report) {
     assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
     assert(commit && end[name] === commit, "Missing final upstream check for " + name);
   }
+  const baseline = read(new URL("./executors/baseline.json", import.meta.url));
+  const batches = inspectionBatches(baseline);
+  assert.equal(report.counts.batches, batches, "Incomplete inspection batches");
+  assert.equal(report.counts.inspections, batches * Object.keys(registries).length, "Incomplete CLI inspections");
+  assert.deepEqual(report.workflowFile, baseline.workflowFile, "Missing or changed editor download");
   assert.deepEqual(report.provider, reviewedVideo(), "Missing or changed public terms");
   assert.deepEqual(end.provider, report.provider);
   const catalog = report.videoCatalog;
@@ -168,9 +181,8 @@ export function checkSnapshot(setup, report) {
   // A provider response proves what the catalog said. Require evidence
   // that both installed libraries and both pages actually quoted the jobs.
   const { sourceVideo, shared, surfaces } = report.estimates;
-  const baseline = read(new URL("./executors/baseline.json", import.meta.url));
-  assert.deepEqual(report.workflowFile, baseline.workflowFile, "Missing or changed editor download");
   assert.equal(sourceVideo, Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0));
+  assert.equal(shared, baseline.fixtures.estimateCases, "Incomplete shared price checks");
   assert(Number.isSafeInteger(shared) && shared >= Object.keys(baseline.fixtures.estimates).length);
   for (const name of ["js", "py", "editor", "player"]) {
     const pass = sourceVideo + (name === "js" || name === "py" ? shared : 0);

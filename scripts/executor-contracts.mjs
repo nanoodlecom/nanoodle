@@ -256,6 +256,7 @@ async function verify(options, temp) {
   const fixtures = inventory(entries, compare("fixtures"));
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
+  fixtures.estimateCases = estimates.cases.length;
   const video = Array.from(videoPrices(provider));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
