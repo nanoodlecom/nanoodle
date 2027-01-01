@@ -743,6 +743,33 @@ console.log("✓ a credential switch pauses the accepted job for the owning acco
 }
 console.log("✓ editor delegation checks the credential before starting paid work");
 
+// The editor may have cached an older, more permissive row. Exercise the
+// real wire checks with the catalog seen by the SDK just before it runs.
+{
+  const spy = [], on = makeCtx({ flagOn: true, spy });
+  const helpers = ["catalogEntry", "normChat", "chatRate", "chatPromptCap", "chatUnitUsd", "imgSpec", "refusedWire"];
+  vm.runInContext(helpers.map(extractFn).join("\n") + "\nCATALOG.chat.norm = normChat;", on);
+  on.catalogs.chat = [{ id: "x", name: "Cached", vision: true, audio_input: true }];
+  on.liveNodeLabel = () => ({ name: "LLM" });
+  on.byId = id => ({ id, type: id === "sound" ? "aupload" : "upload", fields: {} });
+  on.optNode = () => false;
+  const n = { id: "ask", type: "llm", fields: { model: "x", prompt: "Describe" } };
+  const send = (port, value) => {
+    const from = port === "audio" ? { node: "sound", port } : { node: "picture", port: "image" };
+    return on.njsRunFor(n.type, n, { [port]: value }, n)([{ from, to: { node: n.id, port } }]);
+  };
+  calls.length = 0;
+  on.njsCatalogs = async () => ({ chat: [{ id: "x", name: "Current", capabilities: {} }] });
+  await assert.rejects(send("img1", IMG), /can’t send “image 1” to Current/);
+  await assert.rejects(send("audio", "data:audio/wav;base64,QUJD"), /can’t send “audio” to Current/);
+  assert.deepEqual([spy.length, calls.length], [0, 0], "identify the wire before delegation or payment");
+  on.njsCatalogs = async () => ({ chat: [{ id: "x", name: "Unspecified" }] });
+  await send("img1", IMG);
+  assert.deepEqual(spy, ["llm"]);
+  assert.deepEqual(calls.map(c => JSON.parse(c.body).messages[0].content[1].image_url.url), [IMG]);
+  console.log("✓ editor uses the delegated catalog for media wires and keeps pictures when flags are absent");
+}
+
 // The library runs on the settings this page resolved: no aspect for a model that lists none, a combined size it does
 // not know yet, and nothing at all when the audio is longer than the avatar takes.
 {
