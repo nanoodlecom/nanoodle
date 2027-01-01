@@ -40,6 +40,7 @@ export const samples = [
   "provider/transcribe-link#public-link", "jobs/transcribe#answers-later", "provider/split-song#six-sounds",
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
+  "media/game#ambiguous-part", "media/game#repeated-part",
   "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
   faceRequest, ...speechRefusals,

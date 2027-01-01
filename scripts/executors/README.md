@@ -544,6 +544,12 @@ individual price cases, including groups with several prices.
   To allow different fonts on another machine, the checker verifies the
   scene colors, goal and player positions away from the text and records
   the dimensions and play results in the baseline.
+  Two saved-game checks start with a tree and a flag at the same position.
+  An edit without a line number needs one request for more context. A
+  repeated numbered edit must move only the flag without another request.
+  Both checks compare the entire saved HTML file with the expected page
+  and require a winning play. They also replay the page and prompt through
+  `--input` and the model and round count through `--set`.
   Timings, human error text and documented
   report spelling differences are normalized. Submit and poll order is preserved.
 - Repeats successful examples and the Face Rig refusal after removing saved inputs and settings and

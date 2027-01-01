@@ -11428,6 +11428,110 @@
         "runError": null,
         "warnings": []
       }
+    },
+    "media/game#ambiguous-part": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {"content":{"length":6558,"sha256":"6fdf851dbe206555bc7dc017231b1040d567e56ccf3dc76f09c24ba8a511d505"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [{"content":{"length":3368,"sha256":"0386ff168c700d01c4a3b50cb8a3f02463bad79cd2d25a244ab60a442239e946"},"role":"user"}],
+            "model": "tencent/hy4-flash",
+            "reasoning_effort": "none",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.02,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Game_cast.jpg",
+            "image": "{{out}}/Game_image.jpg",
+            "map": "{{out}}/Game_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.02,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Game":"{{out}}/Game.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/game#repeated-part": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {"content":{"length":6558,"sha256":"6fdf851dbe206555bc7dc017231b1040d567e56ccf3dc76f09c24ba8a511d505"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Game_cast.jpg",
+            "image": "{{out}}/Game_image.jpg",
+            "map": "{{out}}/Game_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Game":"{{out}}/Game.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
     }
   },
   "cli": {
@@ -11763,7 +11867,7 @@
       "media/framing": 5,
       "media/game-networks": 1,
       "media/game-references": 5,
-      "media/game": 32,
+      "media/game": 34,
       "media/humanoid": 49,
       "media/lettering": 23,
       "media/makers-files": 6,
@@ -13284,6 +13388,8 @@
       "media/game-references#draw2d-references": "93gZK6PrHPJ1takoMc_O1_--pVUjMjSYnJE5OE3BMeM",
       "media/game-references#build3d-references": "H-hWiet4IqptnOJgxv1E7vY5bi8yyLMSq4tKe8wG6no",
       "media/game#bodies": "2mWBPoOscZk0AwRo3hFFAmPXHayVKcj-SXKikhoH6aA",
+      "media/game#ambiguous-part": "hG2YCrAFYMO43bxx5xekfRgCMc04ya88JqHDlE2Xbyo",
+      "media/game#repeated-part": "qzpQRYWMwa_KUeoSlhnwf9Uf64tatMcTZrjwiOcQSJk",
       "media/game#parts": "WPQ56FDOL4PkoHnVGQsOTWVYCMYmMBJfXtGQ7LgcUHM",
       "media/game#blind-model": "mfmrCNYNS1tgy-1610CD_SZz86c5Ai59OFGTlXgjc30",
       "media/game#most-rounds": "y9Nl7q1dYdENBEryvUA6hATpb9J1sF7OscSP0hE1G3s",
@@ -18248,6 +18354,8 @@
       "media/framing#right",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game#ambiguous-part",
+      "media/game#repeated-part",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
@@ -18328,6 +18436,8 @@
       "media/framing#left",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game#ambiguous-part",
+      "media/game#repeated-part",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
