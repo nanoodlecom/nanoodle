@@ -149,7 +149,12 @@ export async function verifyResultState(browser, { origin }) {
     await page.waitForTimeout(400);
     assert.equal((await rects()).mark.y, after.mark.y, "running again moves nothing");
     assert.equal(await page.evaluate(()=>{ undo(); return byId("far").fields.text; }), "Maple", "undo takes back the last edit");
-    await page.waitForFunction(y=>byId("mark").y===y, after.mark.y);   // and the result still hides nothing
+    // It brings back the old places too, and the result makes its room again. A result that grew in two steps left a
+    // little less the first time, so only the gap counts.
+    const gap = box=> box.mark.y-box.q.end;
+    let undone = await rects();
+    for(let i = 0; i<50 && !(gap(undone)>=8 && gap(undone)<=40); i++){ await page.waitForTimeout(200); undone = await rects(); }
+    assert.ok(gap(undone)>=8 && gap(undone)<=40, "after an undo the result still hides nothing: "+JSON.stringify({ before, after, undone }));
 
     // The shared player and standalone export use their own per-run inputs.
     const app = page.frameLocator("#appframe"), copy = await offline.newPage();
