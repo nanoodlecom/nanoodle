@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
 import { videoInventory } from "./video-inventory.mjs";
-import { readChatMetadata, readMetadata } from "./releases.mjs";
+import { readMetadataResponse } from "./releases.mjs";
 
 const endpoint = kind => "https://api.nano-gpt.com" + ENDPOINTS[kind];
 export const catalogUrl = endpoint("video");
@@ -57,23 +57,37 @@ function terms(row, kind) {
   return model;
 }
 
+// A response may include every model we already know and still omit new
+// rows. Check the envelope and headers without following pagination links.
+function incomplete(page, headers, length) {
+  const links = headers.get("link") ?? "";
+  for (const [, quoted, token] of links.matchAll(/;\s*rel\s*=\s*(?:"([^"]*)"|([^,;\s]+))/gi)) {
+    if (/(^|\s)(next|prev|previous)(\s|$)/i.test(quoted ?? token)) return true;
+  }
+  const count = headers.get("x-total-count");
+  if (headers.get("x-next-page") || headers.get("x-prev-page") || Number(headers.get("x-total-pages")) > 1 ||
+      (count != null && Number(count) !== length)) return true;
+
+  const more = ["has_more", "hasMore", "has_next", "hasNext", "hasNextPage", "has_next_page",
+    "next", "next_cursor", "nextCursor", "next_page_token", "nextPageToken", "next_page", "nextPage"];
+  const totals = ["total", "count", "totalCount", "total_count"];
+  return [page, page.meta, page.pagination, page.meta?.pagination, page.pageInfo, page.meta?.pageInfo].some(part =>
+    part && (more.some(key => part[key]) || part.links?.next || part.links?.prev ||
+      part.total_pages > 1 || part.totalPages > 1 || part.offset > 0 ||
+      totals.some(key => part[key] != null && part[key] !== length)));
+}
+
 // Never evaluate a formula or pass remote text into the page or a command.
 export async function readModels(kind, request) {
   if (!Object.hasOwn(ENDPOINTS, kind)) throw new Error("Unknown model list");
-  const read = kind === "chat" ? readChatMetadata : readMetadata;
-  const page = await read(endpoint(kind), request);
+  // Detailed chat rows include parameter constraints for individual routes.
+  const limit = kind === "chat" ? 8 * 1024 * 1024 : undefined;
+  const { json: page, headers } = await readMetadataResponse(endpoint(kind), request, limit);
   const { data, meta } = page ?? {};
-  // The endpoint promises a complete list. A page can contain every
-  // reviewed model and still omit new options or models. Never follow a
-  // continuation link supplied in the response.
-  const partial = part => part && (part.has_more || part.hasMore || part.next || part.next_cursor || part.nextCursor ||
-    part.next_page_token || part.nextPageToken || part.next_page || part.links?.next || part.links?.prev ||
-    part.total_pages > 1 || part.totalPages > 1 || part.offset > 0 ||
-    [part.total, part.count].some(n => n != null && n !== data.length));
   // Chat and decision lists identify themselves as lists but omit meta.count.
   const counted = kind !== "chat" && kind !== "decision";
   if (!Array.isArray(data) || !data.length || (counted ? meta?.count !== data.length : page.object !== "list") ||
-      partial(page) || partial(meta) || partial(page.pagination) || partial(meta?.pagination)) {
+      incomplete(page, headers, data.length)) {
     throw new Error("Missing or incomplete public " + kind + " model list.");
   }
   const rows = new Map();

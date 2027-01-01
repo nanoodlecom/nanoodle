@@ -29,7 +29,7 @@ async function read(url, request, hash, limit = hash ? maxArchive : 2 * 1024 * 1
       else chunks.push(chunk);
     }
     if (!size) throw new Error("empty response");
-    return hash ? size : JSON.parse(Buffer.concat(chunks));
+    return hash ? size : { json: JSON.parse(Buffer.concat(chunks)), headers: response.headers };
   } catch (error) {
     // fetch rejects a forbidden redirect before returning an HTTP response.
     const reason = error.cause?.code || error.cause?.message;
@@ -37,9 +37,8 @@ async function read(url, request, hash, limit = hash ? maxArchive : 2 * 1024 * 1
   }
 }
 
-export const readMetadata = (url, request = fetch) => read(url, request);
-// Detailed chat rows include parameter constraints for individual routes.
-export const readChatMetadata = (url, request = fetch) => read(url, request, null, 8 * 1024 * 1024);
+export const readMetadataResponse = (url, request = fetch, limit) => read(url, request, null, limit);
+export const readMetadata = async (url, request) => (await readMetadataResponse(url, request)).json;
 
 async function metadata(request) {
   const releases = {}, data = {};

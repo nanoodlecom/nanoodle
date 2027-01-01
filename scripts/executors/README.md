@@ -248,9 +248,9 @@ reviewed coverage changes only after verification succeeds.
 at the start and end. Each request is a GET to a fixed address. The checker
 never follows pagination or redirects and never passes catalog content to
 an executor. A failed request, empty list, duplicate ID, inconsistent count
-or indication of another page fails the check. Chat and decision lists have
-no published count. For these, the checker can verify the list structure,
-IDs and changes against the previous inventory.
+or indication of another page in headers or JSON fails the check.
+Chat and decision lists have no published count. For these, the checker
+can verify the list structure, IDs and changes against the previous inventory.
 
 The [reviewed model index](model-index.json) keeps the declared inputs,
 outputs, routes, parameter choices, defaults, limits, rates and retirement

@@ -125,7 +125,7 @@ function print() {
   if (state.error) console.error(state.error);
   describe(state.failures, "Compatibility failures");
   describe(state.changes, state.refreshed ? "Baseline updated" : "Changes since the reviewed baseline");
-  if (state.failures.some(d => d.path.startsWith("freshness."))) {
+  if (state.failures.some(d => /^freshness\.(site|js|py|rs)\.(commit|clean|checkout)\b/.test(d.path))) {
     console.log("The selected revisions are no longer current or have local edits. Recheck the latest revisions.");
   }
   if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");

@@ -102,6 +102,13 @@ assert.throws(() => reviewedIndex({ ...report, modelCatalogs: { ...latest, initi
 const summary = markdown({ ...report, modelCatalogs: latest });
 assert.match(summary, /Other model changes for review/);
 assert.match(summary, /Other model changes during verification/);
+const outage = markdown({ ...report, ok: false, failures: [
+  { path: "freshness.provider.catalogs.chat", change: "changed" },
+  { path: "freshness.provider.video", change: "changed" },
+] });
+assert.match(outage, /Model catalogs/);
+assert.match(outage, /Provider specifications/);
+assert.doesNotMatch(outage, /Revisions/);
 
 const unavailable = await checkCatalogs(reject, snapshot, request(next, {
   image: new Response("", { status: 503 }), chat: Response.json({ object: "list", data: base.chat, has_more: true }),
@@ -121,9 +128,23 @@ for (const response of [
   { object: "list", data: [{ id: " padded" }] },
   { object: "list", data: base.chat, meta: { pagination: { total_pages: 2 } } },
   { object: "list", data: base.chat, nextPageToken: "second" },
+  { object: "list", data: base.chat, nextPage: 2 },
+  { object: "list", data: base.chat, has_next: true },
+  { object: "list", data: base.chat, meta: { pagination: { total_count: 27 } } },
+  { object: "list", data: base.chat, meta: { totalCount: 10 } },
+  { object: "list", data: base.chat, pageInfo: { hasNextPage: true } },
   { object: "list", data: base.chat, meta: { offset: 1 } },
   { object: "list", data: base.chat, pagination: { links: { next: "https://example.invalid/" } } },
 ]) await assert.rejects(readModels("chat", () => Response.json(response)), /incomplete|Invalid|Duplicate/);
+const withHeaders = headers => () => Response.json({ object: "list", data: base.chat }, { headers });
+for (const headers of [
+  { Link: '<https://example.invalid/p2>; rel="next"' },
+  { Link: '<p2>; rel=prev, <p4>; rel="alternate next"' },
+  { "X-Total-Count": "17" }, { "X-Next-Page": "2" }, { "X-Total-Pages": "3" },
+]) await assert.rejects(readModels("chat", withHeaders(headers)), /incomplete/);
+assert.equal((await readModels("chat", withHeaders({
+  Link: '<docs>; rel="help"', "X-Total-Count": "1", "X-Total-Pages": "1", "X-Next-Page": "",
+}))).size, 1);
 await assert.rejects(readModels("model3d", () => Response.json({ data: base.model3d })), /incomplete/);
 await assert.rejects(readModels("chat", () => new Response("", { headers: { "Content-Length": 8 * 1024 ** 2 + 1 } })), /too large/);
 await assert.rejects(readModels("constructor", () => assert.fail("unknown family sent a request")), /Unknown/);

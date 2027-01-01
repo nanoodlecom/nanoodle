@@ -18,6 +18,10 @@ function source(name, revision) {
 }
 
 function area(path) {
+  if (/^(?:freshness\.)?provider\.catalogs\./.test(path)) return "Model catalogs";
+  if (path.startsWith("freshness.provider.")) return "Provider specifications";
+  if (/^freshness\.(releases|releaseFiles|installed)\b/.test(path)) return "Published versions";
+  if (/^freshness\.live\b/.test(path)) return "Deployed files";
   if (/^(contract\.player\.starter|apps\.starter|inspect\.\w+\.starter)\b/.test(path)) return "Starter workflow";
   if (/^contract\.player\.(apps|directory)\b/.test(path)) return "Directory apps";
   if (/^contract\.nodes\.[^.]+$/.test(path)) return "Node types";
@@ -27,7 +31,7 @@ function area(path) {
     if (/\.(settings|conditionalSettings)\b/.test(path)) return "Settings and options";
     return "Node definitions";
   }
-  if (/^contract\.fixtures\.estimates(?:\.|$)/.test(path)) return "Price fixtures";
+  if (/^contract\.fixtures\.(?:estimates|estimateCases)(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
