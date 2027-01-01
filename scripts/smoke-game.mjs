@@ -74,9 +74,29 @@ async function moves(stage, clip, ...other) {
   await stage.locator("canvas").waitFor({ timeout:30000 });
   await stage.scrollIntoViewIfNeeded(); // it rests while nobody sees it
   assert.deepEqual(await stage.locator("select option").allTextContents(), [clip, ...other]);
-  const look = () => stage.locator("canvas").evaluate(c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let sum = 0, seen = 0; for (let i = 0; i < d.length; i += 4) { sum = (sum * 31 + d[i] + d[i + 3]) >>> 0; if (d[i + 3]) seen++; } return seen ? sum : 0; });
-  const all = new Set(); for (let i = 0; i < 8; i++) { all.add(await look()); await new Promise(r => setTimeout(r, 90)); }
-  assert.ok(all.size > 1, clip + " moves: " + [...all] + " " + await stage.evaluate(s => s.outerHTML.replace(/data:[^"]{40,}/g, "data:…").slice(0, 900)));
+  // The first visible frame can arrive late after scrolling. Watch actual paints in
+  // the stage's own frame, and never count a blank or a canvas resize as motion.
+  const canvas = await stage.locator("canvas").elementHandle(), frame = await canvas.ownerFrame();
+  const probe = await canvas.evaluateHandle(c => ({ c, samples:0, painted:0 }));
+  try {
+    await frame.waitForFunction(state => {
+      const { c } = state, image = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+      state.samples++;
+      if (!image.data.some((v, i) => i % 4 === 3 && v)) return false;
+      state.painted++;
+      const first = state.first;
+      if (!first || first.width !== image.width || first.height !== image.height) {
+        state.first = image;
+        return false;
+      }
+      return image.data.some((v, i) => v !== first.data[i]);
+    }, probe, { timeout:5000 });
+  } catch (error) {
+    if (!(error instanceof playwright.errors.TimeoutError)) throw error;
+    const detail = await probe.evaluate(({ c, samples, painted }) =>
+      `${c.width}×${c.height}, ${painted}/${samples} non-blank samples, ${c.parentElement?.querySelector("button")?.ariaLabel}`);
+    assert.fail(clip + " did not show two different pictures: " + detail);
+  } finally { await probe.dispose(); await canvas.dispose(); }
 }
 function checkArt(asked) {
   const request = asked.find(a => said(a).includes("walk to the flag"));
