@@ -16330,10 +16330,10 @@ function model3dReferencePort(n){
 // Why nanoodle can't send the wire at `port` to the model on this card, or "". Sending the request without it
 // would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
 // The wording is about nanoodle, not the model: some limits here are our own, below what the provider takes.
-function refusedWire(n, port, links = graph.links){
+function refusedWire(n, port, links = graph.links, options){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port, links));
+  if(n.waits?.length) return sureProblem(n, it, n=> refusedWire(n, port, links, options));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
@@ -16349,6 +16349,9 @@ function refusedWire(n, port, links = graph.links){
   else if(ty.fileInputs?.includes(port)) ok = !!musicFileKey(it.params, port);
   else if(modelVideoPort(n, port)) cap = videoPortCap(n.type, it, n.fields.modelOpts, port);
   const place = images?.sides ? portIdx(port) : wirePlace(n, port, links, byId);   // the number says which side it is
+  // A run checks every wire, so report the first excess picture in port
+  // order. The card still explains each disabled port on its own.
+  if(options?.checkAll && n.type==="edit" && place - 1 > cap) return "";
   return wireRefusal(ok ? cap : 0, place, liveNodeLabel(n).name, modelLabel(n), n.type==="vision" ? t("image") : n.type==="model3d" && port==="model" ? t("3D input") : n.type==="tts" ? t("voice sample") : ty.fileInputs ? t(port) : modelPortName(port), videoPortType(port));
 }
 // What this card's model still needs before anything is paid, or "": a sound it can't do without, or one of two inputs that rule each other out.
@@ -23645,7 +23648,7 @@ async function runGroup(seedIds, ctx, fresh = false){
   // A wire into a port the model doesn't have would be paid for and left out. Stop before any paid step.
   // A model that an earlier step still has to name is checked below, at the card that uses it.
   for(const {from, to} of graph.links){
-    const refused = sure.has(to.node) && !leftEmpty(byId(from.node)) && refusedWire(plannedModel(byId(to.node)), to.port);
+    const refused = sure.has(to.node) && !leftEmpty(byId(from.node)) && refusedWire(plannedModel(byId(to.node)), to.port, graph.links, { checkAll:true });
     if(!refused) continue;
     new Set([...seedSet, to.node]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", refused); });
     return;
@@ -23841,7 +23844,7 @@ async function runGroup(seedIds, ctx, fresh = false){
           picked = { ...picked, fields:{ ...picked.fields } };
           unread = Object.keys(fillWiredSettings(n.type, picked.fields, Object.fromEntries(texts), settingKit(n.type, picked.fields.model)).bad).length>0;   // said below
         }
-        const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port, activeLinks)).find(Boolean);
+        const refused = activeLinks.map(l=> !leftEmpty(byId(l.from.node)) && refusedWire(picked, l.to.port, activeLinks, { checkAll:true })).find(Boolean);
         const lacking = refused || (maybe.has(id) ? fileProblem(id) : "") || ((picked!==n || maybe.has(id)) && !unread && typeof stepProblem==="function" ? stepProblem(n, picked, graph.links.filter(l=> l.to.node!==id).concat(activeLinks)) : "");   // the check before the run may not have known this model or these settings, or left a step that may not run
         if(lacking){ failed.add(id); setStatus(n, "error", lacking); return; }
         const t = NODE_TYPES[n.type], inp = {};

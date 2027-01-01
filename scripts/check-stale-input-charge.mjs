@@ -164,7 +164,7 @@ function bindWorld(world, opts = {}) {
     AUDIO_PARAMS: {},
     graph: { links: world.links, nodes: Object.values(world.nodes) },
     catalogs: {}, catItem: () => null,   // no catalog here, so no wire can be judged
-    imgSpec: (n) => ({ re: n.type === "touchup" ? /^image\d*$/ : /never/, capable: true, cap: 1 }), VID_PORT_RE: /^vid\d+$/,
+    imgSpec: (n) => ({ re: n.type === "edit" ? /^image\d*$/ : /never/, capable: true, cap: 1 }), VID_PORT_RE: /^vid\d+$/,
     nodeSig: opts.nodeSig || (() => 0), showResult: () => {}, rerenderNode: () => {}, CTX: {},
     // prompt-length caps (PROMPT LENGTH CAPS): identity here — this harness is about stale inputs
     // reaching a paid call, not about how long the prompt that reaches it is.
@@ -261,12 +261,13 @@ for(const held of [true, false]){
 // step names the model, only the card that can't use the wire is left unpaid.
 {
   const MODELS = { moving: { caps: {}, params: {}, needs: ["video"], v2v: true }, plain: { caps: {}, params: {} }, pictures: { caps: {}, params: { reference_images: { max: 3 } } }, reader: { caps: {} }, watcher: { caps: { video: true } } };
-  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1", own }) => {   // own: the picture in an optional Image input on the port "image"
+  const wiredRun = async ({ typed, source, named, kind = "tvideo", port = "ref1", own, extra }) => {   // own: the picture in an optional Image input on the port "image"
     const w = makeWorld(1, false), paid = w.paid;
     w.nodes = Object.fromEntries([
       ["pic", "image"], ["other", "note"], ...(source ? [["pick", source]] : []), ["clip", kind],
     ].map(([id, type]) => [id, { id, type, fields: {}, out: {}, el: elStub() }]));
     w.nodes.clip.fields = { model: typed, duration: "20" };
+    if (kind === "edit") w.nodes.clip.fields.prompt = "mix";
     if (own != null) Object.assign(w.nodes.other, { type: "upload", fields: { image: own, optional: true } });
     if (source === "choice") w.nodes.pick.fields = { options: named, selected: named };
     const sent = [];
@@ -278,10 +279,11 @@ for(const held of [true, false]){
       llm: { inputs: [], outputs: [{ name: "text", type: "text" }], modelKind: "chat", async run() { paid.push("pick"); return { text: named }; } },
       vedit: { inputs: [], title: "Video edit", modelKind: "video", modelFilter: "v2v" },
       tvideo: { inputs: [], refInputs: true, modelKind: "video", modelFilter: "t2v", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "CLIP" }; } },
-      touchup: { inputs: [], imageInputs: { multi: true }, modelKind: "image", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "EDITED" }; } },
+      edit: { inputs: [], imageInputs: { multi: true }, modelKind: "image", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "EDITED" }; } },
       reader: { inputs: [], videoInput: true, modelKind: "chat", async run(rn, inp) { paid.push("clip"); sent.push({ ...rn.fields, ...inp }); return { image: "TEXT" }; } },
     };
     w.links = [{ id: "a", from: { node: "pic", port: "image" }, to: { node: "clip", port } },
+      ...(extra ? [{ id: "x", from: { node: "pic", port: "image" }, to: { node: "clip", port: extra } }] : []),
       ...(own != null ? [{ id: "o", from: { node: "other", port: "image" }, to: { node: "clip", port: "image" } }] : []),
       ...(source ? [{ id: "b", from: { node: "pick", port: "text" }, to: { node: "clip", port: "model" } }] : [])];
     const ctx = bindWorld(w);
@@ -316,11 +318,16 @@ for(const held of [true, false]){
   ok(steps(r) === "" && r.status === "error" && /can’t send “video” to reader/.test(r.message), "a clip wired to a model that can't watch video is not sent as text only");
   r = await wiredRun({ typed: "watcher", kind: "reader", port: "video" });
   ok(steps(r) === "pic,clip" && r.sent[0].video === "PICTURE", "a model that watches video gets the clip");
-  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2", own: "OWN" });
+  r = await wiredRun({ typed: "plain", kind: "edit", port: "image2", own: "OWN" });
   ok(steps(r) === "" && /picture limit for plain is 1\. Remove the wire to “image 2”/.test(r.message), "an Edit picture over the model's limit stops before anything is paid: " + r.message);
-  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image2", own: "" });
+  for (const source of [undefined, "llm"]) {
+    r = await wiredRun({ typed: source ? "pictures" : "plain", source, named: "plain", kind: "edit", port: "image10", extra: "image3", own: "OWN" });
+    ok((source ? r.paid.includes("pick") : !r.paid.length) && !r.sent.length && /picture limit for plain is 1.*“image 3”/.test(r.message),
+      "Edit names the first excess picture by port number before sending: " + r.message);
+  }
+  r = await wiredRun({ typed: "plain", kind: "edit", port: "image2", own: "" });
   ok(steps(r) === "pic,clip" && r.sent[0].image2 === "PICTURE", "an empty optional input takes no place of that limit: " + r.message);
-  r = await wiredRun({ typed: "plain", kind: "touchup", port: "image" });
+  r = await wiredRun({ typed: "plain", kind: "edit", port: "image" });
   ok(steps(r) === "pic,clip" && r.sent[0].image === "PICTURE", "an Edit picture within the limit is sent");
 }
 

@@ -55510,7 +55510,9 @@ const PROMPT_CAPS = {
         if(flag && !chatEntryCan(m, flag)) return wireRefusal(0, 1, name, label, modelPortName(port), videoPortType(port));
       }else if(EDIT_IMG_RE.test(port)){
         const max = m.supported_parameters?.max_input_images;
-        const problem = wireRefusal(max>0 ? max : 1, wirePlace(n, port, links, byId), name, label, modelPortName(port), "image");
+        const cap = max>0 ? max : 1, place = wirePlace(n, port, links, byId);
+        if(place - 1 > cap) continue;   // name the first excess picture in port order
+        const problem = wireRefusal(cap, place, name, label, modelPortName(port), "image");
         if(problem) return problem;
       }
     }

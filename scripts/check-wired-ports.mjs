@@ -261,6 +261,12 @@ for (const library of bundle ? [false, true] : [false]) {
   result = await media(player, [file, { ...edit, fields: { ...edit.fields, model: "single" } }], pictures.slice(1));
   assert.match(result.errors[0], /picture limit for single is 1/);
   same(result.sent, [], by + " a listed edit model without a limit takes one picture");
+  // The first picture over the limit is the second by port number, including when there are gaps.
+  for (const [ports, first] of [[["image3", "image", "image2"], "image 2"], [["image10", "image3", "image"], "image 3"]]) {
+    result = await media(player, [file, { ...edit, fields: { ...edit.fields, model: "single" } }], ports.map(p => link("pic", "image", "edit", p)));
+    same(result, { errors: ["Edit: nanoodle’s picture limit for single is 1. Remove the wire to “" + first + "” or pick another model."], sent: [] },
+      by + " names the first excess picture in port order");
+  }
   const empty = { id: "empty", type: "upload", fields: { optional: true } };
   result = await media(player, [file, empty, edit], [...pictures.slice(0, 2), link("empty", "image", "edit", "image2")]);
   same(result.sent[0]?.imageDataUrl, [IMG, IMG], by + " an empty optional picture takes no place");
