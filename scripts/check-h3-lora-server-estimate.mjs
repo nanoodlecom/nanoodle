@@ -36,9 +36,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = process.argv[2] === "--site" ? resolve(process.argv[3]) : resolve(HERE, "..");
+const ROOT = probeSite();
 const JS_ROOT = process.env.NANOODLE_JS
   ? resolve(process.env.NANOODLE_JS)
   : resolve(HERE, "../../nanoodle-js");
@@ -50,7 +52,7 @@ if (!existsSync(join(JS_ROOT, "src/estimate.mjs"))) {
 }
 
 const { estimateGraphCost } = await import(pathToFileURL(join(JS_ROOT, "src/estimate.mjs")).href);
-const { editorVM } = await import(pathToFileURL(join(ROOT, "scripts/lib/editor-vm.mjs")).href);
+const { editorVM } = editorForSite(ROOT);
 
 const LORA = "https://huggingface.co/x/y/resolve/main/a.safetensors";
 const H3_PRICING = {

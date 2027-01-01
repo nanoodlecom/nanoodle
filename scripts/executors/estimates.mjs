@@ -2,8 +2,9 @@
 // a Rust price or compare an estimate to a receipt from a paid request.
 import { accessSync, constants, existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import { editorForSite } from "../lib/editor-runtime.mjs";
 import { execute, json } from "./commands.mjs";
 import { caseDigest } from "./inventory.mjs";
 
@@ -99,7 +100,7 @@ export async function pagePrices(root, page, cases) {
   const start = text.indexOf("const EST = {");
   const end = text.indexOf(app ? "let _runCostToken =" : "const fmtUsd =", start);
   if (start < 0 || end < 0) throw new Error("Missing price functions in " + page);
-  const { videoRuleConstants } = await import(pathToFileURL(join(root, "scripts/lib/editor-vm.mjs")));
+  const { videoRuleConstants } = editorForSite(root);
   let entry, kind, requested;
   function lookup(family, id) {
     if (family !== kind || !entry?.id || id !== entry.id) throw new Error("Unexpected price catalog lookup");

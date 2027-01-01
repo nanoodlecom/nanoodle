@@ -43,9 +43,14 @@ node scripts/executor-contracts.mjs --site-ref HEAD --latest
 To check a particular development branch, replace `HEAD` with its name,
 for example `--site-ref develop` if that branch exists. To replay a specific
 site version, pass the full commit ID from the report. Use `--site DIR`
-to test another local worktree without switching branches. Both options keep
-the baseline, companion selection and PR pins from the checkout of this
-script. The target site can predate the checker. Only use trusted checkouts.
+to test another local worktree without switching branches.
+
+All three site selectors use the checks, baseline and companion pins from
+the checkout running this command. The editor, exported player, browser
+engine, shared helpers and app files come from the selected site. For
+example, a previous release's own tests may have marked a dropped input
+as a known difference. The current checks still reject that submission.
+The target site can predate the checker. Only use trusted checkouts.
 
 ## Choose the revisions
 

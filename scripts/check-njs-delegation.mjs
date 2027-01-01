@@ -685,11 +685,12 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
       calls.length = 0;
       const spy = [];
       const app = flaggedEngine(flag, spy);
-      const refusal = await app.runGraph(app.materialize(data)).catch(e => e.message);
-      if (calls.some(paid)) problems.push("the app paid for an answer without the image");
+      const refusal = await app.runGraph(app.materialize(data)).then(() => null, e => e.message);
+      const engine = flag ? "delegated" : "built-in";
+      if (calls.some(paid)) problems.push(engine + " player submitted a request without the wired image");
       if (spy.includes("llm")) problems.push("the incompatible graph reached the library");
       if (refusal !== "LLM: nanoodle can’t send “image 1” to " + MISTRAL + ". Remove that wire or pick another model.")
-        problems.push("the app did not identify the incompatible wire: " + refusal);
+        problems.push(engine + " player did not identify the incompatible wire (" + (refusal ?? "no refusal") + ")");
     }
     if (problems.length) { failed++; console.log("✗ llm wired image on text-only: " + problems.join("; ")); }
     else console.log("✓ llm wired image on text-only → both engines refuse before paying and say why");

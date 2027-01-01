@@ -588,7 +588,7 @@ async function main() {
     for (const k of ["chat", "image", "video", "audio"]) playCatalog[k] = (sc.catalog && sc.catalog[k]) || [];
     const playApp = loadEngine(extendDom, { site });
     const g = playApp.materialize(sc.data);
-    const refusal = await playApp.runGraph(g, {}).catch(e => e.message);
+    const refusal = await playApp.runGraph(g, {}).then(() => null, e => e.message);
     // Filter to paid API traffic only (skip catalog GETs if any)
     const playerRequests = () => sortReqs(calls.filter((c) =>
       /\/(chat\/completions|images\/generations|generate-video|audio\/speech|transcriptions)/.test(c.url)));
@@ -604,7 +604,9 @@ async function main() {
     let err;
     if (sc.playRefuses) {
       if (jsReqs.length || js.code !== "unsupported-model-input") err = `unexpected SDK refusal (code ${js.code}, ${jsReqs.length} req)`;
-      else if (playReqs.length || refusal !== sc.playRefuses) err = `unexpected player refusal (${refusal}, ${playReqs.length} req)`;
+      else if (playReqs.length || refusal !== sc.playRefuses) {
+        err = `expected zero requests and "${sc.playRefuses}", got ${playReqs.length} requests and ${refusal ?? "no refusal"}`;
+      }
       // A caller bypassing runGraph must still omit unsupported media.
       calls.length = 0;
       const n = g.nodes.at(-1);

@@ -1,8 +1,8 @@
 // Inspect the real cards in a fresh profile. Only run the local Text → Split → Join example.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { ROOT } from "../play-engine.mjs";
+import { chrome, withPage } from "../lib/chrome-page.mjs";
+import { ROOT, loadEngine, terminalNodeCheck } from "../play-engine.mjs";
 import { directoryProbes, starterProbe } from "./apps.mjs";
 import { video } from "./catalog.mjs";
 import { editableControls, wireEffects } from "./inspect.mjs";
@@ -13,16 +13,15 @@ import { playWorkflow, readWorkflow } from "./workflow.mjs";
 
 // The runtime reads several setting tables from the preceding script. Load
 // that exact bundle first in the same offline VM, as a saved player does.
-function exportedPlayer(root, loadEngine, prepare = code => code) {
+function exportedPlayer(root, prepare = code => code) {
   const source = readFileSync(join(root, "play.html"), "utf8");
   const engine = /<script id="njs-engine"[^>]*>([\s\S]*?)<\/script>/.exec(source);
   if (!engine) throw new Error("Cannot check the player without its embedded engine.");
-  return loadEngine(undefined, { prepareRuntime: code => engine[1] + "\n;" + prepare(code) });
+  return loadEngine(undefined, { site: root, prepareRuntime: code => engine[1] + "\n;" + prepare(code) });
 }
 
 export async function checkPlayer(root, spec, cases, check) {
-  const { loadEngine } = await import(pathToFileURL(join(root, "scripts/play-engine.mjs")).href);
-  const app = exportedPlayer(root, loadEngine);
+  const app = exportedPlayer(root);
   const controls = {};
   for (const probe of cases) {
     const { name } = probe;
@@ -303,9 +302,6 @@ export function voiceProblems(missingInput) {
 }
 
 export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
-  const load = file => import(pathToFileURL(join(root, "scripts", file)).href);
-  const { chrome, withPage } = await load("lib/chrome-page.mjs");
-  const { loadEngine, terminalNodeCheck } = await load("play-engine.mjs");
   if (!chrome) throw new Error("Set NANOODLE_CHROME to Chrome or Chromium to inspect the real editor.");
   const pages = libraryPages(root);
   const { editor, workflow, directory, labels } = await withPage(offline, async page => {
@@ -333,8 +329,8 @@ export async function readSite(candidates, root = ROOT, checkApps = () => {}) {
       }
     }
     return { editor, workflow, directory, labels };
-  }, pages);
-  const app = exportedPlayer(root, loadEngine, code => code.replace("return { mount, runGraph,",
+  }, pages, root);
+  const app = exportedPlayer(root, code => code.replace("return { mount, runGraph,",
     "return { missingInput, reviewedMedia: typeof reviewedMedia === 'function' && reviewedMedia, WIRE_INPUT_FIELDS, SETTING_WIRES, AUDIO_PARAMS, INPUT_SPECS, SETTING_SPECS, dimOptionsFromItem, declaresWireInput, declaresWireOutput, mount, runGraph,"));
   if (!app.SETTING_SPECS) throw new Error("Could not read play.html settings. Check the runtime hook.");
   checkApps("player.voice", [], voiceProblems(app.missingInput));
