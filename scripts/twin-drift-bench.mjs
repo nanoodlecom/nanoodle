@@ -68,7 +68,7 @@ function surfaces(drop) {
 function sandbox(drop) {
   const dir = mkdtempSync(join(tmpdir(), "twin-drift-bench-"));
   mkdirSync(join(dir, "scripts", "lib"), { recursive: true });
-  for (const f of ["check-twin-drift.mjs", "twin-drift-baseline.json", "sync-video-reference.mjs", ...sharedFiles]) {
+  for (const f of ["check-twin-drift.mjs", "twin-drift-baseline.json", "sync-video-reference.mjs", "lib/probe-site.mjs", ...sharedFiles]) {
     copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
   }
   const s = surfaces(drop);

@@ -11,10 +11,10 @@
 // Offline; skips cleanly when the njs-engine block is absent.
 
 import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import assert from "node:assert/strict";
-import { loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
+import { ROOT, loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
 // Seed audio ids before any fetch caches a non-empty catalog. "x" is the remix
 // placeholder already in GRAPHS — once audio is non-empty it must be listed too.
@@ -26,11 +26,12 @@ catalog.audio.push(
   { id: "mureka-ai/mureka-v9.5/generate-bgm", supported_parameters: {} },
 );
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const html = readFileSync(join(ROOT, "play.html"), "utf8");
+const site = probeSite();
+const html = readFileSync(join(site, "play.html"), "utf8");
 
 const m = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(html);
 if (!m) {
+  if (site !== ROOT) throw new Error("Missing embedded njs-engine in " + join(site, "play.html"));
   console.log("⊘ skip njs-delegation: no njs-engine block in play.html (run scripts/gen-js-engine.mjs)");
   process.exit(0);
 }
@@ -259,7 +260,7 @@ function flaggedEngine(on, spy, extend) {
       getItem: (k) => (k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (on ? "1" : "0") : null),   // flag defaults ON, so "off" is the explicit "0" opt-out
       setItem() {}, removeItem() {},
     };
-  });
+  }, { site });
   if (on) {
     // hand the vm the REAL bundle, with each runner wrapped so we can prove delegation ran
     const wrapped = { ...ENGINE, RUNNERS: {} };
@@ -284,7 +285,7 @@ for (const [status, scenario] of [[401, "current"], [403, "current"], [401, "rep
       if (scenario === "challenge") return new Response("<!doctype html><title>Vercel Security Checkpoint</title>", { status });
       return Response.json({ error: "invalid fixture key" }, { status });
     };
-  });
+  }, { site });
   const n = node("auth", "llm", { model: "x", prompt: "test" });
   const delegate = app.__njs.runFor(n.type, n, {}, n.id);
   await assert.rejects(() => delegate(n, {}, () => {}, n.id), { code: scenario === "challenge" ? "blocked" : "auth", status });
@@ -325,7 +326,7 @@ for (const [type, kind, statusPath, idParam] of [
       if (phase === "terminal") return Response.json({ status: "FAILED", error: "job is finished" });
       return Response.json({ status: "COMPLETED", audioUrl: media, output: { url: media } });
     };
-  });
+  }, { site });
   const pending = kind === "video" ? app.__njs.PENDING_VIDEO : app.__njs.PENDING_AUDIO;
   const run = (prompt = "a trial") => {
     const n = node("job-node", type, { model: "x", prompt });
@@ -664,9 +665,8 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
 
 // vision gate on the DEFAULT (njs) paid path: a wired image must never be posted to a KNOWN
 // text-only model — live 400 "does not support image inputs" on
-// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). The built-in runner leaves the
-// image out and sends the text. The library (0.17.0+) refuses instead, so nobody pays for an answer
-// about a picture the model never saw: no request, and an error that says how to go on.
+// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). Stop before delegation so nobody
+// pays for an answer about a picture the model never saw, whichever sender the app would choose.
 {
   const prevChat = catalog.chat.slice();
   const MISTRAL = "mistralai/mistral-small-24b-instruct-2501";
@@ -674,29 +674,26 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
     nodes: [node("u1", "upload", { image: IMG }), node("t1", "text", { text: "Describe" }), node("m1", "llm", { model: MISTRAL, prompt: "hi" })],
     links: [link("u1", "image", "m1", "img1"), link("t1", "text", "m1", "prompt")],
   };
-  const imgParts = (c) => (c.body.messages || [])
-    .flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "image_url");
   try {
     catalog.chat = [{ id: MISTRAL, capabilities: {} }];   // present, no vision flag = known text-only (the live shape)
+    // Direct library users still get the runner's own preflight, even outside runGraph.
+    await assert.rejects(ENGINE.RUNNERS.llm(data.nodes[2], { img1: IMG, prompt: "Describe" }, {
+      catalog, chat: () => assert.fail("the library sent a message without the picture"),
+    }), { code: "unsupported-model-input", message: MISTRAL + " cannot see images — pick a model that can, or remove the image wire" });
     const problems = [];
     for (const flag of [false, true]) {
       calls.length = 0;
-      const spy = [], errors = [];
+      const spy = [];
       const app = flaggedEngine(flag, spy);
-      await app.runGraph(app.materialize(data), { onStatus: (id, kind, msg) => { if (kind === "error") errors.push([id, msg]); } }).catch(() => {});
-      const chat = calls.filter(paid);
-      if (chat.some((c) => imgParts(c).length)) problems.push("an image_url part was posted to a text-only model");
-      if (!flag) {
-        if (chat.length !== 1) problems.push("the built-in runner did not send the text (" + chat.length + " POSTs)");
-      } else {
-        if (!spy.includes("llm")) problems.push("the library runner never ran");
-        if (chat.length) problems.push("the library paid for an answer without the image");
-        if (errors.length !== 1 || errors[0][0] !== "m1" || errors[0][1] !== MISTRAL + " cannot see images — pick a model that can, or remove the image wire")
-          problems.push("the refusal is not shown on the step: " + JSON.stringify(errors));
-      }
+      const refusal = await app.runGraph(app.materialize(data)).then(() => null, e => e.message);
+      const engine = flag ? "delegated" : "built-in";
+      if (calls.some(paid)) problems.push(engine + " player submitted a request without the wired image");
+      if (spy.includes("llm")) problems.push("the incompatible graph reached the library");
+      if (refusal !== "LLM: nanoodle can’t send “image 1” to " + MISTRAL + ". Remove that wire or pick another model.")
+        problems.push(engine + " player did not identify the incompatible wire (" + (refusal ?? "no refusal") + ")");
     }
     if (problems.length) { failed++; console.log("✗ llm wired image on text-only: " + problems.join("; ")); }
-    else console.log("✓ llm wired image on text-only → built-in sends the text alone, the library refuses before paying and says why");
+    else console.log("✓ llm wired image on text-only → both engines refuse before paying and say why");
   } finally {
     catalog.chat = prevChat;
   }
@@ -807,7 +804,7 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
     return new Function([...deps, name].map(grab).join("\n") + "\nreturn " + name + ";")();
   }
   const playSrc = html.replace(/<!-- NJS-ENGINE:BEGIN[\s\S]*?NJS-ENGINE:END -->/, "");
-  const indexSrc = readFileSync(join(ROOT, "index.html"), "utf8");
+  const indexSrc = readFileSync(join(site, "index.html"), "utf8");
   const load = (src) => ({
     loraFamily: extractFn(src, "loraFamily"),
     loraCap: extractFn(src, "loraCap", ["loraFamily"]),

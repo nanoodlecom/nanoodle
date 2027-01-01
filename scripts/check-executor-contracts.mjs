@@ -1117,11 +1117,30 @@ assert.equal(issues(check => checkRuns(failedCase, false, check)).length, 3);
 assert.deepEqual(differences("traces", comparableTraces(oldTraces, failedCase.cases, absent), absent)
   .map(({ path, change }) => [path, change]), [["traces.removed", "removed"]]);
 assert.equal(oldTraces.example, "unobserved");
-const refusal = outputs => issues(check => resultShape({ exit: 1, report: {
+const refusal = (outputs, id = "interface/choice-wires#selection-cli") => issues(check => resultShape({ exit: 1, report: {
   outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "wired" },
-} }, "py", "interface/choice-wires#selection-cli", check));
+} }, "py", id, check));
 assert.deepEqual(refusal({ Pick: null }), []);
 assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Other: null }).length);
+for (const [id, out] of [
+  ["provider/llm-media#catalog-no-audio", "Out"],
+  ["provider/llm-video#catalog-no-video", "Out"],
+  ["provider/edit#catalog-max-input", "Out"],
+  ["run/preflight-inputs#wires-in-another-order", "Edit"],
+  ["run/preflight-model#wired-model-that-cannot-see", "Broken"],
+]) {
+  const graph = { nodes: [{ id: "n", type: "llm" }] };
+  const expect = { exit: 1, refused: "n", runError: "unsupported-model-input" };
+  const test = (overrides, command) => basicCases([{ id, case: { graph, command, expect: { ...expect, ...overrides } } }]);
+  assert.equal(test({}).length, 1);
+  assert.equal(test({ runError: { code: expect.runError } }).length, 1);
+  for (const change of [{ exit: 0 }, { refused: true }, { refused: undefined }, { refused: "other" }, { runError: "http" }]) {
+    assert.throws(() => test(change), /before any provider request/);
+  }
+  assert.throws(() => test({}, "inspect"), /before any provider request/);
+  assert.deepEqual(refusal({ [out]: null }, id), []);
+  for (const outputs of [{}, { [out]: "sent" }, { [out]: null, other: null }]) assert.ok(refusal(outputs, id).length);
+}
 // SPEC-report requires the exact output keys, each null, on Python refusals.
 // Do not hide a real output, a missing key or a new case in the same file.
 const repairOutputs = (name, outputs, check) => resultShape({ exit: 1, report: {

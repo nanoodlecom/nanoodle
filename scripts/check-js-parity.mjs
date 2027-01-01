@@ -13,16 +13,17 @@
 //     9:16 on a landscape/portrait orientation model). nanoodle-js still forwards
 //     the raw field. The orientation/seconds scenario below uses a listed value so
 //     it pins wire-name remapping + empty-duration backfill, not that pass-through.
-//   - sound wired to a chat model that cannot hear, or pictures wired past max_input_images:
-//     play leaves the unsupported inputs out. The SDK refuses before paying.
-//     The two scenarios with `jsRefuses` pin both sides.
+// For unsupported media, check both engines refuse the run before paying.
+// Exercise the player's last-resort payload filters separately by calling the sender directly.
 
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT, loadEngine, calls, catalog as playCatalog } from "./play-engine.mjs";
+import { loadEngine, calls, catalog as playCatalog } from "./play-engine.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
+const site = probeSite();
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JS_ROOT = process.env.NANOODLE_JS
   ? resolve(process.env.NANOODLE_JS)
@@ -417,9 +418,10 @@ const SCENARIOS = [
   },
   // ---- catalog-gated scenarios: both engines seeded with the SAME catalog ----
   {
-    name: "catalog: llm audio gate — KNOWN text-only model: play drops input_audio, js refuses",
-    jsRefuses: "unsupported-model-input",
-    playSends: [{ path: "/api/v1/chat/completions", body: { model: "text-only", messages: [{ role: "user", content: "listen" }], temperature: 0.8 } }],
+    name: "catalog: llm refuses a sound on a text-only model",
+    playRefuses: "LLM: nanoodle can’t send “audio” to text-only. Remove that wire or pick another model.",
+    directInput: { audio: AUD },
+    directSends: [{ path: "/api/v1/chat/completions", body: { model: "text-only", messages: [{ role: "user", content: "listen" }], temperature: 0.8 } }],
     catalog: { chat: [{ id: "text-only", capabilities: {} }] },
     data: {
       nodes: [node("a1", "aupload", { audio: AUD }), node("m1", "llm", { model: "text-only", prompt: "listen", system: "" })],
@@ -439,9 +441,11 @@ const SCENARIOS = [
     catalog: editCatalog, data: editWith(editPair), playSends: editRequest,
   },
   {
-    name: "catalog: edit over max_input_images: play caps the references, js refuses",
-    catalog: editCatalog, data: editWith([...editPair, INPAINT_MASK]), playSends: editRequest,
-    jsRefuses: "unsupported-model-input",
+    name: "catalog: edit refuses a picture over max_input_images",
+    catalog: editCatalog, data: editWith([...editPair, INPAINT_MASK]),
+    playRefuses: "Edit: nanoodle’s picture limit for compositor is 2. Remove the wire to “image 3” or pick another model.",
+    directInput: { image: IMG, image2: INPAINT_SRC, image3: INPAINT_MASK },
+    directSends: editRequest,
   },
   {
     name: "catalog: image variations clamped to max_output_images",
@@ -574,7 +578,7 @@ function diffReqs(playReqs, jsReqs, other = "js") {
 
 async function main() {
   // Warm play engine once (uses scripts/play-engine.mjs recordingFetch → calls[])
-  loadEngine(extendDom);
+  loadEngine(extendDom, { site });
 
   let failed = 0;
   for (const sc of SCENARIOS) {
@@ -582,12 +586,13 @@ async function main() {
     calls.length = 0;
     // seed the SAME catalog into both engines (empty arrays = no catalog, permissive)
     for (const k of ["chat", "image", "video", "audio"]) playCatalog[k] = (sc.catalog && sc.catalog[k]) || [];
-    const playApp = loadEngine(extendDom);
+    const playApp = loadEngine(extendDom, { site });
     const g = playApp.materialize(sc.data);
-    await playApp.runGraph(g, {}).catch(() => {});
+    const refusal = await playApp.runGraph(g, {}).then(() => null, e => e.message);
     // Filter to paid API traffic only (skip catalog GETs if any)
-    const playReqs = await sortReqs(calls.filter((c) =>
+    const playerRequests = () => sortReqs(calls.filter((c) =>
       /\/(chat\/completions|images\/generations|generate-video|audio\/speech|transcriptions)/.test(c.url)));
+    const playReqs = await playerRequests();
 
     const js = await runJs(sc.data, sc.catalog);
     const jsReqs = js.reqs.filter((r) =>
@@ -597,11 +602,16 @@ async function main() {
     // or two omitted fields cannot look like a successful match.
     const want = sc.playSends?.map((r) => ({ path: r.path, body: canon(r.body) }));
     let err;
-    if (sc.jsRefuses) {
-      // Known difference: play must send exactly playSends, the library nothing, for this reason.
-      err = jsReqs.length || js.code !== sc.jsRefuses
-        ? `nanoodle-js no longer refuses with ${sc.jsRefuses} (code ${js.code}, ${jsReqs.length} req)`
-        : diffReqs(playReqs, want, "expected");
+    if (sc.playRefuses) {
+      if (jsReqs.length || js.code !== "unsupported-model-input") err = `unexpected SDK refusal (code ${js.code}, ${jsReqs.length} req)`;
+      else if (playReqs.length || refusal !== sc.playRefuses) {
+        err = `expected zero requests and "${sc.playRefuses}", got ${playReqs.length} requests and ${refusal ?? "no refusal"}`;
+      }
+      // A caller bypassing runGraph must still omit unsupported media.
+      calls.length = 0;
+      const n = g.nodes.at(-1);
+      await playApp.NODE_TYPES[n.type].run(n, sc.directInput, playApp.CTX);
+      err ||= diffReqs(await playerRequests(), sc.directSends.map(canon), "direct sender");
     } else {
       err = diffReqs(playReqs, jsReqs) || (want && diffReqs(playReqs, want, "expected"));
       if (!err && !want && playReqs.length !== 1) err = `expected one request, got ${playReqs.length}`;
@@ -618,8 +628,7 @@ async function main() {
     process.stdout.write(`\n${failed}/${SCENARIOS.length} scenarios diverged — fix nanoodle-js or document intentional gaps.\n`);
     process.exit(1);
   }
-  const known = SCENARIOS.filter((sc) => sc.jsRefuses).length;
-  process.stdout.write(`\n✓ js-engine-parity: ${SCENARIOS.length - known} scenarios match play RUNTIME_JS ↔ nanoodle-js, ${known} known differences hold\n`);
+  process.stdout.write(`\n✓ js-engine-parity: ${SCENARIOS.length} scenarios match play RUNTIME_JS ↔ nanoodle-js\n`);
   process.stdout.write(`  (nanoodle-js @ ${JS_ROOT})\n`);
 }
 

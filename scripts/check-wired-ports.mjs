@@ -5,11 +5,22 @@
 // Offline: the editor's own functions in node:vm, and play.html's engine with a recording fetch. No API spend.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
-import { loadEngine, calls, catalog } from "./play-engine.mjs";
+import { join } from "node:path";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
+import { ROOT, loadEngine, calls, catalog } from "./play-engine.mjs";
+
+const site = probeSite();
+const { editorSource, editorVM, videoRules } = editorForSite(site);
 
 const same = (got, want, msg) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want, msg);
 const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const CHAT = [
+  { id: "reads", name: "Reads", capabilities: {} },
+  { id: "watches", name: "Watches", capabilities: { video_input: true, audio_input: true, vision: true } },
+  { id: "unknown" },
+  { id: "CHAT_REPLY", capabilities: {} },   // a model named by a previous LLM
+];
 const select = (...values) => ({ type: "select", options: values.map((value) => ({ value, label: value })), default: values[0] });
 // The three other ways the catalog states a value: one listed job, a bare enum, and lastImageUrl for the end frame.
 const job = (value) => ({ type: "string", enum: [value], options: [{ value, label: value }] });
@@ -31,8 +42,8 @@ const VIDEO = {
 /* ---- editor: what the card shows and what a run would refuse ---- */
 {
   const catalogs = { image: [{ id: "one", name: "One", maxIn: 1 }, { id: "many", name: "Many", maxIn: 4 }], video: Object.entries(VIDEO).map(([id, params]) => ({ id, name: id.toUpperCase(), params, defaults: {}, t2v: true, i2v: true })),
-    chat: [{ id: "reads", name: "Reads" }, { id: "watches", name: "Watches", videoIn: true }] };
-  const NODE_TYPES = { tvideo: { modelKind: "video", refInputs: true, modelFilter: "t2v" }, edit: { modelKind: "image", imageInputs: { multi: true } }, ivideo: { modelKind: "video", endFrame: true, modelFilter: "i2v" }, llm: { modelKind: "chat", imageInputs: "vision", audioInput: true, videoInput: "videoIn" },
+    chat: [] };
+  const NODE_TYPES = { tvideo: { modelKind: "video", refInputs: true, modelFilter: "t2v" }, edit: { modelKind: "image", imageInputs: { multi: true } }, ivideo: { modelKind: "video", endFrame: true, modelFilter: "i2v" }, llm: { modelKind: "chat", imageInputs: "vision", audioInput: "audio_input", videoInput: "video_input" },
     choice: {}, text: {}, upload: {} };
   const graph = { nodes: [], links: [] };
   const byId = (id) => graph.nodes.find((n) => n.id === id);
@@ -46,12 +57,14 @@ const VIDEO = {
   const E = editorVM(["quietWire", "wiredFieldValue", "fitModelFields", "dropOldImageOpts", "keepAutoShape", "fitImageOpts", "shapeChoices", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
     "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
     "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
-    "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {
+    "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground",
+    "normChat", "chatRate", "chatPromptCap", "chatUnitUsd", "chatModelCan"], {
     graph, byId, catalogs, optNode: (n) => n.fields.optional === true, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},
     catItem: (kind, id) => (catalogs[kind] || []).find((m) => m.id === id) || null,
     modelLabel: (n) => catalogs[NODE_TYPES[n.type].modelKind].find((m) => m.id === n.fields.model)?.name || n.fields.model,
     liveNodeLabel: (n) => ({ name: n.id }), meshSource: () => false, imageAspectSpec: () => null, SIZE_FALLBACK: [["1k", "1k"]],
   }, consts);
+  catalogs.chat = CHAT.map(E.normChat);
 
   const build = (nodes, links) => {
     graph.nodes = nodes; graph.links = links.map(([a, ap, b, bp], i) => ({ id: "l" + i, from: { node: a, port: ap }, to: { node: b, port: bp } }));
@@ -87,6 +100,14 @@ const VIDEO = {
   assert.match(E.refusedWire(v, "video"), /can’t send “video” to Reads/);
   v.fields.model = "watches";
   assert.equal(E.refusedWire(v, "video"), "");
+  for (const [port, flag] of [["video", "video_input"], ["audio", "audio_input"], ["img1", "vision"]]) {
+    for (const model of ["reads", "watches", "unknown", "unlisted"]) {
+      v.fields.model = model;
+      assert.equal(!E.refusedWire(v, port), model !== "reads", model + " wire " + port);
+      assert.equal(E.chatModelCan(model, flag), model !== "reads", model + " capability " + flag);
+    }
+  }
+  for (const flag of ["structured_output", "pdf_upload"]) assert.equal(E.chatModelCan("unknown", flag), false);
   console.log("ok a wire the model can't use is named, with the port and what to do");
 
   const rows = (n) => {
@@ -152,20 +173,23 @@ const VIDEO = {
 }
 
 /* ---- app player: built-in sender and library engine send the same fitted request ---- */
-const html = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const html = readFileSync(join(site, "play.html"), "utf8");
 const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(html);
 const win = {};
+if (!bundle && site !== ROOT) throw new Error("Missing embedded njs-engine in " + join(site, "play.html"));
 if (bundle) new Function("window", bundle[1])(win);
 catalog.video = Object.entries(VIDEO).map(([id, parameters]) => ({ id, name: id, supported_parameters: { parameters }, capabilities: { text_to_video: true, image_to_video: true }, pricing: {} }));
 
 const link = (from, fromPort, to, toPort) => ({ id: from + to + toPort, from: { node: from, port: fromPort }, to: { node: to, port: toPort } });
 for (const library of bundle ? [false, true] : [false]) {
   const used = [];
-  const app = loadEngine((ctx) => {
+  const engine = (extend) => loadEngine((ctx) => {
     ctx.URLSearchParams = URLSearchParams;
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.push(k); return fn(...a); }])) };
-  });
+    extend?.(ctx);
+  }, { site });
+  const app = engine();
   const send = async (graph) => {
     const notes = [];
     calls.length = 0;
@@ -206,5 +230,117 @@ for (const library of bundle ? [false, true] : [false]) {
   assert.equal(body, undefined, by + " pays for no clip without the end frame the model doesn't list");
   if (library) assert.ok(used.includes("tvideo") && used.includes("ivideo"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") fits sizes, options and the end frame to the model that runs");
+
+  const media = async (engine, nodes, links) => {
+    const errors = [];
+    calls.length = used.length = 0;
+    await engine.runGraph(engine.materialize({ nodes, links }), {
+      onStatus(id, state, message) { if (state === "error") errors.push(message); },
+    }).catch(e => errors.push(e.message));
+    return { errors, sent: calls.filter(c => c.body).map(c => c.body) };
+  };
+  const sound = { id: "sound", type: "aupload", fields: { audio: "data:audio/wav;base64,QUJD" } };
+  const voice = link("sound", "audio", "tell", "audio");
+  const movie = { id: "movie", type: "vupload", fields: { video: "data:video/mp4;base64,AAAA" } };
+  const video = link("movie", "video", "tell", "video");
+  const tell = model => ({ id: "tell", type: "llm", fields: { model, prompt: "Transcribe" } });
+  const write = { id: "write", type: "llm", fields: { model: "watches", prompt: "Pick" } };
+  const file = { id: "pic", type: "upload", fields: { image: IMG } };
+  const edit = { id: "edit", type: "edit", fields: { model: "pair", prompt: "Mix" } };
+  const pictures = ["image3", "image", "image2"].map(p => link("pic", "image", "edit", p));
+  const pair = { id: "pair", name: "Pair", supported_parameters: { max_input_images: 2 } };
+  catalog.chat = CHAT;
+  catalog.image = [pair, { id: "single" }];
+  const player = engine();
+  let result = await media(player, [sound, write, tell("reads")], [voice, link("write", "text", "tell", "prompt")]);
+  same(result, { errors: ["LLM: nanoodle can’t send “audio” to Reads. Remove that wire or pick another model."], sent: [] },
+    by + " stops before even buying the prompt");
+  result = await media(player, [movie, tell("reads")], [video]);
+  same(result, { errors: ["LLM: nanoodle can’t send “video” to Reads. Remove that wire or pick another model."], sent: [] },
+    by + " checks the clip even when it uses the built-in sender");
+  result = await media(player, [sound, write, tell("watches")], [voice, link("write", "text", "tell", "model")]);
+  same(result.sent.map(r => r.model), ["watches"], by + " checks a model named at run time");
+  assert.match(result.errors[0], /can’t send “audio” to CHAT_REPLY/);
+  result = await media(player, [file, edit], pictures);
+  same(result, { errors: ["Edit: nanoodle’s picture limit for Pair is 2. Remove the wire to “image 3” or pick another model."], sent: [] },
+    by + " checks picture numbers independently of the wire order");
+  result = await media(player, [file, { ...edit, fields: { ...edit.fields, model: "single" } }], pictures.slice(1));
+  assert.match(result.errors[0], /picture limit for single is 1/);
+  same(result.sent, [], by + " a listed edit model without a limit takes one picture");
+  // The first picture over the limit is the second by port number, including when there are gaps.
+  for (const [ports, first] of [[["image3", "image", "image2"], "image 2"], [["image10", "image3", "image"], "image 3"]]) {
+    result = await media(player, [file, { ...edit, fields: { ...edit.fields, model: "single" } }], ports.map(p => link("pic", "image", "edit", p)));
+    same(result, { errors: ["Edit: nanoodle’s picture limit for single is 1. Remove the wire to “" + first + "” or pick another model."], sent: [] },
+      by + " names the first excess picture in port order");
+  }
+  const empty = { id: "empty", type: "upload", fields: { optional: true } };
+  result = await media(player, [file, empty, edit], [...pictures.slice(0, 2), link("empty", "image", "edit", "image2")]);
+  same(result.sent[0]?.imageDataUrl, [IMG, IMG], by + " an empty optional picture takes no place");
+  if (library) assert.ok(used.includes("edit"), "the library sent the edit");
+  result = await media(player, [{ ...sound, fields: { optional: true } }, tell("reads")], [voice]);
+  assert.equal(result.sent[0]?.messages[0].content, "Transcribe", by + " an empty optional recording leaves text alone");
+  // The public list can fail during preflight, then become available before the actual send.
+  let reads = 0;
+  const recovering = engine((ctx) => {
+    const record = ctx.fetch;
+    ctx.fetch = (url, opts) => /\/api\/v1\/models/.test(url) && !reads++ ? Promise.resolve({ ok: false }) : record(url, opts);
+  });
+  result = await media(recovering, [sound, tell("reads")], [voice]);
+  assert.match(result.errors[0], /can’t send “audio” to Reads/);
+  same(result.sent, [], by + " honors the model list if a retry succeeds");
+  // Recover only inside the sender. The delegated path creates its client
+  // just before njsCatalogs reads the lists. Both paths must use the same
+  // localized wire message, even when preflight had no catalog at all.
+  for (const [type, nodes, links, message] of [
+    ["llm", [sound, tell("reads")], [voice], /no puede enviar «audio» a Reads/],
+    ["llm", [file, tell("reads")], [link("pic", "image", "tell", "img1")], /no puede enviar «imagen 1» a Reads/],
+    ["edit", [file, edit], pictures, /límite de imágenes de nanoodle para Pair es 2.*«imagen 3»/],
+    ["edit", [file, edit], pictures.slice(0, 2), null],   // image and image3 fit despite the gap
+  ]) {
+    let ready = false, misses = 0;
+    const late = engine(ctx => {
+      ctx.NOODLE_LANG = "es";
+      const record = ctx.fetch;
+      ctx.fetch = (url, opts) => {
+        if (!ready && /\/api\/v1\/(image-)?models/.test(url)) { misses++; return Promise.resolve({ ok: false }); }
+        return record(url, opts);
+      };
+      if (library) ctx.NanoodleEngine.NanoClient = class extends win.NanoodleEngine.NanoClient {
+        constructor(...args) { super(...args); ready = true; }
+      };
+    });
+    if (!library) {
+      const run = late.NODE_TYPES[type].run;
+      late.NODE_TYPES[type].run = (...args) => { ready = true; return run(...args); };
+    }
+    result = await media(late, nodes, links);
+    assert.ok(ready && misses >= 2, by + " retries after graph and step preflight both missed");
+    if (!message) {
+      same(result.errors, []);
+      same(result.sent.map(body => body.imageDataUrl), [[IMG, IMG]], by + " sends both pictures once after recovery");
+      if (library) assert.ok(used.includes(type), "the valid edit still delegates");
+      continue;
+    }
+    assert.match(result.errors[0], message);
+    same(result.sent, [], by + " " + type + " never drops a wire if only the last catalog lookup succeeds");
+    assert.ok(!used.includes(type), "the localized refusal precedes the SDK runner");
+  }
+  const keepsMedia = async (target, id) => {
+    const { sent } = await media(target, [sound, file, tell(id)], [voice, link("pic", "image", "tell", "img1")]);
+    const parts = sent[0]?.messages[0].content;
+    assert.equal(parts?.[1]?.image_url?.url, IMG, by + " keeps the picture for " + id);
+    assert.equal(parts?.[2]?.input_audio?.data, "QUJD", by + " keeps audio for " + id);
+    if (library) assert.ok(used.includes("llm"), "the library sent the message");
+    const clip = await media(target, [movie, tell(id)], [video]);
+    assert.equal(clip.sent[0]?.messages[0].content[1]?.video_url?.url, movie.fields.video, by + " keeps the clip for " + id);
+  };
+  await keepsMedia(player, "unknown"); // a real catalog row with no capability metadata
+  catalog.chat = [];
+  catalog.image = [];
+  const offline = engine();
+  await keepsMedia(offline, "unlisted");
+  result = await media(offline, [file, edit], pictures);
+  same(result.sent[0]?.imageDataUrl, [IMG, IMG, IMG], by + " keeps every picture while the catalog is unavailable");
+  console.log("ok app player (" + by + ") refuses incompatible media and keeps unknown and optional inputs usable");
 }
 console.log("check-wired-ports: OK");

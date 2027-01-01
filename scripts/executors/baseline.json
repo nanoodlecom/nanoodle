@@ -9919,6 +9919,215 @@
         "warnings": []
       }
     },
+    "media/game#ambiguous-part": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {"content":{"length":6558,"sha256":"6fdf851dbe206555bc7dc017231b1040d567e56ccf3dc76f09c24ba8a511d505"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [{"content":{"length":3368,"sha256":"0386ff168c700d01c4a3b50cb8a3f02463bad79cd2d25a244ab60a442239e946"},"role":"user"}],
+            "model": "tencent/hy4-flash",
+            "reasoning_effort": "none",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.02,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Game_cast.jpg",
+            "image": "{{out}}/Game_image.jpg",
+            "map": "{{out}}/Game_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.02,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Game":"{{out}}/Game.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/game#repeated-part": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {"content":{"length":6558,"sha256":"6fdf851dbe206555bc7dc017231b1040d567e56ccf3dc76f09c24ba8a511d505"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Game_cast.jpg",
+            "image": "{{out}}/Game_image.jpg",
+            "map": "{{out}}/Game_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Game":"{{out}}/Game.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "media/game#parts": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
+              {"content":"BRIEF\nwalk to the flag","role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": [
+                  {"text":{"length":6703,"sha256":"b78bcf8193f62bfcd73bc436a6fb5db13b439a5b74e40c7c8b3e55f450e99bd7"},"type":"text"},
+                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":0,"walk":[98],"won":false}},"type":"image_url"}
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [{"content":{"length":3613,"sha256":"2c0fa31f925b0d2362fae158400b443190b6e20b5cb71e4ce313759d28c0573d"},"role":"user"}],
+            "model": "tencent/hy4-flash",
+            "reasoning_effort": "none",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": [
+                  {"text":{"length":6807,"sha256":"329ed6e8fcd3b680c99e000107afdd7bf77026a3c6b251294f29111f96a56f5a"},"type":"text"},
+                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":7,"walk":[152],"won":true}},"type":"image_url"}
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.04,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Walk_cast.jpg",
+            "image": "{{out}}/Walk_image.jpg",
+            "map": "{{out}}/Walk_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.04,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Walk":"{{out}}/Walk.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "media/game#blind-model": {
       "requests": [
         {
@@ -10332,6 +10541,84 @@
         "warnings": []
       }
     },
+    "provider/edit#three-images": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "imageDataUrl": [
+              {"mime":"image/png","w":60,"h":40,"rgba":"0d81c88730bf88a686de0601c218a199e93ca5eef2c7737f8fac09eecb865fcf"},
+              "{{other}}/2.png",
+              {"mime":"image/png","w":40,"h":60,"rgba":"984f6a1b83a0879d0249a484829ee73f0813f1e064c7723704a36b35c3a98022"}
+            ],
+            "model": "m",
+            "n": 1,
+            "prompt": "mix",
+            "response_format": "b64_json",
+            "size": "1024x1024"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/v1/images/generations"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.02,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "n": {"costUsd":0.02,"error":null,"runId":null,"status":"done"},
+          "u1": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "u2": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "u3": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"{{out}}/Out.png"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/edit#catalog-max-input": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "provider/edit#catalog-silent-on-input": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
     "provider/image-request#model-options": {
       "requests": [
         {
@@ -10407,6 +10694,168 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-media#catalog-no-vision": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "provider/llm-media#catalog-no-audio": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "provider/llm-media#catalog-row-without-capabilities": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": [
+                  {"text":"see","type":"text"},
+                  {"image_url":{"url":{"mime":"image/png","w":8,"h":6,"rgba":"df01de6dfd615e2e6c46753392104d7babe0715413320d1fea6d81ec66cbcf72"}},"type":"image_url"},
+                  {"input_audio":{"data":{"length":2192,"sha256":"5f4dfe0aedbeda1ad533b5fb08c46422cede136763f989038a301a882e887fa7"},"format":"wav"},"type":"input_audio"}
+                ],
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "response_format": {"type":"json_object"},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "a": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "n": {"costUsd":0.01,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-video#catalog-no-video": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "provider/llm-video#catalog-video-input": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {"content":"You are a helpful, concise assistant.","role":"system"},
+              {"content":[{"text":"see","type":"text"},{"type":"video_url","video_url":{"url":"https://cdn.example/a.mp4"}}],"role":"user"}
+            ],
+            "model": "m",
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"n":{"costUsd":0.01,"error":null,"runId":null,"status":"done"},"v":{"costUsd":null,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Out":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-video#behind-an-open-gate-fails-then": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"model":"d","questions":{"answer":{"instructions":"ok?","type":"noul"}},"state":"hi"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/decisions"
+        }
+      ],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.001,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {
+          "g": {"costUsd":0.001,"error":null,"runId":null,"status":"done"},
+          "n": {"costUsd":null,"error":"m cannot watch video — pick a model that can, or remove the video wire","runId":null,"status":"error"},
+          "t": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "v": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Out":null},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
         "warnings": []
       }
     },
@@ -10655,6 +11104,24 @@
         "warnings": []
       }
     },
+    "provider/vision#catalog-no-vision": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Out","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
     "run/game-networks#three-local-recipes": {
       "requests": [],
       "exit": 0,
@@ -10696,6 +11163,60 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": null,
+        "warnings": []
+      }
+    },
+    "run/preflight-inputs#wires-in-another-order": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Edit","nodeId":"n"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "run/preflight-machine#blind-model-with-a-wired-picture": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Broken","nodeId":"broken"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "run/preflight-model#wired-model-that-cannot-see": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Broken","nodeId":"broken"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
         "warnings": []
       }
     },
@@ -11317,111 +11838,6 @@
         "gated": [],
         "nodes": {"v":{"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}},
         "outputs": {"Clip":"{{out}}/Clip.mp4"},
-        "payments": [],
-        "promptTrims": [],
-        "remainingBalance": null,
-        "runError": null,
-        "warnings": []
-      }
-    },
-    "media/game#parts": {
-      "requests": [
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
-              {"content":"BRIEF\nwalk to the flag","role":"user"}
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {
-                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
-                "role": "system"
-              },
-              {
-                "content": [
-                  {"text":{"length":6703,"sha256":"b78bcf8193f62bfcd73bc436a6fb5db13b439a5b74e40c7c8b3e55f450e99bd7"},"type":"text"},
-                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":0,"walk":[98],"won":false}},"type":"image_url"}
-                ],
-                "role": "user"
-              }
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [{"content":{"length":3613,"sha256":"2c0fa31f925b0d2362fae158400b443190b6e20b5cb71e4ce313759d28c0573d"},"role":"user"}],
-            "model": "tencent/hy4-flash",
-            "reasoning_effort": "none",
-            "temperature": 0
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        },
-        {
-          "auth": true,
-          "body": {
-            "messages": [
-              {
-                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
-                "role": "system"
-              },
-              {
-                "content": [
-                  {"text":{"length":6807,"sha256":"329ed6e8fcd3b680c99e000107afdd7bf77026a3c6b251294f29111f96a56f5a"},"type":"text"},
-                  {"image_url":{"url":{"mime":"image/jpeg","width":1560,"height":951,"flags":7,"walk":[152],"won":true}},"type":"image_url"}
-                ],
-                "role": "user"
-              }
-            ],
-            "model": "m",
-            "stream": true,
-            "stream_options": {"include_usage":true},
-            "temperature": 0.8
-          },
-          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
-          "method": "POST",
-          "path": "/api/v1/chat/completions"
-        }
-      ],
-      "exit": 0,
-      "report": {
-        "contract": 1,
-        "costExact": true,
-        "costUsd": 0.04,
-        "errors": [],
-        "extraOutputs": {
-          "g": {
-            "cast": "{{out}}/Walk_cast.jpg",
-            "image": "{{out}}/Walk_image.jpg",
-            "map": "{{out}}/Walk_map.jpg",
-            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
-          }
-        },
-        "gated": [],
-        "nodes": {"g":{"costUsd":0.04,"error":null,"runId":null,"status":"done"}},
-        "outputs": {"Walk":"{{out}}/Walk.html"},
         "payments": [],
         "promptTrims": [],
         "remainingBalance": null,
@@ -17632,8 +18048,8 @@
     }
   },
   "provider": {
-    "bytedance/seedance-2.6": {"cases":12396,"digest":"RaX50BPkdAOTFVriMPLAE9aXOFDWn884T9cy1kJpv9s"},
-    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"SMlrAdK4SvcrisTGBixsGRfEcpTyy5pXRoqiEAk5_4M"},
+    "bytedance/seedance-2.6": {"cases":12396,"digest":"Cy1m09--fFtgbYxSytXWpOVxb_35yYZSEO4QOWFbC2s"},
+    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"2APggZvaJ-eyd-2zl7LVtno3L_bqbUYCKO5c4mSpmRk"},
     "bytedance/seedance-2.5-flash": {"cases":6156,"digest":"aIKxoGOljEF3VonUTRosTDP2wnMHpdGw49FQqSvs3B4"},
     "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"GzOOCM-ie0UszzsWKX7x3ngUdzqQcblsV-1spJXeN3c"},
     "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"9SuEAzyLZnbzLEqmgmgNWgb6sT-0Y3ZO1dsJb8-73Uw"},
@@ -18250,6 +18666,8 @@
       "media/framing#right",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game#ambiguous-part",
+      "media/game#repeated-part",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
@@ -18263,9 +18681,18 @@
       "provider/audio-request#speech-settings",
       "provider/audio-request#cover-hosted",
       "provider/cleanvoice#pasted-link",
+      "provider/edit#three-images",
+      "provider/edit#catalog-max-input",
+      "provider/edit#catalog-silent-on-input",
       "provider/image-request#model-options",
       "provider/image-request#model-options-seed",
       "provider/image-request#model-options-not-an-object",
+      "provider/llm-media#catalog-no-vision",
+      "provider/llm-media#catalog-no-audio",
+      "provider/llm-media#catalog-row-without-capabilities",
+      "provider/llm-video#catalog-no-video",
+      "provider/llm-video#catalog-video-input",
+      "provider/llm-video#behind-an-open-gate-fails-then",
       "provider/picture-limits#no-catalog",
       "provider/picture-shape#inpaint",
       "provider/split-song#six-sounds",
@@ -18273,8 +18700,12 @@
       "provider/transition-director#particlemorph",
       "provider/video-sound#wired-words",
       "provider/vision#default-question",
+      "provider/vision#catalog-no-vision",
       "run/game-networks#three-local-recipes",
       "run/game-networks#override-with-text",
+      "run/preflight-inputs#wires-in-another-order",
+      "run/preflight-machine#blind-model-with-a-wired-picture",
+      "run/preflight-model#wired-model-that-cannot-see",
       "run/setting-wires#shape-under-another-name",
       "run/setting-wires#speech",
       "run/setting-wires#quiet-text",
@@ -18330,6 +18761,8 @@
       "media/framing#left",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game#ambiguous-part",
+      "media/game#repeated-part",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
@@ -18343,9 +18776,12 @@
       "provider/audio-request#speech-settings",
       "provider/audio-request#cover-hosted",
       "provider/cleanvoice#pasted-link",
+      "provider/edit#three-images",
       "provider/image-request#model-options",
       "provider/image-request#model-options-seed",
       "provider/image-request#model-options-not-an-object",
+      "provider/llm-media#catalog-row-without-capabilities",
+      "provider/llm-video#catalog-video-input",
       "provider/picture-limits#no-catalog",
       "provider/picture-shape#inpaint",
       "provider/split-song#six-sounds",

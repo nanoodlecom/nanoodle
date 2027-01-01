@@ -13,11 +13,12 @@ export const chrome = process.env.NANOODLE_CHROMIUM || process.env.NANOODLE_CHRO
 
 /** Calls work({ run, until, open, origin, send, web, framed }) and cleans up. framed holds run and until for the newest frame in the page. `stub`, a function or a script, runs in every page before its own scripts. `files` maps extra paths
  *  to bodies. A full https address in it is answered as if it were online, a promise once it is there, and `web` lists every outside address the page asked for. */
-export async function withPage(stub, work, files = {}) {
+export async function withPage(stub, work, files = {}, site = ROOT) {
+  const root = resolve(site);
   const server = createServer((req, res) => {
-    const path = new URL(req.url, "http://x").pathname, file = resolve(ROOT, "." + (path === "/" ? "/index.html" : path));
+    const path = new URL(req.url, "http://x").pathname, file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (files[path]) return res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream", ...files[path].headers }).end(files[path].body);
-    if (!file.startsWith(ROOT + sep) || path === "/sw.js") return res.writeHead(404).end();
+    if (!file.startsWith(root + sep) || path === "/sw.js") return res.writeHead(404).end();
     try { const body = readFileSync(file); res.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream" }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));

@@ -290,15 +290,16 @@ const SCENARIOS = [
     },
   },
   {
-    // THE BUG: a model downgrade hides the surplus ports but leaves their links, which still
-    // collect at run time. The exported engine must cap the send to the model's max_input_images
-    // (here 1) so it never posts 3 refs a single-image model can't take (a paid call that errors).
-    name: "NEW: Edit caps refs to max_input_images (3 wired, maxIn=1 → 1 image sent as a string)",
+    // A model swap leaves the extra connections in the saved graph. Never pay for a partial edit.
+    name: "Edit stops at the first excess wire and direct calls still cap the request to one picture",
+    stops: /^Edit: nanoodle’s picture limit for capmodel1 is 1\. Remove the wire to “image 2” or pick another model\.$/,
     data: { nodes: [node("a", "upload", { image: IMG + "A" }), node("b", "upload", { image: IMG + "B" }),
                     node("c", "upload", { image: IMG + "C" }),
                     node("e1", "edit", { model: "capmodel1", prompt: "compose" })],
             links: [link("a", "image", "e1", "image"), link("b", "image", "e1", "image2"), link("c", "image", "e1", "image3")] },
-    check(app, g, fail) {
+    async check(app, g, fail) {
+      if (imgCalls().length) fail("the invalid graph paid for a partial edit");
+      await app.NODE_TYPES.edit.run(g.byId("e1"), { image: IMG + "A", image2: IMG + "B", image3: IMG + "C" }, app.CTX);
       const b = imgCalls()[0]?.body;
       if (!b) return fail("no edit/image call");
       if (typeof b.imageDataUrl !== "string") return fail(`maxIn=1 must cap to a single STRING image, got ${Array.isArray(b.imageDataUrl) ? `array len ${b.imageDataUrl.length}` : typeof b.imageDataUrl}`);
@@ -1012,7 +1013,7 @@ if (app) {
       const g = app.materialize(s.data);
       const why = await app.runGraph(g, {}).then(() => "", (e) => { if (!s.stops) throw e; return e.message; });
       if (s.stops && !s.stops.test(why)) fail(`must stop with ${s.stops}, got "${why}"`);
-      s.check(app, g, fail);
+      await s.check(app, g, fail);
     } catch (e) {
       fail("threw: " + (e && e.message || e));
     } finally {

@@ -16,7 +16,7 @@
       "video_extend": {"per_second_by_resolution":{"720p":0.23,"1080p":0.575,"4k":0.92},"billing":"new + max(ceil(2 * new / 3), min(30, ceil(source)))"},
       "video_edit": {"per_second_by_resolution":{"720p":0.46,"1080p":1.15,"4k":1.84},"billing":"max(4, ceil(source))"},
       "motion_control": {"per_second_by_resolution":{"720p":0.46,"1080p":1.15},"billing":"max(4, ceil(source))"},
-      "talking_avatar": {"per_second_by_resolution":{"720p":0.46},"billing":"max(4, ceil(audio))","max_duration":120}
+      "talking_avatar": {"per_second_by_resolution":{"720p":0.38},"billing":"max(4, ceil(audio))","max_duration":120}
     },
     "supported_tasks": ["generate","edit","extend"],
     "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
@@ -94,7 +94,7 @@
       "video_extend": {"per_second_by_resolution":{"720p":0.095,"1080p":0.19},"billing":"new + max(ceil(2 * new / 3), min(30, ceil(source)))"},
       "video_edit": {"per_second_by_resolution":{"720p":0.19,"1080p":0.38},"billing":"max(4, ceil(source))"},
       "motion_control": {"per_second_by_resolution":{"720p":0.19,"1080p":0.38},"billing":"max(4, ceil(source))"},
-      "talking_avatar": {"per_second_by_resolution":{"720p":0.19},"billing":"max(4, ceil(audio))","max_duration":120}
+      "talking_avatar": {"per_second_by_resolution":{"720p":0.16},"billing":"max(4, ceil(audio))","max_duration":120}
     },
     "supported_tasks": ["generate","edit","extend"],
     "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
