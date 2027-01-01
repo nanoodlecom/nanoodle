@@ -81,6 +81,14 @@ export function isProviderCard(text) {
   return /nano-gpt\.com\/provider\//i.test(t) || /\bprovider (?:selector|option|picker)\b/i.test(t);
 }
 
+// "X joins the subscription at 1x" changes access to an existing model.
+// A launch title that also mentions the subscription remains a launch.
+function isSubscriptionJoinTitle(title) {
+  const t = String(title || "").toLowerCase();
+  if (!/\bjoins?\s+(?:(?:the|your|our|nanogpt|pro)\s+)*subscriptions?\b|\b(?:is|are)\s+now\s+included\s+in\s+(?:(?:the|your|our|nanogpt|pro)\s+)*subscriptions?\b/i.test(t)) return false;
+  return !/\b(new|introduc\w*|launch\w*|releas\w*|debut\w*|now available|now live|just landed|no longer|not|never)\b/.test(t);
+}
+
 export function titleIntent(title) {
   const t = String(title || "").toLowerCase();
   // "remov" must be the verb (removed/removal/removing), not a product noun:
@@ -90,6 +98,7 @@ export function titleIntent(title) {
   // launch — distinct from "now available" product nouns, which stay "new".
   if (/retir|deprecat|\bremov(?:e|ed|es|al|ing)\b|sunset|\bavailability changes?\b/.test(t)) return "retired";
   if (/\bnow uses?\b|\bincluded in (?:the )?subscription\b|^animated gifs? with\b|\bmodels get their own ids\b|\bdefault\b|\bupgraded\b|\breturns\b/.test(t)) return "updated";
+  if (isSubscriptionJoinTitle(t)) return "updated";
   if (/\bpric(?:e|es|ing)\b|\bcheaper\b|\bdiscount\b|\b\d+%\s*off\b/.test(t)) return "pricing";
   return "new";
 }
@@ -249,6 +258,22 @@ export function availabilitySubjectTitles(title, description) {
   return subjects.length ? subjects : null;
 }
 
+function remainsIncluded(plain, name) {
+  const n = String(name || "");
+  if (!n) return false;
+  let start = 0;
+  let found = false;
+  while (start < plain.length) {
+    const i = plain.indexOf(n, start);
+    if (i < 0) break;
+    found = true;
+    const rest = plain.slice(i + n.length);
+    if (!/^\s+remains?\s+included\s+in\s+(?:(?:the|your|our|nanogpt|pro)\s+)*subscriptions?\b/i.test(rest)) return false;
+    start = i + n.length;
+  }
+  return found;
+}
+
 function displayTitles(card, models, intent) {
   const title = String(card && card.title || "").trim();
   if (intent === "retired") {
@@ -259,7 +284,16 @@ function displayTitles(card, models, intent) {
     if (fromBody && fromBody.length) return fromBody;
     return [cleaned];
   }
-  if (models.length) return models.map(m => m.name);
+  if (models.length) {
+    // Subscription news can link other models only to say that their access
+    // is unchanged. Leave those out of the headline, but keep their seen keys.
+    if (intent === "updated" && isSubscriptionJoinTitle(title)) {
+      const plain = markdownToPlain(card && (card.text != null ? card.text : card.description));
+      const subjects = models.filter(m => !remainsIncluded(plain, m.name));
+      if (subjects.length) return subjects.map(m => m.name);
+    }
+    return models.map(m => m.name);
+  }
   return [title];
 }
 
