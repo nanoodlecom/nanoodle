@@ -44,6 +44,35 @@ function lineFor(card, seen = []) {
 
 console.log("sync-nanogpt-model-updates (fixture)");
 
+// Subscription additions are updates to existing models, not new launches.
+{
+  const card = {
+    "id": "2027-01-01-deepseek-v4-1-flash-logits-subscription",
+    "date": "2027-01-01",
+    "title": "DeepSeek V4.1 Flash from Logits joins the subscription at 1x",
+    "text": "[DeepSeek V4.1 Flash Abliterated (Logits)](https://nano-gpt.com/conversation?model=logitshq%2Fdeepseek-v4.1-flash-abliterated) is now included in the subscription. Each input token counts once toward your allowance.\n\n[DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored)](https://nano-gpt.com/conversation?model=openuncensored%2Fdeepseek-v4.1-flash-1214-uncensored) remains included in the subscription at the same 1x rate, including its Thinking variant. Pay-as-you-go prices are unchanged for both models."
+  };
+  const expected = "Updated: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) is now included in the subscription. Each input token counts once toward your allowance.";
+  check("subscription join names only the model whose access changed", lineFor(card) === expected, lineFor(card));
+  check("subscription join keeps both models' seen keys",
+    JSON.stringify(classifyCard(card).keys) === JSON.stringify(["id:2027-01-01-deepseek-v4-1-flash-logits-subscription","2027-01-01|logitshq/deepseek-v4.1-flash-abliterated","2027-01-01|openuncensored/deepseek-v4.1-flash-1214-uncensored"]));
+  const links = "[Alpha](https://nano-gpt.com/conversation?model=alpha) and [Beta](https://nano-gpt.com/conversation?model=beta) are now included in subscriptions.";
+  check("plural subscription join is an update that keeps all changed models",
+    lineFor({ id: "plural-sub", date: "2027-01-01", title: "Alpha and Beta join the subscription", text: links })?.startsWith("Updated: Alpha & Beta — "));
+  check("plural subscription wording is an update",
+    classifyCard({ ...card, title: "Alpha and Beta are now included in subscriptions" }).intent === "updated");
+  for (const title of ["Alpha is now available and included in subscriptions", "New Alpha joins the subscription", "Introducing Alpha"]) {
+    check(title + " remains a launch",
+      lineFor({ ...card, id: title, title })?.startsWith("New LLM models: "));
+  }
+  check("subscription wording leaves retired titles retired",
+    classifyCard({ ...card, title: "Alpha retired; Beta joins the subscription" }).intent === "retired");
+  check("subscription headline falls back when every model remains included",
+    lineFor({ id: "fallback-sub", date: "2027-01-01", title: "Beta joins the subscription", text: "[Beta](https://nano-gpt.com/conversation?model=beta) remains included in the subscription." })?.startsWith("Updated: Beta — "));
+  check("subscription join without model links is still skipped",
+    classifyCard({ id: "skip-sub", date: "2027-01-01", title: "Alpha joins the subscription", text: "Alpha is included in the subscription." }).skip === true);
+}
+
 // Help and misspelled options must exit before even loading the feed.
 for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
   const result = spawnSync(process.execPath, [join(root, "scripts", "sync-nanogpt-model-updates.mjs"), arg], {
@@ -434,34 +463,6 @@ for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
   }).skip === true);
 }
 
-// Subscription additions are updates to existing models, not new launches.
-{
-  const card = {
-    "id": "2027-01-01-deepseek-v4-1-flash-logits-subscription",
-    "date": "2027-01-01",
-    "title": "DeepSeek V4.1 Flash from Logits joins the subscription at 1x",
-    "text": "[DeepSeek V4.1 Flash Abliterated (Logits)](https://nano-gpt.com/conversation?model=logitshq%2Fdeepseek-v4.1-flash-abliterated) is now included in the subscription. Each input token counts once toward your allowance.\n\n[DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored)](https://nano-gpt.com/conversation?model=openuncensored%2Fdeepseek-v4.1-flash-1214-uncensored) remains included in the subscription at the same 1x rate, including its Thinking variant. Pay-as-you-go prices are unchanged for both models."
-  };
-  const expected = "Updated: DeepSeek V4.1 Flash Abliterated (Logits) — DeepSeek V4.1 Flash Abliterated (Logits) is now included in the subscription. Each input token counts once toward your allowance.";
-  check("subscription join names only the model whose access changed", lineFor(card) === expected, lineFor(card));
-  check("subscription join keeps both models' seen keys",
-    JSON.stringify(classifyCard(card).keys) === JSON.stringify(["id:2027-01-01-deepseek-v4-1-flash-logits-subscription","2027-01-01|logitshq/deepseek-v4.1-flash-abliterated","2027-01-01|openuncensored/deepseek-v4.1-flash-1214-uncensored"]));
-  const links = "[Alpha](https://nano-gpt.com/conversation?model=alpha) and [Beta](https://nano-gpt.com/conversation?model=beta) are now included in subscriptions.";
-  check("plural subscription join is an update that keeps all changed models",
-    lineFor({ id: "plural-sub", date: "2027-01-01", title: "Alpha and Beta join the subscription", text: links })?.startsWith("Updated: Alpha & Beta — "));
-  check("plural subscription wording is an update",
-    classifyCard({ ...card, title: "Alpha and Beta are now included in subscriptions" }).intent === "updated");
-  for (const title of ["Alpha is now available and included in subscriptions", "New Alpha joins the subscription", "Introducing Alpha"]) {
-    check(title + " remains a launch",
-      lineFor({ ...card, id: title, title })?.startsWith("New LLM models: "));
-  }
-  check("subscription wording leaves retired titles retired",
-    classifyCard({ ...card, title: "Alpha retired; Beta joins the subscription" }).intent === "retired");
-  check("subscription headline falls back when every model remains included",
-    lineFor({ id: "fallback-sub", date: "2027-01-01", title: "Beta joins the subscription", text: "[Beta](https://nano-gpt.com/conversation?model=beta) remains included in the subscription." })?.startsWith("Updated: Beta — "));
-  check("subscription join without model links is still skipped",
-    classifyCard({ id: "skip-sub", date: "2027-01-01", title: "Alpha joins the subscription", text: "Alpha is included in the subscription." }).skip === true);
-}
 // The scheduled freshness mode fails closed and never writes, even with auto-push set.
 {
   const { spawnSync } = await import("node:child_process");
