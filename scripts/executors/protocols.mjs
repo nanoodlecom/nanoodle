@@ -647,13 +647,32 @@ export function checkRuns(result, full, check, known) {
   check("cases.present", true, result.cases.length > 0);
 }
 
-// Keep removals of actual scenarios. If a selected scenario could not run,
-// checkRuns reports the failures and there is no current trace to compare.
-export function comparableTraces(previous, selected, traces) {
+const passed = ({ results }) => Object.values(results).some(run => run?.status === "pass");
+
+// Expect one shared trace whenever at least one CLI passed, including
+// refusals that sent zero requests. Check each round before publishing it.
+export function checkTraceIds(cases, traces, check) {
+  check("traceIds", cases.filter(passed).map(c => c.id).sort(), Object.keys(traces).sort());
+}
+
+// checkRuns already explains a total failure. Only suppress the old trace
+// in that case. Losing a trace after a successful run is still a change.
+export function comparableTraces(previous, cases) {
   if (!previous) return previous;
   const comparable = { ...previous };
-  for (const { id } of selected) if (!Object.hasOwn(traces, id)) delete comparable[id];
+  for (const row of cases) if (!passed(row)) delete comparable[row.id];
   return comparable;
+}
+
+// Commit to each complete normalized request and result without including
+// their contents in the report. Object member order can vary across CLIs.
+export function traceEvidence(traces) {
+  const ordered = (_, value) => value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value;
+  return Object.fromEntries(Object.entries(traces).map(([id, trace]) => {
+    if (!Array.isArray(trace?.requests)) throw new Error("Missing request list for " + id);
+    return [id, { requests: trace.requests.length, sha256: digest(JSON.stringify(trace, ordered)) }];
+  }));
 }
 
 // Validate every mock and replay claim before merging the rounds. Otherwise

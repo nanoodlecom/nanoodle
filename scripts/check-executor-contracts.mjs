@@ -20,7 +20,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { badNetwork, candidates, guardProbes, inputCases, noExamples, overrideCoverage, overrides, probes, replayCases, settingRefusals, trainedGame } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
-import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, networkMetadata, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, checkTraceIds, comparableTraces, mockCoverage, networkMetadata, payload, protocols, restoreCaseIds, resultShape, stageCases, traceEvidence } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
@@ -1588,9 +1588,45 @@ const failedCase = exampleCase({ js: missingRun, py: missingRun, rs: missingRun 
 const absent = await protocols(failedCase, { nodes: {} }, undefined, () => {}, ["example"]);
 const oldTraces = { example: "unobserved", removed: "no longer in selection" };
 assert.equal(issues(check => checkRuns(failedCase, false, check)).length, 3);
-assert.deepEqual(differences("traces", comparableTraces(oldTraces, failedCase.cases, absent), absent)
+assert.deepEqual(differences("traces", comparableTraces(oldTraces, failedCase.cases), absent)
   .map(({ path, change }) => [path, change]), [["traces.removed", "removed"]]);
 assert.equal(oldTraces.example, "unobserved");
+{
+  // A total failure already has a diagnostic per CLI. A single passing
+  // CLI, even in a restricted round, obliges us to keep the whole trace.
+  const verify = (cases, traces) => issues(check => checkTraceIds(cases, traces, check));
+  assert.deepEqual(verify(failedCase.cases, absent), []);
+  assert.ok(verify(failedCase.cases, { example: { requests: [] } }).length);
+  const observed = { [noExamples]: saved.protocols[noExamples], [badNetwork]: saved.protocols[badNetwork] };
+  const cases = Object.keys(observed).map(id => ({ id, results: { js: missingRun, py: { status: "pass" }, rs: missingRun } }));
+  assert.deepEqual(verify(cases, observed), []);
+  assert.equal(traceEvidence(observed)[noExamples].requests, 1);
+  assert.equal(traceEvidence(observed)[badNetwork].requests, 0);
+  for (const id of Object.keys(observed)) {
+    const dropped = { ...observed };
+    delete dropped[id];
+    assert.equal(Object.hasOwn(traceEvidence(dropped), id), false);
+    assert.deepEqual(verify(cases, dropped), [{ path: "traceIds", change: "removed", before: id, after: undefined }]);
+    assert.deepEqual(differences("traces", comparableTraces(observed, cases), dropped)
+      .map(row => row.path), ["traces." + id]);
+  }
+}
+{
+  const trace = { requests: [{ body: { z: 1, a: "private" } }, { path: "/second" }], report: { outputs: { text: "ok" } }, exit: 0 };
+  const reordered = { exit: 0, report: trace.report, requests: [{ body: { a: "private", z: 1 } }, { path: "/second" }] };
+  const expected = { requests: 2, sha256: createHash("sha256").update(JSON.stringify(reordered)).digest("hex") };
+  assert.deepEqual(traceEvidence({ example: trace }), { example: expected });
+  assert.deepEqual(traceEvidence({ example: reordered }), { example: expected });
+  assert.throws(() => traceEvidence({ example: { report: {} } }), /Missing request list/);
+  for (const alter of [
+    t => { t.report.outputs.text = "changed"; }, t => { t.exit = 1; },
+    t => { t.requests[0].body.a = "changed"; }, t => { t.requests.reverse(); },
+  ]) {
+    const changed = structuredClone(trace);
+    alter(changed);
+    assert.notEqual(traceEvidence({ example: changed }).example.sha256, expected.sha256);
+  }
+}
 const refusal = (outputs, id = "interface/choice-wires#selection-cli") => issues(check => resultShape({ exit: 1, report: {
   outputs, nodes: {}, errors: [], gated: [], warnings: [], runError: { code: "wired" },
 } }, "py", id, check));

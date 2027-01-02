@@ -21,7 +21,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, checkTraceIds, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases, traceEvidence } from "./executors/protocols.mjs";
 import { checkProvider, legacyVideo, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { basicGroups, runGroups, trackCases, verified, writeReport } from "./executors/report.mjs";
@@ -426,14 +426,20 @@ async function verify(options, temp) {
   const runs = await checkCases("replay", name => replay.cases.filter(c => has(name, c)), { capture: true, coverage: true });
   if (baseline) differences("contract.basicCases", baseline.basicCases, current.basicCases, state.changes);
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name), name => lacks(name));
+  // Compare the original JPEG hashes before normalizing the sheets. An
+  // absent trace is only valid if every executor failed that case.
   for (const { name } of replay.cases) {
-    if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
+    if (Object.hasOwn(traces, name) && Object.hasOwn(repeated, name)) compare("replay")("saved." + name, traces[name], repeated[name]);
   }
-
-  await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
-  await verifyGameRepairs(result, traces, decodeSpriteBytes, compare("mock"));
+  for (const [group, run, captured] of [["mock", result, traces], ["replay", runs, repeated]]) {
+    const check = compare(group);
+    await verifySurveys(run, captured, site.labels, decodeSpriteBytes, check);
+    await verifyGameRepairs(run, captured, decodeSpriteBytes, check);
+    checkTraceIds(run.cases, captured, check);
+  }
+  state.protocolEvidence = { mock: traceEvidence(traces), replay: traceEvidence(repeated) };
   current.protocols = traces;
-  if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
+  if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, result.cases), traces, state.changes);
 
   if (options.full) {
     const sampling = chatRequests();
