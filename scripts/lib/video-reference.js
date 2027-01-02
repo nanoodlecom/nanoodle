@@ -234,7 +234,7 @@ function videoClipSamples(p, f){
 }
 // Include the actual frame-rate or sample multiplier here, both on the card
 // before the video is available and in the Run total once its length is known.
-function videoClipUsd(p, f, key, seconds, res, ctx, minimum){
+function videoClipJobUsd(p, f, key, seconds, res, ctx, minimum){
   const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
   const opts = f.modelOpts || {};
   if(key==="clip_tiers"){
@@ -400,7 +400,7 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
   }
   if(LANGUAGE_VIDEO_JOBS.has(key)) return languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive);
   if(TOPAZ_VIDEO_JOBS.has(key)) return topazVideoUsd(p, key, seconds, res);
-  if(key.startsWith("clip_")) return videoClipUsd(p, fields, key, seconds, res, ctx, minimum);
+  if(key.startsWith("clip_")) return videoClipJobUsd(p, fields, key, seconds, res, ctx, minimum);
   if(key==="measured" || key==="driving" || key==="rounded"){
     const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
     const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
