@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runGroups } from "./report.mjs";
+import { runGroups, verified } from "./report.mjs";
 
 const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
 const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]{}!?=,-]/gu, " ").slice(0, 100) + "`";
@@ -91,7 +91,7 @@ export function markdown(report) {
   if (typeof ok !== "boolean" || !revisions || !counts || !Array.isArray(failures) || !Array.isArray(changes)) {
     throw new Error("Expected a JSON report from scripts/executor-contracts.mjs");
   }
-  const status = error || report.progress ? "incomplete" : ok ? "verified" : failures.length ? "failed" : "needs review";
+  const status = error || report.progress ? "incomplete" : ok ? verified(report.knownGaps) : failures.length ? "failed" : "needs review";
   const lines = ["## Executor compatibility " + status, "",
     Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
   if (deployment) lines.push("Live build " + code(deployment.build) + " · " +

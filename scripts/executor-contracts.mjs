@@ -24,7 +24,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
-import { basicGroups, runGroups, trackCases, writeReport } from "./executors/report.mjs";
+import { basicGroups, runGroups, trackCases, verified, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { checkedJpegDecoder, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
@@ -120,7 +120,7 @@ function print() {
     }
   }
   for (const { type, missing, why } of state.knownGaps ?? []) {
-    console.log("Known gap  " + type + "  " + missing.join(", ") + " answer" + (missing.length > 1 ? "" : "s") + " unknown-node-type. " + why);
+    console.log("Known gap  " + type + "  " + missing.join(", ") + " must answer unknown-node-type. " + why);
   }
   if (state.videoCatalog) {
     console.log(state.videoCatalog.models + " public video models compared with the reviewed catalog index");
@@ -147,7 +147,7 @@ function print() {
   }
   if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");
   else if (state.changes.length && !state.refreshed) console.log("Review each change before using --refresh.");
-  console.log(state.ok ? "Executor contracts verified." : "Executor contracts failed.");
+  console.log(state.ok ? "Executor contracts " + verified(state.knownGaps) + "." : "Executor contracts failed.");
 }
 
 async function inspectAll(temp, rounds, asked, site, reportViolations) {

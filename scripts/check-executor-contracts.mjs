@@ -1768,6 +1768,10 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
 
   // The log and the summary name every entry, and the summary never hides a failure of one.
   const listed = Object.entries(list).map(([type, { missing, why }]) => ({ type, missing, why }));
+  const heading = knownGaps => markdown({ ...reviewedRun, knownGaps }).split("\n")[0];
+  assert.equal(heading([]), "## Executor compatibility verified");
+  assert.equal(heading(listed.slice(0, 1)), "## Executor compatibility verified with 1 known gap");
+  assert.equal(heading(listed), "## Executor compatibility verified with 2 known gaps");
   const text = markdown({ ...reviewedRun, ok: false, knownGaps: listed, gaps: { js: { pass: 0, fail: 0, skip: 0 } }, failures: [{ path: "gaps.py.remix-run@py+rs.runError", change: "changed" }] });
   for (const word of ["Known gaps (2)", "| `remix` | Python, Rust | Nobody wrote it yet. |", "| `qr` | Python |", "| Known gaps | 0 | 0 | 1 |", "compatibility failed"]) assert.ok(text.includes(word), word);
 }

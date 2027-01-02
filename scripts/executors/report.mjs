@@ -11,6 +11,12 @@ export const basicGroups = {
 // Keep the CLI and Actions totals in step as full-only checks are added.
 export const runGroups = [...Object.keys(basicGroups), "chatRequests", "refusals", "pictures", "full"];
 
+// A passing check still leaves the listed steps unavailable in some executors.
+export function verified(knownGaps) {
+  const n = knownGaps?.length;
+  return n ? "verified with " + n + " known gap" + (n === 1 ? "" : "s") : "verified";
+}
+
 // Always use the private file descriptor reserved at startup. A stopped
 // run should leave its latest evidence, but never a successful verdict.
 export function writeReport(fd, state, progress) {
