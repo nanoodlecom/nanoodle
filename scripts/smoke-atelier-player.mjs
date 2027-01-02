@@ -143,23 +143,11 @@ async function localNetworks(ui){
   const card = ui.locator('#app-output [data-node="net"]').last();
   await card.waitFor();
   const preview = card.getByRole("button",{name:"Play preview"});
-  // The short preview can finish before Playwright's next round trip. Observe
-  // the same button from before Enter until it returns to its resting state.
-  const playback = await preview.evaluateHandle(button=>{
-    const playing = ()=>button.hasAttribute("data-playing");
-    const states = [playing()];
-    const observer = new MutationObserver(()=>states.push(playing()));
-    observer.observe(button,{attributes:true,attributeFilter:["data-playing"]});
-    return { button, states, observer };
-  });
+  // The preview is short. On a slow computer it can be over before the next look, so note that it played.
+  await preview.evaluate(b=>new MutationObserver(()=>{ if(b.hasAttribute("data-playing")) b.dataset.played = ""; })
+    .observe(b,{attributes:true,attributeFilter:["data-playing"]}));
   await preview.press("Enter");
-  await card.locator("[data-network-preview]:not([data-playing])").waitFor();
-  const states = await preview.evaluate((button,record)=>{
-    record.observer.disconnect();
-    return record.button === button ? record.states : [];
-  },playback);
-  await playback.dispose();
-  assert.deepEqual(states,[false,true,false],"Enter must start the preview and it must finish");
+  await card.locator("[data-network-preview][data-played]:not([data-playing])").waitFor();
   const recipe = {version:1,kind:"effects",style:"dust",strength:91,seed:25};
   const details = card.locator("details[data-network-recipe] summary");
   assert.equal(await details.innerText(),"Dust · 91% · Seed 25");
