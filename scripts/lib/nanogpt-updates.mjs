@@ -523,6 +523,32 @@ export function groupPending(pending) {
   }));
 }
 
+// A hand-written updates.json entry can announce a NanoGPT card before the sync
+// runs (e.g. "New chat model: GPT-6.3 Astra …" in a product PR). Those PRs don't
+// touch nanogpt-model-updates-seen.json, so the next sync would add a second line
+// for the same model. A group counts as already announced when every display
+// title appears in one model-news entry (New/Updated/Retired/Pricing/provider
+// lines, never field notes or feature entries that merely mention a model) dated
+// a few days before to a week after the card, with the same intent family.
+const MODEL_NEWS_RE = /^(New\b|Updated\b|Retired\b|Retirement\b|Pricing\b|Price\b|NanoGPT provider\b)/i;
+const INTENT_RE = { retired: /retir|no longer available|removed|deprecat/i, pricing: /pric|cheaper|discount/i };
+function dayOffset(a, b) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000); }
+export function alreadyAnnounced(group, entries, { daysBefore = 3, daysAfter = 7 } = {}) {
+  const titles = (group && group.titles || []).map(t => String(t).trim().toLowerCase()).filter(t => t.length >= 4);
+  if (!titles.length || !group.date) return null;
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || typeof e.text !== "string" || !e.date) continue;
+    if (!MODEL_NEWS_RE.test(e.text.trim())) continue;
+    const off = dayOffset(e.date, group.date);
+    if (Number.isNaN(off) || off < -daysBefore || off > daysAfter) continue;
+    const intentRe = INTENT_RE[group.intent];
+    if (intentRe && !intentRe.test(e.text)) continue;
+    const text = e.text.toLowerCase();
+    if (titles.every(t => text.includes(t))) return e;
+  }
+  return null;
+}
+
 export function enclosingParagraphText(html, nearIndex) {
   const pOpen = html.lastIndexOf("<p", nearIndex);
   const pClose = html.indexOf("</p>", nearIndex);

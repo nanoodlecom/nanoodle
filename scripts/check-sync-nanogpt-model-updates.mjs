@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  alreadyAnnounced,
   cardsFromHtml,
   classifyCard,
   fetchApiUpdates,
@@ -455,6 +456,21 @@ for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
     check("freshness check fails for empty upstream", run([], []).status === 1);
     check("freshness check never changes feed artifacts", paths.every((p, i) => readFileSync(join(root, p), "utf8") === before[i]));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// Hand-written announcements: skip groups a model-news entry already covers.
+{
+  const entries = [
+    { date: "2026-12-22", text: "New chat models: Claude Opus 5.6 and Claude Sonnet 5.6 — both with 1M context." },
+    { date: "2026-12-14", text: "🐢 One picture in, four layers out — Nano Maxi gave one Nano Banana 3 node a reef." },
+    { date: "2026-12-12", text: "Retirement wave: Mistral Large 2411 and Mistral Medium 3 are gone." },
+  ];
+  check("announced: same-day hand entry covers both titles", !!alreadyAnnounced({ date: "2026-12-22", titles: ["Claude Opus 5.6", "Claude Sonnet 5.6"], intent: "new" }, entries));
+  check("announced: a field note mentioning a model never counts", !alreadyAnnounced({ date: "2026-12-13", titles: ["Nano Banana 3"], intent: "pricing" }, entries));
+  check("announced: every title must appear", !alreadyAnnounced({ date: "2026-12-22", titles: ["Claude Opus 5.6", "Claude Haiku 5.6"], intent: "new" }, entries));
+  check("announced: entries outside the date window don't count", !alreadyAnnounced({ date: "2027-01-10", titles: ["Claude Opus 5.6"], intent: "new" }, entries));
+  check("announced: retirement cards need a retirement entry", !!alreadyAnnounced({ date: "2026-12-12", titles: ["Mistral Large 2411"], intent: "retired" }, entries)
+    && !alreadyAnnounced({ date: "2026-12-22", titles: ["Claude Opus 5.6"], intent: "retired" }, entries));
 }
 
 if (fail) {
