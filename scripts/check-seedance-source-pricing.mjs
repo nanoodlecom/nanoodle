@@ -23,7 +23,8 @@ for (const file of ['index.html','play.html']) {
   const app = file === 'play.html';
   assert.ok(src.includes(videoBlock(file)), 'Run node scripts/sync-video-reference.mjs');
   const block = src.slice(src.indexOf('const EST = {'), src.indexOf(app ? 'let _runCostToken =' : 'const fmtUsd =', src.indexOf('const EST = {')));
-  const chip = app ? '' : src.slice(src.indexOf('function livePrice('), src.indexOf('function costsMore('));
+  const chip = app ? '' : src.slice(src.indexOf('function normVideo('), src.indexOf('function audioPriceLabel('))
+    + src.slice(src.indexOf('function livePrice('), src.indexOf('function costsMore('));
   const controls = app ? '' : src.slice(src.indexOf('const PRICE_OR_DIM_PARAM ='),src.indexOf('function saveTalkMode('));
   const graph = { nodes:[], links:[] }, display = {focus(){}};
   const surfaces = app
@@ -51,7 +52,7 @@ for (const file of ['index.html','play.html']) {
   graph.byId = ctx.byId;
   const publicLink = src.slice(src.indexOf('function publicLink('), src.indexOf('const linkFileError', src.indexOf('function publicLink(')));
   const api = runInNewContext(videoRuleConstants + block + publicLink + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
-    : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
+    : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, normVideo, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
   for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
       {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
     assert.equal(api.videoSourceJob(flash.pricing, {modelOpts}), null, file+' invalid job');
@@ -358,6 +359,36 @@ for (const file of ['index.html','play.html']) {
     else await check(undefined,120.1,9,120*rate);
     if (id!=='depth-pro-2/video') await check(undefined,5,9,null,{...unavailable,resolution:'8k'});
   }
+  // Topaz bills processing credits by measured source length. The card can
+  // show a minimum, but a missing source never has a price in either total.
+  function topaz(job, minimum_price, note) {
+    const params = {resolution:select('1080p',['720p','1080p','2k','4k','8k'])}, defaults = {resolution:'1080p'};
+    model = {id:'topaz/video/'+job, params, defaults, supported_parameters:{parameters:params,defaults},
+      pricing:{currency:'USD',unit:'job',minimum_price,note}};
+    if (!app) {
+      const normalized = api.normVideo(model);
+      assert.equal(normalized.price,'');
+      assert.equal(normalized.sortUsd,null);
+    }
+  }
+  topaz('bit-depth',0.3,"USD 0.10 per started processing credit. Bill ceil(measured input seconds) × 30 processing frames, divided by 13.0208 at 720p/1080p or 5.9589 at 2K/4K, then round credits up once per job. Minimum USD 0.30 (1-second job at 720p/1080p); maximum 300 seconds.");
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$0.30/clip');
+  await check(undefined,300,7,151.10,{resolution:'4k',label:/151\.10/});
+  await check(undefined,300,7,0.6,{resolution:'4k',measured:1});
+  await check(undefined,1.01,7,0.5,{resolution:'1080p'});
+  await check(undefined,null,7,null,{resolution:'4k',label:/≥\$0\.60.*Video duration needed/});
+  await check(undefined,300.01,7,null,unavailable);
+  await check(undefined,10,7,null,{...unavailable,resolution:'8k'});
+  model.pricing.note = model.pricing.note.replace('5.9589','6');
+  await check(undefined,10,7,null,{...unavailable,resolution:'4k'});
+  topaz('colorize',0.1,"USD 0.10 per started processing credit. Bill ceil(measured input seconds) × 30 processing frames, divided by 518 at 1080p or 129 at 2K/4K, then round credits up once per job. Maximum 15 seconds.");
+  await check(undefined,15,7,0.1,{resolution:'1080p'});
+  await check(undefined,4.01,7,0.2,{resolution:'2k'});
+  await check(undefined,15,7,0.4,{resolution:'4k',label:/0\.40/});
+  await check(undefined,15.01,7,null,{...unavailable,resolution:'2k'});
+  topaz('upscale-creative',0.1,"USD 0.10 per started processing credit, rounded once per job. Credits depend on actual input frames, dimensions, algorithm and output settings. Input metadata must be measured before billing.");
+  await check(undefined,15,7,null,unavailable);
+
   use('bytedance/dreamactor-v2');
   await check(undefined,0.1,9,0.05);
   await check(undefined,29.1,9,1.5);

@@ -3644,7 +3644,8 @@ function normVideo(m){
   const sp=m.supported_parameters||{}, pp=sp.parameters||sp;
   // universal resolver at default res/duration. An untouched audio switch quotes the catalog
   // default (what an omitted key bills), so the picker row matches the node chip.
-  const _vu = videoUnitUsd(p, {}, false, false, undefined, { params:pp, defaults:sp.defaults||{} });
+  // A processing minimum alone cannot price or sort a source clip.
+  const _vu = TOPAZ_VIDEO_JOBS.has(m.id) ? null : videoUnitUsd(p, {}, false, false, undefined, { params:pp, defaults:sp.defaults||{} });
   const _rate = p.unit==="input_video_second" ? inputVideoSecondRate(p, {}, { params:pp, defaults:sp.defaults||{} }) : null;
   const price = _vu!=null ? `~$${_vu.toFixed(2)}/clip` : (_rate!=null ? `$${_rate.toFixed(2)}/input s` : "");
   // the video catalog DOES expose lora params, so gate on the real thing: a lora_url slot
@@ -7668,12 +7669,39 @@ function videoSourceTerms(p, fields){
   const mode = fields?.modelOpts?.mode;
   return (mode==="video-edit" || mode==="video-extend") && p?.modes?.[mode] || p;
 }
+// Topaz publishes the conversion from source seconds to credits only for
+// these two jobs. Other processing jobs need a frame model or a live quote.
+// Match the complete billing terms so a changed divisor cannot reuse old rates.
+const TOPAZ_VIDEO_JOBS = new Set([
+  "topaz/video/bit-depth", "topaz/video/colorize", "topaz/video/upscale", "topaz/video/upscale-creative",
+  "topaz/video/upscale-generative", "topaz/video/denoise", "topaz/video/deblur", "topaz/video/hdr",
+  "topaz/video/frame-interpolation",
+]);
+function topazVideoUsd(p, job, seconds, resolution) {
+  if (p.currency !== "USD" || p.unit !== "job" || typeof resolution !== "string") return null;
+  const terms = "USD 0.10 per started processing credit. Bill ceil(measured input seconds) × 30 processing frames, divided by ";
+  const high = resolution === "2k" || resolution === "4k";
+  let divisor;
+  if (job === "topaz/video/bit-depth") {
+    if (seconds > 300 || _num(p.minimum_price) !== 0.3 ||
+        p.note !== terms + "13.0208 at 720p/1080p or 5.9589 at 2K/4K, then round credits up once per job. " +
+          "Minimum USD 0.30 (1-second job at 720p/1080p); maximum 300 seconds.") return null;
+    divisor = high ? 5.9589 : resolution === "720p" || resolution === "1080p" ? 13.0208 : null;
+  } else if (job === "topaz/video/colorize") {
+    if (seconds > 15 || _num(p.minimum_price) !== 0.1 ||
+        p.note !== terms + "518 at 1080p or 129 at 2K/4K, then round credits up once per job. Maximum 15 seconds.") return null;
+    divisor = high ? 129 : resolution === "1080p" ? 518 : null;
+  }
+  return divisor ? Math.ceil(Math.ceil(seconds) * 30 / divisor) / 10 : null;
+}
+
 // A source can be a separate charge, the only charge, or just required
 // for an extension. Match the actual catalog terms, not the name of a step.
 function videoSourceJob(p, fields){
   p = videoSourceTerms(p, fields);
   if(!p) return null;
   if(magixxPrice(p, fields)) return "magixx";
+  if(TOPAZ_VIDEO_JOBS.has(fields?.model)) return fields.model;
   if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
   if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
   if(LANGUAGE_VIDEO_JOBS.has(fields?.model)) return fields.model;
@@ -7788,6 +7816,7 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     return rate*(minimum ? lo : seconds);
   }
   if(LANGUAGE_VIDEO_JOBS.has(key)) return languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive);
+  if(TOPAZ_VIDEO_JOBS.has(key)) return topazVideoUsd(p, key, seconds, res);
   if(key==="measured" || key==="driving" || key==="rounded"){
     const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
     const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
