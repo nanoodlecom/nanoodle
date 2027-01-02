@@ -44,6 +44,20 @@ To compare **all four current upstreams**, use
 node scripts/executor-contracts.mjs --site-ref HEAD --latest
 ```
 
+To include all six public model lists and see what changed, run
+
+```sh
+node scripts/executor-contracts.mjs --basic --site-ref HEAD --latest --check-provider --report latest.json
+node scripts/executors/summary.mjs latest.json > latest.md
+```
+
+Use a new report filename each time. Read the summary even on a failed run.
+It groups changes to nodes, inputs, outputs, settings and requests.
+The JSON keeps the exact paths and values. A request mismatch or a change
+to a verified source-video or audio rate fails verification.
+The summary also lists changes for review,
+such as a newly listed model outside the tested pricing rules.
+
 To check a particular development branch, replace `HEAD` with its name,
 for example `--site-ref develop` if that branch exists. To replay a specific
 site version, pass the full commit ID from the report. Use `--site DIR`
@@ -183,7 +197,8 @@ Inspect the case names and the failure paths before drawing conclusions.
 ### Check pricing without submitting a job
 
 Both modes test every step in the shared `conformance/estimates` tables
-against the JavaScript and Python libraries. The current kit has 374 steps.
+against the JavaScript and Python libraries. The report gives the number
+of steps per library in `estimates.shared` for the selected kit.
 Each check reads the target node's amount and its basis (catalog, guess or
 unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
 no estimate API. All three CLIs still run the workflow and protocol tests.
@@ -885,11 +900,12 @@ selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
 If the build ID still matches, it rechecks the other public files too,
 including the modules loaded on demand. See `checkedAtEnd`
-for the last observations. A branch move,
-deleted branch, live rollout or change in a checked registry or provider during the
-run fails under `freshness` and cannot
-refresh the baseline. Rerun to verify the new revision. Plain local and
-pinned comparisons have no end-of-run network check.
+for the last observations. A branch move, deleted branch, live rollout,
+changed release or change to the verified provider terms during the run
+fails under `freshness` and blocks a baseline refresh. Other catalog changes
+remain visible under `videoCatalog.duringRun` and `modelCatalogs.duringRun`.
+Rerun to verify the new revision. Plain local and pinned comparisons
+have no end-of-run network check.
 
 Exit 0 means verified, 1 means a failed check or unreviewed change,
 and 2 means a usage, setup or execution error. Use `--jobs 1` to reproduce
