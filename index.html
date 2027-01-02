@@ -10589,18 +10589,71 @@ function hardwareStop(type, err){
   if(says) err.message = says;
   return err;
 }
+// Check a pasted board before an unrelated step can spend anything. A
+// circuit not yet written is checked by the runner when it arrives.
+function hardwareBoardProblem(n, links, find, engine){
+  const wire = links.find(l=> l.to.node===n.id && l.to.port==="circuit");
+  const text = wire && sureText(wire, links, find);
+  if(!text) return "";
+  if(!engine?.checkCircuitInput) return t("Could not load the design tools. Check your connection and run again.");
+  try{ engine.checkCircuitInput(n.type, text); }
+  catch(err){ return hardwareError(n.type, err.message) || err.message; }
+  return "";
+}
+// The report says whether the board came from the Circuit
+// step or was pasted as text. Include that difference in the result cache.
+function boardSource(n, inp, links, find){
+  if(n.type!=="case" && n.type!=="program") return;
+  const wire = links.find(l=> l.to.port==="circuit");
+  if(wire) inp.circuitSource = find(wire.from.node)?.type;
+}
+// The images output is a list. Match the library's conservative bound
+// (picture-sets.mjs) while a setting or the model can still change its size.
+function hardwarePictureCount(source, links, imageRow){
+  const unknown = 99;
+  if(!source || !PICTURE_STEP.test(source.type)) return unknown;
+  const f = source.fields, row = imageRow(f.model);
+  if(!row || splitsLayers(f)) return unknown;
+  const fixed = (row.fixedCount ?? row.supported_parameters?.fixed_image_count)>1;
+  if(links.some(l=> l.to.node===source.id && (l.to.port==="model" || l.to.port==="modelOpts" ||
+    COUNT_SETTINGS.test(l.to.port) && !(fixed && l.to.port==="variations")))) return unknown;
+  const asked = picturesAsked(f, row);
+  return !fixed && asked===1 && /sequential/i.test(f.model) ? unknown : asked;
+}
+function hardwareGraphTokens(n, fields, links, find, imageRow){
+  const options = { ...fields }, counts = new Map();
+  let changing = false;
+  for(const l of links){
+    if(l.to.node!==n.id) continue;
+    const port = l.to.port;
+    if(port==="rounds" || port==="reasoningEffort"){
+      const value = sureText(l, links, find);
+      if(value!=null) options[port] = value;
+    }else if(port==="circuit" && n.type==="circuit"){
+      const value = sureText(l, links, find);
+      changing = value===undefined || !!value?.trim();
+    }else if(EDIT_IMG_RE.test(port)){
+      const count = l.from.port==="images" ? hardwarePictureCount(find(l.from.node), links, imageRow) : 1;
+      counts.set(port, Math.max(counts.get(port) || 0, count));   // only one branch can fill a port
+    }
+  }
+  return hardwareTokens(n.type, options, [...counts.values()].reduce((sum, count)=> sum+count, 0), changing, n.most);
+}
 // The tokens of a run, [in, out]: a list of what is asked for, the code, a repair and a look at the result. Twin of the library's estimate.
 // pictures: how many are wired in. changing: a circuit that is there already is wired in. most: with every repair that the step allows.
 function hardwareTokens(type, fields, pictures, changing, most){
-  const extra = Math.max(0, pictures-1), effort = fields.reasoningEffort || "low";
-  const asked = String(fields.rounds ?? "").trim()==="" ? HARDWARE_ROUNDS : Number(fields.rounds), rounds = Math.min(HARDWARE_ROUNDS_MAX, Math.max(0, Math.trunc(asked) || 0));
+  const extra = Math.max(0, pictures-1), raw = fields.reasoningEffort;
+  const effort = typeof raw==="string" ? (+raw===0 ? "low" : raw) : Number.isFinite(raw) && raw || "low";
+  const asked = typeof fields.rounds==="string" && fields.rounds.trim() ? Number(fields.rounds) : fields.rounds;
+  const rounds = Number.isFinite(asked) ? Math.min(HARDWARE_ROUNDS_MAX, Math.max(0, Math.trunc(asked))) : HARDWARE_ROUNDS;
   if(type==="program"){
     const repairs = most ? rounds : 0;
     return [3400 + extra*1100 + repairs*(8400 + extra*1100), (/^(none|minimal|low|medium)$/.test(effort) ? 1 : 3)*(5000 + repairs*3000)];
   }
   const design = changing ? 0 : 1, all = Math.max(changing ? 1 : 0, rounds), usual = Math.min(all, 2-design), every = most && all>usual;
   const repairs = every ? all : usual, looks = every ? Math.min(4, all+design) : usual+design>1 ? 2 : 1;
-  return [1800 + design*9000 + repairs*14000 + looks*8500 + extra*(1+design+looks)*1100, (effort==="low" ? 1 : 6)*(1000 + design*6500 + repairs*3000 + looks*1500)];
+  // The request pictures accompany the plan, the first design or change, and each comparison.
+  return [1800 + design*9000 + repairs*14000 + looks*8500 + extra*(2+looks)*1100, (effort==="low" ? 1 : 6)*(1000 + design*6500 + repairs*3000 + looks*1500)];
 }
 // How a result went: the first line of its report, in short and in full, and what nobody has tried.
 function hardwareVerdict(type, report){
@@ -11243,7 +11296,8 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
-  if(/^(circuit|case|program)$/.test(n.type)) return chatUnitUsd(it, ...hardwareTokens(n.type, fields||{}, graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).length, n.type==="circuit" && graph.links.some(l=> l.to.node===n.id && l.to.port==="circuit"), n.most));   // n.most: with every repair
+  if(/^(circuit|case|program)$/.test(n.type))
+    return chatUnitUsd(it, ...hardwareGraphTokens(n, fields, graph.links, byId, id=> catItem("image", id)));
   if(n.type==="skeleton") return chatUnitUsd(it, 1000+Math.round(String(fields?.prompt??"").length/4), 150);
   if(n.type==="facerig") return chatUnitUsd(it, EST.craftLookIn, EST.craftLookOut);
   if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
@@ -13848,6 +13902,7 @@ async function runGameNode(n, inp, ctx){
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the game player. Check your connection and run again.");
   const card = byId(n.id) || n, own = njsCtx(engine, card);
   own.catalog = await njsCatalogs();
+  if(inp.circuitSource) own.wiredType = port=> port==="circuit" ? inp.circuitSource : undefined;
   delete card._wrote; delete card._kitLoad;
   const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own)).finally(()=> delete card._kitLoad);
   delete card._wrote;   // it is in the result
@@ -23997,6 +24052,7 @@ function njsRunFor(type, rn, inp, n){
       }
     }
     const ctx = njsCtx(E, n, key, jobs);
+    if(inp2?.circuitSource) ctx.wiredType = port=> port==="circuit" ? inp2.circuitSource : undefined;
     ctx.catalog = await njsCatalogs();
     // An older cached library may not enforce these limits itself. Prefer
     // its fresh model row, falling back to the card if that lookup failed.
@@ -24356,6 +24412,15 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   updateRunButtons();
   try{
+    const hardware = graph.nodes?.filter(n=> /^(circuit|case|program)$/.test(n.type) && sure.has(n.id));
+    if(hardware?.length){
+      const engine = await loadNjsEngine();
+      if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
+      for(const n of hardware){
+        const problem = hardwareBoardProblem(n, graph.links, byId, engine);
+        if(problem){ new Set([...seedSet,n.id]).forEach(id=>setStatus(byId(id), "error", problem)); return; }
+      }
+    }
     if(graph.nodes?.some(n=> /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(n.type) && ids.has(n.id))){
       const engine = await loadNjsEngine();
       if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
@@ -24554,6 +24619,9 @@ async function runGroup(seedIds, ctx, fresh = false){
         // A list of pictures goes whole to the steps that take several, to a custom endpoint and to the extra inputs of a video step (withVideoWires
         // takes what fits). Any other input gets the first, and so does each place of a model with one place per picture.
         for(const {from, to} of activeLinks) if(from.port==="images" && Array.isArray(inp[to.port]) && n.type!=="endpoint" && !isVideoExtraPort(n.type, to.port) && (!imgRe?.test(to.port) || IMG_INPUT_ROLES[picked.fields.model])) inp[to.port] = inp[to.port][0];
+        if(inp.circuit){
+          boardSource(n, inp, activeLinks, byId);
+        }
         // a wired text field overrides its typed value (n.fields[field]); declared ports handled above.
         // Custom endpoint url/mode are special: Choice path segments like "/post" must ride `inp`
         // so endpointResolveTarget can join them onto the typed host. Stomping fields.url with
