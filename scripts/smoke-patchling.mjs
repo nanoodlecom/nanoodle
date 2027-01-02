@@ -378,7 +378,7 @@ const app = { noodle_app_state:JSON.stringify({ v:1, imported:false, ranOnce:tru
 const p = await open("/play", { seed:app });
 await p.page.locator("#goal").waitFor(); await p.page.frameLocator("iframe").first().locator("#app-run").waitFor();
 const files = () => p.page.evaluate(() => { const s = JSON.parse(localStorage.noodle_app_state); return { css:s.files["app.css"], html:s.files["index.html"], versions:s.versions.length, cur:s.curVer }; });
-const saved = cur => p.page.waitForFunction(cur => JSON.parse(localStorage.noodle_app_state).curVer === cur, cur);   // saving trails the preview a little
+const saved = (cur, page = p.page) => page.waitForFunction(cur => JSON.parse(localStorage.noodle_app_state).curVer === cur, cur);   // saving trails the preview a little
 const said = () => p.page.textContent("#cust-status"), settled = () => p.page.waitForFunction(() => document.querySelector("#apply").textContent.includes("Apply") && !/^◐/.test(document.querySelector("#cust-status").textContent));
 async function customize(...replies) { p.asked.length = p.replies.length = 0; p.replies.push(...replies); await p.page.fill("#goal", "make it orange"); await p.page.click("#apply"); }
 await test("Customize: opening an app does not load Patchling", async () => assert.deepEqual(p.loaded, []));
@@ -518,11 +518,19 @@ await test("Customize: a busy fallback that was the pick itself is called busy, 
   await go({ text:fence(cssEdit + "\n--- a/index.html\n+++ b/index.html\n@@ -5,1 +5,1 @@\n-<nope>\n+<yep>") }, { text:"x" }); await has("1 modification sur 2 appliquée."); await f.close();
 });
 await test("Customize: a new name during an edit goes on top of it, and an app deleted during one stays deleted", async () => {
-  const d = await open("/play", { seed:app }), apps = () => d.page.evaluate(() => JSON.parse(localStorage.noodle_apps || "[]")), text = () => d.page.textContent("#cust-status"); await d.page.frameLocator("#appframe").locator("#app-run").waitFor();
+  const d = await open("/play", { seed:app }), apps = () => d.page.evaluate(() => JSON.parse(localStorage.noodle_apps || "[]"));
+  const preview = d.page.frameLocator("#appframe"), byline = preview.getByText("by a fox");
+  await preview.locator("#app-run").waitFor();
   const slowly = async () => { let answer; d.replies.push(new Promise(r => { answer = r; })); await d.page.fill("#goal", "x"); await d.page.click("#apply"); await d.page.waitForFunction(() => /Generating/.test(document.querySelector("#cust-status").textContent)); return () => answer({ text:fence(html('<p class="by">by a fox</p>')) }); };
   let answer = await slowly(); await d.page.click("#bar-title"); await d.page.keyboard.type("Tom & Jerry"); await d.page.keyboard.press("Enter"); answer(); await d.page.waitForFunction(() => /^✓ Applied/.test(document.querySelector("#cust-status").textContent));
   const [now] = await apps(); assert.equal(now.versions.length, 2); assert.match(now.files["index.html"], /<title>Tom &amp; Jerry<\/title>/); assert.match(now.files["index.html"], /id="app-title"[^>]*>Tom &amp; Jerry<.*\n<p class="by">/); assert.equal(await d.page.textContent("#bar-title"), "Tom & Jerry");
-  await d.page.click("#undo"); d.page.removeAllListeners("dialog"); d.page.on("dialog", x => x.accept()); answer = await slowly(); await d.page.click("#myapps"); await d.page.click(".am-del"); await d.page.locator("#empty").waitFor(); answer();
+  // Undo replaces the preview document. During that navigation Chrome can route the menu click to the iframe underneath.
+  await byline.waitFor(); await d.page.click("#undo"); await saved(0, d.page);
+  await byline.waitFor({ state:"detached" }); await preview.locator("#app-run").waitFor();
+  const dialogs = [];
+  d.page.removeAllListeners("dialog"); d.page.on("dialog", x => { dialogs.push(x.type()); return x.accept(); });
+  answer = await slowly(); await d.page.click("#myapps"); await d.page.click(".am-del"); await d.page.locator("#empty").waitFor();
+  assert.deepEqual(dialogs, ["confirm"]); answer();
   await d.page.waitForFunction(() => document.querySelector("#apply").textContent.includes("Apply")); await d.page.waitForTimeout(300); assert.deepEqual(await apps(), []); assert.equal(await d.page.isVisible("#empty"), true); assert.deepEqual(d.errors, []); await d.close();
 });
 await browser.close(); server.close();
