@@ -197,7 +197,8 @@ const CLIP = "https://media.example.test/a.mp4", SONG = "https://media.example.t
 const FILES = { shots: ["text", '\x60\x60\x60json\n[{"prompt":"a cat"}, {"prompt":"a dog"}]\n\x60\x60\x60'], words: ["text", "a cat, then a dog"], image: ["upload", PNG], video: ["vupload", CLIP], audio: ["aupload", SONG], wav: ["aupload", WAV], blank: ["upload", ""] };
 for (const library of bundle ? [false, true] : [false]) {
   const used = new Set(), by = library ? "library" : "built-in";
-  const player = () => loadEngine((ctx) => {
+  const player = (prepare) => loadEngine((ctx) => {
+    prepare?.(ctx);
     ctx.URLSearchParams = URLSearchParams;
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.add(k); return fn(...a); }])) };
@@ -322,6 +323,12 @@ for (const library of bundle ? [false, true] : [false]) {
   },by+" MAGIXX sends saved references exactly once: "+r.said);
   r = await send("tvideo", magixx, [], {}, {prompt:"x".repeat(14999)+"🦊"});
   assert.equal(r.body?.prompt?.length,14999,by+" MAGIXX fits UTF-16 prompt before sending: "+r.said);
+  for(const [task,duration] of [["edit",null],["extend","5"]]){
+    r = await send("vedit", legacy, ["video > video"], {task});
+    same(r.has("model","mode","resolution","duration","aspect_ratio"),
+      {model:magixx,mode:"video-"+task,resolution:"720p",duration,aspect_ratio:null},
+      by+" MAGIXX "+task+" defaults only the dimensions it accepts: "+r.said);
+  }
   const dims = { duration:"8", aspect:"9:16", resolution:"1080p" };
   r = await send("vedit", magixx, ["video > video","image > ref1"], {mode:"auto",generate_audio:false}, dims);
   same(r.has("mode","videoUrl","duration","aspect_ratio","resolution","reference_images","generate_audio"),
@@ -382,6 +389,41 @@ for (const library of bundle ? [false, true] : [false]) {
       same(sent[0].body.reference_images, [PNG]);
       assert.ok(Math.abs((await runner.quote(graph)) - 0.365)<1e-9, by+" prices the resolved MAGIXX model");
     }
+  }
+  // A writer can choose MAGIXX even though the saved model needs no list.
+  // Hold the lookup open: starting it concurrently with a paid writer is too late.
+  for(const [selected, available] of [[legacy,true],[magixx,false],["other/magixx",false]]){
+    const gate = Promise.withResolvers();
+    catalog.video = available ? [{ id:magixx, supported_parameters:{ parameters:{
+      duration:{type:"integer",min:4,max:30,default:5},
+      resolution:{type:"string",default:"720p",options:[{value:"720p"}]},
+    } } }] : [];
+    const runner = player(ctx=>{
+      const read = ctx.fetch;
+      ctx.fetch = async (url, init)=>{
+        const reply = await read(url, init);
+        if(url.includes("/video-models")) await gate.promise;
+        if(url.includes("/chat/completions")) return Response.json({ choices:[{message:{content:selected}}] });
+        return reply;
+      };
+    });
+    const writer = { id:"choose", type:"llm", fields:{ model:"chat", prompt:"Choose a video model" } };
+    const graph = runner.materialize({ nodes:[writer,{id:"v",type:"tvideo",fields:{model:"other",prompt:"Snow"}}],
+      links:[wire("choose","model","text")] });
+    calls.length = 0;
+    const running = runner.runGraph(graph, {}).catch(e=>e.message);
+    await new Promise(setImmediate);
+    assert.ok(calls.some(c=> c.url.includes("/video-models")), by+" starts the video lookup");
+    assert.equal(calls.some(c=> c.body), false, by+" waits for the list before submitting chat");
+    gate.resolve();
+    await running;
+    const sends = calls.filter(c=> c.body).map(c=> c.body);
+    assert.equal(sends[0]?.model, "chat", by+" a missing list alone cannot block a writer that may choose an ordinary model");
+    if(available){
+      assert.equal(calls.filter(c=> c.url.includes("/video-models")).length, 1);
+      same(sends.slice(1), [{model:magixx,prompt:"Snow",duration:"5",resolution:"720p"}], by+" honors the catalog defaults");
+    }else if(selected===magixx) assert.equal(sends.length,1,by+" cannot send MAGIXX without its row");
+    else assert.equal(sends[1]?.model, selected, by+" an ordinary choice still works offline");
   }
   catalog.video = full;
   if (library) assert.ok(used.has("tvideo") && used.has("ivideo") && used.has("vedit"), "the library engine ran these steps");

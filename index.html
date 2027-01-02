@@ -12345,11 +12345,17 @@ function wiredSettingTrouble(ids, maybe = new Set()){
   }
   return null;
 }
-// Does this step ask for a job that only the entry of its model describes? One an earlier step still has to name is checked when it runs.
-const asksListedJob = (n)=> !!VIDEO_EXTRA_PORTS[n.type] && needsVideoList(n.type, (plannedModel(n) || { fields:{} }).fields);
+// A writer can choose a model like MAGIXX that needs its entry. Wait for
+// the list before paying the writer, but if it fails only a known job
+// that requires the list is blocked. Check the actual choice when it arrives.
+function asksListedJob(n, includePending = false){
+  if(!VIDEO_EXTRA_PORTS[n.type]) return false;
+  const plan = plannedModel(n);
+  return plan ? needsVideoList(n.type, plan.fields) : includePending;
+}
 // The model lists a run needs first, to read the texts on wires into settings, to ask for the right number of pictures and for the
 // right kind of clip: not loaded, or an old copy without the model.
-function unlistedKinds(ids, needs = n=> n.type!=="llm" && wiresSetting(n) || countsPictures(n) || asksListedJob(n)){
+function unlistedKinds(ids, needs = n=> n.type!=="llm" && wiresSetting(n) || countsPictures(n) || asksListedJob(n, true)){
   return [...new Set([...ids].map(byId).filter(n=> n && needs(n)).map(n=>{
     const kind = NODE_TYPES[n.type].modelKind, plan = plannedModel(n);
     if(n.type==="transcribe" && plan?.fields.model===QWEN_ASR) return "";   // the only wired setting is always automatic language

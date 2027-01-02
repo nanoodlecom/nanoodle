@@ -60371,10 +60371,15 @@ const PROMPT_CAPS = {
         || !maybe.has(id) && Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
+    let pendingVideoModel = false;
     for(const id of sure){
       const n = byId(id), model = n && await plannedModel(graph, n);
+      if(!model && VIDEO_EXTRA_PORTS[n?.type] && graph.links.some(l=> l.to.node===id && l.to.port==="model")) pendingVideoModel = true;
       if(n?.type==="tts" && model) await promptCapFor({ ...n, fields:{ ...n.fields, model } });   // for speechCap: whether its text goes in parts
     }
+    // Like the editor, wait for one list before paying a writer that can
+    // choose MAGIXX. A failed lookup may still allow an ordinary model.
+    if(pendingVideoModel) await loadCatalogRaw("video");
     for(const id of sure){
       const n = byId(id), model = n && await plannedModel(graph, n);
       const card = n && await plannedStep(graph, n, model);
@@ -62140,6 +62145,12 @@ const PROMPT_CAPS = {
     fps = snapField("fps", pack.fps, pack.def && pack.def.fps);
     if((asp==null||asp==="") && aP && aP.default!=null) asp = aP.default;   // baked-in field should exist; catalog default is the safety net
     if((dur==null||dur==="") && dP && dP.default!=null) dur = dP.default;
+    // A writer may choose MAGIXX on a step with no saved dimensions. Send the
+    // listed defaults as the editor does. A source edit has no duration here.
+    if(isMagixx(m?.id)){
+      if((res==null || res==="") && pack.def.resolution) res = pack.def.resolution;
+      if(dP && dur!=null) dur = String(dur);
+    }
     // Only put a dim on the wire when the catalog advertises it — same gate as the editor's
     // dimDefs. tvideo/ivideo soft-send aspect+duration (those nodes always show the knobs);
     // vedit/lipsync and resolution never forward a leftover the model did not list, nor does
