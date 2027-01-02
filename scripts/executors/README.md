@@ -511,6 +511,9 @@ individual price cases, including groups with several prices.
   added, removed and changed paths, including models, fonts, renderers and
   generated pages. The normal sync check still verifies Markdown and license
   files across repositories, but edits to those files alone need no refresh.
+- Compares all three CLIs with the kit’s published input, output, local
+  setting and paid setting tables. These four graphs only run through
+  `inspect`. A stale expected table fails even when the executors agree.
 - Sends graph batches to all three `inspect --json` commands. These cover
   aliases, locked and optional fields, conditional settings, every declared
   finite choice, numeric boundaries, valid and invalid port names and warnings.

@@ -62,6 +62,7 @@ const speechRefusals = new Set([
 export const samples = [
   "smoke/branch", "smoke/gate-closed", "smoke/failure", "smoke/no-key", "smoke/llm-call",
   "smoke/text-only", "smoke/video-job", "smoke/inspect", "interface/inspect-damaged-wires", "interface/choice-wires",
+  ...["inputs", "outputs", "settings-local", "settings-paid"].map(name => "interface/node-table#" + name),
   "interface/api-key#file-missing", "interface/api-key#file-is-a-folder",
   "interface/override-options", "media/framing", "media/composite-positions", "media/overlayvideo#half-pixel-offset",
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
@@ -156,6 +157,13 @@ export function basicCases(entries) {
       if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
           !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== code) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
+      }
+    }
+    if (id.includes("interface/node-table#")) {
+      const field = id.split("#").at(-1).split("-")[0];
+      const rows = fixture.expect?.report?.[field];
+      if (fixture.command !== "inspect" || !Array.isArray(rows) || !rows.length) {
+        throw new Error("Keep the node table in inspect mode with expected " + field + " in " + id + ".");
       }
     }
     if (parallelSpeech.has(id)) {

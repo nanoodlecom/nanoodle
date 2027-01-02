@@ -1176,6 +1176,19 @@ assert.deepEqual(folded.report.outputs, { pic: "pic.png" });
 assert.deepEqual(folded.report.nodes.n, { status: "done" });
 delete mock.report.outputs.pic.mime;
 assert.ok(issues(check => resultShape(mock, "py", "image", check)).length);
+for (const name of ["inputs", "outputs", "settings-local", "settings-paid"]) {
+  const field = name.split("-")[0];
+  const entry = { id: "interface/node-table#" + name, case: {
+    graph: { nodes: [{ id: "v", type: "game" }] }, command: "inspect", expect: { report: { [field]: [{ key: "v.name" }] } },
+  } };
+  assert.deepEqual(basicCases([entry]), [entry]);
+  assert.deepEqual(replayCases(spec, [entry]).cases, []);
+  entry.case.command = "run";
+  assert.throws(() => basicCases([entry]), /node table in inspect mode/);
+  entry.case.command = "inspect";
+  entry.case.expect.report[field] = [];
+  assert.throws(() => basicCases([entry]), /node table in inspect mode/);
+}
 // An unavailable browser in one CLI must not look like three deleted
 // protocols. Keep comparing the requests that the other CLIs actually sent.
 const sampleRun = path => ({ status: "pass", detail: {
