@@ -53,7 +53,8 @@ const fabricDefaults = fabric + "version-defaults";
 const videoCase = id => [magixx, compatibility, pixverse, fabric].some(prefix => id.startsWith(prefix));
 const videoRefusals = new Map([
   [fabric + "version-audio-ceiling", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
-  [fabric + "beyond-every-version", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
+  // The writer feeds the version port here. Only the avatar is a graph output.
+  [fabric + "beyond-every-version", ["unsupported-model-input", "Avatar / lipsync"]],
   ...["resolution-not-in-v1", "resolution-not-in-v2", "unknown-version"]
     .map(name => [fabric + name, ["invalid-setting", "LLM", "Avatar / lipsync"]]),
   ...["conflicting-task-and-mode", "generate-with-source"].map(name => [magixx + name, ["invalid-setting", "Video edit"]]),
