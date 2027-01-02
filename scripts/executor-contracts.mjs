@@ -21,7 +21,7 @@ import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, legacyVideo, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { basicGroups, runGroups, trackCases, verified, writeReport } from "./executors/report.mjs";
@@ -346,6 +346,7 @@ async function verify(options, temp) {
       const result = await runAll({ cmds: round.cmds, cases: directory, jobs: options.jobs, coverage,
         show: capture && "contract" }, (id, cmd, r) => tick(caseId(id) + round.suffix, cmd, r));
       restoreCaseIds(result);
+      if (coverage) checkBasicCoverage(round, result, check);
       results.push(result);
     }
     const result = merge(cmds, rounds, results);

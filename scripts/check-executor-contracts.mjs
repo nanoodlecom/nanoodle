@@ -20,7 +20,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
@@ -1369,6 +1369,31 @@ const exampleCase = results => ({
     changed.report.outputs = outputs;
     assert.equal(issues(check => resultShape(changed, "js", id, check))[0].path, "outputs.Bad");
   }
+}
+{
+  const fixture = { name: "example", graph: { nodes: [{ id: "input", type: "text" }, { id: "movie", type: "tvideo" }] } };
+  const cli = sampleRun("/api/generate-video");
+  cli.detail.report.nodes = { input: { status: "done" }, movie: { status: "done" } };
+  const run = exampleCase({ js: cli, py: structuredClone(cli), rs: structuredClone(cli) });
+  for (const { name } of run.commands) run.coverage[name] = { text: "example", tvideo: "example", llm: null };
+  const round = { cases: [fixture], cmds: run.commands, suffix: "" };
+  const verify = (result, batch = round) => issues(check => checkBasicCoverage(batch, result, check)).map(d => d.path);
+  assert.deepEqual(verify(run), []);
+  for (const change of [
+    r => { r.status = "fail"; }, r => { r.detail.exit = 1; }, r => { delete r.detail.report; },
+    r => { r.detail.report.nodes.movie.status = "skipped"; }, r => { delete r.detail.report.nodes.movie; },
+  ]) {
+    const changed = structuredClone(run);
+    change(changed.cases[0].results.py);
+    assert.ok(verify(changed).includes("py.example.coverage.tvideo"));
+  }
+  const wrong = structuredClone(run);
+  Object.assign(wrong.coverage.rs, { llm: "example", tvideo: "gone" });
+  assert.deepEqual(verify(wrong).sort(), ["rs.example.coverage.llm", "rs.gone.coverage.tvideo"]);
+  assert.ok(verify(run, { ...round, cases: [{ ...fixture, command: "inspect" }] }).includes("js.example.coverage.text"));
+  const onlyJS = { ...round, suffix: "@js", cmds: [run.commands[0]] };
+  assert.ok(verify(run, onlyJS).includes("coverage.commands@js"));
+  assert.deepEqual(verify({ ...run, coverage: { js: run.coverage.js } }, onlyJS), []);
 }
 {
   const failedFit = sampleRun("/api/v1/chat/completions");

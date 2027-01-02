@@ -518,6 +518,24 @@ export function comparableTraces(previous, selected, traces) {
   return comparable;
 }
 
+// Validate every mock and replay claim before merging the rounds. Otherwise
+// an earlier claim can hide a bad one, or a CLI can get credit for a step
+// in another executor's round. A passing refusal is not a completed step.
+export function checkBasicCoverage({ cases, cmds, suffix }, result, check) {
+  const fixtures = new Map(cases.map(c => [c.name, c]));
+  const runs = new Map(result.cases.map(c => [c.id, c.results]));
+  check("coverage.commands" + suffix, cmds.map(c => c.name).sort(), Object.keys(result.coverage ?? {}).sort());
+  for (const { name } of cmds) {
+    for (const [type, id] of Object.entries(result.coverage?.[name] ?? {})) {
+      if (id === null) continue;
+      const fixture = fixtures.get(id), run = runs.get(id)?.[name];
+      const done = (fixture?.command ?? "run") === "run" && run?.status === "pass" && run.detail?.exit === 0 &&
+        fixture?.graph?.nodes?.some(n => n.type === type && run.detail.report?.nodes?.[n.id]?.status === "done");
+      check(name + "." + id + suffix + ".coverage." + type, true, !!done);
+    }
+  }
+}
+
 // The kit credits successful steps. For the basic request check only, count
 // Face Rig's deliberate HTTP failure after verifying that it reached the mock.
 // The full kit still requires a successful fit in each executor.
