@@ -9,7 +9,7 @@ const labels = {
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', overlayvideo:'Overlay video', soundtrack:'Soundtrack',
   animate2d:'Animate 2D', particles:'Particle backdrop', transitionimage:'Transition image', transitionvideo:'Transition video', motiondirector:'Motion director', vlettering:'Video lettering', lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', skeleton:'Skeleton', localskeleton:'Local Skeleton', moveset:'Moveset', build3d:'Build 3D', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D', voicenet:'Voice Network',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', skeleton:'Skeleton', localskeleton:'Local Skeleton', moveset:'Moveset', build3d:'Build 3D', circuit:'Circuit', case:'Case', program:'Program', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D', voicenet:'Voice Network', trainnet:'Train Network',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {
@@ -27,7 +27,7 @@ const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3
 function output(port, type) {
   if (port === 'map' && type === 'livingworlds') return 'text';
   if (port === 'model') return 'model3d';
-  if (port === 'sheet' || port === 'map' || port === 'cast' || /^frame\d+$/.test(port)) return 'image';
+  if (port === 'sheet' || port === 'board' || port === 'schematic' || port === 'map' || port === 'cast' || /^frame\d+$/.test(port)) return 'image';
   return Object.hasOwn(kinds,port) ? port : 'text';
 }
 
@@ -40,9 +40,10 @@ function terminal(type, inputs) {
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
-  if (['collisionnet','effectsnet','steeringnet','voicenet'].includes(type)) return ['network'];
+  if (['collisionnet','effectsnet','steeringnet','voicenet','trainnet'].includes(type)) return ['network'];
   if (type === 'dupload') return ['document','text'];
-  if (['build3d', 'animated', 'facerig', 'skeleton', 'localskeleton', 'moveset'].includes(type)) return ['model3d'];
+  if (['build3d', 'case', 'animated', 'facerig', 'skeleton', 'localskeleton', 'moveset'].includes(type)) return ['model3d'];
+  if (type === 'circuit') return ['image','model3d'];
   if (type === 'lipsync3d') return inputs.has('audio') ? ['model3d','audio'] : ['model3d'];
   if (['image','upload','edit','inpaint','qr','resize','lettering','mask','composite','vframes','draw2d','spellforge'].includes(type)) return ['image'];
   if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','trimvideo','overlayvideo','animate2d','particles','transitionimage','transitionvideo','vlettering','lipsync','videosound'].includes(type)) return ['video'];

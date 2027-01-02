@@ -46,6 +46,9 @@ const SAME = [
   ["an option of the model, in any case", says("High"), "modelOpts.quality", image({}), image({ modelOpts: { quality: "high" } })],
   ["an option with a number in its name", says("inspire"), "modelOpts.fibo2_mode", edit({ model: "bria/fibo-2" }), edit({ model: "bria/fibo-2", modelOpts: { fibo2_mode: "inspire" } })],
   ["a number option", says("0.4"), "modelOpts.guidance", clip({}), clip({ modelOpts: { guidance: 0.4 } })],
+  ["a JSON options object replaces the saved settings", says('{"guidance":0.4}'), "modelOpts", clip({ modelOpts: { sound: true } }), clip({ modelOpts: { guidance: 0.4 } })],
+  ["a blank whole setting clears the saved object", says("   "), "modelOpts", clip({ modelOpts: { guidance: 0.4 } }), clip({})],
+  ["an optional blank keeps the saved object", node("c", "text", { text:"", optional:true }), "modelOpts", clip({ modelOpts: { guidance: 0.4 } }), clip({ modelOpts: { guidance: 0.4 } })],
   ["a voice by its name", says("Nova"), "voice", voice({ voice: "ash" }), voice({ voice: "nova" })],
   ["a speed in range", says("1.5"), "speed", voice({}), voice({ speed: "1.5" })],
   ["the shape of an edit", pick("landscape"), "size", edit({ size: "1:1", matchSource: true }), edit({ size: "16:9", matchSource: false })],
@@ -91,6 +94,11 @@ const SAME = [
 const asks = node("m", "llm", { model: "t/chat", prompt: "how long?" }), other = node("o", "llm", { model: "t/chat", prompt: "a title" });
 const seven = node("q", "compare", { op: "at least", value: "7" }), ONLY_RUNS = (name) => ({ test: (s) => s.includes(`A yes or no only decides whether a step runs, so it can’t turn “${name}” on or off. Connect it to “run only if” instead.`) });
 const STOP = [
+  ["an empty required text stops a JSON wire", graph([says(""), other, clip({})], "c.text > v.modelOpts"), ["v","o"], 0, /Fill in the Text step/],
+  ["options must be a JSON object", graph([says("[]"), other, clip({})], "c.text > v.modelOpts"), ["v","o"], 0, /modelOpts expects a JSON object/],
+  ["a LoRA wire must be a JSON list", graph([says("{}"), other, clip({})], "c.text > v.loras"), ["v","o"], 0, /loras expects a JSON list/],
+  ["a bad adapter URL stops even an earlier paid step", graph([says('[{"url":"bad/url"}]'), other, clip({ model: "t/ltx" })], "c.text > v.loras"), ["v", "o"], 0, /HuggingFace repo id/],
+  ["invalid generated options do not reach the video request", graph([asks, clip({})], "m.text > v.modelOpts"), ["v"], 1, /modelOpts expects a JSON object/],
   ["a wrong word from a Choice stops the run before anything is paid", graph([pick("diagonal", "diagonal\nportrait"), other, clip({})], "c.text > v.aspect"), ["v", "o"], 0, /Aspect got “diagonal” from its wire\. Use one of these: 16:9, 9:16\./],
   ["so does a voice nobody has", graph([says("a deep voice"), voice({})], "c.text > v.voice"), ["v"], 0, /Use one of these: alloy, ash, nova/],
   ["two numbers are no length", graph([asks, other, clip({})], "m.text > v.duration"), ["v", "o"], 2, /Duration got “3 shots of 5 seconds” from its wire\. Use one of these: 4, 6, 8\./],
@@ -128,6 +136,10 @@ function stub() {
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 } }],
   };
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }), PIC = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  // Only the first of these two members of the same video family lists an adapter slot.
+  const videos = lists["/api/v1/video-models"];
+  videos.push({ ...videos[0], id: "t/ltx", supported_parameters: { parameters: { lora_url_1: { type: "text" } } } },
+    { ...videos[0], id: "t/ltx-plain" });
   window.posts = [];
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
@@ -140,7 +152,7 @@ function stub() {
     if (window.reply) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: window.reply }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
     window.posts.push({ path, ...JSON.parse(opt.body) });
     if (/generate-video/.test(path)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
-    if (/chat/.test(path)) return json({ choices: [{ message: { content: "3 shots of 5 seconds" } }], usage: {} });
+    if (/chat/.test(path)) return json({ choices: [{ message: { content: opt.body.includes("pick settings") ? '{"guidance":0.4,"sound":false}' : "3 shots of 5 seconds" } }], usage: {} });
     return json(/images/.test(path) ? { data: [{ b64_json: PIC }], cost: 0 } : { url: "https://media.test/sound.mp3", cost: 0 });
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 2000 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between polls
@@ -169,6 +181,21 @@ await withPage(stub, async ({ open, run, until }) => {
       for (const [what, wired, hand] of SAME) {
         const a = await go(wired), b = await go(hand);
         ok(b.posts.length === 1 && JSON.stringify(a.posts) === JSON.stringify(b.posts), `${at}${what}. Wired: ${JSON.stringify(a).slice(0, 500)} By hand: ${JSON.stringify(b).slice(0, 500)}`);
+      }
+      // A whole object replaces the stored one before a more specific wire wins.
+      const opts = '{"guidance":0.4,"sound":false}';
+      for (const source of [says(opts), node("c","llm",{model:"t/chat",prompt:"pick settings"})]) {
+        const target = clip({modelOpts:{guidance:0.8}}), toggle = node("z","text",{text:"yes"});
+        const got = await go(graph([source,toggle,target], "z.text > v.modelOpts.sound", "c.text > v.modelOpts"));
+        const post = got.posts.find(p=>p.path.endsWith("/generate-video"));
+        ok(post?.sound===true && post.guidance===0.4 && !("0" in post), at+source.type+" options and subwire sent as named fields: "+JSON.stringify(got).slice(0, 500));
+      }
+      const url = "https://huggingface.co/a/b/resolve/main/c.safetensors";
+      for (const model of ["t/ltx", "t/ltx-plain"]) {
+        const got = await go(graph([says(JSON.stringify([{ url, strength: 0.5 }])), clip({ model })], "c.text > v.loras"));
+        const [post] = got.posts;
+        ok(got.posts.length === 1 && post.model === model && (model === "t/ltx" ? post.lora_url_1 === url && post.lora_scale_1 === 0.5 :
+          !Object.keys(post).some((k) => k.startsWith("lora"))), at + "only declared adapter slots are sent for " + model + ": " + JSON.stringify(got).slice(0, 500));
       }
       for (const [what, g, ids, paid, message] of STOP) {
         const got = await go(g, ids);

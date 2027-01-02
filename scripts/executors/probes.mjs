@@ -1,5 +1,5 @@
 import { dirname, resolve } from "node:path";
-import { faceRequest } from "./surveys.mjs";
+import { faceRequest, trainRequest } from "./surveys.mjs";
 
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
@@ -77,6 +77,8 @@ function designSettings(nodes) {
 }
 
 export const gameNetworks = ["collision", "effects", "steering", "voice"];
+// The editor lists four of the engine's trained, trained2, … inputs.
+export const trainedNetworks = ["trained", "trained2", "trained3", "trained4"];
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
   audio: ["aupload", "audio"], model3d: ["mupload", "model"], document: ["dupload", "document"], game: ["game", "game"],
@@ -188,6 +190,15 @@ export function probes(spec, site, ports) {
       }
     }
     for (const p of [...ports.inputs[type], ...Object.keys(t.portAliases)]) {
+      // A trained network can also be pasted into a Text step. Other
+      // outputs, even another text output of Train Network, cannot supply it.
+      if (nodes.trainnet && ((type === "game" && /^trained\d*$/.test(p)) || (type === "trainnet" && p === "network"))) {
+        incoming.push(["text", "text", type, p], ["trainnet", "network", type, p]);
+        refused.push(["llm", "text", type, p, "invalid-target-port"], ["trainnet", "guide", type, p, "invalid-target-port"]);
+        refused.push(["aupload", "audio", type, p, "invalid-target-port"],
+          [gameNetworks[0] + "net", "network", type, p, "invalid-target-port"]);
+        continue;
+      }
       // Network recipes serialize as text, but Game requires the matching producer.
       if (type === "game" && gameNetworks.includes(p)) {
         incoming.push([p + "net", "network", type, p]);
@@ -206,9 +217,20 @@ export function probes(spec, site, ports) {
       for (const field of t.wireableFields) refused.push(["upload", "image", type, field, "invalid-target-port"]);
     }
     for (const p of ports.outputs[type]) {
+      // The ZIP of a Circuit or a Case is for the visitor to save. No step takes it.
+      if (p === "files" && ["circuit", "case"].includes(type)) {
+        refused.push([type, p, "join", "a", "invalid-target-port"], [type, p, "llm", "document", "invalid-target-port"]);
+        continue;
+      }
       const target = p === "document" ? ["llm", "document"] : ["join", "a"];
       outgoing.push([type, p, ...target]);
     }
+    if (type === "game" && nodes.trainnet) {
+      refused.push(["trainnet", "preview", type, "game", "invalid-target-port"],
+        ["trainnet", "network", type, "audio", "invalid-target-port"]);
+    }
+    // A board comes from the circuit output of a Circuit, or from a text where somebody pasted one.
+    if (["circuit", "case", "program"].includes(type)) refused.push(["circuit", "report", type, "circuit", "invalid-target-port"], ["llm", "text", type, "circuit", "invalid-target-port"]);
     refused.push(["text", "text", type, "unknownPort", "invalid-target-port"],
       [type, "unknownPort", "join", "a", "invalid-source-port"]);
     if (t.wireableFieldFamilies) for (const p of ["modelOpts.", "modelOpts.-bad", "modelOpts.a.b"]) {
@@ -459,6 +481,12 @@ export function inputCases(spec) {
   return { count, cases };
 }
 
+export const motionEdits = "provider/motion-answers#answers-with-small-mistakes";
+export const noExamples = trainRequest;
+export const badNetwork = "media/craft#trainnet-not-a-network";
+export const trainedGame = "media/game-trained#request-only";
+const replayFailures = new Set([faceRequest, motionEdits, noExamples, badNetwork, trainedGame]);
+
 // Remove saved values and give them back through the command line. The original
 // expectations and exact traces must still hold. A case with existing overrides
 // can already address the same field by a display name, so leave it alone
@@ -471,7 +499,10 @@ export function replayCases(spec, entries) {
       Object.keys(c.settings).length === 1 && Object.hasOwn(c.settings, "n.pace");
     // Face Rig still needs its real upload and settings replay. Both requests
     // stop at the same mock HTTP error, before the local gesture model.
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest) ||
+    // The Motion director batch mixes valid edits with deliberately bad diffs.
+    // Train Network stops at an invalid input or a reply without examples.
+    // The Game request stops before it can run either saved network.
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && !replayFailures.has(id)) ||
         c.inputs || (c.settings && !namedCast) || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {
@@ -518,4 +549,22 @@ export function replayCases(spec, entries) {
     cases.push({ ...test, name: id });
   }
   return { cases, inputs, settings };
+}
+
+// Removing a flag but leaving the value in the file can reproduce the exact
+// same request. Record which addresses are actually supplied as arguments.
+export function replayFields(cases) {
+  return Object.fromEntries(cases.map(({ name, graph, inputs, settings }) => {
+    const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+    const keys = { inputs: Object.keys(inputs ?? {}).sort(), settings: Object.keys(settings ?? {}).sort() };
+    for (const key of [...keys.inputs, ...keys.settings]) {
+      const dot = key.indexOf("."), node = nodes.get(key.slice(0, dot)), field = key.slice(dot + 1);
+      if (dot < 1 || !node) throw new Error("Unknown replay target " + name + " " + key);
+      if (!Object.hasOwn(node.fields ?? {}, field)) continue;
+      if (node.type === "endpoint" && field === "url" && node.fields.url === "{{base}}/unexpected" &&
+          settings?.[key] !== node.fields.url) continue;
+      throw new Error("Replay would reuse the saved value in " + name + " " + key);
+    }
+    return [name, keys];
+  }));
 }

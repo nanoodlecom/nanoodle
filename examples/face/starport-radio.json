@@ -24,7 +24,7 @@
       "fields": {
         "model": "google/gemini-4-helium",
         "rounds": 2,
-        "prompt": "Build Starport Radio, a space radio game for four crew members. Use Pip the cat, Sol the pilot, Lux the navigator and Moss the frog from the connected cast. Tap a portrait to speak a line the player types. Offer four takes of the same line using the connected voice. Show live mouth shapes, individual captions, independent interruptions and a way to hear all four voices in turn. Include a short exchange, then an eight-round voice quiz. Hide who is speaking until the player guesses. Six correct wins. Support touch and keys 1 to 4."
+        "prompt": "Build Starport Radio, a space radio game for four crew members. Use Pip the cat, Sol the pilot, Lux the navigator and Moss the frog from the connected cast. Tap a portrait to speak a line the player types. Start with the connected Voice Network delivery. Let Natural, Upbeat and Gentle replay the selected character immediately with the same text and take. Offer four takes per line. Show live mouth shapes, individual captions, independent interruptions and a way to hear all four voices in turn. Include a short exchange, then an eight-round voice quiz. Hide who is speaking until the player guesses. Six correct wins. Support touch and keys 1 to 4."
       },
       "w": 400
     }

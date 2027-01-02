@@ -17,7 +17,10 @@ const artwork = new Set([
   'examples/game-networks/index.html',
   'grimpack-v2/index.html',
 ]);
-const standalone = new Set(playerSlugs.map(slug => 'examples/library/play/' + slug + '/index.html'));
+const standalone = new Set([
+  ...playerSlugs.map(slug => 'examples/library/play/' + slug + '/index.html'),
+  'examples/face/starport-radio/compare/index.html',
+]);
 const excluded = ['node_modules', 'vendor', 'docs', 'scripts', 'proof', 'growth', 'shareassets',
   'worktrees', 'face-runs', 'texture-runs'];
 const files = globSync('**/*.html', { cwd:base, exclude:excluded.map(dir => dir + '/**') });

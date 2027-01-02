@@ -32,7 +32,11 @@ export const nodes = { ...kit.nodes, game: { label: 'Game', kind: 'game', path: 
   spellforge: { label: 'Spell Forge', kind: 'image', path: 'M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21' },
   livingworlds: { label: 'Living Worlds', kind: 'model3d', path: 'M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17' },
   artdirector: { label: 'Art Director', kind: 'text', path: 'M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11' },
+  circuit: { label: 'Circuit', kind: 'image', path: 'M4 4H20V20H4ZM9 9H15V15H9ZM12 4V9M4 12H9M15 12H18V16M12 15V20' },
+  case: { label: 'Case', kind: 'model3d', path: 'M12 3L21 7V16L12 21L3 16V7ZM3 7L12 11L21 7M12 11V21M15.5 15.5L18 14.2' },
+  program: { label: 'Program', kind: 'text', path: 'M4 4H20V20H4ZM8 9L11 12L8 15M13 15H16' },
   facerig: { label: 'Face Rig', kind: 'model3d', path: 'M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14' },
+  trainnet: { label: 'Train Network', kind: 'network', path: 'M4 7A2 2 0 1 1 4 7.01M4 17A2 2 0 1 1 4 17.01M12 12A2 2 0 1 1 12 12.01M5.5 8L10.5 11M5.5 16L10.5 13M14 12H17M19 6L20 9.5L23 11L20 12.5L19 16L18 12.5L15.5 11L18 9.5Z' },
   voicenet: { label: 'Voice Network', kind: 'network', path: 'M3 10V14M7 6V18M11 3V21M15 7V17M19 9V15M23 11V13' },
   lipsync3d: { label: 'Lip Sync 3D', kind: 'model3d', path: 'M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17' },
   animated: { label: 'Animated', kind: 'model3d', path: 'M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3' } };

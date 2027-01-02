@@ -7,6 +7,7 @@
  * leaves this computer.
  */
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import * as tools from "../vendor/media-tools/media-tools.mjs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
@@ -32,6 +33,41 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ long
   ok(said110.seconds === 110 && Math.abs(bare.seconds - 4212 * 1152 / 44100) < 1e-6 && Math.abs(late - 1105 / 44100) < 1e-6, `the silence of an encoder is left out where the file tells it (${said110.seconds}, ${bare.seconds}, ${late})`);
 }
 
+// A saved workflow can still run when the catalog is missing. Both senders must keep the exact model's rules.
+let asrBlock;
+for (const page of ["index.html", "play.html"]) {
+  const src = readFileSync(new URL("../" + page, import.meta.url), "utf8"), id = "qwen-audio-4-asr";
+  const block = src.slice(src.lastIndexOf('const QWEN_ASR = "'), src.lastIndexOf("const transcriptWords = "));
+  const lines = block.split("\n").map(line => line.trim()).join("\n").trim();
+  if (asrBlock) ok(lines === asrBlock, "the editor and player use the same transcription rules and upload planner");
+  asrBlock = lines;
+  const run = vm.runInNewContext(block + "\n({ transcriptRequest, transcriptAcceptsLink, transcriptParts, transcribeInParts, transcriptForm, transcriptUsd })",
+    { t: s => s, loadMediaTools: async () => tools, Blob, FormData });
+  const price = { per_second: 0.00003, per_minute: 0.0018, reservation: "ceil(verified_input_audio_seconds)" };
+  const refuses = (language, output, message) => { try { run.transcriptRequest(id, language, output); } catch (e) { return e.message.includes(message); } };
+  ok(!run.transcriptAcceptsLink(id) && run.transcriptAcceptsLink("whisper-1"), page + " keeps Qwen upload-only without a model list");
+  ok(["", " ", " AuTO "].every(lang => run.transcriptRequest(id, lang).language === "auto") && refuses("en", "text", "automatically"), page + " canonicalizes only automatic language detection");
+  for (const output of ["times", "srt", "speakers"]) ok(refuses("auto", output, "Choose Text"), page + " rejects Qwen " + output);
+  const parts = run.transcriptParts(id, null, "audio/wav", 301044, 301);
+  ok(!run.transcriptParts(id, null, "audio/wav", 300044, 300) && parts.count === 4 && !parts.ogg, page + " counts the seconds even in a small file");
+  const tighter = { max_request_body_mb: .25, min_duration_seconds: 3 };
+  ok(run.transcriptParts(id, tighter, "audio/wav", 320044, 10).count === 2, page + " observes a smaller multipart limit");
+  const short = new Blob([longFile(2)], { type: "audio/wav" });
+  const error = await run.transcribeInParts(short, id, tighter, {}, null, {}).then(() => "", e => e.message);
+  ok(/at least 3 seconds/.test(error), page + " observes a higher minimum duration");
+  const full = new Blob([longFile(300, 4000)], { type: "application/octet-stream" });
+  const direct = await run.transcribeInParts(full, id, null, {}, null, {});
+  const form = run.transcriptForm(full, run.transcriptRequest(id, ""));
+  ok(!direct && form.get("file").type === "audio/wav" && form.get("file").size === full.size && !form.has("file_url"), page + " uploads five minutes of PCM without trusting the MIME label");
+  ok(run.transcriptUsd(price, 301, parts.count) === 304 * price.per_second && run.transcriptUsd(price, 1.01) === 2 * price.per_second, page + " reserves whole seconds per part");
+  const proportional = { per_minute:60, rounding:"proportional", minimum_billable_seconds:10, maximum_billable_seconds:180 };
+  ok(run.transcriptUsd(proportional, 1.2) === 10 && run.transcriptUsd(proportional, 60.25) === 60.25 &&
+    run.transcriptUsd(proportional, 181) === 180, page + " respects both proportional price bounds");
+  ok(run.transcriptUsd(proportional, 1.2, 1, true) === 1.2 &&
+    run.transcriptUsd({ per_minute:60, reservation:price.reservation }, 1.2) === 2, page + " uses reported seconds and handles a per-minute reservation");
+  ok(run.transcriptUsd(price, 1.01, 1, true) === 1.01 * price.per_second && run.transcriptUsd({ per_minute: 60 }, 1.01) === 1.01, page + " preserves charged durations and other pricing");
+}
+
 if (!chrome) console.log("⊘ long-sound: no Chrome, so only the arithmetic was checked");
 else await withPage(stub, browser, { "https://media.example.test/long.wav": { body: longFile(), headers: { "Access-Control-Allow-Origin": "*" } } });
 console.log(failed ? `✗ check-long-sound: ${failed} failed` : `✓ check-long-sound: ${passed} checks`);
@@ -45,13 +81,14 @@ function taggedMp3(seconds) {
   out.set([576 >> 4, (576 & 15) << 4 | after >> 8, after & 255], 21 + 12 + 21);
   return out;
 }
-// 130 seconds of 16 kHz mono WAV: over the 3.5 MB of one upload.
-function longFile() {
-  const b = Buffer.alloc(44 + 130 * 32000); b.write("RIFF"); b.writeUInt32LE(b.length - 8, 4); b.write("WAVEfmt ", 8); [[16, 16], [32000, 28], [16000, 24]].forEach(([v, at]) => b.writeUInt32LE(v, at)); [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => b.writeUInt16LE(v, at)); b.write("data", 36); b.writeUInt32LE(b.length - 44, 40);
+// By default, 130 seconds of 16 kHz mono WAV: over the 3.5 MB of one upload.
+function longFile(seconds = 130, rate = 16000) {
+  const b = Buffer.alloc(44 + seconds * rate * 2); b.write("RIFF"); b.writeUInt32LE(b.length - 8, 4); b.write("WAVEfmt ", 8); [[16, 16], [rate * 2, 28], [rate, 24]].forEach(([v, at]) => b.writeUInt32LE(v, at)); [[1, 20], [1, 22], [2, 32], [16, 34]].forEach(([v, at]) => b.writeUInt16LE(v, at)); b.write("data", 36); b.writeUInt32LE(b.length - 44, 40);
   return b;
 }
 // Runs in every page first: made-up sound, canned replies, and a note of every request that would have left this computer.
 function stub() {
+  const noList = location.search === "?no-audio-list";
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const model = (id, category, params, pricing) => ({ id, name: id, object: "model", category, capabilities: category === "audio_stt" ? { speech_to_text: true } : { text_to_speech: true }, architecture: { modality: category === "audio_stt" ? "audio->text" : "text->audio" }, pricing: { currency: "USD", ...pricing }, supported_parameters: params });
   const hears = (id, params = {}) => model(id, "audio_stt", params, { per_minute: 0.6 });
@@ -59,6 +96,10 @@ function stub() {
   const audio = [hears("t/wav"), talkers, hears("t/short", { max_duration_seconds: 3.3 }), hears("t/job"), hears("t/timed", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["segment"] }),
     hears("nvidia/parakeet-tdt-0.6b-v3"), hears("qwen/qwen3-asr-0.6b", { max_duration_seconds: 50, supported_formats: ["MP3", "WAV", "FLAC", "OGG"] }), hears("meta/muse-voice-transcribe-1.0", { max_duration_seconds: 720, supported_formats: ["WAV"] }),
     ...["wav", "mp3", "mixed", "link", "later", "broken", "voice-design"].map((id) => model("say/" + id, "audio_tts", { max_chars: 40, voices: ["amy", "bob"] }, { per_generation: 1, per_thousand_chars: 100 }))];
+  // The relevant parameters of the NanoGPT audio row on 2027-01-02.
+  audio.push(model("qwen-audio-4-asr", "audio_stt", { min_duration_seconds: 1, max_duration_seconds: 300, max_file_size_mb: 4, max_request_body_mb: 4,
+    supports_remote_url: false, supported_formats: ["WAV"], supported_languages: ["auto"], response_formats: ["json"], timestamp_granularities: [] },
+    { per_minute: 0.0018, per_second: 0.00003, reservation: "ceil(verified_input_audio_seconds)" }));
   const real = window.real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
   const samples = async (blob) => (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()));
   const loud = (x, from, to) => { let most = 0; for (let i = Math.max(0, from); i < Math.min(to, x.length); i++) most = Math.max(most, Math.abs(x[i])); return most; };
@@ -71,7 +112,7 @@ function stub() {
     if (u.hostname === "media.example.test") return new Response(Uint8Array.from(atob(P.brief.split(",")[1]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "audio/wav" } });
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
     if (u.pathname === "/api/tts/status") { const runId = u.searchParams.get("runId"); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", audioUrl: "https://media.example.test/" + runId + ".wav" }); }
-    if ((opt.method || "GET") === "GET") return json({ data: u.pathname === "/api/v1/audio-models" ? audio : [] });
+    if ((opt.method || "GET") === "GET") return json({ data: !noList && u.pathname === "/api/v1/audio-models" ? audio : [] });
     if (u.pathname === "/api/transcribe/status") { const { runId } = JSON.parse(opt.body); sends.push({ status: runId }); return broken[runId]-- > 0 ? json({ error: "not now" }, 401) : json({ status: "completed", transcription: "job " + runId, metadata: { chargedDuration: 1 } }); }
     if (u.pathname === "/api/v1/audio/speech") {
       const body = JSON.parse(opt.body), nth = sends.filter((s) => s.model === body.model && !s.failed).length + 1, note = { ...body }; sends.push(note);
@@ -82,6 +123,24 @@ function stub() {
     }
     if (!/transcriptions$/.test(u.pathname)) return json({});
     if (typeof opt.body === "string") { sends.push(JSON.parse(opt.body)); return json({ error: { message: "could not open the link" } }, 400); }
+    if (opt.body.get("model") === "qwen-audio-4-asr") {
+      const { file, ...body } = Object.fromEntries(opt.body), h = new DataView(await file.slice(0, 44).arrayBuffer());
+      const seconds = h.getUint32(40, true) / h.getUint32(28, true);
+      // Compare samples throughout each low-rate part with the original changing tone and silent gaps in talk().
+      let match;
+      if (seconds > 10) {
+        const from = sends.filter(x => x.seconds > 10).reduce((sum, x) => sum + x.seconds, 0), got = new Int16Array(await file.arrayBuffer(), 44);
+        let ab = 0, aa = 0, bb = 0;
+        for (let i = 0; i < got.length; i += 157) {
+          const at = (from + i / 16000) * 600, want = at >= 600 && at < 300 * 600 && at % 600 < 360 ? 9000 * Math.sin(at * (.1 + .002 * Math.floor(at / 600))) : 0;
+          ab += got[i] * want; aa += got[i] ** 2; bb += want ** 2;
+        }
+        match = ab / Math.sqrt(aa * bb);
+      }
+      sends.push({ ...body, type: file.type, name: file.name, pcm: h.getUint16(20, true), rate: h.getUint32(24, true), seconds, bytes: file.size, match,
+        bodyBytes: (await new Response(opt.body).arrayBuffer()).byteLength });
+      return json({ text: "ok", duration: seconds });
+    }
     const { file, ...body } = Object.fromEntries(opt.body), sound = await samples(file), x = sound.getChannelData(0), note = { ...body, name: file.name, type: file.type, bytes: file.size, seconds: sound.duration, mono: sound.numberOfChannels === 1, edge: Math.max(loud(x, 0, 160), loud(x, x.length - 160, x.length)), heard: loud(x, 0, x.length) };
     const nth = sends.filter((s) => s.language === body.language && !s.failed).length + 1; sends.push(note);
     if (window.hold) await window.hold;
@@ -120,6 +179,12 @@ function stub() {
 }
 
 async function browser({ run, open, until }) {
+  // Before either surface can cache a model list, exercise the same graph, including a language wire.
+  for (const [where, path, ready] of [["player", "/play.html", "!!window.NoodleApp?.runGraph"], ["editor", "/", "typeof catalogs !== 'undefined' && !!loadNjsEngine()"]]) {
+    await open(path + "?no-audio-list", ready);
+    await run("window.P = { brief:talk(5,16000) }, 0");
+    await qwenAsr(run, where + " without a model list");
+  }
   const TEXT = "This is the first sentence. This is the second one. And here is the third, the last.", PARTS = ["This is the first sentence.", "This is the second one.", "And here is the third, the last."];
   const hear = (id, model, from = "talk", more = {}) => [id, "transcribe", { model, language: id, ...more }, from];
   const CASES = [
@@ -188,6 +253,7 @@ async function browser({ run, open, until }) {
   ok(/too long to open in this format/.test(slices[1]) && slices[2] === null, `an unknown format that is too long is refused, but not a large video (${slices.slice(1)})`);
 
   // ---- the player
+  await qwenAsr(run, "player");
   await run(`window.facts = ${facts}, window.app = NoodleApp.materialize(graphOf(${JSON.stringify(CASES)})), 0`);
   await rounds("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
     `Promise.all(${ids}.map(async (id) => [id, await facts(app.byId(id).out || {}, seen[id] || "")])).then((v) => JSON.stringify(Object.fromEntries(v)))`);
@@ -199,6 +265,11 @@ async function browser({ run, open, until }) {
 
   // ---- the editor
   await open("/", "typeof catalogs !== 'undefined' && !!catalogs.audio?.length && !!loadNjsEngine()"); await run("sounds()");
+  await qwenAsr(run, "editor");
+  await until('!!soundFacts(byId("long_in").fields.audio, refreshRunEstimate)');
+  const forecast = await run('workflowCost([byId("long")])');
+  ok(forecast.more === 3 && forecast.estimate && !forecast.exact && Math.abs(forecast.usd - 304 * .00003) < 1e-9,
+    "the four quiet cuts reserve whole seconds per request and stay an estimate: " + JSON.stringify(forecast));
   await run(`window.facts = ${facts}, applyGraphData(graphOf(${JSON.stringify(CASES)})), 0`);
   // Before the run: the parts and the price on the card, and the requests in the estimate.
   await until(`/3 parts/.test(byId("ogg").el.querySelector(".partnote")?.textContent) && /parts/.test(byId("cutlong").el.querySelector(".partnote")?.textContent)`, 20000);
@@ -260,4 +331,62 @@ async function browser({ run, open, until }) {
     [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([at, word]) => v.setUint32(at, word)); [[4, b.length - 8], [16, 16], [24, rate], [28, rate * 2], [40, b.length - 44]].forEach(([at, n]) => v.setUint32(at, n, true)); [[20, 1], [22, 1], [32, 2], [34, 16]].forEach(([at, n]) => v.setUint16(at, n, true));
     try { return (await (await real(await bytesToWavUrl(b.buffer, 0, 5, 16000, "unread"))).blob()).size; } catch (e) { return e.message; } finally { loadMediaTools = was; } })()`);
   ok(plain === 44 + 5 * 32000, `a file of 6.7 MB is cut without the tools (${plain})`);
+}
+
+// Observe the actual browser multipart messages. The stub runs with the site's content policy and no API key.
+async function qwenAsr(run, where) {
+  const make = async () => {
+    const model = "qwen-audio-4-asr", nodes = [], links = [];
+    const step = (id, type, fields) => nodes.push({ id, type, x: 800 * (type === "transcribe"), y: 360 * nodes.length, fields });
+    const wire = (from, port, node, target) => links.push({ id: "l" + links.length, from: { node: from, port }, to: { node, port: target } });
+    const hear = (id, audio, fields = {}) => {
+      step(id, "transcribe", { model, ...fields });
+      if (audio) { step(id + "_in", "aupload", { audio }); wire(id + "_in", "audio", id, "audio"); }
+    };
+    // IEEE float WAV and a short lossless recording (1.25 s of silence, 16 kHz mono FLAC).
+    const wav = Uint8Array.from(atob(talk(3, 16000).split(",")[1]), c => c.charCodeAt(0)), v = new DataView(wav.buffer);
+    wav.fill(0, 44); v.setUint16(20, 3, true); v.setUint32(28, 64000, true); v.setUint16(32, 4, true); v.setUint16(34, 32, true);
+    hear("float", await dataUrl(new Blob([wav], { type: "audio/wav" })));
+    hear("flac", "data:audio/flac;base64,ZkxhQwAAACJAAEAAAAALAAANA+gA8AAATiBOCik6W2OPCrosT+LDQY0OhAAALg0AAABMYXZmNjAuMTYuMTAwAQAAABUAAABlbmNvZGVyPUxhdmY2MC4xNi4xMDD/+OUIACwAAAB7S//4dQgBDh8XAAAAlao=");
+    hear("linked", "", { url: "https://media.example.test/source.wav", language: " AUTO " });
+    hear("wired", talk(1, 8000), { language: "en" });
+    step("lang", "text", { text: "auto" }); wire("lang", "text", "wired", "language");
+    hear("long", talk(301, 600));   // 361,244 bytes, below the old 400 kB bypass
+    hear("short", talk(0.9, 16000));
+    hear("manual", talk(2, 8000), { language: "en" });
+    hear("timed", talk(2, 8000), { output: "srt" });
+    return { v: 1, nodes, links };
+  };
+  const result = await run(`(async () => {
+    const graph = await (${make})(), errors = {};
+    sends.length = 0;
+    // Known bad settings refuse the entire run before other steps can charge.
+    for (const group of ["manual", "timed", "audio"]) {
+      const include = id => (id.match(/^(manual|timed)(?:_in)?$/)?.[1] || "audio") === group;
+      const data = { ...graph, nodes: graph.nodes.filter(n => include(n.id)), links: graph.links.filter(l => include(l.to.node)) };
+      const ids = data.nodes.filter(n => n.type === "transcribe").map(n => n.id);
+      if (window.NoodleApp) {
+        const app = NoodleApp.materialize(data);
+        try {
+          await NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") errors[id] = message; } });
+        } catch (e) {
+          if (group === "audio") throw e;
+          errors[group] = e.message;
+        }
+      } else {
+        applyGraphData(data); await runGroup(ids, undefined, true);
+        for (const id of ids) if (byId(id).el.dataset.status === "error") errors[id] = byId(id).el.querySelector(".err")?.textContent;
+      }
+    }
+    return { errors, sent: sends.splice(0) };
+  })()`);
+  const { sent, errors } = result, note = " (" + where + "): " + JSON.stringify(result);
+  ok(sent.length === 8 && sent.every(x => x.name === "audio.wav" && x.type === "audio/wav" && x.pcm === 1 && x.language === "auto" && !x.file_url &&
+    x.seconds >= 1 && x.seconds <= 300 && x.bytes <= 3.5 * 1024 ** 2 && x.bodyBytes <= 4 * 1024 ** 2), "Qwen gets only PCM WAV uploads within the request limits" + note);
+  ok([1.25, 1.5, 5].every(seconds => sent.some(x => x.seconds === seconds && x.rate === 16000)), "FLAC and float WAV are converted and the link is uploaded" + note);
+  ok(sent.some(x => x.seconds === 1 && x.rate === 8000), "a wire overrides the saved language and a one-second PCM file stays intact" + note);
+  const parts = sent.filter(x => x.seconds > 10);
+  ok(parts.length === 4 && Math.abs(parts.reduce((sum, x) => sum + x.seconds, 0) - 301) < .001, "a small recording longer than five minutes goes in parts" + note);
+  ok(parts.length === 4 && parts.every(x => x.rate === 16000 && x.match > .98), "all parts preserve the sound at the original pitch and position" + note);
+  ok(/at least 1 second/.test(errors.short) && /automatically/.test(errors.manual) && /Choose Text/.test(errors.timed), "short audio, manual language and timestamps are refused before posting" + note);
 }

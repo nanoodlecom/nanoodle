@@ -1,7 +1,30 @@
 import { createHash } from "node:crypto";
 
+// A 2 x 1 grayscale JPEG with both samples at 128. Keep this independent of
+// the selected fixtures so the setup check works with any reviewed checkout.
+const sampleJpeg = "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/" +
+  "wAALCAABAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z";
+
+// The sheet decoder may load native dependencies only on its first JPEG.
+export async function checkedJpegDecoder(source) {
+  try {
+    const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
+    const { width, height, data } = await decodeSpriteBytes(Buffer.from(sampleJpeg, "base64")) ?? {};
+    const expected = [128, 128, 128, 255, 128, 128, 128, 255];
+    if (width !== 2 || height !== 1 || data?.length !== expected.length || !expected.every((v, i) => data[i] === v)) {
+      throw new Error("Expected two opaque gray RGBA pixels.");
+    }
+    return decodeSpriteBytes;
+  } catch (error) {
+    throw new Error("Local JPEG decoder check failed. Run npm ci --ignore-scripts --no-audit --no-fund " +
+      "in the selected nanoodle-js checkout, even with --installed. " + error.message, { cause: error });
+  }
+}
+
 // The provider must reject this request before Face Rig generates any poses.
 export const faceRequest = "media/face#fit-request";
+// Its one answer holds no program, so the step stops before anything is trained.
+export const trainRequest = "media/craft#trainnet-no-code";
 
 // Independently specify the text and layout sent by Animated, Face Rig and Skeleton.
 // Native system fonts vary between machines, even with the same browser.

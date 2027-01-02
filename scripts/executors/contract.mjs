@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import { gameNetworks } from "./probes.mjs";
+import { gameNetworks, trainedNetworks } from "./probes.mjs";
+import { catalogArea } from "./report.mjs";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const sequence = xs => xs.every(plain) && xs.length > 0;
@@ -43,12 +44,39 @@ export function differences(path, before, after, out = []) {
   return out;
 }
 
+// A model ID can include dots, digits and words like "pricing". Keep the
+// exact ID while we have it. An empty field means the whole model changed.
+export function catalogDifferences(path, before, after, out = []) {
+  if (!plain(before) || !plain(after)) return differences(path, before, after, out);
+  for (const model of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+    const prefix = path + "." + model;
+    const start = out.length;
+    let left = Object.hasOwn(before, model) ? before[model] : undefined;
+    let right = Object.hasOwn(after, model) ? after[model] : undefined;
+    // The video index only stores "other" when there are extra top-level
+    // declarations. Name the first addition and last removal individually,
+    // just as we do when both snapshots already have this section.
+    if (path === "videoCatalog" && plain(left) && plain(right)) {
+      if (!Object.hasOwn(left, "other") && plain(right.other) && Object.keys(right.other).length) left = { ...left, other: {} };
+      if (!Object.hasOwn(right, "other") && plain(left.other) && Object.keys(left.other).length) right = { ...right, other: {} };
+    }
+    differences(prefix, left, right, out);
+    for (let i = start; i < out.length; i++) {
+      out[i].model = model;
+      out[i].field = out[i].path.slice(prefix.length + 1);
+    }
+  }
+  return out;
+}
+
 // A single player lock or shared-file change can produce hundreds of rows.
 // Show a sample of each area before filling the terminal with more of one kind.
 // Keep every entry in its original order in the machine-readable report.
 export function preview(rows, limit = 50) {
   if (rows.length <= limit) return rows;
-  const groups = Map.groupBy(rows, ({ path }) => {
+  const groups = Map.groupBy(rows, row => {
+    const { path, change } = row, category = catalogArea(row);
+    if (category) return category + "." + change;
     const depth = /^(contract\.fixtures|player\.(dynamic-)?locked)\./.test(path) ? 3 : 2;
     return path.split(".", depth).join(".");
   });
@@ -89,6 +117,9 @@ export function verifySite(spec, site, ports, check) {
       check("editor.game.inputs." + role + ".type", "text", game.inputs.find(p => p.name === role)?.type);
       check("editor." + role + "net.socket.network", "network", editor.registry[role + "net"]?.sockets.out.network);
     }
+    if (editor.registry.trainnet) for (const port of trainedNetworks) {
+      check("editor.game.inputs." + port + ".type", "text", game.inputs.find(p => p.name === port)?.type);
+    }
   }
   const types = keys(spec.nodes);
   check("engine.types", types, editor.engine.types);
@@ -109,7 +140,7 @@ export function verifySite(spec, site, ports, check) {
     const card = editor.registry[type], app = player.registry[type];
     if (!card) continue;
     const path = "editor." + type;
-    const valid = new Set(ports.inputs[type]);
+    const valid = new Set([...ports.inputs[type], ...type === "game" && n.inputPortFamilies.includes("^trained\\d*$") ? trainedNetworks : []]);
     const settings = new Map(n.settings.map(s => [s.field, s]));
     const fields = new Set([...valid, ...settings.keys(), ...spec.commonFields, ...n.inputs.map(i => i.field)]);
     const known = field => fields.has(field) || n.conditionalSettings?.some(s =>
@@ -135,7 +166,7 @@ export function verifySite(spec, site, ports, check) {
       if (input) check(path + ".inputs." + socket.name + ".kind", input.kind, socket.type === "game" ? "textarea" : socket.type);
     }
     const inputs = Object.keys(card.sockets.in).flatMap(name =>
-      type === "game" && name === "network" ? gameNetworks : name);
+      type === "game" && name === "network" ? [...gameNetworks, ...card.accepts.filter(port => trainedNetworks.includes(port))] : name);
     for (const port of new Set([...card.accepts, ...inputs])) {
       if (!legacy.has(type + "." + port)) check(path + ".inputs." + port, true, valid.has(port));
     }
@@ -171,11 +202,12 @@ export function verifySite(spec, site, ports, check) {
       }
     }
     for (const [name, kind] of Object.entries(card.sockets.out)) {
-      const recipe = grouped && name === "network" && gameNetworks.some(role => type === role + "net");
+      const recipe = grouped && name === "network" && (type === "trainnet" || gameNetworks.some(role => type === role + "net"));
       check(path + ".socket." + name, recipe ? "text" : kind, card.outputs.find(o => o.name === name)?.type);
     }
     for (const port of card.inputs) if (Object.hasOwn(card.sockets.in, port.name)) {
-      check(path + ".inputs." + port.name + ".type", port.type, card.sockets.in[port.name]);
+      // Train Network also takes a saved network from Text. Its socket accepts only that and networks.
+      check(path + ".inputs." + port.name + ".type", type === "trainnet" && port.name === "network" ? "network" : port.type, card.sockets.in[port.name]);
     }
     if (!app) continue;
     check("player." + type + ".primary", card.outputs.slice(0, 1).map(o => o.name), app.primary.default);

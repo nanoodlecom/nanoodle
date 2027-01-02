@@ -7,8 +7,9 @@ import { runInNewContext } from 'node:vm';
 import { videoBlock } from './sync-video-reference.mjs';
 import { videoRuleConstants } from './lib/editor-vm.mjs';
 
-const tiers = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url))).videoTiers;
-const pricing = id => tiers.find(m=>m.id===id).pricing;
+const magixx = JSON.parse(readFileSync(new URL('./executors/video-models.json',import.meta.url)))['wavespeed-ai/magixx'];
+const fixtures = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url)));
+const pricing = id => [...fixtures.video, ...fixtures.videoTiers].findLast(m=>m.id===id).pricing;
 const defaults = { mode:'auto', duration:'5', resolution:'720p' };
 const params = { mode:{default:'auto'}, duration:{default:'5'}, resolution:{default:'720p'} };
 const flash = {
@@ -22,7 +23,8 @@ for (const file of ['index.html','play.html']) {
   const app = file === 'play.html';
   assert.ok(src.includes(videoBlock(file)), 'Run node scripts/sync-video-reference.mjs');
   const block = src.slice(src.indexOf('const EST = {'), src.indexOf(app ? 'let _runCostToken =' : 'const fmtUsd =', src.indexOf('const EST = {')));
-  const chip = app ? '' : src.slice(src.indexOf('function livePrice('), src.indexOf('function costsMore('));
+  const chip = app ? '' : src.slice(src.indexOf('function normVideo('), src.indexOf('function audioPriceLabel('))
+    + src.slice(src.indexOf('function livePrice('), src.indexOf('function costsMore('));
   const controls = app ? '' : src.slice(src.indexOf('const PRICE_OR_DIM_PARAM ='),src.indexOf('function saveTalkMode('));
   const graph = { nodes:[], links:[] }, display = {focus(){}};
   const surfaces = app
@@ -37,19 +39,21 @@ for (const file of ['index.html','play.html']) {
   assert.equal(kind.modelFilter,'v2v',file+' Video edit');
   const lengths = ['5','15','8'].map(v=>[v,v]);
   const ctx = {
-    graph, STATE:{graph}, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
+    graph, STATE:{graph}, URL, TextEncoder, optNode:n=>n.fields.optional===true, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
     byId:id=>graph.nodes.find(n=>n.id===id), $:()=>display, ensureRunCostEl:()=>display,
+    portIdx:port=>Number(/\d+$/.exec(port)?.[0] || 1),
     graphHasGifImageNodes:()=>false, graphHasGifImageNodesPlay:()=>false,
     inDemoRun:()=>false, refreshDemoGhosts(){}, fmtUsd:v=>'$'+v.toFixed(2), esc:s=>s,
-    NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'}},
-    SETTING_MODEL_KIND:{vedit:'video',tvideo:'video'},
+    NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'},ivideo:{...kind,modelFilter:'i2v'}},
+    SETTING_MODEL_KIND:{vedit:'video',tvideo:'video',ivideo:'video'},
     selOpts:()=>[], DIM_NODES:{tvideo:true}, dimDefs:()=>[{f:'duration',known:true,options:lengths}],
     settingKitPlay:()=>({known:true,base:()=>[{port:'duration',time:true,options:lengths}]}),
     catItem:k=>k==='video' ? model : null, rawCatItem:()=>model, videoEntry:()=>model, t:s=>s,
   };
   graph.byId = ctx.byId;
-  const api = runInNewContext(videoRuleConstants + block + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
-    : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
+  const publicLink = src.slice(src.indexOf('function publicLink('), src.indexOf('const linkFileError', src.indexOf('function publicLink(')));
+  const api = runInNewContext(videoRuleConstants + block + publicLink + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, INPUT_VIDEO_SIZES, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
+    : '\n;({INPUT_VIDEO_SECS, INPUT_VIDEO_SIZES, videoSourceJob, usd:nodeUnitUsd, normVideo, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
   for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
       {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
     assert.equal(api.videoSourceJob(flash.pricing, {modelOpts}), null, file+' invalid job');
@@ -58,16 +62,29 @@ for (const file of ['index.html','play.html']) {
   async function check(mode, source, duration, expected, options={}) {
     const { resolution='720p', measured, task, variant, type='vedit', label, notice='Video duration needed' } = options;
     const modelOpts = options.modelOpts || {mode,task,variant};
-    const fields = { model:model.id, prompt:'A ferry', resolution, duration:String(duration), modelOpts };
+    const fields = { model:model.id, prompt:options.prompt ?? 'A ferry', resolution, duration:String(duration), modelOpts };
     const saved = JSON.stringify(fields);
     const node = {id:'job',type,fields}, url = 'https://example.org/clip.mp4';
-    const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
+    const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source,...options.sourceSize}};
+    api.INPUT_VIDEO_SIZES.set(url, options.measuredSize ?? null);
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
+    if(options.promptWire){
+      graph.nodes.push({id:"words",type:"text",fields:{text:""},...options.promptWire});
+      graph.links.push({from:{node:"words",port:"text"},to:{node:node.id,port:"prompt"}});
+    }
     for (const port of options.extraPorts || []) {
-      const image = /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
-      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
-      graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
+      const media = port.includes('video') ? 'video' : port.includes('audio') ? 'audio' : 'image', id = 'extra'+graph.links.length;
+      const duration = options.references && port in options.references ? options.references[port] : 4;
+      const upload = {image:'upload',video:'vupload',audio:'aupload'}[media];
+      graph.nodes.push({id,type:upload,fields:media==='image' ? {} : {duration}});
+      graph.links.push({from:{node:id,port:media},to:{node:node.id,port}});
+    }
+    for (const [i, [duration,measured]] of (options.clips || []).entries()) {
+      const id = 'video'+i, video = 'blob:'+id;
+      api.INPUT_VIDEO_SECS.set(video, measured ?? null);
+      graph.nodes.push({id,type:'vupload',fields:{video,duration}});
+      graph.links.push({from:{node:id,port:'video'},to:{node:node.id,port:'refvideo'+(i+1)}});
     }
     api.INPUT_VIDEO_SECS.set(url, measured ?? null);
     const message = [file,model.id,JSON.stringify(modelOpts),source,measured,duration,resolution].join(' ');
@@ -170,10 +187,47 @@ for (const file of ['index.html','play.html']) {
   const malformed = [object,[object],[[object]]];
   const select = (def, values)=>({ default:def, options:values.map(value=>({value:String(value)})) });
   const seconds = (min,max)=>select('5',Array.from({length:max-min+1},(_,i)=>min+i));
-  function use(id, params={}) {
+  function use(id, params={}, terms) {
     const defaults = Object.fromEntries(Object.entries(params).map(([k,v])=>[k,v.default]));
-    model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(pricing(id))};
+    model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(terms ?? pricing(id))};
   }
+  // LTX size-based modes ignore the previous output resolution. Check the card,
+  // total and preflight with a measured size that disagrees with the saved hint.
+  const input = {unit:'input_video_second'};
+  const modes = {
+    upscale:{...input,per_second_by_output_resolution:{'1080p':0.08,'4k':0.3,'8k':1.2}},
+    reframe:{...input,per_second_by_output_resolution:{'720p':0.1,'1080p':0.2},maximum_seconds:60},
+    compositing:{...input,minimum_billable_seconds:1,maximum_seconds:20,
+      per_second_by_input_short_side:{up_to_720:0.2,up_to_1080:0.4,up_to_1440:0.8,up_to_2176:1.6}},
+    hdr:{...input,per_second_by_input_pixel_count:{up_to_2073600:0.2,up_to_3686400:0.4,up_to_8294400:0.8}},
+    'alpha-gen':{...input,per_second_by_input_short_side:{up_to_1080:0.1,up_to_1440:0.25,up_to_2160:1}},
+    'layout-to-render':{unit:'output_video_second',minimum_billable_seconds:1,
+      per_second_by_output_short_side:{up_to_720:0.15,up_to_1080:0.2,up_to_1920:0.3}}
+  };
+  use('lightricks/ltx-2.5/upscale',{mode:select('upscale',Object.keys(modes)),reference_image_url:{},
+    resolution:select('1080p',['720p','1080p','4k','8k'])},{...modes.upscale,modes});
+  const sourceSize = {width:1280,height:720}, measuredSize = {width:1440,height:2560};
+  await check('upscale',3.1,9,0.248,{resolution:'bad',label:/0\.248/});
+  await check('upscale',3.1,9,3.72,{resolution:'',modelOpts:{mode:'upscale',resolution:'8k'}});
+  await check('upscale',3.1,9,null,{...unavailable,resolution:'',modelOpts:{mode:'upscale',resolution:'bad'}});
+  await check('reframe',3.1,9,0.31);
+  await check('reframe',3.1,9,null,{...unavailable,resolution:'4k'});
+  await check('reframe',60.01,9,null,unavailable);
+  await check('compositing',5,9,3.2,{sourceSize,measuredSize,measured:3.1,label:/3\.20/});
+  await check('compositing',3.1,9,0.8,{sourceSize:{width:4096,height:720}});
+  await check('compositing',3.1,9,6.4);
+  await check('compositing',20.01,9,null,unavailable);
+  await check('compositing',null,9,null);
+  await check('hdr',3.1,9,1.24,{sourceSize,measuredSize});
+  await check('hdr',3.1,9,null,{...unavailable,measuredSize:{width:3841,height:2160}});
+  await check('alpha-gen',3.1,9,0.775,{sourceSize,measuredSize,label:/0\.775/});
+  await check('layout-to-render',3.1,9,1.2,{sourceSize,extraPorts:['look']});
+  await check('bad',3.1,9,null,unavailable);
+  use('lightricks/ltx-2.5/shot-edit',{keyframes:{type:'array'}},{...input,minimum_billable_seconds:1,
+    per_second_by_input_short_side:{up_to_720:0.12,up_to_1080:0.17}});
+  await check(undefined,3.1,9,0.48,{sourceSize,extraPorts:['keyframe']});
+  await check(undefined,3.1,9,0.68);
+  await check(undefined,3.1,9,null,{...unavailable,measuredSize:{width:1921,height:720}});
   const resolution = select('720p',['720p','1080p']);
   // The ordinary video port supplies one reference clip. The catalog
   // permits reference pictures alongside it, but lists no extra video port.
@@ -286,6 +340,61 @@ for (const file of ['index.html','play.html']) {
     await check(mode,null,10,null);
     if (mode!=='video-extend') await check(mode,3,10,null,unavailable);
   }
+  // These rows bill the measured source and ignore an output length left
+  // over from a previous model. A real measurement supersedes the hint.
+  const bounds = (minimum_billable_duration, maximum_billable_duration)=>({minimum_billable_duration,maximum_billable_duration});
+  use('grok-imagine-video-edit',{resolution:select('480p',['480p','720p'])},{
+    ...bounds(1,8),base_price_per_second:0.065,resolution_multipliers:{'480p':1,'720p':1}
+  });
+  await check(undefined,5,3,0.455,{measured:6.25,label:/0\.455/});
+  await check(undefined,30,3,0.52);
+  await check(undefined,null,3,null);
+  delete model.pricing.resolution_multipliers['720p'];
+  await check(undefined,5,3,null,unavailable);
+
+  use('pruna-ai/p-video/edit',{draft:{type:'boolean',default:false}},{...bounds(1,15),draft_per_second:0.025,full_per_second:0.045});
+  await check(undefined,5,3,0.315,{measured:6.25});
+  await check(undefined,5,3,0.175,{measured:6.25,modelOpts:{draft:true}});
+  await check(undefined,15.1,3,null,unavailable);
+  use('video-music-remover',{}, {...bounds(3,600),per_second:0.002});
+  await check(undefined,6,3,0.014,{measured:6.25});
+  await check(undefined,601,3,1.2);
+  for (const [id,lo,hi,rate] of [
+    ['seedvr2-video-upscaler',3,600,0.02], ['pruna-ai/p-video/animate',1,20,0.03], ['pixverse/motion-control/mimic',1,30,0.12]
+  ]) {
+    use(id,{resolution:select('720p',['720p'])},{...bounds(lo,hi),per_second_by_resolution:{'720p':rate}});
+    if (!app) assert.equal(api.pickerRowPrice(model),'≥$'+(lo*rate).toFixed(2)+'/clip');
+    await check(undefined,5,3,7*rate,{measured:6.25});
+    await check(undefined,null,3,null);
+    if (id.endsWith('/mimic')) {
+      await check(undefined,0.9,3,null,unavailable);
+      await check(undefined,30.1,3,null,unavailable);
+    } else await check(undefined,hi+1,3,hi*rate);
+  }
+  use('openjutsu',{resolution:select('768p',['480p','768p'])},{
+    ...bounds(3,15),unit:'per_verified_source_second_plus_image',per_image:0.01,per_second_by_resolution:{'480p':0.075,'768p':0.1}
+  });
+  const images = ['https://example.invalid/a.png','https://example.invalid/b.png'];
+  await check(undefined,5,3,0.92,{measured:8.1,modelOpts:{images}});
+  await check(undefined,5,3,0.91,{measured:8.1,modelOpts:{images},extraPorts:['image']});
+  await check(undefined,5,3,0.695,{measured:8.1,resolution:'',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,null,{...unavailable,resolution:'',modelOpts:{images,resolution:'8k'}});
+  await check(undefined,5,3,0.52,{resolution:'',modelOpts:{images,resolution:['480p']}});
+  await check(undefined,5,3,0.395,{resolution:' 0 ',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,0.52,{resolution:'8k',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,null,{...unavailable,modelOpts:{images:[{}]}});
+  await check(undefined,5,3,0.675,{measured:8.1,resolution:'480p',modelOpts:{swap_type:'object'}});
+  use('black-forest-labs/flux-3/video-upscale',{creativity:select('1',['1','0'])},{
+    ...bounds(1,20),per_second_by_mode_and_resolution:{
+      precise:{'1080p':0.084,'2k':0.15,'4k':0.33},creative:{'1080p':0.12,'2k':0.21,'4k':0.474}
+    }
+  });
+  await check(undefined,5,3,4.266,{measured:8.1,resolution:'1080p'});
+  await check(undefined,5,3,2.97,{measured:8.1,modelOpts:{creativity:'0'}});
+  await check(undefined,20.1,3,null,unavailable);
+  delete model.pricing.per_second_by_mode_and_resolution.creative['4k'];
+  await check(undefined,5,3,null,unavailable);
+
   for (const [id,rate] of [['3d-to-video',0.04],['video-background-remover-pro',0.04],['depth-pro-2/video',0.01],['kandinsky/video-sr-2.0',0.02]]) {
     use(id);
     await check(undefined,0.6,9,3*rate);
@@ -295,6 +404,36 @@ for (const file of ['index.html','play.html']) {
     else await check(undefined,120.1,9,120*rate);
     if (id!=='depth-pro-2/video') await check(undefined,5,9,null,{...unavailable,resolution:'8k'});
   }
+  // Topaz bills processing credits by measured source length. The card can
+  // show a minimum, but a missing source never has a price in either total.
+  function topaz(job, minimum_price, note) {
+    const params = {resolution:select('1080p',['720p','1080p','2k','4k','8k'])}, defaults = {resolution:'1080p'};
+    model = {id:'topaz/video/'+job, params, defaults, supported_parameters:{parameters:params,defaults},
+      pricing:{currency:'USD',unit:'job',minimum_price,note}};
+    if (!app) {
+      const normalized = api.normVideo(model);
+      assert.equal(normalized.price,'');
+      assert.equal(normalized.sortUsd,null);
+    }
+  }
+  topaz('bit-depth',0.3,"USD 0.10 per started processing credit. Bill ceil(measured input seconds) × 30 processing frames, divided by 13.0208 at 720p/1080p or 5.9589 at 2K/4K, then round credits up once per job. Minimum USD 0.30 (1-second job at 720p/1080p); maximum 300 seconds.");
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$0.30/clip');
+  await check(undefined,300,7,151.10,{resolution:'4k',label:/151\.10/});
+  await check(undefined,300,7,0.6,{resolution:'4k',measured:1});
+  await check(undefined,1.01,7,0.5,{resolution:'1080p'});
+  await check(undefined,null,7,null,{resolution:'4k',label:/≥\$0\.60.*Video duration needed/});
+  await check(undefined,300.01,7,null,unavailable);
+  await check(undefined,10,7,null,{...unavailable,resolution:'8k'});
+  model.pricing.note = model.pricing.note.replace('5.9589','6');
+  await check(undefined,10,7,null,{...unavailable,resolution:'4k'});
+  topaz('colorize',0.1,"USD 0.10 per started processing credit. Bill ceil(measured input seconds) × 30 processing frames, divided by 518 at 1080p or 129 at 2K/4K, then round credits up once per job. Maximum 15 seconds.");
+  await check(undefined,15,7,0.1,{resolution:'1080p'});
+  await check(undefined,4.01,7,0.2,{resolution:'2k'});
+  await check(undefined,15,7,0.4,{resolution:'4k',label:/0\.40/});
+  await check(undefined,15.01,7,null,{...unavailable,resolution:'2k'});
+  topaz('upscale-creative',0.1,"USD 0.10 per started processing credit, rounded once per job. Credits depend on actual input frames, dimensions, algorithm and output settings. Input metadata must be measured before billing.");
+  await check(undefined,15,7,null,unavailable);
+
   use('bytedance/dreamactor-v2');
   await check(undefined,0.1,9,0.05);
   await check(undefined,29.1,9,1.5);
@@ -308,5 +447,148 @@ for (const file of ['index.html','play.html']) {
   await check('video-extend',1.99,5,null,unavailable);
   await check('video-extend',2,3,null,unavailable);
   for (const mode of ['video-edit','video-extend']) await check(mode,null,5,null);
+
+  // Aleph 2's five-second example is not a flat fee. It charges the exact
+  // source length and refuses clips outside the listed interval.
+  model = {id:'runwayml/aleph-2',params:{},supported_parameters:{parameters:{}},pricing:{
+    unit:'USD/source_video_second',price_per_second:0.37,price_per_5_seconds:1.85,
+    minimum_billable_duration:2,maximum_billable_duration:30,minimum:0.74,maximum:11.10
+  }};
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$0.74/clip');
+  await check(undefined,2,9,0.74);
+  await check(undefined,2.75,5,1.0175,{label:/1\.0175/});
+  await check(undefined,9,5,1.8685,{measured:5.05});
+  await check(undefined,30,5,11.1);
+  await check(undefined,undefined,5,null,{label:/0\.74.*Video duration needed/});
+  for(const length of [1.999,30.001]) await check(undefined,length,5,null,unavailable);
+  delete model.pricing.price_per_second;
+  await check(undefined,5,5,null,unavailable);
+
+  // MAGIXX bills reference pictures separately from sound and first/last
+  // frames. The first picture changes role in reference-to-video.
+  const sp = magixx.supported_parameters;
+  model = {...structuredClone(magixx),params:sp.parameters,defaults:sp.defaults,t2v:true,mods:magixx.architecture.input_modalities};
+  const text = {type:'tvideo'}, image = {type:'ivideo'};
+  if (!app) {
+    assert.equal(api.pickerRowPrice(model),'≥$0.56/clip');
+    const saved = {mode:'video-edit',task:'extend',images:['https://example.org/ref.jpg']};
+    api.pruneModelOpts(saved,'vedit',model.id);
+    assert.deepEqual(saved,{mode:'video-edit',task:'extend',images:['https://example.org/ref.jpg']},'do not quietly change the job');
+  }
+  for (const [resolution,rate] of Object.entries({'360p':0.03,'480p':0.04,'540p':0.05,'720p':0.07,'1080p':0.08,'2k':0.11,'4k':0.15})) {
+    await check('text-to-video',null,5,5*rate,{...text,resolution});
+    await check('video-edit',5.1,19,12*rate,{resolution});
+    await check('video-extend',110,30,33*rate,{resolution});
+  }
+  await check('auto',null,5,0.35,{...image,extraPorts:['endframe']});
+  await check('reference-to-video',null,5,0.365,{...image,label:/0\.365/});
+  await check('auto',null,5,0.38,{...image,extraPorts:['ref1','refaudio1']});
+  await check('auto',null,5,0.365,{...text,extraPorts:['ref1','refaudio1'],label:/0\.365/});
+  await check('auto',null,5,0.365,{...text,modelOpts:{referenceImages:['https://example.org/ref.jpg'],generate_audio:false}});
+  await check('auto',null,5,0.365,{...text,extraPorts:['ref1'],modelOpts:{reference_images:['a','b']}});
+  await check('auto',null,5,0.855,{...text,extraPorts:['ref1'],clips:[[0.4],[9,2.2],[2.3]]});
+  await check('auto',null,5,2.45,{...text,clips:[[17],[16]]});
+  await check('auto',null,5,2.45,{...text,clips:[[28],[null]]});
+  await check('auto',null,5,null,{...text,clips:[[2.1],[null]],label:/0\.70.*Video duration needed/});
+  await check('auto',null,5,null,{...text,modelOpts:{reference_videos:['https://example.org/unopened.mp4']}});
+  await check('auto',null,5,null,{...text,...unavailable,modelOpts:{reference_videos:[{}]}});
+  await check('video-extend',null,5,null,unavailable);
+  await check('auto',0.1,30,0.56);
+  await check('video-edit',31,5,4.2);
+  await check('auto',7,5,0.855,{task:'edit',extraPorts:['ref1'],measured:5.1});
+  await check('auto',undefined,10,0.925,{task:'extend',extraPorts:['ref1','refaudio1']});
+  await check('video-edit',undefined,10,null,{extraPorts:['ref1'],label:/0\.575.*Video duration needed/});
+  await check('video-edit',3,5,null,{...unavailable,clips:[[2]]});
+  await check('video-edit',3,5,null,{...unavailable,task:'extend'});
+  await check('video-edit',3,5,null,{...unavailable,extraPorts:['refaudio1']});
+  await check('video-extend',3,31,null,unavailable);
+  await check('auto',null,3,null,{...text,...unavailable});
+  delete model.pricing.video_edit_per_second_by_resolution['720p'];
+  await check('video-edit',5,5,null,unavailable);
+  delete model.pricing.video_extend_read_surcharge_seconds;
+  await check('video-extend',5,5,null,unavailable);
+  delete model.pricing.reference_image_usd;
+  await check('auto',null,5,null,{...text,...unavailable,extraPorts:['ref1']});
+
+  const refs = {type:'tvideo',extraPorts:['refvideo2','refvideo1'],references:{refvideo1:6.1,refvideo2:4.2}};
+  const list = {type:'array',max_items:5};
+  use('pixverse-v7',{duration:seconds(3,60),resolution,reference_videos:{...list,aliases:['videoUrl']},
+    reference_images:list,reference_audios:list});
+  await check('reference-to-video',10,5,1.2);
+  await check('reference-to-video',null,5,1.28,refs);
+  await check('reference-to-video',30,60,7.2);
+  await check('reference-to-video',30.1,5,null,unavailable);
+  await check(undefined,10,5,null,{...unavailable,modelOpts:{mode:'reference-to-video',provider:'fal'}});
+  await check(undefined,null,5,null,{type:'tvideo',modelOpts:{mode:'reference-to-video',videoUrl:'https://example.invalid/saved.mp4'}});
+  await check('text-to-video',null,5,0.4,{type:'tvideo'});
+  const fal = {provider:'fal'};
+  const tooLong = "🦊".repeat(512)+"x", plain = {type:"tvideo", modelOpts:fal};
+  await check(undefined,null,5,null,{...plain,...unavailable,prompt:tooLong});
+  await check(undefined,null,5,null,{...plain,...unavailable,promptWire:{fields:{text:tooLong}}});
+  await check(undefined,null,5,null,{...plain,...unavailable,modelOpts:{...fal,reference_images:"[]"}});
+  await check(undefined,null,5,null,{...plain,...unavailable,extraPorts:["presenter_image"]});
+  await check(undefined,null,5,null,{...plain,...unavailable,type:"ivideo",extraPorts:["image","middle1"]});
+  await check(undefined,null,5,0.3552,{...plain,prompt:tooLong,promptWire:{fields:{text:"Short"}}});
+  await check(undefined,null,5,0.3552,{...plain,prompt:tooLong,promptWire:{type:"llm"}});
+  await check(undefined,null,5,0.3552,{...plain,promptWire:{fields:{text:"",optional:true}}});
+  await check(undefined,null,5,0.4,{...plain,prompt:tooLong,modelOpts:{provider:"auto"}});
+  for (const type of ['tvideo','ivideo']) {
+    const image = type==='ivideo', extraPorts = image ? ['image'] : [], mode = image ? 'image-to-video' : 'text-to-video';
+    await check(undefined,null,5,0.4,{type,extraPorts,modelOpts:{provider:'auto'}});
+    await check(undefined,null,5,0.3552,{type,extraPorts,modelOpts:fal,label:/0\.3552\/clip/});
+    await check(undefined,null,3,0.21312,{type,extraPorts,modelOpts:{...fal,mode},label:/0\.21312\/clip/});
+  }
+  for (const port of ['ref1','refaudio1','refvideo1']) {
+    await check(undefined,null,5,null,{...unavailable,type:'tvideo',extraPorts:[port],modelOpts:fal});
+  }
+  await check(undefined,null,5,null,{...unavailable,type:'ivideo',extraPorts:['image','endframe'],modelOpts:fal});
+  const start = 'https://example.invalid/pic.png';
+  await check(undefined,null,5,0.3552,{type:'ivideo',extraPorts:['image'],modelOpts:{...fal,imageUrl:start}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,imageUrl:start,image_url:start}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,last_image:start}});
+  await check(undefined,null,5,0.3552,{type:'tvideo',modelOpts:{provider:' FAL ',mode:' Text-to-Video ',task:' Generate '}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{provider:['fal']}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,mode:'edit'}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,mode:'reference-to-video'}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,images:['https://example.invalid/ref.png']}});
+  model.pricing.providers.fal.modes = ['text-to-video'];
+  await check(undefined,null,5,null,{...unavailable,type:'ivideo',extraPorts:['image'],modelOpts:fal});
+  delete model.pricing.providers.fal.per_second['720p'];
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:fal});
+  use('kling-4.0',{duration:select('5',['auto','5','10']),resolution,reference_videos:list});
+  await check('video-edit',12,5,1.7578);
+  await check('video-edit',12,'auto',2.4816);
+  await check('video-edit',12,5,1.8612,{measured:12.1});
+  await check('video-extend',undefined,5,0.8635);
+  await check('reference-to-video',null,5,1.6544,refs); // round up the sum only once
+  await check('reference-to-video',null,5,3.619,{...refs,references:{refvideo1:29,refvideo2:12}});
+  await check('reference-to-video',null,5,null,{...refs,references:{refvideo2:undefined}});
+  use('kling-o3-4k',{duration:seconds(3,15),source_video_mode:select('video-edit',['video-edit','video-reference'])});
+  await check(undefined,11.1,5,5.544);
+  await check(undefined,18,5,7.392);
+  await check(undefined,0.2,5,1.386);
+  await check(undefined,undefined,5,2.31,{modelOpts:{source_video_mode:'video-reference'}});
+  await check(undefined,11,5,null,{...unavailable,modelOpts:{source_video_mode:['video-reference']}});
+  use('kling-video-o1',{duration:select('5',['5','10'])});
+  await check(undefined,11.1,5,1.68);
+  await check(undefined,undefined,5,null,{label:/0\.84.*Video duration needed/});
+  await check('video-edit',3,10,1.68);
+  await check('reference-to-video',11.1,5,0.84);
+  use('alibaba/wan-3.0-prime',{duration:seconds(2,30),resolution});
+  await check('reference-to-video',9.1,5,2.25);
+  await check('reference-to-video',15.1,5,null,unavailable);
+  await check('reference-to-video',13.1,17,null,unavailable);
+  for(const prime of [false,true]){
+    use('alibaba/happy-wan'+(prime ? '/prime' : ''),{duration:seconds(2,45),resolution,
+      reference_videos:list,reference_images:list});
+    await check('edit',12,5,prime ? 2.688 : 2.4);
+    await check('extend',12,5,prime ? 1.708 : 1.7);
+    await check('motion-control',12,5,prime ? 2.688 : 2.4,{extraPorts:['ref1']});
+    await check('extend',12,5,prime ? 2.044 : 2.1,{extraPorts:['refvideo1']});
+    await check('reference-to-video',null,5,prime ? 1.372 : 1.3,{...refs,references:{}});
+    await check('edit',1,5,null,unavailable);
+    await check('extend',43,5,null,{...unavailable,extraPorts:['refvideo1']});
+    await check('extend',undefined,5,null);
+  }
 }
 console.log('✓ Source and output prices, unavailable clips and fractional cents in both pages.');

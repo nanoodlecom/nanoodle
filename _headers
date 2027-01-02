@@ -94,10 +94,12 @@
 # A step that needs the bytes of a finished video or a linked file asks the parent for them (fetchFile in play.html):
 # a plain read of a public address without the key or cookies, no more than media-src already lets the app load.
 # legal.html stays fully tight.
+# 'wasm-unsafe-eval' lets an app with a Train Network step compile the training's WebAssembly. An app runs in a sandboxed
+# frame that can load no worker file, so its worker follows this policy. It allows no eval and no other address.
 /play
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com https: http:; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com https: http:; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'
 /play.html
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com https: http:; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com https: http:; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'
 /legal
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://nano-gpt.com; media-src 'self' data: blob: https:; connect-src 'self' blob: https://nano-gpt.com; frame-src 'self' blob:; child-src blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests
 /legal.html
@@ -173,6 +175,21 @@
   Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
 /ja/*
   Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+
+# The circuit kit of the Circuit and Case steps (vendor/circuit-kit/README.md). The editor and the player load kit.js, which opens
+# the other files by their own addresses, so each of them brings its own policy and none is as wide as the page's.
+# engine.js runs as a worker. It runs no code of a model and reaches nothing but the parts search.
+# frame.html is where code that a model wrote runs: an origin of nobody, without a network, also for somebody who opens it alone.
+# The files are asked for with their hash behind a "?", and kit.js checks it. They are still asked after on every run: a file that
+# was kept under the wrong hash, from the minute of a deploy, would otherwise stay broken for as long as the browser keeps it.
+/vendor/circuit-kit/web/*
+  Cache-Control: public, max-age=0, must-revalidate
+/vendor/circuit-kit/web/engine.js
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src https://jlcsearch.tscircuit.com; frame-ancestors 'none'
+/vendor/circuit-kit/web/frame.html
+  Content-Security-Policy: default-src 'none'; script-src blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; sandbox allow-scripts; frame-ancestors 'self'
+/vendor/circuit-kit/web/frame
+  Content-Security-Policy: default-src 'none'; script-src blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; sandbox allow-scripts; frame-ancestors 'self'
 
 # Local playable skill examples. Game speech uses a local Blob worker.
 /examples/*

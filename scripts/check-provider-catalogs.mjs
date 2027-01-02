@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "./lib/model-endpoints.mjs";
 import { readModels } from "./executors/provider.mjs";
-import { catalogKinds, checkCatalogs, formatCatalogs, reviewedIndex } from "./executors/model-inventory.mjs";
+import { catalogDifferences, differences, preview } from "./executors/contract.mjs";
+import { catalogArea } from "./executors/report.mjs";
+import { catalogKinds, checkCatalogs, formatCatalogs, reviewedChat, reviewedIndex } from "./executors/model-inventory.mjs";
+import { formatIndex } from "./executors/video-inventory.mjs";
 import { markdown } from "./executors/summary.mjs";
 
 const indexText = readFileSync(new URL("./executors/model-index.json", import.meta.url), "utf8");
@@ -12,11 +15,21 @@ const index = JSON.parse(indexText);
 assert.deepEqual(catalogKinds, ["chat", "image", "audio", "model3d", "decision"]);
 assert.deepEqual(Object.keys(index), catalogKinds);
 assert.equal(formatCatalogs(index), indexText);
-for (const rows of Object.values(index)) {
+const legacyText = readFileSync(new URL("./executors/chat-legacy.json", import.meta.url), "utf8");
+const legacy = JSON.parse(legacyText);
+assert.equal(formatIndex(legacy), legacyText);
+assert.deepEqual(reviewedChat(), { ...index.chat, ...legacy });
+assert.deepEqual(Object.keys(reviewedChat({ z: {}, a: {} }, { b: {} })), ["a", "b", "z"]);
+assert.throws(() => reviewedChat({ z: {} }, { z: {} }), /both active and legacy lists: z/);
+assert.throws(() => reviewedChat({}, []), /Invalid chat model index/);
+assert.throws(() => reviewedChat(null, {}), /Invalid chat model index/);
+for (const [kind, rows] of Object.entries(index)) {
   assert(Object.keys(rows).length > 0);
   for (const [id, entry] of Object.entries(rows)) {
     assert(id.trim() && entry.architecture && entry.pricing && entry.supported_parameters, id);
-    assert(!("created" in entry) && !("description" in entry));
+    assert(!("created" in entry));
+    if (["image", "audio", "model3d"].includes(kind)) assert.match(entry.description, /^sha256-[\w-]{43}$/);
+    else assert(!("description" in entry));
   }
 }
 
@@ -56,12 +69,46 @@ const same = structuredClone(base);
 same.audio[0].created = 123;
 same.image.reverse();
 same.image[1].supported_parameters.size.options[0].label = "Large";
-same.model3d[0].supported_parameters.parameters.style.label = "Look";
+same.model3d[0].supported_parameters.parameters.style.options[0].description = "More details";
+same.model3d[0].label = "Look";
+same.chat[0].description = "Display copy";
 same.chat[0].sampling_parameters.providers.reverse();
 const first = await checkCatalogs(reject, null, request(same), snapshot);
 assert.deepEqual(first.changes, []);
 assert.deepEqual(first.snapshot, snapshot);
 assert.deepEqual(JSON.parse(formatCatalogs(snapshot)), snapshot);
+
+// A relisting must be visible even if its saved price is unchanged.
+const relisted = structuredClone(base);
+for (const [id, { pricing }] of Object.entries(legacy)) relisted.chat.push({ id, pricing });
+const returned = await checkCatalogs(reject, null, request(relisted));
+for (const id of Object.keys(legacy)) {
+  const path = "modelCatalogs.chat." + id;
+  assert.equal(returned.changes.find(d => d.path === path)?.change, "added", id);
+}
+
+// These fields look like display text. They can require a picture, select
+// sound-effect settings, name an output or reorder the reference pictures.
+const described = structuredClone(base);
+Object.assign(described.image[0], { tags: ["text-to-image"], description: "One megapixel per block" });
+Object.assign(described.audio[0], { name: "Music", category: "audio_music", description: "Generate music" });
+described.model3d[0].description = "Returns a depth image";
+described.model3d[0].supported_parameters.parameters.images = { type: "array", description: "Views: front, left, right" };
+const before = await checkCatalogs(reject, null, request(described), snapshot);
+const edited = structuredClone(described);
+Object.assign(edited.image[0], { tags: ["image-edit"], description: "Four megapixels per block" });
+Object.assign(edited.audio[0], { name: "Sound Effects", category: "audio_processing", description: "Remix an audio clip" });
+edited.model3d[0].description = "Returns a normal map";
+edited.model3d[0].supported_parameters.parameters.images.description = "Views: front, right, left";
+edited.model3d[0].supported_parameters.parameters.style.label = "Reference Mode";
+const after = await checkCatalogs(reject, before.snapshot, request(edited), before.snapshot);
+assert.deepEqual(after.changes, after.duringRun);
+assert.deepEqual([...new Set(after.changes.map(c => c.path))].sort(), [
+  "image.paint.tags", "image.paint.description", "audio.speech.name", "audio.speech.category", "audio.speech.description",
+  "model3d.mesh.description", "model3d.mesh.supported_parameters.parameters.images.description",
+  "model3d.mesh.supported_parameters.parameters.style.label",
+].map(key => "modelCatalogs." + key).sort());
+assert(!JSON.stringify(after).includes("Views: front"));
 
 const next = structuredClone(base);
 next.image.pop();
@@ -102,6 +149,62 @@ assert.throws(() => reviewedIndex({ ...report, modelCatalogs: { ...latest, initi
 const summary = markdown({ ...report, modelCatalogs: latest });
 assert.match(summary, /Other model changes for review/);
 assert.match(summary, /Other model changes during verification/);
+for (const category of ["Model listings", "Model rates", "Model options", "Routes and availability",
+  "Model inputs and outputs", "Model features"]) assert(summary.includes("| " + category + " |"), category);
+assert(summary.includes("removed modelCatalogs.image.retired"));
+assert(summary.includes("added modelCatalogs.audio.new-voice"));
+assert(summary.includes("modelCatalogs.audio.speech.pricing.per_second` `0.02` → `0`"));
+
+// A model name and a nested field can create the same dotted path. Preserve
+// both records, even after many provider changes push them off the first page.
+const a = { x: { pricing: { prompt: 0.15 } }, "x.pricing.prompt": { providers: ["r"] } };
+const b = { x: { pricing: { prompt: 0.6 } } };
+for (let i = 0; i < 90; i++) {
+  a["a." + i] = { providers: ["route"] };
+  b["a." + i] = { providers: [] };
+  b["b." + i] = { pricing: { prompt: 0.1 } };
+}
+for (const path of ["modelCatalogs.chat", "videoCatalog"]) {
+  const rows = catalogDifferences(path, a, b);
+  const offers = catalogDifferences(path, { model: { pricing_adjustments: [{ multiplier: 0.5 }] } },
+    { model: { pricing_adjustments: [{ multiplier: 0.75 }] } });
+  assert.equal(offers[0].field, "pricing_adjustments[0].multiplier");
+  assert.equal(catalogArea(offers[0]), "Model rates");
+  assert.deepEqual(rows.map(({ model, field, ...rest }) => rest), differences(path, a, b));
+  const colliding = rows.filter(d => d.path === path + ".x.pricing.prompt");
+  assert.deepEqual(colliding.map(d => [d.model, d.field, catalogArea(d)]), [
+    ["x", "pricing.prompt", "Model rates"], ["x.pricing.prompt", "", "Model listings"],
+  ]);
+  assert(colliding.every(d => preview(rows).includes(d)));
+  const catalogs = { changes: rows, models: path === "videoCatalog" ? 181 : { chat: 181 }, duringRun: [] };
+  const rendered = markdown({ ...report, [path.split(".")[0]]: catalogs });
+  assert(rendered.includes("removed " + path + ".x.pricing.prompt"));
+  assert(rendered.includes("`0.15` → `0.6`"));
+  assert(rendered.includes("| Model listings | 90 | 1 | 0 |"));
+  assert(rendered.includes("| Routes and availability | 0 | 90 | 0 |"));
+}
+// The first or last extra video field needs the same classification as a
+// change to an existing one. A new model is still one new listing.
+const bare = { "v.1": { text: { parameters: { prompt: { label: "Text" } } } } };
+const extended = { "v.1": { text: { parameters: { prompt: { label: "Caption" } } },
+  other: { reference_images: { max_edge: 5760 }, supported_qualities: ["draft", "full"], unknown: 0 } } };
+for (const [from, to, action] of [[bare, extended, "added"], [extended, bare, "removed"]]) {
+  const rows = catalogDifferences("videoCatalog", from, to);
+  assert.deepEqual(rows.map(row => [row.field, row.change, catalogArea(row)]), [
+    ["other.reference_images", action, "Model inputs and outputs"],
+    ["other.supported_qualities", action, "Model options"],
+    ["other.unknown", action, "Other model fields"],
+    ["text.parameters.prompt.label", "changed", "Model options"],
+  ]);
+}
+assert.deepEqual(catalogDifferences("videoCatalog", {}, extended).map(catalogArea), ["Model listings"]);
+const adjusted = structuredClone(extended);
+adjusted["v.1"].other.reference_images.max_edge = 8192;
+adjusted["v.1"].other.supported_qualities.reverse();
+assert.deepEqual(catalogDifferences("videoCatalog", extended, adjusted).map(catalogArea),
+  ["Model inputs and outputs", "Model options"]);
+assert.deepEqual(catalogDifferences("modelCatalogs.chat", { x: {} },
+  { x: { aliases: ["old"], open_weights: false } }).map(catalogArea), ["Routes and availability", "Model features"]);
 const outage = markdown({ ...report, ok: false, failures: [
   { path: "freshness.provider.catalogs.chat", change: "changed" },
   { path: "freshness.provider.video", change: "changed" },

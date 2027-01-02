@@ -1,0 +1,634 @@
+Every pad, hole, pin and turn of our own drawings, in mm. Made by test/drawings.mjs, which says how to change it.
+
+C2286 KT-0603R
+ from the sheet, to be turned by 180, by the tape 180
+   1 A       at (-0.7 0) size 0.7 x 0.8
+   2 K       at (0.7 0) size 0.7 x 0.8
+  the board gets led0603
+  body [-0.8,-0.4,0.8,0.4]
+  tall 0.7
+  below 0
+ as the factory has it at 0
+   1 A       at (0.7 0) size 0.7 x 0.8
+   2 K       at (-0.7 0) size 0.7 x 0.8
+  body [-0.8,-0.4,0.8,0.4]
+  tall 0.7
+  below 0
+
+C2290 KT-0603W
+ from the sheet, to be turned by 180, by the tape 180
+   1 A       at (-0.7 0) size 0.7 x 0.8
+   2 K       at (0.7 0) size 0.7 x 0.8
+  the board gets led0603
+  body [-0.8,-0.4,0.8,0.4]
+  tall 0.7
+  below 0
+ as the factory has it at 0
+   1 A       at (0.7 0) size 0.7 x 0.8
+   2 K       at (-0.7 0) size 0.7 x 0.8
+  body [-0.8,-0.4,0.8,0.4]
+  tall 0.7
+  below 0
+
+C2293 KT-0805B
+ from the sheet, to be turned by 180, by the tape 180
+   1 A       at (-0.95 0) size 1 x 1.4
+   2 K       at (0.95 0) size 1 x 1.4
+  the board gets led0805
+  body [-1,-0.625,1,0.625]
+  tall 0.95
+  below 0
+ as the factory has it at 0
+   1 A       at (0.95 0) size 1 x 1.4
+   2 K       at (-0.95 0) size 1 x 1.4
+  body [-1,-0.625,1,0.625]
+  tall 0.95
+  below 0
+
+C2297 KT-0805G
+ from the sheet, to be turned by 180, by the tape 180
+   1 A       at (-0.95 0) size 1 x 1.4
+   2 K       at (0.95 0) size 1 x 1.4
+  the board gets led0805
+  body [-1,-0.625,1,0.625]
+  tall 0.95
+  below 0
+ as the factory has it at 0
+   1 A       at (0.95 0) size 1 x 1.4
+   2 K       at (-0.95 0) size 1 x 1.4
+  body [-1,-0.625,1,0.625]
+  tall 0.95
+  below 0
+
+C2480 SS14
+ from the sheet, to be turned by 0, by the tape 0
+   1 K       at (-1.965 0) size 1.52 x 1.68
+   2 A       at (1.965 0) size 1.52 x 1.68
+  the board gets sma
+  body [-2.5,-1.3,2.5,1.3]
+  tall 2.45
+  below 0
+ as the factory has it at 0
+   1 K       at (-1.965 0) size 1.52 x 1.68
+   2 A       at (1.965 0) size 1.52 x 1.68
+  body [-2.5,-1.3,2.5,1.3]
+  tall 2.45
+  below 0
+
+C6186 AMS1117-3.3
+ from the sheet, to be turned by 180, by the tape 180
+  pattern sot223
+  body [-1.75,-3.25,1.75,3.25]
+  tall 1.8
+  below 0
+  dot [-3.15,3.5]
+ as the factory has it at 0
+   1 GND     at (3.15 -2.3) size 2 x 1.5
+   2 VOUT    at (3.15 0) size 2 x 1.5
+   3 VIN     at (3.15 2.3) size 2 x 1.5
+   4 VOUT    at (-3.15 0) size 2 x 3.8
+  body [-1.75,-3.25,1.75,3.25]
+  tall 1.8
+  below 0
+  dot [3.15,-3.5]
+
+C7593 NE555DR
+ from the sheet, to be turned by 90, by the tape 90
+   1 GND     at (-2.7 1.905) size 1.55 x 0.6
+   2 TRIG    at (-2.7 0.635) size 1.55 x 0.6
+   3 OUT     at (-2.7 -0.635) size 1.55 x 0.6
+   4 RESET   at (-2.7 -1.905) size 1.55 x 0.6
+   5 CONT    at (2.7 -1.905) size 1.55 x 0.6
+   6 THRES   at (2.7 -0.635) size 1.55 x 0.6
+   7 DISCH   at (2.7 0.635) size 1.55 x 0.6
+   8 VCC     at (2.7 1.905) size 1.55 x 0.6
+  body [-1.95,-2.45,1.95,2.45]
+  tall 1.75
+  below 0
+  dot [-2.7,2.65]
+ as the factory has it at 0
+   1 GND     at (-1.905 -2.7) size 0.6 x 1.55
+   2 TRIG    at (-0.635 -2.7) size 0.6 x 1.55
+   3 OUT     at (0.635 -2.7) size 0.6 x 1.55
+   4 RESET   at (1.905 -2.7) size 0.6 x 1.55
+   5 CONT    at (1.905 2.7) size 0.6 x 1.55
+   6 THRES   at (0.635 2.7) size 0.6 x 1.55
+   7 DISCH   at (-0.635 2.7) size 0.6 x 1.55
+   8 VCC     at (-1.905 2.7) size 0.6 x 1.55
+  body [-2.45,-1.95,2.45,1.95]
+  tall 1.75
+  below 0
+  dot [-2.65,-2.7]
+
+C8465 WJ500V-5.08-2P
+ from the sheet, to be turned by 180
+   1 1       at (2.54 0) size 2.5 x 2.5 hole 1.5
+   2 2       at (-2.54 0) size 2.5 x 2.5 hole 1.5
+  opens [0,-1]
+  amps 10
+  body [-5.08,-5.5,5.68,4.5]
+  tall 14.07
+  below 4.2
+  dot [2.54,5.15]
+ as the factory has it at 0
+   1 1       at (-2.54 0) size 2.5 x 2.5 hole 1.5
+   2 2       at (2.54 0) size 2.5 x 2.5 hole 1.5
+  opens [0,1]
+  amps 10
+  body [-5.68,-4.5,5.08,5.5]
+  tall 14.07
+  below 4.2
+  dot [-2.54,-5.15]
+
+C15127 AO3401A
+ from the sheet, to be turned by 180, by the tape 180
+   1 G       at (-1.2 0.95) size 0.8 x 0.8
+   2 S       at (-1.2 -0.95) size 0.8 x 0.8
+   3 D       at (1.2 0) size 0.8 x 0.8
+  the board gets sot23
+  body [-0.8,-1.45,0.8,1.45]
+  tall 1.25
+  below 0
+ as the factory has it at 0
+   1 G       at (1.2 -0.95) size 0.8 x 0.8
+   2 S       at (1.2 0.95) size 0.8 x 0.8
+   3 D       at (-1.2 0) size 0.8 x 0.8
+  body [-0.8,-1.45,0.8,1.45]
+  tall 1.25
+  below 0
+
+C20526 MMBT3904
+ from the sheet, to be turned by 180, by the tape 180
+   1 B       at (-1.01 0.95) size 0.8 x 0.6
+   2 E       at (-1.01 -0.95) size 0.8 x 0.6
+   3 C       at (1.01 0) size 0.8 x 0.6
+  the board gets sot23
+  body [-0.65,-1.45,0.65,1.45]
+  tall 1.15
+  below 0
+ as the factory has it at 0
+   1 B       at (1.01 -0.95) size 0.8 x 0.6
+   2 E       at (1.01 0.95) size 0.8 x 0.6
+   3 C       at (-1.01 0) size 0.8 x 0.6
+  body [-0.65,-1.45,0.65,1.45]
+  tall 1.15
+  below 0
+
+C20917 AO3400A
+ from the sheet, to be turned by 180, by the tape 180
+   1 G       at (-1.2 0.95) size 0.8 x 0.8
+   2 S       at (-1.2 -0.95) size 0.8 x 0.8
+   3 D       at (1.2 0) size 0.8 x 0.8
+  the board gets sot23
+  body [-0.8,-1.45,0.8,1.45]
+  tall 1.25
+  below 0
+ as the factory has it at 0
+   1 G       at (1.2 -0.95) size 0.8 x 0.8
+   2 S       at (1.2 0.95) size 0.8 x 0.8
+   3 D       at (-1.2 0) size 0.8 x 0.8
+  body [-0.8,-1.45,0.8,1.45]
+  tall 1.25
+  below 0
+
+C49257 2.54-1*3P
+ from the sheet, to be turned by 0
+   1 1       at (-2.54 0) size 1.5 x 1.5 hole 1
+   2 2       at (0 0) size 1.5 x 1.5 hole 1
+   3 3       at (2.54 0) size 1.5 x 1.5 hole 1
+  the board gets pinrow3
+  body [-3.81,-1.27,3.81,1.27]
+  tall 8.4
+  below 3.2
+ as the factory has it at 0
+   1 1       at (-2.54 0) size 1.5 x 1.5 hole 1
+   2 2       at (0 0) size 1.5 x 1.5 hole 1
+   3 3       at (2.54 0) size 1.5 x 1.5 hole 1
+  body [-3.81,-1.27,3.81,1.27]
+  tall 8.4
+  below 3.2
+
+C72484 RVT1E100M0405
+ from the sheet, to be turned by 90, not settled
+   1 +       at (0 1.8) size 1.6 x 2.6
+   2 -       at (0 -1.8) size 1.6 x 2.6
+  body [-2.15,-2.15,2.15,2.15]
+  tall 5.9
+  below 0
+  plus [-1.6,3.35]
+ not in web/drawings.json
+
+C92206 PCA9685PW/Q900,118
+ from the sheet, to be turned by 90, by the tape 90
+   1 A0      at (-2.9 4.225) size 1.5 x 0.4
+   2 A1      at (-2.9 3.575) size 1.5 x 0.4
+   3 A2      at (-2.9 2.925) size 1.5 x 0.4
+   4 A3      at (-2.9 2.275) size 1.5 x 0.4
+   5 A4      at (-2.9 1.625) size 1.5 x 0.4
+   6 LED0    at (-2.9 0.975) size 1.5 x 0.4
+   7 LED1    at (-2.9 0.325) size 1.5 x 0.4
+   8 LED2    at (-2.9 -0.325) size 1.5 x 0.4
+   9 LED3    at (-2.9 -0.975) size 1.5 x 0.4
+  10 LED4    at (-2.9 -1.625) size 1.5 x 0.4
+  11 LED5    at (-2.9 -2.275) size 1.5 x 0.4
+  12 LED6    at (-2.9 -2.925) size 1.5 x 0.4
+  13 LED7    at (-2.9 -3.575) size 1.5 x 0.4
+  14 VSS     at (-2.9 -4.225) size 1.5 x 0.4
+  15 LED8    at (2.9 -4.225) size 1.5 x 0.4
+  16 LED9    at (2.9 -3.575) size 1.5 x 0.4
+  17 LED10   at (2.9 -2.925) size 1.5 x 0.4
+  18 LED11   at (2.9 -2.275) size 1.5 x 0.4
+  19 LED12   at (2.9 -1.625) size 1.5 x 0.4
+  20 LED13   at (2.9 -0.975) size 1.5 x 0.4
+  21 LED14   at (2.9 -0.325) size 1.5 x 0.4
+  22 LED15   at (2.9 0.325) size 1.5 x 0.4
+  23 OE      at (2.9 0.975) size 1.5 x 0.4
+  24 A5      at (2.9 1.625) size 1.5 x 0.4
+  25 EXTCLK  at (2.9 2.275) size 1.5 x 0.4
+  26 SCL     at (2.9 2.925) size 1.5 x 0.4
+  27 SDA     at (2.9 3.575) size 1.5 x 0.4
+  28 VDD     at (2.9 4.225) size 1.5 x 0.4
+  body [-2.2,-4.85,2.2,4.85]
+  tall 1.1
+  below 0
+  dot [-3.2,4.95]
+ as the factory has it at 0
+   1 A0      at (-4.225 -2.9) size 0.4 x 1.5
+   2 A1      at (-3.575 -2.9) size 0.4 x 1.5
+   3 A2      at (-2.925 -2.9) size 0.4 x 1.5
+   4 A3      at (-2.275 -2.9) size 0.4 x 1.5
+   5 A4      at (-1.625 -2.9) size 0.4 x 1.5
+   6 LED0    at (-0.975 -2.9) size 0.4 x 1.5
+   7 LED1    at (-0.325 -2.9) size 0.4 x 1.5
+   8 LED2    at (0.325 -2.9) size 0.4 x 1.5
+   9 LED3    at (0.975 -2.9) size 0.4 x 1.5
+  10 LED4    at (1.625 -2.9) size 0.4 x 1.5
+  11 LED5    at (2.275 -2.9) size 0.4 x 1.5
+  12 LED6    at (2.925 -2.9) size 0.4 x 1.5
+  13 LED7    at (3.575 -2.9) size 0.4 x 1.5
+  14 VSS     at (4.225 -2.9) size 0.4 x 1.5
+  15 LED8    at (4.225 2.9) size 0.4 x 1.5
+  16 LED9    at (3.575 2.9) size 0.4 x 1.5
+  17 LED10   at (2.925 2.9) size 0.4 x 1.5
+  18 LED11   at (2.275 2.9) size 0.4 x 1.5
+  19 LED12   at (1.625 2.9) size 0.4 x 1.5
+  20 LED13   at (0.975 2.9) size 0.4 x 1.5
+  21 LED14   at (0.325 2.9) size 0.4 x 1.5
+  22 LED15   at (-0.325 2.9) size 0.4 x 1.5
+  23 OE      at (-0.975 2.9) size 0.4 x 1.5
+  24 A5      at (-1.625 2.9) size 0.4 x 1.5
+  25 EXTCLK  at (-2.275 2.9) size 0.4 x 1.5
+  26 SCL     at (-2.925 2.9) size 0.4 x 1.5
+  27 SDA     at (-3.575 2.9) size 0.4 x 1.5
+  28 VDD     at (-4.225 2.9) size 0.4 x 1.5
+  body [-4.85,-2.2,4.85,2.2]
+  tall 1.1
+  below 0
+  dot [-4.95,-3.2]
+
+C158012 B2B-XH-A(LF)(SN)
+ from the sheet, to be turned by 0
+   1 1       at (1.25 0) size 1.65 x 1.65 hole 1.05
+   2 2       at (-1.25 0) size 1.65 x 1.65 hole 1.05
+  opens "up"
+  amps 3
+  body [-3.7,-2.35,3.7,3.4]
+  tall 7
+  below 3.4
+  dot [4.3,0]
+ as the factory has it at 0
+   1 1       at (1.25 0) size 1.65 x 1.65 hole 1.05
+   2 2       at (-1.25 0) size 1.65 x 1.65 hole 1.05
+  opens "up"
+  amps 3
+  body [-3.7,-2.35,3.7,3.4]
+  tall 7
+  below 3.4
+  dot [4.3,0]
+
+C173752 S2B-PH-K-S(LF)(SN)
+ from the sheet, to be turned by 180
+   1 1       at (-1 0) size 1.4 x 1.4 hole 0.8
+   2 2       at (1 0) size 1.4 x 1.4 hole 0.8
+  opens [0,-1]
+  amps 2
+  body [-2.95,-6.25,2.95,1.35]
+  tall 4.8
+  below 3.4
+  dot [-3.5,0]
+ as the factory has it at 0
+   1 1       at (1 0) size 1.4 x 1.4 hole 0.8
+   2 2       at (-1 0) size 1.4 x 1.4 hole 0.8
+  opens [0,1]
+  amps 2
+  body [-2.95,-1.35,2.95,6.25]
+  tall 4.8
+  below 3.4
+  dot [3.5,0]
+
+C318884 TS-1187A-B-A-B
+ from the sheet, to be turned by 0
+   1 A       at (-3 1.875) size 1 x 0.75
+   2 B       at (3 1.875) size 1 x 0.75
+   3 C       at (-3 -1.875) size 1 x 0.75
+   4 D       at (3 -1.875) size 1 x 0.75
+  joined [["1","2"],["3","4"]]
+  body [-2.55,-2.55,2.55,2.55]
+  tall 1.5
+  below 0
+  ring 2.6
+  dot [-3,2.75]
+ as the factory has it at 0
+   1 A       at (-3 1.875) size 1 x 0.75
+   2 B       at (3 1.875) size 1 x 0.75
+   3 C       at (-3 -1.875) size 1 x 0.75
+   4 D       at (3 -1.875) size 1 x 0.75
+  joined [["1","2"],["3","4"]]
+  body [-2.55,-2.55,2.55,2.55]
+  tall 1.5
+  below 0
+  ring 2.6
+  dot [-3,2.75]
+
+C338175 16ZLH1000MEFC10X16
+ from the sheet, to be turned by 90
+   1 +       at (0 2.5) size 1.8 x 1.8 hole 0.9
+   2 -       at (0 -2.5) size 1.8 x 1.8 hole 0.9
+  body [-5.25,-5.25,5.25,5.25]
+  tall 17.5
+  below 3
+  ring 10.5
+  round true
+  plus [0,4.3]
+ as the factory has it at 0
+   1 +       at (-2.5 0) size 1.8 x 1.8 hole 0.9
+   2 -       at (2.5 0) size 1.8 x 1.8 hole 0.9
+  body [-5.25,-5.25,5.25,5.25]
+  tall 17.5
+  below 3
+  ring 10.5
+  round true
+  plus [-4.3,0]
+
+C492401 PZ254V-11-02P
+ from the sheet, to be turned by 0
+   1 1       at (-1.27 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (1.27 0) size 1.5 x 1.5 hole 1.02
+  the board gets pinrow2
+  body [-2.54,-1.25,2.54,1.25]
+  tall 8.8
+  below 3.2
+ as the factory has it at 0
+   1 1       at (-1.27 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (1.27 0) size 1.5 x 1.5 hole 1.02
+  body [-2.54,-1.25,2.54,1.25]
+  tall 8.8
+  below 3.2
+
+C492403 PZ254V-11-04P
+ from the sheet, to be turned by 0
+   1 1       at (-3.81 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (-1.27 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (1.27 0) size 1.5 x 1.5 hole 1.02
+   4 4       at (3.81 0) size 1.5 x 1.5 hole 1.02
+  the board gets pinrow4
+  body [-5.08,-1.25,5.08,1.25]
+  tall 8.8
+  below 3.2
+ as the factory has it at 0
+   1 1       at (-3.81 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (-1.27 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (1.27 0) size 1.5 x 1.5 hole 1.02
+   4 4       at (3.81 0) size 1.5 x 1.5 hole 1.02
+  body [-5.08,-1.25,5.08,1.25]
+  tall 8.8
+  below 3.2
+
+C541850 PM254V-11-03-H85
+ from the sheet, to be turned by 0
+   1 1       at (-2.54 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (0 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (2.54 0) size 1.5 x 1.5 hole 1.02
+  the board gets pinrow3_female
+  body [-4.0600000000000005,-1.25,4.0600000000000005,1.25]
+  tall 8.65
+  below 3.4
+ as the factory has it at 0
+   1 1       at (-2.54 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (0 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (2.54 0) size 1.5 x 1.5 hole 1.02
+  body [-4.06,-1.25,4.06,1.25]
+  tall 8.65
+  below 3.4
+
+C965820 XL-2012WWC
+ from the sheet, to be turned by 0, by the tape 0
+   1 K       at (-0.8 0) size 0.6 x 1.2
+   2 A       at (0.8 0) size 0.6 x 1.2
+  the board gets led0805
+  body [-1,-0.625,1,0.625]
+  tall 0.8
+  below 0
+ as the factory has it at 0
+   1 K       at (-0.8 0) size 0.6 x 1.2
+   2 A       at (0.8 0) size 0.6 x 1.2
+  body [-1,-0.625,1,0.625]
+  tall 0.8
+  below 0
+
+C2678753 PCA9685PW,118
+ from the sheet, to be turned by 0, by the tape 90, not settled
+   1 A0      at (-2.9 4.225) size 1.5 x 0.4
+   2 A1      at (-2.9 3.575) size 1.5 x 0.4
+   3 A2      at (-2.9 2.925) size 1.5 x 0.4
+   4 A3      at (-2.9 2.275) size 1.5 x 0.4
+   5 A4      at (-2.9 1.625) size 1.5 x 0.4
+   6 LED0    at (-2.9 0.975) size 1.5 x 0.4
+   7 LED1    at (-2.9 0.325) size 1.5 x 0.4
+   8 LED2    at (-2.9 -0.325) size 1.5 x 0.4
+   9 LED3    at (-2.9 -0.975) size 1.5 x 0.4
+  10 LED4    at (-2.9 -1.625) size 1.5 x 0.4
+  11 LED5    at (-2.9 -2.275) size 1.5 x 0.4
+  12 LED6    at (-2.9 -2.925) size 1.5 x 0.4
+  13 LED7    at (-2.9 -3.575) size 1.5 x 0.4
+  14 VSS     at (-2.9 -4.225) size 1.5 x 0.4
+  15 LED8    at (2.9 -4.225) size 1.5 x 0.4
+  16 LED9    at (2.9 -3.575) size 1.5 x 0.4
+  17 LED10   at (2.9 -2.925) size 1.5 x 0.4
+  18 LED11   at (2.9 -2.275) size 1.5 x 0.4
+  19 LED12   at (2.9 -1.625) size 1.5 x 0.4
+  20 LED13   at (2.9 -0.975) size 1.5 x 0.4
+  21 LED14   at (2.9 -0.325) size 1.5 x 0.4
+  22 LED15   at (2.9 0.325) size 1.5 x 0.4
+  23 OE      at (2.9 0.975) size 1.5 x 0.4
+  24 A5      at (2.9 1.625) size 1.5 x 0.4
+  25 EXTCLK  at (2.9 2.275) size 1.5 x 0.4
+  26 SCL     at (2.9 2.925) size 1.5 x 0.4
+  27 SDA     at (2.9 3.575) size 1.5 x 0.4
+  28 VDD     at (2.9 4.225) size 1.5 x 0.4
+  body [-2.2,-4.85,2.2,4.85]
+  tall 1.1
+  below 0
+  dot [-3.2,4.95]
+ not in web/drawings.json
+
+C2688664 MP34DT05TR-A
+ from the sheet, to be turned by 270, by the tape 180, not settled
+   1 VDD     at (0.425 -0.675) size 0.4 x 0.95
+   2 L/R     at (0.425 0.675) size 0.4 x 0.95
+   3 CLK     at (-0.425 0.675) size 0.4 x 0.95
+   4 DOUT    at (-0.425 -0.675) size 0.4 x 0.95
+   5 GND     at (0 -1.725) size 1.1 x 0.35
+   6 GND     at (1.225 0) size 0.35 x 2.1
+   7 GND     at (0 1.725) size 1.1 x 0.35
+   8 GND     at (-1.225 0) size 0.35 x 2.1
+  body [-1.5,-2,1.5,2]
+  tall 1.1
+  below 0
+  dot [0.9,-2.6]
+ not in web/drawings.json
+
+C2832270 PM254V-11-07-H85
+ from the sheet, to be turned by 0
+   1 1       at (-7.62 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (-5.08 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (-2.54 0) size 1.5 x 1.5 hole 1.02
+   4 4       at (0 0) size 1.5 x 1.5 hole 1.02
+   5 5       at (2.54 0) size 1.5 x 1.5 hole 1.02
+   6 6       at (5.08 0) size 1.5 x 1.5 hole 1.02
+   7 7       at (7.62 0) size 1.5 x 1.5 hole 1.02
+  the board gets pinrow7_female
+  body [-9.14,-1.25,9.14,1.25]
+  tall 8.75
+  below 3.45
+ as the factory has it at 0
+   1 1       at (-7.62 0) size 1.5 x 1.5 hole 1.02
+   2 2       at (-5.08 0) size 1.5 x 1.5 hole 1.02
+   3 3       at (-2.54 0) size 1.5 x 1.5 hole 1.02
+   4 4       at (0 0) size 1.5 x 1.5 hole 1.02
+   5 5       at (2.54 0) size 1.5 x 1.5 hole 1.02
+   6 6       at (5.08 0) size 1.5 x 1.5 hole 1.02
+   7 7       at (7.62 0) size 1.5 x 1.5 hole 1.02
+  body [-9.14,-1.25,9.14,1.25]
+  tall 8.75
+  below 3.45
+
+C2969844 IMP34DT05TR
+ from the sheet, to be turned by 180, by the tape 180
+   1 VDD     at (0.425 -0.675) size 0.4 x 0.95
+   2 L/R     at (0.425 0.675) size 0.4 x 0.95
+   3 CLK     at (-0.425 0.675) size 0.4 x 0.95
+   4 DOUT    at (-0.425 -0.675) size 0.4 x 0.95
+   5 GND     at (0 -1.725) size 1.1 x 0.35
+   6 GND     at (1.225 0) size 0.35 x 2.1
+   7 GND     at (0 1.725) size 1.1 x 0.35
+   8 GND     at (-1.225 0) size 0.35 x 2.1
+  body [-1.5,-2,1.5,2]
+  tall 1.1
+  below 0
+  dot [0.9,-2.6]
+ as the factory has it at 0
+   1 VDD     at (-0.425 0.675) size 0.4 x 0.95
+   2 L/R     at (-0.425 -0.675) size 0.4 x 0.95
+   3 CLK     at (0.425 -0.675) size 0.4 x 0.95
+   4 DOUT    at (0.425 0.675) size 0.4 x 0.95
+   5 GND     at (0 1.725) size 1.1 x 0.35
+   6 GND     at (-1.225 0) size 0.35 x 2.1
+   7 GND     at (0 -1.725) size 1.1 x 0.35
+   8 GND     at (1.225 0) size 0.35 x 2.1
+  body [-1.5,-2,1.5,2]
+  tall 1.1
+  below 0
+  dot [-0.9,2.6]
+
+C7371920 XL-2835YWC-02
+ from the sheet, to be turned by 180, by the tape 180
+   1 A       at (-1.35 0) size 1 x 2.3
+   2 K       at (0.8 0) size 2.1 x 2.3
+  body [-1.75,-1.4,1.75,1.4]
+  tall 0.79
+  below 0
+  bar [2.2,-1.4,2.2,1.4]
+ as the factory has it at 0
+   1 A       at (1.35 0) size 1 x 2.3
+   2 K       at (-0.8 0) size 2.1 x 2.3
+  body [-1.75,-1.4,1.75,1.4]
+  tall 0.79
+  below 0
+  bar [-2.2,1.4,-2.2,-1.4]
+
+C52917433 WS2812B-V6
+ from the sheet, to be turned by 0
+   1 VDD     at (-2.45 1.65) size 1.5 x 1
+   2 DOUT    at (-2.45 -1.65) size 1.5 x 1
+   3 VSS     at (2.45 -1.65) size 1.5 x 1
+   4 DIN     at (2.45 1.65) size 1.5 x 1
+  body [-2.5,-2.5,2.5,2.5]
+  tall 1.57
+  below 0
+  dot [-3.6,1.65]
+ as the factory has it at 0
+   1 VDD     at (-2.45 1.65) size 1.5 x 1
+   2 DOUT    at (-2.45 -1.65) size 1.5 x 1
+   3 VSS     at (2.45 -1.65) size 1.5 x 1
+   4 DIN     at (2.45 1.65) size 1.5 x 1
+  body [-2.5,-2.5,2.5,2.5]
+  tall 1.57
+  below 0
+  dot [-3.6,1.65]
+
+resistor 1206, by [3.2,1.6,0.6,1.5,1.05,1.8]
+   1         at (-1.275 0) size 1.05 x 1.8
+   2         at (1.275 0) size 1.05 x 1.8
+  body [-1.6,-0.8,1.6,0.8]
+  tall 0.6
+  below 0
+
+resistor 0402, by [1,0.5,0.4,0.45,0.6,0.6]
+   1         at (-0.525 0) size 0.6 x 0.6
+   2         at (0.525 0) size 0.6 x 0.6
+  body [-0.5,-0.25,0.5,0.25]
+  tall 0.4
+  below 0
+
+resistor 0603, by [1.55,0.85,0.5,0.75,0.75,1]
+   1         at (-0.75 0) size 0.75 x 1
+   2         at (0.75 0) size 0.75 x 1
+  body [-0.775,-0.425,0.775,0.425]
+  tall 0.5
+  below 0
+
+resistor 0805, by [2,1.25,0.6,1,0.95,1.45]
+   1         at (-0.975 0) size 0.95 x 1.45
+   2         at (0.975 0) size 0.95 x 1.45
+  body [-1,-0.625,1,0.625]
+  tall 0.6
+  below 0
+
+capacitor 1206, by [3.2,1.6,1.8]
+   1         at (-1.463 0) size 1.125 x 1.75
+   2         at (1.463 0) size 1.125 x 1.75
+  body [-1.601,-0.8,1.6,0.8]
+  tall 1.8
+  below 0
+
+capacitor 0402, by [1,0.5,0.55]
+   1         at (-0.51 0) size 0.54 x 0.64
+   2         at (0.51 0) size 0.54 x 0.64
+  body [-0.5,-0.25,0.5,0.25]
+  tall 0.55
+  below 0
+
+capacitor 0603, by [1.6,0.8,0.9]
+   1         at (-0.825 0) size 0.8 x 0.95
+   2         at (0.825 0) size 0.8 x 0.95
+  body [-0.8,-0.4,0.8,0.4]
+  tall 0.9
+  below 0
+
+capacitor 0805, by [2,1.25,1.45]
+   1         at (-0.912 0) size 1.025 x 1.4
+   2         at (0.913 0) size 1.025 x 1.4
+  body [-1,-0.625,1,0.625]
+  tall 1.45
+  below 0

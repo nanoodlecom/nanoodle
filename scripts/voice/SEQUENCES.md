@@ -2,6 +2,8 @@
 
 A game receives a single [Voice Network](README.md). Its English voice includes five generators for the sound source and performance, five temporal generators for acoustics and rendering, and one spelling generator. Each of the eleven has its own critic and 20,000-row trainable prior during training. A game runs the generators with selected learned rows. It has no critic, optimizer or recordings.
 
+For Studio 5, keep the five temporal acoustic and rendering fits here. Use [the longer spelling fit](DELIVERY.md#pronunciation) and the [learned delivery input](DELIVERY.md#reproduce-the-delivery) for the final export.
+
 ## What changed in Studio 4
 
 The five source generators retain their Studio 3 weights. [Sequence](sequence.py) loads the previous convolutions for the remaining six tasks. An eight-dimensional particle is projected into the first layer before the nonlinearity. We share this contribution across frames so that successive frames of one word or line agree. The player caches the resulting bias for each row. It never edits the shared weights.

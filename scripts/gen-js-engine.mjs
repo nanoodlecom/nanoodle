@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join, posix } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkedSite } from "./lib/probe-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -169,7 +169,7 @@ function transformModule(name, code) {
   });
 
   // export (async) function / generator / class / const / let / var
-  out = out.replace(/^export\s+(async\s+function|function\*?|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
+  out = out.replace(/^export\s+((?:async\s+)?function\*?|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
     exportNames.push(id);
     return `${kind} ${id}`;
   });
@@ -183,7 +183,10 @@ function transformModule(name, code) {
   // game.mjs imports its own copy only when the host's is too old, and the packed copy can be that one.
   const source = /\bimport\(\s*(["'])\.\/patchling\/index\.js\1\s*\)/g, site = 'import(__vendorUrl("patchling/index.js"))';
   if ((out.match(source)?.length ?? 0) !== (["nodes.mjs", "game.mjs"].includes(name) ? 1 : 0)) throw new Error(`${name}: check its Patchling import`);
-  out = out.replace(source, () => name === "nodes.mjs" ? `(window.NoodlePatchling ? Promise.resolve(window.NoodlePatchling) : ${site})` : site);
+  // A current downloaded app can have a host that still supplies the old API.
+  // Prefer the bundled implementation when it supports partial edits.
+  const packed = name === "game.mjs" ? "window.NoodlePatchling?.applyPartial" : "window.NoodlePatchling";
+  out = out.replace(source, () => `(${packed} ? Promise.resolve(window.NoodlePatchling) : ${site})`);
 
   const tail = exportNames.length ? `\n${exportNames.map((id) => `__x.${id} = ${id};`).join(" ")}` : "";
   return { deps: [...deps], body: out + tail };
@@ -290,11 +293,19 @@ if (!sceneBlock.test(viewer)) throw new Error("glb-viewer.js is missing its shar
 const nextViewer = viewer.replace(sceneBlock, () => "  // GLTF-SCENE:BEGIN\n" +
   scene.split("\n").map(line => line ? "  " + line : "").join("\n") + "\n  // GLTF-SCENE:END");
 
+// Train Network learns in a worker. The editor's policy allows no WebAssembly in its own page or in a blob: worker,
+// but a worker from a file follows the policy of that file.
+const trainPath = join(SITE, "vendor", "trainnet-worker.js"), trainCur = existsSync(trainPath) ? readFileSync(trainPath, "utf8") : null;
+const { trainerSource } = await import(pathToFileURL(join(SRC, "trainnet", "crew.mjs")));
+const trainFile = `/* The training of the Train Network step — generated from nanoodle-js/src/trainnet by scripts/gen-js-engine.mjs */\n${trainerSource()}\n`;
+new Function("location", "Worker", trainFile);
+
 const packPath = join(SITE, "vendor", "patchling-app.js"), packCur = existsSync(packPath) ? readFileSync(packPath, "utf8") : null;
 
 if (check) {
   const stale = [];
   if (packCur !== patchlingFile) stale.push("vendor/patchling-app.js");
+  if (trainCur !== trainFile) stale.push("vendor/trainnet-worker.js");
   if (viewer !== nextViewer) stale.push("vendor/glb-viewer.js");
   if (next !== html) stale.push("play.html");
   if (vendorCur !== vendorFile) stale.push("vendor/njs-engine.js");
@@ -303,12 +314,13 @@ if (check) {
   process.exit(1);
 }
 
-if (next === html && vendorCur === vendorFile && nextViewer === viewer && packCur === patchlingFile) {
+if (next === html && vendorCur === vendorFile && nextViewer === viewer && packCur === patchlingFile && trainCur === trainFile) {
   console.log(`✓ njs-engine: already current (nanoodle-js@${version})`);
 } else {
   if (nextViewer !== viewer) writeFileSync(viewerPath, nextViewer);
   if (next !== html) writeFileSync(PLAY, next);
   if (vendorCur !== vendorFile) writeFileSync(VENDOR, vendorFile);
   if (packCur !== patchlingFile) writeFileSync(packPath, patchlingFile);
+  if (trainCur !== trainFile) writeFileSync(trainPath, trainFile);
   console.log(`✓ njs-engine: embedded nanoodle-js@${version} (${modules.size} modules, ${(bundle.length / 1024).toFixed(0)} KB) into play.html + vendor/njs-engine.js`);
 }

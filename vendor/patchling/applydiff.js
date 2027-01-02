@@ -1435,9 +1435,10 @@ export function replayPatch(originalContent, patch) {
 }
 
 /**
- * @typedef {{anchored?: boolean, trustCounts?: boolean, additionsCreate?: boolean, plan?: Parameters<typeof anchorHunks>[5]}} ReplayOptions
+ * @typedef {{anchored?: boolean, trustCounts?: boolean, additionsCreate?: boolean, inventedRow?: boolean, plan?: Parameters<typeof anchorHunks>[5]}} ReplayOptions
  *   `trustCounts` reads `++` rows literally in every exactly counted hunk.
  *   `additionsCreate` lets anchored additions without old rows create an absent file.
+ *   `inventedRow` leaves out a deleted row that the file never had, and returns null if there is none.
  */
 function parseHunks(patch, literalCR, options, operation) {
   const hunks = readHunks(contentLines(patch, literalCR), hasGitIndex(patch), options, operation);
@@ -1654,7 +1655,7 @@ export function dropsNewline(ops, unterminated) {
  * @param {string} originalContent
  * @param {string} patch
  * @param {ReplayOptions} [options]
- * @returns {string | null} null only for an anchored hunk without a match
+ * @returns {string | null} null only for an anchored hunk without a match, or without an invented row to leave out
  * @throws {PatchError}
  */
 export function applySinglePatch(originalContent, patch, options = {}) {
@@ -1677,8 +1678,10 @@ export function applySinglePatch(originalContent, patch, options = {}) {
   if (anchored) {
     hunks = anchorHunks(originalContent, originalLines, hunks, unterminated, literalCR || hasGitIndex(patch), plan);
     if (!hunks) return null;
-  } else if (options.trustCounts) {
+  } else {
     hunks = hunks.map(hunk => ({ ...hunk, ops: withoutBlankEnd(originalLines, hunk.ops)?.ops ?? hunk.ops }));
+    if (options.inventedRow) hunks = withoutInventedRow(originalLines, hunks);
+    if (!hunks) return null;
   }
   const index = new LineIndex(originalLines), indexed = worthIndexing(hunks);
   let highest = 0;
@@ -2401,6 +2404,50 @@ function modelDeletions(hunks, originalLines) {
   return deletions;
 }
 
+// Different lines of code often score above 0.5. From 0.8 a line can stand for another one.
+const LOOKALIKE = 0.7;
+
+/**
+ * Leave out the only deleted row of a patch that the file does not have. Models invent one inside a block that they
+ * replace. It has to stand between two deleted rows that are neighbors in the file, so nothing can be left there, and
+ * no row of the file may resemble it. The other old rows of its hunk have to be in exactly one place.
+ * @param {string[]} lines
+ * @param {any[]} hunks
+ * @returns {any[] | null} null if the patch has no such row
+ */
+function withoutInventedRow(lines, hunks) {
+  const present = new Set(lines);
+  const missing = hunks.flatMap(({ ops }) => ops.filter(op => op.kind === 'del' && !present.has(op.text)));
+  if (missing.length !== 1) return null;
+  const [row] = missing, { ops } = hunks.find(hunk => hunk.ops.includes(row));
+  const old = ops.filter(op => op.kind !== 'add'), at = old.indexOf(row);
+  if (row.noNewline || old[at - 1]?.kind !== 'del' || old[at + 1]?.kind !== 'del') return null;
+  const sites = blockSites(lines, old.filter(op => op !== row).map(op => op.text));
+  if (sites.next().done || !sites.next().done) return null;
+  const key = trivialKey(row.text);
+  if (key.length < 4 || key.length > MAX_SCORED) return null; // Too short or too long to compare.
+  if (lines.some(line => anchorScore(key, trivialKey(line), LOOKALIKE) > LOOKALIKE)) return null;
+  return hunks.map(hunk => (hunk.ops === ops ? { ...hunk, ops: ops.filter(op => op !== row) } : hunk));
+}
+
+/**
+ * What an exact patch makes of a file if its invented row is left out. Nothing confirms that the row was a mistake,
+ * so this can only check a repair.
+ * @param {string} originalContent
+ * @param {string} patch
+ * @returns {string | null}
+ */
+function applyWithoutInventedRow(originalContent, patch) {
+  try {
+    const sections = singleFileSections(patch, originalContent);
+    if (sections.length !== 1 || checkOperation(originalContent, sections[0]) !== 'apply') return null;
+    return applySinglePatch(originalContent, sections[0], { inventedRow: true });
+  } catch (error) {
+    if (error instanceof PatchError) return null;
+    throw error;
+  }
+}
+
 /**
  * Whether `updatedContent` does something other than apply this diff's
  * `+`/`-` lines to `originalContent`.
@@ -2409,6 +2456,7 @@ function modelDeletions(hunks, originalLines) {
  * shifts and identifier translations. For unaligned hunks, fuzzy matching
  * is limited to the named edits. Every surviving line stays in order. An added
  * line follows a renamed name as far as the old rows around it show the new one.
+ * A deleted row that the file never had is excused only if the rest is exact.
  *
  * @param {string} originalContent
  * @param {string} updatedContent
@@ -2435,11 +2483,14 @@ export function diffOutputViolatesIntent(originalContent, updatedContent, patch)
   const literalCR = readsCR(patch, originalContent);
   const originalLines = contentLines(originalContent || '', literalCR);
   const updatedLines = contentLines(updatedContent || '', literalCR);
+  const isUpdated = text => {
+    const expected = contentLines(text, literalCR);
+    return expected.length === updatedLines.length && expected.every((line, i) => line === updatedLines[i]);
+  };
   const local = applyExact(originalContent || '', patch) ?? applyChangesOnly(originalContent || '', patch);
-  if (local !== null) {
-    const expected = contentLines(local, literalCR);
-    return expected.length !== updatedLines.length || expected.some((line, i) => line !== updatedLines[i]);
-  }
+  if (local !== null) return !isUpdated(local);
+  const rebuilt = applyWithoutInventedRow(originalContent || '', patch);
+  if (rebuilt !== null && isUpdated(rebuilt)) return false;
   const deletions = modelDeletions(hunks, originalLines);
   return !isPlusMinusEdit(originalLines, updatedLines, lineCounts(deletions), hunks);
 }

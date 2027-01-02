@@ -12,7 +12,8 @@ const WIRE_INPUT_FIELDS = {
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
   collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
-  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort", trainnet:"model prompt training rounds reasoningEffort",
+  circuit:"model prompt rounds reasoningEffort", case:"model prompt rounds reasoningEffort", program:"model prompt rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
   moveset:"moves take speed",
@@ -30,7 +31,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
+  transcribe:"model language output", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -163,6 +164,26 @@ function inLimits(v, d){
   if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
   return v;
 }
+
+// Only a model-level declaration for automatic routing describes all the
+// routes this request can take. A partial list or a provider hint cannot.
+function chatTemperatureRange(m){
+  const s = m?.sampling_parameters, params = s?.supported_parameters;
+  const record = v=> v && typeof v==="object" && !Array.isArray(v);
+  if(!record(s) || s.status!=="declared" || s.scope!=="automatic_routes" ||
+     !Array.isArray(params) || !params.every(name=> typeof name==="string") || !params.includes("temperature")) return null;
+  const bounds = s.constraints?.temperature;
+  if(!record(s.constraints) || !record(bounds)) return null;
+  const low = Object.hasOwn(bounds, "minimum"), high = Object.hasOwn(bounds, "maximum");
+  if(!low && !high) return null;
+  const min = low ? bounds.minimum : 0, max = high ? bounds.maximum : 2;
+  return Number.isFinite(min) && Number.isFinite(max) && 0<=min && min<=max && max<=2 ? { min, max } : null;
+}
+function fittedTemperature(value, range){
+  const n = typeof value==="number" || (typeof value==="string" && value.trim()) ? +value : NaN;
+  return Math.min(range.max, Math.max(range.min, Number.isFinite(n) ? n : 0.8));
+}
+
 // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
 // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){
@@ -229,6 +250,82 @@ function sureText(wire, links, find){
   }
   const text = writtenText(src);
   return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
+}
+// A whole JSON setting arrives before its individual option wires. Never
+// spread the text itself into a request as one numeric key per character.
+function jsonSettingPort(type, port){
+  return (port==="modelOpts" || port==="loras") && Object.hasOwn(WIRE_INPUT_FIELDS, type)
+    && WIRE_INPUT_FIELDS[type].split(" ").includes(port);
+}
+function wiredJsonSetting(port, text){
+  const list = port==="loras";
+  if(text==null || typeof text==="string" && !text.trim()) return list ? [] : {};
+  let value;
+  try{ value = JSON.parse(typeof text==="string" ? text : JSON.stringify(text)); }catch{ return null; }
+  if(!value || typeof value!=="object" || Array.isArray(value)!==list) return null;
+  // Match the library's JSON reader before the request is serialized.
+  const deep = (v, left)=> !!v && typeof v==="object" && (!left || Object.values(v).some(item=> deep(item, left-1)));
+  return deep(value, 512) ? null : value;
+}
+function fillJsonFields(type, fields, wired){
+  for(const port of Object.keys(wired)){
+    if(!jsonSettingPort(type, port)) continue;
+    const value = wiredJsonSetting(port, wired[port]);
+    if(value===null) return t(port==="loras" ? "loras expects a JSON list." : "modelOpts expects a JSON object.");
+    fields[port] = value;
+  }
+  return "";
+}
+// An optional blank leaves the saved value alone. An upstream writer
+// replaces it, so do not check the saved options while the result is pending.
+function plannedJsonSettings(n, links, find){
+  const wired = {};
+  for(const l of links || []){
+    if(l.to.node!==n.id || !jsonSettingPort(n.type, l.to.port)) continue;
+    const text = sureText(l, links, find);
+    if(text===""){
+      // Text with no value is a missing input. A nonempty all-space value clears the setting.
+      const source = find(l.from.node);
+      if(source?.type==="text" && !source.fields?.text) return null;
+    }
+    if(text!==null) wired[l.to.port] = text;
+  }
+  return wired;
+}
+function plannedJsonFields(n, fields, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  if(!wired || !Object.keys(wired).length) return fields;
+  const next = { ...fields };
+  fillJsonFields(n.type, next, wired);
+  return next;
+}
+function wiredJsonProblem(n, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
+}
+// A fresh copy for the card's controls, cost preview and request. Keep legacy single-row graphs working.
+function nodeLoras(n){
+  // Null rows and whitespace are blank. Zero and false still need URL validation.
+  const { loras, loraUrl, loraStrength } = n.fields;
+  if(Array.isArray(loras)) return loras.map(r=> ({ ...r, url:String(r?.url ?? "").trim() }));
+  const url = String(loraUrl ?? "").trim();
+  return url || loraStrength!=null && loraStrength!=="" ? [{ url, strength:loraStrength ?? "" }] : [];
+}
+function loraParams(n, row){
+  if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
+  const rows = nodeLoras(n).filter(r=> r.url);
+  if(!rows.length) return {};
+  const items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
+    return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
+  });
+  return loraBodyFor(n.fields.model, items);
+}
+// The request builder checks only the adapters the chosen model actually sends.
+// A pending list has no rows yet. Never validate the saved list in its place.
+function wiredLoraProblem(n, fields, links, row){
+  if(!fields?.loras?.length || !jsonSettingPort(n.type, "loras") || !links.some(l=> l.to.node===n.id && l.to.port==="loras")) return "";
+  try{ loraParams({ type:n.type, fields }, row); }catch(e){ return e.message; }
+  return "";
 }
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
 // is, so it is not in the list.

@@ -1,5 +1,50 @@
 [
   {
+    "date": "2027-01-02",
+    "text": "New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate."
+  },
+  {
+    "date": "2027-01-02",
+    "kind": "feature",
+    "text": "Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network",
+    "i18n": {
+      "es": "Entrena una pequeña red que dibuja para tu juego. Elige Añadir nodo → Juego → Entrenar red y di qué debe aprender, como el mar de la calma a la tormenta. Un modelo de pago escribe ejemplos y la red aprende gratis en tu ordenador. Conéctala a Juego y tendrás olas que nunca se repiten. https://nanoodle.com/guide/run-headless#train-network",
+      "fr": "Entraînez un petit réseau qui dessine pour votre jeu. Choisissez Ajouter un nœud → Jeu → Entraîner un réseau et dites ce qu’il doit apprendre, comme la mer du calme à la tempête. Un modèle payant écrit des exemples, puis il apprend gratuitement sur votre ordinateur. Reliez-le à Jeu pour des vagues toujours nouvelles. https://nanoodle.com/guide/run-headless#train-network",
+      "de": "Trainiere ein kleines Netz, das für dein Spiel zeichnet. Wähle Node hinzufügen → Spiel → Netz trainieren und sag, was es lernen soll, etwa das Meer von ruhig bis stürmisch. Ein bezahltes Modell schreibt Beispiele, dann lernt es kostenlos auf deinem Computer. Verbinde es mit Spiel, und keine Welle gleicht der anderen. https://nanoodle.com/guide/run-headless#train-network",
+      "pt": "Treine uma pequena rede que desenha para o seu jogo. Escolha Adicionar nó → Jogo → Treinar rede e diga o que ela deve aprender, como o mar da calmaria à tempestade. Um modelo pago escreve exemplos e ela aprende de graça no seu computador. Conecte-a a Jogo para ter ondas que nunca se repetem. https://nanoodle.com/guide/run-headless#train-network",
+      "ja": "ゲーム用の絵を描く小さなネットワークを学習させましょう。「ノード追加」→「ゲーム」→「ネットワークを学習」を選び、「なぎから嵐までの海」のように学ばせたいものを書きます。有料モデルが見本を書き、学習はお使いのパソコン上で無料です。「ゲーム」につなぐと、同じ波は二度と出ません。 https://nanoodle.com/guide/run-headless#train-network"
+    }
+  },
+  {
+    "date": "2027-01-02",
+    "kind": "feature",
+    "workflow": "https://nanoodle.com/#example=candle-light",
+    "text": "Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.",
+    "i18n": {
+      "es": "Diseña una placa de circuito pequeña y su carcasa a partir de un boceto. Abre la vela de luz en Ejemplos o elige Añadir nodo → Hardware. Circuito te da los archivos para la fábrica, Carcasa las piezas para imprimir en 3D y Programa el código. Todo se comprueba solo en simulación y aún no se ha fabricado ninguna placa. Ejecutarlo consume crédito.",
+      "fr": "Concevez une petite carte électronique et son boîtier à partir d’un croquis. Ouvrez la bougie lumineuse dans Exemples ou choisissez Ajouter un nœud → Matériel. Circuit fournit les fichiers pour l’usine, Boîtier les pièces à imprimer en 3D et Programme le code. Tout est vérifié en simulation seulement et aucune carte n’a encore été fabriquée. L’exécution consomme du crédit.",
+      "de": "Entwirf nach einer Skizze eine kleine Platine und ihr Gehäuse. Öffne das Kerzenlicht in den Beispielen oder wähle Node hinzufügen → Hardware. „Schaltung“ liefert die Dateien für die Fabrik, „Gehäuse“ die Teile für den 3D-Druck und „Programm“ den Code. Alles wird nur in der Simulation geprüft, und noch wurde keine Platine gebaut. Durchläufe verbrauchen Guthaben.",
+      "pt": "Projete uma pequena placa de circuito e seu gabinete a partir de um esboço. Abra a vela de luz em Exemplos ou escolha Adicionar nó → Hardware. Circuito entrega os arquivos para a fábrica, Gabinete as peças para imprimir em 3D e Programa o código. Tudo é verificado só em simulação e nenhuma placa foi fabricada ainda. A execução consome crédito.",
+      "ja": "スケッチから小さな回路基板とケースを設計できます。「サンプル」でキャンドルライトを開くか、「ノード追加」→「ハードウェア」を選びます。「回路」は工場用のファイル、「ケース」は3Dプリント用の部品、「プログラム」はコードを作ります。確認はすべてシミュレーションだけで、基板はまだ製作されていません。実行にはモデルのクレジットを使います。"
+    },
+    "media": {
+      "src": "updates-media/candle-light.mp4",
+      "poster": "updates-media/candle-light.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/candle-light.en.vtt",
+        "es": "updates-media/candle-light.es.vtt",
+        "fr": "updates-media/candle-light.fr.vtt",
+        "de": "updates-media/candle-light.de.vtt",
+        "pt": "updates-media/candle-light.pt.vtt",
+        "ja": "updates-media/candle-light.ja.vtt"
+      },
+      "burned": "en"
+    }
+  },
+  {
     "date": "2027-01-01",
     "kind": "feature",
     "text": "Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/",

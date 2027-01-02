@@ -55,6 +55,7 @@ or [time a subtitle](https://nanoodle.com/examples/library/play/caption-the-clip
 | Blend two clips | Open [Transition video](https://nanoodle.com/#example=transition-video) and choose **Crossfade** or a wipe. | Set how many seconds overlap. Sound fades over the same interval. |
 | Animate a drawing locally | [Open the jellyfish animation](https://nanoodle.com/#example=moon-jelly). Change the path from Drift to Orbit. | The jellyfish should make one circuit. Replace it with a cutout or a sprite sheet from Draw 2D. |
 | Add motion to a 3D model | Connect **Build 3D** or **3D input** to **Animated**. Ask for a bow and turn off **Loop**. | The new clip holds the bow. Choose another clip to play the original motion. |
+| Design a small device | [Open the candle light](https://nanoodle.com/#example=candle-light). Describe your own device in two sentences and replace the sketch. | Read the first line of each report. The checks are simulations. No board from this example has been built. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Check a drawing | [Compare three trips](https://nanoodle.com/guide/check-a-drawing#map), then show the missing line. | Can you still trace the cheapest route? [Hide a line in the tree](https://nanoodle.com/guide/check-a-drawing#tree) and count the numbers you can reach. |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
@@ -415,7 +416,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 68 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 72 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -466,6 +467,12 @@ The editor registers 68 node types. Titles and one-line descriptions below are t
 - `lettering` — 🪡 Lettering: Make words out of cloth, thread or any material
 - `vision` — 👁 Vision: Image → text (describe / ask)
 
+### Hardware
+
+- `circuit` — 🔌 Circuit: A chat model designs a small circuit board and checks it in simulation
+- `case` — 🧰 Case: A chat model designs the 3D printed parts around a circuit board
+- `program` — 📟 Program: A chat model writes the program for the controller on a circuit board
+
 ### Game assets
 
 - `spellforge` — ✨ Spell Forge: Mix two spells into an animated sprite sheet
@@ -478,6 +485,7 @@ The editor registers 68 node types. Titles and one-line descriptions below are t
 - `effectsnet` — ✴ Effects Network: Release sparks, dust or a burst of light on impact
 - `steeringnet` — ➤ Steering Network: Let a character chase, circle or dodge a target
 - `voicenet` — 🔉 Voice Network: Give Game a voice for new lines during play
+- `trainnet` — 🧠 Train Network: Train a small network that draws new waves, flames or creatures while your game runs
 - `game` — 🎮 Game: An idea → a browser game that a model builds, plays and repairs
 
 ### Video
@@ -667,6 +675,10 @@ audio, 3D and decision models [work too](https://github.com/nanoodlecom/nanoodle
 Most settings of pictures and sound, such as `aspect` and the language of speech, need the
 image and the audio list in the same way.
 
+For a Speech step named `Narrator`, use `--set Narrator.response_format=mp3` to request MP3
+when the model supports it. The audio list also gives the model's speed range and any limit
+on voice instructions.
+
 With the list, a model that cannot work with what you wired is also refused before anything
 is paid: one that takes no reference, fewer pictures, or only a public link, or one that
 [needs a sound or a picture](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#what-a-model-needs)
@@ -705,7 +717,7 @@ await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment |
 | local 3D rendering and game assets | slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, collisionnet, effectsnet, steeringnet, voicenet |
 | local media† | localskeleton, moveset, resize, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide‖, tvideo and ivideo (also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, trainnet¶, circuit¤, case¤, program¤, animated¶, skeleton, facerig¶, artdirector (one design edit), motiondirector (edits the plan for an animation or transition) |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
 **composite** (several pictures into one), **mask** (black and white, for inpaint), **qr** (a QR
@@ -738,8 +750,11 @@ for that answer.
   **skeleton** instead. Each run of **skeleton** uses one model request. **moveset** runs
   locally on its saved rig. Pick a pack or list clips such as `Idle, Walk, Jump, Punch, Flinch`.
   Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
-- ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
+- ¶ **game, draw2d, build3d, trainnet:** a chat model writes a browser game, a drawing, a 3D model or the examples for a network as code.
   The step runs it in Chromium and lets the model improve it. See below.
+- ¤ **circuit** and **case** design a small circuit board and the printed case around it. They need
+  the circuit kit, a program of its own. **program** writes the program for the board and needs no kit.
+  See [below](#design-a-circuit-board-and-its-case).
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
   Chromium previews and checks the result locally.
 
@@ -747,9 +762,10 @@ Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main
 
 #### Long recordings and texts
 
-`transcribe` takes a recording of an hour and more, and `tts` a text of any length up to 40 times the
-limit of its model. What a model does not take whole goes out in parts, one paid request each, and
-you get one result. A recording that is no WAV needs `ffmpeg` for that.
+`transcribe` and `tts` can split long recordings and texts into up to 40 paid requests and
+return one result. For recordings in formats other than WAV, splitting requires `ffmpeg`.
+The number of Speech requests depends on the [model's limit and the split points](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#a-long-text-to-speak).
+Qwen Audio 4 TTS counts Han characters twice. Kotoba TTS measures the text in UTF-8 bytes.
 
 When a part fails or you stop the run, nothing that you paid for is lost: run the same command again,
 with the same `--out`. It sends only what is missing. The parts wait in `unfinished-parts` in that folder.
@@ -847,6 +863,25 @@ HTML file. Your scripts can call the selected methods on `window.kitNetwork` off
 See [Game networks](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#game-networks) for the inputs, effects
 and movement controls.
 
+#### Train a network for a game
+
+`trainnet` trains a small neural network for one thing that your game needs: waves, flames,
+dungeon floors, creatures, a height map. In the game it makes new ones while you play.
+
+```sh
+nanoodle run ocean.json --input "What should it learn?=The sea from above, from calm to a storm" --out ./ocean
+```
+
+A chat model writes a program that makes examples, and the step checks and improves it. Then the
+network learns from 512 of them on your computer, which takes one to three minutes and costs
+nothing. The `network` output goes into `trained` on a Game step, which tells its model how to use
+it. `preview` is a small page that runs the network, `guide` explains it, and `report` says how
+close it came to real examples. To change it, wire `network` into another Train Network step.
+
+It draws 32 × 32 pixels, as a still or as a clip of 8 frames, which the game scales up smoothly.
+Large, soft shapes come out best. See
+[A network trained for a game](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#a-network-trained-for-a-game).
+
 #### Draw a sprite sheet or build a 3D model
 
 `draw2d` and `build3d` ask a chat model for code instead of pixels. The step runs the code
@@ -863,6 +898,38 @@ nanoodle run knight.json --input "3D model=A stout knight. Clips: idle, walk, at
   other GLB file, also one with a skeleton, and adds parts and animations to it.
 
 With `google/gemini-4-helium`, one drawing or model cost 0.05 to 0.12 USD in our tests.
+
+#### Design a circuit board and its case
+
+`circuit` turns a description, with sketches if you have any, into a board: schematic, layout,
+parts with prices, and the files a factory asks for. `case` designs printed parts around it.
+A chat model writes both as code, and the circuit kit checks them: parts exist and are in stock,
+every wire is routed, voltages fit, nothing in the case collides. `program` writes the program for
+the module on the board and reads it against the wires: the right pins for the right things, every
+wired pin read or set, every button held by its pull-up.
+
+Take [candle-light.json](https://github.com/nanoodlecom/nanoodle-js/blob/main/examples/candle-light.json)
+and your own sketch and words:
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/nanoodlecom/nanoodle
+git -C nanoodle sparse-checkout set vendor/circuit-kit   # the kit, and nothing else of the website
+npm install --prefix nanoodle/vendor/circuit-kit   # the two packages that it needs
+export NANOODLE_CIRCUIT_KIT=$PWD/nanoodle/vendor/circuit-kit
+nanoodle run candle-light.json --input "Sketch=@sketch.jpg" --out ./candle --save-step circuit --save-step program
+```
+
+- Read the first line of each report. Only `finished` means that every check passed and that the
+  model found everything you asked for. `NOT AS ASKED` names what is missing.
+  `NOT COMPARED` and `NOT FULLY CHECKED` ask you to look yourself, for example because a repair
+  took lights away, or because no picture shows a point that you asked for.
+- Below it stands the list of what you asked for. Go through it yourself before you order.
+- With a failed check you still see the result, marked, but get no files to order or print from.
+- The checks are computed. Nobody has built the thing yet, so look it over before you order.
+- Nobody has run the program either, and its report says so. Try it on the board before you close
+  the case. The numbers to change, such as how hard you have to blow, stand at its top.
+- Nothing is ordered for you. The files are `gerbers.zip`, `bom.csv` and `cpl.csv`, and an STL
+  file for each printed part.
 
 #### Make a game asset locally
 
@@ -1272,7 +1339,7 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, collisionnet, effectsnet, steeringnet, voicenet, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, endpoint (POST to a URL in the graph; no NanoGPT key) |
 | local media† | localskeleton, moveset, resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, trainnet¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1306,7 +1373,8 @@ its depth map with FFmpeg.
   For a **build3d** input, ask for a standing character with separate feet, hands clear
   of the waist, no ground and `clips: {}`. Pass the model to **localskeleton**, then **moveset**.
   Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
-- ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
+- ¶ **game, draw2d, build3d, trainnet:** a chat model writes a browser game, a drawing, a 3D model or
+  the examples for a network as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
   Chromium previews and checks the result locally.
@@ -1408,6 +1476,25 @@ page runs the selected networks locally through `window.kitNetwork`.
 The game is code that a model wrote, so it runs in Chromium's own sandbox and reaches no
 network. Where that sandbox cannot start, as in most containers, the step says so. Set
 `NANOODLE_CHROME_NO_SANDBOX=1` only inside a container that you would throw away.
+
+#### Train a network for a game
+
+`trainnet` trains a small neural network for one thing that your game needs: waves, flames,
+dungeon floors, creatures, a height map. In the game it makes new ones while you play.
+
+```sh
+nanoodle-py run ocean.json --input "What should it learn?=The sea from above, from calm to a storm" --out ./ocean
+```
+
+A chat model writes a program that makes examples, and the step checks and improves it. Then the
+network learns from 512 of them on your computer, in Chromium, which takes one to five minutes and
+costs nothing. The `network` output goes into `trained` on a Game step, which tells its model how
+to use it. `preview` is a small page that runs the network, `guide` explains it, and `report` says
+how close it came to real examples. To change it, wire `network` into another `trainnet` step.
+
+It draws 32 × 32 pixels, as a still or as a clip of 8 frames, which the game scales up smoothly.
+Large, soft shapes come out best. See
+[A network trained for a game](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#a-network-trained-for-a-game).
 
 #### Draw a sprite sheet or build a 3D model
 

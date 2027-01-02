@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { edits, changes } from './lib/practice.mjs';
 import { differences, preview } from './executors/contract.mjs';
+import { inspectedWithout, lacks, plain, uses } from './executors/gaps.mjs';
 import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -57,6 +58,11 @@ for (const { slug, graph } of fixtures) {
   }));
 }
 assert.equal(Object.keys(interfaces).length, fixtures.length);
+// The steps on the list of known gaps have to be unknown there, and everything else of the workflow still has to match.
+const gaps = { py: new Set(), rs: new Set() };
+for (const [name, slugs] of Object.entries(gaps)) for (const { slug, graph } of fixtures) if (uses(graph, lacks(name))) slugs.add(slug);
+const compare = (name, { slug, graph }, report) => differences({ py: 'python.', rs: 'rust.' }[name] + slug,
+  ...(gaps[name].has(slug) ? [inspectedWithout(name, graph, interfaces[slug]), plain(report)] : [interfaces[slug], report]), mismatches);
 const pyInterfaces = JSON.parse(run(pyBin, ['-c', `
 import json, sys
 from nanoodle import Workflow
@@ -66,13 +72,13 @@ checks = {}
 for case in json.load(sys.stdin):
     slug, graph = case['slug'], case['graph']
     wf = Workflow.from_dict(graph, api_key='')
-    if wf.warnings:
+    if wf.warnings and not case['gap']:
         raise ValueError((slug, wf.warnings))
     checks[slug] = inspect_report(wf)
 print(json.dumps(checks))
-`], JSON.stringify(fixtures)));
+`], JSON.stringify(fixtures.map(f => ({ ...f, gap: gaps.py.has(f.slug) })))));
 const mismatches = [];
-for (const { slug } of fixtures) differences('python.' + slug, interfaces[slug], pyInterfaces[slug], mismatches);
+for (const f of fixtures) compare('py', f, pyInterfaces[f.slug]);
 
 // The same offline scene, including its license, must ship in both executors.
 const scenes = [resolve(js, 'src/render3d-assets'), resolve(py, 'src/nanoodle/render3d_assets')];
@@ -96,9 +102,11 @@ try {
     }));
     for (const { slug, graph } of fixtures) {
       writeFileSync(file, JSON.stringify(graph));
-      differences('rust.' + slug, interfaces[slug], invoke('inspect', '--json'), mismatches);
+      compare('rs', { slug, graph }, invoke('inspect', '--json'));
       const { loadOnly, loadWarnings } = invoke('load');
-      assert.deepEqual(loadWarnings, [], slug);
+      const unknown = graph.nodes.filter(n => lacks('rs').includes(n.type));
+      assert.equal(loadWarnings.length, unknown.length, slug);
+      for (const [i, { id, type }] of unknown.entries()) assert.ok(loadWarnings[i].startsWith(`unknown node type "${type}" (node ${id})`), slug);
       // A saved decide-branch loads as a Decide with its branch option on.
       assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type === 'decide-branch' ? 'decide' : n.type).sort(), slug);
     }
@@ -111,7 +119,7 @@ try {
       assert.deepEqual(result.errors, []);
       assert.equal(result.cost, 0);
     }
-    console.log(`Rust loaded and inspected all ${fixtures.length} cases and ran both greetings at zero model cost.`);
+    console.log(`Rust loaded and inspected all ${fixtures.length} cases${gaps.rs.size ? `, ${[...gaps.rs].join(', ')} with steps that it lacks,` : ''} and ran both greetings at zero model cost.`);
   }
   if (mismatches.length) {
     const brief = value => JSON.stringify(value)?.slice(0, 120) ?? '(absent)';
@@ -182,6 +190,7 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
     }
   }
 }
+for (const [name, slugs] of Object.entries(gaps)) for (const slug of slugs) console.log(`Known gap  ${slug}: ${{ py: 'Python', rs: 'Rust' }[name]} answers unknown-node-type for ${lacks(name).join(', ')}. See scripts/executors/gaps.mjs.`);
 console.log(`${fixtures.length} workflow interfaces match, including ${archived.length} original files. JavaScript and Python ran the greeting file and share link with and without an override.`);
 
 

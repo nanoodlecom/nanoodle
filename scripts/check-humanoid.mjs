@@ -70,6 +70,7 @@ for (const play of [false, true]) {
   };
   const ctx = vm.createContext({
     _num: Number,
+    STATE: null, // An isolated quote has no running player graph or wired settings.
     applyVideoQuotePricing: (_, pricing) => pricing,
     rawCatItem: async () => ({ pricing: { prompt: 2, completion: 7 } }),
     catItem: () => ({ promptUsd1M: 2, completionUsd1M: 7 }),

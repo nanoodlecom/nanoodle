@@ -2,17 +2,25 @@
 // Exercise the real site and saved-app Patchling implementations offline.
 // Only the host chat response is a fixture. No model or key is needed.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
-import * as site from "../vendor/patchling/index.js";
-import { particleScenes } from "../vendor/motion/particles.mjs";
-import { readPlan, directorPlan } from "../vendor/motion/plan.mjs";
-import { directMotion as siteDirector } from "../vendor/motion/director.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 
 let requests = 0;
 globalThis.fetch = async () => { requests++; throw new Error("Unexpected network request"); };
+const root = probeSite();
+const read = file => readFileSync(join(root, file), "utf8");
+const vendor = file => import(pathToFileURL(join(root, "vendor", file)));
+const loader = read("index.html").match(/function loadMotionPatchling\(\)\s*\{\s*return import\(["']\.\/vendor\/([^"']+)["']\)/);
+assert.equal(loader?.[1], "patchling/index.js", "editor Motion loader");
+const site = await vendor(loader[1]);
+const { particleScenes } = await vendor("motion/particles.mjs");
+const { readPlan, directorPlan } = await vendor("motion/plan.mjs");
+const { directMotion: siteDirector } = await vendor("motion/director.mjs");
 globalThis.window = {};
-await import("../vendor/patchling-app.js");
+await vendor("patchling-app.js");
 const packed = window.NoodlePatchling;
 delete globalThis.window;
 
@@ -27,7 +35,6 @@ const canonical = plan => JSON.stringify(readPlan(plan), null, 2);
 
 // Downloaded apps flatten these modules into a single plain script. Run
 // that script as well, so a dependency missing from the pack fails here.
-const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const player = read("play.html");
 const start = player.indexOf("async function loadMotionPack(");
 assert.notEqual(start, -1);
@@ -62,6 +69,12 @@ for (const [patchling, directMotion] of [[site, siteDirector], [packed, frame.No
   assert.equal(calls, 1);
   assert.equal(result, canonical({ ...plan, path: "orbit" }));
   assert.equal(await directMotion({ ...settings, chat: async () => orbit }), canonical("orbit"));
+  // The same short hunk is complete in a closed fence and cut off in an open one.
+  for (const counts of ["-2,2 +2", "-2 +2,2"]) {
+    const answer = block(orbit.replace("-2 +2", counts));
+    assert.equal(await directMotion({ ...settings, chat: async () => answer }), canonical("orbit"));
+    await reject(answer.slice(0, -4), /could not apply/);
+  }
   let edits = 0;
   const together = await directMotion({ ...settings, prompt:"Orbit through fireflies.", chat:async()=>{
     edits++;
@@ -151,4 +164,55 @@ for (const [patchling, directMotion] of [[site, siteDirector], [packed, frame.No
   for (const target of [["inktransition"], ["particlemorph"], ["animate2d"], null, false, "", "bad"])
     await reject("", /Choose Animate 2D/, {target}, 0);
 }
+
+// Run every reviewed Motion answer through the two page implementations and
+// their SDK runners. Only a standalone site checkout can omit the SDK.
+const js = process.env.NANOODLE_JS || fileURLToPath(new URL("../../nanoodle-js", import.meta.url));
+if (process.env.NANOODLE_JS || existsSync(js)) {
+  const cases = JSON.parse(readFileSync(join(js, "conformance/cases/provider/motion-answers.json"), "utf8"));
+  const editor = { location: pathToFileURL(join(root, "play.html")) };
+  new Function("window", read("vendor/njs-engine.js"))(editor);
+  frame.NoodlePatchling = packed;
+  const embedded = player.match(/<script id="njs-engine"[^>]*>([\s\S]*?)<\/script>/);
+  assert(embedded, "player engine");
+  new Function("window", embedded[1])(frame);
+  const runner = host => async (n, chat) => (await host.NanoodleEngine.RUNNERS.motiondirector(n, {}, { chat })).text;
+  const paths = {
+    editor: (n, chat) => siteDirector({ ...n.fields, patchling: site, chat }),
+    app: (n, chat) => frame.NoodleMotion.directMotion({ ...n.fields, patchling: packed, chat }),
+    editorSDK: runner(editor), playerSDK: runner(frame),
+  };
+  let replies = 0;
+  for (const { name, graph, routes, assets, expect } of cases) {
+    assert.equal(routes.length, graph.nodes.length, name);
+    if (expect.requestCount != null) assert.equal(expect.requestCount, routes.length, name);
+    for (const [i, node] of graph.nodes.entries()) {
+      assert.equal(node.type, "motiondirector");
+      const route = routes[i], error = expect.errors?.find(e => e.nodeId === node.id);
+      assert.equal(route.path, "chat");
+      assert.equal(expect.statuses[node.id], error ? "error" : "done", node.name);
+      // The length-limit fixtures count both halves of each surrogate pair.
+      const reply = route.say.replace(/\{\{text:([\w.-]+)\}\}/g, (_, key) => {
+        const { text, repeat = 1 } = assets[key];
+        return text.repeat(repeat);
+      });
+      assert(!reply.includes("{{"), "unsupported fixture in " + name);
+      for (const [path, run] of Object.entries(paths)) {
+        const label = [path, name, node.name].join(" / ");
+        const calls = [];
+        const answer = run(node, async (messages, model, options) => {
+          calls.push([model, options.temperature, JSON.stringify(messages).includes(route.match)]);
+          return reply;
+        });
+        if (error) await assert.rejects(answer, { message: error.message }, label);
+        else assert.equal(await answer, expect.outputs[node.name], label);
+        assert.deepEqual(calls, [[node.fields.model, 0, true]], label);
+      }
+      replies++;
+    }
+  }
+  assert(replies > 0, "empty Motion answer inventory");
+  console.log(`✓ ${replies} Motion answers matched in all ${Object.keys(paths).length} browser paths.`);
+}
+assert.equal(requests, 0);
 console.log("✓ Motion director applies validated single-chat edits in the site and saved app without network access.");

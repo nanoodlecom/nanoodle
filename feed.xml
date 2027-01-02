@@ -6,10 +6,31 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2027-01-01T00:00:00Z</updated>
+  <updated>2027-01-02T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-a84716e21839</id>
+    <title type="text">New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-a84716e21839"/>
+    <updated>2027-01-02T00:00:00Z</updated>
+    <content type="text">New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-e99510309f9a</id>
+    <title type="text">Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-e99510309f9a"/>
+    <updated>2027-01-02T00:00:00Z</updated>
+    <content type="text">Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-cb3b16ad54cd</id>
+    <title type="text">Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-cb3b16ad54cd"/>
+    <updated>2027-01-02T00:00:00Z</updated>
+    <content type="html">Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit. &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#example=candle-light&quot;&gt;Open workflow&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2027-01-01:changelog/2027-01-01-f0f01d6d82d4</id>
     <title type="text">Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/</title>
