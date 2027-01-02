@@ -2,6 +2,7 @@
   {
     "date": "2027-01-02",
     "kind": "feature",
+    "workflow": "https://nanoodle.com/#example=candle-light",
     "text": "Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.",
     "i18n": {
       "es": "Diseña una placa de circuito pequeña y su carcasa a partir de un boceto. Abre la vela de luz en Ejemplos o elige Añadir nodo → Hardware. Circuito te da los archivos para la fábrica, Carcasa las piezas para imprimir en 3D y Programa el código. Todo se comprueba solo en simulación y aún no se ha fabricado ninguna placa. Ejecutarlo consume crédito.",
@@ -9,6 +10,22 @@
       "de": "Entwirf nach einer Skizze eine kleine Platine und ihr Gehäuse. Öffne das Kerzenlicht in den Beispielen oder wähle Node hinzufügen → Hardware. „Schaltung“ liefert die Dateien für die Fabrik, „Gehäuse“ die Teile für den 3D-Druck und „Programm“ den Code. Alles wird nur in der Simulation geprüft, und noch wurde keine Platine gebaut. Durchläufe verbrauchen Guthaben.",
       "pt": "Projete uma pequena placa de circuito e seu gabinete a partir de um esboço. Abra a vela de luz em Exemplos ou escolha Adicionar nó → Hardware. Circuito entrega os arquivos para a fábrica, Gabinete as peças para imprimir em 3D e Programa o código. Tudo é verificado só em simulação e nenhuma placa foi fabricada ainda. A execução consome crédito.",
       "ja": "スケッチから小さな回路基板とケースを設計できます。「サンプル」でキャンドルライトを開くか、「ノード追加」→「ハードウェア」を選びます。「回路」は工場用のファイル、「ケース」は3Dプリント用の部品、「プログラム」はコードを作ります。確認はすべてシミュレーションだけで、基板はまだ製作されていません。実行にはモデルのクレジットを使います。"
+    },
+    "media": {
+      "src": "updates-media/candle-light.mp4",
+      "poster": "updates-media/candle-light.webp",
+      "w": 960,
+      "h": 600,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/candle-light.en.vtt",
+        "es": "updates-media/candle-light.es.vtt",
+        "fr": "updates-media/candle-light.fr.vtt",
+        "de": "updates-media/candle-light.de.vtt",
+        "pt": "updates-media/candle-light.pt.vtt",
+        "ja": "updates-media/candle-light.ja.vtt"
+      },
+      "burned": "en"
     }
   },
   {
