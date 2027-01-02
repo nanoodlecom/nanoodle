@@ -52,6 +52,13 @@ const pixverse = "jobs/pixverse-provider#";
 const fabric = "jobs/video-fabric#";
 const fabricDefaults = fabric + "version-defaults";
 const speakers = "jobs/video-speakers#";
+const trainedPorts = ["trained", "trained2", "trained3", "trained4"];
+const networkRefusals = new Map([
+  [badNetwork, ["t", ["network"], "hello"]],
+  ["media/game-trained#source-needed-for-edit", ["t", ["network"], "{{text:gale}}"]],
+  ["media/game-trained#invalid-text", ["g", ["trained2"], "hello"]],
+  ["media/game-trained#too-many", ["g", [...trainedPorts, "trained5"], "{{text:tide}}"]],
+]);
 const videoCase = id => [magixx, compatibility, pixverse, fabric, speakers].some(prefix => id.startsWith(prefix));
 const videoRefusals = new Map([
   ...["pair-needs-right", "pair-needs-primary", "pair-needs-both-settings", "mode-needs-right", "people-needs-right"]
@@ -146,7 +153,7 @@ export const samples = [
   "media/game#ambiguous-part", "media/game#repeated-part", "media/game#repeated-file-section",
   "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
-  faceRequest, noExamples, badNetwork, trainedGame, ...speechRefusals,
+  faceRequest, noExamples, trainedGame, ...networkRefusals.keys(), ...speechRefusals,
   "media/hardware#circuit-repair", "media/hardware#case", "media/hardware#program-repair",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/voice-network#cannot-grant-speech-with-text", "run/voice-network#voice-object", "run/voice-network#voice-array",
@@ -243,34 +250,39 @@ function speakerRequests(jobs, requests) {
   });
 }
 
-// Train Network runs a trainer after it has code for making examples. Even
-// during --refresh accept only the two inputs that stop before that point.
-// A Game with saved networks must stop before it can play either of them.
+// Train Network must stop before it gets code to make examples. Game
+// can consume saved weights without source, but must stop before playback.
 const chatPath = "/api/v1/chat/completions";
-function safeNetworkCase(id, { command = "run", graph: { nodes, links }, inputs, settings, then, routes, expect }) {
+function safeNetworkCase(id, { command = "run", graph: { nodes, links }, assets, inputs, settings, then, routes, expect }) {
   if (command !== "run" || inputs || settings || then || expect?.exit !== 1) return false;
+  // An existing game can be played before its first edit request.
+  if (nodes.some(n => n.type === "game" && n.fields?.game != null)) return false;
+  const gale = assets?.gale;
+  const sourceFree = gale?.json?.nanoodle === "trained-network" && Object.keys(gale).length === 1 && !("source" in gale.json);
   const oneError = (nodeId, code) => isDeepStrictEqual(expect.errors, [{ nodeId, code }]);
+  const wire = (i, source, node, port) => links[i]?.from?.node === source && links[i].from.port === "text" &&
+    links[i].to?.node === node && links[i].to.port === port;
+  if (networkRefusals.has(id)) {
+    const [target, ports, text] = networkRefusals.get(id), [writer, source, step] = nodes;
+    return nodes.length === 3 && writer.type === "llm" && writer.id === "writer" && !!writer.fields?.prompt &&
+      source.type === "text" && source.fields?.text === text && step.id === target && step.type === (target === "t" ? "trainnet" : "game") &&
+      links?.length === ports.length && ports.every((port, i) => wire(i, source.id, target, port)) &&
+      (text !== "{{text:gale}}" || sourceFree) &&
+      !routes?.length && expect.refused === target && expect.runError?.code === "invalid-input" && expect.requestCount === 0;
+  }
   if (id === trainedGame) {
-    const [water, sand, game] = nodes, request = expect.requests?.[0];
-    return nodes.length === 3 && water.type === "text" && sand.type === "text" && game.type === "game" && game.id === "g" &&
-      links?.length === 2 && links.every(({ from, to }, i) => from.node === nodes[i].id && from.port === "text" &&
-        to.node === "g" && to.port === (i ? "trained2" : "trained")) &&
+    const game = nodes.at(-1), request = expect.requests?.[0];
+    return nodes.length === 5 && game.type === "game" && game.id === "g" && sourceFree && nodes[3].fields?.text === "{{text:gale}}" &&
+      links?.length === 4 && trainedPorts.every((port, i) => nodes[i].type === "text" && wire(i, nodes[i].id, "g", port)) &&
       isDeepStrictEqual(routes, [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400,
         json: { error: { message: "Stop before playing the game." } } }]) &&
       oneError("g", "http") && expect.requestCount === 1 && expect.requests?.length === 1 &&
       request.method === "POST" && request.path === chatPath && request.auth === true &&
       request.bodyExact?.model === "m" && request.bodyExact.messages?.length === 2 && !!request.bodyText?.$not?.$re;
   }
-  const t = nodes.at(-1);
-  if (t?.id !== "t" || t.type !== "trainnet" || t.name !== "Floor" || t.fields?.model !== "m") return false;
-  if (id === badNetwork) {
-    const w = nodes[0];
-    return nodes.length === 2 && w.type === "text" && w.fields?.text === "hello" &&
-      links?.length === 1 && links[0].from.node === w.id && links[0].from.port === "text" &&
-      links[0].to.node === "t" && links[0].to.port === "network" &&
-      isDeepStrictEqual(routes, []) && oneError("t", "invalid-input") && isDeepStrictEqual(expect.requests, []);
-  }
-  return nodes.length === 1 && !links?.length && t.fields.prompt === "stone floors" &&
+  const t = nodes[0];
+  return nodes.length === 1 && !links?.length && t.id === "t" && t.type === "trainnet" && t.name === "Floor" &&
+    t.fields?.model === "m" && t.fields.prompt === "stone floors" &&
     isDeepStrictEqual(routes, [{ method: "POST", path: "/chat/completions$",
       json: { choices: [{ message: { content: "I would rather not." } }], cost: 0.01 } }]) &&
     oneError("t", "empty-result") && expect.requestCount === 1 && expect.costUsd === 0.01 && expect.costExact === true;
@@ -370,7 +382,7 @@ export function basicCases(entries) {
         throw new Error("Keep independent Motion director edits with both accepted and rejected replies.");
       }
     }
-    const networkCase = id === noExamples || id === badNetwork || id === trainedGame;
+    const networkCase = id === noExamples || id === trainedGame || networkRefusals.has(id);
     if (fixture.command === "inspect" && !networkCase) continue;
     const { note, expect, ...execution } = fixture;
     checkDestinations(checkedExecution(execution, id), id);
@@ -484,6 +496,7 @@ const refusedOutputs = new Map([
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
   ...Array.from(mediaRefusals, ([id, output]) => [id, { [output]: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
+  ...Array.from(networkRefusals, ([id, [target]]) => [id, { LLM: null, [target === "t" ? "Floor" : "Game"]: null }]),
   ...Array.from(preflightRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
@@ -697,14 +710,15 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       const detail = results[name].detail;
       const where = name + "." + id;
       const requests = await payload(detail.requests.map(multipartTrace), decodePng);
-      if (videoRefusals.has(id) || id === badNetwork) check(where + ".requests", [], requests);
+      if (videoRefusals.has(id) || networkRefusals.has(id)) check(where + ".requests", [], requests);
       if (id === trainedGame) {
         const text = JSON.stringify(detail.requests);
         // Even the shortest all-zero table starts with six base64 A's.
-        check(where + ".networkData", false, /A{6}|private-(?:lift|slope)-recipe|trained-network|nanoodle-files-networks/.test(text));
+        check(where + ".networkData", false, /A{6}|private-[a-z]+-recipe|trained-network|nanoodle-files-networks/.test(text));
         const notes = detail.requests[0]?.body?.messages?.[1]?.content;
-        check(where + ".trainedPorts", true, typeof notes === "string" &&
-          notes.includes('kitNetwork.trained: "Tide"') && notes.includes('kitNetwork.trained2: "Dune"'));
+        const headers = typeof notes === "string" ? Array.from(notes.matchAll(/kitNetwork\.(trained\d*): "([^"]+)"/g),
+          ([, port, title]) => [port, title]) : [];
+        check(where + ".trainedPorts", [["trained", "Tide"], ["trained2", "Dune"], ["trained3", "Reef"], ["trained4", "Gale"]], headers);
       }
       if (videoSubmissions.has(id)) check(where + ".sequence", "complete", videoSequence(requests, videoSubmissions.get(id)));
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);

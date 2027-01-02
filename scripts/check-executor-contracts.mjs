@@ -832,17 +832,26 @@ for (const type of ["localskeleton", "moveset"]) {
   const empty = { id: noExamples, case: { graph: { nodes: [t], links: [] },
     routes: [{ method: "POST", path: "/chat/completions$", json: { choices: [{ message: { content: "I would rather not." } }], cost: 0.01 } }],
     expect: { exit: 1, errors: [{ nodeId: "t", code: "empty-result" }], costUsd: 0.01, costExact: true, requestCount: 1 } } };
-  const bad = { id: badNetwork, case: { graph: { nodes: [{ id: "w", type: "text", fields: { text: "hello" } }, t],
-    links: [{ from: { node: "w", port: "text" }, to: { node: "t", port: "network" } }] },
-    routes: [], expect: { exit: 1, errors: [{ nodeId: "t", code: "invalid-input" }], requests: [] } } };
-  const game = { id: trainedGame, case: { graph: {
-    nodes: [{ id: "a", type: "text" }, { id: "b", type: "text" }, { id: "g", type: "game", fields: { model: "m" } }],
-    links: ["a", "b"].map((node, i) => ({ from: { node, port: "text" }, to: { node: "g", port: i ? "trained2" : "trained" } })) },
+  const writer = { id: "writer", type: "llm", fields: { model: "chat", prompt: "Write" } };
+  const g = { id: "g", type: "game", fields: { model: "m" } };
+  const reject = (id, text, step, ports) => ({ id, case: {
+    graph: { nodes: [writer, { id: "w", type: "text", fields: { text } }, step],
+      links: ports.map(port => ({ from: { node: "w", port: "text" }, to: { node: step.id, port } })) },
+    expect: { exit: 1, refused: step.id, runError: { code: "invalid-input" }, requestCount: 0 } } });
+  const bad = reject(badNetwork, "hello", t, ["network"]);
+  const badGame = reject("media/game-trained#invalid-text", "hello", g, ["trained2"]);
+  const missing = reject("media/game-trained#source-needed-for-edit", "{{text:gale}}", t, ["network"]);
+  missing.case.assets = { gale: { json: { nanoodle: "trained-network" } } };
+  const five = reject("media/game-trained#too-many", "{{text:tide}}", g, ["trained", "trained2", "trained3", "trained4", "trained5"]);
+  const inputs = ["a", "b", "c", "d"];
+  const game = { id: trainedGame, case: { assets: missing.case.assets, graph: {
+    nodes: [...inputs.map(id => ({ id, type: "text", fields: { text: id === "d" ? "{{text:gale}}" : id } })), g],
+    links: inputs.map((node, i) => ({ from: { node, port: "text" }, to: { node: "g", port: i ? "trained" + (i + 1) : "trained" } })) },
     routes: [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400, json: { error: { message: "Stop before playing the game." } } }],
     expect: { exit: 1, errors: [{ nodeId: "g", code: "http" }], requestCount: 1, requests: [{ method: "POST", path: "/api/v1/chat/completions",
       auth: true, bodyExact: { model: "m", messages: [{}, {}] }, bodyText: { $not: { $re: "A{6}" } } }] } } };
-  const selected = basicCases([empty, bad, game, { ...empty, id: "media/craft#trainnet" }]);
-  assert.deepEqual(selected, [empty, bad, game]);
+  const selected = basicCases([empty, bad, game, badGame, missing, five, { ...empty, id: "media/craft#trainnet" }]);
+  assert.deepEqual(selected, [empty, bad, game, badGame, missing, five]);
   const replay = replayCases(table, selected).cases;
   assert.deepEqual(replay.map(c => c.name), [noExamples, badNetwork, trainedGame]);
   assert.equal(replay[0].inputs["t.prompt"], "stone floors");
@@ -850,9 +859,13 @@ for (const type of ["localskeleton", "moveset"]) {
   for (const [entry, alter] of [
     [empty, f => { f.routes[0].json.choices[0].message.content = "example code"; }],
     [empty, f => { f.routes[0].turns = [{ status: 200 }]; }], [empty, f => { f.inputs = { "t.network": "other" }; }],
-    [bad, f => { f.graph.nodes[0].fields.text = "other"; }], [bad, f => { f.routes = empty.case.routes; }],
+    [bad, f => { f.graph.nodes[1].fields.text = "other"; }], [bad, f => { f.routes = empty.case.routes; }],
+    [badGame, f => { f.graph.nodes.shift(); }], [badGame, f => { f.expect.requestCount = 1; }],
+    [five, f => { f.graph.links.pop(); }], [five, f => { f.graph.links[4].to.port = "trained"; }],
+    [missing, f => { f.assets.gale.json.source = "recipe"; }],
     [game, f => { f.routes[0].status = 200; }], [game, f => { delete f.expect.requests[0].bodyText; }],
-    [game, f => { f.graph.links[1].to.port = "game"; }],
+    [game, f => { f.graph.links[1].to.port = "game"; }], [game, f => { f.graph.nodes.at(-1).fields.game = "saved page"; }],
+    [game, f => { f.assets.gale.json.source = "recipe"; }],
   ]) {
     const changed = structuredClone(entry);
     alter(changed.case);
@@ -1524,7 +1537,9 @@ const exampleCase = results => ({
   assert.ok((await checkTrace(badNetwork, chat)).some(k => k.includes(".requests")));
   const game = structuredClone(chat);
   const messages = game.detail.requests[0].body.messages;
-  messages[1].content = 'kitNetwork.trained: "Tide" and kitNetwork.trained2: "Dune"';
+  messages[1].content = 'kitNetwork.trained: "Tide" kitNetwork.trained2: "Dune" kitNetwork.trained3: "Reef"';
+  assert.ok((await checkTrace(trainedGame, game)).some(k => k.includes(".trainedPorts")));
+  messages[1].content += ' kitNetwork.trained4: "Gale"';
   assert.deepEqual(await checkTrace(trainedGame, game), []);
   for (const content of ["AAAAAAAA", "private-slope-recipe"]) {
     messages[0].content = content;
