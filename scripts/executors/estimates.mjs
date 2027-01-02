@@ -125,14 +125,16 @@ export async function pagePrices(root, page, cases) {
   }
   const graph = { byId: id => graph.nodes.find(n => n.id === id) };
   const context = {
-    graph, STATE: { graph }, byId: graph.byId, t: s => s, TextEncoder,
+    graph, STATE: { graph }, byId: graph.byId, t: s => s, TextEncoder, URL,
     OPUS_WORKS: false, learnedCaps: {}, refreshRunEstimate() {}, refreshRunCost() {},
     NODE_TYPES: { vedit: { modelKind: "video", modelFilter: "v2v" },
+      tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" },
       lipsync: { modelKind: "video", modelFilter: "avatar" },
       tts: { modelKind: "audio", modelFilter: "tts" }, transcribe: { modelKind: "audio", modelFilter: "stt" },
       llm: { modelKind: "chat" }, decide: { modelKind: "decision" } },
-    SETTING_MODEL_KIND: { tts: "audio", transcribe: "audio", vedit: "video", lipsync: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
-    catItem: lookup, videoEntry: () => entry, rawCatItem: lookup, openedLink: () => "",
+    SETTING_MODEL_KIND: { tts: "audio", transcribe: "audio", vedit: "video", tvideo: "video", ivideo: "video",
+      lipsync: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
+    catItem: lookup, rawCatItem: lookup, openedLink: () => "",
   };
   const name = app ? "nodeUnitUsdPlay" : "nodeUnitUsd";
   // The editor normalizes the raw entry first. Missing tier fields in the
@@ -140,6 +142,13 @@ export async function pagePrices(root, page, cases) {
   const rules = app ? text.slice(end) : text;
   const withAudio = cases.some(row => row.catalogs?.audio);
   const helpers = [
+    // The actual URL check is part of the charge calculation for saved
+    // reference images and clips. No fetch or media element is available here.
+    rules.match(/^( *)function publicLink\(value\)\{[\s\S]*?^\1\}/m)?.[0],
+    rules.match(/^ *const portIdx = .+$/m)?.[0],
+    app ? rules.match(/^  function videoEntry\(m\)\{[\s\S]*?^  \}/m)?.[0]
+      : rules.match(/^function normVideo\(m\)\{[\s\S]*?^\}/m)?.[0],
+    rules.match(/^( *)function avatarAudioMax\(m\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^( *)function avatarAudioEstSeconds\(src, srcText, measuredSecs\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^( *)function avatarClampSecs\(model, secs, pricing\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^( *)function llmOpts\(n\)\{[\s\S]*?^\1\}/m)?.[0],
@@ -152,7 +161,7 @@ export async function pagePrices(root, page, cases) {
     rules.match(/^function normChat\(m\)\{[\s\S]*?^\}/m)?.[0]);
   if (withAudio) helpers.push(...audioHelpers(rules, app));
   if (helpers.some(fn => !fn)) throw new Error("Missing pricing dependency in " + page);
-  const normalizers = app ? "null" : "{ chat: normChat, decision: normDecision" + (withAudio ? ", audio: normAudio" : "") + " }";
+  const normalizers = app ? "null" : "{ video: normVideo, chat: normChat, decision: normDecision" + (withAudio ? ", audio: normAudio" : "") + " }";
   const code = [videoRuleConstants, ...helpers, text.slice(start, end)].join("\n");
   const { price, lengths, audio, facts, normalize } = runInNewContext(code +
     "\n;({ price: " + name + ", lengths: INPUT_VIDEO_SECS, normalize: " + normalizers +
@@ -168,12 +177,18 @@ export async function pagePrices(root, page, cases) {
       if (model) {
         if (videoRow !== model) {
           videoRow = model;
-          entry = { ...model, params: model.supported_parameters.parameters, defaults: model.supported_parameters.defaults || {} };
+          entry = app ? model : normalize.video(model);
         }
         // Mark the label as inspected so the pages never load media.
         if (Object.hasOwn(row, "audioSeconds")) {
           if (row.audioSeconds != null) audio?.set(graph.byId("voice").fields.audio, row.audioSeconds);
-        } else lengths.set(graph.byId("clip").fields.video, null);
+        } else {
+          if (row.measured) graph.nodes = graph.nodes.map(node => Object.hasOwn(row.measured, node.id)
+            ? { ...node, fields: { ...node.fields, duration: 5 } } : node);
+          for (const node of graph.nodes) if (node.type === "vupload") {
+            lengths.set(node.fields.video, row.measured?.[node.id] ?? null);
+          }
+        }
       } else {
         videoRow = null;
         const node = graph.byId("v");

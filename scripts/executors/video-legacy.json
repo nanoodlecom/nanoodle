@@ -1,0 +1,140 @@
+{
+  "sand-ai/magi-2.5": {
+    "id": "sand-ai/magi-2.5",
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/billed_second",
+      "per_second": 0.1,
+      "minimum_billable_duration": 2,
+      "maximum_billable_duration": 30,
+      "default_duration": 5,
+      "modes": {
+        "text-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "image-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "reference-to-video": {"unit":"USD/requested_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5},
+        "video-edit": {"unit":"USD/rounded_source_second","per_second":0.1,"min_seconds":2,"max_seconds":30},
+        "video-extend": {"unit":"USD/added_second","per_second":0.1,"min_seconds":4,"max_seconds":30,"default_seconds":5,"min_source_seconds":2}
+      },
+      "billing": "$0.10 per billable second (pay-as-you-go only, fixed public list price with no discounts or referral commissions). Text-to-video, image-to-video, and reference-to-video bill requested whole seconds from 4 to 30 (5 s costs $0.50). Video Edit bills source video duration rounded up to the next whole second, 2 to 30 seconds ($0.20 to $3.00). Video Extend bills only the added whole seconds from 4 to 30 (source must be at least 2 seconds). Output playback duration is never billed. Reference assets, aspect ratio, extension direction, and generated audio add nothing."
+    },
+    "supported_tasks": ["generate","edit","extend"],
+    "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
+    "capabilities": {"video_generation":true,"text_to_video":true,"image_to_video":true,"video_to_video":true,"audio_input":true,"audio_generation":true,"nsfw":false},
+    "supported_parameters": {
+      "max_prompt_characters": 15000,
+      "prompt_length": {"status":"known","unit":"utf16_code_units","trim_whitespace":true},
+      "parameters": {
+        "mode": {
+          "type": "string",
+          "default": "auto",
+          "options": [{"value":"auto"},{"value":"text-to-video"},{"value":"image-to-video"},{"value":"reference-to-video"},{"value":"video-edit"},{"value":"video-extend"}]
+        },
+        "duration": {"type":"integer","min":4,"max":30,"default":5},
+        "aspect_ratio": {"type":"string","default":"","options":[{"value":""},{"value":"16:9"},{"value":"9:16"},{"value":"1:1"},{"value":"4:3"},{"value":"3:4"},{"value":"21:9"}]},
+        "direction": {"type":"string","default":"","options":[{"value":""},{"value":"forward"},{"value":"backward"}]},
+        "generate_audio": {"type":"boolean","default":true,"aliases":["generateAudio"]},
+        "prompt": {"type":"string","required":true},
+        "imageUrl": {"type":"string","aliases":["image","image_url","imageDataUrl"]},
+        "lastImageUrl": {"type":"string","aliases":["last_image","end_image","lastImageDataUrl"]},
+        "videoUrl": {"type":"string","aliases":["video","video_url","videoDataUrl"]},
+        "reference_images": {"type":"array","max_items":50,"aliases":["referenceImages","images"]},
+        "reference_videos": {"type":"array","max_items":10,"aliases":["referenceVideos","videos"]},
+        "reference_audios": {"type":"array","max_items":10,"aliases":["referenceAudios","audios"]},
+        "task": {"type":"string","enum":["generate","edit","extend"],"options":[{"value":"generate"},{"value":"edit"},{"value":"extend"}],"required":false}
+      },
+      "defaults": {"mode":"auto","duration":5,"aspect_ratio":"","direction":"","generate_audio":true}
+    }
+  },
+  "runwayml/aleph-2": {
+    "id": "runwayml/aleph-2",
+    "architecture": {
+      "modality": "text+video->video",
+      "input_modalities": [
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "video"
+      ]
+    },
+    "pricing": {
+      "currency": "USD",
+      "unit": "USD/source_video_second",
+      "price_per_second": 0.37,
+      "price_per_5_seconds": 1.85,
+      "minimum_billable_duration": 2,
+      "maximum_billable_duration": 30,
+      "minimum": 0.74,
+      "maximum": 11.1,
+      "billing": "$1.85 per 5 seconds ($0.37/s) of source video duration, prorated from 2 to 30 seconds."
+    },
+    "capabilities": {
+      "video_generation": true,
+      "text_to_video": true,
+      "image_to_video": false,
+      "video_to_video": true,
+      "audio_input": false,
+      "audio_generation": false,
+      "nsfw": false
+    },
+    "supported_tasks": [
+      "edit"
+    ],
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {
+        "status": "unknown",
+        "unit": null,
+        "trim_whitespace": null
+      },
+      "parameters": {
+        "keyframe_images": {
+          "type": "text",
+          "default": ""
+        },
+        "keyframe_positions": {
+          "type": "text",
+          "default": ""
+        },
+        "seed": {
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 2147483647,
+          "step": 1
+        },
+        "video": {
+          "type": "string",
+          "required": true,
+          "aliases": [
+            "videoDataUrl",
+            "videoUrl",
+            "video_url",
+            "targetVideo"
+          ]
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "task": {
+          "type": "string",
+          "enum": [
+            "edit"
+          ],
+          "options": [
+            {
+              "value": "edit"
+            }
+          ],
+          "required": false
+        }
+      },
+      "defaults": {
+        "keyframe_images": "",
+        "keyframe_positions": "",
+        "seed": -1
+      }
+    }
+  }
+}

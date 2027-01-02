@@ -22,7 +22,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { packageFiles } from "./executors/package-files.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
-import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
+import { checkProvider, legacyVideo, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { basicGroups, runGroups, trackCases, verified, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
@@ -179,7 +179,7 @@ async function inspectAll(temp, rounds, asked, site, reportViolations) {
 
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
-  const provider = reviewedVideo();
+  const provider = reviewedVideo(), legacy = legacyVideo();
   const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
   let initialCatalogs;
   if (options["check-provider"]) {
@@ -294,7 +294,7 @@ async function verify(options, temp) {
   Object.assign(state.counts, { speechModels: speech.menus.length, speechRequests: speech.requests, speechRequestCases: speech.cases.length });
   fixtures.chat = chat.inventory;
   fixtures.decision = decision.inventory;
-  const video = Array.from(videoPrices(provider));
+  const video = Array.from(videoPrices({ ...legacy, ...provider }));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
   state.counts.httpGroups = Object.keys(fixtures.http).length;
@@ -499,6 +499,7 @@ async function verify(options, temp) {
   const installed = await checkLocal({ site: root, ...dirs }, state.revisions, cmds, temp, options.report, check);
   if (options.installed) (state.checkedAtEnd ??= {}).installed = installed;
   check("reviewedVideo", provider, reviewedVideo());
+  check("legacyVideo", legacy, legacyVideo());
   check("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
   if (options.refresh && !state.failures.length) {
     const file = reference + "." + process.pid + ".tmp";

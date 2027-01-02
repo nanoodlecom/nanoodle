@@ -45,6 +45,39 @@ const audioRefusals = new Map([
     .map(name => ["provider/speech-options#" + name, ["invalid-setting", "Title", "Speech"]]),
   ...["too-wide", "too-many"].map(name => ["provider/speech-bytes#" + name, ["unsupported-model-input", "Title", "Voice"]]),
 ]);
+const magixx = "jobs/video-magixx#";
+const compatibility = "jobs/video-compatibility#";
+const videoRefusals = new Map([
+  ...["conflicting-task-and-mode", "generate-with-source"].map(name => [magixx + name, ["invalid-setting", "Video edit"]]),
+  [magixx + "edit-needs-prompt", ["missing-input", "LLM", "Video edit"]],
+  [magixx + "empty-reference-job", ["missing-input", "Text→Video"]],
+  ...["explicit-text-with-reference", "four-video-references", "four-audio-references"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Text→Video"]]),
+  ...["frame-and-reference", "first-frame-plus-ten-references"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Image→Video"]]),
+  ...["edit-cannot-use-audio", "extension-cannot-use-video-reference"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Video edit"]]),
+  ...["audio-upload", "image-alias-needs-https", "clip-needs-https"].map(name => [magixx + name, ["invalid-input", "Text→Video"]]),
+  [magixx + "audio-needs-https", ["invalid-input", "Video edit"]],
+  ...["seed-out-of-range", "fractional-seed", "invalid-sound-switch"]
+    .map(name => [magixx + name, ["invalid-setting", "Text→Video"]]),
+  [compatibility + "avatar-cannot-send-a-clip", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
+  ...["wire-selects-clip-and-sound", "required-clip-before-options", "text-only-cannot-take-a-voice"]
+    .map(name => [compatibility + name, ["unsupported-model-input", "Avatar / lipsync"]]),
+  [compatibility + "text-only-cannot-take-a-first-frame", ["unsupported-model-input", "LLM", "Image→Video"]],
+  [compatibility + "wire-selects-text-only", ["unsupported-model-input", "Image→Video"]],
+  [compatibility + "text-only-cannot-take-a-clip", ["unsupported-model-input", "Video edit"]],
+  [compatibility + "portrait-options-cannot-enable-a-new-job", ["invalid-setting", "Avatar / lipsync"]],
+  [compatibility + "motion-instructions-before-option-writer", ["missing-input", "Image→Video"]],
+  [compatibility + "source-instructions-before-option-writer", ["missing-input", "Video edit"]],
+]);
+const videoSubmissions = new Map([
+  [compatibility + "compatible-jobs-and-wired-replacements", 4],
+  [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
+  [magixx + "first-frame-plus-nine-references", 1], [magixx + "source-edit-and-extension", 3],
+  [magixx + "typed-options-and-wires", 2], [magixx + "prompt-limit-in-utf16", 2],
+]);
+const preflightRefusals = new Map([...audioRefusals, ...videoRefusals]);
 // Parallel, disconnected nodes can reach the mock in any order. Keep
 // split utterances, catalog lookups and every dependent request ordered.
 const parallelSpeech = new Set([
@@ -75,6 +108,7 @@ export const samples = [
   "interface/atelier", "provider/atelier",
   "interface/game-networks", ...localRecipeSamples, ...castRefusals,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
+  ...videoSubmissions.keys(), ...videoRefusals.keys(),
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
   "provider/qwen-speech", "provider/speech-options", "provider/speech-bytes", "provider/speech-limits", "provider/qwen-preflight",
@@ -119,6 +153,31 @@ const standInKit = (fixture, key, value) => key === "NANOODLE_CIRCUIT_KIT" && va
 
 // A mock reply or redirect can trigger a second download. Literal links in
 // basic fixtures serve as example inputs. Use kit tokens for real transfers.
+// These literal inputs must be overwritten by wires or refused before use.
+// Exempt only their reviewed graph slots. Routes, settings and replies still
+// get the full destination check, even if they contain the same text.
+const invalidVideoInputs = new Map([
+  [magixx + "mixed-reference-request", [
+    ["mix", "tvideo", "referenceImages", "stale.png"], ["mix", "tvideo", "audios", "stale.wav"],
+  ]],
+  [magixx + "audio-needs-https", [["s3", "text", null, "traffic.wav"]]],
+  [magixx + "image-alias-needs-https", [["movie", "tvideo", "images", "scene.png"]]],
+  [magixx + "clip-needs-https", [["s1", "text", null, "ref.mp4"]]],
+]);
+function checkedExecution(execution, id) {
+  const inputs = invalidVideoInputs.get(id);
+  if (!inputs) return execution;
+  const copy = structuredClone(execution);
+  for (const [node, type, key, file] of inputs) {
+    const fields = copy.graph.nodes.find(n => n.id === node && n.type === type)?.fields;
+    const list = key && fields?.modelOpts?.[key];
+    const value = key ? Array.isArray(list) && list[0] : fields?.text;
+    if (value !== "http://cdn.example/" + file) throw new Error("Review the invalid video input in " + id + ".");
+    if (key) list[0] = null;
+    else fields.text = null;
+  }
+  return copy;
+}
 function checkDestinations(value, id) {
   if (value && typeof value === "object") {
     for (const part of Object.values(value)) checkDestinations(part, id);
@@ -134,7 +193,8 @@ function checkDestinations(value, id) {
 }
 
 export function basicCases(entries) {
-  const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
+  const selected = entries.filter(c => samples.some(s => c.id.includes(s)) ||
+    c.id.startsWith(compatibility) || c.id.startsWith(magixx));
   const seen = new Set();
   for (const { id, case: fixture, problems } of selected) {
     if (seen.has(id)) throw new Error("Duplicate basic case ID " + id);
@@ -157,12 +217,27 @@ export function basicCases(entries) {
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
-    if (mediaRefusals.has(id) || audioRefusals.has(id)) {
-      const code = audioRefusals.get(id)?.[0] ?? "unsupported-model-input";
+    if ((id.startsWith(compatibility) || id.startsWith(magixx)) && !videoRefusals.has(id) && !videoSubmissions.has(id)) {
+      throw new Error("Review the new video job " + id + " before running it in basic mode.");
+    }
+    if (mediaRefusals.has(id) || preflightRefusals.has(id)) {
+      const code = preflightRefusals.get(id)?.[0] ?? "unsupported-model-input";
       const { exit, refused, runError } = fixture.expect ?? {};
       if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
+          (videoRefusals.has(id) && (refused !== "movie" || fixture.expect.requestCount || fixture.expect.requests?.length)) ||
           !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== code) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
+      }
+    }
+    if (videoSubmissions.has(id)) {
+      const { exit = 0, requests, requestCount = requests?.length } = fixture.expect ?? {};
+      const jobs = fixture.graph.nodes.filter(n => ["ivideo", "tvideo", "lipsync", "vedit"].includes(n.type));
+      if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
+          fixture.expect.ordered || jobs.length !== videoSubmissions.get(id) ||
+          fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
+          requests.length !== videoSubmissions.get(id) || requestCount !== requests.length ||
+          requests.some(r => r.method !== "POST" || r.path !== "/api/generate-video" || !r.bodyExact?.model)) {
+        throw new Error("Keep every exact video request in " + id + ".");
       }
     }
     if (id.includes("interface/node-table#")) {
@@ -198,7 +273,7 @@ export function basicCases(entries) {
     }
     if (fixture.command === "inspect") continue;
     const { note, expect, ...execution } = fixture;
-    checkDestinations(execution, id);
+    checkDestinations(checkedExecution(execution, id), id);
     for (const node of fixture.graph.nodes) {
       if (node.type !== "endpoint") continue;
       if (node.fields?.url !== "{{other}}/x" || !["chat", "image", "video", "audio", "json"].includes(node.fields.mode ?? "chat") ||
@@ -287,6 +362,7 @@ export function restoreCaseIds(result) {
 }
 
 const independent = new Set([
+  ...videoSubmissions.keys(),
   ...parallelSpeech, motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
   "provider/llm-temperature#defaults", "provider/llm-temperature#incomplete", "provider/llm-temperature#locked",
 ]);
@@ -297,7 +373,7 @@ const refusedOutputs = new Map([
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
   ...Array.from(mediaRefusals, ([id, output]) => [id, { [output]: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
-  ...Array.from(audioRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
+  ...Array.from(preflightRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
   ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",
@@ -461,6 +537,7 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       const detail = results[name].detail;
       const where = name + "." + id;
       const requests = await payload(detail.requests.map(multipartTrace), decodePng);
+      if (videoRefusals.has(id)) check(where + ".requests", [], requests);
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and
       // retain exact order for all other traces, including submit and poll.

@@ -861,6 +861,35 @@ for (const extra of [{ argv: ["run", "another.json"] }, { args: ["another.json"]
   assert.throws(() => basicCases([{ ...designInspection, case: { ...designInspection.case, ...extra } }]), /review/i);
 }
 assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
+// Known HTTP literals exercise a refusal or a wired replacement. Neither
+// their host nor their case ID is a general exception for other graph data.
+{
+  const id = "jobs/video-magixx#clip-needs-https";
+  const url = "http://cdn.example/ref.mp4";
+  const text = { id: "s1", type: "text", fields: { text: url } };
+  const movie = { id: "movie", type: "tvideo", fields: {} };
+  const graph = { nodes: [text, movie], links: [] };
+  const expect = { exit: 1, refused: "movie", runError: "invalid-input" };
+  const sample = { id, case: { graph, expect } };
+  const check = change => basicCases([{ id, case: { graph, expect, ...change } }]);
+  assert.deepEqual(basicCases([sample]), [sample]);
+  assert.equal(text.fields.text, url);
+  assert.throws(() => check({ graph: { nodes: [{ ...text, fields: { text: url + "?other" } }, movie] } }), /invalid video input/);
+  assert.throws(() => check({ routes: [{ json: { url } }] }), /mock URL/);
+  assert.throws(() => check({ settings: { "movie.provider": url } }), /mock URL/);
+  assert.throws(() => check({ graph: { nodes: [movie, text, { ...text, id: "s2" }] } }), /mock URL/);
+  for (const change of [{ refused: "s1" }, { runError: "http" }, { requestCount: 1 }, { requests: [{}] }]) {
+    assert.throws(() => check({ expect: { ...expect, ...change } }), /before any provider request/);
+  }
+  assert.throws(() => basicCases([{ ...sample, id: "jobs/video-magixx#new-route" }]), /new video job/);
+  const request = { path: "/api/generate-video", method: "POST", bodyExact: { model: "wavespeed-ai/magixx" } };
+  const submit = requests => basicCases([{ id: "jobs/video-magixx#first-frame-plus-nine-references",
+    case: { graph: { nodes: [movie], links: [] }, expect: { requests } } }]);
+  assert.equal(submit([request]).length, 1);
+  for (const changes of [[], [request, request], [{ ...request, bodyExact: null }], [{ ...request, path: "/other" }]]) {
+    assert.throws(() => submit(changes), /exact video request/);
+  }
+}
 const destination = "http://127.0.0.1:8787/v1/chat/completions";
 const endpoint = (fields, extra = {}, links = []) => ({ id: "endpoint/requests#chat-with-system-next",
   case: { graph: { nodes: [{ id: "e", type: "endpoint", fields }], links }, ...extra } });

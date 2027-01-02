@@ -40,7 +40,7 @@ try {
   }
   const editProbes = ["check-patchling-vendor", "check-motion-director"];
   for (const script of ["check-wired-ports", "check-njs-editor-delegation", "check-njs-delegation", "check-chat-temperature",
-                        "check-default-models", "check-video-modes", ...editProbes]) {
+                        "check-default-models", "check-hardware-contract", "check-video-modes", "check-video-modalities", ...editProbes]) {
     assert(probes.has("scripts/" + script + ".mjs"), script);
   }
   // The pack in a downloaded app can be stale even when both pages are current.

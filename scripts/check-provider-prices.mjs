@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { differences } from "./executors/contract.mjs";
 import { checkPrices, estimateCases, pagePrices } from "./executors/estimates.mjs";
-import { catalogUrl, checkProvider, readVideoTerms, reviewedVideo } from "./executors/provider.mjs";
+import { catalogUrl, checkProvider, legacyVideo, readVideoTerms, reviewedVideo } from "./executors/provider.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { formatIndex, reviewInventory, videoInventory } from "./executors/video-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
@@ -25,7 +25,7 @@ const catalog = data => async (url, options) => {
   return Response.json({ data, meta: { count: data.length } });
 };
 assert.equal(new URL(catalogUrl).protocol, "https:");
-assert.equal(rows.length, 14);
+assert.equal(rows.length, 52);
 const translated = structuredClone(rows.reverse());
 translated.find(m => m.id === standard).supported_parameters.parameters.resolution.options[0].label = "HD";
 translated.push({ id: "unrelated", pricing: { currency: "USD", unit: "clip" } });
@@ -54,6 +54,16 @@ const retained = Object.fromEntries(Object.keys(tables).map(id => {
   return [id, terms];
 }));
 assert.deepEqual(videoInventory(rows), retained, "the selected public terms also appear in the catalog index");
+// Some descriptions and option labels are billing or routing rules. These
+// are also present when replaying just the smaller set of reviewed fields.
+for (const { id, supported_parameters: sp } of rows) {
+  for (const [key, definition] of Object.entries(sp.parameters ?? {})) {
+    const notes = index[id].text.parameters?.[key], text = {};
+    if (definition.description) text.description = notes.description;
+    if (definition.options?.some(o => o.label)) text.optionLabels = notes.optionLabels;
+    if (Object.keys(text).length) ((retained[id].text ??= {}).parameters ??= {})[key] = text;
+  }
+}
 let reviewed;
 await readVideoTerms(tables, catalog(translated), snapshot => { reviewed = reviewInventory(snapshot, undefined, retained); });
 assert.equal(reviewed.models, rows.length + 1);
@@ -128,6 +138,13 @@ changed[standard].capabilities.audio_input = false;
 changed[standard].supported_qualities = ["draft"];
 changed[standard].supported_parameters.parameters.label = { type: "text", label: "Label" };
 changed[standard].supported_parameters.defaults.description = "clip";
+const subtitle = "veed/subtitles", pix = "pixverse-v7";
+const glass = changed[subtitle].supported_parameters.parameters.preset.options[21];
+assert.equal(glass.value, "glass");
+glass.label = "glass";
+changed[pix].supported_parameters.parameters.reference_videos.description = "Up to three videos";
+changed[pix].pricing.providers.fal.per_second["720p"] = 0.08;
+changed["topaz/video/bit-depth"].pricing.note += " Updated";
 delete changed[flash];
 const added = standard + "-new";
 changed[added] = { ...changed[standard], id: added };
@@ -140,22 +157,34 @@ for (const suffix of ["pricing.video_edit.per_second_by_resolution.720p", "prici
 }
 assert(failures.some(f => f.path === "provider.video." + flash && f.change === "removed"));
 assert(failures.some(f => f.path === "provider.video." + added && f.change === "added"));
+for (const key of [subtitle + ".supported_parameters.parameters.preset.options[21].label",
+  pix + ".supported_parameters.parameters.reference_videos.description", pix + ".pricing.providers.fal.per_second.720p",
+  "topaz/video/bit-depth.pricing.note"]) assert(failures.some(f => f.path === "provider.video." + key), key);
 
-const cases = Array.from(videoPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
+const legacy = legacyVideo();
+assert.deepEqual(Object.keys(legacy).sort(), ["runwayml/aleph-2", "sand-ai/magi-2.5"]);
+for (const id of Object.keys(legacy)) {
+  assert(!Object.hasOwn(tables, id) && !Object.hasOwn(index, id), id);
+  const again = [];
+  await checkProvider(tables, (key, a, b) => differences(key, a, b, again), catalog([...rows, legacy[id]]));
+  assert.deepEqual(again.map(f => [f.path, f.change]), [["video." + id, "added"]]);
+}
+const allPrices = current => videoPrices({ ...legacy, ...current });
+const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 38458);
-assert.deepEqual(Object.keys(inventory).sort(), Object.keys(tables).sort());
+assert.equal(byId.size, 57247);
+assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
 assert.throws(() => Array.from(videoPrices({ [added]: changed[added] })), /Unreviewed/);
 const partial = reviewedVideo();
 delete partial[standard].pricing.video_edit.per_second_by_resolution["720p"];
-assert.throws(() => Array.from(videoPrices(partial)), /Missing/);
+assert.throws(() => Array.from(allPrices(partial)), /Missing/);
 
-function quote(id, usd) {
+function quote(id, usd, basis = "catalog") {
   const row = byId.get(id);
   assert(row, id);
-  assert.deepEqual(row.expected, { usd, basis: usd === null ? null : "catalog" }, id);
+  assert.deepEqual(row.expected, { usd, basis: usd === null ? null : basis }, id);
   return row;
 }
 const voice = quote(standard + "/talking-avatar/1080p/audio-8.15", 3.42);
@@ -178,7 +207,7 @@ await checkProvider(tables, (key, a, b) => differences(key, a, b, alerts), catal
 assert.deepEqual(alerts.map(row => row.path).sort(), [standard, flash].map(id =>
   "video." + id + ".pricing.talking_avatar.per_second_by_resolution.720p").sort());
 const other = quote(flash + "/talking-avatar/720p/audio-8.15", 1.44);
-const updated = new Map(Array.from(videoPrices(repriced), row => [row.id, row]));
+const updated = new Map(Array.from(allPrices(repriced), row => [row.id, row]));
 const sequence = [voice, updated.get(voice.id), voice, other, updated.get(other.id), other];
 assert.deepEqual(sequence.map(row => row.expected.usd), [3.42, 4.14, 3.42, 1.44, 1.71, 1.44]);
 for (const name of ["editor", "player"]) {
@@ -187,7 +216,7 @@ for (const name of ["editor", "player"]) {
 }
 const newTerms = reviewedVideo();
 newTerms[standard].pricing.talking_avatar.billing = "floor(audio)";
-assert.throws(() => Array.from(videoPrices(newTerms)), /Review talking avatar/);
+assert.throws(() => Array.from(allPrices(newTerms)), /Review talking avatar/);
 
 
 const example = quote(flash + "/video-extend/720p/new-10/source-5", 1.615);
@@ -219,12 +248,45 @@ quote("depth-pro-2/video/source-120.01", 1.2);
 quote("bytedance/dreamactor-v2/source-30.25", null);
 quote("sand-ai/magi-2.5/video-edit/source-5.1", 0.6);
 quote("sand-ai/magi-2.5/video-extend/new-10/source-5.1", 1);
+quote("runwayml/aleph-2/source-8.15", 3.0155);
+const magixx = "wavespeed-ai/magixx/";
+quote(magixx + "video-edit/720p/source-8.15", 1.26);
+quote(magixx + "edit/720p/new-14/source-8.15", 1.275);
+quote(magixx + "video-extend/720p/new-5/source-8.15", 0.56);
+quote(magixx + "tvideo/720p/clips-2.1-3.1", 0.80);
+quote(magixx + "ivideo/720p/images-10", 0.50);
+quote("grok-imagine-video-edit/480p/new-3/source-5.1", 0.39);
+quote("pruna-ai/p-video/edit/new-3/source-5.1/full", 0.27);
+quote("video-music-remover/new-3/source-5.1", 0.012);
+quote("seedvr2-video-upscaler/720p/new-3/source-5.1", 0.12);
+quote("openjutsu/480p/new-3/source-5.1/saved-0", 0.45);
+quote("black-forest-labs/flux-3/video-upscale/1080p/new-3/source-5.1/precise", 1.98, "guess");
+const depth = quote("topaz/video/bit-depth/4k/new-3/source-300", 151.10);
+quote("topaz/video/bit-depth/4k/new-3/source-300.1", null);
+quote("veed/subtitles/new-3/source-123/glass-4k-translated", 1.23);
+quote("mirelo-ai/sfx1.6/video-to-video/new-3/source-5.1/samples-1", 0.06);
+const uncertain = quote("recast-pro/480p/new-3/source-5.1", 0.72, "guess");
+quote("alibaba/happy-wan/edit/720p/new-5/source-6.25", 1.25, "guess");
+quote("alibaba/happy-wan/extend/720p/new-5/source-6.25", 1.125, "guess");
+quote("minimax/h3-max/extend-video/1080p/new-5/source-8.1", 0.8, "guess");
+quote("kling-4.0/video-edit/720p/new-auto/source-5.1", 1.2408, "guess");
+quote("kling-video-o1/video-edit/new-5/source-11.1", 1.68);
+quote("kling-video-o1/reference-to-video/new-5/source-11.1", 0.84);
+quote(pix + "/reference-to-video/720p/new-5/source-30.01", null);
+quote(pix + "/reference-to-video/720p/new-5/source-null/auto/clips-2.1-3.1", 0.88);
+const five = quote(pix + "/reference-to-video/720p/new-5/source-null/auto/clips-1-2-3-4-5", 1.60);
 
 // Four implementations agreeing on exactly the same wrong quote must fail
 // independently, including the previous $1.90 result for this extension.
 const surfaces = {};
 for (const name of ["js", "py", "editor", "player"]) {
   const check = compare("estimates");
+  for (const [row, usd] of [[depth, 0.30], [five, 0.88]]) {
+    assert.equal(checkPrices(name, [row], [{ usd, basis: "catalog" }], check).fail, 1);
+  }
+  if (name === "js" || name === "py") {
+    assert.equal(checkPrices(name, [uncertain], [{ usd: 0.72, basis: "catalog" }], check).fail, 1);
+  }
   assert.equal(checkPrices(name, [voice], [{ usd: 1.90, basis: "catalog" }], check).fail, 1);
   surfaces[name] = checkPrices(name, [example], [{ usd: 1.90, basis: "catalog" }], check);
   assert.deepEqual(surfaces[name], { pass: 0, fail: 1 });
@@ -242,7 +304,7 @@ const summary = markdown({ ok: false, changes: [], revisions: {}, counts: {}, fa
 assert.match(summary, /Provider specifications/);
 assert.match(summary, /Price forecasts/);
 assert.match(summary, /Catalog changes during verification/);
-assert.match(summary, /38458/);
+assert(summary.includes(String(cases.length)));
 assert.match(summary, /Rust has no estimator/);
 
 // Changing coverage or rewiring an intermediate step must change the review
