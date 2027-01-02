@@ -385,14 +385,18 @@ async function verify(options, temp) {
   for (const name of names) if (asked[name].spec !== spec) {
     overrideCoverage(asked[name].spec, asked[name].cases, settings[name].valid, compare("overrides.coverage." + name));
   }
-  log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
+  // Executors with a known gap have fewer inputs and settings to probe.
+  // The counts at the top level still describe the complete JavaScript table.
+  log("Checking setting overrides (" + names.map(name => name + " " + settings[name].values +
+    " valid, " + settings[name].invalid.length + " refused").join(" · ") + ")");
   Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length });
   await checkCases("overrides", name => guardProbes(asked[name].spec, [...settings[name].valid, ...settings[name].invalid]));
 
-  const input = inputCases(spec);
-  log("Checking --input access, locks and wires for " + input.count + " fields in each CLI");
-  state.counts.inputFields = input.count;
-  await checkCases("inputs", name => guardProbes(asked[name].spec, inputCases(asked[name].spec).cases));
+  const inputs = Object.fromEntries(names.map(name => [name, inputCases(asked[name].spec)]));
+  log("Checking --input access, locks and wires (" + names.map(name => name + " " +
+    inputs[name].count + " fields").join(" · ") + ")");
+  state.counts.inputFields = inputs.js.count;
+  await checkCases("inputs", name => guardProbes(asked[name].spec, inputs[name].cases));
 
   const known = gapRounds(cmds);
   if (known.length) {
@@ -438,7 +442,8 @@ async function verify(options, temp) {
     await checkCases("chatRequests", () => sampling.cases);
     const refusals = Object.fromEntries(names.map(name => [name, settingRefusals(settings[name].valid, asked[name].ports)]));
     state.counts.refusalCases = refusals[names[0]].length;
-    log("Checking " + state.counts.refusalCases + " locked and wired setting refusals per CLI");
+    log("Checking locked and wired setting refusals (" +
+      names.map(name => name + " " + refusals[name].length).join(" · ") + ")");
     await checkCases("refusals", name => refusals[name]);
     log("Measuring each executor's JPEG dimensions before Game makes a preview");
     const { headerSize } = await source("src/picture-size.mjs");

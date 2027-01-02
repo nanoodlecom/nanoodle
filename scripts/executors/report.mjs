@@ -16,7 +16,7 @@ export const runGroups = [...Object.keys(basicGroups), "chatRequests", "refusals
 export function catalogArea({ path, model, field }) {
   if (typeof model !== "string" || typeof field !== "string" || !/^(videoCatalog|modelCatalogs)\./.test(path)) return;
   if (field === "") return "Model listings";
-  const name = field.split(".", 1)[0];
+  const name = field.split(/[.\[]/, 1)[0];
   if (["pricing", "cost_estimate", "effective_pricing", "pricing_adjustments"].includes(name)) return "Model rates";
   if (["architecture", "context_length", "max_input_tokens", "max_output_tokens", "max_output_length",
     "output_count", "output_formats", "decision_input"].includes(name)) return "Model inputs and outputs";

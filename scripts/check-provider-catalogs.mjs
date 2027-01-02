@@ -166,6 +166,10 @@ for (let i = 0; i < 90; i++) {
 }
 for (const path of ["modelCatalogs.chat", "videoCatalog"]) {
   const rows = catalogDifferences(path, a, b);
+  const offers = catalogDifferences(path, { model: { pricing_adjustments: [{ multiplier: 0.5 }] } },
+    { model: { pricing_adjustments: [{ multiplier: 0.75 }] } });
+  assert.equal(offers[0].field, "pricing_adjustments[0].multiplier");
+  assert.equal(catalogArea(offers[0]), "Model rates");
   assert.deepEqual(rows.map(({ model, field, ...rest }) => rest), differences(path, a, b));
   const colliding = rows.filter(d => d.path === path + ".x.pricing.prompt");
   assert.deepEqual(colliding.map(d => [d.model, d.field, catalogArea(d)]), [
