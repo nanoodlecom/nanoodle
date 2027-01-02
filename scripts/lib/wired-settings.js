@@ -251,6 +251,58 @@ function sureText(wire, links, find){
   const text = writtenText(src);
   return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
 }
+// A whole JSON setting arrives before its individual option wires. Never
+// spread the text itself into a request as one numeric key per character.
+function jsonSettingPort(type, port){
+  return (port==="modelOpts" || port==="loras") && Object.hasOwn(WIRE_INPUT_FIELDS, type)
+    && WIRE_INPUT_FIELDS[type].split(" ").includes(port);
+}
+function wiredJsonSetting(port, text){
+  const list = port==="loras";
+  if(text==null || typeof text==="string" && !text.trim()) return list ? [] : {};
+  let value;
+  try{ value = JSON.parse(typeof text==="string" ? text : JSON.stringify(text)); }catch{ return null; }
+  if(!value || typeof value!=="object" || Array.isArray(value)!==list) return null;
+  // Match the library's JSON reader before the request is serialized.
+  const deep = (v, left)=> !!v && typeof v==="object" && (!left || Object.values(v).some(item=> deep(item, left-1)));
+  return deep(value, 512) ? null : value;
+}
+function fillJsonFields(type, fields, wired){
+  for(const port of Object.keys(wired)){
+    if(!jsonSettingPort(type, port)) continue;
+    const value = wiredJsonSetting(port, wired[port]);
+    if(value===null) return t(port==="loras" ? "loras expects a JSON list." : "modelOpts expects a JSON object.");
+    fields[port] = value;
+  }
+  return "";
+}
+// An optional blank leaves the saved value alone. An upstream writer
+// replaces it, so do not check the saved options while the result is pending.
+function plannedJsonSettings(n, links, find){
+  const wired = {};
+  for(const l of links || []){
+    if(l.to.node!==n.id || !jsonSettingPort(n.type, l.to.port)) continue;
+    const text = sureText(l, links, find);
+    if(text===""){
+      // Text with no value is a missing input. A nonempty all-space value clears the setting.
+      const source = find(l.from.node);
+      if(source?.type==="text" && !source.fields?.text) return null;
+    }
+    if(text!==null) wired[l.to.port] = text;
+  }
+  return wired;
+}
+function plannedJsonFields(n, fields, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  if(!wired || !Object.keys(wired).length) return fields;
+  const next = { ...fields };
+  fillJsonFields(n.type, next, wired);
+  return next;
+}
+function wiredJsonProblem(n, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
+}
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
 // is, so it is not in the list.
 function sureSettings(type, id, links, find){

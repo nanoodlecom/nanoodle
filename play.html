@@ -51596,6 +51596,58 @@ window.NoodleApp = (function () {
     const text = writtenText(src);
     return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
   }
+  // A whole JSON setting arrives before its individual option wires. Never
+  // spread the text itself into a request as one numeric key per character.
+  function jsonSettingPort(type, port){
+    return (port==="modelOpts" || port==="loras") && Object.hasOwn(WIRE_INPUT_FIELDS, type)
+      && WIRE_INPUT_FIELDS[type].split(" ").includes(port);
+  }
+  function wiredJsonSetting(port, text){
+    const list = port==="loras";
+    if(text==null || typeof text==="string" && !text.trim()) return list ? [] : {};
+    let value;
+    try{ value = JSON.parse(typeof text==="string" ? text : JSON.stringify(text)); }catch{ return null; }
+    if(!value || typeof value!=="object" || Array.isArray(value)!==list) return null;
+    // Match the library's JSON reader before the request is serialized.
+    const deep = (v, left)=> !!v && typeof v==="object" && (!left || Object.values(v).some(item=> deep(item, left-1)));
+    return deep(value, 512) ? null : value;
+  }
+  function fillJsonFields(type, fields, wired){
+    for(const port of Object.keys(wired)){
+      if(!jsonSettingPort(type, port)) continue;
+      const value = wiredJsonSetting(port, wired[port]);
+      if(value===null) return t(port==="loras" ? "loras expects a JSON list." : "modelOpts expects a JSON object.");
+      fields[port] = value;
+    }
+    return "";
+  }
+  // An optional blank leaves the saved value alone. An upstream writer
+  // replaces it, so do not check the saved options while the result is pending.
+  function plannedJsonSettings(n, links, find){
+    const wired = {};
+    for(const l of links || []){
+      if(l.to.node!==n.id || !jsonSettingPort(n.type, l.to.port)) continue;
+      const text = sureText(l, links, find);
+      if(text===""){
+        // Text with no value is a missing input. A nonempty all-space value clears the setting.
+        const source = find(l.from.node);
+        if(source?.type==="text" && !source.fields?.text) return null;
+      }
+      if(text!==null) wired[l.to.port] = text;
+    }
+    return wired;
+  }
+  function plannedJsonFields(n, fields, links, find){
+    const wired = plannedJsonSettings(n, links, find);
+    if(!wired || !Object.keys(wired).length) return fields;
+    const next = { ...fields };
+    fillJsonFields(n.type, next, wired);
+    return next;
+  }
+  function wiredJsonProblem(n, links, find){
+    const wired = plannedJsonSettings(n, links, find);
+    return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
+  }
   // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
   // is, so it is not in the list.
   function sureSettings(type, id, links, find){
@@ -53321,6 +53373,7 @@ window.NoodleApp = (function () {
   }
   // The fields with the wired settings that are known before the run (twin of the editor's withKnownSettings).
   async function withKnownSettingsPlay(n, f){
+    if(STATE?.graph) f = plannedJsonFields(n, f, STATE.graph.links, STATE.graph.byId);
     const { known } = wiredSettingsPlay(n);
     if(Object.keys(known).length) fillWiredSettings(n.type, f = { ...f }, known, await settingKitPlay(n.type, f.model));
     return f;
@@ -53329,6 +53382,7 @@ window.NoodleApp = (function () {
     const kind = SETTING_MODEL_KIND[n.type]; if(!kind) return null;
     if(kind==="video") n = quoteVideoNode(n);
     const f = effectiveModelFieldsPlay(n);
+    if(!n.settled && STATE?.graph && wiredJsonProblem(n, STATE.graph.links, STATE.graph.byId)) return null;
     if(/^(image|video)$/.test(kind) && f!==n.fields) await fitWiredModel({ ...n, fields:f }, n.fields.model);   // price what the run will send
     const set = typeof withKnownSettingsPlay==="function" && !n.settled ? await withKnownSettingsPlay(n, f) : f;
     if(set!==f) return nodeUnitUsdPlay({ ...n, fields:set, settled:true });
@@ -58371,6 +58425,7 @@ const PROMPT_CAPS = {
       const later = wire && (!/^(choice|text)$/.test(src?.type) || graph.links.some(l=> l.to.node===src.id));   // an earlier step names the model
       const rn = { ...n, fields:{ ...n.fields, ...(wire ? { model:String(wiredFieldValuePlay(n, "model") ?? n.fields.model).trim() } : {}) } };
       if(wire && !later) await fitWiredModel(rn, n.fields.model);
+      rn.fields = plannedJsonFields(rn, rn.fields, graph.links, byId);
       const kit = await settingKitPlay(n.type, rn.fields.model);
       const wrong = !kit.listed ? unreadSetting() : later ? "" : wires.map(l=> kit.known && (!maybe.has(id) && refusedOption(n.type, l.to.port, kit, rn.fields.modelOpts) || answerAtSwitch(l, kit, rn.fields, byId))).find(Boolean)
         || !maybe.has(id) && Object.values(fillWiredSettings(n.type, rn.fields, sureSettings(n.type, id, graph.links, byId), kit).bad)[0];
@@ -58548,7 +58603,7 @@ const PROMPT_CAPS = {
         // Custom endpoint url/mode: path segments (/post) must ride inp for endpointResolveTarget
         // to join onto the typed host — twin of index.html runGroup (gallery $0 httpbingo echo).
         if(n.type==="animate2d") inp.drawSheet = usesDrawSheet(id, activeLinks, byId);
-        const fieldOverrides = Object.create(null), settings = {};
+        const fieldOverrides = Object.create(null), settings = {}, jsonFields = {};
         for(const l of activeLinks){
           if(l.to.node!==id || t.inputs.some(p=>p.name===l.to.port)) continue;
           if(n.type==="decide" && l.to.port==="branch") continue;
@@ -58570,6 +58625,7 @@ const PROMPT_CAPS = {
             continue;
           }
           if(typeof isSettingPort==="function" && isSettingPort(n.type, l.to.port)) settings[l.to.port] = v;
+          else if(jsonSettingPort(n.type, l.to.port)) jsonFields[l.to.port] = v;
           else fieldOverrides[l.to.port] = v;
         }
         if(/^(circuit|case|program)$/.test(n.type)) n.kept = {};   // the copies below share it: what was paid for, what still loads
@@ -58590,12 +58646,14 @@ const PROMPT_CAPS = {
         try{
           if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
           if(fieldOverrides.model!=null) await fitWiredModel(rn, n.fields.model);
-          else if(fieldOverrides.modelOpts==null) await dropOldImageOpts(rn, n.fields.model);
+          else if(jsonFields.modelOpts==null) await dropOldImageOpts(rn, n.fields.model);
+          const badJson = fillJsonFields(n.type, rn.fields, jsonFields);
+          if(badJson) throw new Error(badJson);
           if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
             const wrong = Object.values(fillWiredSettings(n.type, rn.fields, settings, await settingKitPlay(n.type, rn.fields.model)).bad)[0];
             if(wrong) throw new Error(wrong);
           }
-          const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
+          const late = maybe.has(id) && fileProblem(id) || (maybe.has(id) || Object.keys(settings).length || Object.keys(jsonFields).length || fieldOverrides.model!=null && !(await plannedModel(graph, n)))   // the check before the run could not know this model or these settings, or left a step that may not run
             && await stepProblem(rn, rn.fields.model, graph.links.filter(l=> l.to.node!==id).concat(activeLinks), byId);
           if(late) throw new Error(late);
           if(n.type==="tts"){
@@ -59375,9 +59433,11 @@ const PROMPT_CAPS = {
   // has to write (twin of what the editor's plannedModel returns).
   async function plannedStep(graph, n, model){
     const settings = typeof isSettingPort==="function" && graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port));
-    if(!model || !settings && model===n.fields.model) return n;
+    const json = graph.links.some(l=> l.to.node===n.id && jsonSettingPort(n.type, l.to.port));
+    if(!model || !settings && !json && model===n.fields.model) return n;
     const rn = { ...n, fields:{ ...n.fields, model } };
     if(model!==n.fields.model) await fitWiredModel(rn, n.fields.model);
+    if(json) rn.fields = plannedJsonFields(rn, rn.fields, graph.links, graph.byId);
     return settings ? settledStep(rn, graph.links, graph.byId, await settingKitPlay(n.type, model)) : rn;
   }
   async function assertReadsDocuments(id){
@@ -59551,6 +59611,8 @@ const PROMPT_CAPS = {
   // What this step can't run with, as far as its model and its wires can tell before any step has run, or "" (twin of the editor's
   // refusedWire, cardProblem and missingVideoInput). model: the one it will use, or "" while an earlier step still has to name it.
   async function stepProblem(n, model, links, byId){
+    const json = wiredJsonProblem(n, links, byId);
+    if(json) return displayName(n) + ": " + json;
     const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && !/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? name + ": " + text : text;   // those start with the name
     if(n.type==="llm"){
       if(!links.some(l=> l.to.node===n.id && chatMediaFlag(l.to.port))) return "";

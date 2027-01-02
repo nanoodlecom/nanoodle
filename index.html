@@ -10151,6 +10151,58 @@ function sureText(wire, links, find){
   const text = writtenText(src);
   return text.trim() ? text : src?.type!=="text" ? undefined : optNode(src) ? null : "";
 }
+// A whole JSON setting arrives before its individual option wires. Never
+// spread the text itself into a request as one numeric key per character.
+function jsonSettingPort(type, port){
+  return (port==="modelOpts" || port==="loras") && Object.hasOwn(WIRE_INPUT_FIELDS, type)
+    && WIRE_INPUT_FIELDS[type].split(" ").includes(port);
+}
+function wiredJsonSetting(port, text){
+  const list = port==="loras";
+  if(text==null || typeof text==="string" && !text.trim()) return list ? [] : {};
+  let value;
+  try{ value = JSON.parse(typeof text==="string" ? text : JSON.stringify(text)); }catch{ return null; }
+  if(!value || typeof value!=="object" || Array.isArray(value)!==list) return null;
+  // Match the library's JSON reader before the request is serialized.
+  const deep = (v, left)=> !!v && typeof v==="object" && (!left || Object.values(v).some(item=> deep(item, left-1)));
+  return deep(value, 512) ? null : value;
+}
+function fillJsonFields(type, fields, wired){
+  for(const port of Object.keys(wired)){
+    if(!jsonSettingPort(type, port)) continue;
+    const value = wiredJsonSetting(port, wired[port]);
+    if(value===null) return t(port==="loras" ? "loras expects a JSON list." : "modelOpts expects a JSON object.");
+    fields[port] = value;
+  }
+  return "";
+}
+// An optional blank leaves the saved value alone. An upstream writer
+// replaces it, so do not check the saved options while the result is pending.
+function plannedJsonSettings(n, links, find){
+  const wired = {};
+  for(const l of links || []){
+    if(l.to.node!==n.id || !jsonSettingPort(n.type, l.to.port)) continue;
+    const text = sureText(l, links, find);
+    if(text===""){
+      // Text with no value is a missing input. A nonempty all-space value clears the setting.
+      const source = find(l.from.node);
+      if(source?.type==="text" && !source.fields?.text) return null;
+    }
+    if(text!==null) wired[l.to.port] = text;
+  }
+  return wired;
+}
+function plannedJsonFields(n, fields, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  if(!wired || !Object.keys(wired).length) return fields;
+  const next = { ...fields };
+  fillJsonFields(n.type, next, wired);
+  return next;
+}
+function wiredJsonProblem(n, links, find){
+  const wired = plannedJsonSettings(n, links, find);
+  return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
+}
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
 // is, so it is not in the list.
 function sureSettings(type, id, links, find){
@@ -11884,6 +11936,7 @@ function wiredSettings(n){
 }
 // The card's fields with the known ones filled in, for its price and controls. The same object when no wire sets anything.
 function withKnownSettings(n, fields){
+  fields = plannedJsonFields(n, fields, graph.links, byId);
   if(typeof isSettingPort!=="function" || !graph?.links?.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return fields;
   const { known } = wiredSettings(n);
   if(!Object.keys(known).length) return fields;
@@ -11949,7 +12002,9 @@ function plannedModel(n){
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
   if(links.length && !known) return null;
-  const card = known ? withEffectiveModel(n) : n;
+  let card = known ? withEffectiveModel(n) : n;
+  if(!known && graph.links.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port)))
+    card = { ...card, fields:plannedJsonFields(n, card.fields, graph.links, byId) };
   return typeof wiresSetting==="function" && wiresSetting(n) ? settledStep(card, graph.links, byId, settingKit(n.type, card.fields.model)) : card;
 }
 // USD for one execution of a node with its chosen model + settings. null = no price (no model / uncatalogued / omni).
@@ -11973,6 +12028,7 @@ function nodeUnitUsd(n){
   const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
   if(t.modelKind==="video") n = quoteVideoNode(n);
   const fields = effectiveModelFields(n);
+  if(n.id && graph.links?.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port)) && wiredJsonProblem(n, graph.links, byId)) return null;
   const kind = t.modelKind, it = kind==="video" ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return null;
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
@@ -17739,6 +17795,10 @@ function missingVideoInput(n, all = graph.links){
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
 // an earlier step still has to name it. links: see cardProblem.
 function stepProblem(n, card, links = graph.links){
+  if(links.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port))){
+    const bad = wiredJsonProblem(n, links, byId);
+    if(bad) return liveNodeLabel(n).name + ": " + bad;
+  }
   if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card, links));
   const problem = card ? cardProblem(card, links) : linkProblem(n, null, links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
   return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card, links) || voiceSampleProblem(card, catItem("audio", card.fields.model), links, byId) || named(lyricsProblem(card, links, byId) || editWordsProblem(card, takesNoPrompt(card.fields.model), links, byId)) : "";
@@ -25282,6 +25342,13 @@ async function runGroup(seedIds, ctx, fresh = false){
           const places = viewPorts(picked);
           activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
         }
+        const jsonFields = {};
+        for(const l of activeLinks){
+          if(!/^(modelOpts|loras)$/.test(l.to.port)) continue;
+          const bad = fillJsonFields(n.type, jsonFields, { [l.to.port]:wireValue(l) });
+          if(bad){ failed.add(id); setStatus(n, "error", bad); return; }
+        }
+        if(Object.keys(jsonFields).length) picked = { ...picked, fields:{ ...picked.fields, ...jsonFields } };
         const texts = typeof isSettingPort!=="function" ? [] : activeLinks.filter(l=> isSettingPort(n.type, l.to.port)).map(l=> [l.to.port, wireValue(l)]);
         if(texts.length){   // the ports and what the step needs can depend on these
           picked = { ...picked, fields:{ ...picked.fields } };
@@ -25377,7 +25444,7 @@ async function runGroup(seedIds, ctx, fresh = false){
             continue;
           }
           if(typeof isSettingPort==="function" && isSettingPort(n.type, l.to.port)) settings[l.to.port] = v;
-          else fieldOverrides[l.to.port] = v;
+          else if(!Object.hasOwn(jsonFields, l.to.port)) fieldOverrides[l.to.port] = v;
         }
         if(n.type==="upload" && n.fields.texture && !n.fields.image) redrawTexture(n);   // again, if it failed before
         if(n._texture){   // an Image input still drawing its shared texture. Stop ends the wait; the drawing carries on.
@@ -25386,6 +25453,7 @@ async function runGroup(seedIds, ctx, fresh = false){
         }
         const run0 = Object.keys(fieldOverrides).length ? { ...n, fields:{...n.fields, ...fieldOverrides} } : n;
         let rn0 = modelLink ? { ...run0, fields:fitModelFields(run0, wiredModel, n.fields.model) } : run0;
+        if(Object.keys(jsonFields).length) rn0 = { ...rn0, fields:{ ...rn0.fields, ...jsonFields } };
         if(Object.keys(settings).length){   // read as the control would hold them; a text that fits nothing stops this step alone
           rn0 = { ...rn0, fields:{ ...rn0.fields } };
           const wrong = Object.values(fillWiredSettings(n.type, rn0.fields, settings, settingKit(n.type, rn0.fields.model)).bad)[0];
