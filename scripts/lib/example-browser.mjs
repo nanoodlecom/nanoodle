@@ -17,7 +17,7 @@ const lead = [
   'storyboard-penguin', 'lantern-night', 'idea-to-3d-model',
 ];
 const picks = [
-  'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
+  'candle-light', 'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
   'foxglove', 'gingerbread-train', 'sketch-to-svg', 'clay-kitten', 'moon-scout', 'reframe-the-clip',
   'crossing-cover', 'focus-check', 'room-point', 'creator-ad', 'join-two-shots',
   'chladni-check', 'ink-transition', 'bar-chart-audit',
@@ -145,13 +145,14 @@ const terms = {
   'foley-the-clip': 'sound effects SFX',
   'tiny-world-film': 'sound effects SFX foley',
   'photo-to-editable-layers': 'cutout compositing',
+  'candle-light': 'electronics hardware PCB circuit board schematic gerber KiCad 3D printing enclosure microcontroller Raspberry Pi RP2040 CircuitPython LED lamp maker',
 };
 
 // Subjects can overlap. A product film should be found under both
 // Products and Motion, independent of what type of input it happens to use.
 const subjects = {
-  product: 'one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
-  design: 'pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
+  product: 'candle-light one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
+  design: 'candle-light pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
   motion: 'pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
   sound: 'pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
   game: 'pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
@@ -238,6 +239,8 @@ function sourceTable(slug, nodes) {
   return { title:node.name, rows };
 }
 const photos = {
+  // The drawing that the example starts from. Nothing here comes from a run.
+  'candle-light': [['examples/previews/candle-light/sketch.webp', 'Sketch you start from']],
   ...libraryViews,
   'one-photo-whole-campaign': galleryPhotos('one-photo-whole-campaign', {
     'yuzu-tea.png':'Product photo', 'post.webp':'Square post', 'banner.webp':'Wide banner', 'poster.webp':'Portrait poster',
@@ -295,7 +298,7 @@ const squares = {
 };
 
 export const workshop = Object.entries(json('workshop.json')).map(([slug, { file, ...copy }]) => {
-  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
+  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/|hardware\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
   const graph = json('../' + file);
   assert(copy.edit && graph.nodes.some(n => n.id === copy.first && n.type !== 'comment'), slug);
   if (copy.demo) {

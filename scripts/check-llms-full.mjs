@@ -59,7 +59,7 @@ function registeredTypes() {
 // Descriptions include commas and "and". Strip them before separating
 // literal types such as "tvideo and ivideo", then remove footnote marks.
 function nodeKeys(cell) {
-  return cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§¶‖\\`]/g, "")
+  return cell.replace(/\([^)]*\)/g, "").replace(/[*†‡§¶‖¤\\`]/g, "")
     .split(/,|\s+and\s+/).map(key => key.trim());
 }
 
