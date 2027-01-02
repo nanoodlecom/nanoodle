@@ -393,8 +393,10 @@ sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
 interfaces and execute the free tutorial. Set `NANOODLE_RS` to the Rust CLI
 to include its `inspect --json` results for every workflow. This checks settings,
 defaults, conditions, locks and output ports even for code-writing examples.
-With FFmpeg and ffprobe installed it
-also replays all five local video edits and checks the resulting files. Keep
+Use `node scripts/smoke-workflow-cli.mjs --interfaces-only` to stop after
+loading and comparing the interfaces. This runs no steps and needs no model,
+browser or video encoder. The default command also replays all five local
+video edits when FFmpeg and ffprobe are installed. Keep
 practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
 example changes.
@@ -440,7 +442,8 @@ Use `node scripts/smoke-workflow-runs.mjs` for an offline replay of the
 catalog with the JavaScript runner. Install FFmpeg, ffprobe and
 Chromium. Set `NANOODLE_CHROME` to the browser executable if it isn’t on
 your path. This checks each step, Join text, model choices and final outputs.
-Empty media inputs get local files. Simulated provider responses exercise
+Empty media inputs get local files unless the example needs a blank input
+or uses a saved texture. Simulated provider responses exercise
 the wiring. Use a real saved output to judge the quality of a model’s work.
 
 Run `python3 scripts/smoke-workflow-requests.py` with FFmpeg and ffprobe to
@@ -487,18 +490,24 @@ python3 scripts/smoke-workflow-requests.py
    the rain at the end and the individual poses of the animated fox. It
    compares each preview with a fresh run, frame by frame at reduced size,
    and compares the decoded audio in half-second windows.
-   It also loads the original graphs from recorded runs and the branching
-   example. Keep the recorded graphs intact when updating a current example.
-2. The full replay checks every step and final result in JavaScript, Python
-   and Rust. The same local provider supplies the responses. The test
-   compares the models each workflow requests and checks which recording
-   reaches each listening step.
+   It also opens the original graphs from recorded runs and older downloads.
+   Keep those files intact when updating a current example.
+2. The full replay follows the picker, including workshops, announced
+   examples, starters and tutorials. The same local provider supplies the
+   responses for JavaScript, Python and Rust. The test compares model
+   selection, wired audio, branch skips and final results. Workflows that
+   write code run only in JavaScript with scripted replies. The candle
+   workshop uses a reviewed stand-in for the circuit kit. Some media and
+   game lessons use local renderers or train a small network on the CPU.
 3. The request check runs all three routes in the writer lesson. It also
    checks selected examples in more detail, including the saved files and
    the audio in the final movie.
 
 CI runs all three. A failure names the workflow so you can open its saved
-graph and follow the wires into the failed step.
+graph and follow the wires into the failed step. When adding an example,
+include any new local inputs or simulated responses it needs. Run
+`node scripts/check-workflow-library.mjs` to check the picker and the
+linked downloads against the runner list.
 
 ### Check the commands in a recipe
 

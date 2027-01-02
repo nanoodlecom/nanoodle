@@ -31,8 +31,9 @@ jobs:
           - { part: replays, label: example replays, companions: replays }
           - { part: executors, label: executor compatibility, companions: replays }
     runs-on: ubuntu-latest
-    # Only the opt-in full run executes the slow and serial media cases.
-    timeout-minutes: ${{ matrix.part == 'executors' && inputs.full && 330 || 40 }}
+    # Replays now render the workshop films in each supported runner.
+    # The complete conformance suite also runs the slow serial cases.
+    timeout-minutes: ${{ matrix.part == 'executors' && inputs.full && 330 || matrix.part == 'replays' && 75 || 40 }}
     steps:
       - uses: actions/checkout@v4
         with:

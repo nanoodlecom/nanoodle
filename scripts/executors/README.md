@@ -981,8 +981,24 @@ The **example replays** job runs `node scripts/smoke-workflow-cli.mjs` with
 workflow interfaces with Rust's `inspect --json` for every example, including
 original downloads and examples that write code. It compares every named
 input, output port, setting, default, condition and lock. A difference names
-the workflow and field. Inspecting these files never runs their steps.
-The script also runs the free tutorial and checks local edits.
+the workflow and field. To stop after inspection, use the following command
+with the same sibling checkouts and `NANOODLE_RS` set.
+
+```sh
+node scripts/smoke-workflow-cli.mjs --interfaces-only
+```
+
+This reads no model service and executes no workflow steps. The list comes
+from the picker, including workshops, announced examples, starters and
+tutorials. Direct downloads and recorded graphs remain in the interface
+check after retirement. The library check verifies that every picker graph
+and linked workflow download reaches the runner checks.
+
+The same job also runs the free tutorial, local edits and
+[offline example replays](../../CONTRIBUTING.md#replay-the-catalog-in-all-three-languages).
+These use simulated model responses and may render media or train small
+networks locally. Workflows with code-writing steps run only in JavaScript.
+Those replays are separate from the inference-free `--basic` check.
 
 ### Known gaps
 
