@@ -332,6 +332,10 @@ for (const file of ['index.html','play.html']) {
   await check(undefined,5,3,0.92,{measured:8.1,modelOpts:{images}});
   await check(undefined,5,3,0.91,{measured:8.1,modelOpts:{images},extraPorts:['image']});
   await check(undefined,5,3,0.695,{measured:8.1,resolution:'',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,null,{...unavailable,resolution:'',modelOpts:{images,resolution:'8k'}});
+  await check(undefined,5,3,0.52,{resolution:'',modelOpts:{images,resolution:['480p']}});
+  await check(undefined,5,3,0.395,{resolution:' 0 ',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,0.52,{resolution:'8k',modelOpts:{images,resolution:'480p'}});
   await check(undefined,5,3,null,{...unavailable,modelOpts:{images:[{}]}});
   await check(undefined,5,3,0.675,{measured:8.1,resolution:'480p',modelOpts:{swap_type:'object'}});
   use('black-forest-labs/flux-3/video-upscale',{creativity:select('1',['1','0'])},{

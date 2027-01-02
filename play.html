@@ -48823,6 +48823,10 @@ window.NoodleApp = (function () {
     const low = _num(p.minimum_billable_duration), high = _num(p.maximum_billable_duration);
     if(!(low>0 && high>=low)) return null;
     if((rule==="motion" && seconds<low) || (seconds>high && ["motion","upscale","draft"].includes(rule))) return null;
+    // Only the node's own resolution is fitted to the listed options. An
+    // advanced option goes out unchanged and must have a rate of its own.
+    const raw = fields.clipResolution;
+    if(raw!=null) tier = rates=> typeof raw==="string" ? _num(rates?.[raw]) : null;
     const opts = fields.modelOpts || {};
     const setting = key=> opts[key] ?? ctx?.params?.[key]?.default ?? ctx?.defaults?.[key];
     let rate, extra = 0;
@@ -48999,9 +49003,12 @@ window.NoodleApp = (function () {
       const plan = magixxPlan(n.type, fields.modelOpts, wired);
       return { ...fields, inputVideoSeconds, magixx:{ ...plan, lengths, source:!!wired.video } };
     }
-    // An unset resolution on the node leaves the saved request option in place.
-    if(VIDEO_CLIP_PRICING.has(fields?.model) && !fields.resolution && fields.modelOpts?.resolution)
-      fields = { ...fields, resolution:fields.modelOpts.resolution };
+    if(VIDEO_CLIP_PRICING.has(fields?.model)){
+      // The runner drops blank, zero and non-scalar dimension settings.
+      const set = v=> typeof v==="string" ? Number(v)!==0 : Number.isFinite(v) && v!==0;
+      const resolution = set(fields.resolution) ? fields.resolution : null, saved = fields.modelOpts?.resolution;
+      fields = { ...fields, resolution, clipResolution:resolution==null && set(saved) ? saved : null };
+    }
     if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
         && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
     const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
