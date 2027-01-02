@@ -253,7 +253,9 @@
       "bytesToDataUrl": "function",
       "catItem": "function",
       "chatModelCan": "function",
+      "checkCircuitInput": "function",
       "checkDesignLink": "function",
+      "checkTrainedInputs": "function",
       "coerceMediaInput": "function",
       "combineBrowserVideos": "function",
       "costFromHeaders": "function",
@@ -3374,9 +3376,16 @@
         "runIf",
         "steering",
         "trained",
+        "trained0",
+        "trained1",
+        "trained10",
+        "trained123",
         "trained2",
         "trained3",
         "trained4",
+        "trained48",
+        "trained9",
+        "trained99",
         "vid",
         "vid0",
         "vid1",
@@ -5643,9 +5652,16 @@
           "runIf",
           "steering",
           "trained",
+          "trained0",
+          "trained1",
+          "trained10",
+          "trained123",
           "trained2",
           "trained3",
           "trained4",
+          "trained48",
+          "trained9",
+          "trained99",
           "vid",
           "vid0",
           "vid1",
@@ -6411,6 +6427,7 @@
       },
       "lipsync": {
         "title": "Avatar / lipsync",
+        "modelFilter": "avatar",
         "inputs": [{"name":"image","type":"image"},{"name":"audio","type":"audio"}],
         "outputs": [{"name":"video","type":"video"}],
         "variants": {},
@@ -12785,6 +12802,309 @@
         "warnings": []
       }
     },
+    "jobs/pixverse-provider#fal-empty-reference-mode": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-wire-overrides-saved-route": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-choice-before-json-writer": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-cannot-read-reference-clip": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-cannot-read-reference-sound": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-source-is-not-a-start-frame": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-saved-clip-alias": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-generation-only": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-frame-mode-without-frame": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-image-job-needs-words": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-wired-prompt-one-byte-over": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-at-byte-boundary": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "mode": "text-to-video",
+            "model": "pixverse-v7",
+            "prompt": "🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂",
+            "provider": "fal",
+            "task": "generate"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {"movie":{"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}},
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#fal-single-wired-start": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {"imageDataUrl":"https://cdn.example/first.png","mode":"image-to-video","model":"pixverse-v7","prompt":"Rain","provider":"fal"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "movie": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "t1": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "t2": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Image→Video":"{{out}}/Image_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/pixverse-provider#automatic-route-keeps-references": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "mode": "reference-to-video",
+            "model": "pixverse-v7",
+            "prompt": "🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂🍂!",
+            "provider": "auto",
+            "reference_images": ["https://cdn.example/first.png"]
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "movie": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "t1": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "t2": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "t3": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "jobs/transcribe#answers-later": {
       "requests": [
         {
@@ -12825,6 +13145,262 @@
         "gated": [],
         "nodes": {"t":{"costUsd":0.0043,"error":null,"runId":"run-1","status":"done"}},
         "outputs": {"Words":"Hello everyone. Hi there!"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#avatar-cannot-send-a-clip": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#wire-selects-clip-and-sound": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#required-clip-before-options": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#portrait-options-cannot-enable-a-new-job": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#motion-instructions-before-option-writer": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#source-instructions-before-option-writer": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#text-only-cannot-take-a-first-frame": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#wire-selects-text-only": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#text-only-cannot-take-a-voice": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#text-only-cannot-take-a-clip": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-compatibility#compatible-jobs-and-wired-replacements": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://cdn.example/speech.wav",
+            "imageDataUrl": "https://cdn.example/face.png",
+            "mode": "talking-avatar",
+            "model": "alibaba/happy-wan",
+            "prompt": "Smile"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"audioUrl":"https://cdn.example/speech.wav","model":"kling-lipsync-a2v","prompt":"Speak","videoUrl":"https://cdn.example/source.mp4"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"imageDataUrl":"https://cdn.example/face.png","model":"pruna-ai/p-video/image-to-video","prompt":"Nod"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"model":"kling-video","prompt":"A tree"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 2,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "animate": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "clip": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "edit": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "face": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "move": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "scene": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "speaker": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "talk": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "voice": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {
+          "Avatar / lipsync": "{{out}}/Avatar_lipsync.mp4",
+          "Image→Video": "{{out}}/Image_Video.mp4",
+          "Text→Video": "{{out}}/Text_Video.mp4",
+          "Video edit": "{{out}}/Video_edit.mp4"
+        },
         "payments": [],
         "promptTrims": [],
         "remainingBalance": null,
@@ -12886,6 +13462,1262 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-fabric#version-defaults": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "audioDataUrl": {"mime":"audio/wav","sha256":"5907499c1cc42e0dabf37a1ebf3f2a644b1ec3e0177f8285e7ae5e02ab108237"},
+            "imageDataUrl": {"mime":"image/png","w":16,"h":16,"rgba":"f95ede5fddde246584067894af7b830ead0377683f165e31cd14f4ae882924ff"},
+            "model": "veed-fabric-1.0",
+            "prompt": "advanced",
+            "resolution": "1080p",
+            "version": "2.0"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioDataUrl": {"mime":"audio/wav","sha256":"5907499c1cc42e0dabf37a1ebf3f2a644b1ec3e0177f8285e7ae5e02ab108237"},
+            "imageDataUrl": {"mime":"image/png","w":16,"h":16,"rgba":"f95ede5fddde246584067894af7b830ead0377683f165e31cd14f4ae882924ff"},
+            "model": "veed-fabric-1.0",
+            "prompt": "fitted",
+            "resolution": "720p",
+            "version": "2.0"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioDataUrl": {"mime":"audio/wav","sha256":"5907499c1cc42e0dabf37a1ebf3f2a644b1ec3e0177f8285e7ae5e02ab108237"},
+            "imageDataUrl": {"mime":"image/png","w":16,"h":16,"rgba":"f95ede5fddde246584067894af7b830ead0377683f165e31cd14f4ae882924ff"},
+            "model": "veed-fabric-1.0",
+            "prompt": "newer",
+            "resolution": "720p",
+            "version": "2.0"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioDataUrl": {"mime":"audio/wav","sha256":"5907499c1cc42e0dabf37a1ebf3f2a644b1ec3e0177f8285e7ae5e02ab108237"},
+            "imageDataUrl": {"mime":"image/png","w":16,"h":16,"rgba":"f95ede5fddde246584067894af7b830ead0377683f165e31cd14f4ae882924ff"},
+            "model": "veed-fabric-1.0",
+            "prompt": "original",
+            "resolution": "480p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioDataUrl": {"mime":"audio/wav","sha256":"5907499c1cc42e0dabf37a1ebf3f2a644b1ec3e0177f8285e7ae5e02ab108237"},
+            "imageDataUrl": {"mime":"image/png","w":16,"h":16,"rgba":"f95ede5fddde246584067894af7b830ead0377683f165e31cd14f4ae882924ff"},
+            "model": "veed-fabric-1.0",
+            "prompt": "wired",
+            "resolution": "2k",
+            "version": "2.0"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 2.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "advanced": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "face": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "fitted": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "newer": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "original": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "voice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "wired": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "wired-version": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {
+          "Avatar / lipsync": "{{out}}/Avatar_lipsync.mp4",
+          "Avatar / lipsync 2": "{{out}}/Avatar_lipsync_2.mp4",
+          "Avatar / lipsync 3": "{{out}}/Avatar_lipsync_3.mp4",
+          "Avatar / lipsync 4": "{{out}}/Avatar_lipsync_4.mp4",
+          "Avatar / lipsync 5": "{{out}}/Avatar_lipsync_5.mp4"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": [{"code":"setting-dropped","nodeId":"fitted"}]
+      }
+    },
+    "jobs/video-fabric#resolution-not-in-v2": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-fabric#resolution-not-in-v1": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-fabric#version-audio-ceiling": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-fabric#unknown-version": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-fabric#beyond-every-version": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#text-and-frame-requests": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "aspect_ratio": "21:9",
+            "duration": "4",
+            "generate_audio": false,
+            "mode": "text-to-video",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Night",
+            "resolution": "4k",
+            "seed": 42,
+            "task": "generate"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "duration": "5",
+            "imageDataUrl": "https://cdn.example/start.png",
+            "last_image": "https://cdn.example/end.png",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Sunrise",
+            "resolution": "720p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"Dawn","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "custom": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "first": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "frames": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "last": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "scene": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}
+        },
+        "outputs": {"Image→Video":"{{out}}/Image_Video.mp4","Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#mixed-reference-request": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "aspect_ratio": "3:4",
+            "duration": "30",
+            "mode": "reference-to-video",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Mix @image_1 @video_2 @audio_1",
+            "reference_audios": ["https://cdn.example/birds.wav"],
+            "reference_images": [{"mime":"image/png","w":3,"h":2,"rgba":"c58958c651c775e201d578e5218ac7bd9307b8a731e5e2218e381cae92d7faa8"},"https://cdn.example/ref.png"],
+            "reference_videos": ["https://cdn.example/clip.mp4",{"mime":"video/mp4","sha256":"251c1a1661e204a5cb155b0bfc8f6de0f1cb0adc8cfd8ec91537564908f83a38"}],
+            "resolution": "540p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "duration": "5",
+            "mode": "reference-to-video",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Blend",
+            "reference_audios": ["https://cdn.example/birds.wav"],
+            "reference_images": ["https://cdn.example/ref.png"],
+            "reference_videos": ["https://cdn.example/clip.mp4"],
+            "resolution": "720p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "clip": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "clipurl": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mix": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "photo": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "picture": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "saved": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "sound": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#first-frame-plus-nine-references": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "duration": "5",
+            "imageDataUrl": "https://cdn.example/start.png",
+            "mode": "reference-to-video",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Blend @image_1 and @image_10",
+            "reference_images": [
+              "https://cdn.example/2.png",
+              "https://cdn.example/3.png",
+              "https://cdn.example/4.png",
+              "https://cdn.example/5.png",
+              "https://cdn.example/6.png",
+              "https://cdn.example/7.png",
+              "https://cdn.example/8.png",
+              "https://cdn.example/9.png",
+              "https://cdn.example/10.png"
+            ],
+            "resolution": "720p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "first": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mix": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "p10": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p2": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p3": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p4": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p5": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p6": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p7": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p8": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "p9": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Image→Video":"{{out}}/Image_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#source-edit-and-extension": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "duration": "12",
+            "mode": "video-extend",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Pan",
+            "reference_audios": ["https://cdn.example/birds.wav"],
+            "reference_images": ["https://cdn.example/ref.png"],
+            "resolution": "480p",
+            "task": "extend",
+            "videoDataUrl": {"mime":"video/mp4","sha256":"251c1a1661e204a5cb155b0bfc8f6de0f1cb0adc8cfd8ec91537564908f83a38"}
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","mode":"video-extend","model":"wavespeed-ai/magixx","prompt":"Zoom","resolution":"720p","videoUrl":"https://cdn.example/clip.mp4"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "generate_audio": false,
+            "mode": "video-edit",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Recolor",
+            "reference_images": ["https://cdn.example/ref.png"],
+            "resolution": "1080p",
+            "videoUrl": "https://cdn.example/clip.mp4"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "edit": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "extend": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "longer": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "picture": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "sound": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "source": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "upload": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Video edit":"{{out}}/Video_edit.mp4","Video edit 2":"{{out}}/Video_edit_2.mp4","Video edit 3":"{{out}}/Video_edit_3.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#conflicting-task-and-mode": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#generate-with-source": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#edit-needs-prompt": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#empty-reference-job": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#explicit-text-with-reference": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#frame-and-reference": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#first-frame-plus-ten-references": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Image→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#edit-cannot-use-audio": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#extension-cannot-use-video-reference": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#four-video-references": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#four-audio-references": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#audio-upload": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#audio-needs-https": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Video edit","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#typed-options-and-wires": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "aspect_ratio": "9:16",
+            "duration": "5",
+            "generate_audio": true,
+            "imageDataUrl": "https://cdn.example/start.png",
+            "mode": "image-to-video",
+            "model": "wavespeed-ai/magixx",
+            "prompt": "Bridge",
+            "resolution": "720p",
+            "seed": -1
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","generate_audio":false,"model":"wavespeed-ai/magixx","prompt":"Lake","resolution":"720p","seed":2147483647},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "first": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "high": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "low": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "mute": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Image→Video":"{{out}}/Image_Video.mp4","Text→Video":"{{out}}/Text_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#seed-out-of-range": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#fractional-seed": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#invalid-sound-switch": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-setting","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-setting"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#image-alias-needs-https": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#clip-needs-https": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#prompt-limit-in-utf16": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"AB😀😀😀","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"A😀😀😀","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "saved": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "story": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "wired": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}
+        },
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4"},
+        "payments": [],
+        "promptTrims": [{"cap":8,"from":13,"name":"Text→Video","nodeId":"wired","to":7}],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#speaker-inputs": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://files.example/left.wav",
+            "generation_mode": "single",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "model": "longcat-avatar-1.6",
+            "prompt": "single-mode",
+            "resolution": "480p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://files.example/left.wav",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://cdn.example/saved-left.wav",
+            "model": "longcat-avatar-1.5/multi",
+            "prompt": "stored",
+            "resolution": "480p",
+            "right_audio": "https://cdn.example/saved-right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://files.example/left.wav",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "model": "infinitetalk",
+            "people": "single",
+            "prompt": "single-person",
+            "resolution": "480p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "generation_mode": "multi",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://files.example/left.wav",
+            "model": "longcat-avatar-1.6",
+            "order": "left_right",
+            "prompt": "ordered-mode",
+            "resolution": "480p",
+            "right_audio": "https://files.example/right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://files.example/left.wav",
+            "model": "infinitetalk",
+            "order": "right_left",
+            "people": "two",
+            "prompt": "ordered-people",
+            "resolution": "480p",
+            "right_audio": "https://files.example/right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://files.example/left.wav",
+            "model": "longcat-avatar-1.5/multi",
+            "prompt": "pair",
+            "resolution": "480p",
+            "right_audio": "https://files.example/right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 3,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "face": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "left": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "ordered-mode": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "ordered-mode-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "ordered-people": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "ordered-people-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "pair": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "right": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "single-mode": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "single-mode-choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "single-person": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "single-person-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "stored": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}
+        },
+        "outputs": {
+          "Avatar / lipsync": "{{out}}/Avatar_lipsync.mp4",
+          "Avatar / lipsync 2": "{{out}}/Avatar_lipsync_2.mp4",
+          "Avatar / lipsync 3": "{{out}}/Avatar_lipsync_3.mp4",
+          "Avatar / lipsync 4": "{{out}}/Avatar_lipsync_4.mp4",
+          "Avatar / lipsync 5": "{{out}}/Avatar_lipsync_5.mp4",
+          "Avatar / lipsync 6": "{{out}}/Avatar_lipsync_6.mp4"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#speaker-overrides": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://files.example/left.wav",
+            "generation_mode": "single",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "model": "longcat-avatar-1.6",
+            "prompt": "mode-one",
+            "resolution": "480p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "audioUrl": "https://files.example/left.wav",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "model": "infinitetalk",
+            "people": "single",
+            "prompt": "people-one",
+            "resolution": "480p"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "generation_mode": "multi",
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://files.example/left.wav",
+            "model": "longcat-avatar-1.6",
+            "prompt": "mode-two",
+            "resolution": "480p",
+            "right_audio": "https://files.example/right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {
+            "imageDataUrl": "https://files.example/portrait.png",
+            "left_audio": "https://files.example/left.wav",
+            "model": "infinitetalk",
+            "people": "two",
+            "prompt": "people-two",
+            "resolution": "480p",
+            "right_audio": "https://files.example/right.wav"
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 2,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "face": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "left": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mode-one": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "mode-one-choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mode-one-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mode-two": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "mode-two-choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "mode-two-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "people-one": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "people-one-choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "people-one-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "people-two": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "people-two-choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "people-two-options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "right": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {
+          "Avatar / lipsync": "{{out}}/Avatar_lipsync.mp4",
+          "Avatar / lipsync 2": "{{out}}/Avatar_lipsync_2.mp4",
+          "Avatar / lipsync 3": "{{out}}/Avatar_lipsync_3.mp4",
+          "Avatar / lipsync 4": "{{out}}/Avatar_lipsync_4.mp4"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#pair-needs-right": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#pair-needs-primary": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#pair-needs-both-settings": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#mode-needs-right": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#people-needs-right": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"missing-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"missing-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#mode-single": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-speakers#people-single": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Avatar / lipsync","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
         "warnings": []
       }
     },
@@ -13219,6 +15051,24 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": {"code":"empty-result"},
+        "warnings": []
+      }
+    },
+    "media/craft#trainnet-not-a-network": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Floor","nodeId":"t"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
         "warnings": []
       }
     },
@@ -13564,6 +15414,119 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": null,
+        "warnings": []
+      }
+    },
+    "media/game-trained#request-only": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {"content":{"length":2960,"sha256":"8708c69dab736ebfc64f0f71615b99b1a618e66b98f918551e90eb161a274c92"},"role":"system"},
+              {"content":{"length":2096,"sha256":"e19df70bfde6fd3c9092e2aab11dc413ee632341a010fe3cc483b1d9ae87f7df"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": false,
+        "costUsd": 0,
+        "errors": [{"code":"http","name":"Game","nodeId":"g"}],
+        "gated": [],
+        "nodes": {
+          "air": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "g": {"costUsd":null,"error":"400: Stop before playing the game.","runId":null,"status":"error"},
+          "rocks": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "sand": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "water": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"Game":null},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"http"},
+        "warnings": []
+      }
+    },
+    "media/game-trained#too-many": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Game","nodeId":"g"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "media/game-trained#invalid-text": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Game","nodeId":"g"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "media/game-trained#source-needed-for-edit": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Floor","nodeId":"t"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
+        "warnings": []
+      }
+    },
+    "media/game-trained#saved-plus-one": {
+      "requests": [],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"invalid-input","name":"Game","nodeId":"g"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"invalid-input"},
         "warnings": []
       }
     },
@@ -17853,7 +19816,7 @@
     "src/page-assets/lettering/fonts/rye-latin.woff2": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b",
     "src/page-assets/lettering/lettering.mjs": "4a97bcf61b814c68cb6e23fe4a1252879fcccfbcd080776b11303a9ce0361491",
     "src/page-assets/lettering/picker.mjs": "526d82361f1da09872b1461b0bc0254d9c2385c4372ce85fbd4eea1bf95bc967",
-    "src/page-assets/makers/page.html": "3eeab71c8f8bd510128ee8297d28fa583c55d633f93ba0c2c02cc18485f70e33",
+    "src/page-assets/makers/page.html": "4395ea424e656586f686ea9f2f0f3defde764467e10eb74a499cf5d0b42f7c4f",
     "src/page-assets/motion.mjs": "892c3354a16a53810ef599e2809bbe0d08519917a0ced48dfb8392f9df2269fe",
     "src/page-assets/motion/aurora.mjs": "4acb18d72f2c4029fb4412adc0771bf17d4a888255c68e47374a941b65d22a40",
     "src/page-assets/motion/butterfly.mjs": "20ef14c492c764c7eee9947b9a38f20668a1e6825bba7fc4a8b574ecc969d79b",
@@ -17886,6 +19849,7 @@
     "src/render3d-assets/scene.html": "d3fe8ac29fdda17ee919471d5dcc7e7f6ebdd7c46dea7c5709a7ba89fe10a52e",
     "src/render3d-assets/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
   },
+  "bundles": {"makerModules":139,"makerExports":550,"browserModules":262,"browserExports":1303},
   "fixtures": {
     "groups": {
       "endpoint/errors": 20,
@@ -17944,6 +19908,7 @@
       "jobs/model3d-unnamed-files": 22,
       "jobs/model3d-views": 38,
       "jobs/model3d": 34,
+      "jobs/pixverse-provider": 14,
       "jobs/polling": 16,
       "jobs/price-quote": 6,
       "jobs/redirects": 6,
@@ -17954,11 +19919,15 @@
       "jobs/submit": 26,
       "jobs/transcribe-without-an-account": 1,
       "jobs/transcribe": 17,
+      "jobs/video-compatibility": 11,
       "jobs/video-edit": 19,
+      "jobs/video-fabric": 6,
       "jobs/video-inputs": 49,
       "jobs/video-jobs": 9,
+      "jobs/video-magixx": 24,
       "jobs/video-modes": 48,
       "jobs/video-settings": 23,
+      "jobs/video-speakers": 9,
       "load/atelier": 3,
       "load/cycles": 8,
       "load/document-wires": 14,
@@ -17991,6 +19960,7 @@
       "media/framing": 5,
       "media/game-networks": 1,
       "media/game-references": 5,
+      "media/game-trained": 5,
       "media/game": 35,
       "media/hardware": 18,
       "media/humanoid": 49,
@@ -18918,6 +20888,20 @@
       "jobs/model3d#settings-for-a-model-that-a-wire-names": "a7dP3sjCdRkOX5BfLiG5775gqmTbQyK0c5ys9LlAmKE",
       "jobs/model3d#settings-beside-another-one": "6WaTChEI3CNjaxL4Y1wRMMVQSGZZ_A4TmerugapR70g",
       "jobs/model3d#a-3d-file-decides-the-mode": "f0q1wcUwwd8rgzdCz2oyELB3jepc4e0W-VJzkuRYkb8",
+      "jobs/pixverse-provider#fal-empty-reference-mode": "l1wmpWUB14B-5JY8SLbAB6AMKwtm5RV0oGxB7qRb1iU",
+      "jobs/pixverse-provider#fal-wire-overrides-saved-route": "2R1wRY8pydbNcSlX9eZisNdN_E4dQpy-3z-TEXz_-G4",
+      "jobs/pixverse-provider#fal-choice-before-json-writer": "mMpkz9ealiyOV0lU_J0gjaLUxqwgNMOYLVU9oKV7mEg",
+      "jobs/pixverse-provider#fal-cannot-read-reference-clip": "MJ7RHqPI2cA-OvZ-3HT8xVXL50wdEiyBHHeJ9hRFQY8",
+      "jobs/pixverse-provider#fal-cannot-read-reference-sound": "La7ME3QZuB0V1hJMKdWeXJY4sfYMkhOnIhXjwVpGups",
+      "jobs/pixverse-provider#fal-source-is-not-a-start-frame": "0Vdu-roKWsjYSPiDnaJcS4lsU5EKM-RUEd8QDvSqVwA",
+      "jobs/pixverse-provider#fal-saved-clip-alias": "PDWFvv8KEYMy3EPZ5beXdKXPgk2hGZ7uoAC_o9Vhx-4",
+      "jobs/pixverse-provider#fal-generation-only": "2YIzbVrFVICbbtIjOR5dtjp_X1n8cLWlDfJovpMs1MY",
+      "jobs/pixverse-provider#fal-frame-mode-without-frame": "tMoSmXtHdkD1wzaK4FJFmNxVSHYhrLsk34p6H2MDIMI",
+      "jobs/pixverse-provider#fal-image-job-needs-words": "XuJGtqD_9Xbd7qyCgJt3-CGl0z87-xWLNdIKV3IleYQ",
+      "jobs/pixverse-provider#fal-wired-prompt-one-byte-over": "c79MM5AKbvOMxu2oipDJxb4fWk1Q1XsklAKYflARSMY",
+      "jobs/pixverse-provider#fal-at-byte-boundary": "sqsqub-uu5Bb5upQ_Y_pGJkk1KnqmgBRlDtzg8gtnvM",
+      "jobs/pixverse-provider#fal-single-wired-start": "5QHgdhRO9TB01XgYvGXCm0N6NqT9h8GTXG46aTLGo3g",
+      "jobs/pixverse-provider#automatic-route-keeps-references": "M2OOlHD57jfZ5XkOQ2C2HYrXThzEVywadojZ505PYNk",
       "jobs/polling#temporary-statuses": "cku-au5qA8zXiuU2b3MO0ivPYY_1jIM-1c3mZ85JOeE",
       "jobs/polling#balance-in-a-server-error": "Aprba906aPueMRiYaT8GytbWlmMzbjvAFQq7Ntog0CE",
       "jobs/polling#unreadable-answers": "VjKruS6eEgW5uOJNtogKIROXB_AKY_asm0ccvYMZzCw",
@@ -19015,6 +20999,17 @@
       "jobs/transcribe#times-of-its-words": "e3EDVkRGSfRPH4vk_kD-dTJbshvENW2TumSKPEF4LbQ",
       "jobs/transcribe#subtitles-of-its-words": "B9J_lFO5ScP-GA660wBUhIrbg2w64lVjzgY3ygsARlo",
       "jobs/transcribe#times-of-another-model": "SUtfgt_T6VDl7Fvc5uFTEnOW-r75-yLK0Y42gE7Nx8w",
+      "jobs/video-compatibility#avatar-cannot-send-a-clip": "MDeQO-siV_owbh5NhV1ILSY7e8b4l2cqYdyI4mAzytw",
+      "jobs/video-compatibility#wire-selects-clip-and-sound": "ejORNvggn48my4Av3XSJjAJxOXAghojC_gt_SwyufWs",
+      "jobs/video-compatibility#required-clip-before-options": "aWrp9ABzI0oCVD8S5T1bXDEWDJddf1gX_keSUDKInrM",
+      "jobs/video-compatibility#portrait-options-cannot-enable-a-new-job": "XIWYsJ6lnAGbxP4_yoV_xAy1rTyn2IHpKMywqqbcr9U",
+      "jobs/video-compatibility#motion-instructions-before-option-writer": "p8znia4pjKcl8wycW-k6j_DMmxVRSwWqhucVq3DwkIw",
+      "jobs/video-compatibility#source-instructions-before-option-writer": "BA0Dl2io7GmqVKcaqF6I49l55p9-hFQ3brKapaUzStA",
+      "jobs/video-compatibility#text-only-cannot-take-a-first-frame": "Ia2ZeCitg6LpYnEYK1VBVJDbcdhXUub888YtzdlqW1c",
+      "jobs/video-compatibility#wire-selects-text-only": "exvcMy6FPfzg8IUvGO4W7L7fhY3l08QvVqdx4jsZgb8",
+      "jobs/video-compatibility#text-only-cannot-take-a-voice": "5yR0FDkW36_1BPoBxbkrhTlDj-y9EXQOUHamNKapz9g",
+      "jobs/video-compatibility#text-only-cannot-take-a-clip": "cSjClRueY5BXkIsg4c3vHqEd4z2xOeEM8HY5SaDqmDM",
+      "jobs/video-compatibility#compatible-jobs-and-wired-replacements": "02gyDiDBnczAqoXjyUspPDcPTVRzavoHtniwc5hyzMk",
       "jobs/video-edit#hosted-source": "mlLkXYxtDRaqw-jR1pjrpYfv3uOdJUL1JqMLRQa-wO8",
       "jobs/video-edit#uppercase-scheme": "akNQwaBhOIUZfC6xvmGs12PjsWTJA6M1O2KXfQJBLns",
       "jobs/video-edit#inline-source": "0f3Pm8adhMuFs8vWjgn0WePXmHo7j1XtVvt6dEIF-Po",
@@ -19034,6 +21029,12 @@
       "jobs/video-edit#other-provider-link-as-source": "v2YIZjrBBTwuGKlYhO1q52FVv_mwNLTAZajg1IdOPeE",
       "jobs/video-edit#no-video": "gYIgdr6tEKb9P2Pv-EW8-WesU2Bzm8u8RlFG20kEDUU",
       "jobs/video-edit#large-picture-beside-the-clip": "_MRiVPuTAhDEhrHDwx1hYfkaztvfJnF2EHPRRacj4vg",
+      "jobs/video-fabric#version-defaults": "I0gpMvZfIbUPTwq7md2461HQHdHSioZRgbDrfLGbvI4",
+      "jobs/video-fabric#resolution-not-in-v2": "AN5qmLfwtqwHjwPlwc_qGF9350RenMyCrxQZ3gkR3lM",
+      "jobs/video-fabric#resolution-not-in-v1": "F7rtxUP8wYcO-uKw0PjFXEKoNx6jG6oMF44MqaNnmVA",
+      "jobs/video-fabric#version-audio-ceiling": "deKH-hi77Fa14QUbxEC-AJjKl9PEDdSOQ9Wpgg0ektI",
+      "jobs/video-fabric#unknown-version": "ph9WIp4cJJTRPODkpdqefHIv338IKZJHC1R4gtw7mN8",
+      "jobs/video-fabric#beyond-every-version": "oBe6ugucRcF81UlY1-yc2_xJvXfAv6__fklG7ipZLNE",
       "jobs/video-inputs#unknown-model-gets-every-wire": "9QHeWbK7sDiaZ72Pl387DzzSlWjm78Fp6RrCAz64Lzg",
       "jobs/video-inputs#unlisted-wires-are-refused": "TNAxgbtK8O50KWXlhsbporT9KE7w81GXXtECrEzUELY",
       "jobs/video-inputs#background-and-keyframe-are-refused": "sbWv7y26uVOE8WOB8SFeve2EuyZyeKuhc12AlJiaqms",
@@ -19092,6 +21093,30 @@
       "jobs/video-jobs#task-names-the-job": "-IelE1JNyncVta8puAsMCQkEPvc_6pvo3bQKyNEKVv8",
       "jobs/video-jobs#reference-job-of-a-clip": "Ol8FhwLrLMfsFqv_pV7gEvRQl6w11fGAWFmHiuKxoLU",
       "jobs/video-jobs#jobs-of-other-steps": "GPjYQO7QZ05igqYP0FnTaeAGuWkuSNexEpnVQyYwBKw",
+      "jobs/video-magixx#text-and-frame-requests": "-w-vFpdEL5MIhNn5y6z3CC-Av9uUKsveJ8yjzJqF-Kc",
+      "jobs/video-magixx#mixed-reference-request": "Sa2MQ_pjQikzXEPAMxcU97f2nv1gTWMz9sEx1H55ah0",
+      "jobs/video-magixx#first-frame-plus-nine-references": "Ln8kGDtTzAeuDian6LEZbcu1bww4uY-7Q3zo-uri2Q0",
+      "jobs/video-magixx#source-edit-and-extension": "K--B7EULC80o3kc82eOeuCWf8lI1V1v2LYPsBaG66XI",
+      "jobs/video-magixx#conflicting-task-and-mode": "t8WcB3yoidLPwOWrmq8xGgA4JMHRaOP3Y_tngpAGcZg",
+      "jobs/video-magixx#generate-with-source": "23OA3W4lMtYagxeECzjhZAc1w8eS3Ym-3Vg4ihkhUBA",
+      "jobs/video-magixx#edit-needs-prompt": "jI2jqRqCqPQY8YblkgvgLRM4K4R2wPLnQhgo-Wfk3EA",
+      "jobs/video-magixx#empty-reference-job": "4lTFokFipVQqoDHhWy_2IRmlyLyIrLrhWm592MX6cJo",
+      "jobs/video-magixx#explicit-text-with-reference": "xwZzjXhX5Sd_aVlBDqsBzchnQAzs4Ddr6oVwxMgas9o",
+      "jobs/video-magixx#frame-and-reference": "SZ0l2P66bIQI8F4y50MH95yICa7PgtsvzNkI1k2OsDk",
+      "jobs/video-magixx#first-frame-plus-ten-references": "y7YoeMqU10qFLulW8cPVids3MhfREqXrn0DGlAcOMZY",
+      "jobs/video-magixx#edit-cannot-use-audio": "I5lB9Vb-cHQBYd2u7YMtemGkYyGCxHStLpYpurOgVmk",
+      "jobs/video-magixx#extension-cannot-use-video-reference": "Vk1Cjxv6gQG-w1QMeZ7SXNB6nls7-PRfjqIIJImN1gE",
+      "jobs/video-magixx#four-video-references": "bPY9IQP80OmAglEQCS6z0C5JI5I4LPjbUJ9cB31TAvY",
+      "jobs/video-magixx#four-audio-references": "VFMor6otYgzXJf3-CNbGvkEOUDETYAPiQrdUoLGdSGg",
+      "jobs/video-magixx#audio-upload": "IIGmCECgqfuleFJ3JfSnoHCMmeQRyGyUWP6p2MfxlMA",
+      "jobs/video-magixx#audio-needs-https": "VD60LZPCsV3lRC-iL0VUTImnHW-BozSbhs56CTudejU",
+      "jobs/video-magixx#typed-options-and-wires": "ww0HsXdjRx9-5V_nQ4GJpbmzUjivEVlp6888GMx0xiM",
+      "jobs/video-magixx#seed-out-of-range": "mBeCCwe-MfXdIdVElba0yGpT-OLgOJq_dC0dJ2hNgp0",
+      "jobs/video-magixx#fractional-seed": "Jm-QJXPJhIJzr0rGmHXMr8DEgpUNGkSnE5fwitFlMEk",
+      "jobs/video-magixx#invalid-sound-switch": "1hFL8Y0T0xQUGDopI9D7q5Bralr__exY2PWysH-Ants",
+      "jobs/video-magixx#image-alias-needs-https": "UkZTeYIVtddTPDbPCGTurYmLNaZzYfRTuTNgQ-aWGto",
+      "jobs/video-magixx#clip-needs-https": "AiCTdGq95282iWFSp6ayJClRHBDDiONvrYKfgIZPnlI",
+      "jobs/video-magixx#prompt-limit-in-utf16": "uLbcw9m3ROJ3eiRTwE4YVBoTqez7-kFOFSXrmc6Yt-I",
       "jobs/video-modes#talking-portrait": "jqxx_jQ1DQG05p9xTSNnEjRQ3H-F3HjQgWI_pG4fErQ",
       "jobs/video-modes#job-for-a-model-that-a-wire-names": "X8iX0CGYcZnRD7bSA3Ga85o0AkrGaOYJFEvwWdQclsA",
       "jobs/video-modes#jobs-of-another-step": "v2JQ5114po4bfBJeueP1vEn0VJXycDiqU1ckcDYSJBE",
@@ -19163,6 +21188,15 @@
       "jobs/video-settings#retry-warns-once": "vA6B8HE_sfX7Izn_XBycxG6F34mEhJkZHpHv8N1V528",
       "jobs/video-settings#end-frame": "mm9Jtv4---zn5J5mAdSaLlGgDA6X-9ft3slc14D4Xp0",
       "jobs/video-settings#row-with-a-price-only": "sZ5g_htm9D_QyzBzDJlTaFkS6_v1i15TLdRwgsqJn14",
+      "jobs/video-speakers#speaker-inputs": "7SGyCGBq27y2DProIAvdn0RYQ1me0aF0VRIeTuun87Y",
+      "jobs/video-speakers#speaker-overrides": "ywp1rWyVKym5_8IhU1G4awtL4BczZu05Gg76lNWzOHQ",
+      "jobs/video-speakers#pair-needs-right": "AH3nT9weK1wE1OTcaUM7D8jmJ9DOSPNAv8xjnioNz4Y",
+      "jobs/video-speakers#pair-needs-primary": "gE70V7t1njcRhJ1lY__3EMdXQJZLFoXBiN9yYBarREY",
+      "jobs/video-speakers#pair-needs-both-settings": "0kl9jRqCEyZ8XykwkZOYzcaV34cIqG95FBS_OFN_SV0",
+      "jobs/video-speakers#mode-needs-right": "j05B7cVts5vxjbkZyJCbMpIpHcaQTNKX53TiRTGtF5w",
+      "jobs/video-speakers#people-needs-right": "kikp5gVvO1Bf4VwAdW4h3hiA7tigHYxsk8OLUyxT7i8",
+      "jobs/video-speakers#mode-single": "-5eDuFDrxwMfNcUYjcrqOYZNfvjNZhvwCyBGH0pJsZQ",
+      "jobs/video-speakers#people-single": "zlp0I7L3wFjwp0pLk0lziLkkAW19AgGQMl3h_eME77c",
       "load/atelier#text-is-not-palette": "ps-21SN58zRamThHi4GyibjBqSBdJNkN2y1aFCq28h4",
       "load/atelier#picture-is-not-plan": "KMKEwa17EZL19uRbaBBXUaOLiJmKr0uJ7pIqpWB_r6w",
       "load/atelier#image-is-not-a-brief": "98VFP0eIG1hz1H2LLSXmFLC8D8BinKmoMENesZvIj8s",
@@ -19446,7 +21480,7 @@
       "media/craft#json-format": "McyBGDzYnlmDATpMRJle1crbUCT2MtytYiT9oWP_9R0",
       "media/craft#trainnet": "6Ipp_fRbv3MDfjPB9hJJsKbDAYcy0_D2U3s3O-20iZ4",
       "media/craft#trainnet-no-code": "3oFbiQ3nsQYs85oiDhcgo0dk8UulcqkW2QrmrqdZ4o0",
-      "media/craft#trainnet-not-a-network": "MbGoIxCMvLO58U4vGYLvmnY01qzX9D04AQZEgb0RzFU",
+      "media/craft#trainnet-not-a-network": "SWakWqZlF3hBzgsqwwceB50zvmlgbsJfKBhWkrdnL7Y",
       "media/craft#trainnet-without-chrome": "FiiL9nC1wkyKj7HlsvdPvKbjpkQLSejWmhReBU3N4v0",
       "media/depthshift#defaults": "92B2GOpQrCOCPcr9TW6I3KB5dOo4TwyHQjMcj0AMU38",
       "media/depthshift#frames-and-fps": "WiETONQSMdc8RQelYIjEhAgQyqb6Ft4mnQrf6fvLdOo",
@@ -19523,6 +21557,11 @@
       "media/game-references#audio-cues": "_JGdVJllom5r1IqAMkPgaqEwZ5VSFIiYhfiYgqnuolc",
       "media/game-references#draw2d-references": "93gZK6PrHPJ1takoMc_O1_--pVUjMjSYnJE5OE3BMeM",
       "media/game-references#build3d-references": "H-hWiet4IqptnOJgxv1E7vY5bi8yyLMSq4tKe8wG6no",
+      "media/game-trained#request-only": "cf8opOVHg888dyFuUwEB-wg_R_l1Ro22chelRTpIpHU",
+      "media/game-trained#too-many": "cC3PmTqjCE7qIVW3atREgB_xux-iTYet18oDKt4E-nc",
+      "media/game-trained#invalid-text": "EvgovsTN7Zz76YBgM1IsmuD42u793HbYUSSHU-yYpjs",
+      "media/game-trained#source-needed-for-edit": "g14WrvLfUoCF-vKLZCNOnpVXDmGlGvFjQKenpNeV83k",
+      "media/game-trained#saved-plus-one": "hALFwqtUqCoMNagoe86NrLXcd1Ik99ArYzXcF1xXxBY",
       "media/game#bodies": "2mWBPoOscZk0AwRo3hFFAmPXHayVKcj-SXKikhoH6aA",
       "media/game#ambiguous-part": "hG2YCrAFYMO43bxx5xekfRgCMc04ya88JqHDlE2Xbyo",
       "media/game#repeated-part": "qzpQRYWMwa_KUeoSlhnwf9Uf64tatMcTZrjwiOcQSJk",
@@ -22437,11 +24476,13 @@
           "multiview_image_urls",
           "negative_prompt",
           "num_samples",
+          "order",
           "orientation",
           "people",
           "presenter_audio",
           "presenter_image",
           "prompt",
+          "provider",
           "quad",
           "quality",
           "quote_token",
@@ -22481,6 +24522,7 @@
           "texture_image_urls",
           "texture_model",
           "transfer_texture",
+          "version",
           "video",
           "videoDataUrl",
           "videoUrl",
@@ -22758,6 +24800,9 @@
           "reasoning_effort",
           "response_format",
           "response_format.type",
+          "stream",
+          "stream_options",
+          "stream_options.include_usage",
           "temperature"
         ],
         "reply": [
@@ -23881,6 +25926,16 @@
       "model3d/settings-in-use": "23KbrelM7jHqBjR-V5brzYN3y5gSm57jL0M6z8hkoQQ",
       "model3d/views-in-a-list": "86zbr3WaydBJ9FL_0l2Piva1eAEfmLDTWCwjUScn_c0",
       "model3d/first-view-of-a-list": "h0i4iuBn9Wy6eHvPSJb7W7PjF_9v_L7nolWQO8DQHzw",
+      "video/magixx-source-and-references": "u0MuD8tOQ75Ju3SMxDnWCbX66VtKdgb4xAxOLAtt81g",
+      "video/aleph-prorated-source": "ZtMhUti7ndeaH3jN9RnnEskS4cIti3H9Rg0l_DbW7dk",
+      "video/grok-capped-edit": "B92d0y38-QbY97KIazgImVZeAIyvb1jSPGS2kbT9jC8",
+      "video/seedvr2-measured-upscale": "7E1sBzFXvov21r2NNG8OZQx6RrzaE7YJN_0S1G3XI5Y",
+      "video/flux-upscale-by-creativity": "w0Y6s8KKKaBf6kp9v3lIt6W7vuN2F8MAvGOi0fbdBzw",
+      "video/pruna-draft-edit": "i6Fu0moui-s-rqVLu_NqYo3ehn0jWvLITdkmlwjdIbE",
+      "video/music-remover-trim": "Rj2omy-oVTHU5W4XuSskIiaN-1ZbA0avYXaBWs28Ekk",
+      "video/pruna-animate-driving-clip": "W_ZvpyuvlLUHCh4LA_7pIXC7de41y6F-TV9quyF-c9w",
+      "video/pixverse-mimic-limits": "q9g2Whh0Bkmu0qTUdcUCNw2wMrVMzUa0HICYBwncZas",
+      "video/openjutsu-images-and-source": "fdzGuFGk4wFuLKMp1FEe2SD15_mBnST0GxSUsJ9mNwg",
       "video/source-seconds-by-job": "zGub983zdixTMBw1UeVwUUi7oQbnuOdIpyzFfYGU8SQ",
       "video/single-reference-source": "TkKdgY1dDYIC4wR_nVg2I93YKZHYuop_zLi4u0BYm6U",
       "video/source-and-output-with-a-floor": "f-4RO41SpYjI8E6RXcPnDDeOjMfuBxVP1Z2nwdEsTWQ",
@@ -23929,6 +25984,26 @@
       "video/saved-value-that-a-wire-replaces": "uUx8w5dI-MX7d15VbMAy7zs5tVeECmPWgZPfDYIDrwI",
       "video/whole-seconds-and-a-minimum": "pbbQMRbd0x8IFAfCRFMIA9FzW5NESTuwId1liiViRFE",
       "video/wired-settings": "Gh-DZ6HqKaHHxn5XWRDJEDzTfynu3REEgYZ0Daj_z6A",
+      "video/text-only-video-inputs": "bEviyj-V8HR3ZQw94WaAl2t7fFfbM2aYNx77G9IPu0Q",
+      "video/video-and-audio-inputs": "1MGSMKPHyKGcuLGq7EAsiK6WYtrf9cD7qj2ryXRVhOQ",
+      "video/mandatory-edit-input": "XBaQDeUgr3XrX13RBRsdUgNhohRxFnYQhi19VevfR6U",
+      "video/picture-required-by-video": "ZDH09uBYwEtW2DVwOMZPOeaiiy49p_ySaxQRJmt2mvY",
+      "video/speech-required-by-avatar": "duEN7UGMi0YWkXw-S2nQvvIh6aRh31YjJXUKQyn8KJg",
+      "video/reference-photo-unavailable": "OXu-1VHbS6CML2h4e0nRGycqw_Tj99ovemAvDGz-aLY",
+      "video/optional-voice-with-first-frame": "7jurkik5ilX80gBV8fKzDLM9dHHqlh-_aYcsI-0GxQ0",
+      "video/pixverse-direct-inputs": "gbpO2RrThctoe2nfOK2xqW5bfesObPMjeJ06B1bAagk",
+      "video/pixverse-voice-comparison": "2fjAiCN4bdm-iGuaHyltdOn9WQBRaDWmYn4AqVJnFig",
+      "video/vibemv-track-window": "oSSl4-L7rzPN_mUlmdPQ-j-xbMZRM4QPi01fHNNkxsc",
+      "video/vibemv-review": "O-fsWuMWVFXFfbZebJKT6Hie2BBQiSsZw_BPb1krNBM",
+      "video/ltx-fast-driving-audio": "YGfT25aP9QbDCDsg8hcmqwDXZxEhc7BxtPKRvacJJyY",
+      "video/ltx-pro-driving-audio": "kjRRkrJyGOTimVeeHx8hzxjpgXeZ6V6xG6TGU_EwIlo",
+      "video/magihuman-selected-duration": "5r3NgQGDRnp69aPuuPpcU34J40vCtFOFEnXgqfKkHSU",
+      "video/fabric-avatar-tiers": "mol4OxJoZMz-SmEtTXo_LnY_oofmXlS9rjfBCEFyQfI",
+      "video/heygen-voice-window": "3R314XLaNvu25MEdKq6iR4ITiwDmDyxAeriXfQO54MU",
+      "video/heygen-turbo-window": "mAH6Sas_YSWvUxxplCghLLjTDCShoIEYaZCg5LR6Dg8",
+      "video/pruna-portrait-voice": "j4McI1UtRmVm99-2o5Rw_I8mTYIAhkqO6QkboM9_Jik",
+      "video/happywan-avatar-clip-modes": "o60T-XvGG1FIjjwH71FHMyO6faj-imfJBrzkkWrce4M",
+      "video/seedance-avatar-clip-modes": "lhmi8aE_BnTuZhBMIix76DQf2zt6bG0CESLthtkz3N0",
       "video/rate-of-a-talking-portrait": "rTqs_62wMuiSH_9FHJQTORhT0Qsa6Bp2ltZVCjWG2BQ",
       "video/talking-portrait-at-the-rate-of-a-clip": "_1jkTeqL_w3SwgalaM0FS0p_VjzaVIqm4fQ-hlbiHj8",
       "video/size-of-a-talking-portrait": "bRVaO7scG-Rra5-8nCV90xFDaF45_0gW4l7XqTstl0g",
@@ -23939,7 +26014,7 @@
       "video/price-by-the-size-of-the-clip": "VWSh1X9AQYLAqaNUz8lYS7F8PJkNNsqz4zozNhXUD4w",
       "video/references-in-a-list": "Nuc7P0LkZao9fxeqaiAMS-vxtw--LBe2siWuef9dwPw"
     },
-    "estimateCases": 374,
+    "estimateCases": 512,
     "audio": {
       "models": [
         "Elevenlabs-Turbo-V2.5",
@@ -24528,7 +26603,7 @@
       "speech-xai-tts-wired-0": "3s6qbIsoy4hdARX4N7q5TORql-BMmAEUcxeO_8rGQiI",
       "speech-xai-tts-override-0": "5_H55ZQwRsUarUIMGHTnT8P-a8bk3waE0HDtS0FK8MY"
     },
-    "chat": {"models":611,"thresholds":59,"capped":1,"scheduled":3,"cases":1406,"digest":"DSZoILxMb6ftRxnFDnfHdMCJoU1U5-pepih9JN4xGHI"},
+    "chat": {"models":611,"thresholds":59,"capped":1,"scheduled":3,"cases":1406,"digest":"2B85AE5OmvFh8PFyfoOjfzBc9NfSvSFYUa6rD5ASPzs"},
     "decision": {"models":26,"thresholds":1,"vision":10,"cases":91,"digest":"HZCWhnoghC3-37mxXoF0ee5_-ZxjvWWfWk4ZkRtpBEE"},
     "files": {
       "cases/media/fixtures/block.glb": "07543e059542d928d59cff86e4143cfb321b984e629627821a9daf76b9de6ca7",
@@ -24540,20 +26615,87 @@
     }
   },
   "provider": {
-    "bytedance/seedance-2.6": {"cases":12418,"digest":"Co7ikDFF2nNqydOigT3Y1xvUyd6BUHQuySlozAF9Hek"},
-    "bytedance/seedance-2.6-flash": {"cases":8286,"digest":"4lKswQ5G9RaTd4xI-PcxHPh8G8QDitd0qQfeTTP1xwA"},
+    "sand-ai/magi-2.5": {"cases":956,"digest":"Jwo5ZPbHTRxfiGhrGGm3yqJMMW2N0LBEy52aOFJaQpw"},
+    "runwayml/aleph-2": {"cases":42,"digest":"phqnU6U36jG9b6XDL10mPYE-_1qLAdeHAcRJMFL4mec"},
+    "bytedance/seedance-2.6": {"cases":12427,"digest":"uY0cTyo5F3JDvbibNzX1sy8Ys0z2DhwIgEAAekCAr7s"},
+    "bytedance/seedance-2.6-flash": {"cases":8295,"digest":"r8wzBoMQ-ybRX-UIZLIO5p0LYpONbgNI54jtkEy2_7k"},
     "bytedance/seedance-2.5-flash": {"cases":6156,"digest":"aIKxoGOljEF3VonUTRosTDP2wnMHpdGw49FQqSvs3B4"},
-    "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"GzOOCM-ie0UszzsWKX7x3ngUdzqQcblsV-1spJXeN3c"},
-    "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"9SuEAzyLZnbzLEqmgmgNWgb6sT-0Y3ZO1dsJb8-73Uw"},
-    "bytedance-seedance-2-0-mini-video-edit": {"cases":1216,"digest":"_MnSBqS8BmWIKL8SbwqgTUWEpgynqsOETuyQdBrA4R0"},
+    "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"ouMLGPX6o-aXyqHxBETz_wEVXAc6bWgeIYf-l5_Sdz8"},
+    "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"2VrLlPxxKdMRUcK-ieFDZdXLNB9FKpPcH0s78jQUUBw"},
+    "bytedance-seedance-2-0-mini-video-edit": {"cases":1216,"digest":"vBLBlNv8zotPLR4P84BpQQjV8wfQVu6ZUXWJAY_zXi8"},
     "3d-to-video": {"cases":258,"digest":"-xZB89cwEk12qqtGty8BuHUqDcUoo0kt8uLA9tY5f_A"},
     "depth-pro-2/video": {"cases":129,"digest":"S9k5p6zFRzFmNwSfX3ZVYg5Oxdi64dXq8pi4EF7sVq4"},
     "kandinsky/video-sr-2.0": {"cases":516,"digest":"qHuSBNSg980tS35xdZVStioYVUoUxlCssgtshC6dsN0"},
     "video-background-remover-pro": {"cases":387,"digest":"MDxy_4K6dwTgoPqnx8rSgx2rfRaVSl2ABCxvG2N257c"},
     "bytedance/dreamactor-v2": {"cases":38,"digest":"Iq07MTZHH2pyZ6MNxwNePGFpV0UuS8ekuxrtlyjKg3A"},
-    "sand-ai/magi-2.5": {"cases":956,"digest":"Jwo5ZPbHTRxfiGhrGGm3yqJMMW2N0LBEy52aOFJaQpw"},
+    "wavespeed-ai/magixx": {"cases":9193,"digest":"Dj2Ib8vavSuSfGuwcDP3RWzEvwnUprH9WbRRNZXwt8w"},
     "bytedance/seedance-2.5": {"cases":4220,"digest":"a21O6oGsZatZUO5zPzH1GoGCLH423b-mgZD2UHl4WxM"},
-    "bytedance/seedance-2.5-turbo": {"cases":2054,"digest":"jbumj9gCV3__VgwbQMzf0vMQVD-xY3nkPkdfELbBls0"}
+    "bytedance/seedance-2.5-turbo": {"cases":2054,"digest":"jbumj9gCV3__VgwbQMzf0vMQVD-xY3nkPkdfELbBls0"},
+    "grok-imagine-video-edit": {"cases":102,"digest":"YrScHUOfBicNSrgiUkfIYySss2uYFbS-HszjPR8hZkY"},
+    "pruna-ai/p-video/edit": {"cases":100,"digest":"LxenTjdfBptkPu6AxUqtcgj2it5RjQJqTbsecUxcECU"},
+    "video-music-remover": {"cases":50,"digest":"LoZmSmqqDLD7-dFuoZnbSb2qp46YA320-P3tuO97BjU"},
+    "seedvr2-video-upscaler": {"cases":204,"digest":"1p-c-v1q9T9EF0t1oVUkZ1cnWm-9i_JV4YsxCgg2ziI"},
+    "pruna-ai/p-video/animate": {"cases":102,"digest":"iTP55ibGV1ZMnB4WOS4mE6x3rU3mmadCeqcFQu8-FT4"},
+    "pixverse/motion-control/mimic": {"cases":153,"digest":"2GtfLTIA9MZWQatzXAvSDNC8gZyMRRSAVkDPdYXnOeQ"},
+    "openjutsu": {"cases":600,"digest":"TAX1mw6fiVWA611323qFtWKrlxTUPWPCbBM9U4ADTcI"},
+    "black-forest-labs/flux-3/video-upscale": {"cases":300,"digest":"cOv4mFyTuP3m1VgnNJvOHflIIk-s6c9cQlwUFnSv8n0"},
+    "veed/dubbing": {"cases":21,"digest":"v6wki2hUa2QxC9oWPjBlxPvT4EXk7MCvCSDJHOBmB50"},
+    "veed/dubbing/pro": {"cases":21,"digest":"w_F7onwJ-GefyCfKkIAdw-x37hZmIWDtxzlq7qv-SK0"},
+    "veed/reframe": {"cases":21,"digest":"p6t-qjL3mv8N9mOTvgGGeNtudRrk_5X2fKZdHtmOanY"},
+    "veed/subtitles": {"cases":1620,"digest":"6k8ZZwW9jiGTF2D0LdfdGDFHcPMpfR5X3JQV0EPU1VI"},
+    "ai-video-editor/video-translator": {"cases":21,"digest":"Yv6T0TL5pZS9gjOBPf82NjCHaFxyqwOekL5pyp3E33c"},
+    "ai-video-editor/video-captioner": {"cases":21,"digest":"lSTCMPcLnrNJ8-LZZFCAxjKaRCEUpSgQWP976GfxpCk"},
+    "topaz/video/upscale": {"cases":5,"digest":"5KTM9Q93ywDioQoxee5zEL7EYolOvRAV0ereVPkFTT8"},
+    "topaz/video/upscale-creative": {"cases":5,"digest":"qvvpLAdGfxBo-wWG-lCz1F2uG8Rm-s_3oZByfcMKvMc"},
+    "topaz/video/upscale-generative": {"cases":5,"digest":"YbYJZD7W8giZkbhx9d5Hy8-rlmtjRfFqXiKN1ptAdGs"},
+    "topaz/video/denoise": {"cases":5,"digest":"PT2SEqZWtbnpUmUb3zi89aQXYoHV6Sx797aIp4y1GCo"},
+    "topaz/video/deblur": {"cases":5,"digest":"B6jBd0mzRzyvwaRCPDVZUeEWhwie2Z_osf4Ixi8dCA0"},
+    "topaz/video/hdr": {"cases":5,"digest":"Mn5sayMliCpZFyzqiHLmHdQvUglakoGufobExWoMB1A"},
+    "topaz/video/frame-interpolation": {"cases":5,"digest":"HWeU7AcX9CXEEG0JLEmBf6l-PbejknHK4firTA_zg4U"},
+    "topaz/video/colorize": {"cases":66,"digest":"LlNXWIRJ9qWXWGjAoJck_sDwqE1xP83m2RV8ULCgKvo"},
+    "topaz/video/bit-depth": {"cases":1228,"digest":"rvl0kNvtsrDrU4oupUqZDSd1EtcOEQ4p2lkuBeaM6Mc"},
+    "pixverse/swap": {"cases":126,"digest":"Y6QO_NAWmNAeb7_HQblpD9zb24U449rY4pnE7XY6FG0"},
+    "pruna-ai/p-video/upscale": {"cases":108,"digest":"CjV4G45v0uX7YGn7WEuro-e8idokCVZQb6Lmlm7fUAM"},
+    "recast-pro": {"cases":129,"digest":"DbIfisuYvhxCHcG4gxE1O0aPoRlbJYu0aWN2CrP5hEQ"},
+    "mirelo-ai/sfx1.6/video-to-video": {"cases":168,"digest":"ecoo7leS6-EupXl5kd-P5vGoGyIkHZkoBDmjngsXPQw"},
+    "mirelo-ai/sfx2.0": {"cases":240,"digest":"nJgaveU0wOMIxRq6YocStiV3CgJ1OnVsnC35TO0EgW0"},
+    "alibaba/happy-wan": {"cases":419,"digest":"dGpVUcn2B18t8N9-AF2aQ-Jg2Y0-MrZJ2hjTOeaENOs"},
+    "alibaba/happy-wan/prime": {"cases":419,"digest":"prj4NdhWvmRJCq7mdQeYftxctWbqDwof8lTpeP8LAgQ"},
+    "kling-4.0": {"cases":928,"digest":"rkR5JLRX6NmSVCjO7P7-hbPEWrtADVsXZqxL92_lT2I"},
+    "kling-o3-4k": {"cases":208,"digest":"u-sEN13SABAwIbiO_Mfh7wfTubg6MxamtAP9YuR0c6Y"},
+    "minimax/h3-max/extend-video": {"cases":44,"digest":"pXATG0LbzDBD8imZ2enhjB3dav3X4E0hLoMIcgm1LSU"},
+    "minimax/h3-max-turbo/extend-video": {"cases":60,"digest":"96_0F9igGa-034W5Xh3rPOPOSHR9nuS0E0-BuZwl7ec"},
+    "kling-video-o1": {"cases":32,"digest":"50xsuQ4nMGXBLbRlzeKyhwk-mzF18UjaHvlmBWKZKWA"},
+    "kling-video-o1-standard": {"cases":32,"digest":"nxIZolYAcha4vXHZQQ37MasX1cxN0B0yF4piXlvtELE"},
+    "alibaba/wan-3.0-prime": {"cases":126,"digest":"H88gaK_2Nr3D4mmxRALQQ8z66FchEJzhIARmFLihJSY"},
+    "pixverse-v7": {"cases":2928,"digest":"hTkAsxL5yT8QVA6k51ZstLypelmWCYldfIPXxtbEwJc"},
+    "lightricks/ltx-2.5/upscale": {"cases":1080,"digest":"5BB4LufRPbsiZOp8OSIE3WU08dFGrLUDEvmhBRiYSjs"},
+    "lightricks/ltx-2.5/shot-edit": {"cases":132,"digest":"LTray9IebBlfJds28Zpx1GPDHLw4Z96Kq168V70TIq8"},
+    "bytedance-avatar-omni-human-1.5": {"cases":9,"digest":"BRqBn6dnI_8EfvHoNPWl_PnUB4QbzRDp-io4B6NZoRk"},
+    "bytedance/omnihuman/v2": {"cases":3,"digest":"60VtUeinRf0xHhyqZAGwkbV2ReiXIt6vKp7eJWJiuic"},
+    "bytedance/seedance-2.5/talking-avatar": {"cases":6,"digest":"3b7lcm15iv5dUVvPwEanjCwe7oqGHFH0RHXCpt4fmgU"},
+    "davinci-magihuman": {"cases":120,"digest":"M64XGzaVQyTkklwOjcPp3r3YL2R95v58J2XCNu7Abro"},
+    "heygen/avatar-6": {"cases":22,"digest":"3uC-RAk7I5oQeON7wF2mU4iBeZVNPs5PzmQ7vM-U-WM"},
+    "heygen/avatar-6/turbo": {"cases":22,"digest":"6iwmZ9i-eII2JtB5Wf9MIzCbT67Az7ptb7qs7hS0FlU"},
+    "heygen/avatar-iv": {"cases":15,"digest":"mPUvoFI60BY7M5ckWDfdUBjTJrocam15ZUtGuViSDa8"},
+    "heygen/avatar-v": {"cases":9,"digest":"6E6x1VXIu_FzhcT6-oG8UrEaQe8aSZvkdzCqwcZiWGY"},
+    "infinitetalk": {"cases":38,"digest":"B8UZc3SxilZPttbAz60TG46AKfFy8VhiJ79CF00OG9M"},
+    "kling-v2-avatar-pro": {"cases":12,"digest":"aeQpc_IiBLYMr8GoHf3g3yk2FceRXofGS3j6IChlq9Y"},
+    "kling-v2-avatar-standard": {"cases":12,"digest":"ODPREkqNL_UZ9OUGnl8A2NXMWmYKtSramT5SbDcPDZk"},
+    "lightricks/ltx-2.5/fast": {"cases":208,"digest":"8PMJvL7Nmk8COnNJlCvhvZu0TUSmCqrXQakbUcAKMVQ"},
+    "lightricks/ltx-2.5/pro": {"cases":44,"digest":"tes6KzcwZdVCW221i2rP_vhY2b4G3CqkxwLw8ztVvyU"},
+    "longcat-avatar": {"cases":14,"digest":"oIDivBAhc58HxXrKZEuERJqexPjx-EY-s4jE-OMrKqw"},
+    "longcat-avatar-1.5": {"cases":14,"digest":"TvF6SEgrrdrAazYXyICgoQlU0bnxzE1KSaj_KeiY-gk"},
+    "longcat-avatar-1.5/multi": {"cases":38,"digest":"Ta9fnjqHHs9rAbj4VNdtslormAoxmYFwrICLw1KnJA0"},
+    "longcat-avatar-1.6": {"cases":76,"digest":"b685lDGcrN4kxKq5cOmMmxMaoBpPusn27SzRex2u9Vg"},
+    "minimax/h3-max/lip-sync/image-to-video": {"cases":12,"digest":"CJhImuon4n_XEaCr96WBLUEhWE3tL4Joatyo_UPgwj8"},
+    "music-video-generator": {"cases":14,"digest":"6vLA4P63BtlD-gcY-1DOlbxiXE5x031xzFWElVuZyD8"},
+    "pixverse/music-video/vibemv": {"cases":26,"digest":"r82HLkA8te-hZ1ZQqfi9bv6zUaOo5eTsp8YPmWbkNvc"},
+    "pruna-ai/p-video-2-pro/text-to-video": {"cases":34,"digest":"Yq8ivribScG4E8W5n1LQDyxuw_kiKNr7MZwUvjoV9us"},
+    "pruna-ai/p-video/avatar": {"cases":14,"digest":"fpUpbUPXg_8SDAxHZBFTvelWqKtfE2YPWI3bEgzApXs"},
+    "veed-fabric-1.0": {"cases":168,"digest":"BdjvDpKBXJjudq7RQSE-qjfuqkvKgsBAPJyKcIrY-s0"},
+    "wan-25": {"cases":36,"digest":"JsNFso0ZH4DQ7UY3E2hvAhrK3_eHaeb3E77-ToatWNU"},
+    "wan-s2v": {"cases":14,"digest":"DBnDwwg7SNj-cSsn33Po80ikHqsSfrgyxc0n9NWodfI"}
   },
   "basicCases": {
     "workflow": [
@@ -25462,9 +27604,73 @@
       "jobs/image-to-video#start-image",
       "jobs/lipsync#hosted-audio",
       "jobs/model3d#default-model",
+      "jobs/pixverse-provider#fal-empty-reference-mode",
+      "jobs/pixverse-provider#fal-wire-overrides-saved-route",
+      "jobs/pixverse-provider#fal-choice-before-json-writer",
+      "jobs/pixverse-provider#fal-cannot-read-reference-clip",
+      "jobs/pixverse-provider#fal-cannot-read-reference-sound",
+      "jobs/pixverse-provider#fal-source-is-not-a-start-frame",
+      "jobs/pixverse-provider#fal-saved-clip-alias",
+      "jobs/pixverse-provider#fal-generation-only",
+      "jobs/pixverse-provider#fal-frame-mode-without-frame",
+      "jobs/pixverse-provider#fal-image-job-needs-words",
+      "jobs/pixverse-provider#fal-wired-prompt-one-byte-over",
+      "jobs/pixverse-provider#fal-at-byte-boundary",
+      "jobs/pixverse-provider#fal-single-wired-start",
+      "jobs/pixverse-provider#automatic-route-keeps-references",
       "jobs/transcribe#answers-later",
+      "jobs/video-compatibility#avatar-cannot-send-a-clip",
+      "jobs/video-compatibility#wire-selects-clip-and-sound",
+      "jobs/video-compatibility#required-clip-before-options",
+      "jobs/video-compatibility#portrait-options-cannot-enable-a-new-job",
+      "jobs/video-compatibility#motion-instructions-before-option-writer",
+      "jobs/video-compatibility#source-instructions-before-option-writer",
+      "jobs/video-compatibility#text-only-cannot-take-a-first-frame",
+      "jobs/video-compatibility#wire-selects-text-only",
+      "jobs/video-compatibility#text-only-cannot-take-a-voice",
+      "jobs/video-compatibility#text-only-cannot-take-a-clip",
+      "jobs/video-compatibility#compatible-jobs-and-wired-replacements",
       "jobs/video-edit#hosted-source",
       "jobs/video-edit#listed-dimensions",
+      "jobs/video-fabric#version-defaults",
+      "jobs/video-fabric#resolution-not-in-v2",
+      "jobs/video-fabric#resolution-not-in-v1",
+      "jobs/video-fabric#version-audio-ceiling",
+      "jobs/video-fabric#unknown-version",
+      "jobs/video-fabric#beyond-every-version",
+      "jobs/video-magixx#text-and-frame-requests",
+      "jobs/video-magixx#mixed-reference-request",
+      "jobs/video-magixx#first-frame-plus-nine-references",
+      "jobs/video-magixx#source-edit-and-extension",
+      "jobs/video-magixx#conflicting-task-and-mode",
+      "jobs/video-magixx#generate-with-source",
+      "jobs/video-magixx#edit-needs-prompt",
+      "jobs/video-magixx#empty-reference-job",
+      "jobs/video-magixx#explicit-text-with-reference",
+      "jobs/video-magixx#frame-and-reference",
+      "jobs/video-magixx#first-frame-plus-ten-references",
+      "jobs/video-magixx#edit-cannot-use-audio",
+      "jobs/video-magixx#extension-cannot-use-video-reference",
+      "jobs/video-magixx#four-video-references",
+      "jobs/video-magixx#four-audio-references",
+      "jobs/video-magixx#audio-upload",
+      "jobs/video-magixx#audio-needs-https",
+      "jobs/video-magixx#typed-options-and-wires",
+      "jobs/video-magixx#seed-out-of-range",
+      "jobs/video-magixx#fractional-seed",
+      "jobs/video-magixx#invalid-sound-switch",
+      "jobs/video-magixx#image-alias-needs-https",
+      "jobs/video-magixx#clip-needs-https",
+      "jobs/video-magixx#prompt-limit-in-utf16",
+      "jobs/video-speakers#speaker-inputs",
+      "jobs/video-speakers#speaker-overrides",
+      "jobs/video-speakers#pair-needs-right",
+      "jobs/video-speakers#pair-needs-primary",
+      "jobs/video-speakers#pair-needs-both-settings",
+      "jobs/video-speakers#mode-needs-right",
+      "jobs/video-speakers#people-needs-right",
+      "jobs/video-speakers#mode-single",
+      "jobs/video-speakers#people-single",
       "media/animated#build-and-bow",
       "media/composite-positions#separate",
       "media/composite-positions#override",
@@ -25474,6 +27680,7 @@
       "media/composite-positions#whole-list",
       "media/craft#draw2d-effort",
       "media/craft#trainnet-no-code",
+      "media/craft#trainnet-not-a-network",
       "media/face#fit-request",
       "media/face#speech-source-recording",
       "media/face#speech-source-game",
@@ -25489,6 +27696,11 @@
       "media/framing#right",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game-trained#request-only",
+      "media/game-trained#too-many",
+      "media/game-trained#invalid-text",
+      "media/game-trained#source-needed-for-edit",
+      "media/game-trained#saved-plus-one",
       "media/game#ambiguous-part",
       "media/game#repeated-part",
       "media/game#repeated-file-section",
@@ -25621,9 +27833,22 @@
       "jobs/image-to-video#start-image",
       "jobs/lipsync#hosted-audio",
       "jobs/model3d#default-model",
+      "jobs/pixverse-provider#fal-at-byte-boundary",
+      "jobs/pixverse-provider#fal-single-wired-start",
+      "jobs/pixverse-provider#automatic-route-keeps-references",
       "jobs/transcribe#answers-later",
+      "jobs/video-compatibility#compatible-jobs-and-wired-replacements",
       "jobs/video-edit#hosted-source",
       "jobs/video-edit#listed-dimensions",
+      "jobs/video-fabric#version-defaults",
+      "jobs/video-magixx#text-and-frame-requests",
+      "jobs/video-magixx#mixed-reference-request",
+      "jobs/video-magixx#first-frame-plus-nine-references",
+      "jobs/video-magixx#source-edit-and-extension",
+      "jobs/video-magixx#typed-options-and-wires",
+      "jobs/video-magixx#prompt-limit-in-utf16",
+      "jobs/video-speakers#speaker-inputs",
+      "jobs/video-speakers#speaker-overrides",
       "media/animated#build-and-bow",
       "media/composite-positions#separate",
       "media/composite-positions#sparse",
@@ -25632,10 +27857,12 @@
       "media/composite-positions#whole-list",
       "media/craft#draw2d-effort",
       "media/craft#trainnet-no-code",
+      "media/craft#trainnet-not-a-network",
       "media/face#fit-request",
       "media/framing#left",
       "media/framing#bottom",
       "media/framing#fit-tall-overlay",
+      "media/game-trained#request-only",
       "media/game#ambiguous-part",
       "media/game#repeated-part",
       "media/game#repeated-file-section",
