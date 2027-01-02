@@ -34,6 +34,36 @@ export function verifyMenus({ editor, player }, settingKit, check) {
   }
 }
 
+function feed(nodes, links, port, text) {
+  nodes.push({ id: port, type: "text", fields: { text } });
+  links.push({ id: "to-" + port, from: { node: port, port: "text" }, to: { node: "v", port } });
+}
+
+// A catalog update can replace the wire keys and remove saved choices.
+// Keep the expected requests independent of the editor and executor parsers.
+export function changedVideoChoices() {
+  const model = "sora-like", prompt = "waves";
+  const parameters = {
+    orientation: select("landscape", "portrait"),
+    seconds: { ...select("4", "8"), default: "8" },
+  };
+  const catalog = { id: model, supported_parameters: { parameters } };
+  const stale = { aspect: "square", duration: "7" };
+  return [
+    ["listed", { aspect: "portrait", duration: "" }, "portrait"],
+    ["removed", stale, "landscape"],
+    ["override", {}, "landscape"],
+    ["wired", {}, "portrait"],
+  ].map(([source, fields, orientation]) => {
+    const nodes = [{ id: "v", type: "tvideo", name: "Clip", fields: { model, ...fields } }], links = [];
+    feed(nodes, links, "prompt", prompt);
+    // The text wire accepts a ratio even when the menu only lists named shapes.
+    if (source === "wired") feed(nodes, links, "aspect", "9:16");
+    const settings = source === "override" ? { "v.aspect": stale.aspect, "v.duration": stale.duration } : null;
+    return clip("dimensions-" + source, catalog, nodes, links, { model, prompt, orientation, seconds: "8" }, settings);
+  });
+}
+
 // Save, wire and override each choice. The request must contain the provider's
 // exact spelling, values and types, with no leftovers.
 export function catalogCases() {
@@ -44,18 +74,14 @@ export function catalogCases() {
     const bodyExact = { ...fields };
     const settings = {};
     const nodes = [{ id: "v", type, name: "Clip", fields }], links = [];
-    const feed = (port, text) => {
-      nodes.push({ id: port, type: "text", fields: { text } });
-      links.push({ from: { node: port, port: "text" }, to: { node: "v", port } });
-    };
     for (const [port, key] of Object.entries(sources[type])) {
-      feed(port, media[port]);
+      feed(nodes, links, port, media[port]);
       bodyExact[key] = media[port];
     }
     for (const [field, values] of Object.entries(choices)) {
       const value = values[i % values.length];
       bodyExact[wires[field]] = value;
-      if (mode === "wired") feed(field, value);
+      if (mode === "wired") feed(nodes, links, field, value);
       else if (mode === "override") settings["v." + field] = value;
       else fields[field] = value;
     }
@@ -75,7 +101,7 @@ export function catalogCases() {
     const graph = [picture, { id: "v", type: "tvideo", name: "Clip", fields }];
     cases.push(clip("h3-" + name, model, graph, [link], { ...body, reference_images: [media.image] }));
   }
-  return cases;
+  return cases.concat(changedVideoChoices());
 }
 
 function clip(name, row, nodes, links, bodyExact, settings) {

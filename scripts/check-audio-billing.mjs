@@ -301,11 +301,11 @@ function playCollector() {
 
 {
   const pins = [
-    [IDX, /if\(isNaN\(hc\)\)\{\s*const it = catItem\("audio", model\);\s*est = it \? speechEstUsd\(it\.pricing, it\.params, input, extra\) : null;\s*\}/, "editor genAudio estimates only when x-cost is absent"],
+    [IDX, /if\(isNaN\(hc\)\)\{\s*const it = catItem\("audio", model\);\s*est = it \? speechEstUsd\(it\.pricing, it\.params, input, extra, it\) : null;\s*\}/, "editor genAudio estimates only when x-cost is absent"],
     [IDX, /if\(c && c\.usd==null && est!=null\)\{/, "editor njs substitutes a catalog estimate only when usd is null (x-cost 0 stays exact)"],
     [PLAY, /if\(cAud\.usd==null\)\{ const est = await estSpeechUsd\(model, input, extra\); if\(est!=null\)\{ cAud\.usd = est; cAud\.estimate = true; \} \}/, "play genAudio estimates only when usd is null"],
     [PLAY, /if\(c && c\.usd==null && est!=null\) onCost\(Object\.assign\(\{\}, c, \{ usd:est, estimate:true \}\)\)/, "play njs substitutes a catalog estimate only when usd is null"],
-    [PLAY, /return speechEstUsd\(m\.pricing, m\.supported_parameters, input, extra\);/, "play estSpeechUsd delegates to speechEstUsd"],
+    [PLAY, /return speechEstUsd\(m\.pricing, m\.supported_parameters, input, extra, m\);/, "play estSpeechUsd delegates to speechEstUsd"],
   ];
   let bad = 0;
   for (const [src, re, name] of pins) {

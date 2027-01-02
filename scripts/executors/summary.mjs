@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runGroups } from "./report.mjs";
 
 const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
 const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]{}!?=,-]/gu, " ").slice(0, 100) + "`";
@@ -46,11 +47,12 @@ function area(path) {
     engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
     report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    basicCases: "Basic cases", sync: "Generated and shared files", freshness: "Revisions",
+    sharedAssets: "Shared runtime assets", basicCases: "Basic cases",
+    sync: "Generated and shared files", freshness: "Revisions",
     deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
     overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
-    mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
+    chatRequests: "Chat model requests", mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
   };
   return Object.hasOwn(groups, key) ? groups[key] : "Other";
 }
@@ -67,6 +69,10 @@ function table(rows, title) {
       // each of several numbered variants. Keep exact paths in the JSON.
       let example = path.replace(/^contract\./, "")
         .replace(/^catalog\.(?:js|py|rs)\.cases#([\w-]+)-\d+$/, "$1");
+      if (path.startsWith("chatRequests.") && Array.isArray(after)) {
+        const model = after.find(item => item?.model)?.model;
+        if (model) example += " " + model;
+      }
       const entry = change === "added" ? after : before;
       if (change !== "changed" && typeof entry === "string" &&
           /^(basicCases\.\w+|nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
@@ -101,9 +107,9 @@ export function markdown(report) {
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
   if (report.estimates) {
-    const { shared, sourceVideo, chat, decision, surfaces } = report.estimates;
+    const { shared, sourceVideo, audio, chat, decision, surfaces } = report.estimates;
     lines.push(shared + " shared price cases per SDK and " + sourceVideo +
-      " source-video" + (chat ? ", " + chat + " chat and " + decision + " decision" : "") +
+      " source-video" + (audio ? ", " + audio + " audio" : "") + (chat ? ", " + chat + " chat and " + decision + " decision" : "") +
       " cases per surface. Rust has no estimator.", "",
       "| Price checks | Passed | Failed |", "| --- | ---: | ---: |");
     for (const [name, row] of Object.entries(surfaces)) {
@@ -132,10 +138,14 @@ export function markdown(report) {
       ") " + staleSchedules.slice(0, 10).map(code).join(", "), "");
   }
   if (counts.overlayPlans) lines.push(counts.overlayPlans + " video placements compared between the editor and JavaScript.", "");
+  if (counts.speechModels) lines.push(counts.speechRequests + " loopback requests per CLI for " +
+    counts.speechModels + " reviewed speech models.", "");
+  if (counts.chatModels) lines.push(counts.chatRequests + " loopback requests per CLI for " +
+    counts.chatModels + " reviewed chat models.", "");
   if (report.workflow || report.overrides) {
     lines.push("| CLI | Passed | Failed | Skipped |", "| --- | ---: | ---: | ---: |");
     for (const name of ["js", "py", "rs"]) {
-      const runs = ["workflow", "overrides", "inputs", "catalog", "mock", "replay", "refusals", "pictures", "full"]
+      const runs = runGroups
         .map(key => report[key]?.[name]).filter(Boolean);
       const totals = ["pass", "fail", "skip"].map(key => runs.reduce((n, r) => n + r[key], 0));
       lines.push("| " + [sources[name], ...totals].join(" | ") + " |");

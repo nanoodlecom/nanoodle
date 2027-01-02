@@ -112,6 +112,13 @@ export function manifestIndex(text) {
   return files;
 }
 
+// sync.mjs verifies the bytes in all three checkouts. Keep the canonical
+// names so a lockstep upgrade of a renderer or model still gets reviewed.
+export function runtimeAssets(manifest) {
+  return Object.fromEntries(Object.entries(manifest).filter(([path]) =>
+    path.startsWith("src/") && !path.endsWith(".md") && !/\/(?:LICENSE(?:\..+)?|OFL\.txt)$/.test(path)));
+}
+
 // The checker and reviewed baseline stay in this checkout even if the branch
 // being tested predates the checker. Never switch, reset or stash another tree.
 export async function siteCheckout(options, temp, log, build) {
@@ -285,6 +292,11 @@ export function siteChecks(site) {
     [ROOT, "scripts/check-njs-delegation.mjs", "--site", site],
     [ROOT, "scripts/check-njs-editor-delegation.mjs", "--site", site],
     [ROOT, "scripts/check-wired-ports.mjs", "--site", site],
+    [ROOT, "scripts/check-chat-temperature.mjs", "--site", site],
+    [ROOT, "scripts/check-default-models.mjs", "--site", site],
+    [ROOT, "scripts/check-patchling-vendor.mjs", "--site", site],
+    [ROOT, "scripts/check-motion-director.mjs", "--site", site],
+    [ROOT, "scripts/check-video-modes.mjs", "--site", site],
     [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
   ];
 }
@@ -313,5 +325,5 @@ export async function synchronized(dirs, check, site = ROOT) {
     check(name + ".manifest", master, manifest(dirs[name]));
     check(name + ".table", json(join(js, "conformance/nodes.json")), json(join(dirs[name], "conformance/nodes.json")));
   }
-  return Object.keys(master).length;
+  return { sharedFiles: Object.keys(master).length, sharedAssets: runtimeAssets(master) };
 }

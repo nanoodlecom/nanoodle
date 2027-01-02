@@ -15,6 +15,8 @@ import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
 import { candidates, probes } from "./executors/probes.mjs";
 import { basicGroups } from "./executors/report.mjs";
+import { audioPrices } from "./executors/audio-prices.mjs";
+import { speechRequests } from "./executors/speech-requests.mjs";
 import { installPins, readPublication } from "./executors/releases.mjs";
 
 const read = path => JSON.parse(readFileSync(path, "utf8"));
@@ -39,6 +41,9 @@ export async function publicationFor(guide, lookup = readPublication, pause = wa
   for (const name of Object.keys(registries)) {
     if (!guide[name]) throw new Error("Missing or ambiguous production install command for " + registries[name]);
   }
+  // Allow the npm publisher's ten-minute window for the metadata, then
+  // two more minutes for a distribution that still returns 404.
+  const interval = 30_000, waits = 12 * 60_000 / interval;
   let files;
   for (let attempt = 1; ; attempt++) {
     const publication = await lookup();
@@ -69,8 +74,8 @@ export async function publicationFor(guide, lookup = readPublication, pause = wa
       }
     }
     if (!pending.length) return { ...publication, attempts: attempt };
-    if (attempt >= 11) throw new Error("Publication did not catch up. " + pending.join(". "));
-    await pause(30_000, pending.join(". "));
+    if (attempt > waits) throw new Error("Publication did not catch up. " + pending.join(". "));
+    await pause(interval, pending.join(". "));
   }
 }
 
@@ -135,6 +140,25 @@ export function inspectionBatches(baseline) {
   return cases.length + Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0);
 }
 
+// Rebuild the reviewed inventories once from the local model index. Keep
+// only the digests and totals, not the thousands of request bodies.
+let reviewedAudio;
+export function checkAudioCoverage({ fixtures, basicCases }, counts) {
+  if (!reviewedAudio) {
+    const { inventory, menus, requests, cases } = speechRequests();
+    reviewedAudio = { audio: audioPrices().inventory, speech: inventory,
+      counts: { speechModels: menus.length, speechRequests: requests, speechRequestCases: cases.length } };
+  }
+  assert.deepEqual(fixtures.audio, reviewedAudio.audio, "Missing or changed audio price inventory");
+  assert.deepEqual(fixtures.speech, reviewedAudio.speech, "Missing or changed speech request inventory");
+  const catalog = new Set(basicCases.catalog);
+  assert(catalog.size === basicCases.catalog.length && Object.keys(reviewedAudio.speech).every(id => catalog.has(id)),
+    "Missing or duplicate speech cases in the basic catalog");
+  for (const [field, expected] of Object.entries(reviewedAudio.counts)) {
+    assert.equal(counts?.[field], expected, "Incomplete " + field);
+  }
+}
+
 export function checkSnapshot(setup, report) {
   assert(report.ok === true && !report.progress && !report.error, "Expected a complete compatibility report");
   assert.equal(report.deployment.build, setup.build, "The deployment changed during installation");
@@ -151,6 +175,7 @@ export function checkSnapshot(setup, report) {
   assert.deepEqual(end.releaseFiles, setup.releaseFiles);
   const baseline = read(new URL("./executors/baseline.json", import.meta.url));
   assert.deepEqual(report.basicCases, baseline.basicCases, "Missing or changed basic cases");
+  checkAudioCoverage(baseline, report.counts);
   for (const name of Object.keys(registries)) {
     const { installed, commit, version } = report.revisions[name];
     assert.equal(version, setup.releases[name], "Source version differs for " + name);
@@ -186,16 +211,19 @@ export function checkSnapshot(setup, report) {
   }
   // A provider response proves what the catalog said. Require evidence
   // that both installed libraries and both pages actually quoted the jobs.
-  const { sourceVideo, chat, decision, shared, surfaces } = report.estimates;
+  const { sourceVideo, chat, decision, audio, shared, surfaces } = report.estimates;
   assert.equal(sourceVideo, Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0));
-  for (const [kind, count] of Object.entries({ chat, decision })) {
-    assert.equal(count, baseline.fixtures[kind].cases, "Incomplete " + kind + " price checks");
-    assert(Number.isSafeInteger(count) && count >= baseline.fixtures[kind].models);
+  for (const [kind, count] of Object.entries({ chat, decision, audio })) {
+    const fixture = baseline.fixtures[kind];
+    const expected = kind === "audio" ? Object.keys(fixture.probes).length : fixture.cases;
+    const models = kind === "audio" ? fixture.models.length : fixture.models;
+    assert.equal(count, expected, "Incomplete " + kind + " price checks");
+    assert(Number.isSafeInteger(count) && count >= models);
   }
   assert.equal(shared, baseline.fixtures.estimateCases, "Incomplete shared price checks");
   assert(Number.isSafeInteger(shared) && shared >= Object.keys(baseline.fixtures.estimates).length);
   for (const name of ["js", "py", "editor", "player"]) {
-    const pass = sourceVideo + chat + decision + (name === "js" || name === "py" ? shared : 0);
+    const pass = sourceVideo + chat + decision + audio + (name === "js" || name === "py" ? shared : 0);
     assert.deepEqual(surfaces[name], { pass, fail: 0 }, "Incomplete price checks for " + name);
   }
   const changes = differences("package", report.sourceFiles, setup.installedFiles);

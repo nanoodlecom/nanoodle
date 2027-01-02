@@ -1276,7 +1276,7 @@ function wavParts(u8) {
 }
 // Only integer PCM is safe to send unchanged to a PCM-only transcription model.
 // Count complete sample frames in the actual data chunk, not seconds inferred from file size or MIME type.
-function pcmWavSeconds(buffer) {
+export function pcmWavSeconds(buffer) {
   const raw = new Uint8Array(buffer), wav = wavParts(raw);
   if (!wav) return null;
   const { head, rate, channels, block, bytes, data } = wav, fmt = new DataView(head.buffer), bits = fmt.getUint16(22, true);

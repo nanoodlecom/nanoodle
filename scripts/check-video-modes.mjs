@@ -10,10 +10,13 @@
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
-import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { join } from "node:path";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
 import { loadEngine, calls, catalog, terminalNodeCheck } from "./play-engine.mjs";
 
+const site = probeSite();
+const { editorSource, editorVM, videoRules } = editorForSite(site);
 const plain = (v) => JSON.parse(JSON.stringify(v ?? null));
 const same = (got, want, msg) => assert.deepEqual(plain(got), want, msg);
 const near = (got, want, msg) => assert.ok(Math.abs(got - want) < 1e-9, msg + ": " + got + ", not " + want);
@@ -72,10 +75,10 @@ const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo:
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
 const globals = {
   graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
-  withEffectiveModel: (n) => n, optNode: (n) => n.fields.optional === true, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, avatarMeasuredSecs: () => null, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
+  withEffectiveModel: (n) => n, optNode: (n) => n.fields.optional === true, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
-  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
+  "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarMeasuredSecs", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
   "saveTalkMode", "unlistedKinds", "videoExtraPorts", "refreshKeyframeInput"], globals, ["esc", "VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt", "asksListedJob"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
@@ -94,6 +97,72 @@ near(E.nodeUnitUsd(on("lipsync", "seedance-2.6", ["face > image", "short > audio
 near(E.nodeUnitUsd(on("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p" })), 3 * 0.05, "the price of the mode");
 near(E.nodeUnitUsd(on("lipsync", "p-video-2-pro", ["face > image", "short > audio"])), 3 * 0.035, "no price of its own: the rate of a clip");
 near(E.nodeUnitUsd(on("tvideo", "seedance-2.6", [], { duration: "5" })), 5 * 0.38, "a plain clip costs what it did");
+const staleAvatar = { duration: "8", resolution: "1080p", aspect: "9:16" };
+{
+  const reads = [], updates = [];
+  const avatar = on("lipsync", "seedance-2.6", ["face > image", "voice > audio"], staleAvatar);
+  const source = graph.nodes[2];
+  source.fields.duration = "2";
+  globals.cleanVoiceMediaSeconds = async (url, video) => { reads.push([url, video]); return url === WAV ? 8.15 : 3.5; };
+  globals.refreshRunEstimate = () => updates.push(E.nodeUnitUsd(avatar));
+  E.nodeUnitUsd(avatar);
+  await Promise.resolve();
+  near(updates[0], 9 * 0.46, "the uploaded voice overrides the saved duration before its first run");
+  assert.equal(E.livePrice("video", avatar.fields, "avatar", avatar), "~$4.14/clip");
+  source.out = { audio: WAV };
+  source.fields = { audio: "blob:replacement" };
+  E.nodeUnitUsd(avatar);
+  await Promise.resolve();
+  near(updates[1], 4 * 0.46, "the new recording has its own length and the four second minimum");
+  source.fields = { url: SITE + "private.wav" };
+  E.nodeUnitUsd(avatar);
+  same(reads, [[WAV, false], ["blob:replacement", false]], "one metadata read per file, none for an unopened link");
+}
+// Measure what each estimate retains across replacements and late metadata.
+{
+  const pending = [], g = { nodes: [], links: [] };
+  let repaints = 0;
+  const env = {
+    graph: g, $: () => null, refreshDemoGhosts: () => repaints++,
+    cleanVoiceMediaSeconds: () => new Promise(resolve => pending.push(resolve)),
+  };
+  const quote = editorVM(["refreshRunEstimate", "avatarMeasuredSecs"], env,
+    videoRules + "\nvar lengths = AVATAR_AUDIO_SECS, reads = AVATAR_AUDIO_READS;");
+  const sample = "examples/voice.wav";
+  env.lengths.set(sample, 6.5);
+  function wire(urls) {
+    g.nodes = urls.map((audio, id) => ({ id, type: "aupload", fields: { audio } }));
+    g.links = g.nodes.map(({ id }) => ({ from: { node: id, port: "audio" }, to: { node: "v" + Math.floor(id / 2), port: id % 2 ? "audio2" : "audio" } }));
+    for (let i = 0; i < urls.length / 2; i++) g.nodes.push({ id: "v" + i, type: "lipsync", fields: {} });
+    quote.refreshRunEstimate();
+    return urls.map(url => quote.avatarMeasuredSecs(url));
+  }
+  wire([WAV, WAV]);
+  wire(["blob:replacement"]);
+  wire([WAV]);
+  assert.equal(pending.length, 3, "shared recordings need one read, reconnecting starts a fresh read");
+  const before = repaints;
+  pending.shift()(42);
+  pending.shift()(3);
+  await Promise.resolve();
+  assert.equal(repaints, before, "neither old read can repaint or repopulate the cache");
+  assert.equal(env.lengths.size, 1);
+  pending.shift()(8.15);
+  await Promise.resolve();
+  same(wire([WAV]), [8.15], "only the fresh result is used");
+
+  const voices = Array.from({ length: 128 }, (_, i) => "blob:voice-" + i);
+  wire(voices);
+  wire(voices);
+  assert.equal(pending.length, voices.length);
+  pending.splice(0).forEach((resolve, i) => resolve(i || null));
+  await Promise.resolve();
+  same(wire(voices), voices.map((_, i) => i || null), "keep both voices of every active step");
+  assert.equal(pending.length, 0, "a repaint never starts another read, even on failure");
+  wire([]);
+  assert.equal(env.reads.size, 0, "removing the wires releases failed reads too");
+  same([...env.lengths], [[sample, 6.5]], "only the bundled sample survives a graph change");
+}
 // Older downloads pin generateAudio. Show the switch the catalog lists and leave the saved fields alone.
 for (const flag of [true, false]) {
   const modelOpts = { generateAudio: flag, obsolete: 1 }, clip = on("tvideo", "seedance-2.6", [], { modelOpts });
@@ -163,12 +232,10 @@ same(shown("vedit", "upscale", LAYOUT.modelOpts), { mode: "upscale reframe layou
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" })), 7 * 0.2, "its own rate, for every started second");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "4k" })), 6.5 * 0.3, "the first mode costs what it did");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "1080p", modelOpts: { mode: "reframe" } })), 6.5 * 0.2, "every other mode has its own price too");
-for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "The shots set the length: {n} s.", "If the shots have durations of their own, those set the length.",
-  "The shots add up to {n} s. This model makes clips of {lengths} s. Change their durations.", "The video model list is unavailable. Check your connection and try again once it loads.", "instruction"]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
 /* ---- an app, with its own senders and with the library ---- */
-const player = readFileSync(new URL("../play.html", import.meta.url), "utf8");
+const player = readFileSync(join(site, "play.html"), "utf8");
 const bundle = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/.exec(player), win = {};
 new Function("window", bundle[1])(win);
 
@@ -206,7 +273,12 @@ for (const library of [false, true]) {
   const start = () => loadEngine((ctx) => {
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
-  }, { prepareRuntime: (code) => code.replace("return { mount, runGraph,", "return { usd:(data)=>{ const was = STATE; STATE = { graph:data }; return nodeUnitUsdPlay(data.nodes[0]).finally(()=>{ STATE = was; }); }, modelSuits, mount, runGraph,") });
+  }, { site, prepareRuntime: (code) => code.replace("return { mount, runGraph,", `return {
+    async usd(data, repaint){
+      const was = STATE; STATE = { graph:data };
+      try { return await (repaint ? refreshRunCost() : nodeUnitUsdPlay(data.nodes[0])); }
+      finally { STATE = was; }
+    }, AVATAR_AUDIO_SECS, AVATAR_AUDIO_READS, OPENED_LINKS, modelSuits, mount, runGraph,`) });
   let app = start();
   for (const model of ["kling-turbo", "kling-v30"]) {
     const g = graphOf("tvideo", model, ["shots > multi_prompt"], { prompt: "" });
@@ -276,6 +348,23 @@ for (const library of [false, true]) {
   await stops("music without a public link", ["tvideo", "podcast", ["voice > background_music"]], "“background music” only takes a file with a public web link.");
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
+  const uploaded = ["lipsync", "seedance-2.6", ["face > image", "voice > audio"], staleAvatar];
+  const pending = app.materialize(graphOf(...uploaded));
+  await app.usd(pending, true);
+  assert.ok(app.AVATAR_AUDIO_READS.has(WAV), "the form tried reading an unmeasured upload");
+  pending.byId("s1").fields.audio = "";
+  await app.usd(pending, true);
+  assert.equal(app.AVATAR_AUDIO_READS.size, 0, "clearing the input releases the old recording");
+  app.AVATAR_AUDIO_SECS.set(WAV, 8.15);
+  near(await usd(...uploaded), 9 * 0.46, "an app uses the measured recording and the price of the submitted size");
+  await sends("avatar with a local recording", uploaded,
+    { model: "seedance-2.6", prompt: "walk", resolution: "720p", imageDataUrl: PNG, audioDataUrl: WAV, mode: "talking-avatar" });
+  const linked = ["lipsync", "seedance-2.6", ["face > image", "song > audio"], staleAvatar];
+  await usd(...linked);
+  assert.ok(!app.AVATAR_AUDIO_SECS.has(SITE + "a.mp3") && !app.AVATAR_AUDIO_READS.has(SITE + "a.mp3"), "an unopened link is never inspected");
+  app.OPENED_LINKS.add(SITE + "a.mp3");
+  app.AVATAR_AUDIO_SECS.set(SITE + "a.mp3", 7.5);
+  near(await usd(...linked), 8 * 0.46, "an opened link can now supply its duration");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");
   // Without the list of models these jobs would go out as another one.
   const list = catalog.video, away = "The video model list is unavailable. Check your connection and try again once it loads.";

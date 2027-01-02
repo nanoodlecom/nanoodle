@@ -1,7 +1,10 @@
 // What a fresh node starts on: the pinned model, and when that leaves the catalog the cheapest one that runs on an
 // untouched card. Rows are cut-down NanoGPT catalog entries (December 2026), read by the editor's own normAudio and normVideo.
 import assert from "node:assert/strict";
-import { editorSource, editorVM, videoRules } from "./lib/editor-vm.mjs";
+import { editorForSite } from "./lib/editor-runtime.mjs";
+import { probeSite } from "./lib/probe-site.mjs";
+
+const { editorSource, editorVM, videoRules } = editorForSite(probeSite());
 
 const pin = { llm:"tencent/hy4.1-flash", vision:"tencent/hy4.1-flash", image:"meta/muse-image/text-to-image", edit:"meta/muse-image-2", inpaint:"pruna-ai/p-image/edit", tvideo:"ltx-2-19b", ivideo:"kandinsky6-lite",
   vedit:"blackforestlabs/flux-3/edit-video", lipsync:"longcat-avatar-1.5", tts:"gpt-4o-mini-tts-2025-12-15", music:"ACE-Step-v1.5-Turbo",
@@ -83,4 +86,55 @@ for (const [input, id] of Object.entries({ image:"default", audio:"cheap", video
   ensureModelForInput(n, input);
   assert.equal(n.fields.model, id, input+" into an LLM card");
 }
+
+// A changed publication date or a missing preferred model can change what
+// a new card sends, even when the set of model IDs has stayed the same.
+// Run the editor's own ordering, with a local response and no account.
+const constants = ["VER_RE", "famSig", "verParts", "MODEL3D_IMAGE_DEFAULT", "DECIDE_DEFAULT_MODEL",
+  "CLEANVOICE_DEFAULT_MODEL", "SONG_SPLITTER", "VIDEO_SOUND_MODEL"].map(name => {
+  const line = editorSource.match(new RegExp("^(?:var|const) " + name + " = .*", "m"));
+  assert(line, name);
+  return line[0];
+}).join("\n");
+const extra = {
+  model3d: { modelKind: "model3d" }, decide: { modelKind: "decision" },
+  cleanvoice: { modelKind: "audio", modelFilter: "denoise" }, videosound: { modelKind: "audio", modelFilter: "videoSound" },
+  splitsong: { modelKind: "audio", modelFilter: "stems" },
+};
+const lists = {}, rows = {};
+const { defModelFor: choose, fetchCatalog } = editorVM(["defModelFor", "verDesc", "catalogEntry", "fetchCatalog"], {
+  NODE_TYPES: extra, catalogs: lists, NANOGPT: "https://catalog.invalid", getKey: () => "",
+  CATALOG: Object.fromEntries(["model3d", "decision", "audio"].map(kind => [kind, { url: "/" + kind, norm: r => ({ ...r }) }])),
+  fetch: async url => Response.json({ data: rows[new URL(url).pathname.slice(1)] }),
+}, constants);
+async function load(kind, values) {
+  rows[kind] = values;
+  lists[kind] = await fetchCatalog(kind);
+  assert(lists[kind]?.length, kind);
+}
+assert.equal(choose("model3d"), "tripo3d/v2.5");
+const preferred = { id: "tripo3d/v2.5", created: 10 };
+const firstMesh = { id: "mesh-a", created: 50 }, secondMesh = { id: "mesh-b", created: 100 };
+await load("model3d", [firstMesh, secondMesh, preferred]);
+assert.equal(choose("model3d"), preferred.id);
+await load("model3d", [firstMesh, secondMesh, { ...preferred, nsfw: true, created: 150 }]);
+assert.equal(choose("model3d"), secondMesh.id);
+await load("model3d", [{ ...firstMesh, created: 200 }, secondMesh]);
+assert.equal(choose("model3d"), firstMesh.id);
+await load("model3d", [{ id: "mesh-v2.5" }, { id: "mesh-v2.10" }]);
+assert.equal(choose("model3d"), "mesh-v2.10");
+const judge = "perplexity/pplx-decider-v1.2";
+assert.equal(choose("decide"), judge);
+await load("decision", [{ id: "images", vision: true, created: 20 }, { id: judge, vision: true }]);
+assert.equal(choose("decide"), judge);
+await load("decision", [{ id: judge, vision: false }, { id: "images", vision: true }]);
+assert.equal(choose("decide"), "images");
+await load("decision", [{ id: "text-only", vision: false }]);
+assert.equal(choose("decide"), "");
+await load("audio", [{ id: "other", denoise: true }, { id: "elevenlabs/audio-isolation", denoise: true }]);
+assert.equal(choose("cleanvoice"), "elevenlabs/audio-isolation");
+await load("audio", [{ id: "first", denoise: true }, { id: "second", denoise: true }, { id: "song" }]);
+assert.equal(choose("cleanvoice"), "second");
+assert.equal(choose("videosound"), "mmaudio-v2");
+assert.equal(choose("splitsong"), "demucs");
 console.log("ok");

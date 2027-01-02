@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
+import { ENDPOINTS } from './lib/model-endpoints.mjs';
 import { edits, changes } from './lib/practice.mjs';
 import { nodeKinds } from './check-example-models.mjs';
 import { terminalNodeCheck } from './play-engine.mjs';
@@ -71,7 +72,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button, examples and installation snippets use one tested release.
-const version = '0.41.1';
+const version = '0.41.2';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
@@ -102,7 +103,7 @@ for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
 }
 for (const term of [runner, 'voice-local.json', 'voice-game.json', 'pip-dialogue.json', 'pip-dialogue-local.json', 'mode=game',
-  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.28.1', 'Rust 0.23.1', 'pip-local.json', 'pip-upload.json', 'Game model'])
+  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.28.2', 'Rust 0.23.2', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
 assert(player.includes('const runner = "' + runner + '"'));
 assert(networkGuide.includes(runner + ' --version'));
@@ -127,17 +128,20 @@ for (const name of ['save-step', 'catalog', 'video-models']) {
   assert(inputs?.includes('<code>' + name + '</code>'), 'Missing Action input ' + name);
 }
 const setup = cli.split('id="current-runner"')[1].split('</section>')[0];
+const chatSettings = cli.split('id="chat-settings"')[1]?.split('</section>')[0];
+assert(chatSettings?.includes('href="https://api.nano-gpt.com' + ENDPOINTS.chat + '"'));
+for (const part of ['data', 'chat', '--catalog models.json']) assert(chatSettings.includes('<code>' + part + '</code>'));
 const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.28.1"',
-  'cargo install nanoodle --locked --version 0.23.1',
+  'python -m pip install "nanoodle[render3d]==0.28.2"',
+  'cargo install nanoodle --locked --version 0.23.2',
 ]);
-assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.23.1">Rust 0.23.1</a>'));
+assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.23.2">Rust 0.23.2</a>'));
 assert(cli.includes('<code>.noodle</code>') && cli.includes('<code>.json</code>'));
 assert(cli.includes('npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-file .env'));
-assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.28.1">Python 0.28.1</a>'));
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.28.2">Python 0.28.2</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
 for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
   'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
