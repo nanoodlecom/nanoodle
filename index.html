@@ -21365,6 +21365,10 @@ function startWire(port, e){
     if(!connected && !pickup && dir==="in" && ptype==="network" && port.dataset.port==="network"
         && Math.hypot(ev.clientX-sx, ev.clientY-sy) <= 6){
       openQuickAdd(ev.clientX,ev.clientY,port);
+      // The list may now lie under the finger. The click of this same tap must not choose from it.
+      const ownClick = e=>{ if(e.detail){ e.preventDefault(); e.stopPropagation(); done(); } };
+      const done = ()=>{ window.removeEventListener("click",ownClick,true); window.removeEventListener("pointerdown",done,true); };
+      window.addEventListener("click",ownClick,true); window.addEventListener("pointerdown",done,true);
       return;
     }
     // dropped a wire into empty canvas → offer to create a node that fits this port, right here

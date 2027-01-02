@@ -586,7 +586,11 @@ async function networks(){
     }
     const saved = serializeGraph();
     const links = saved.links.filter(l=>l.to.node===game.id);
-    const full = slots().every(p=>p.classList.contains("filled"));
+    // Only trained networks may come more than once, so they alone are still offered.
+    const spare = slots().find(p=>!p.classList.contains("filled"));
+    openQuickAdd(400,300,spare);
+    const left = [...document.querySelectorAll("#quickadd button[data-type]")].map(b=>b.dataset.type);
+    closeQuickAdd();
     removeLink(links[1].id);
     const compacted = slots().map(p=>[p.dataset.port,p.nextElementSibling.textContent]);
     const text = connect(graph.nodes.find(n=>n.type==="text").id,"text",game.id,"network");
@@ -594,14 +598,14 @@ async function networks(){
     const remaining = graph.links.filter(l=>l.to.node===game.id);
     applyGraphData(saved);
     const restored = [...byId(game.id).el.querySelectorAll('.col.in .port.network.filled')].map(p=>p.dataset.port);
-    return {initial,rows,links,full,compacted,text,duplicate,remaining,restored};
+    return {initial,rows,links,left,compacted,text,duplicate,remaining,restored};
   },order);
   assert.deepEqual(wiring.initial,["Network"]);
   assert.deepEqual(wiring.rows,order.map((_,i)=>({
-    choices:order.slice(i).map(k=>k+"net").sort(),wrong:false,right:true,
-    labels:["Network 1","Network 2","Network 3","Network 4"].slice(0,i+2)
+    choices:[...order.slice(i).map(k=>k+"net"),"trainnet"].sort(),wrong:false,right:true,
+    labels:["Network 1","Network 2","Network 3","Network 4","Network 5"].slice(0,i+2)
   })));
-  assert(wiring.full);
+  assert.deepEqual(wiring.left,["trainnet"]);
   assert.deepEqual(wiring.links.map(l=>l.from.node+"."+l.from.port+" → "+l.to.port),order.map(k=>k+".network → "+k));
   assert.deepEqual(wiring.compacted,[["steering","Network 1"],["voice","Network 2"],["effects","Network 3"],["network","Network 4"]]);
   assert.equal(wiring.text,false);
@@ -622,7 +626,7 @@ async function networks(){
     else await slot.click();
     const choices = adding.locator("#quickadd button[data-type]");
     await choices.first().waitFor({timeout:5000});
-    assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(), all.map(k=>k+"net").sort());
+    assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(), [...all.map(k=>k+"net"),"trainnet"].sort());
     await adding.keyboard.press("Escape");
     for(const [i,kind] of all.entries()){
       await adding.locator("#addbtn").click();
@@ -681,7 +685,7 @@ async function networks(){
       await adding.evaluate(()=>undo());
       assert.deepEqual(await links(),before);
       await open.press("/");
-      assert.deepEqual(await adding.locator("#quickadd button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type)),["steeringnet"]);
+      assert.deepEqual(await adding.locator("#quickadd button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type)),["steeringnet","trainnet"]);
       await adding.locator("#quickadd input").press("Enter");
       assert.deepEqual((await links()).map(l=>l.to.port),all);
     }
