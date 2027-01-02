@@ -52,8 +52,8 @@ for (const file of ['index.html','play.html']) {
   };
   graph.byId = ctx.byId;
   const publicLink = src.slice(src.indexOf('function publicLink('), src.indexOf('const linkFileError', src.indexOf('function publicLink(')));
-  const api = runInNewContext(videoRuleConstants + block + publicLink + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
-    : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, normVideo, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
+  const api = runInNewContext(videoRuleConstants + block + publicLink + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, INPUT_VIDEO_SIZES, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
+    : '\n;({INPUT_VIDEO_SECS, INPUT_VIDEO_SIZES, videoSourceJob, usd:nodeUnitUsd, normVideo, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
   for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
       {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
     assert.equal(api.videoSourceJob(flash.pricing, {modelOpts}), null, file+' invalid job');
@@ -65,7 +65,8 @@ for (const file of ['index.html','play.html']) {
     const fields = { model:model.id, prompt:options.prompt ?? 'A ferry', resolution, duration:String(duration), modelOpts };
     const saved = JSON.stringify(fields);
     const node = {id:'job',type,fields}, url = 'https://example.org/clip.mp4';
-    const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
+    const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source,...options.sourceSize}};
+    api.INPUT_VIDEO_SIZES.set(url, options.measuredSize ?? null);
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
     if(options.promptWire){
@@ -190,6 +191,43 @@ for (const file of ['index.html','play.html']) {
     const defaults = Object.fromEntries(Object.entries(params).map(([k,v])=>[k,v.default]));
     model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(terms ?? pricing(id))};
   }
+  // LTX size-based modes ignore the previous output resolution. Check the card,
+  // total and preflight with a measured size that disagrees with the saved hint.
+  const input = {unit:'input_video_second'};
+  const modes = {
+    upscale:{...input,per_second_by_output_resolution:{'1080p':0.08,'4k':0.3,'8k':1.2}},
+    reframe:{...input,per_second_by_output_resolution:{'720p':0.1,'1080p':0.2},maximum_seconds:60},
+    compositing:{...input,minimum_billable_seconds:1,maximum_seconds:20,
+      per_second_by_input_short_side:{up_to_720:0.2,up_to_1080:0.4,up_to_1440:0.8,up_to_2176:1.6}},
+    hdr:{...input,per_second_by_input_pixel_count:{up_to_2073600:0.2,up_to_3686400:0.4,up_to_8294400:0.8}},
+    'alpha-gen':{...input,per_second_by_input_short_side:{up_to_1080:0.1,up_to_1440:0.25,up_to_2160:1}},
+    'layout-to-render':{unit:'output_video_second',minimum_billable_seconds:1,
+      per_second_by_output_short_side:{up_to_720:0.15,up_to_1080:0.2,up_to_1920:0.3}}
+  };
+  use('lightricks/ltx-2.5/upscale',{mode:select('upscale',Object.keys(modes)),reference_image_url:{},
+    resolution:select('1080p',['720p','1080p','4k','8k'])},{...modes.upscale,modes});
+  const sourceSize = {width:1280,height:720}, measuredSize = {width:1440,height:2560};
+  await check('upscale',3.1,9,0.248,{resolution:'bad',label:/0\.248/});
+  await check('upscale',3.1,9,3.72,{resolution:'',modelOpts:{mode:'upscale',resolution:'8k'}});
+  await check('upscale',3.1,9,null,{...unavailable,resolution:'',modelOpts:{mode:'upscale',resolution:'bad'}});
+  await check('reframe',3.1,9,0.31);
+  await check('reframe',3.1,9,null,{...unavailable,resolution:'4k'});
+  await check('reframe',60.01,9,null,unavailable);
+  await check('compositing',5,9,3.2,{sourceSize,measuredSize,measured:3.1,label:/3\.20/});
+  await check('compositing',3.1,9,0.8,{sourceSize:{width:4096,height:720}});
+  await check('compositing',3.1,9,6.4);
+  await check('compositing',20.01,9,null,unavailable);
+  await check('compositing',null,9,null);
+  await check('hdr',3.1,9,1.24,{sourceSize,measuredSize});
+  await check('hdr',3.1,9,null,{...unavailable,measuredSize:{width:3841,height:2160}});
+  await check('alpha-gen',3.1,9,0.775,{sourceSize,measuredSize,label:/0\.775/});
+  await check('layout-to-render',3.1,9,1.2,{sourceSize,extraPorts:['look']});
+  await check('bad',3.1,9,null,unavailable);
+  use('lightricks/ltx-2.5/shot-edit',{keyframes:{type:'array'}},{...input,minimum_billable_seconds:1,
+    per_second_by_input_short_side:{up_to_720:0.12,up_to_1080:0.17}});
+  await check(undefined,3.1,9,0.48,{sourceSize,extraPorts:['keyframe']});
+  await check(undefined,3.1,9,0.68);
+  await check(undefined,3.1,9,null,{...unavailable,measuredSize:{width:1921,height:720}});
   const resolution = select('720p',['720p','1080p']);
   // The ordinary video port supplies one reference clip. The catalog
   // permits reference pictures alongside it, but lists no extra video port.

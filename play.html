@@ -49593,7 +49593,7 @@ window.NoodleApp = (function () {
       const entry = model.params || typeof videoEntry!=="function" ? model : videoEntry(model);
       const f = inputVideoFieldsForNode(p, fields, n, g, null, entry);
       if(n.type!=="vedit" && job!=="magixx") return videoReferenceNotice(job, f);
-      if(f.inputVideoSeconds>0 || videoSourceFloor(p, f, job, model)==null) return t("Video price unavailable");
+      if(f.inputVideoSeconds>0 || (!ltxSource(job) && videoSourceFloor(p, f, job, model)==null)) return t("Video price unavailable");
     }
     return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
   }
@@ -49640,6 +49640,7 @@ window.NoodleApp = (function () {
     if(job) return videoSourceUsd(p, f, job, dur, ctx, false, clip);
   }
   function videoNoticeJob(p, fields, n, g){
+    if(ltxSource(fields?.model)) return fields.model;
     if(n.type==="vedit" || magixxPrice(p, fields)) return videoSourceJob(p, fields);
     return videoInputJob(p, fields.modelOpts, false, savedVideoInputs(fields) ||
       g.links.some(l=> l.to.node===n.id && /^refvideo\d*$/.test(l.to.port)));
@@ -49665,7 +49666,7 @@ window.NoodleApp = (function () {
       const plan = magixxPlan(n.type, fields.modelOpts, wired);
       return { ...fields, inputVideoSeconds, magixx:{ ...plan, lengths, source:!!wired.video } };
     }
-    if(VIDEO_CLIP_PRICING.has(fields?.model)){
+    if(VIDEO_CLIP_PRICING.has(fields?.model) || ltxSource(fields?.model)){
       // The runner drops blank, zero and non-scalar dimension settings.
       const set = v=> typeof v==="string" ? Number(v)!==0 : Number.isFinite(v) && v!==0;
       const resolution = set(fields.resolution) ? fields.resolution : null, saved = fields.modelOpts?.resolution;
@@ -49692,7 +49693,7 @@ window.NoodleApp = (function () {
       return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
     const { seconds, size } = videoLinkFacts(main[0], g, sourceSettings);
     if(!timed) return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds,
-      ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
+      ...(fields?.model==="veed/subtitles" || ltxSource(fields?.model) ? { inputVideoSize:size } : {}) };
     const takes = entry && videoPorts(n.type, entry, fields.modelOpts).refvideo;
     const refs = takes ? links.filter(l=> /^refvideo\d*$/.test(l.to.port))
       .sort((a,b)=> portIdx(a.to.port)-portIdx(b.to.port)).slice(0,takes.cap) : [];
@@ -49720,7 +49721,8 @@ window.NoodleApp = (function () {
   function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
     if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !videoSourceJob(pricing, fields))) return fields;
     const seconds = videoPriceSeconds(source?.fields?.duration, measuredSeconds);
-    if(fields?.model==="veed/subtitles") return { ...fields, inputVideoSeconds:seconds, inputVideoSize:source?.size || source?.fields };
+    if(fields?.model==="veed/subtitles" || ltxSource(fields?.model))
+      return { ...fields, inputVideoSeconds:seconds, inputVideoSize:source?.size || source?.fields };
     return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds };
   }
   function videoPriceSeconds(duration, measuredSeconds){
@@ -49732,6 +49734,7 @@ window.NoodleApp = (function () {
   // wire. MAGIXX counts each input separately, including references saved in options.
   function videoRequestUsd(p, fields, audioOn, refCount, videoWired, nodeFilter, ctx){
     const f = videoDefaultFields(videoClipFields(p, fields), ctx);
+    if(ltxSource(f.model)) return ltxVideoUsd(p, f, ctx);
     // Even a picker without a node or source must not quote the five-second example.
     if(p.unit==="USD/source_video_second") return videoSourceUsd(p, f, "prorated", null, ctx);
     if(magixxPrice(p, f)) return magixxUsd(p, f, ctx, false, nodeFilter, videoWired, refCount);
@@ -50066,10 +50069,45 @@ window.NoodleApp = (function () {
   }
   // LTX-2.5 can render the video of a 3D layout in the look of a picture.
   const isLayoutJob = (opts)=> (opts || {}).mode==="layout-to-render";
-  // The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some, and Shot Edit, go by the size of the clip. That shows only
-  // when it runs, so those count on 1080p, whatever size was left from another mode.
+  function ltxSource(id){
+    return id==="lightricks/ltx-2.5/upscale" || id==="lightricks/ltx-2.5/shot-edit";
+  }
+  // Only Upscale and Reframe have a target resolution. Compositing's
+  // pixel-area table limits frames, while the short side sets the rate.
+  function ltxVideoUsd(p, fields, ctx){
+    const number = v=> typeof v==="string" || typeof v==="number" ? _num(v) : null;
+    const seconds = number(fields.inputVideoSeconds), max = number(p.maximum_seconds);
+    if(!(seconds>0) || (max!=null && seconds>max) || p.modes || p.unit!=="input_video_second") return null;
+    const shot = fields.model==="lightricks/ltx-2.5/shot-edit";
+    const mode = shot ? "shot-edit" : fields.modelOpts?.mode ?? ctx?.defaults?.mode ?? ctx?.params?.mode?.default;
+    const min = number(p.minimum_billable_seconds), units = min>0 ? Math.max(min,Math.ceil(seconds)) : seconds;
+    if(mode==="upscale" || mode==="reframe"){
+      const res = fields.clipResolution ?? videoSourceOption(ctx,"resolution",fields.resolution);
+      const rate = typeof res==="string" && number(p.per_second_by_output_resolution?.[res]);
+      return rate>0 ? rate*units : null;
+    }
+    const output = mode==="layout-to-render", pixels = mode==="hdr";
+    const bands = shot ? [720,1080] : output ? [720,1080,1920] : pixels ? [2073600,3686400,8294400]
+      : mode==="alpha-gen" ? [1080,1440,2160] : mode==="compositing" ? [720,1080,1440,2176] : null;
+    if(!bands) return null;
+    const rates = output ? p.per_second_by_output_short_side : pixels ? p.per_second_by_input_pixel_count : p.per_second_by_input_short_side;
+    const at = bound=> number(rates?.["up_to_"+bound]);
+    const w = number(fields.inputVideoSize?.width), h = number(fields.inputVideoSize?.height);
+    if(output || !(Number.isInteger(w) && w>0 && Number.isInteger(h) && h>0)){
+      // Layout has no output size setting. Without a known tier, quote the
+      // most expensive one in this mode, never a stale resolution setting.
+      const choices = bands.map(at);
+      return choices.every(rate=> rate>0) ? Math.max(...choices)*units : null;
+    }
+    if(shot && Math.max(w,h)>1920) return null;
+    const size = pixels ? w*h : Math.min(w,h);
+    const bound = bands.find(n=> size<=n), rate = bound && at(bound);
+    return rate>0 ? rate*units : null;
+  }
+  // Use the selected mode's terms. Layout predicts its output duration from the clip.
   function modePricing(it, opts){
     const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default] || (all.per_second_by_input_short_side ? all : null); if(!p) return it.pricing;
+    if(ltxSource(it.id)) return p.unit==="output_video_second" ? { ...p, unit:"input_video_second" } : p;
     const rate = (p.per_second_by_output_short_side || p.per_second_by_input_short_side || {}).up_to_1080 ?? (p.per_second_by_input_pixel_count || {}).up_to_2073600;
     return rate==null ? p : { ...p, unit:"input_video_second", default_resolution:p.default_resolution || "1080p", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
   }
