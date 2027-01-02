@@ -1,7 +1,14 @@
 [
   {
     "date": "2027-01-02",
-    "text": "New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate."
+    "text": "New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: MAGIXX — clips de 4 a 30 segundos, de 360p a 4K, con diálogos, efectos de sonido, sonido ambiente y música en una sola pasada. Texto a vídeo, imagen a vídeo con un fotograma final opcional, referencias a vídeo, edición y extensión en un solo modelo; la generación cuesta $0.03 por segundo a 360p, $0.08 a 1080p y $0.15 a 4K, y la edición cuesta el doble.",
+      "fr": "Nouveau modèle vidéo : MAGIXX — des clips de 4 à 30 secondes, de 360p à 4K, avec dialogues, effets sonores, ambiance sonore et musique en une seule passe. Texte vers vidéo, image vers vidéo avec une dernière image facultative, références vers vidéo, montage et prolongement dans un seul modèle ; la génération coûte $0.03 par seconde en 360p, $0.08 en 1080p et $0.15 en 4K, et le montage coûte le double.",
+      "de": "Neues Videomodell: MAGIXX — Clips von 4 bis 30 Sekunden in 360p bis 4K mit Dialogen, Soundeffekten, Umgebungsgeräuschen und Musik in einem Durchgang. Text-zu-Video, Bild-zu-Video mit optionalem letztem Frame, Referenz-zu-Video, Bearbeitung und Verlängerung in einem Modell; die Generierung kostet $0.03 pro Sekunde bei 360p, $0.08 bei 1080p und $0.15 bei 4K, die Bearbeitung jeweils das Doppelte.",
+      "pt": "Novo modelo de vídeo: MAGIXX — clipes de 4 a 30 segundos, de 360p a 4K, com diálogos, efeitos sonoros, som ambiente e música em uma única geração. Texto para vídeo, imagem para vídeo com último quadro opcional, referência para vídeo, edição e extensão em um só modelo; a geração custa $0.03 por segundo em 360p, $0.08 em 1080p e $0.15 em 4K, e a edição custa o dobro.",
+      "ja": "新しい動画モデル：MAGIXX — 360pから4Kまで、4〜30秒のクリップをセリフ、効果音、環境音、音楽付きで一度に生成。テキストから動画、画像から動画（最終フレームの指定も可能）、参照素材から動画、編集、延長に1つのモデルで対応。生成料金は1秒あたり360pで$0.03、1080pで$0.08、4Kで$0.15、編集はその2倍。"
+    }
   },
   {
     "date": "2027-01-02",
