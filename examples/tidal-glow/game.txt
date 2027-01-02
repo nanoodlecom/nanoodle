@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tidal Glow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #04101a;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  canvas {
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    display: block;
+    background: #061826;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540"></canvas>
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const VIEW_W = 960;
+  const VIEW_H = 540;
+  const WORLD_W = 2400;
+  const WORLD_H = 720;
+
+  const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const DISPLAY_FONT = 'Georgia, "Times New Roman", serif';
+
+  // ---------------- WORLD GEOMETRY ----------------
+  function getCeilingY(x) {
+    const cx = Math.max(0, Math.min(WORLD_W, x));
+    const base = 76 + 18 * Math.sin(cx * 0.0052 + 0.4) + 12 * Math.cos(cx * 0.0135) + 7 * Math.sin(cx * 0.029);
+    // Skylight opening above the treasure chest alcove
+    const skylight = Math.exp(-Math.pow((cx - 2225) / 145, 2)) * 34;
+    // Slight cavern overhang near the deep trench entrance
+    const trenchDip = Math.exp(-Math.pow((cx - 1700) / 360, 2)) * 18;
+    return Math.max(30, base + trenchDip - skylight);
+  }
+
+  function getFloorY(x) {
+    const cx = Math.max(0, Math.min(WORLD_W, x));
+    let y = 634 + 20 * Math.sin(cx * 0.0046 + 1.1) + 12 * Math.cos(cx * 0.012 + 0.7) + 6 * Math.sin(cx * 0.031);
+    // Smooth sandy shelf rising slightly on left start
+    const startShelf = Math.exp(-Math.pow((cx - 90) / 170, 2)) * 42;
+    y -= startShelf;
+    // Raised stone treasure pedestal on the right
+    if (cx > 2105 && cx < 2360) {
+      const t = (cx - 2105) / 255;
+      const plateau = Math.min(1, Math.min(t * 5.2, (1 - t) * 5.2));
+      const smooth = plateau * plateau * (3 - 2 * plateau);
+      y = y * (1 - smooth) + 516 * smooth;
+    }
+    return Math.min(WORLD_H - 22, y);
+  }
+
+  const OBSTACLES = [
+    { x: 635, y: 515, r: 42, kind: "coral", tint: "#d96d5a" },
+    { x: 1015, y: 240, r: 43, kind: "reef", tint: "#4ca69e" },
+    { x: 1280, y: 525, r: 48, kind: "coral", tint: "#e38b52" },
+    { x: 1700, y: 345, r: 42, kind: "pillar", tint: "#5a7c9c" },
+    { x: 1995, y: 558, r: 35, kind: "reef", tint: "#6f6fa8" }
+  ];
+
+  const CHEST = { x: 2228, y: 492, radius: 52 };
+
+  const INITIAL_PEARLS = [
+    { id: 0, x: 635, y: 438, r: 12, collected: false },
+    { id: 1, x: 1015, y: 158, r: 12, collected: false },
+    { id: 2, x: 1280, y: 440, r: 12, collected: false },
+    { id: 3, x: 1700, y: 266, r: 12, collected: false },
+    { id: 4, x: 2090, y: 468, r: 12, collected: false }
+  ];
+
+  // ---------------- DECORATIVE WORLD DATA ----------------
+  const kelpPlants = [];
+  for (let x = 75; x < 2110; x += 68) {
+    const jitter = Math.sin(x * 1.73) * 18;
+    const kx = x + jitter;
+    if (kx > 2095 && kx < 2365) continue;
+    kelpPlants.push({
+      x: kx,
+      baseY: getFloorY(kx) + 6,
+      height: 55 + ((Math.sin(x * 0.37) * 0.5 + 0.5) * 78),
+      blades: 2 + (Math.abs(Math.floor(Math.sin(x * 2.1) * 2)) % 2),
+      phase: x * 0.04,
+      hue: kx > 1420 ? "#1f6f78" : "#228b77"
+    });
+  }
+
+  const coralFans = [];
+  for (let x = 120; x < 2320; x += 135) {
+    coralFans.push({
+      x: x + Math.cos(x * 0.9) * 24,
+      baseY: getFloorY(x + Math.cos(x * 0.9) * 24) + 3,
+      scale: 0.7 + ((Math.sin(x * 1.3) * 0.5 + 0.5) * 0.6),
+      color: x > 1450 ? "#a94e87" : (x > 850 ? "#d96a6a" : "#e38c5b"),
+      flip: Math.sin(x * 0.5) > 0 ? 1 : -1
+    });
+  }
+
+  const ceilingBarnacles = [];
+  for (let x = 60; x < WORLD_W - 60; x += 95) {
+    if (x > 2100 && x < 2350) continue;
+    ceilingBarnacles.push({
+      x: x + Math.sin(x * 0.7) * 18,
+      y: getCeilingY(x + Math.sin(x * 0.7) * 18) - 2,
+      len: 16 + ((Math.cos(x * 1.4) * 0.5 + 0.5) * 34),
+      phase: x * 0.03
+    });
+  }
+
+  const marineSnow = [];
+  for (let i = 0; i < 65; i++) {
+    marineSnow.push({
+      x: (i * 197.3) % WORLD_W,
+      y: 40 + ((i * 89.7) % (WORLD_H - 80)),
+      r: 1.2 + (i % 3) * 0.7,
+      speedY: -5 - (i % 5) * 2.5,
+      drift: 6 + (i % 4) * 3,
+      phase: i * 0.9
+    });
+  }
+
+  // ---------------- TRAINED NETWORK (kitNetwork.trained) ----------------
+  const NET_FRAMES = 16;
+
+  function buildSampleFrames(sample, frameSize) {
+    const frames = [];
+    for (let i = 0; i < NET_FRAMES; i++) {
+      const t = i / NET_FRAMES;
+      frames.push(sample.picture(t, { size: frameSize }));
+    }
+    return frames;
+  }
+
+  function measureSampleGeometry(sample) {
+    // Query the neural network's actual alpha and RGB fields to drive hitboxes & glow color
+    let minV = 1, maxV = 0;
+    let bellMaxW = 0, bellSumV = 0, bellCount = 0;
+    let redSum = 0, greenSum = 0, blueSum = 0, colorW = 0;
+    let tentacleBottomV = 0.6;
+    const tList = [0, 0.25, 0.5, 0.75];
+
+    for (let ti = 0; ti < tList.length; ti++) {
+      const t = tList[ti];
+      let frameMin = 1, frameMax = 0;
+      for (let iv = 0; iv < 24; iv++) {
+        const v = (iv + 0.5) / 24;
+        let rowMaxA = 0;
+        let rowLeft = 1, rowRight = 0;
+        for (let iu = 0; iu < 24; iu++) {
+          const u = (iu + 0.5) / 24;
+          const a = sample.at(u, v, t, "alpha");
+          if (a > rowMaxA) rowMaxA = a;
+          if (a > 0.22) {
+            if (u < rowLeft) rowLeft = u;
+            if (u > rowRight) rowRight = u;
+            if (ti === 0 && v < 0.55) {
+              redSum += sample.at(u, v, t, "red") * a;
+              greenSum += sample.at(u, v, t, "green") * a;
+              blueSum += sample.at(u, v, t, "blue") * a;
+              colorW += a;
+            }
+          }
+        }
+        if (rowMaxA > 0.24) {
+          if (v < frameMin) frameMin = v;
+          if (v > frameMax) frameMax = v;
+          if (v < 0.52) {
+            const w = Math.max(0, rowRight - rowLeft);
+            if (w > bellMaxW) bellMaxW = w;
+            bellSumV += v * rowMaxA;
+            bellCount += rowMaxA;
+          }
+        }
+      }
+      if (frameMin < minV) minV = frameMin;
+      if (frameMax > maxV) maxV = frameMax;
+    }
+
+    const traits = sample.traits || { tentacles: 0.5, color: 0.5 };
+    tentacleBottomV = Math.max(maxV, 0.56 + traits.tentacles * 0.34);
+    const bellCenterV = bellCount > 0 ? Math.min(0.45, Math.max(0.24, bellSumV / bellCount)) : 0.34;
+    const bellHalfW = Math.min(0.30, Math.max(0.16, bellMaxW * 0.42));
+
+    const r = colorW > 0 ? Math.round((redSum / colorW) * 255) : Math.round(90 + traits.color * 160);
+    const g = colorW > 0 ? Math.round((greenSum / colorW) * 255) : Math.round(205 - traits.color * 105);
+    const b = colorW > 0 ? Math.round((blueSum / colorW) * 255) : Math.round(255 - traits.color * 65);
+
+    return {
+      minV,
+      maxV,
+      bellCenterV,
+      bellHalfW,
+      tentacleBottomV,
+      glowRGB: `${Math.min(255, r + 25)},${Math.min(255, g + 20)},${Math.min(255, b + 20)}`
+    };
+  }
+
+  function createJellySprites() {
+    const net = window.kitNetwork.trained;
+    const defs = [
+      { id: 0, seed: 11, x: 465, baseY: 285, tentacles: 0.14, color: 0.08, ampY: 54, speedY: 1.05, phase: 0.2, name: "Bell Puff" },
+      { id: 1, seed: 23, x: 645, baseY: 215, tentacles: 0.22, color: 0.17, ampY: 46, speedY: 0.92, phase: 2.1, name: "Bell Puff" },
+      { id: 2, seed: 37, x: 830, baseY: 455, tentacles: 0.30, color: 0.26, ampY: 62, speedY: 1.08, phase: 4.0, name: "Drift Bell" },
+      { id: 3, seed: 41, x: 1020, baseY: 470, tentacles: 0.45, color: 0.39, ampY: 58, speedY: 1.15, phase: 1.1, name: "Tide Lantern" },
+      { id: 4, seed: 53, x: 1180, baseY: 225, tentacles: 0.56, color: 0.52, ampY: 62, speedY: 1.24, phase: 3.4, name: "Tide Lantern" },
+      { id: 5, seed: 67, x: 1375, baseY: 320, tentacles: 0.64, color: 0.61, ampY: 74, speedY: 1.02, phase: 5.0, name: "Reef Nettle" },
+      { id: 6, seed: 79, x: 1545, baseY: 205, tentacles: 0.78, color: 0.76, ampY: 50, speedY: 1.28, phase: 0.7, name: "Pink Lance" },
+      { id: 7, seed: 83, x: 1690, baseY: 535, tentacles: 0.73, color: 0.71, ampY: 40, speedY: 1.18, phase: 2.7, name: "Pink Lance" },
+      { id: 8, seed: 97, x: 1850, baseY: 225, tentacles: 0.88, color: 0.86, ampY: 54, speedY: 1.32, phase: 4.4, name: "Pink Lance" },
+      { id: 9, seed: 109, x: 1885, baseY: 495, tentacles: 0.82, color: 0.80, ampY: 48, speedY: 1.15, phase: 1.8, name: "Pink Lance" },
+      // Guardian jellyfish near treasure alcove uses net.mix morph stages
+      { id: 10, seed: 131, x: 2060, baseY: 268, tentacles: 0.96, color: 0.95, ampY: 74, speedY: 1.15, phase: 3.1, isGuardian: true, name: "Abyss Guardian" }
+    ];
+
+    const list = [];
+    let castSamples = {};
+
+    for (const d of defs) {
+      if (d.isGuardian) {
+        const calmSample = net.make({ seed: d.seed, tentacles: 0.34, color: 0.28 });
+        const alertSample = net.make({ seed: d.seed, tentacles: d.tentacles, color: d.color });
+        const midSample = net.mix(calmSample, alertSample, 0.52);
+
+        const calmGeom = measureSampleGeometry(calmSample);
+        const midGeom = measureSampleGeometry(midSample);
+        const alertGeom = measureSampleGeometry(alertSample);
+
+        const calmFrames = buildSampleFrames(calmSample, 96);
+        const midFrames = buildSampleFrames(midSample, 108);
+        const alertFrames = buildSampleFrames(alertSample, 128);
+
+        list.push({
+          ...d,
+          x: d.x,
+          y: d.baseY,
+          animTime: (d.id * 0.19) % 1,
+          drawSize: 162,
+          hitCount: 0,
+          alertLevel: 0,
+          targetAlert: 0,
+          pulseFlash: 0,
+          stage: 0,
+          variants: [
+            { sample: calmSample, geom: calmGeom, frames: calmFrames, size: 120, tentacles: calmSample.traits.tentacles, color: calmSample.traits.color },
+            { sample: midSample, geom: midGeom, frames: midFrames, size: 146, tentacles: midSample.traits.tentacles, color: midSample.traits.color },
+            { sample: alertSample, geom: alertGeom, frames: alertFrames, size: 176, tentacles: alertSample.traits.tentacles, color: alertSample.traits.color }
+          ],
+          sample: calmSample,
+          geom: calmGeom,
+          frames: calmFrames
+        });
+        castSamples.guardian = { calmFrames, midFrames, alertFrames, calmGeom, alertGeom };
+      } else {
+        const sample = net.make({ seed: d.seed, tentacles: d.tentacles, color: d.color });
+        const frameSize = d.tentacles > 0.68 ? 112 : 96;
+        const frames = buildSampleFrames(sample, frameSize);
+        const geom = measureSampleGeometry(sample);
+        // Scale sprite meaningfully with tentacle length
+        const drawSize = Math.round(98 + d.tentacles * 78);
+        list.push({
+          ...d,
+          x: d.x,
+          y: d.baseY,
+          tentacles: sample.traits.tentacles,
+          color: sample.traits.color,
+          animTime: (d.id * 0.23) % 1,
+          drawSize,
+          hitCount: 0,
+          pulseFlash: 0,
+          sample,
+          geom,
+          frames
+        });
+        if (d.id === 0) castSamples.short = { frames, geom, traits: sample.traits };
+        if (d.id === 4) castSamples.medium = { frames, geom, traits: sample.traits };
+        if (d.id === 8) castSamples.long = { frames, geom, traits: sample.traits };
+      }
+    }
+
+    return { list, castSamples };
+  }
+
+  // Generate all trained-network jellyfish once on startup
+  const { list: jellyfishPool, castSamples } = createJellySprites();
+
+  // Compute live world hitbox for a jellyfish from its active neural sample geometry
+  function getJellyHitbox(j) {
+    const active = j.isGuardian ? j.variants[j.stage] : j;
+    const size = j.isGuardian ? active.size : j.drawSize;
+    const g = active.geom;
+    const tTrait = active.tentacles;
+
+    const top = j.y - size * 0.5;
+    const bellY = top + size * g.bellCenterV;
+    // Slightly forgiving bell radius so visuals always feel honest
+    const bellR = size * g.bellHalfW * 0.96;
+
+    // Tentacle danger column length directly driven by network alpha & tentacles trait
+    const tentacleBottom = top + size * Math.min(0.95, g.tentacleBottomV - 0.03);
+    const tentacleHalfW = bellR * (0.58 + 0.14 * tTrait);
+    const tentacleTop = bellY + bellR * 0.3;
+
+    return {
+      size,
+      bellX: j.x,
+      bellY,
+      bellR,
+      tentacleLeft: j.x - tentacleHalfW,
+      tentacleRight: j.x + tentacleHalfW,
+      tentacleTop,
+      tentacleBottom,
+      tentacles: tTrait,
+      color: active.color,
+      glowRGB: g.glowRGB
+    };
+  }
+
+  function pointHitsJelly(px, py, pr, j) {
+    const hb = getJellyHitbox(j);
+    // 1. Check bell circle
+    const dx = px - hb.bellX;
+    const dy = py - hb.bellY;
+    const bellSum = hb.bellR + pr;
+    if (dx * dx + dy * dy <= bellSum * bellSum) return true;
+
+    // 2. Check trailing tentacle zone (capsule/rounded rect under the bell)
+    if (hb.tentacleBottom > hb.tentacleTop) {
+      const cx = Math.max(hb.tentacleLeft, Math.min(hb.tentacleRight, px));
+      const cy = Math.max(hb.tentacleTop, Math.min(hb.tentacleBottom, py));
+      const tdx = px - cx;
+      const tdy = py - cy;
+      if (tdx * tdx + tdy * tdy <= pr * pr) return true;
+    }
+    return false;
+  }
+
+  // ---------------- SOUND (subtle Web Audio, optional) ----------------
+  let audioCtx = null;
+  function ensureAudio() {
+    if (audioCtx) return audioCtx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    } catch (e) {}
+    return audioCtx;
+  }
+
+  function playTone(type) {
+    const ac = audioCtx;
+    if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      if (type === "dash") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
+      } else if (type === "hurt") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(68, now + 0.24);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.start(now); osc.stop(now + 0.28);
+      } else if (type === "pearl") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(940, now + 0.18);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.24);
+      } else if (type === "win") {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, idx) => {
+          const o = ac.createOscillator();
+          const g = ac.createGain();
+          o.type = "triangle";
+          o.connect(g); g.connect(ac.destination);
+          o.frequency.setValueAtTime(f, now + idx * 0.1);
+          g.gain.setValueAtTime(0.09, now + idx * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+          o.start(now + idx * 0.1); o.stop(now + idx * 0.1 + 0.42);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // ---------------- GAME STATE ----------------
+  let scene = "title"; // "title" | "play" | "won" | "lost"
+  let elapsed = 0;
+  let playTime = 0;
+  let hitStop = 0;
+  let shakeTimer = 0;
+  let shakeMag = 0;
+  let hurtFlash = 0;
+  let winOpenProgress = 0;
+  let surgeTimer = 0;
+  let caption = { text: "", timer: 0, maxTimer: 3.0 };
+
+  let camX = 0;
+  let camY = 90;
+
+  let player = {
+    x: 135,
+    y: 340,
+    vx: 0,
+    vy: 0,
+    radius: 16,
+    hp: 3,
+    maxHp: 3,
+    invuln: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    dashCount: 0,
+    facing: 1,
+    kickPhase: 0,
+    squash: 1,
+    tilt: 0
+  };
+
+  let pearls = INITIAL_PEARLS.map(p => ({ ...p }));
+  let particles = [];
+  let goldCoins = [];
+  let ambientBubbles = [];
+  let lastActionButton = null; // clickable title/restart rect
+
+  function showCaption(text, duration = 2.6) {
+    caption.text = text;
+    caption.timer = duration;
+    caption.maxTimer = duration;
+  }
+
+  function resetWorld(targetScene) {
+    scene = targetScene;
+    playTime = 0;
+    hitStop = 0;
+    shakeTimer = 0;
+    shakeMag = 0;
+    hurtFlash = 0;
+    winOpenProgress = 0;
+    surgeTimer = 0;
+
+    player = {
+      x: 135,
+      y: 340,
+      vx: 0,
+      vy: 0,
+      radius: 16,
+      hp: 3,
+      maxHp: 3,
+      invuln: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      dashCount: 0,
+      facing: 1,
+      kickPhase: 0,
+      squash: 1,
+      tilt: 0
+    };
+
+    pearls = INITIAL_PEARLS.map(p => ({ ...p, collected: false }));
+    particles = [];
+    goldCoins = [];
+    ambientBubbles = [];
+
+    for (const j of jellyfishPool) {
+      j.x = j.x;
+      j.y = j.baseY;
+      j.hitCount = 0;
+      j.pulseFlash = 0;
+      if (j.isGuardian) {
+        j.stage = 0;
+        j.alertLevel = 0;
+        j.targetAlert = 0;
+        j.sample = j.variants[0].sample;
+        j.geom = j.variants[0].geom;
+        j.frames = j.variants[0].frames;
+      }
+    }
+
+    camX = 0;
+    camY = Math.max(0, Math.min(WORLD_H - VIEW_H, player.y - VIEW_H * 0.5));
+
+    if (targetScene === "play") {
+      showCaption("Swim east to the treasure chest · Space to Bubble Dash", 3.4);
+    } else {
+      caption.timer = 0;
+    }
+  }
+
+  // ---------------- INPUT (Keyboard + Touch) ----------------
+  const keys = new Set();
+  let touchActive = false;
+  let touchJoy = { active: false, id: null, ox: 112, oy: 432, dx: 0, dy: 0 };
+  let dashButtonRect = { x: 856, y: 428, r: 44 };
+
+  function handleKeyDown(e) {
+    ensureAudio();
+    const code = e.code;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+      e.preventDefault();
+    }
+    const wasDown = keys.has(code);
+    keys.add(code);
+
+    if (!wasDown) {
+      if (code === "Enter") {
+        if (scene === "title" || scene === "won" || scene === "lost") {
+          resetWorld("play");
+        }
+      } else if (code === "Space" && scene === "play") {
+        triggerDash();
+      }
+    }
+  }
+
+  function handleKeyUp(e) {
+    keys.delete(e.code);
+  }
+
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", handleKeyUp);
+  window.addEventListener("blur", () => keys.clear());
+
+  function canvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (VIEW_W / rect.width),
+      y: (e.clientY - rect.top) * (VIEW_H / rect.height)
+    };
+  }
+
+  function handlePointerDown(e) {
+    ensureAudio();
+    if (e.pointerType === "touch") touchActive = true;
+    const p = canvasPoint(e);
+
+    if (scene === "title" || scene === "won" || scene === "lost") {
+      if (!lastActionButton || (p.x >= lastActionButton.x && p.x <= lastActionButton.x + lastActionButton.w && p.y >= lastActionButton.y && p.y <= lastActionButton.y + lastActionButton.h)) {
+        resetWorld("play");
+      }
+      return;
+    }
+
+    if (e.pointerType === "touch") {
+      const ddx = p.x - dashButtonRect.x;
+      const ddy = p.y - dashButtonRect.y;
+      if (ddx * ddx + ddy * ddy <= (dashButtonRect.r + 16) * (dashButtonRect.r + 16)) {
+        triggerDash();
+        return;
+      }
+      touchJoy.active = true;
+      touchJoy.id = e.pointerId;
+      touchJoy.ox = Math.max(70, Math.min(260, p.x));
+      touchJoy.oy = Math.max(240, Math.min(470, p.y));
+      touchJoy.dx = 0;
+      touchJoy.dy = 0;
+    } else {
+      // Clicking canvas while playing triggers dash toward click if dash ready
+      triggerDash();
+    }
+  }
+
+  function handlePointerMove(e) {
+    if (!touchJoy.active || e.pointerId !== touchJoy.id) return;
+    const p = canvasPoint(e);
+    let dx = p.x - touchJoy.ox;
+    let dy = p.y - touchJoy.oy;
+    const len = Math.hypot(dx, dy);
+    const maxR = 52;
+    if (len > maxR) {
+      dx = (dx / len) * maxR;
+      dy = (dy / len) * maxR;
+    }
+    touchJoy.dx = dx / maxR;
+    touchJoy.dy = dy / maxR;
+  }
+
+  function handlePointerUp(e) {
+    if (e.pointerId === touchJoy.id) {
+      touchJoy.active = false;
+      touchJoy.dx = 0;
+      touchJoy.dy = 0;
+    }
+  }
+
+  canvas.addEventListener("pointerdown", handlePointerDown);
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", handlePointerUp);
+  window.addEventListener("pointercancel", handlePointerUp);
+
+  // ---------------- ACTIONS & PARTICLES ----------------
+  function spawnBubble(x, y, vx, vy, r, life, color = "rgba(185,240,255,0.75)") {
+    particles.push({
+      x, y, vx, vy, r, life, maxLife: life, kind: "bubble", color
+    });
+  }
+
+  function spawnSpark(x, y, vx, vy, r, life, rgb) {
+    particles.push({
+      x, y, vx, vy, r, life, maxLife: life, kind: "spark", rgb
+    });
+  }
+
+  function getMoveInput() {
+    let ix = 0, iy = 0;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) ix -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) ix += 1;
+    if (keys.has("ArrowUp") || keys.has("KeyW")) iy -= 1;
+    if (keys.has("ArrowDown") || keys.has("KeyS")) iy += 1;
+    if (touchJoy.active) {
+      ix += touchJoy.dx;
+      iy += touchJoy.dy;
+    }
+    const len = Math.hypot(ix, iy);
+    if (len > 1) { ix /= len; iy /= len; }
+    return { ix, iy };
+  }
+
+  function triggerDash() {
+    if (scene !== "play") return;
+    if (player.dashCooldown > 0) return;
+
+    const { ix, iy } = getMoveInput();
+    let dx = ix, dy = iy;
+    if (Math.hypot(dx, dy) < 0.15) {
+      dx = player.facing;
+      dy = 0;
+    } else {
+      const l = Math.hypot(dx, dy);
+      dx /= l; dy /= l;
+    }
+    const dashSpeed = 455;
+    player.vx = dx * dashSpeed;
+    player.vy = dy * dashSpeed;
+    player.dashTimer = 0.24;
+    player.dashCooldown = 0.85;
+    player.dashCount += 1;
+    player.squash = 1.32;
+    if (Math.abs(dx) > 0.1) player.facing = dx > 0 ? 1 : -1;
+
+    playTone("dash");
+    for (let i = 0; i < 12; i++) {
+      const spread = (Math.random() - 0.5) * 1.1;
+      const ang = Math.atan2(-dy, -dx) + spread;
+      const spd = 65 + Math.random() * 140;
+      spawnBubble(
+        player.x - dx * 12,
+        player.y - dy * 10,
+        Math.cos(ang) * spd,
+        Math.sin(ang) * spd - 20,
+        3 + Math.random() * 4.5,
+        0.45 + Math.random() * 0.45
+      );
+    }
+  }
+
+  // ---------------- UPDATE ----------------
+  function updateJellyfish(dt) {
+    for (const j of jellyfishPool) {
+      const speedMul = 1 + j.pulseFlash * 0.8 + (j.isGuardian ? j.alertLevel * 0.45 : 0);
+      j.animTime = (j.animTime + dt * 0.5 * speedMul) % 1;
+      const sway = Math.sin(elapsed * j.speedY + j.phase);
+      const minY = getCeilingY(j.x) + (j.drawSize * 0.36);
+      const maxY = getFloorY(j.x) - (j.drawSize * 0.48);
+      const targetY = j.baseY + sway * j.ampY;
+      j.y = Math.max(minY, Math.min(maxY, targetY));
+
+      if (j.pulseFlash > 0) j.pulseFlash = Math.max(0, j.pulseFlash - dt * 1.8);
+
+      // Guardian jelly responds dynamically to player proximity & damage surge using net.mix variants
+      if (j.isGuardian) {
+        const proximity = Math.max(0, Math.min(1, (player.x - 1480) / 480));
+        j.targetAlert = scene === "play" ? Math.max(proximity, surgeTimer > 0 ? 1 : 0) : 0.25 + 0.2 * Math.sin(elapsed * 0.8);
+        j.alertLevel += (j.targetAlert - j.alertLevel) * Math.min(1, dt * 2.5);
+        const newStage = j.alertLevel > 0.68 ? 2 : (j.alertLevel > 0.33 ? 1 : 0);
+        if (newStage !== j.stage) {
+          j.stage = newStage;
+          j.pulseFlash = 0.85;
+          const v = j.variants[newStage];
+          j.sample = v.sample;
+          j.geom = v.geom;
+          j.frames = v.frames;
+          j.drawSize = v.size;
+        }
+      }
+
+      // Faint bioluminescent trail spores from long-tentacled jellyfish
+      const activeTraits = j.isGuardian ? j.variants[j.stage] : j;
+      if (activeTraits.tentacles > 0.52 && Math.random() < dt * (2.5 + activeTraits.tentacles * 3.5)) {
+        const hb = getJellyHitbox(j);
+        spawnSpark(
+          hb.bellX + (Math.random() - 0.5) * hb.bellR * 1.2,
+          hb.tentacleTop + Math.random() * (hb.tentacleBottom - hb.tentacleTop),
+          (Math.random() - 0.5) * 14,
+          12 + Math.random() * 18,
+          1.8 + Math.random() * 2,
+          0.6 + Math.random() * 0.6,
+          hb.glowRGB
+        );
+      }
+    }
+  }
+
+  function resolveTerrainAndObstacles() {
+    const r = player.radius;
+    // World edges
+    if (player.x < r + 18) { player.x = r + 18; if (player.vx < 0) player.vx = 0; }
+    if (player.x > WORLD_W - r - 18) { player.x = WORLD_W - r - 18; if (player.vx > 0) player.vx = 0; }
+
+    // Ceiling & seafloor
+    const ceilY = getCeilingY(player.x) + r + 2;
+    if (player.y < ceilY) { player.y = ceilY; if (player.vy < 0) player.vy = 0; }
+    const floorY = getFloorY(player.x) - r - 2;
+    if (player.y > floorY) { player.y = floorY; if (player.vy > 0) player.vy = 0; }
+
+    // Solid coral/reef outcrops
+    for (const o of OBSTACLES) {
+      const dx = player.x - o.x;
+      const dy = player.y - o.y;
+      const dist = Math.hypot(dx, dy);
+      const minD = r + o.r;
+      if (dist < minD) {
+        const nx = dist > 0.001 ? dx / dist : 0;
+        const ny = dist > 0.001 ? dy / dist : -1;
+        player.x = o.x + nx * minD;
+        player.y = o.y + ny * minD;
+        const vn = player.vx * nx + player.vy * ny;
+        if (vn < 0) {
+          player.vx -= 1.15 * vn * nx;
+          player.vy -= 1.15 * vn * ny;
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    elapsed += dt;
+
+    if (hitStop > 0) {
+      hitStop = Math.max(0, hitStop - dt);
+      return;
+    }
+
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (hurtFlash > 0) hurtFlash = Math.max(0, hurtFlash - dt * 2.4);
+    if (surgeTimer > 0) surgeTimer = Math.max(0, surgeTimer - dt);
+    if (caption.timer > 0) caption.timer = Math.max(0, caption.timer - dt);
+
+    updateJellyfish(dt);
+
+    // Ambient bubble drift
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.kind === "bubble") {
+        pt.vx *= Math.pow(0.4, dt);
+        pt.vy -= 36 * dt;
+      } else {
+        pt.vx *= Math.pow(0.5, dt);
+      }
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = goldCoins.length - 1; i >= 0; i--) {
+      const c = goldCoins[i];
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.vy += 120 * dt;
+      c.life -= dt;
+      if (c.life <= 0) goldCoins.splice(i, 1);
+    }
+
+    if (scene === "title") {
+      // Gentle living title scene camera showcase
+      player.x = 180 + Math.sin(elapsed * 0.7) * 18;
+      player.y = 335 + Math.cos(elapsed * 1.1) * 16;
+      player.facing = 1;
+      player.kickPhase += dt * 4.5;
+      player.tilt = Math.sin(elapsed * 1.1) * 0.08;
+      camX = 110 + Math.sin(elapsed * 0.28) * 95;
+      camY = 85;
+      if (Math.random() < dt * 3) {
+        spawnBubble(player.x + 12, player.y - 12, 8, -28, 2.5 + Math.random() * 2.5, 1.3);
+      }
+      return;
+    }
+
+    if (scene === "won") {
+      winOpenProgress = Math.min(1, winOpenProgress + dt * 1.4);
+      player.vx *= Math.pow(0.25, dt);
+      player.vy *= Math.pow(0.25, dt);
+      player.kickPhase += dt * 3.8;
+      player.y += Math.sin(elapsed * 2.2) * 8 * dt;
+      if (Math.random() < dt * 16 && goldCoins.length < 48) {
+        goldCoins.push({
+          x: CHEST.x + (Math.random() - 0.5) * 34,
+          y: CHEST.y - 10,
+          vx: (Math.random() - 0.5) * 150,
+          vy: -135 - Math.random() * 140,
+          r: 4 + Math.random() * 3.5,
+          life: 1.5 + Math.random() * 0.9,
+          maxLife: 2.2
+        });
+      }
+      const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, CHEST.x - VIEW_W * 0.62));
+      camX += (targetCamX - camX) * Math.min(1, dt * 3);
+      return;
+    }
+
+    if (scene === "lost") {
+      player.vx *= Math.pow(0.2, dt);
+      player.vy += 32 * dt; // slowly drifts down
+      resolveTerrainAndObstacles();
+      return;
+    }
+
+    // ---- ACTIVE PLAY ----
+    playTime += dt;
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
+    if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+    player.squash += (1 - player.squash) * Math.min(1, dt * 9);
+
+    const { ix, iy } = getMoveInput();
+    const accel = 880;
+    const drag = player.dashTimer > 0 ? 0.35 : 0.032;
+
+    if (player.dashTimer <= 0) {
+      player.vx += ix * accel * dt;
+      player.vy += iy * accel * dt;
+    }
+    player.vx *= Math.pow(drag, dt);
+    player.vy *= Math.pow(drag, dt);
+
+    // Max cruise speed when not dashing
+    const spd = Math.hypot(player.vx, player.vy);
+    const maxCruise = player.dashTimer > 0 ? 480 : 255;
+    if (spd > maxCruise) {
+      player.vx = (player.vx / spd) * maxCruise;
+      player.vy = (player.vy / spd) * maxCruise;
+    }
+
+    if (Math.abs(ix) > 0.1) player.facing = ix > 0 ? 1 : -1;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    resolveTerrainAndObstacles();
+
+    // Diver swim animation & bubbles
+    const moveRatio = Math.min(1, Math.hypot(player.vx, player.vy) / 220);
+    player.kickPhase += dt * (3.8 + moveRatio * 8.5 + (player.dashTimer > 0 ? 8 : 0));
+    const targetTilt = (player.vy / 340) * 0.42 * player.facing;
+    player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 8);
+
+    if (Math.random() < dt * (2.5 + moveRatio * 9)) {
+      spawnBubble(
+        player.x + player.facing * 12,
+        player.y - 10,
+        -player.vx * 0.12 + (Math.random() - 0.5) * 20,
+        -25 - Math.random() * 25,
+        2 + Math.random() * 3,
+        0.9 + Math.random() * 0.7
+      );
+    }
+
+    // Collect pearls
+    for (const p of pearls) {
+      if (p.collected) continue;
+      if (Math.hypot(player.x - p.x, player.y - p.y) < player.radius + p.r + 6) {
+        p.collected = true;
+        playTone("pearl");
+        showCaption("Pearl collected! +" + pearls.filter(pp => pp.collected).length + " / " + pearls.length, 1.8);
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          spawnSpark(p.x, p.y, Math.cos(a) * 85, Math.sin(a) * 85, 3, 0.55, "255,244,205");
+        }
+      }
+    }
+
+    // Check jellyfish collisions
+    if (player.invuln <= 0) {
+      for (const j of jellyfishPool) {
+        if (pointHitsJelly(player.x, player.y, player.radius, j)) {
+          const hb = getJellyHitbox(j);
+          j.hitCount += 1;
+          j.pulseFlash = 1.0;
+          player.hp -= 1;
+          player.invuln = 1.65;
+          player.squash = 0.72;
+          hurtFlash = 0.85;
+          hitStop = 0.065;
+          shakeTimer = 0.28;
+          shakeMag = 9;
+          surgeTimer = 3.2; // Causes guardian jelly to shift toward warm alert pink via net.mix!
+
+          // Knockback away from jelly bell
+          const kdx = player.x - hb.bellX;
+          const kdy = player.y - (hb.bellY + hb.tentacleBottom) * 0.45;
+          const klen = Math.hypot(kdx, kdy) || 1;
+          player.vx = (kdx / klen) * 290;
+          player.vy = (kdy / klen) * 210 - 30;
+          player.dashTimer = 0;
+
+          playTone("hurt");
+          for (let s = 0; s < 16; s++) {
+            const ang = (s / 16) * Math.PI * 2 + Math.random() * 0.3;
+            const sspd = 70 + Math.random() * 140;
+            spawnSpark(player.x, player.y, Math.cos(ang) * sspd, Math.sin(ang) * sspd, 3 + Math.random() * 2, 0.55, hb.glowRGB);
+          }
+
+          if (player.hp <= 0) {
+            player.hp = 0;
+            scene = "lost";
+            showCaption("Stung three times! Press Enter to dive again.", 10);
+          } else {
+            const label = hb.tentacles > 0.65 ? "Long tentacle sting!" : "Jellyfish sting!";
+            showCaption(label + " " + player.hp + " heart" + (player.hp === 1 ? "" : "s") + " left.", 2.2);
+          }
+          break;
+        }
+      }
+    }
+
+    // Check treasure chest goal
+    if (scene === "play") {
+      const cdx = player.x - CHEST.x;
+      const cdy = player.y - CHEST.y;
+      if (cdx * cdx + cdy * cdy <= (CHEST.radius + player.radius * 0.6) * (CHEST.radius + player.radius * 0.6)) {
+        scene = "won";
+        playTone("win");
+        showCaption("Treasure found! Press Enter to play again.", 10);
+      }
+    }
+
+    // Smooth camera follow
+    const leadX = player.facing * 95;
+    const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, player.x - VIEW_W * 0.38 + leadX));
+    const targetCamY = Math.max(0, Math.min(WORLD_H - VIEW_H, player.y - VIEW_H * 0.52));
+    camX += (targetCamX - camX) * Math.min(1, dt * 4.5);
+    camY += (targetCamY - camY) * Math.min(1, dt * 4.0);
+  }
+
+  // ---------------- DRAWING HELPERS ----------------
+  function drawBackground(worldCamX, viewW, viewH) {
+    // Rich depth gradient that shifts from turquoise sunlit shallows -> indigo abyssal trench
+    const depthMix = Math.max(0, Math.min(1, (worldCamX + viewW * 0.4) / WORLD_W));
+    const g = ctx.createLinearGradient(0, 0, 0, viewH);
+    const rTop = Math.round(18 - depthMix * 12);
+    const gTop = Math.round(98 - depthMix * 56);
+    const bTop = Math.round(128 - depthMix * 42);
+    const rMid = Math.round(9 - depthMix * 5);
+    const gMid = Math.round(52 - depthMix * 32);
+    const bMid = Math.round(80 - depthMix * 26);
+    const rBot = Math.round(4);
+    const gBot = Math.round(20 - depthMix * 10);
+    const bBot = Math.round(36 - depthMix * 8);
+    g.addColorStop(0, `rgb(${rTop},${gTop},${bTop})`);
+    g.addColorStop(0.55, `rgb(${rMid},${gMid},${bMid})`);
+    g.addColorStop(1, `rgb(${rBot},${gBot},${bBot})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  function drawSunRays() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const rays = [
+      { x: 140, w: 135, alpha: 0.14, warm: false },
+      { x: 420, w: 105, alpha: 0.10, warm: false },
+      { x: 860, w: 120, alpha: 0.08, warm: false },
+      { x: 1320, w: 100, alpha: 0.06, warm: false },
+      { x: 1850, w: 95, alpha: 0.04, warm: false },
+      { x: 2228, w: 170, alpha: 0.18, warm: true } // Dramatic golden shaft onto treasure chest!
+    ];
+    for (const r of rays) {
+      const sway = Math.sin(elapsed * 0.45 + r.x * 0.01) * 28;
+      const grad = ctx.createLinearGradient(r.x, 0, r.x + sway + 70, WORLD_H);
+      if (r.warm) {
+        grad.addColorStop(0, `rgba(255,228,150,${r.alpha})`);
+        grad.addColorStop(0.55, `rgba(255,205,110,${r.alpha * 0.42})`);
+        grad.addColorStop(1, "rgba(255,190,90,0)");
+      } else {
+        grad.addColorStop(0, `rgba(130,235,245,${r.alpha})`);
+        grad.addColorStop(0.55, `rgba(80,190,220,${r.alpha * 0.35})`);
+        grad.addColorStop(1, "rgba(60,150,190,0)");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(r.x - r.w * 0.35, 0);
+      ctx.lineTo(r.x + r.w * 0.35, 0);
+      ctx.lineTo(r.x + r.w * 1.1 + sway, WORLD_H);
+      ctx.lineTo(r.x - r.w * 0.55 + sway, WORLD_H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDistantReef(parallax, color, heightScale, offsetSeed) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-200, WORLD_H + 50);
+    for (let x = -200; x <= WORLD_W + 200; x += 90) {
+      const sampleX = x * parallax + offsetSeed;
+      const ridge = 470 + heightScale * (Math.sin(sampleX * 0.008) * 58 + Math.cos(sampleX * 0.021) * 32 + Math.sin(sampleX * 0.043) * 16);
+      ctx.lineTo(x, ridge);
+    }
+    ctx.lineTo(WORLD_W + 200, WORLD_H + 50);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTerrain() {
+    // Ceiling overhang rock
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      ctx.lineTo(x, getCeilingY(x));
+    }
+    ctx.lineTo(WORLD_W, -10);
+    ctx.closePath();
+    const cg = ctx.createLinearGradient(0, 0, 0, 140);
+    cg.addColorStop(0, "#05101a");
+    cg.addColorStop(0.7, "#112838");
+    cg.addColorStop(1, "#1e4154");
+    ctx.fillStyle = cg;
+    ctx.fill();
+
+    // Ceiling rim light
+    ctx.strokeStyle = "rgba(110, 210, 225, 0.25)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      if (x === 0) ctx.moveTo(x, getCeilingY(x));
+      else ctx.lineTo(x, getCeilingY(x));
+    }
+    ctx.stroke();
+
+    // Hanging ceiling vines/stalactites
+    for (const b of ceilingBarnacles) {
+      const sway = Math.sin(elapsed * 1.1 + b.phase) * 4;
+      ctx.strokeStyle = "rgba(25, 72, 82, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.quadraticCurveTo(b.x + sway * 0.6, b.y + b.len * 0.5, b.x + sway, b.y + b.len);
+      ctx.stroke();
+    }
+
+    // Swaying kelp behind seafloor rim
+    for (const k of kelpPlants) {
+      for (let b = 0; b < k.blades; b++) {
+        const bx = k.x + (b - (k.blades - 1) * 0.5) * 11;
+        const bh = k.height * (0.78 + (b % 2) * 0.26);
+        const sway1 = Math.sin(elapsed * 1.35 + k.phase + b * 0.7) * 14;
+        const sway2 = Math.sin(elapsed * 1.35 + k.phase + b * 0.7 + 1.1) * 20;
+        ctx.strokeStyle = b === 0 ? k.hue : "#2ea188";
+        ctx.lineWidth = 6 - b * 1.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(bx, k.baseY);
+        ctx.bezierCurveTo(
+          bx + sway1, k.baseY - bh * 0.35,
+          bx - sway1 * 0.6, k.baseY - bh * 0.72,
+          bx + sway2, k.baseY - bh
+        );
+        ctx.stroke();
+      }
+    }
+
+    // Coral fans
+    for (const f of coralFans) {
+      ctx.save();
+      ctx.translate(f.x, f.baseY);
+      ctx.scale(f.flip * f.scale, f.scale);
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      for (let a = -2; a <= 2; a++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(a * 6, -18, a * 12, -26 + Math.abs(a) * 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Sandy seafloor
+    ctx.beginPath();
+    ctx.moveTo(0, WORLD_H + 10);
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      ctx.lineTo(x, getFloorY(x));
+    }
+    ctx.lineTo(WORLD_W, WORLD_H + 10);
+    ctx.closePath();
+    const fg = ctx.createLinearGradient(0, 510, 0, WORLD_H);
+    fg.addColorStop(0, "#355d6e");
+    fg.addColorStop(0.25, "#1f3c4c");
+    fg.addColorStop(1, "#0b1b26");
+    ctx.fillStyle = fg;
+    ctx.fill();
+
+    // Seafloor sandy highlight ridge
+    ctx.strokeStyle = "rgba(165, 215, 200, 0.38)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      if (x === 0) ctx.moveTo(x, getFloorY(x));
+      else ctx.lineTo(x, getFloorY(x));
+    }
+    ctx.stroke();
+
+    // Stone pedestal trim under the chest
+    ctx.fillStyle = "#526877";
+    ctx.fillRect(2148, 512, 162, 18);
+    ctx.strokeStyle = "rgba(255,228,155,0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2148, 512, 162, 18);
+
+    // Mid-water coral pillars & boulders
+    for (const o of OBSTACLES) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+
+      // Soft shadow beneath rock
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(3, 6, o.r * 1.03, o.r * 0.96, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main sculpted rock circle
+      const rg = ctx.createRadialGradient(-o.r * 0.3, -o.r * 0.35, o.r * 0.15, 0, 0, o.r * 1.05);
+      rg.addColorStop(0, "#628296");
+      rg.addColorStop(0.55, "#2d4c61");
+      rg.addColorStop(1, "#122636");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Facet contour ring
+      ctx.strokeStyle = "rgba(155, 220, 230, 0.28)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r - 1.5, Math.PI * 1.05, Math.PI * 1.85);
+      ctx.stroke();
+
+      // Living coral tufts on upper rim
+      ctx.strokeStyle = o.tint;
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      for (let i = -2; i <= 2; i++) {
+        const ang = -Math.PI * 0.5 + i * 0.28;
+        const rx = Math.cos(ang) * (o.r - 3);
+        const ry = Math.sin(ang) * (o.r - 3);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + Math.cos(ang) * 9, ry + Math.sin(ang) * 9);
+        ctx.stroke();
+      }
+      // Subtle barnacle speckles
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.beginPath();
+      ctx.arc(-o.r * 0.35, o.r * 0.12, 4, 0, Math.PI * 2);
+      ctx.arc(o.r * 0.28, -o.r * 0.22, 3, 0, Math.PI * 2);
+      ctx.arc(o.r * 0.1, o.r * 0.38, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawPearl(p, time) {
+    if (p.collected) return;
+    const bob = Math.sin(time * 2.8 + p.id * 1.5) * 5;
+    const py = p.y + bob;
+    ctx.save();
+    // Outer soft halo
+    const hg = ctx.createRadialGradient(p.x, py, 2, p.x, py, p.r * 2.6);
+    hg.addColorStop(0, "rgba(255,248,210,0.68)");
+    hg.addColorStop(0.5, "rgba(180,245,255,0.22)");
+    hg.addColorStop(1, "rgba(180,245,255,0)");
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(p.x, py, p.r * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iridescent pearl body
+    const pg = ctx.createRadialGradient(p.x - 4, py - 4, 1.5, p.x, py, p.r);
+    pg.addColorStop(0, "#ffffff");
+    pg.addColorStop(0.45, "#fff4d6");
+    pg.addColorStop(0.85, "#b6dce8");
+    pg.addColorStop(1, "#729cb8");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(p.x, py, p.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.beginPath();
+    ctx.arc(p.x - 4, py - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawChest(openAmount, cx = CHEST.x, cy = CHEST.y, scale = 1) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Warm treasure aura
+    const glowR = 78 + openAmount * 75 + Math.sin(elapsed * 2.6) * 8;
+    const gg = ctx.createRadialGradient(0, 0, 10, 0, 0, glowR);
+    gg.addColorStop(0, `rgba(255,220,105,${0.38 + openAmount * 0.32})`);
+    gg.addColorStop(0.5, `rgba(255,180,60,${0.14 + openAmount * 0.14})`);
+    gg.addColorStop(1, "rgba(255,160,40,0)");
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base shadow
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(0, 24, 44, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gold pile glowing inside when open
+    if (openAmount > 0.05) {
+      ctx.fillStyle = "#ffd95a";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34, 14 * Math.min(1, openAmount * 1.4), 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.arc(-10, -4, 5, 0, Math.PI * 2);
+      ctx.arc(4, -7, 6, 0, Math.PI * 2);
+      ctx.arc(16, -3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Chest base box
+    ctx.fillStyle = "#6c3f1d";
+    ctx.strokeStyle = "#d9a544";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-36, -6, 72, 30, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Vertical brass bands
+    ctx.fillStyle = "#c89639";
+    ctx.fillRect(-25, -6, 8, 30);
+    ctx.fillRect(17, -6, 8, 30);
+
+    // Lid pivoting backward
+    ctx.save();
+    ctx.translate(0, -6);
+    const lidScaleY = 1 - openAmount * 0.85;
+    ctx.scale(1, Math.max(-0.5, lidScaleY));
+    ctx.fillStyle = openAmount > 0.6 ? "#42240f" : "#804d24";
+    ctx.strokeStyle = "#e0b14d";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-38, -22, 76, 22, [10, 10, 2, 2]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#d7a441";
+    ctx.fillRect(-26, -22, 8, 22);
+    ctx.fillRect(18, -22, 8, 22);
+    ctx.restore();
+
+    // Lock clasp
+    if (openAmount < 0.7) {
+      ctx.fillStyle = "#f2c65e";
+      ctx.beginPath();
+      ctx.roundRect(-7, -10, 14, 15, 3);
+      ctx.fill();
+      ctx.fillStyle = "#4d2f12";
+      ctx.beginPath();
+      ctx.arc(0, -3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawDiver(x, y, opts = {}) {
+    const facing = opts.facing ?? player.facing;
+    const kick = opts.kickPhase ?? player.kickPhase;
+    const tilt = opts.tilt ?? player.tilt;
+    const squash = opts.squash ?? player.squash;
+    const invuln = opts.invuln ?? player.invuln;
+    const dash = opts.dashTimer ?? player.dashTimer;
+    const scale = opts.scale ?? 1;
+    const showLight = opts.showLight ?? true;
+
+    if (invuln > 0 && Math.floor(invuln * 16) % 2 === 1) {
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+    } else {
+      ctx.save();
+    }
+
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+    ctx.rotate(tilt);
+    ctx.scale(squash, 1 / Math.max(0.75, squash * 0.96 + 0.04));
+
+    // Soft headlamp beam cone
+    if (showLight) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const beam = ctx.createRadialGradient(14, -7, 4, 120, -7, 170);
+      beam.addColorStop(0, dash > 0 ? "rgba(180,255,255,0.28)" : "rgba(255,244,195,0.20)");
+      beam.addColorStop(0.55, "rgba(140,225,245,0.06)");
+      beam.addColorStop(1, "rgba(140,225,245,0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(10, -10);
+      ctx.lineTo(220, -52);
+      ctx.lineTo(220, 42);
+      ctx.lineTo(10, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const legSwingA = Math.sin(kick) * 0.42;
+    const legSwingB = Math.sin(kick + Math.PI) * 0.42;
+    const armSwing = Math.sin(kick + 1.2) * 0.25;
+
+    // Back leg + fin
+    ctx.save();
+    ctx.translate(-12, 3);
+    ctx.rotate(legSwingB);
+    ctx.fillStyle = "#1d4f63";
+    ctx.beginPath(); ctx.roundRect(-16, -3.5, 18, 7, 3); ctx.fill();
+    ctx.fillStyle = "#e8a234";
+    ctx.beginPath(); ctx.moveTo(-14, -3); ctx.lineTo(-27, -7); ctx.lineTo(-27, 7); ctx.lineTo(-14, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // Scuba tank on back
+    ctx.fillStyle = "#f2b844";
+    ctx.strokeStyle = "#8a5c16";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(-11, -13, 18, 9, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#3f5563";
+    ctx.fillRect(-13, -10, 4, 3);
+
+    // Torso suit
+    ctx.fillStyle = "#24708a";
+    ctx.strokeStyle = "#103242";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-14, -5, 26, 15, 7); ctx.fill(); ctx.stroke();
+    // Bright aqua stripe
+    ctx.fillStyle = "#5ee3d6";
+    ctx.fillRect(-6, -2, 11, 5);
+
+    // Front leg + fin
+    ctx.save();
+    ctx.translate(-11, 6);
+    ctx.rotate(legSwingA);
+    ctx.fillStyle = "#2a7f9c";
+    ctx.beginPath(); ctx.roundRect(-17, -3.5, 19, 7, 3); ctx.fill();
+    ctx.fillStyle = "#ffd15c";
+    ctx.beginPath(); ctx.moveTo(-14, -3.5); ctx.lineTo(-28, -8); ctx.lineTo(-28, 7.5); ctx.lineTo(-14, 3.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // Diving helmet
+    const hg = ctx.createRadialGradient(11, -9, 2, 12, -5, 14);
+    hg.addColorStop(0, "#fff2c2");
+    hg.addColorStop(0.55, "#e0aa3e");
+    hg.addColorStop(1, "#8f6118");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(12, -5, 11.5, 0, Math.PI * 2); ctx.fill();
+
+    // Glass faceplate
+    ctx.fillStyle = "#95f2ff";
+    ctx.beginPath(); ctx.ellipse(16, -5, 6.2, 7.2, 0.1, 0, Math.PI * 2); ctx.fill();
+    // Specular glint on glass
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.ellipse(17.5, -8, 2.2, 3.2, -0.35, 0, Math.PI * 2); ctx.fill();
+    // Little eye dot behind glass
+    ctx.fillStyle = "#163547";
+    ctx.beginPath(); ctx.arc(15.2, -4.5, 1.5, 0, Math.PI * 2); ctx.fill();
+
+    // Front arm
+    ctx.save();
+    ctx.translate(4, 5);
+    ctx.rotate(armSwing + (dash > 0 ? -0.45 : 0));
+    ctx.fillStyle = "#2a7f9c";
+    ctx.beginPath(); ctx.roundRect(-2, -3, 15, 6, 3); ctx.fill();
+    ctx.fillStyle = "#ffd15c";
+    ctx.beginPath(); ctx.arc(13, 0, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawJellyfish(j, overrideFrameIdx = null, overrideX = null, overrideY = null, overrideSize = null) {
+    const active = j.isGuardian ? j.variants[j.stage] : j;
+    const frames = active.frames;
+    const size = overrideSize ?? (j.isGuardian ? active.size : j.drawSize);
+    const x = overrideX ?? j.x;
+    const y = overrideY ?? j.y;
+    const frameIdx = overrideFrameIdx !== null ? overrideFrameIdx % frames.length : Math.floor(j.animTime * frames.length) % frames.length;
+    const img = frames[frameIdx];
+    const hb = getJellyHitbox(j);
+
+    ctx.save();
+    // Soft bioluminescent glow halo derived directly from kitNetwork RGB
+    ctx.globalCompositeOperation = "lighter";
+    const pulse = 0.88 + 0.14 * Math.sin(j.animTime * Math.PI * 2) + j.pulseFlash * 0.45;
+    const haloR = size * 0.62 * pulse;
+    const grad = ctx.createRadialGradient(x, y - size * 0.1, size * 0.08, x, y, haloR);
+    grad.addColorStop(0, `rgba(${hb.glowRGB},${0.26 + j.pulseFlash * 0.25})`);
+    grad.addColorStop(0.55, `rgba(${hb.glowRGB},0.10)`);
+    grad.addColorStop(1, `rgba(${hb.glowRGB},0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle danger sheen on long trailing tentacles so players visually read length danger
+    if (overrideX === null && active.tentacles > 0.55) {
+      const dg = ctx.createLinearGradient(x, hb.tentacleTop, x, hb.tentacleBottom);
+      dg.addColorStop(0, `rgba(${hb.glowRGB},0.06)`);
+      dg.addColorStop(1, `rgba(${hb.glowRGB},${0.16 + 0.08 * active.tentacles})`);
+      ctx.fillStyle = dg;
+      ctx.beginPath();
+      ctx.ellipse(x, (hb.tentacleTop + hb.tentacleBottom) * 0.5, (hb.tentacleRight - hb.tentacleLeft) * 0.56, Math.max(8, (hb.tentacleBottom - hb.tentacleTop) * 0.52), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Draw the trained-network jellyfish picture!
+    ctx.drawImage(img, x - size * 0.5, y - size * 0.5, size, size);
+  }
+
+  function drawParticles() {
+    for (const pt of particles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      if (pt.kind === "bubble") {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = "rgba(215,248,255,0.85)";
+        ctx.fillStyle = "rgba(150,230,255,0.2)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fillStyle = `rgb(${pt.rgb})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * alpha + 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    for (const c of goldCoins) {
+      const alpha = Math.min(1, c.life * 1.4);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#ffda55";
+      ctx.strokeStyle = "#b57a17";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawMarineSnow() {
+    ctx.fillStyle = "rgba(195,240,250,0.32)";
+    for (const m of marineSnow) {
+      const mx = m.x + Math.sin(elapsed * 0.7 + m.phase) * m.drift;
+      const my = ((m.y + elapsed * m.speedY) % WORLD_H + WORLD_H) % WORLD_H;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ---------------- UI HELPERS (always measureText first!) ----------------
+  function drawPill(x, y, w, h, bg = "rgba(6,22,36,0.72)", border = "rgba(130,220,235,0.35)") {
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, h * 0.5);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawMeasuredTextPill(cx, cy, text, font, textColor = "#f0fbff", bg = "rgba(6,22,36,0.76)", border = "rgba(130,220,235,0.40)", padX = 18, padY = 10) {
+    ctx.font = font;
+    const m = ctx.measureText(text);
+    const fontPx = parseFloat(font.match(/(\d+(?:\.\d+)?)px/)?.[1] || "16");
+    const w = Math.ceil(m.width + padX * 2);
+    const h = Math.ceil(fontPx + padY * 2);
+    const x = Math.max(8, Math.min(VIEW_W - w - 8, Math.round(cx - w * 0.5)));
+    const y = Math.max(8, Math.min(VIEW_H - h - 8, Math.round(cy - h * 0.5)));
+    drawPill(x, y, w, h, bg, border);
+    ctx.fillStyle = textColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w * 0.5, y + h * 0.5 + 1);
+    return { x, y, w, h };
+  }
+
+  function drawHeart(cx, cy, size, filled) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(size / 20, size / 20);
+    ctx.beginPath();
+    ctx.moveTo(0, 7);
+    ctx.bezierCurveTo(-11, -1, -11, -10, 0, -4);
+    ctx.bezierCurveTo(11, -10, 11, -1, 0, 7);
+    ctx.closePath();
+    if (filled) {
+      ctx.fillStyle = "#ff6b8b";
+      ctx.strokeStyle = "#ffd6e0";
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.strokeStyle = "rgba(255,255,255,0.32)";
+    }
+    ctx.lineWidth = 1.6;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    // Top-left: Health hearts pill
+    drawPill(16, 14, 126, 40);
+    for (let i = 0; i < player.maxHp; i++) {
+      drawHeart(44 + i * 35, 35, 22, i < player.hp);
+    }
+
+    // Top-center: Progress meter from Diver to Chest
+    const progress = Math.max(0, Math.min(1, (player.x - 135) / (CHEST.x - 135)));
+    const barW = 240;
+    const barX = (VIEW_W - barW) * 0.5;
+    drawPill(barX - 18, 14, barW + 36, 40);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    ctx.roundRect(barX, 31, barW, 6, 3);
+    ctx.fill();
+    const pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    pg.addColorStop(0, "#4ce8d8");
+    pg.addColorStop(0.65, "#ff7eb6");
+    pg.addColorStop(1, "#ffd45e");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.roundRect(barX, 31, Math.max(6, barW * progress), 6, 3);
+    ctx.fill();
+    // Tiny marker dot
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(barX + barW * progress, 34, 6, 0, Math.PI * 2);
+    ctx.fill();
+    // Goal icon
+    ctx.fillStyle = "#ffd45e";
+    ctx.fillRect(barX + barW - 5, 22, 10, 8);
+
+    // Top-right: Pearls + Dash gauge
+    const pCount = pearls.filter(p => p.collected).length;
+    const dashText = player.dashCooldown <= 0 ? "DASH READY" : "DASH";
+    ctx.font = `600 16px ${FONT_STACK}`;
+    const pLabel = `${pCount}/${pearls.length}`;
+    const pTextW = ctx.measureText(pLabel).width;
+    const dTextW = ctx.measureText(dashText).width;
+
+    // Pearls pill
+    const pw = Math.ceil(pTextW + 46);
+    const px = VIEW_W - 16 - pw;
+    drawPill(px, 14, pw, 40);
+    ctx.fillStyle = "#fff1c7";
+    ctx.beginPath(); ctx.arc(px + 20, 34, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f0fbff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(pLabel, px + 34, 35);
+
+    // Dash pill
+    const dw = Math.ceil(Math.max(114, dTextW + 28));
+    const dx = px - 12 - dw;
+    const dashFill = Math.max(0, Math.min(1, 1 - player.dashCooldown / 0.85));
+    drawPill(dx, 14, dw, 40, "rgba(6,22,36,0.72)", dashFill >= 1 ? "rgba(110,255,235,0.75)" : "rgba(130,220,235,0.28)");
+    ctx.fillStyle = "rgba(94,227,214,0.28)";
+    ctx.beginPath();
+    ctx.roundRect(dx + 6, 20, Math.max(8, (dw - 12) * dashFill), 28, 14);
+    ctx.fill();
+    ctx.fillStyle = dashFill >= 1 ? "#e6fffb" : "#9ec4d1";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(dashText, dx + dw * 0.5, 35);
+
+    // Brief bottom caption if active
+    if (caption.timer > 0 && caption.text) {
+      const fade = Math.min(1, caption.timer * 2.5, (caption.maxTimer - caption.timer) * 6 + 0.15);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+      drawMeasuredTextPill(VIEW_W * 0.5, VIEW_H - 36, caption.text, `600 16px ${FONT_STACK}`, "#f4fcff", "rgba(6,22,36,0.82)", "rgba(130,220,235,0.38)", 18, 9);
+      ctx.restore();
+    }
+
+    // Touch controls if touch device
+    if (touchActive && scene === "play") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(190,240,255,0.35)";
+      ctx.fillStyle = "rgba(10,36,54,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(touchJoy.ox, touchJoy.oy, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(120,240,230,0.65)";
+      ctx.beginPath(); ctx.arc(touchJoy.ox + touchJoy.dx * 42, touchJoy.oy + touchJoy.dy * 42, 22, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = player.dashCooldown <= 0 ? "rgba(60,210,195,0.55)" : "rgba(30,70,85,0.4)";
+      ctx.beginPath(); ctx.arc(dashButtonRect.x, dashButtonRect.y, dashButtonRect.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f2fffd";
+      ctx.font = `700 16px ${FONT_STACK}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("DASH", dashButtonRect.x, dashButtonRect.y + 1);
+      ctx.restore();
+    }
+  }
+
+  function drawTitleOverlay() {
+    // Sleek dark translucent backing band centered in open water
+    const bandW = 580, bandH = 216;
+    const bx = (VIEW_W - bandW) * 0.5;
+    const by = (VIEW_H - bandH) * 0.5 - 10;
+    ctx.fillStyle = "rgba(4, 18, 30, 0.64)";
+    ctx.strokeStyle = "rgba(130, 230, 240, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bandW, bandH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Title
+    ctx.font = `bold 56px ${DISPLAY_FONT}`;
+    ctx.fillStyle = "#eefcff";
+    ctx.fillText("Tidal Glow", VIEW_W * 0.5, by + 62);
+
+    // Concise subtitle (measured to never touch borders)
+    ctx.font = `500 18px ${FONT_STACK}`;
+    ctx.fillStyle = "#bde8f2";
+    const sub = "Steer past the glowing jellyfish to the treasure chest.";
+    ctx.fillText(sub, VIEW_W * 0.5, by + 114);
+
+    // Short legend note
+    ctx.font = `500 16px ${FONT_STACK}`;
+    ctx.fillStyle = "#ffbdd4";
+    ctx.fillText("Long pink tentacles sting deeper · 3 hits end the dive", VIEW_W * 0.5, by + 144);
+
+    // Play button
+    lastActionButton = drawMeasuredTextPill(
+      VIEW_W * 0.5, by + 186,
+      "DIVE · ENTER",
+      `700 18px ${FONT_STACK}`,
+      "#06212c",
+      "#5eead4",
+      "#b7fff4",
+      28, 11
+    );
+  }
+
+  function drawEndOverlay(won) {
+    const bandW = 500, bandH = 210;
+    const bx = (VIEW_W - bandW) * 0.5;
+    const by = (VIEW_H - bandH) * 0.5;
+    ctx.fillStyle = "rgba(4, 18, 30, 0.78)";
+    ctx.strokeStyle = won ? "rgba(255, 220, 115, 0.7)" : "rgba(255, 115, 150, 0.65)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bandW, bandH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `bold 44px ${DISPLAY_FONT}`;
+    ctx.fillStyle = won ? "#ffe588" : "#ff94ad";
+    ctx.fillText(won ? "Treasure Found!" : "Dive Ended", VIEW_W * 0.5, by + 58);
+
+    const pCount = pearls.filter(p => p.collected).length;
+    ctx.font = `500 18px ${FONT_STACK}`;
+    ctx.fillStyle = "#e4f6fc";
+    const stats = won
+      ? `Time: ${playTime.toFixed(1)}s  ·  Pearls: ${pCount}/${pearls.length}  ·  Hearts: ${player.hp}/${player.maxHp}`
+      : `Reached ${Math.round(((player.x - 135) / (CHEST.x - 135)) * 100)}%  ·  Pearls: ${pCount}/${pearls.length}`;
+    ctx.fillText(stats, VIEW_W * 0.5, by + 114);
+
+    lastActionButton = drawMeasuredTextPill(
+      VIEW_W * 0.5, by + 168,
+      "PLAY AGAIN · ENTER",
+      `700 17px ${FONT_STACK}`,
+      "#06212c",
+      won ? "#ffd45e" : "#7ee8fa",
+      "#ffffff",
+      24, 10
+    );
+  }
+
+  function render() {
+    ctx.save();
+    drawBackground(camX, VIEW_W, VIEW_H);
+
+    // Shake offset on hurt
+    let sx = 0, sy = 0;
+    if (shakeTimer > 0) {
+      sx = (Math.random() - 0.5) * shakeMag * (shakeTimer / 0.28);
+      sy = (Math.random() - 0.5) * shakeMag * (shakeTimer / 0.28);
+    }
+
+    ctx.save();
+    ctx.translate(-camX + sx, -camY + sy);
+
+    // Far parallax silhouettes
+    drawDistantReef(0.35, "rgba(7, 36, 52, 0.55)", 0.65, 140);
+    drawDistantReef(0.65, "rgba(10, 48, 66, 0.5)", 0.85, 520);
+    drawSunRays();
+    drawMarineSnow();
+    drawTerrain();
+
+    for (const p of pearls) drawPearl(p, elapsed);
+    drawChest(winOpenProgress);
+
+    for (const j of jellyfishPool) drawJellyfish(j);
+    drawDiver(player.x, player.y);
+    drawParticles();
+
+    ctx.restore();
+
+    // Soft vignette
+    const vig = ctx.createRadialGradient(VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.3, VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.68);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(2,10,18,0.45)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // Red sting flash
+    if (hurtFlash > 0) {
+      ctx.fillStyle = `rgba(255,60,105,${hurtFlash * 0.28})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+
+    if (scene === "title") {
+      drawTitleOverlay();
+    } else if (scene === "play") {
+      drawHUD();
+    } else if (scene === "won") {
+      drawHUD();
+      drawEndOverlay(true);
+    } else if (scene === "lost") {
+      drawHUD();
+      drawEndOverlay(false);
+    }
+
+    ctx.restore();
+  }
+
+  // ---------------- SHOW("map" | "cast") ----------------
+  let loopRunning = true;
+  let rafId = null;
+
+  function show(name) {
+    loopRunning = false;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    if (name === "map") {
+      ctx.save();
+      ctx.fillStyle = "#04111c";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+      // Fit entire 2400 x 720 world with clean top/bottom bars
+      const topBar = 58, botBar = 58;
+      const availW = VIEW_W - 28;
+      const availH = VIEW_H - topBar - botBar;
+      const scale = Math.min(availW / WORLD_W, availH / WORLD_H);
+      const drawW = WORLD_W * scale;
+      const drawH = WORLD_H * scale;
+      const ox = (VIEW_W - drawW) * 0.5;
+      const oy = topBar + (availH - drawH) * 0.5;
+
+      // Clip & render world using game's own drawing code
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(ox, oy, drawW, drawH, 8);
+      ctx.clip();
+      ctx.translate(ox, oy);
+      ctx.scale(scale, scale);
+
+      drawBackground(900, WORLD_W, WORLD_H);
+      drawDistantReef(0.4, "rgba(7, 36, 52, 0.55)", 0.65, 140);
+      drawSunRays();
+      drawTerrain();
+      for (const p of INITIAL_PEARLS) drawPearl({ ...p, collected: false }, 0);
+      drawChest(0);
+      for (const j of jellyfishPool) drawJellyfish(j, 0, j.x, j.baseY);
+      drawDiver(135, 340, { scale: 1.5, showLight: false, invuln: 0, kickPhase: 0.4, tilt: 0 });
+      ctx.restore();
+
+      // World border frame
+      ctx.strokeStyle = "rgba(120,220,235,0.5)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(ox, oy, drawW, drawH, 8);
+      ctx.stroke();
+
+      // Header
+      drawMeasuredTextPill(VIEW_W * 0.5, 29, "WORLD MAP · 2400 × 720  (Shallows → Reef Pillars → Lantern Trench → Chest)", `600 16px ${FONT_STACK}`, "#eafaff", "rgba(6,24,40,0.9)", "rgba(120,220,235,0.45)", 20, 8);
+
+      // Legend chips cleanly spaced along bottom
+      const items = [
+        { label: "Diver Start", color: "#5ee3d6" },
+        { label: "Short Blue Jelly", color: "#6ad8ff" },
+        { label: "Medium Violet Jelly", color: "#b688ff" },
+        { label: "Long Pink Jelly", color: "#ff74b5" },
+        { label: "Treasure Chest", color: "#ffd45e" }
+      ];
+      ctx.font = `600 16px ${FONT_STACK}`;
+      const widths = items.map(it => ctx.measureText(it.label).width + 38);
+      const gap = 14;
+      const totalW = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+      let lx = (VIEW_W - totalW) * 0.5;
+      const ly = VIEW_H - 30;
+      items.forEach((it, idx) => {
+        const w = widths[idx];
+        drawPill(lx, ly - 17, w, 34, "rgba(6,24,40,0.88)", "rgba(120,220,235,0.32)");
+        ctx.fillStyle = it.color;
+        ctx.beginPath(); ctx.arc(lx + 16, ly, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e8f8ff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(it.label, lx + 28, ly + 1);
+        lx += w + gap;
+      });
+      ctx.restore();
+      return;
+    }
+
+    if (name === "cast") {
+      ctx.save();
+      drawBackground(600, VIEW_W, VIEW_H);
+
+      drawMeasuredTextPill(VIEW_W * 0.5, 28, "CAST & ANIMATION FRAMES (kitNetwork.trained Jellyfish + Diver + Props)", `700 16px ${FONT_STACK}`, "#eefcff", "rgba(6,22,36,0.88)", "rgba(130,225,235,0.45)", 20, 7);
+
+      const rows = [
+        { label: "Diver", sub: "Swim · Dash · Hurt", y: 98, h: 74 },
+        { label: "Short Jelly", sub: "Low tentacles · Blue", y: 178, h: 74 },
+        { label: "Medium Jelly", sub: "Mid tentacles · Violet", y: 258, h: 74 },
+        { label: "Long Jelly", sub: "High tentacles · Pink", y: 338, h: 74 },
+        { label: "Guardian (mix)", sub: "Calm → Mid → Alert", y: 418, h: 74 },
+        { label: "Chest & Pearl", sub: "Closed · Open · Orb", y: 498, h: 74 }
+      ];
+
+      const rowH = 74;
+      const startY = 56;
+      const labelColW = 248;
+
+      rows.forEach((r, idx) => {
+        const ry = startY + idx * (rowH + 4);
+        ctx.fillStyle = idx % 2 === 0 ? "rgba(8,32,48,0.62)" : "rgba(12,42,60,0.48)";
+        ctx.strokeStyle = "rgba(120,210,228,0.22)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(18, ry, VIEW_W - 36, rowH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Row labels
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = `700 17px ${FONT_STACK}`;
+        ctx.fillStyle = "#f2fbff";
+        ctx.fillText(r.label, 34, ry + 26);
+        ctx.font = `500 16px ${FONT_STACK}`;
+        ctx.fillStyle = "#9ecfd9";
+        ctx.fillText(r.sub, 34, ry + 51);
+
+        const frameXs = [338, 496, 654, 812];
+        const cy = ry + rowH * 0.5;
+
+        if (idx === 0) {
+          // Diver animation frames
+          drawDiver(frameXs[0], cy, { scale: 1.05, kickPhase: 0.0, tilt: 0, dashTimer: 0, invuln: 0, showLight: false });
+          drawDiver(frameXs[1], cy, { scale: 1.05, kickPhase: 1.6, tilt: -0.1, dashTimer: 0, invuln: 0, showLight: false });
+          drawDiver(frameXs[2], cy, { scale: 1.05, kickPhase: 3.2, tilt: 0.06, dashTimer: 0.2, squash: 1.24, invuln: 0, showLight: true });
+          drawDiver(frameXs[3], cy, { scale: 1.05, kickPhase: 4.5, tilt: -0.18, dashTimer: 0, squash: 0.78, invuln: 0.4, showLight: false });
+        } else if (idx === 1) {
+          [0, 4, 8, 12].forEach((fi, k) => ctx.drawImage(castSamples.short.frames[fi], frameXs[k] - 32, cy - 32, 64, 64));
+        } else if (idx === 2) {
+          [0, 4, 8, 12].forEach((fi, k) => ctx.drawImage(castSamples.medium.frames[fi], frameXs[k] - 34, cy - 34, 68, 68));
+        } else if (idx === 3) {
+          [0, 4, 8, 12].forEach((fi, k) => ctx.drawImage(castSamples.long.frames[fi], frameXs[k] - 36, cy - 36, 72, 72));
+        } else if (idx === 4) {
+          ctx.drawImage(castSamples.guardian.calmFrames[0], frameXs[0] - 33, cy - 33, 66, 66);
+          ctx.drawImage(castSamples.guardian.midFrames[4], frameXs[1] - 35, cy - 35, 70, 70);
+          ctx.drawImage(castSamples.guardian.alertFrames[8], frameXs[2] - 36, cy - 36, 72, 72);
+          ctx.drawImage(castSamples.guardian.alertFrames[12], frameXs[3] - 36, cy - 36, 72, 72);
+        } else if (idx === 5) {
+          drawChest(0, frameXs[0], cy + 2, 0.72);
+          drawChest(0.45, frameXs[1], cy + 2, 0.72);
+          drawChest(1.0, frameXs[2], cy + 2, 0.72);
+          drawPearl({ id: 0, x: frameXs[3], y: cy, r: 14, collected: false }, 0);
+        }
+
+        // Subtle separators between frames
+        ctx.strokeStyle = "rgba(130,215,230,0.16)";
+        for (let k = 0; k < 3; k++) {
+          const sx = (frameXs[k] + frameXs[k + 1]) * 0.5;
+          ctx.beginPath(); ctx.moveTo(sx, ry + 12); ctx.lineTo(sx, ry + rowH - 12); ctx.stroke();
+        }
+      });
+
+      ctx.restore();
+      return;
+    }
+  }
+
+  // ---------------- STATE EXPORT ----------------
+  function getPublicState() {
+    const terrainStep = 60;
+    const ceilingSamples = [];
+    const floorSamples = [];
+    for (let x = 0; x <= WORLD_W; x += terrainStep) {
+      ceilingSamples.push(Math.round(getCeilingY(x)));
+      floorSamples.push(Math.round(getFloorY(x)));
+    }
+    return {
+      scene,
+      elapsed: Number(elapsed.toFixed(3)),
+      playTime: Number(playTime.toFixed(3)),
+      world: { width: WORLD_W, height: WORLD_H, terrainStep, ceiling: ceilingSamples, floor: floorSamples },
+      player: {
+        x: Number(player.x.toFixed(1)),
+        y: Number(player.y.toFixed(1)),
+        vx: Number(player.vx.toFixed(1)),
+        vy: Number(player.vy.toFixed(1)),
+        radius: player.radius,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        invuln: Number(player.invuln.toFixed(2)),
+        dashTimer: Number(player.dashTimer.toFixed(2)),
+        dashCooldown: Number(player.dashCooldown.toFixed(2)),
+        dashCount: player.dashCount,
+        facing: player.facing
+      },
+      chest: { x: CHEST.x, y: CHEST.y, radius: CHEST.radius, opened: scene === "won" },
+      obstacles: OBSTACLES.map(o => ({ x: o.x, y: o.y, r: o.r })),
+      pearls: pearls.map(p => ({ id: p.id, x: p.x, y: p.y, collected: p.collected })),
+      jellyfish: jellyfishPool.map(j => {
+        const hb = getJellyHitbox(j);
+        return {
+          id: j.id,
+          x: Number(j.x.toFixed(1)),
+          y: Number(j.y.toFixed(1)),
+          baseY: j.baseY,
+          ampY: j.ampY,
+          speedY: j.speedY,
+          phase: j.phase,
+          drawSize: hb.size,
+          bellX: Number(hb.bellX.toFixed(1)),
+          bellY: Number(hb.bellY.toFixed(1)),
+          bellR: Number(hb.bellR.toFixed(1)),
+          tentacleLeft: Number(hb.tentacleLeft.toFixed(1)),
+          tentacleRight: Number(hb.tentacleRight.toFixed(1)),
+          tentacleTop: Number(hb.tentacleTop.toFixed(1)),
+          tentacleBottom: Number(hb.tentacleBottom.toFixed(1)),
+          tentacles: Number(hb.tentacles.toFixed(3)),
+          color: Number(hb.color.toFixed(3)),
+          hitCount: j.hitCount,
+          isGuardian: Boolean(j.isGuardian),
+          stage: j.isGuardian ? j.stage : 0
+        };
+      })
+    };
+  }
+
+  // ---------------- SCRIPTED PLAYS (self-contained, state-only autopilots) ----------------
+  function sampleTerrainFromState(state, x) {
+    const step = state.world.terrainStep;
+    const clamped = Math.max(0, Math.min(state.world.width, x));
+    const idx = Math.floor(clamped / step);
+    const next = Math.min(state.world.ceiling.length - 1, idx + 1);
+    const t = (clamped - idx * step) / step;
+    return {
+      ceil: state.world.ceiling[idx] * (1 - t) + state.world.ceiling[next] * t,
+      floor: state.world.floor[idx] * (1 - t) + state.world.floor[next] * t
+    };
+  }
+
+  function distToJellyBox(px, py, j) {
+    const db = Math.hypot(px - j.bellX, py - j.bellY) - j.bellR;
+    const cx = Math.max(j.tentacleLeft, Math.min(j.tentacleRight, px));
+    const cy = Math.max(j.tentacleTop, Math.min(j.tentacleBottom, py));
+    const dt = Math.hypot(px - cx, py - cy);
+    return Math.min(db, dt);
+  }
+
+  function winAutopilot(state, tick) {
+    if (state.scene === "won") return null;
+    if (state.scene === "lost") return null;
+    if (state.scene === "title") return ["Enter"];
+
+    const p = state.player;
+    const goalX = state.chest.x;
+    const goalY = state.chest.y;
+
+    // 1. Coarse grid BFS over the map to pick a clear waypoint around rocky pillars
+    const cell = 60;
+    const cols = Math.ceil(state.world.width / cell);
+    const rows = Math.ceil(state.world.height / cell);
+    const sx = Math.max(0, Math.min(cols - 1, Math.floor(p.x / cell)));
+    const sy = Math.max(0, Math.min(rows - 1, Math.floor(p.y / cell)));
+    const gx = Math.max(0, Math.min(cols - 1, Math.floor(goalX / cell)));
+    const gy = Math.max(0, Math.min(rows - 1, Math.floor(goalY / cell)));
+
+    function cellCost(cx, cy) {
+      const wx = cx * cell + cell * 0.5;
+      const wy = cy * cell + cell * 0.5;
+      const terr = sampleTerrainFromState(state, wx);
+      if (wy < terr.ceil + 28 || wy > terr.floor - 28) return 999;
+      for (const o of state.obstacles) {
+        if (Math.hypot(wx - o.x, wy - o.y) < o.r + 30) return 999;
+      }
+      // Moderate penalty for cells right on top of drifting jellies
+      let pen = 1;
+      for (const j of state.jellyfish) {
+        const d = distToJellyBox(wx, wy, j);
+        if (d < 28) pen += 6;
+        else if (d < 62) pen += 2;
+      }
+      return pen;
+    }
+
+    // Fast Dijkstra-lite using simple array queue for 40x12 = 480 cells
+    const dist = new Float32Array(cols * rows).fill(1e9);
+    const prev = new Int32Array(cols * rows).fill(-1);
+    const visited = new Uint8Array(cols * rows);
+    const startIdx = sy * cols + sx;
+    const goalIdx = gy * cols + gx;
+    dist[startIdx] = 0;
+
+    for (let iter = 0; iter < cols * rows; iter++) {
+      let best = -1, bestD = 1e9;
+      for (let i = 0; i < dist.length; i++) {
+        if (!visited[i] && dist[i] < bestD) { bestD = dist[i]; best = i; }
+      }
+      if (best === -1 || best === goalIdx) break;
+      visited[best] = 1;
+      const bx = best % cols;
+      const by = Math.floor(best / cols);
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      for (const [dx, dy] of dirs) {
+        const nx = bx + dx, ny = by + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+        const ni = ny * cols + nx;
+        if (visited[ni]) continue;
+        const c = cellCost(nx, ny);
+        if (c >= 999) continue;
+        const stepLen = (dx !== 0 && dy !== 0) ? 1.414 : 1;
+        const nd = bestD + stepLen * c;
+        if (nd < dist[ni]) {
+          dist[ni] = nd;
+          prev[ni] = best;
+        }
+      }
+    }
+
+    let wpX = goalX, wpY = goalY;
+    if (prev[goalIdx] !== -1) {
+      let cur = goalIdx;
+      const path = [];
+      while (cur !== -1 && cur !== startIdx) {
+        path.push(cur);
+        cur = prev[cur];
+      }
+      path.reverse();
+      const pick = path[Math.min(path.length - 1, 2)];
+      wpX = (pick % cols) * cell + cell * 0.5;
+      wpY = Math.floor(pick / cols) * cell + cell * 0.5;
+    }
+
+    // 2. Evaluate candidate 8-direction inputs with lookahead vs predicted jellyfish positions
+    const candidates = [
+      ["ArrowRight"],
+      ["ArrowRight", "ArrowUp"],
+      ["ArrowRight", "ArrowDown"],
+      ["ArrowUp"],
+      ["ArrowDown"],
+      ["ArrowLeft", "ArrowUp"],
+      ["ArrowLeft", "ArrowDown"],
+      ["ArrowLeft"],
+      []
+    ];
+
+    const keyVec = (arr) => {
+      let vx = 0, vy = 0;
+      if (arr.includes("ArrowLeft")) vx -= 1;
+      if (arr.includes("ArrowRight")) vx += 1;
+      if (arr.includes("ArrowUp")) vy -= 1;
+      if (arr.includes("ArrowDown")) vy += 1;
+      const l = Math.hypot(vx, vy);
+      if (l > 1) { vx /= l; vy /= l; }
+      return [vx, vy];
+    };
+
+    function predictedJellyPos(j, dt) {
+      const ny = j.baseY + Math.sin((state.elapsed + dt) * j.speedY + j.phase) * j.ampY;
+      const dy = ny - j.y;
+      return {
+        bellX: j.bellX,
+        bellY: j.bellY + dy,
+        bellR: j.bellR,
+        tentacleLeft: j.tentacleLeft,
+        tentacleRight: j.tentacleRight,
+        tentacleTop: j.tentacleTop + dy,
+        tentacleBottom: j.tentacleBottom + dy
+      };
+    }
+
+    let bestKeys = ["ArrowRight"];
+    let bestScore = -1e9;
+    const speed = 225;
+
+    for (const cand of candidates) {
+      const [ix, iy] = keyVec(cand);
+      let score = 0;
+      let collided = false;
+      let simX = p.x, simY = p.y;
+      let simVx = p.vx, simVy = p.vy;
+
+      for (const dtStep of [0.14, 0.28, 0.44]) {
+        const dtt = 0.14;
+        simVx = simVx * 0.62 + ix * speed * 0.55;
+        simVy = simVy * 0.62 + iy * speed * 0.55;
+        simX += simVx * dtt;
+        simY += simVy * dtt;
+
+        const terr = sampleTerrainFromState(state, simX);
+        if (simY < terr.ceil + 24) { score -= 500; simY = terr.ceil + 24; }
+        if (simY > terr.floor - 24) { score -= 500; simY = terr.floor - 24; }
+        if (simX < 36) score -= 500;
+
+        for (const o of state.obstacles) {
+          const od = Math.hypot(simX - o.x, simY - o.y) - (o.r + p.radius);
+          if (od < 4) { score -= 700; collided = true; }
+          else if (od < 34) score -= (34 - od) * 8;
+        }
+
+        for (const j of state.jellyfish) {
+          const pj = predictedJellyPos(j, dtStep);
+          const jd = distToJellyBox(simX, simY, pj) - p.radius;
+          if (jd < 14) { score -= 1800 + (14 - jd) * 60; collided = true; }
+          else if (jd < 56) score -= (56 - jd) * 18;
+        }
+      }
+
+      const dToWp = Math.hypot(wpX - simX, wpY - simY);
+      const dToGoal = Math.hypot(goalX - simX, goalY - simY);
+      score -= dToWp * 1.45 + dToGoal * 0.55;
+      if (ix > 0 && !collided) score += 16;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestKeys = cand.slice();
+      }
+    }
+
+    // Use Space dash opportunistically when clear ahead
+    if (p.dashCooldown <= 0 && bestKeys.includes("ArrowRight") && !bestKeys.includes("ArrowLeft")) {
+      const [ix, iy] = keyVec(bestKeys);
+      let safeDash = true;
+      for (let step = 1; step <= 4; step++) {
+        const dx = p.x + ix * 38 * step;
+        const dy = p.y + iy * 38 * step;
+        const terr = sampleTerrainFromState(state, dx);
+        if (dy < terr.ceil + 30 || dy > terr.floor - 30) safeDash = false;
+        for (const o of state.obstacles) {
+          if (Math.hypot(dx - o.x, dy - o.y) < o.r + p.radius + 26) safeDash = false;
+        }
+        for (const j of state.jellyfish) {
+          const pj = predictedJellyPos(j, step * 0.08);
+          if (distToJellyBox(dx, dy, pj) < p.radius + 48) safeDash = false;
+        }
+      }
+      if (safeDash) bestKeys.push("Space");
+    }
+
+    return bestKeys;
+  }
+
+  function loseAutopilot(state) {
+    if (state.scene === "lost") return null;
+    if (state.scene === "title") return ["Enter"];
+
+    // Intentionally steer straight into the nearest jellyfish to prove collision & loss work
+    const p = state.player;
+    let bestJ = state.jellyfish[0];
+    let bestD = 1e9;
+    for (const j of state.jellyfish) {
+      const d = Math.hypot(j.bellX - p.x, j.bellY - p.y);
+      if (d < bestD) { bestD = d; bestJ = j; }
+    }
+    const keysOut = [];
+    if (bestJ.bellX > p.x + 6) keysOut.push("ArrowRight");
+    else if (bestJ.bellX < p.x - 6) keysOut.push("ArrowLeft");
+    if (bestJ.bellY > p.y + 6) keysOut.push("ArrowDown");
+    else if (bestJ.bellY < p.y - 6) keysOut.push("ArrowUp");
+    return keysOut;
+  }
+
+  window.game = {
+    state: getPublicState,
+    show,
+    plays: [
+      {
+        name: "arrow keys move the diver",
+        steps: [["tap", "Enter"], ["ArrowRight", 600], ["ArrowUp", 500]],
+        check: (before, after) => {
+          if (after.scene !== "play") return "expected scene play, got " + after.scene;
+          if (after.player.x <= 135 + 60) return "did not swim right far enough, x=" + after.player.x;
+          if (after.player.y >= 340 - 25) return "did not swim up far enough, y=" + after.player.y;
+          return true;
+        }
+      },
+      {
+        name: "walls and seafloor stop the diver",
+        steps: [["tap", "Enter"], ["ArrowLeft", 1100], ["ArrowDown", 2400]],
+        check: (before, after) => {
+          if (after.player.x < 30) return "escaped left wall, x=" + after.player.x;
+          const terr = sampleTerrainFromState(after, after.player.x);
+          if (after.player.y > terr.floor) return "went through seafloor, y=" + after.player.y + " floor=" + terr.floor;
+          return true;
+        }
+      },
+      {
+        name: "space triggers bubble dash",
+        steps: [["tap", "Enter"], ["wait", 100], ["ArrowRight+Space", 300], ["wait", 120]],
+        check: (before, after) => {
+          if (after.player.dashCount < 1) return "dash did not trigger, dashCount=" + after.player.dashCount;
+          if (after.player.x <= 135 + 60) return "dash did not propel diver, x=" + after.player.x;
+          return true;
+        }
+      },
+      {
+        name: "three jellyfish hits end the game",
+        seconds: 45,
+        steps: loseAutopilot,
+        check: (before, after) => {
+          if (after.scene !== "lost") return "expected lost scene, got " + after.scene + " with hp=" + after.player.hp;
+          if (after.player.hp !== 0) return "expected 0 hp, got " + after.player.hp;
+          return true;
+        }
+      },
+      {
+        name: "win",
+        seconds: 120,
+        steps: winAutopilot,
+        check: (before, after) => {
+          if (after.scene !== "won") return "did not win, scene=" + after.scene + " x=" + after.player.x + " y=" + after.player.y + " hp=" + after.player.hp;
+          return true;
+        }
+      }
+    ]
+  };
+
+  // ---------------- MAIN LOOP ----------------
+  let lastTime = performance.now();
+  function frame(now) {
+    if (!loopRunning) return;
+    const rawDt = (now - lastTime) / 1000;
+    lastTime = now;
+    const dt = Math.max(0, Math.min(0.05, rawDt));
+
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // Initial render before first rAF tick so canvas isn't blank
+  update(0);
+  render();
+  rafId = requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

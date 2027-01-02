@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tidal Glow · A game with a network trained for it in Nanoodle</title>
+  <meta name="description" content="Play an underwater game whose jellyfish are drawn by a small trained network. Change their tentacles and color, then open the workflow that made them.">
+  <link rel="canonical" href="https://nanoodle.com/examples/tidal-glow/">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/brand/pages.css">
+  <link rel="stylesheet" href="glow.css">
+  <script defer src="/vendor/njs-engine.js"></script>
+  <script defer src="glow.js"></script>
+</head>
+<body>
+  <header class="page-bar">
+    <a class="logo" href="/" aria-label="Nanoodle home"><span><span class="nano">nano</span>odle</span></a>
+    <nav class="page-links" aria-label="Nanoodle">
+      <a href="/examples/game-networks/">Glimmer Reef</a>
+      <a href="/guide/run-headless#train-network">Guide</a>
+      <a class="page-tool" href="/#example=tidal-glow" target="_blank" rel="noopener">Open in editor ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">Tidal Glow</h1>
+      <p>Press <strong>Dive</strong> and swim right to the treasure chest. Use the arrow keys, or drag on a touch screen. Press Space to dash.</p>
+      <div id="stage">
+        <p id="loading" role="status">Loading the game…</p>
+        <iframe id="play" title="Play Tidal Glow" sandbox="allow-scripts" hidden></iframe>
+        <noscript>Turn on JavaScript to play.</noscript>
+      </div>
+      <p class="hint">Train Network and Game made this from two descriptions. Nobody edited the result.</p>
+    </section>
+    <aside aria-labelledby="controls">
+      <h2 id="controls">The network behind it</h2>
+      <p>It learned from 512 drawn examples in 80 seconds. Every jellyfish in the game comes from it. Move a slider to draw a new one.</p>
+      <div id="net"><iframe id="preview" title="Jellyfish from the trained network" sandbox="allow-scripts" hidden></iframe></div>
+      <p class="size" role="status">Offline game <output id="size">…</output></p>
+      <div class="actions">
+        <button id="save" type="button" disabled>Save game</button>
+        <button id="graph" type="button" disabled>Save workflow</button>
+      </div>
+      <p class="hint">Play and save for free. The saved workflow holds this trained network, so you can describe another game for it without training again. Building a game uses model credit.</p>
+    </aside>
+  </main>
+</body>
+</html>
