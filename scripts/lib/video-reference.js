@@ -276,15 +276,115 @@ function videoClipJobUsd(p, f, key, seconds, res, ctx, minimum){
   const fitted = Math.min(high, Math.max(low, low+Math.round((asked-low)/step)*step));
   return rate*Math.min(minimum ? low : seconds, fitted)*samples;
 }
+
+// Keep historical extension quotes confined to the known minimum-only rows.
+function videoQuoteApplicable(id, p){
+  if(videoPricingHasDurationRate(p)) return false;
+  const minimum = id==="minimax/h3-max/extend-video" ? 0.25 : id==="minimax/h3-max-turbo/extend-video" ? 0.025 : null;
+  return !minimum || (p.minimum===minimum && (p.currency ?? "USD")==="USD" && Object.keys(p).every(k=> ["currency","minimum","note"].includes(k)));
+}
+/** Jobs with their own rules for the main video and/or a list of reference clips.
+ * An unsupported selection must not fall through to the generation rate. */
+function videoInputJob(p, opts, clip, refs, sp){
+  if(!p || (!clip && !refs)) return null;
+  if(clip && p.video_edit_billing==="verified source-video seconds, rounded up and clamped to 3-16"
+      && p.video_reference_billing==="generated seconds, clamped to 3-15"){
+    const mode = opts?.source_video_mode ?? sp?.defaults?.source_video_mode ?? sp?.params?.source_video_mode?.default ?? "video-edit";
+    return mode==="video-edit" ? "clamped_edit" : mode==="video-reference" ? "clamped_reference" : "unsupported";
+  }
+  const mode = opts?.mode, job = mode == null || mode==="" || mode==="auto" ? opts?.task ?? "" : mode;
+  if(p.formula==="(requested duration in seconds + ceil(sum of reference video durations in seconds)) * resolution rate"
+      && typeof p.billing==="string" && p.billing.includes("Reference videos add ceil(total reference video seconds) up to 30s total.")){
+    // PixVerse's fal route accepts text or a single starting frame only.
+    return (opts?.provider ?? "auto")==="auto" && ["", "auto", "generate", "reference-to-video"].includes(job)
+      ? "summed_reference" : "unsupported";
+  }
+  if(clip && p.video_edit_billing==="verified source-video seconds, rounded up and clamped to 3-10, and at least the requested duration"){
+    if(job==="reference-to-video") return "reference_output";
+    if(job==="" || job==="auto") return "auto_edit";
+    return job==="edit" || job==="video-edit" ? "requested_floor" : "unsupported";
+  }
+  if(p.billing==="Selected mode rate * (output seconds + reference-video seconds). Input seconds apply only to reference-to-video with video inputs; durations are rounded up independently."){
+    return ["", "auto", "generate", "reference-to-video"].includes(job) ? "rounded_reference" : "unsupported";
+  }
+  if(p.note==="Video reference/edit: output seconds plus max(output seconds, combined input-video seconds capped at 30 and rounded up to the next whole second). Reference audio is not charged. Extension charges only new seconds. Input-video duration is verified before billing."){
+    if(!clip) return "counted";
+    if(job==="video-extend" || job==="extend") return "new_seconds";
+    return ["", "edit", "video-edit", "reference-to-video"].includes(job) ? "counted" : "unsupported";
+  }
+  if(typeof p.billing==="string" && p.billing.includes("input/reference videos bill at ") && p.billing.includes("Motion control bills ")){
+    if(clip && job==="motion-control") return "motion_source";
+    if(clip && job==="edit") return "matching_output";
+    // Auto detects extension or reference from the media. Both bill the requested output.
+    return !clip || ["", "auto", "extend", "reference-to-video"].includes(job) ? "video_inputs" : "unsupported";
+  }
+  return null;
+}
+
+const outputSecondsOnly = job => job==="new_seconds" || job==="clamped_reference" || job==="reference_output";
+
+function videoInputUsd(p, f, job, at, seconds, refs, dur, clip, within){
+  if(job==="unsupported") return null;
+  if(job==="summed_reference"){
+    const rate = at(p.per_second), automatic = p.providers?.auto, input = Math.ceil(seconds + refs);
+    if(!(rate>0) || (automatic && at(automatic.per_second)!==rate) || input>30) return null;
+    return within(dur, p.minimum_billable_duration, p.maximum_billable_duration) ? rate*(dur+input) : null;
+  }
+  if(job==="requested_floor" || job==="auto_edit" || job==="reference_output"){
+    const edit = _num(p.per_second_by_mode?.video_edit), reference = _num(p.per_second_by_mode?.reference_to_video_video);
+    if(!(Number.isInteger(dur) && dur > 0)) return null;
+    if(job==="reference_output") return reference > 0 ? reference * dur : null;
+    if(!(edit > 0)) return null;
+    const usd = edit * Math.max(dur, 3, Math.min(10, Math.ceil(seconds)));
+    if(job!=="auto_edit") return usd;
+    if(!(reference > 0)) return null;
+    return Math.max(usd, reference * dur);
+  }
+  if(job==="clamped_edit" || job==="clamped_reference"){
+    // The source rate applies to either upload mode. Only a direct edit follows its length.
+    const rate = _num(p.source_video_per_second), edit = job==="clamped_edit";
+    const length = edit ? Math.ceil(seconds) : dur;
+    return rate > 0 && Number.isInteger(length) && length > 0 ? rate * Math.max(3, Math.min(edit ? 16 : 15, length)) : null;
+  }
+  const output = at(p.per_second_by_resolution);
+  if(job==="rounded_reference"){
+    const rate = at(p.per_second_by_mode_and_resolution?.["reference-to-video"]);
+    const input = Math.ceil(seconds) + Math.ceil(refs), total = input + Math.ceil(dur);
+    const max = _num(p.maximum_reference_video_seconds), limit = _num(p.maximum_combined_seconds_with_reference_video);
+    return rate > 0 && dur > 0 && input <= max && total <= limit ? rate * total : null;
+  }
+  if(job==="counted" || job==="new_seconds"){
+    const counted = at(p.video_input_per_counted_second_by_resolution);
+    const length = f.duration==="auto" ? (clip && job==="counted" ? Math.ceil(seconds) : null) : dur;
+    if(!within(length, 3, 30)) return null;
+    if(job==="new_seconds") return output > 0 ? output * length : null;
+    const input = Math.min(30, Math.ceil(seconds + refs));
+    return counted > 0 ? counted * (length + Math.max(length, input)) : null;
+  }
+  // Happy Wan's duration setting applies to generation and extension. Editing
+  // matches the source, and motion control charges only the driving video.
+  const lo = _num(p.minimum_billable_duration), hi = _num(p.maximum_billable_duration);
+  const input = at(p.input_video_per_second_by_resolution);
+  if(!(lo > 0 && hi >= lo) || (clip && seconds < lo) || seconds + refs > hi) return null;
+  if(job==="motion_source"){
+    const rate = at(p.motion_control_per_second_by_resolution);
+    return rate > 0 && !refs ? rate * seconds : null;
+  }
+  if(job!=="matching_output" && !within(dur, lo, hi)) return null;
+  return input > 0 && output > 0 ? input * (seconds + refs) + output * (job==="matching_output" ? seconds : dur) : null;
+}
+
 // A source can be a separate charge, the only charge, or just required
 // for an extension. Match the actual catalog terms, not the name of a step.
-function videoSourceJob(p, fields){
+function videoSourceJob(p, fields, ctx){
   p = videoSourceTerms(p, fields);
   if(!p) return null;
   if(magixxPrice(p, fields)) return "magixx";
   if(TOPAZ_VIDEO_JOBS.has(fields?.model)) return fields.model;
   const clip = videoClipJob(p);
   if(clip) return clip;
+  const inputJob = videoInputJob(p, fields?.modelOpts, true, false, ctx);
+  if(inputJob) return inputJob;
   if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
   if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
   if(LANGUAGE_VIDEO_JOBS.has(fields?.model)) return fields.model;
@@ -382,17 +482,24 @@ function videoSourceOption(ctx, name, value){
 }
 // The minimum is for the card only. Leave the run total unpriced until
 // the source is known. The duration picker sets only the output length.
-function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
+function videoSourceUsd(p, fields, key, dur, ctx, minimum=false, clip=true){
   p = videoSourceTerms(p, fields);
   if(key==="magixx") return magixxUsd(p, fields, ctx, minimum, "v2v");
   const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
   const seconds = minimum ? 1 : positive(fields.inputVideoSeconds);
-  if(!seconds) return null;
   const source = Math.ceil(seconds), res = p.default_resolution==="source" ? "source"
     : videoSourceOption(ctx, "resolution", fields.resolution || p.default_resolution);
   const at = rates=> typeof res==="string" ? positive(rates?.[res]) : null;
   const valid = (lo, hi)=> positive(lo) && positive(hi) && +lo<=+hi;
   const within = (n, lo, hi)=> Number.isInteger(n) && valid(lo, hi) && n>=lo && n<=hi;
+  if(videoInputJob(p, fields.modelOpts, clip, true, ctx)){
+    const output = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
+    const refs = fields.refVideos>0 ? positive(fields.referenceVideoSeconds) : 0;
+    if(!minimum && !outputSecondsOnly(key) && ((clip && !seconds) || refs==null || savedVideoInputs(fields, clip))) return null;
+    const floor = key==="counted" && fields.duration==="auto" ? 3 : positive(p.minimum_billable_duration) || 1;
+    return videoInputUsd(p, fields, key, at, clip ? (minimum ? floor : seconds) : 0, minimum ? 0 : refs, output, clip, within);
+  }
+  if(!seconds) return null;
   if(key==="prorated"){
     const rate = positive(p.price_per_second), lo = positive(p.minimum_billable_duration), hi = positive(p.maximum_billable_duration);
     if(!rate || !valid(lo, hi) || (!minimum && (seconds<lo || seconds>hi))) return null;
@@ -522,7 +629,9 @@ function videoSourceFloor(p, fields, key, model){
 function videoPriceNotice(model, fields, job, n, g){
   const p = model?.pricing;
   if(job){
-    const f = inputVideoFieldsForNode(p, fields, n, g);
+    const entry = model.params || typeof videoEntry!=="function" ? model : videoEntry(model);
+    const f = inputVideoFieldsForNode(p, fields, n, g, null, entry);
+    if(n.type!=="vedit" && job!=="magixx") return t(f.referenceVideoSeconds>0 ? "Video price unavailable" : "Video duration needed");
     if(f.inputVideoSeconds>0 || videoSourceFloor(p, f, job, model)==null) return t("Video price unavailable");
   }
   return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
@@ -535,10 +644,36 @@ function videoSourceAmount(usd){
   return usd.toFixed(4).replace(/(\.\d\d[1-9]?)0+$/, "$1");
 }
 
+// A wired list replaces a saved list under that key only. Other saved
+// reference URLs have no measured lengths.
+function savedVideoInputs(f, edit=false){
+  const names = [...VIDEO_REF_KEYS.refvideo, "videos", "video_urls"];
+  if(!edit) names.push("videoUrl", "videoDataUrl", "video_url");
+  return names.some(k=>{
+    const v = f.modelOpts?.[k];
+    return k!==f.referenceVideoKey && v!=null && !(Array.isArray(v) && !v.length)
+      && !(typeof v==="string" && /^(?:\[\s*\])?$/.test(v.trim()));
+  });
+}
+function videoReferenceJob(p, fields){
+  return videoInputJob(p, fields.modelOpts, false, fields.refVideos>0 || savedVideoInputs(fields));
+}
+// Undefined leaves the other pricing rules in charge. Null means a job
+// has a known formula but a rate or a length is missing.
+function videoSourceQuote(p, f, dur, videoOn, nodeFilter, ctx){
+  const clip = nodeFilter==="v2v" || (!nodeFilter && videoOn);
+  const job = clip ? videoSourceJob(p, f, ctx) : videoReferenceJob(p, f);
+  if(job) return videoSourceUsd(p, f, job, dur, ctx, false, clip);
+}
+function videoNoticeJob(p, fields, n, g){
+  if(n.type==="vedit" || magixxPrice(p, fields)) return videoSourceJob(p, fields);
+  return videoInputJob(p, fields.modelOpts, false, savedVideoInputs(fields) ||
+    g.links.some(l=> l.to.node===n.id && /^refvideo\d*$/.test(l.to.port)));
+}
 // Only inspect a link after the reader has opened it. Local uploads and
 // finished outputs can supply metadata as soon as the video is wired.
 const INPUT_VIDEO_SIZES = new Map();
-function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
+function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings, entry){
   if(n && magixxPrice(pricing, fields)){
     const wired = {}, lengths = [];
     let inputVideoSeconds = null;
@@ -548,8 +683,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
       if(typeof optNode==="function" && leftEmpty(src)) continue;
       wired[port] = true;
       if(port==="video" ? !magixxExtend(fields.modelOpts) : videoPortWord(port)==="refvideo"){
-        const settings = sourceSettings?.get?.(l.from.node);
-        const seconds = videoLinkFacts(l, g, settings).seconds;
+        const seconds = videoLinkFacts(l, g, sourceSettings).seconds;
         if(port==="video") inputVideoSeconds = seconds;
         else lengths.push(seconds);
       }
@@ -563,14 +697,24 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
     const resolution = set(fields.resolution) ? fields.resolution : null, saved = fields.modelOpts?.resolution;
     fields = { ...fields, resolution, clipResolution:resolution==null && set(saved) ? saved : null };
   }
-  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
-      && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
-  const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
-  if(n && videoSourceJob(pricing, fields)==="with_video_reference" &&
-      g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
+  const edit = n?.type==="vedit", job = edit && videoSourceJob(pricing, fields, entry);
+  const timed = n && videoInputJob(pricing, fields.modelOpts, edit, true, entry);
+  if(!pricing || outputSecondsOnly(timed)
+      || (!timed && pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !job)) return fields;
+  const links = n && g?.links?.filter(l=> l.to.node===n.id) || [];
+  const main = links.filter(l=> l.to.port==="video");
+  if(job==="with_video_reference" && links.some(l=> l!==main[0] && /^(video|refvideo\d*)$/.test(l.to.port)))
     return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
-  const { seconds, size } = videoLinkFacts(link, g, sourceSettings);
-  return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds, ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
+  const { seconds, size } = videoLinkFacts(main[0], g, sourceSettings);
+  if(!timed) return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds,
+    ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
+  const takes = entry && videoPorts(n.type, entry, fields.modelOpts).refvideo;
+  const refs = takes ? links.filter(l=> /^refvideo\d*$/.test(l.to.port))
+    .sort((a,b)=> portIdx(a.to.port)-portIdx(b.to.port)).slice(0,takes.cap) : [];
+  const sum = new Set(refs.map(l=>l.to.port)).size===refs.length
+    ? refs.reduce((sum,l)=> sum + (videoLinkFacts(l, g, sourceSettings).seconds || NaN), 0) : null;
+  return { ...fields, inputVideoSeconds:edit && main.length===1 ? seconds : null,
+    referenceVideoSeconds:Number.isFinite(sum) ? sum : null, referenceVideoKey:refs.length ? takes.key : null };
 }
 function videoLinkFacts(link, g, sourceSettings){
   const source = link && g.nodes?.find(s=> s.id===link.from.node);
@@ -581,7 +725,7 @@ function videoLinkFacts(link, g, sourceSettings){
     || (held && (typeof currentResult!=="function" || currentResult(source)) ? held : "");
   // A Choice or Text may have changed the source duration since the card
   // was saved. Use the same fitted settings as the source's own quote.
-  const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
+  const hint = sourceSettings?.get(source?.id) || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
     && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
   return { seconds:videoPriceSeconds(hint?.duration, inputVideoMeasuredSecs(url)), size:INPUT_VIDEO_SIZES.get(url) || hint };
 }

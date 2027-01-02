@@ -7,9 +7,9 @@ import { runInNewContext } from 'node:vm';
 import { videoBlock } from './sync-video-reference.mjs';
 import { videoRuleConstants } from './lib/editor-vm.mjs';
 
-const tiers = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url))).videoTiers;
 const magixx = JSON.parse(readFileSync(new URL('./executors/video-models.json',import.meta.url)))['wavespeed-ai/magixx'];
-const pricing = id => tiers.find(m=>m.id===id).pricing;
+const fixtures = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url)));
+const pricing = id => [...fixtures.video, ...fixtures.videoTiers].findLast(m=>m.id===id).pricing;
 const defaults = { mode:'auto', duration:'5', resolution:'720p' };
 const params = { mode:{default:'auto'}, duration:{default:'5'}, resolution:{default:'720p'} };
 const flash = {
@@ -41,6 +41,7 @@ for (const file of ['index.html','play.html']) {
   const ctx = {
     graph, STATE:{graph}, URL, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
     byId:id=>graph.nodes.find(n=>n.id===id), $:()=>display, ensureRunCostEl:()=>display,
+    portIdx:port=>Number(/\d+$/.exec(port)?.[0] || 1),
     graphHasGifImageNodes:()=>false, graphHasGifImageNodesPlay:()=>false,
     inDemoRun:()=>false, refreshDemoGhosts(){}, fmtUsd:v=>'$'+v.toFixed(2), esc:s=>s,
     NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'},ivideo:{...kind,modelFilter:'i2v'}},
@@ -69,7 +70,8 @@ for (const file of ['index.html','play.html']) {
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
     for (const port of options.extraPorts || []) {
       const image = port==='image' || /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
-      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
+      const duration = options.references && port in options.references ? options.references[port] : 4;
+      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration}});
       graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
     }
     for (const [i, [duration,measured]] of (options.clips || []).entries()) {
@@ -464,5 +466,51 @@ for (const file of ['index.html','play.html']) {
   await check('video-extend',5,5,null,unavailable);
   delete model.pricing.reference_image_usd;
   await check('auto',null,5,null,{...text,...unavailable,extraPorts:['ref1']});
+
+  const refs = {type:'tvideo',extraPorts:['refvideo2','refvideo1'],references:{refvideo1:6.1,refvideo2:4.2}};
+  const list = {type:'array',max_items:5};
+  use('pixverse-v7',{duration:seconds(3,60),resolution,reference_videos:{...list,aliases:['videoUrl']}});
+  await check('reference-to-video',10,5,1.2);
+  await check('reference-to-video',null,5,1.28,refs);
+  await check('reference-to-video',30,60,7.2);
+  await check('reference-to-video',30.1,5,null,unavailable);
+  await check(undefined,10,5,null,{...unavailable,modelOpts:{mode:'reference-to-video',provider:'fal'}});
+  await check(undefined,null,5,null,{type:'tvideo',modelOpts:{mode:'reference-to-video',videoUrl:'https://example.invalid/saved.mp4'}});
+  await check('text-to-video',null,5,0.4,{type:'tvideo'});
+  use('kling-4.0',{duration:select('5',['auto','5','10']),resolution,reference_videos:list});
+  await check('video-edit',12,5,1.7578);
+  await check('video-edit',12,'auto',2.4816);
+  await check('video-edit',12,5,1.8612,{measured:12.1});
+  await check('video-extend',undefined,5,0.8635);
+  await check('reference-to-video',null,5,1.6544,refs); // round up the sum only once
+  await check('reference-to-video',null,5,3.619,{...refs,references:{refvideo1:29,refvideo2:12}});
+  await check('reference-to-video',null,5,null,{...refs,references:{refvideo2:undefined}});
+  use('kling-o3-4k',{duration:seconds(3,15),source_video_mode:select('video-edit',['video-edit','video-reference'])});
+  await check(undefined,11.1,5,5.544);
+  await check(undefined,18,5,7.392);
+  await check(undefined,0.2,5,1.386);
+  await check(undefined,undefined,5,2.31,{modelOpts:{source_video_mode:'video-reference'}});
+  await check(undefined,11,5,null,{...unavailable,modelOpts:{source_video_mode:['video-reference']}});
+  use('kling-video-o1',{duration:select('5',['5','10'])});
+  await check(undefined,11.1,5,1.68);
+  await check(undefined,undefined,5,null,{label:/0\.84.*Video duration needed/});
+  await check('video-edit',3,10,1.68);
+  await check('reference-to-video',11.1,5,0.84);
+  use('alibaba/wan-3.0-prime',{duration:seconds(2,30),resolution});
+  await check('reference-to-video',9.1,5,2.25);
+  await check('reference-to-video',15.1,5,null,unavailable);
+  await check('reference-to-video',13.1,17,null,unavailable);
+  for(const prime of [false,true]){
+    use('alibaba/happy-wan'+(prime ? '/prime' : ''),{duration:seconds(2,45),resolution,
+      reference_videos:list,reference_images:list});
+    await check('edit',12,5,prime ? 2.688 : 2.4);
+    await check('extend',12,5,prime ? 1.708 : 1.7);
+    await check('motion-control',12,5,prime ? 2.688 : 2.4,{extraPorts:['ref1']});
+    await check('extend',12,5,prime ? 2.044 : 2.1,{extraPorts:['refvideo1']});
+    await check('reference-to-video',null,5,prime ? 1.372 : 1.3,{...refs,references:{}});
+    await check('edit',1,5,null,unavailable);
+    await check('extend',43,5,null,{...unavailable,extraPorts:['refvideo1']});
+    await check('extend',undefined,5,null);
+  }
 }
 console.log('✓ Source and output prices, unavailable clips and fractional cents in both pages.');
