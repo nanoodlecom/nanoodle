@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 
 import { clips, example, options, range, rate } from "./video-case.mjs";
 import { sourceJobs } from "./source-prices.mjs";
+import { avatarJobs, sharedAvatar } from "./avatar-prices.mjs";
 
 // Test every offered output duration independently of the input. Every
 // third new second reduces the minimum source charge by one. Only 2.6
@@ -287,6 +288,7 @@ function* magixx(model) {
 }
 
 const generators = new Map([
+  ...avatarJobs,
   ...sourceJobs,
   ["bytedance/seedance-2.6", seedance26],
   ["bytedance/seedance-2.6-flash", seedance26],
@@ -311,6 +313,7 @@ export function* videoPrices(models) {
     const generate = generators.get(id);
     if (!generate || model.id !== id || model.pricing.currency !== "USD") throw new Error("Unreviewed price table for " + id);
     yield* generate(model);
+    if (model.pricing.talking_avatar || model.pricing.talking_avatar_per_second_by_resolution) yield* sharedAvatar(model);
   }
   for (const id of generators.keys()) if (!Object.hasOwn(models, id)) throw new Error("Missing price table for " + id);
 }
@@ -319,7 +322,7 @@ export function* videoPrices(models) {
 // still pass. The live and retired models have separate reviewed tables.
 export function priceInventory(cases) {
   const seen = new Set(), groups = new Map();
-  for (const { id, model, graph, expected, measured, audioSeconds } of cases) {
+  for (const { id, model, graph, expected, measured, audioSeconds, audio2Seconds } of cases) {
     if (seen.has(id)) throw new Error("Duplicate price test " + id);
     seen.add(id);
     if (!groups.has(model.id)) groups.set(model.id, { count: 0, hash: createHash("sha256").update(JSON.stringify(model)) });
@@ -327,7 +330,7 @@ export function priceInventory(cases) {
     group.count++;
     group.hash.update(JSON.stringify([id, graph, expected]));
     if (measured) group.hash.update(JSON.stringify(measured));
-    if (audioSeconds !== undefined) group.hash.update(JSON.stringify({ audioSeconds }));
+    if (audioSeconds !== undefined) group.hash.update(JSON.stringify({ audioSeconds, audio2Seconds }));
   }
   return Object.fromEntries([...groups].map(([id, row]) => [id, { cases: row.count, digest: row.hash.digest("base64url") }]));
 }

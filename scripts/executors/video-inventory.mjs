@@ -24,7 +24,9 @@ function fields(value) {
 
 export function videoInventory(models, text) {
   const entries = [];
-  for (const { id, architecture, capabilities, pricing, supported_tasks, supported_parameters, ...other } of models) {
+  // The text record already tracks tags and categories for every model.
+  // Some reviewed rows also need those fields to choose an Avatar job.
+  for (const { id, architecture, capabilities, pricing, supported_tasks, supported_parameters, tags, category, description, ...other } of models) {
     const { parameters, defaults, ...limits } = supported_parameters || {};
     entries.push([id, {
       architecture, capabilities: fields(capabilities), tasks: supported_tasks,

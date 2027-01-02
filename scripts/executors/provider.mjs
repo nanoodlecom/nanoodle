@@ -12,10 +12,21 @@ export const reviewedVideo = () => JSON.parse(readFileSync(new URL("./video-mode
 // public catalog must show up as an addition even when its old prices match.
 export const legacyVideo = () => JSON.parse(readFileSync(new URL("./video-legacy.json", import.meta.url)));
 
+// Some models declare an image but omit the speech port. Their avatar
+// tag is the only indication that the picker also accepts audio.
+function avatarPricing({ id, tags, category, architecture, pricing }) {
+  const noClip = !architecture?.input_modalities?.includes("video");
+  return (noClip && (category === "Avatars" || tags?.some?.(tag => tag === "avatar" || tag === "talking-avatar") ||
+    pricing?.unit === "USD/input_audio_second")) || pricing?.maximum_input_audio_seconds != null ||
+    /^lightricks\/ltx-2\.5\/(fast|pro)$/.test(id) ||
+    ["wan-25", "wan-s2v", "pixverse/music-video/vibemv", "pruna-ai/p-video-2-pro/text-to-video"].includes(id);
+}
+
 // Include new siblings of the reviewed models and other models adopting
 // these billing rules, even if the SDKs don't know their names yet.
-function sourcePricing({ id, pricing: p, architecture }) {
-  return id.startsWith("bytedance/seedance-2.6") || id.startsWith("topaz/video/") ||
+function sourcePricing(row) {
+  const { id, pricing: p, architecture } = row;
+  return avatarPricing(row) || id.startsWith("bytedance/seedance-2.6") || id.startsWith("topaz/video/") ||
     /^minimax\/h3-max(?:-turbo)?\/extend-video$/.test(id) ||
     p?.type === "seedance25-flash" || p?.unit === "input_video_second" ||
     p?.frame_limits_by_resolution != null || p?.unit === "per_verified_source_second_plus_image" ||
@@ -88,6 +99,12 @@ function videoText(row) {
 
 function terms(row, kind) {
   const model = Object.fromEntries(Object.entries(row).filter(([key]) => !metadata.has(key)));
+  const avatar = kind === "video" && avatarPricing(row);
+  if (avatar) Object.assign(model, textFields(row, ["tags", "category"]));
+  // HeyGen publishes its rounding rule only in the model description.
+  if (avatar && row.pricing?.unit === "generated_video_second" && Object.hasOwn(row, "description")) {
+    model.description = row.description;
+  }
   if (kind === "image") Object.assign(model, textFields(row, ["tags", "description"]));
   if (kind === "audio") Object.assign(model, textFields(row, ["name", "category", "description"]));
   if (kind === "model3d") Object.assign(model, textFields(row, ["description"]));
@@ -112,13 +129,17 @@ function terms(row, kind) {
       // These descriptions set port counts and routing (e.g. PixVerse's
       // five clips). Dropping them exercises the three-clip fallback.
       const route = kind === "video" && /^(reference_(images|videos|audios)|provider)$/.test(key) && sourcePricing(row);
-      if (!route) delete field.description;
+      const voice = avatar && (/^(audio|audio_url|left_audio|right_audio|version)$/.test(key) ||
+        (row.id.startsWith("lightricks/ltx-2.5/") && (key === "resolution" || key === "duration")));
+      if (!route && !voice) delete field.description;
     }
     if (!Array.isArray(field.options)) continue;
     for (const option of field.options) {
       if (!option || typeof option !== "object") continue;
-      // VEED lists the surcharge only on the labels of its dynamic presets.
-      if (!(kind === "video" && key === "preset" && row.pricing?.dynamic_preset_multiplier)) delete option.label;
+      // VEED and VibeMV list charges only in the option labels.
+      const charge = kind === "video" && ((key === "preset" && row.pricing?.dynamic_preset_multiplier) ||
+        (row.id === "pixverse/music-video/vibemv" && key === "resolution"));
+      if (!charge) delete option.label;
       delete option.description;
     }
   }

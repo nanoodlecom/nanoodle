@@ -182,7 +182,12 @@ export async function pagePrices(root, page, cases) {
         }
         // Mark the label as inspected so the pages never load media.
         if (Object.hasOwn(row, "audioSeconds")) {
-          if (row.audioSeconds != null) audio?.set(graph.byId("voice").fields.audio, row.audioSeconds);
+          for (const [id, seconds] of [["voice", row.audioSeconds], ["other", row.audio2Seconds]]) {
+            const url = graph.byId(id)?.fields.audio;
+            if (!url) continue;
+            if (seconds == null) audio?.delete(url);
+            else audio?.set(url, seconds);
+          }
         } else {
           if (row.measured) graph.nodes = graph.nodes.map(node => Object.hasOwn(row.measured, node.id)
             ? { ...node, fields: { ...node.fields, duration: 5 } } : node);

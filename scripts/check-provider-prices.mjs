@@ -25,7 +25,7 @@ const catalog = data => async (url, options) => {
   return Response.json({ data, meta: { count: data.length } });
 };
 assert.equal(new URL(catalogUrl).protocol, "https:");
-assert.equal(rows.length, 54);
+assert.equal(rows.length, 79);
 const translated = structuredClone(rows.reverse());
 translated.find(m => m.id === standard).supported_parameters.parameters.resolution.options[0].label = "HD";
 translated.push({ id: "unrelated", pricing: { currency: "USD", unit: "clip" } });
@@ -56,7 +56,10 @@ const retained = Object.fromEntries(Object.keys(tables).map(id => {
 assert.deepEqual(videoInventory(rows), retained, "the selected public terms also appear in the catalog index");
 // Some descriptions and option labels are billing or routing rules. These
 // are also present when replaying just the smaller set of reviewed fields.
-for (const { id, supported_parameters: sp } of rows) {
+for (const { id, supported_parameters: sp, ...row } of rows) {
+  for (const key of ["tags", "category", "description"]) {
+    if (Object.hasOwn(row, key)) (retained[id].text ??= {})[key] = index[id].text[key];
+  }
   for (const [key, definition] of Object.entries(sp.parameters ?? {})) {
     const notes = index[id].text.parameters?.[key], text = {};
     if (definition.description) text.description = notes.description;
@@ -140,6 +143,12 @@ changed[standard].supported_parameters.parameters.label = { type: "text", label:
 changed[standard].supported_parameters.defaults.description = "clip";
 const subtitle = "veed/subtitles", pix = "pixverse-v7";
 const ltx = "lightricks/ltx-2.5/upscale", shot = "lightricks/ltx-2.5/shot-edit";
+const fabric = "veed-fabric-1.0", vibe = "pixverse/music-video/vibemv", hey = "heygen/avatar-6";
+changed[fabric].pricing.versions["2.0"].default_resolution = "480p";
+changed[vibe].supported_parameters.parameters.resolution.options[1].label = "1080p ($0.10/second)";
+changed[vibe].supported_parameters.parameters.audio_url.description = "At most twenty seconds.";
+changed[hey].description += " Fractional seconds are prorated.";
+changed["kling-v2-avatar-standard"].tags[0] = "image";
 changed[ltx].pricing.modes.compositing.per_second_by_input_short_side.up_to_720 = 0.4;
 changed[shot].pricing.minimum_billable_seconds = 2;
 const glass = changed[subtitle].supported_parameters.parameters.preset.options[21];
@@ -161,6 +170,8 @@ for (const suffix of ["pricing.video_edit.per_second_by_resolution.720p", "prici
 assert(failures.some(f => f.path === "provider.video." + flash && f.change === "removed"));
 assert(failures.some(f => f.path === "provider.video." + added && f.change === "added"));
 for (const key of [subtitle + ".supported_parameters.parameters.preset.options[21].label",
+  fabric + ".pricing.versions.2.0.default_resolution", vibe + ".supported_parameters.parameters.resolution.options[1].label",
+  vibe + ".supported_parameters.parameters.audio_url.description", hey + ".description", "kling-v2-avatar-standard.tags",
   ltx + ".pricing.modes.compositing.per_second_by_input_short_side.up_to_720", shot + ".pricing.minimum_billable_seconds",
   pix + ".supported_parameters.parameters.reference_videos.description", pix + ".pricing.providers.fal.per_second.720p",
   "topaz/video/bit-depth.pricing.note"]) assert(failures.some(f => f.path === "provider.video." + key), key);
@@ -176,7 +187,7 @@ for (const id of Object.keys(legacy)) {
 const allPrices = current => videoPrices({ ...legacy, ...current });
 const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 59491);
+assert.equal(byId.size, 60359);
 assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -305,13 +316,33 @@ const smallShot = quote(shot + "/new-3/source-3.1/1280x720", 0.48);
 quote(shot + "/new-3/source-3.1/1920x1080", 0.68);
 quote(shot + "/new-3/source-3.1/1921x720", null);
 quote(shot + "/new-3/source-null/1280x720", null);
+quote(fabric + "/source-null/voice-3.1/1.0", 0.4);
+const newer = quote(fabric + "/source-null/voice-3.1/2.0", 0.48);
+quote(fabric + "/720p/source-null/voice-0.5/2.0", 0.36);
+quote(fabric + "/480p/source-null/voice-3.1/2.0", null);
+quote(fabric + "/2k/source-null/voice-300/2.0", 90);
+quote(fabric + "/2k/source-null/voice-300.01/2.0", null);
+quote(vibe + "/720p/new-5/source-null/voice-9.99", null);
+quote(vibe + "/720p/new-5/source-null/voice-10.01", 0.66);
+quote(vibe + "/1080p/new-5/source-null/voice-360", 32.40);
+quote(hey + "/1080p/source-null/voice-8", 0.8, "guess");
+quote(hey + "/1080p/source-null/voice-8.01", null);
+quote("heygen/avatar-v/720p/source-null/voice-5", 0.1, "guess");
+quote("lightricks/ltx-2.5/fast/720p/new-6/source-null/voice-3", 0.42);
+quote("lightricks/ltx-2.5/pro/720p/new-6/source-null/voice-5.1", 1.02, "guess");
+quote("wan-25/720p/new-5/source-null/voice-3", 0.6, "guess");
+quote("davinci-magihuman/720p/new-5/source-null/voice-5.1", 0.2);
+quote("longcat-avatar-1.6/720p/source-null/voice-3.1/right-5.2/meanwhile", 0.48, "guess");
+quote("longcat-avatar-1.6/720p/source-null/voice-3.1/right-5.2/left_right", 0.80, "guess");
+quote("pruna-ai/p-video-2-pro/text-to-video/480p/source-null/voice-181", null);
+quote(standard + "/video-edit/720p/source-null/voice-5/needs-clip", null);
 
 // Four implementations agreeing on exactly the same wrong quote must fail
 // independently, including the previous $1.90 result for this extension.
 const surfaces = {};
 for (const name of ["js", "py", "editor", "player"]) {
   const check = compare("estimates");
-  for (const [row, usd] of [[depth, 0.30], [five, 0.88], [smallShot, 0.68]]) {
+  for (const [row, usd] of [[depth, 0.30], [five, 0.88], [smallShot, 0.68], [newer, 0.4]]) {
     assert.equal(checkPrices(name, [row], [{ usd, basis: "catalog" }], check).fail, 1);
   }
   if (name === "js" || name === "py") {
