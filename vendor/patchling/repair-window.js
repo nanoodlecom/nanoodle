@@ -1,24 +1,40 @@
-import { applyPatchToFile, parsePatchHunks } from './applydiff.js';
+import { DriftIndex, applyPatchToFile, parsePatchHunks, rowCheck } from './applydiff.js';
 import { splitLines, splitLinesKeepEnds, stripBadOutput } from './text.js';
 
 const RADIUS = 60;
 const anchorKey = line => line.trim().replaceAll("'", '"');
 const withoutEnding = (line) => line.replace(/(?:\r\n|\r|\n)$/, '');
+const MARKER = '\\ No newline at end of file';
+
+/**
+ * Whether the last line of this hunk loses its line break. If the last old row is
+ * marked in a terminated file, that is a mistake and does not ask for it. But a
+ * diff repeats a row only to change the line break.
+ * @param {string} hunk
+ * @param {boolean} terminated whether the file ends with a line break
+ */
+function endsUnterminated(hunk, terminated) {
+  const rows = hunk.split('\n');
+  const marked = rows.at(-1) === MARKER;
+  if (!terminated) return marked || !rows.includes(MARKER);
+  const added = i => rows[i].startsWith('+') || (rows[i] === MARKER && rows[i - 1].startsWith('+'));
+  const old = rows.filter((_, i) => !added(i));
+  return marked && (old.at(-1) !== MARKER || old.at(-2) === '-' + rows.at(-2).slice(1));
+}
 
 // Every recognizable old-side line must agree on the same offset. A stale
 // header, a repeated block or contradictory anchors cannot select a site.
-function locate(ops, positions, lines) {
+function locate(ops, positions, lines, keys) {
   const old = ops.filter(op => op.kind !== 'add');
   let candidates;
   for (const [offset, op] of old.entries()) {
     const key = anchorKey(op.text);
     if (!/[\p{L}\p{N}_]/u.test(key) || !positions.has(key)) continue;
-    const starts = new Set(positions.get(key).map(index => index - offset)
-      .filter(start => start >= 0 && start + old.length <= lines.length));
-    candidates = candidates ? new Set([...candidates].filter(p => starts.has(p))) : starts;
-    if (!candidates.size) return null;
+    candidates = candidates ? candidates.filter(start => keys[start + offset] === key)
+      : positions.get(key).map(index => index - offset).filter(start => start >= 0 && start + old.length <= lines.length);
+    if (!candidates.length) return null;
   }
-  if (candidates?.size !== 1) return null;
+  if (candidates?.length !== 1) return null;
   const [start] = candidates;
   // An anchor beside a deletion can survive while the target moves away.
   // A fuzzy deletion must resemble that row, or be bracketed by exact rows.
@@ -31,24 +47,25 @@ function locate(ops, positions, lines) {
   return { start, end: start + old.length };
 }
 
+// `^` would also match after a CR, which is part of a row in a patch with LF endings.
 function planWindows(raw, patch) {
-  if (/^[ \t]+@@/m.test(patch)) return null;
+  if (/(?<![^\n])[ \t]+@@/.test(patch)) return null;
   const lines = raw.map(withoutEnding);
   const positions = new Map();
-  raw.forEach((line, i) => {
-    const key = anchorKey(line);
+  const keys = raw.map(anchorKey);
+  keys.forEach((key, i) => {
     if (!positions.has(key)) positions.set(key, []);
     positions.get(key).push(i);
   });
-  const windows = [];
+  const windows = [], index = new DriftIndex(lines, false);
   let cursor = 0;
-  for (const hunk of patch.split(/(?=^@@)/m).filter(part => part.startsWith('@@'))) {
+  for (const hunk of patch.split(/(?<![^\n])(?=@@)/).filter(part => part.startsWith('@@'))) {
     // Joined patches for the same path can contain fresh file headers.
-    if (/^(?:diff --git |--- [^\n]*\n\+\+\+ )/m.test(hunk)) return null;
+    if (/(?<![^\n])(?:diff --git |--- [^\n]*\n\+\+\+ )/.test(hunk)) return null;
     const parsed = parsePatchHunks(hunk);
     if (parsed?.length !== 1) return null;
     const { ops } = parsed[0];
-    const span = locate(ops, positions, lines);
+    const span = locate(ops, positions, lines, keys);
     if (!span || span.start < cursor) return null;
     if (ops.some(op => op.kind === 'context' && /^(?:\.{2,4}|…)$/.test(op.text.trim()))) return null;
     cursor = span.end;
@@ -59,7 +76,7 @@ function planWindows(raw, patch) {
     const row = span.start - left + 1;
     const newCount = ops.filter(op => op.kind !== 'del').length;
     const localPatch = [`@@ -${row},${span.end - span.start} +${row},${newCount} @@${section}`, ...body].join('\n');
-    windows.push({ ...span, left, right, ops, hunk, localPatch });
+    windows.push({ ...span, left, right, ops, localPatch, allows: rowCheck(ops, index) });
   }
   return windows.length ? windows : null;
 }
@@ -68,7 +85,7 @@ function planWindows(raw, patch) {
 // lines from the original bytes so mixed line endings survive the splice.
 function replacement(raw, win, response) {
   const lines = splitLines(response);
-  const { left, right, start, end, ops } = win;
+  const { left, right, start, end, ops, allows } = win;
   const addedCount = ops.filter(op => op.kind === 'add').length;
   const contextCount = ops.filter(op => op.kind === 'context').length;
   if (lines.length !== start - left + contextCount + addedCount + right - end) return null;
@@ -76,12 +93,13 @@ function replacement(raw, win, response) {
   for (let pos = left; pos < start; pos++) {
     if (lines[i++] !== withoutEnding(raw[pos])) return null;
   }
-  let pos = start;
+  let pos = start, run = start;
   const result = [];
-  for (const op of ops) {
+  for (const [k, op] of ops.entries()) {
+    if (op.kind === 'context') run = pos + 1;
     if (op.kind === 'add') {
       const added = lines[i++];
-      if (anchorKey(added) !== anchorKey(op.text)) return null;
+      if (!allows(k, added, run, anchorKey)) return null;
       const neighbor = raw[Math.max(start, pos - 1)];
       const ending = neighbor.match(/(?:\r\n|\r|\n)$/)?.[0]
         ?? raw[pos - 2]?.match(/(?:\r\n|\r|\n)$/)?.[0] ?? '\n';
@@ -99,8 +117,7 @@ function replacement(raw, win, response) {
     if (lines[i++] !== withoutEnding(raw[p])) return null;
   }
   if (end === raw.length && result.length && ops[ops.length - 1].kind === 'add'
-      && (win.localPatch.endsWith('\\ No newline at end of file')
-          || (!/[\r\n]$/.test(raw[end - 1]) && !win.localPatch.includes('\n\\ No newline at end of file')))) {
+      && endsUnterminated(win.localPatch, /[\r\n]$/.test(raw[end - 1]))) {
     result[result.length - 1] = withoutEnding(result[result.length - 1]);
   }
   return result.join('');
@@ -124,7 +141,7 @@ export async function repairWithWindows(original, patch, repair) {
   const pieces = [];
   for (const win of windows) {
     const region = raw.slice(win.left, win.right).join('');
-    const clean = windows.length > 1 ? applyPatchToFile(region, win.hunk) : null;
+    const clean = windows.length > 1 ? applyPatchToFile(region, win.localPatch) : null;
     const updated = clean ?? await repair(region, win.localPatch, true);
     let edit = replacement(raw, win, updated);
     if (edit === null && clean === null) {

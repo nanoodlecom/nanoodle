@@ -392,11 +392,12 @@ const active = structuredClone(site);
 active.editor.engine.runners = active.editor.engine.runners.filter(t => t !== "resize");
 assert.ok(issues(check => verifySite(spec, active, ports, check)).some(d => d.path === "engine.runners"));
 const bundle = { version: "one", NODE_TYPES: { resize: {} }, RUNNERS: { resize() {}, text: null },
-  NanoClient: class { _internal() {} image() {} }, editMedia: { save() {} }, MAX_FRAMES: 48 };
+  NanoClient: class { _internal() {} image() {} }, editMedia: { save() {} }, replyEdits: { place() {} }, MAX_FRAMES: 48 };
 const surface = browserContract(bundle);
 assert.deepEqual(surface.runners, ["resize"]);
 assert.deepEqual(surface.client, ["image"]);
 assert.deepEqual(surface.editMedia, ["save"]);
+assert.deepEqual(surface.replyEdits, ["place"]);
 assert.deepEqual(browserContract({ ...bundle, version: "two" }), surface);
 assert.deepEqual(differences("api", surface, browserContract({ ...bundle, MAX_FRAMES: 50, newFeature() {} }))
   .map(d => d.path), ["api.exports.newFeature", "api.settings.MAX_FRAMES"]);

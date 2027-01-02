@@ -30,9 +30,13 @@ function complete(data) {
   return { choices: [{ finish_reason: 'stop', message: { content: text } }], usage: data.usage };
 }
 
-async function submit(body, key, signal, queuedMs) {
+function validId(id) {
+  return typeof id === 'string' && /^resp_[a-zA-Z0-9_-]{1,240}$/.test(id);
+}
+
+async function request({ body, responseId, onAccepted }, key, signal, queuedMs) {
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-  let id = '';
+  let id = responseId;
   let delay = 2000;
   // Only the first iteration can submit. A failed or interrupted POST can
   // still be billable. Retry transient errors only on reads of the same ID.
@@ -61,8 +65,8 @@ async function submit(body, key, signal, queuedMs) {
       }
       if (/^\d{1,6}$/.test(retry)) delay = Math.max(delay, Number(retry) * 1000);
     } else {
-      if (typeof data?.id !== 'string' || !/^resp_[a-zA-Z0-9_-]{1,240}$/.test(data.id)
-          || (id && data.id !== id)) throw new Error('Invalid OpenAI response or changed ID.');
+      if (!validId(data?.id) || (id && data.id !== id)) throw new Error('Invalid OpenAI response or changed ID.');
+      if (!id && onAccepted) await onAccepted(data.id);
       id = data.id;
       if (!['queued', 'in_progress'].includes(data.status)) return complete(data);
       delay = Math.min(delay, data.status === 'queued' ? queuedMs : 10000);
@@ -70,6 +74,41 @@ async function submit(body, key, signal, queuedMs) {
     await waitForRetry(delay, signal);
     delay = Math.min(queuedMs, delay * 1.5);
   }
+}
+
+function timing({ completionWindow = 'soonest', timeoutMs = undefined }) {
+  if (typeof completionWindow !== 'string' || !Object.prototype.hasOwnProperty.call(windows, completionWindow)) {
+    throw new TypeError('Expected completionWindow to be soonest, 2h or 8h.');
+  }
+  const timeout = timeoutMs ?? windows[completionWindow] + 1800000;
+  if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 2147483647) {
+    throw new RangeError('timeoutMs must be an integer from 1 to 2147483647.');
+  }
+  return { completionWindow, timeout, deferred: completionWindow !== 'soonest' };
+}
+
+async function wait(job, key, signal, { timeout, deferred }) {
+  const deadline = AbortSignal.timeout(timeout);
+  const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  try {
+    return await request(job, key, stop, deferred ? 60000 : 10000);
+  } catch (error) {
+    if (deadline.aborted) throw new Error('Timed out waiting for OpenAI. A paid proposal may still be running.');
+    throw error;
+  }
+}
+
+/**
+ * Retrieve an existing job on the direct endpoint. There is no submission body.
+ * @param {string} responseId
+ * @param {Parameters<typeof import('./gptdiff.js').reconnectOpenAIDiff>[1]} opts
+ */
+export function retrieveBackground(responseId, opts) {
+  if (!validId(responseId)) throw new TypeError('Invalid OpenAI response ID.');
+  if (opts.baseUrl !== 'https://api.openai.com/v1' || !opts.apiKey?.trim()) {
+    throw new Error('Retrieval requires direct OpenAI credentials. Use openAIOptions().');
+  }
+  return wait({ responseId, body: undefined }, opts.apiKey, opts.signal, timing(opts));
 }
 
 /**
@@ -86,15 +125,10 @@ export function backgroundClient(opts) {
   if (typeof opts.openAIBackground !== 'object' || Array.isArray(opts.openAIBackground)) {
     throw new TypeError('Expected an openAIBackground options object.');
   }
-  const { completionWindow = 'soonest', timeoutMs } = opts.openAIBackground;
-  if (typeof completionWindow !== 'string' || !Object.prototype.hasOwnProperty.call(windows, completionWindow)) {
-    throw new TypeError('Expected completionWindow to be soonest, 2h or 8h.');
-  }
-  const timeout = timeoutMs ?? windows[completionWindow] + 1800000;
-  if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 2147483647) {
-    throw new RangeError('timeoutMs must be an integer from 1 to 2147483647.');
-  }
-  const deferred = completionWindow !== 'soonest';
+  const { onAccepted } = opts.openAIBackground;
+  if (onAccepted != null && typeof onAccepted !== 'function') throw new TypeError('Expected an onAccepted function.');
+  const config = timing(opts.openAIBackground);
+  const { completionWindow, deferred } = config;
   return async ({ apiKey, model, messages, maxTokens, temperature, reasoningEffort, signal }) => {
     const body = {
       model, background: true, store: false, instructions: messages[0].content,
@@ -104,13 +138,6 @@ export function backgroundClient(opts) {
       ...(temperature != null && temperature !== 1 && !/^gpt-6(?:[.-]|$)/.test(model) ? { temperature } : {}),
       ...(deferred ? { service_tier: 'default', background_options: { completion_window: completionWindow } } : {}),
     };
-    const deadline = AbortSignal.timeout(timeout);
-    const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
-    try {
-      return await submit(body, apiKey, stop, deferred ? 60000 : 10000);
-    } catch (error) {
-      if (deadline.aborted) throw new Error('Timed out waiting for OpenAI. A paid proposal may still be running.');
-      throw error;
-    }
+    return wait({ body, onAccepted, responseId: undefined }, apiKey, signal, config);
   };
 }

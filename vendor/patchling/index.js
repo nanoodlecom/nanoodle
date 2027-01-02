@@ -1,11 +1,16 @@
 /**
- * gptdiff-js — generate and apply git diffs using LLMs, in the browser.
+ * Patchling: apply patches from people or language models to a map of files.
  *
- * Public API mirrors the gptdiff Python package, scoped to generateDiff +
- * smartapply and their building blocks.
+ * Portable and offline: applyAnchored and planAnchored. The Python and Rust
+ * apply_anchored and plan_anchored give the same files or the same
+ * PatchError code. See docs/executor-contract.md.
+ * Offline, in JavaScript and Python: applyPartial applies what fits and reports on every hunk.
+ * Local, JavaScript rules: applyDiff, applyPatchToFile, parseDiffPerFile.
+ * May call a paid model: generateDiff, transform, filterRelevant, and
+ * smartapply when no local match is found.
  */
 
-export { generateDiff, smartapply, smartapplyDetailed, buildEnvironment, callLlmForDiff, callLlmForApply, callLlmForApplyWithThink, SmartApplyError } from './gptdiff.js';
+export { generateDiff, reconnectOpenAIDiff, smartapply, smartapplyDetailed, buildEnvironment, callLlmForDiff, callLlmForApply, callLlmForApplyWithThink, SmartApplyError } from './gptdiff.js';
 export { transform } from './transform.js';
 export {
   filterRelevant,
@@ -34,11 +39,17 @@ export {
  * @typedef {import('./gptdiff.js').SmartApplyDetailedResult} SmartApplyDetailedResult
  * @typedef {import('./gptdiff.js').SmartApplyFileResult} SmartApplyFileResult
  * @typedef {import('./applydiff.js').AnchoredPlan} AnchoredPlan
+ * @typedef {import('./patch-syntax.js').PatchErrorCode} PatchErrorCode
+ * @typedef {import('./partial.js').PartialResult} PartialResult
+ * @typedef {import('./partial.js').PartialMethod} PartialMethod
+ * @typedef {import('./partial.js').HunkReport} HunkReport
  * @typedef {import('./anchored.js').HunkDecision} HunkDecision
  * @typedef {import('./filter.js').RelevanceDecision} RelevanceDecision
  * @typedef {import('./filter.js').FilterRelevantResult} FilterRelevantResult
  */
 export { parseDiffPerFile, applyDiff, applyAnchored, planAnchored, applyPatchToFile } from './applydiff.js';
+export { applyPartial } from './partial.js';
+export { PatchError } from './patch-syntax.js';
 export { colorCodeDiff, swallowReasoning, stripBadOutput, extractDiffBlocks, stripThinkTags } from './text.js';
 export { callLlm, openAIOptions, resolveApiKey, resolveBaseUrl } from './llm.js';
 export { getEnv, setEnv, DEFAULT_MODEL, DEFAULT_BASE_URL } from './env.js';

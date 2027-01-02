@@ -128,7 +128,7 @@ export function browserContract(engine) {
   if (!engine) throw new Error("The editor could not load the bundled JavaScript engine");
   const keys = obj => Object.keys(obj).sort();
   const methods = obj => keys(obj).filter(k => typeof obj[k] === "function");
-  const api = keys(engine).filter(k => k !== "version" && k !== "editMedia");
+  const api = keys(engine).filter(k => !["version", "editMedia", "replyEdits"].includes(k));
   const client = engine.NanoClient?.prototype || {};
   const settings = ["MAX_FRAMES", "MEDIA_INLINE_MAX", "CRAFT_EFFORT", "CRAFT_ROUNDS", "GAME_ROUNDS", "GAME_BUILDERS", "IMG_INPUT_ROLES"];
   return {
@@ -139,6 +139,7 @@ export function browserContract(engine) {
     settings: Object.fromEntries(settings.filter(k => k in engine).map(k => [k, engine[k]])),
     mp4: methods(engine.MP4CAT || {}),
     ...(engine.editMedia && { editMedia: methods(engine.editMedia) }),
+    ...(engine.replyEdits && { replyEdits: methods(engine.replyEdits) }),
   };
 }
 
