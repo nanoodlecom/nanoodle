@@ -1,5 +1,5 @@
-/* data-hash=14a13f4771b5d011 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-0fbe3b75966d (243 modules)
+/* data-hash=449167388c505d7d */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-ebdc9c4811d4 (243 modules)
 
 # Face animation model credits
 
@@ -10554,6 +10554,13 @@ function missingProgram(name) {
 // Temporary folders have a new name every time and mean nothing to a reader.
 const TEMP_PATH = new RegExp(`[^\\s'"\\[]*${TEMP_PREFIX}[^/\\\\\\s'"]+[/\\\\]`, "g");
 
+// A long output path can push this diagnostic out of the 400-character
+// excerpt. Only an actual map failure means a silent clip. A filename can
+// contain the same words, so callers use the error's identity, not its text.
+const NO_AUDIO_MAP = /^(?:\[[^\]\r\n]+\][ \t]*)*Stream map '([01]:a:0)' matches no streams\.?\r?$/im;
+const missingAudio = new WeakSet();
+const isMissingAudioStream = error => missingAudio.has(error);
+
 /**
  * Run a program to its end and return what it printed. When the signal aborts or the time is up it
  * is killed, and the promise settles once it is gone, so its folder can be removed.
@@ -10598,8 +10605,11 @@ async function runProgram(name, args, { signal, timeoutMs = PROGRAM_TIMEOUT_MS, 
     child.on("close", (status, killedBy) => settle(() => {
       if (stopped) return reject(stopped);
       if (status === 0) return resolve(Buffer.concat(out).toString("utf8"));
-      const said = err.toString("utf8").replace(TEMP_PATH, "").trim().slice(-400);
-      reject(new NanoodleError(`${name} failed (exit ${status ?? killedBy}): ${said || "no message"}`, { code: "media-failed" }));
+      const diagnostic = err.toString("utf8"), missing = name === "ffmpeg" && NO_AUDIO_MAP.exec(diagnostic);
+      const said = missing ? `Stream map '${missing[1].toLowerCase()}' matches no streams.` : diagnostic.replace(TEMP_PATH, "").trim().slice(-400);
+      const failure = new NanoodleError(`${name} failed (exit ${status ?? killedBy}): ${said || "no message"}`, { code: "media-failed" });
+      if (missing) missingAudio.add(failure);
+      reject(failure);
     }));
   });
 }
@@ -10726,7 +10736,7 @@ async function h264Args(want = {}, { signal } = {}) {
   }
 }
 
-__x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.writeList = writeList; __x.readOutput = readOutput; __x.fileSize = fileSize; __x.openOutput = openOutput; __x.headless = headless; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
+__x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.writeList = writeList; __x.readOutput = readOutput; __x.fileSize = fileSize; __x.openOutput = openOutput; __x.headless = headless; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.isMissingAudioStream = isMissingAudioStream; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
 });
 __def("io-specs.mjs", function (__x, __req) {
 const { MOVE_LIST, MOVE_PACKS, TAKES } = __req("humanoid/catalog.mjs");
@@ -11636,7 +11646,10 @@ function qwenLimits(row) {
 /** Check both a planned split and the actual WAV made by the decoder. */
 function checkQwenDuration(row, seconds, partSeconds) {
   const { min, part } = qwenLimits(row);
-  if (seconds < min) throw new NanoodleError(`Qwen Audio 4 ASR needs at least ${min} second${min === 1 ? "" : "s"} of audio.`, { code: "unsupported-model-input" });
+  if (seconds < min) {
+    const message = `Qwen Audio 4 ASR needs at least ${min} second${min === 1 ? "" : "s"} of audio.`;
+    throw new NanoodleError(message, { code: "unsupported-model-input" });
+  }
   if (partSeconds != null && (partSeconds < min || partSeconds > part)) {
     throw new NanoodleError("Qwen Audio 4 ASR cannot fit this recording into its upload limits. Trim the audio or choose another model.", { code: "unsupported-model-input" });
   }
@@ -16665,7 +16678,10 @@ function checkSpeechInstructions(fields, row) {
     if (typeof value !== "string" || value.length <= cap) return;
     let count = 0;
     for (const point of value) {
-      if (++count > cap) throw new NanoodleError(`Voice instructions can be at most ${cap} character${cap === 1 ? "" : "s"}. Shorten them or choose another model.`, { code: "invalid-setting" });
+      if (++count > cap) {
+        const message = `Voice instructions can be at most ${cap} character${cap === 1 ? "" : "s"}. Shorten them or choose another model.`;
+        throw new NanoodleError(message, { code: "invalid-setting" });
+      }
     }
   };
   if (Object.hasOwn(extra, "instructions")) check(extra.instructions);
@@ -17624,7 +17640,7 @@ __def("audio-mix.mjs", function (__x, __req) {
 const { emptyWav } = __req("audio-ops.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, isFinal, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, isFinal, isMissingAudioStream, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
 const { MP4CAT } = __req("mp4cat.mjs");
 const { statedSeconds } = __req("sound-length.mjs");
@@ -17774,7 +17790,6 @@ async function mixSounds(sounds, sequence, { fetch, onProgress, signal } = {}) {
 async function mixSoundtrack(video, audio, { seconds, loop, volumes }, dir, signal) {
   if (seconds > LONGEST_MIX) throw failed("This video is longer than 20 minutes. Use a shorter one to keep its own sound.");
   return withSounds(async (opened) => {
-    const silent = (e) => /matches no streams/i.test(e.message);
     const parts = [];
     try {
       const own = await decode(video, { rate: VIDEO_RATE, seconds, clock: WITH_PICTURES }, opened, signal);
@@ -17782,11 +17797,11 @@ async function mixSoundtrack(video, audio, { seconds, loop, volumes }, dir, sign
       parts.push({ sound: own, from: 0, volume: volumes.video });
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (!silent(e)) throw failed("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.", e);
+      if (!isMissingAudioStream(e)) throw failed("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.", e);
     }
     const frames = Math.max(1, Math.round(seconds * VIDEO_RATE)), noSound = (cause) => failed("the audio input has no sound in it", cause);
     const added = await decode(audio, { rate: VIDEO_RATE, seconds: Math.min(seconds, heardSeconds(await readOutput(audio))) }, opened, signal).catch((e) => {
-      throw !isFinal(e) && silent(e) ? noSound(e) : e;
+      throw isMissingAudioStream(e) ? noSound(e) : e;
     });
     if (!added.frames) throw noSound();
     parts.push({ sound: loop ? await repeated(added, frames) : added, from: 0, volume: volumes.audio });
@@ -17823,7 +17838,7 @@ __def("video-ops.mjs", function (__x, __req) {
 const { mixSoundtrack } = __req("audio-mix.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, ffprobe, h264Args, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, ffprobe, h264Args, isFinal, isMissingAudioStream, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { CLIP_PORT_RE, MAX_FRAMES, VID_PORT_RE, portIdx } = __req("graph.mjs");
 const { decodePng, encodePngRgba, loadPixels, seeThrough, WITH_ALPHA } = __req("image-ops.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
@@ -18349,7 +18364,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop = false, { volumes, fetch,
       await mux(["-c:v", "copy"]);
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (/matches no streams/i.test(e.message)) throw failed("the audio input has no sound in it");
+      if (isMissingAudioStream(e)) throw failed("the audio input has no sound in it");
       // MP4 cannot hold this picture format, so encode it.
       const { width, height, frame } = await probeClip(video, signal);
       const encoder = await h264Args({ ...FAST_H264, width, height, fps: 1 / frame }, { signal });
@@ -27735,7 +27750,7 @@ __def("audio-ops.mjs", function (__x, __req) {
 const { cleanVoiceMediaSeconds } = __req("cleanvoice.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, ffprobe, fileSize, isFinal, openOutput, readOutput, seekTo, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, ffprobe, fileSize, isFinal, isMissingAudioStream, openOutput, readOutput, seekTo, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { isNode } = __req("http.mjs");
 const { INLINE_IMAGE_BUDGET } = __req("image-fit.mjs");
 const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
@@ -27901,7 +27916,7 @@ async function cutWithFfmpeg(bytes, url, start, length, sound, fallback, { signa
       }
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (/does not contain any stream|no audio|matches no streams/i.test(e.message)) {
+      if (isMissingAudioStream(e) || /does not contain any stream|no audio/i.test(e.message)) {
         throw failed("this clip has no sound in it — pick one that has, or turn on audio in the step that makes the video", e);
       }
       if (/Invalid data|could not find codec/i.test(e.message)) {
@@ -43705,5 +43720,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-0fbe3b75966d";
+  window.NanoodleEngine.version = "src-ebdc9c4811d4";
 })();
