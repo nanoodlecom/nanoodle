@@ -543,8 +543,14 @@ async function networks(){
   await page.locator("#addsearch").press("Escape");
   for(const k of kinds){
     const preview = card(page,k).getByRole("button",{name:"Play preview"});
+    // The replay lasts a moment. On a busy computer it can be over before a question about it arrives.
+    const replay = await preview.evaluateHandle(b=>{
+      const seen = { playing:false };
+      new MutationObserver(()=>{ if(b.hasAttribute("data-playing")) seen.playing = true; }).observe(b,{attributeFilter:["data-playing"]});
+      return seen;
+    });
     await preview.press("Enter");
-    assert(await preview.evaluate(b=>b.hasAttribute("data-playing")),k+" replays from the keyboard");
+    await page.waitForFunction(seen=>seen.playing,replay,{timeout:5000}).catch(()=>assert.fail(k+" replays from the keyboard"));
   }
   await card(page,"effects").getByLabel("Style",{exact:true}).selectOption("bloom");
   if(process.env.NANOODLE_EDITOR_SHOTS){
