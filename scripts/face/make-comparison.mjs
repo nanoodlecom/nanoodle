@@ -1,6 +1,7 @@
 // Build one downloadable comparison from two released nanoodle-js source trees.
 // See examples/face/README.md. No service, dynamic code loading or recordings.
 import assert from "node:assert/strict";
+import { inlineWordmark, syncConnector } from "../lib/brand-icons.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -117,7 +118,9 @@ const credits = [
 ].join("\n\n");
 assert(!credits.includes("-->"));
 const template = (file) => read(new URL(file, import.meta.url));
+const connector = syncConnector('<svg data-nano-connector="26"></svg>');
 const html = template("compare.html")
+  .replace("%%NANOODLE%%", () => connector + inlineWordmark())
   .replace("%%CREDITS%%", () => credits)
   .replace("/*%%CORE%%*/", () => core)
   .replace("/*%%CLIENT%%*/", () => template("compare.js"));

@@ -307,6 +307,7 @@ byId("copy").onclick = async () => {
 // A saved copy contains every voice. Only the optional film needs a connection.
 if (location.protocol === "file:") {
   byId("offline").hidden = true;
+  byId("home").href = new URL("/", canonical).href;
 } else {
   const dialog = document.querySelector("dialog");
   const film = dialog.querySelector("video");
