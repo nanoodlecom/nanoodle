@@ -1,5 +1,5 @@
 import { dirname, resolve } from "node:path";
-import { faceRequest } from "./surveys.mjs";
+import { faceRequest, trainRequest } from "./surveys.mjs";
 
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
@@ -491,7 +491,7 @@ export function replayCases(spec, entries) {
     // stop at the same mock HTTP error, before the local gesture model.
     // The Motion director batch mixes valid edits with deliberately bad diffs.
     // Replay the whole graph so the same steps must succeed and fail.
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest && id !== motionEdits) ||
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && ![faceRequest, trainRequest, motionEdits].includes(id)) ||
         c.inputs || (c.settings && !namedCast) || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {

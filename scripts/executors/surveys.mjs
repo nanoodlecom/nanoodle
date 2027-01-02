@@ -23,6 +23,8 @@ export async function checkedJpegDecoder(source) {
 
 // The provider must reject this request before Face Rig generates any poses.
 export const faceRequest = "media/face#fit-request";
+// Its one answer holds no program, so the step stops before anything is trained.
+export const trainRequest = "media/craft#trainnet-no-code";
 
 // Independently specify the text and layout sent by Animated, Face Rig and Skeleton.
 // Native system fonts vary between machines, even with the same browser.

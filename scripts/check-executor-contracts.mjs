@@ -25,7 +25,7 @@ import { checkReleases, installPins, readPublication, readReleases } from "./exe
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
-import { checkedJpegDecoder, faceRequest, surveys, surveySignature, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
+import { checkedJpegDecoder, faceRequest, surveys, surveySignature, trainRequest, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, checkWorkflowDownload, localWorkflow, workflowCases } from "./executors/workflow.mjs";
 
@@ -827,6 +827,18 @@ for (const change of [{ routes: [] }, { routes: [{ status: 200 }] }, { routes: [
   { expect: { exit: 0 } }, { graph: { nodes: [...fit.case.graph.nodes, { type: "game" }] } }]) {
   assert.throws(() => basicCases([{ ...fit, case: { ...fit.case, ...change } }]), /Face Rig/);
 }
+// A program in the answer would train a network.
+const lesson = { id: trainRequest, case: {
+  graph: { nodes: [{ id: "t", type: "trainnet", fields: { model: "m" } }] },
+  routes: [{ json: { choices: [{ message: { content: "I would rather not." } }] } }], expect: { exit: 1 },
+} };
+assert.deepEqual(basicCases([lesson]), [lesson]);
+assert.deepEqual(basicCases([{ ...lesson, id: "media/craft#trainnet" }]), []);
+assert.throws(() => basicCases([{ ...lesson, id: "media/craft#draw2d-effort" }]), /embedded model/);
+for (const change of [{ routes: [] }, { routes: [{ json: { choices: [{ message: { content: "```js\nwindow.examples = {}\n```" } }] } }] },
+  { expect: { exit: 0 } }, { graph: { nodes: [...lesson.case.graph.nodes, { type: "trainnet" }] } }]) {
+  assert.throws(() => basicCases([{ ...lesson, case: { ...lesson.case, ...change } }]), /Train Network/);
+}
 const [fitReplay] = replayCases(spec, [fit]).cases;
 assert.deepEqual(fitReplay.settings, { "r.model": "m" });
 assert.deepEqual(fitReplay.routes, fit.case.routes);
@@ -1327,6 +1339,10 @@ const exampleCase = results => ({
   assert.deepEqual(run.coverage.js, {});
   failedFit.detail.report.runError.code = "other";
   assert.deepEqual(mockCoverage(run).js, {});
+  run.cases[0].id = trainRequest;
+  assert.deepEqual(mockCoverage(run).js, {});
+  Object.assign(failedFit.detail.report, { nodes: { t: { status: "error" } }, runError: { code: "empty-result" } });
+  assert.deepEqual(mockCoverage(run).js, { trainnet: trainRequest });
 }
 for (const failed of ["js", "py", "rs"]) {
   const group = { js: sampleRun("/chat"), py: sampleRun("/chat"), rs: sampleRun("/chat"), [failed]: missingRun };
