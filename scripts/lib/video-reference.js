@@ -206,6 +206,76 @@ function topazVideoUsd(p, job, seconds, resolution) {
   return divisor ? Math.ceil(Math.ceil(seconds) * 30 / divisor) / 10 : null;
 }
 
+function videoClipJob(p){
+  if(p.unit==="USD/video_clip" && (p.up_to_5s_by_resolution || p.over_5s_up_to_10s_by_resolution)) return "clip_tiers";
+  if(p.duration_basis==="max_source_output") return "clip_longer";
+  const rule = typeof p.billing==="string" ? p.billing.trim().toLowerCase() : "";
+  if(rule==="rate × ceil(min(measured source seconds, (frame limit − 2) / fps)); 60 fps doubles the rate; turbo has no surcharge") return "clip_frames";
+  if(rule==="per generated second (source length rounded up to whole seconds), multiplied by num_samples") return "clip_sound";
+  if(rule==="output sound seconds per sample. video sound duration clamps to source length verified from media bytes. fractional seconds are preserved.") return "clip_sound_limit";
+  return null;
+}
+// A saved option supplies the resolution only if the node has none of its own.
+function videoClipFields(p, fields){
+  const res = fields?.modelOpts?.resolution;
+  return !fields?.resolution && typeof res==="string" && res && videoClipJob(p) ? { ...fields, resolution:res } : fields;
+}
+function videoClipSamples(p, f){
+  const number = v=> typeof v==="string" || typeof v==="number" ? _num(v) : null;
+  const own = p.multiplier_parameter==="num_samples", spec = p.num_samples;
+  const low = number(own ? p.multiplier_min : spec?.min), high = number(own ? p.multiplier_max : spec?.max);
+  if(!(low>0 && high>=low)) return null;
+  // Only a named multiplier has a Samples control. Free-form settings go
+  // out as written, so an invalid count is a guess at the maximum.
+  const field = own && number(f.num_samples);
+  if(field) return Math.min(high, Math.max(low, Math.round(field)));
+  const count = number(f.modelOpts?.num_samples) ?? number(own ? p.multiplier_default : spec?.default);
+  return Number.isInteger(count) && count>=low && count<=high ? count : high;
+}
+// Include the actual frame-rate or sample multiplier here, both on the card
+// before the video is available and in the Run total once its length is known.
+function videoClipUsd(p, f, key, seconds, res, ctx, minimum){
+  const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
+  const opts = f.modelOpts || {};
+  if(key==="clip_tiers"){
+    const table = seconds<=5 ? p.up_to_5s_by_resolution : p.over_5s_up_to_10s_by_resolution;
+    const rate = typeof res==="string" && positive(table?.[res]);
+    return rate && seconds<=10 && seconds<=positive(p.maximum_duration_seconds) ? Math.max(rate, positive(p.minimum) || 0) : null;
+  }
+  if(key==="clip_frames"){
+    const fps = positive(f.fps!=null && f.fps!=="" ? videoSourceOption(ctx, "fps", f.fps) : opts.fps ?? p.default_fps);
+    const target = opts.target_resolution ?? res;
+    if(typeof target!=="string" || !fps || (Array.isArray(p.supported_fps) && !p.supported_fps.some(x=> positive(x)===fps))) return null;
+    const frames = positive(p.frame_limits_by_resolution?.[target]), rate = positive(p.per_second_by_resolution?.[target]);
+    const factor = fps===60 ? positive(p.high_fps_multiplier) : 1;
+    return rate && frames>2 && factor ? rate*Math.ceil(Math.min(seconds,(frames-2)/fps))*factor : null;
+  }
+  if(key==="clip_longer"){
+    const rate = typeof res==="string" && positive(p.price_per_second?.[res]);
+    const low = positive(p.minimum_seconds), high = positive(p.maximum_seconds), reserve = positive(p.reservation_seconds);
+    const clip = minimum ? low : seconds;
+    // The hold is refunded down to the longer of source and output. Until
+    // generation, the source sets a lower bound on the estimated charge.
+    if(!rate || !low || clip<low || clip>high || reserve<high || p.rounding!=="ceil_whole_seconds") return null;
+    return rate*Math.ceil(clip);
+  }
+  const rate = positive(p.per_second), samples = videoClipSamples(p, f);
+  if(!rate || !samples) return null;
+  if(key==="clip_sound"){
+    const billed = Math.ceil(seconds);
+    if(!p.num_samples || !Array.isArray(p.supported_durations) || !p.supported_durations.some(d=> positive(d)===billed)) return null;
+    return rate*billed*samples;
+  }
+  const low = positive(p.min_duration), high = positive(p.max_duration), step = positive(p.duration_step);
+  if(p.multiplier_parameter!=="num_samples" || !low || high<low || !step || (!minimum && seconds<low)) return null;
+  // Fit the requested duration to the numeric control before clamping to
+  // the measured source, which may have more precise fractional seconds.
+  const raw = typeof f.duration==="number" || typeof f.duration==="string" ? parseFloat(f.duration) : null;
+  const asked = Number.isFinite(raw) && raw!==0 ? raw : positive(p.default_duration);
+  if(asked==null) return null;
+  const fitted = Math.min(high, Math.max(low, low+Math.round((asked-low)/step)*step));
+  return rate*Math.min(minimum ? low : seconds, fitted)*samples;
+}
 // A source can be a separate charge, the only charge, or just required
 // for an extension. Match the actual catalog terms, not the name of a step.
 function videoSourceJob(p, fields){
@@ -213,6 +283,8 @@ function videoSourceJob(p, fields){
   if(!p) return null;
   if(magixxPrice(p, fields)) return "magixx";
   if(TOPAZ_VIDEO_JOBS.has(fields?.model)) return fields.model;
+  const clip = videoClipJob(p);
+  if(clip) return clip;
   if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
   if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
   if(LANGUAGE_VIDEO_JOBS.has(fields?.model)) return fields.model;
@@ -328,6 +400,7 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
   }
   if(LANGUAGE_VIDEO_JOBS.has(key)) return languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive);
   if(TOPAZ_VIDEO_JOBS.has(key)) return topazVideoUsd(p, key, seconds, res);
+  if(key.startsWith("clip_")) return videoClipUsd(p, fields, key, seconds, res, ctx, minimum);
   if(key==="measured" || key==="driving" || key==="rounded"){
     const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
     const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
@@ -442,7 +515,7 @@ function languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive){
 
 function videoSourceFloor(p, fields, key, model){
   const sp = model?.supported_parameters, ctx = sp ? { params:sp.parameters || sp, defaults:sp.defaults } : model;
-  const f = videoDefaultFields(fields, ctx);
+  const f = videoDefaultFields(videoClipFields(p, fields), ctx);
   return videoSourceUsd(p, f, key, pickDur(p, {}, f), ctx, true);
 }
 // Once we have a length, a missing price means an unsupported length or tier.
@@ -497,7 +570,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
       g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
     return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
   const { seconds, size } = videoLinkFacts(link, g, sourceSettings);
-  return { ...fields, inputVideoSeconds:seconds, ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
+  return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds, ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
 }
 function videoLinkFacts(link, g, sourceSettings){
   const source = link && g.nodes?.find(s=> s.id===link.from.node);
@@ -519,7 +592,7 @@ function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
   if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !videoSourceJob(pricing, fields))) return fields;
   const seconds = videoPriceSeconds(source?.fields?.duration, measuredSeconds);
   if(fields?.model==="veed/subtitles") return { ...fields, inputVideoSeconds:seconds, inputVideoSize:source?.size || source?.fields };
-  return { ...fields, inputVideoSeconds:seconds };
+  return { ...videoClipFields(pricing, fields), inputVideoSeconds:seconds };
 }
 function videoPriceSeconds(duration, measuredSeconds){
   const measured = _num(measuredSeconds), hint = typeof duration==="number" || typeof duration==="string" ? _num(duration) : null;
@@ -529,7 +602,7 @@ function videoPriceSeconds(duration, measuredSeconds){
 // The declared mode can select a reference or extension price without a
 // wire. MAGIXX counts each input separately, including references saved in options.
 function videoRequestUsd(p, fields, audioOn, refCount, videoWired, nodeFilter, ctx){
-  const f = videoDefaultFields(fields, ctx);
+  const f = videoDefaultFields(videoClipFields(p, fields), ctx);
   // Even a picker without a node or source must not quote the five-second example.
   if(p.unit==="USD/source_video_second") return videoSourceUsd(p, f, "prorated", null, ctx);
   if(magixxPrice(p, f)) return magixxUsd(p, f, ctx, false, nodeFilter, videoWired, refCount);
