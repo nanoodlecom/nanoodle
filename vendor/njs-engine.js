@@ -1,5 +1,5 @@
-/* data-hash=bb8c8435bfe96546 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-1f40843df3f0 (262 modules)
+/* data-hash=656a13b6ae1b2154 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-a0c15a64534d (262 modules)
 
 # Face animation model credits
 
@@ -1618,7 +1618,7 @@ const { isChatStream, readChatStream } = __req("chat-stream.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { answerError, discard, fetchAtHome, isNode, isPassingStatus, networkError, patientOptions, sleep, submitRefused, SUBMIT_TIMEOUT_MS, Trip, withinLimit } = __req("http.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
-const { MAGIXX, videoModelId } = __req("magixx.mjs");
+const { MAGIXX, isMagixxId } = __req("magixx.mjs");
 const { limitsMatter, soundType, transcribeInParts } = __req("long-recording.mjs");
 const { askedPause, failureReason, jobStage, parseStatusAssets, statusOf } = __req("job-status.mjs");
 const { model3dResult } = __req("model3d-result.mjs");
@@ -2243,8 +2243,11 @@ class NanoClient {
     if (opts.frames_per_second) body.frames_per_second = opts.frames_per_second;
     if (opts.refImages && opts.refImages.length) body[opts.refKey || "reference_images"] = opts.refImages; // wired refs win last
     if (opts.keyframes && opts.keyframes.length) body.keyframes = opts.keyframes; // wired keyframes win last (over any stored modelOpts copy)
-    // Direct video callers also use the current ID. A stale extra.model must not override MAGIXX.
-    if (!is3d && (videoModelId(model) === MAGIXX || videoModelId(body.model) === MAGIXX)) body.model = MAGIXX;
+    // Direct video callers can select MAGIXX only through the model argument.
+    if (!is3d) {
+      if (isMagixxId(model)) body.model = MAGIXX;
+      else if (isMagixxId(body.model)) body.model = model;
+    }
     let runId = resume || null;
     if (!runId) {
       runId = await this._postJson("/api/generate-video", body, io, async (r, call) => {
@@ -12359,6 +12362,15 @@ const { _num } = __req("price-tables.mjs");
 const MAGIXX = "magixx";
 const LEGACY_MAGIXX = "wavespeed-ai/magixx";
 const videoModelId = (id) => id === LEGACY_MAGIXX ? MAGIXX : id;
+const isMagixxId = (id) => typeof id === "string" && videoModelId(id.trim()) === MAGIXX;
+
+/** A free-form model override cannot switch into or out of a job that needs MAGIXX validation. */
+function withoutMagixxOverride(id, opts) {
+  if (!opts || !Object.hasOwn(opts, "model") || !(isMagixxId(id) || isMagixxId(opts.model))) return opts;
+  const { model, ...rest } = opts;
+  return rest;
+}
+
 const MAGIXX_BAD_JOB = "Choose a mode and task that match this step.";
 const MAGIXX_SOUND_LINK = "Use a public HTTPS link for each reference sound.";
 const MAGIXX_MEDIA_LINK = "Use public HTTPS links or uploaded files for reference images and videos.";
@@ -12510,7 +12522,7 @@ function magixxUsd(pricing, type, opts, wired, secondsOf) {
   return rate * billed + pictures * (picture ?? 0) + sounds * (sound ?? 0);
 }
 
-__x.MAGIXX = MAGIXX; __x.LEGACY_MAGIXX = LEGACY_MAGIXX; __x.videoModelId = videoModelId; __x.MAGIXX_BAD_JOB = MAGIXX_BAD_JOB; __x.MAGIXX_SOUND_LINK = MAGIXX_SOUND_LINK; __x.MAGIXX_MEDIA_LINK = MAGIXX_MEDIA_LINK; __x.magixxLink = magixxLink; __x.magixxMode = magixxMode; __x.magixxOptions = magixxOptions; __x.magixxProblem = magixxProblem; __x.magixxUsd = magixxUsd;
+__x.MAGIXX = MAGIXX; __x.LEGACY_MAGIXX = LEGACY_MAGIXX; __x.videoModelId = videoModelId; __x.isMagixxId = isMagixxId; __x.withoutMagixxOverride = withoutMagixxOverride; __x.MAGIXX_BAD_JOB = MAGIXX_BAD_JOB; __x.MAGIXX_SOUND_LINK = MAGIXX_SOUND_LINK; __x.MAGIXX_MEDIA_LINK = MAGIXX_MEDIA_LINK; __x.magixxLink = magixxLink; __x.magixxMode = magixxMode; __x.magixxOptions = magixxOptions; __x.magixxProblem = magixxProblem; __x.magixxUsd = magixxUsd;
 });
 __def("fitted-sound.mjs", function (__x, __req) {
 /**
@@ -14985,7 +14997,7 @@ const { catItem, inputMods, pricingAdvertisesRefs } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { KEYFRAME_PORT_RE, MIDDLE_PORT_RE, REF_AUDIO_PORT_RE, REF_PORT_RE, REF_VIDEO_PORT_RE, NODE_TYPES, isInputPort, portIdx } = __req("graph.mjs");
 const { keyframeSetting } = __req("io-specs.mjs");
-const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem, videoModelId } = __req("magixx.mjs");
+const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem, videoModelId, withoutMagixxOverride } = __req("magixx.mjs");
 const { isDataUrl, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
 const { checkPortCap } = __req("model-needs.mjs");
 const { falOptions, falProblem, pixverseFal } = __req("pixverse.mjs");
@@ -15266,6 +15278,7 @@ function videoJobOpts(type, it, opts, wired) {
   opts = withNamedSwitch(it, opts);
   if (pixverseFal(it.id, opts)) return falOptions(type, opts);
   if (it.id === MAGIXX && it.params) return magixxOptions(type, it, opts, wired);
+  opts = withoutMagixxOverride(it.id, opts);
   if (it.params && opts?.task && !videoModeOK(type, it, "task", opts.task)) {
     const { task, ...rest } = opts;
     opts = rest;
@@ -47434,5 +47447,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-1f40843df3f0";
+  window.NanoodleEngine.version = "src-a0c15a64534d";
 })();
