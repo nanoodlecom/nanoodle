@@ -143,9 +143,11 @@ async function localNetworks(ui){
   const card = ui.locator('#app-output [data-node="net"]').last();
   await card.waitFor();
   const preview = card.getByRole("button",{name:"Play preview"});
+  // The preview is short. On a slow computer it can be over before the next look, so note that it played.
+  await preview.evaluate(b=>new MutationObserver(()=>{ if(b.hasAttribute("data-playing")) b.dataset.played = ""; })
+    .observe(b,{attributes:true,attributeFilter:["data-playing"]}));
   await preview.press("Enter");
-  assert(await preview.evaluate(b=>b.hasAttribute("data-playing")));
-  await card.locator("[data-network-preview]:not([data-playing])").waitFor();
+  await card.locator("[data-network-preview][data-played]:not([data-playing])").waitFor();
   const recipe = {version:1,kind:"effects",style:"dust",strength:91,seed:25};
   const details = card.locator("details[data-network-recipe] summary");
   assert.equal(await details.innerText(),"Dust · 91% · Seed 25");
