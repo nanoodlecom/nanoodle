@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
 import { edits, changes } from './lib/practice.mjs';
 import { nodeKinds } from './check-example-models.mjs';
-import { terminalNodeCheck } from './play-engine.mjs';
+import { newSteps, terminalNodeCheck } from './play-engine.mjs';
 import { snippets, greetingTutorial, foxTutorial, writerTutorial } from './lib/workflow-tutorial.mjs';
 
 const { cli } = greetingTutorial();
@@ -79,7 +79,7 @@ const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d', 'voicenet'];
 const hostedTypes = 69;
-assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
+assert.equal(registered.size - newSteps.length, hostedTypes, 'Review the command checks for any new node types');
 const networks = ['collisionnet','effectsnet','steeringnet','voicenet'];
 const networkGuide = cli.split('id="game-networks"')[1]?.split('<h3')[0];
 for (const type of networks) {
@@ -114,7 +114,7 @@ for (const term of ['0.36.1', '0.23.1', '0.17.1', '192', '<code>localskeleton</c
   assert(humanoid.includes(term), 'Missing humanoid guidance for ' + term);
 }
 for (const type of [...registered, 'particlemorph', 'inktransition', 'audio', 'decide-branch']) {
-  assert(!hidesNode({ type }), 'Missing terminal runner for ' + type);
+  assert.equal(hidesNode({ type }), newSteps.includes(type), 'Missing terminal runner for ' + type);
 }
 for (const type of ['never-seen', 'constructor']) assert(hidesNode({ type }), 'Unknown step ' + type);
 const action = cli.split('id="github-actions"')[1].split('</section>')[0];

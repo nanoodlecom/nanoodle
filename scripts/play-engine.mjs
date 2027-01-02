@@ -17,6 +17,10 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
+// Steps that the version in the terminal command does not have yet. The player hides the command for them
+// (agentHidesNode in play.html). Empty both when the command gets a version that has them.
+export const newSteps = ["trainnet"];
+
 // Use the player's embedded CLI engine. It marks unsupported steps during
 // materialization, so checking raw editor nodes would miss a hidden command.
 export function terminalNodeCheck(player){

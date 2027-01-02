@@ -17,7 +17,7 @@ const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(
 const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
 // NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
-const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires, humanoid | goblin, or all of them
+const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires | trainEditor | trainApp | trainFile, humanoid | goblin, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -27,7 +27,9 @@ const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname), file = resolve(ROOT, "." + ({ "/":"/index.html", "/play":"/play.html" }[p] || p));
     if (!file.startsWith(ROOT + sep)) throw Error("path");
-    const body = readFileSync(file);
+    let body = readFileSync(file);
+    // Train Network learns for a minute and more. A short training shows that it works. How well it learns is tested in nanoodle-js.
+    if (/^(njs-engine\.js|play\.html)$/.test(file.split(sep).at(-1))) body = body.toString().replace("quick: { steps: 700,", () => "quick: { steps: 40,");
     res.writeHead(200, { "Content-Type":mime[extname(file)] || "application/octet-stream", ...(p === "/" || p === "/play" ? { "Content-Security-Policy":policy(p) } : {}) }); res.end(body);
   } catch { res.writeHead(404); res.end(); }
 });
@@ -216,7 +218,120 @@ async function saveGame(page, scope) {
   return saved;
 }
 
+// Train Network: a scripted program makes the examples, the network really learns, and a game draws with it.
+const FIRE = readFileSync(join(ROOT, "scripts/fixtures/small-training.js"), "utf8");
+const trainGraph = { v:1, nodes:[
+  { id:"t", type:"trainnet", x:40, y:40, w:400, fields:{ model:MODEL, prompt:"flames of a camp fire", training:"quick", rounds:"0" } },
+  { id:"g", type:"game", x:560, y:40, fields:{ model:MODEL, prompt:"walk to the flag", rounds:"0" } },
+], links:[{ id:"w", from:{ node:"t", port:"network" }, to:{ node:"g", port:"trained" } }] };
+const burning = [["function draw() { world();", "const fire = kitNetwork.trained.make({ seed: 3, height: .8 });\nfunction draw() { world(); x.drawImage(fire.picture(t % 1), 300, 150, 60, 60);"]]
+  .reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
+const trainAnswer = body => said(body).includes("flames of a camp fire") ? "```js\n" + FIRE + "\n```" : "```html\n" + burning + "\n```";
+/** The preview is a page of its own. It moves, has a slider for each trait and fits into its frame. */
+async function checkPreview(stage) {
+  const frame = stage.frameLocator("iframe");
+  await frame.locator("#view").waitFor({ timeout:30000 });
+  await stage.scrollIntoViewIfNeeded();
+  assert.equal(await frame.locator("#traits input").count(), 2, "a slider for each trait");
+  const seen = await frame.locator("#view").evaluate(async view => {
+    const shot = () => view.toDataURL(), wait = ms => new Promise(r => setTimeout(r, ms)), changes = async act => { const was = shot(); act?.(); for (let i = 0; i < 60; i++) { await wait(50); if (shot() !== was) return true; } return false; };
+    const page = document.documentElement, all = [...document.querySelectorAll("canvas, input, button")].map(x => x.getBoundingClientRect());
+    const out = { moves:await changes(), fits:page.scrollHeight <= innerHeight && page.scrollWidth <= innerWidth && all.every(b => b.width > 0 && b.left >= 0 && b.top >= 0 && b.right <= innerWidth + .5 && b.bottom <= innerHeight + .5), width:Math.round(all[0].width) };
+    document.querySelector("#play").click(); await wait(500);
+    out.rests = !await new Promise(r => { const was = shot(); setTimeout(() => r(shot() !== was), 300); });
+    out.another = await changes(() => document.querySelector("#next").click());
+    await wait(500);
+    out.slides = await changes(() => { const knob = document.querySelector("#traits input"); knob.value = 100; knob.dispatchEvent(new Event("input")); });
+    try { localStorage.length; out.sealed = false; } catch { out.sealed = true; }
+    document.querySelector("#play").click();
+    return out;
+  });
+  assert.ok(seen.width >= 200, "the picture is large enough to see: " + seen.width);
+  assert.deepEqual({ ...seen, width:0 }, { moves:true, fits:true, width:0, rests:true, another:true, slides:true, sealed:true });
+}
+function checkTraining(asked) {
+  assert.equal(asked.length, 2, "one program of examples and one game");
+  const request = said(asked.find(a => said(a).includes("walk to the flag")));
+  for (const words of ["kitNetwork.trained", "Camp fire", "embers to a tall blaze", "make({ seed"]) assert.ok(request.includes(words), "the Game model is told: " + words);
+  assert.ok(!request.includes('"weights"') && request.length < 90000, "it gets the words, not the network");
+}
+async function trainInApp(app, page, asked) {
+  await app.locator("#app-run").click();
+  await app.locator("[data-gameplay]").waitFor({ timeout:80000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 900)); });
+  checkTraining(asked);
+  await app.locator("[data-gameplay]").click();
+  const frame = app.frameLocator('[data-node="g"] iframe');
+  await win(page, frame);
+  assert.deepEqual(await frame.locator("canvas").first().evaluate(() => window.kitNetwork.trained.traits), ["height", "lean"]);
+  await saveGame(page, app);
+}
+
 const tests = {
+  async trainEditor() {
+    const e = await open("/", { graph:trainGraph, answer:trainAnswer });
+    await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
+    const card = e.page.locator('.node[data-id="t"]'), game = e.page.locator('.node[data-id="g"]');
+    const files = []; e.page.on("worker", w => files.push(w.url()));
+    const told = card.evaluate(async el => { const seen = new Set(); while (!["done", "error"].includes(el.dataset.status)) { const live = el.querySelector(".nn-live"); if (live) seen.add((live.querySelector(".nn-live-pics img") ? "PICTURE " : "") + live.innerText.replace(/\d+/g, "#").replace(/\s+/g, " ")); await new Promise(r => setTimeout(r, 60)); } return [...seen]; });
+    await game.locator('header [data-act="run"]').click();
+    await e.page.evaluate(() => { const n = byId("t"); scale = 1; panX = 40 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
+    await card.getByText(/Training · step [1-9]\d* of 40/).first().waitFor({ timeout:60000 });
+    await card.locator(".nn-live-pics img").waitFor(); await e.shot("train-learning");
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("t").el.dataset.status), null, { timeout:120000 });
+    assert.equal(await e.page.evaluate(() => byId("t").el.dataset.status), "done", await card.innerText());
+    const story = (await told).join("\n");
+    for (const part of [/Writing the program that makes the examples · # lines/, /Checking the examples/, /PICTURE.*Making # examples/, /PICTURE.*Training · step # of # · #% of the way to the examples/, /Packing the network for games/]) assert.match(story, part, part + " is missing: " + story.slice(-1500));
+    assert.ok(files.length && files.every(url => url === origin + "/vendor/trainnet-worker.js"), "the site's own worker file trains: " + files);
+    assert.deepEqual(await e.page.evaluate(() => Object.entries(byId("t").out).map(([k, v]) => k + " " + v.slice(0, 15))), ["network {\"nanoodle\":\"tr", "preview data:text/html;", "image data:image/png;", "sheet data:image/png;", "guide Camp fire\nFlame", "report finished: every"]);
+    await e.page.evaluate(() => { const n = byId("t"), stage = n.el.querySelector(".trainstage"); panX = 380 - n.x; panY += 140 - stage.getBoundingClientRect().top; applyWorld(); redraw(); });
+    await checkPreview(card.locator(".trainstage"));
+    assert.ok((await card.boundingBox()).width <= 401);
+    await e.shot("train-result");
+    await card.locator("[data-trainuse] summary").click();
+    assert.match(await card.locator("[data-trainuse] pre").innerText(), /kitNetwork\.trained[\s\S]*one\.picture/);
+    const [net] = await Promise.all([e.page.waitForEvent("download"), card.getByRole("button", { name:/save network/i }).click()]);
+    assert.equal(JSON.parse(readFileSync(await net.path(), "utf8")).title, "Camp fire");
+    await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
+    assert.match(await game.locator(".gamestate").innerText(), /^Finished\./);
+    checkTraining(e.asked);
+    await e.page.evaluate(() => { const n = byId("g"); panX = 60 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
+    await game.getByRole("button", { name:"Play" }).click();
+    await win(e.page, game.frameLocator(".gamestage iframe"));
+    await e.shot("train-game");
+    // The Network slots: each trained network takes one of four, and a Game accepts no fifth.
+    assert.deepEqual(await e.page.evaluate(() => {
+      const g = byId("g"), made = [1, 2, 3, 4].map(i => addNode("trainnet", -900, i * 500)), took = made.map(n => connect(n.id, "network", "g", "network"));
+      const ports = graph.links.filter(l => l.to.node === "g").map(l => l.to.port), again = connect("t", "network", made[0].id, "network"), wrong = connect("t", "preview", "g", "game"), rows = [...g.el.querySelectorAll(".network-inputs .port")].map(p => p.dataset.port);
+      return { took, ports, again, wrong, rows };
+    }), { took:[true, true, true, false], ports:["trained", "trained2", "trained3", "trained4"], again:true, wrong:false, rows:["trained", "trained2", "trained3", "trained4", "network"] });
+    assert.deepEqual(e.errors, []); await e.close();
+    return "a network learns in the editor, shows itself in its card, and a game is built with it, won and saved";
+  },
+  async trainApp() {
+    const shown = { ...trainGraph, nodes:[...trainGraph.nodes, { id:"alone", type:"trainnet", x:560, y:900, fields:{ ...trainGraph.nodes[0].fields } }] };
+    const e = await open("/play", { graph:shown, answer:trainAnswer }), app = e.page.frameLocator("#appframe");
+    await app.locator("#app-run").click();
+    await app.locator("[data-gameplay]").waitFor({ timeout:200000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 900)); });
+    await app.locator('[data-node="alone"] [data-trainstage]').waitFor({ timeout:120000 });
+    await checkPreview(app.locator('[data-node="alone"] [data-trainstage]'));
+    await e.shot("train-app");
+    await app.locator("[data-gameplay]").click();
+    await win(e.page, app.frameLocator('[data-node="g"] iframe'));
+    assert.deepEqual(e.errors, []); await e.close();
+    return "a network learns in an app, shows itself and plays in its game";
+  },
+  async trainFile() {
+    const e = await open("/play", { graph:trainGraph, answer:trainAnswer });
+    await e.page.frameLocator("#appframe").locator("#app-run").waitFor();
+    const [download] = await Promise.all([e.page.waitForEvent("download"), e.page.locator("#export").click()]);
+    const path = await download.path().then(from => { const to = from + ".html"; copyFileSync(from, to); return to; });
+    await e.context.route(url => url.origin === origin, r => { e.errors.push("the file asked the site for " + r.request().url()); return r.abort(); });
+    const page = await e.context.newPage(); page.on("pageerror", x => { if (!/sandboxed/.test(x.message)) e.errors.push(x.message); });
+    await page.goto(pathToFileURL(path).href);
+    await trainInApp(page, page, e.asked);
+    assert.deepEqual(e.errors, []); await e.close();
+    return "a network learns in a downloaded app and plays in its game";
+  },
   async networks() {
     const kinds = ["collision","effects","steering"], styles = ["stone","dust","orbit"];
     const net = kinds.map((id,i)=>({id,type:id+"net",x:20,y:40+i*640,fields:{style:styles[i],seed:String(10+i)}}));

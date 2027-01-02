@@ -12,7 +12,7 @@ const WIRE_INPUT_FIELDS = {
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
   collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
-  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort", trainnet:"model prompt training rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
   moveset:"moves take speed",

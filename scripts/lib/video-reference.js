@@ -786,7 +786,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|trainnet|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
 // and a model that are known before the run. speechCap(step): the most characters its model takes at once.
@@ -1198,10 +1198,23 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
   return null;
 }
 
+// Game takes up to four networks of Train Network: trained, trained2, trained3 and trained4.
+const TRAINED_PORT_RE = /^trained\d*$/;
+const networkMaker = role=> TRAINED_PORT_RE.test(role) ? "trainnet" : role+"net";   // the card that fills a Network slot of Game
+// The live preview of Train Network: our own page, in a frame that gets nothing of this one.
+function networkFrame(page){
+  const frame = Object.assign(document.createElement("iframe"), { title:t("Live preview of the network"), srcdoc:page });
+  frame.setAttribute("sandbox", "allow-scripts");
+  return frame;
+}
 // Only the matching Network card can provide each optional Game behavior.
 // Its JSON output remains text on every ordinary text wire.
 function gameNetworkWire(source, output, target, input){
+  const trained = source?.type==="trainnet" && output==="network", typed = source?.type==="text" && output==="text";   // a saved network can come from a Text card
+  if(target?.type==="trainnet") return input==="network" && !trained && !typed ? t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES.trainnet.title)) : "";
   if(target?.type!=="game") return "";
+  if(TRAINED_PORT_RE.test(input)) return trained || typed ? "" : t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES.trainnet.title));
+  if(source?.type==="trainnet" && (trained || output==="preview")) return t("Connect this network to Network on Game.");
   if(!/^(collision|effects|steering|voice)$/.test(input)){
     if(output==="network" && /^(collision|effects|steering|voice)net$/.test(source?.type) && /^(audio|game|(?:image|mesh|vid)\d*)$/.test(input))
       return t("Connect this network to Network on Game.");
@@ -1245,12 +1258,12 @@ function invalidWireMessage(links, byId, ids){
       const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
       return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
     }
-    if(target.type==="game"){
-      const issue = gameNetworkWire(source, from.port, target, to.port);
+    if(target.type==="game" || target.type==="trainnet"){
+      const issue = gameNetworkWire(source, from.port, target, to.port), maker = target.type==="trainnet" ? "trainnet" : networkMaker(to.port);
       if(issue){
-        if(!Object.hasOwn(NODE_TYPES,to.port+"net")) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
+        if(!Object.hasOwn(NODE_TYPES,maker)) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
         const reason = t("{port} takes only the network output of {node}")
-          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
+          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[maker].title));
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
       }
     }
