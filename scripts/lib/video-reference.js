@@ -1518,14 +1518,13 @@ function plannedVideoInputs(n, it, ports, links, find){
     if(!voices.audio2) delete inputs.audio2;
     inputs[AVATAR_PLAN] = voices;
   }
-  if(n.type==="lipsync" && AVATAR_TRACK_MODELS.has(it.id)){
+  if(n.type==="lipsync" && checkHeldAudio(it.id, it.audioMax)){
     const pending = port=>{
       const wire = it.id==="veed-fabric-1.0" && inputs[port] && links.find(l=> l.to.node===n.id && l.to.port===port);
       return wire && sureText(wire, links, find)===undefined;
     };
-    const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
-    const measured = wire && AVATAR_AUDIO_SECS.get(avatarAudioSource(find(wire.from.node), wire.from.port, links));
-    inputs[AVATAR_PLAN] = { measured, sizePending:pending("resolution"),
+    const measured = Math.max(0, ...avatarRecordings(n, links, find).map(url=> AVATAR_AUDIO_SECS.get(url) || 0));
+    inputs[AVATAR_PLAN] = { ...inputs[AVATAR_PLAN], measured, sizePending:pending("resolution"),
       versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
   }
   if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
@@ -1541,7 +1540,7 @@ function plannedVideoInputs(n, it, ports, links, find){
 function videoInputError(type, it, opts, inp, node, model, fields){
   const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields, inp[AVATAR_PLAN]), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
-  if(type==="lipsync" && AVATAR_TRACK_MODELS.has(it?.id)){
+  if(type==="lipsync" && checkHeldAudio(it?.id, it?.audioMax)){
     const plan = inp[AVATAR_PLAN], fabric = fabricJob(it.id, it.pricing, it.params, fields);
     if(fabric?.error && !(fabric.row && (plan?.sizePending || plan?.versionPending))) return named(fabric.error);
     if(plan?.measured){
@@ -2297,23 +2296,33 @@ function avatarAudioSource(src, port, links){
 }
 const AVATAR_TRACK_MODELS = new Set(["pixverse/music-video/vibemv", "lightricks/ltx-2.5/fast", "lightricks/ltx-2.5/pro",
   "davinci-magihuman", "veed-fabric-1.0", "heygen/avatar-6", "heygen/avatar-6/turbo", "pruna-ai/p-video-2-pro/text-to-video"]);
+// LongCat normally trims its output. Check both recordings only when
+// the catalog separately limits the duration of an input.
+const checkHeldAudio = (model, max)=> AVATAR_TRACK_MODELS.has(model) || model==="longcat-avatar-1.6" && max>0;
+function avatarRecordings(n, links, find){
+  const ports = n.fields.model==="longcat-avatar-1.6" ? ["audio","audio2"] : ["audio"];
+  return ports.map(port=>{
+    const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+    return wire && avatarAudioSource(find(wire.from.node), wire.from.port, links);
+  }).filter(Boolean);
+}
 function avatarLengthProblem(secs, max){
   return max>0 && secs>+max+0.2
     ? t("This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.").replace("{secs}", Math.ceil(secs)).replace("{max}", max) : "";
 }
 async function avatarRunSeconds(url, model){
-  if(!AVATAR_TRACK_MODELS.has(model)) return cleanVoiceMediaSeconds(url, false);
+  if(!AVATAR_TRACK_MODELS.has(model) && model!=="longcat-avatar-1.6") return cleanVoiceMediaSeconds(url, false);
   return AVATAR_AUDIO_SECS.get(url) ?? await cleanVoiceMediaSeconds(url, false) ?? await avatarPcmSeconds(url);
 }
 // Finish reading an available local recording before a version with a
 // length limit can start an unrelated paid step. A pending wire must wait.
-async function readAvatarInput(n, links, find){
-  if(!AVATAR_TRACK_MODELS.has(n?.fields.model)) return;
-  const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
-  const url = wire && avatarAudioSource(find(wire.from.node), wire.from.port, links);
-  if(!url || !/^(data:|blob:|examples\/)/i.test(url)) return;
-  avatarMeasuredSecs(url);
-  await AVATAR_AUDIO_READS.get(url);
+async function readAvatarInput(n, links, find, max){
+  if(!checkHeldAudio(n?.fields.model, max)) return;
+  for(const url of avatarRecordings(n, links, find)){
+    if(!/^(data:|blob:|examples\/)/i.test(url)) continue;
+    avatarMeasuredSecs(url);
+    await AVATAR_AUDIO_READS.get(url);
+  }
 }
 // Keep the track length before billable rounding. An estimated Speech
 // script cannot establish whether a track is within an input limit.

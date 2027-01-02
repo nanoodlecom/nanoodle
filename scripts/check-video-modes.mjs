@@ -348,6 +348,21 @@ for (const [id, key, multi] of speakers) {
     quote(null, { [key]: "single" });
   }
 }
+// A maximum on the generated clip does not disallow a longer recording.
+// A separate limit on the input itself must still be respected.
+function checkClipLimit(maximum) {
+  const pricing = { maximum_billable_duration: 64 };
+  const clip = { id: "longcat-avatar-1.6", pricing, description: "Clips are limited to 64 seconds; longer audio is trimmed." };
+  assert.equal(maximum(clip), null, "the provider trims the output");
+  assert.equal(maximum({ ...clip, pricing: { ...pricing, maximum_input_audio_seconds: 64 } }), 64);
+  assert.equal(maximum({ ...clip, pricing: { maximum_billable_duration: 120 } }), 64);
+  assert.equal(maximum({ ...clip, description: "Audio is limited to 64 seconds." }), 64);
+  assert.equal(maximum({ ...clip, description: "Audio is limited to 64 seconds.", pricing: { ...pricing, billing: "Longer audio is trimmed." } }), null);
+  assert.equal(maximum({ ...clip, supported_parameters: { parameters: { audio: { description: "Audio up to 72 seconds." } } } }), 72);
+  assert.equal(maximum({ ...clip, description: clip.description + " Input audio can last up to 80 seconds." }), 80);
+  assert.equal(maximum({ ...clip, description: "Clips are limited to 64 seconds; longer audio is trimmed, input up to 80 seconds." }), 80);
+}
+checkClipLimit(E.avatarAudioMax);
 // A measured inline recording is available on a Text or Choice wire before the run.
 const held = "data:audio/wav;base64,UklGRgAA";
 FILES.inline = ["text", "text", { text: held }];
@@ -358,6 +373,13 @@ FILES.talk = ["text", "text", { text: '{"mode":"talking-avatar"}' }];
 FILES.edit = ["text", "text", { text: '{"mode":"video-edit"}' }];
 const inline = (file, modelOpts) => ["lipsync", fabric, ["face > image", file + " > audio"], { modelOpts }];
 globals.R.AVATAR_AUDIO_SECS.set(held, 121);
+const clipped = "longcat-avatar-1.6", bothPeople = { generation_mode: "multi" };
+const heldVoices = [speakerJob(clipped, bothPeople, "inline > audio", second), speakerJob(clipped, bothPeople, first, "choice > audio2")];
+for (const args of heldVoices) {
+  const n = on(...args), it = { ...globals.catItem("video", clipped), audioMax: 64 };
+  const inputs = globals.R.plannedVideoInputs(n, it, ["image", "audio", "audio2"], graph.links, globals.byId);
+  assert.match(globals.R.videoInputError(n.type, it, bothPeople, inputs, "", "", n.fields), /takes up to 64 s/);
+}
 for (const file of ["inline", "choice"]) {
   near(E.nodeUnitUsd(on(...inline(file, v2))), 14.52, "the selected inline track can run on Fabric v2");
   const n = on(...inline(file, v1)), entry = globals.catItem("video", fabric);
@@ -448,8 +470,9 @@ for (const library of [false, true]) {
       const was = STATE; STATE = { graph:data };
       try { return await (repaint ? refreshRunCost() : nodeUnitUsdPlay(data.nodes[0])); }
       finally { STATE = was; }
-    }, AVATAR_AUDIO_SECS, AVATAR_AUDIO_READS, OPENED_LINKS, modelSuits, mount, runGraph,`) });
+    }, avatarAudioMax, AVATAR_AUDIO_SECS, AVATAR_AUDIO_READS, OPENED_LINKS, modelSuits, mount, runGraph,`) });
   let app = start();
+  checkClipLimit(app.avatarAudioMax);
   for (const model of ["kling-turbo", "kling-v30"]) {
     const g = graphOf("tvideo", model, ["shots > multi_prompt"], { prompt: "" });
     const command = await app.terminalMedia(g, true);
@@ -483,12 +506,12 @@ for (const library of [false, true]) {
       }
     }
   }
-  const beforeWriter = async args => {
+  const beforeWriter = async (args, reason = /right voice|needs “audio”/) => {
     const graph = graphOf(...args), errors = [];
     graph.nodes.unshift({ id: "writer", type: "llm", fields: { model: "writer", prompt: "Write about a street." } });
     calls.length = 0;
     await app.runGraph(app.materialize(graph), { onStatus: (_id, state, note) => { if (state === "error") errors.push(note); } }).catch(e => errors.push(e.message));
-    assert.match(errors.join(" "), /right voice|needs “audio”/, by + " checks both voices " + JSON.stringify(args));
+    assert.match(errors.join(" "), reason, by + " checks both voices " + JSON.stringify(args));
     assert.equal(calls.some(c => c.body), false, by + " no paid step before checking both voices");
   };
   for (const [model, key, two] of speakers) {
@@ -521,6 +544,10 @@ for (const library of [false, true]) {
   assert.equal(await modePrice("talking-avatar", "edit"), null, by + " a known whole wire can select an incompatible job");
   const fabricJob = (modelOpts, resolution) => ["lipsync", fabric, ["face > image", "song > audio"], { modelOpts, resolution }];
   app.AVATAR_AUDIO_SECS.set(held, 121);
+  const clipRates = catalog.video.find(m => m.id === clipped).pricing;
+  clipRates.maximum_input_audio_seconds = 64;
+  for (const args of heldVoices) await beforeWriter(args, /takes up to 64 s/);
+  delete clipRates.maximum_input_audio_seconds;
   for (const file of ["inline", "choice"]) {
     const args = inline(file, v2);
     near(await usd(...args), 14.52, by + " uses the known track before a run");

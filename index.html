@@ -6304,13 +6304,18 @@ function avatarAudioMax(m){
     if(found==null && /^max(imum)?_.*audio.*(seconds|duration)$/i.test(k) && +o[k]>0) found = +o[k];
   }); });
   if(found!=null) return found;
-  var clip = pp.audio || pp.audio_url || pp.audioUrl || {};
+  var clip = pp.audio || pp.audio_url || pp.audioUrl || {}, billed = m?.pricing?.maximum_billable_duration;
+  // LongCat trims the output. An explicit audio limit still applies to the recording.
+  var trims = m?.id==="longcat-avatar-1.6" && Number.isFinite(billed) && billed>0 && /longer audio is trimmed/i.test(m.description+" "+m.pricing.billing);
   var lines = [clip.description].concat(String((m && m.description) || "").replace(/\.\s+/g, ".\n").split("\n").filter(function(s){ return /audio|voice/i.test(s); }));
   for(var i=0; i<lines.length; i++){
-    var hit = /(?:up to|at most|\d\s*[–-]|\bto)\s*(\d+)\s*(second|minute)s?\b/i.exec(lines[i] || "");
-    if(hit) return hit[1] * (/^m/i.test(hit[2]) ? 60 : 1);
+    for(var hit of String(lines[i] || "").matchAll(/(?:up to|at most|\d\s*[–-]|\bto)\s*(\d+)\s*(second|minute)s?\b/gi)){
+      var secs = hit[1] * (/^m/i.test(hit[2]) ? 60 : 1);
+      if(!i || !trims) return secs;
+      if(secs!==billed) found = Math.max(found, secs);
+    }
   }
-  return null;
+  return found;
 }
 // Stops an avatar run whose audio is known to be too long, before anything is sent or charged. A length the browser
 // cannot read passes: the model decides, and a refused submit is trimmed and retried as before.
@@ -9026,14 +9031,13 @@ function plannedVideoInputs(n, it, ports, links, find){
     if(!voices.audio2) delete inputs.audio2;
     inputs[AVATAR_PLAN] = voices;
   }
-  if(n.type==="lipsync" && AVATAR_TRACK_MODELS.has(it.id)){
+  if(n.type==="lipsync" && checkHeldAudio(it.id, it.audioMax)){
     const pending = port=>{
       const wire = it.id==="veed-fabric-1.0" && inputs[port] && links.find(l=> l.to.node===n.id && l.to.port===port);
       return wire && sureText(wire, links, find)===undefined;
     };
-    const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
-    const measured = wire && AVATAR_AUDIO_SECS.get(avatarAudioSource(find(wire.from.node), wire.from.port, links));
-    inputs[AVATAR_PLAN] = { measured, sizePending:pending("resolution"),
+    const measured = Math.max(0, ...avatarRecordings(n, links, find).map(url=> AVATAR_AUDIO_SECS.get(url) || 0));
+    inputs[AVATAR_PLAN] = { ...inputs[AVATAR_PLAN], measured, sizePending:pending("resolution"),
       versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
   }
   if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
@@ -9049,7 +9053,7 @@ function plannedVideoInputs(n, it, ports, links, find){
 function videoInputError(type, it, opts, inp, node, model, fields){
   const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields, inp[AVATAR_PLAN]), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
-  if(type==="lipsync" && AVATAR_TRACK_MODELS.has(it?.id)){
+  if(type==="lipsync" && checkHeldAudio(it?.id, it?.audioMax)){
     const plan = inp[AVATAR_PLAN], fabric = fabricJob(it.id, it.pricing, it.params, fields);
     if(fabric?.error && !(fabric.row && (plan?.sizePending || plan?.versionPending))) return named(fabric.error);
     if(plan?.measured){
@@ -9805,23 +9809,33 @@ function avatarAudioSource(src, port, links){
 }
 const AVATAR_TRACK_MODELS = new Set(["pixverse/music-video/vibemv", "lightricks/ltx-2.5/fast", "lightricks/ltx-2.5/pro",
   "davinci-magihuman", "veed-fabric-1.0", "heygen/avatar-6", "heygen/avatar-6/turbo", "pruna-ai/p-video-2-pro/text-to-video"]);
+// LongCat normally trims its output. Check both recordings only when
+// the catalog separately limits the duration of an input.
+const checkHeldAudio = (model, max)=> AVATAR_TRACK_MODELS.has(model) || model==="longcat-avatar-1.6" && max>0;
+function avatarRecordings(n, links, find){
+  const ports = n.fields.model==="longcat-avatar-1.6" ? ["audio","audio2"] : ["audio"];
+  return ports.map(port=>{
+    const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+    return wire && avatarAudioSource(find(wire.from.node), wire.from.port, links);
+  }).filter(Boolean);
+}
 function avatarLengthProblem(secs, max){
   return max>0 && secs>+max+0.2
     ? t("This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.").replace("{secs}", Math.ceil(secs)).replace("{max}", max) : "";
 }
 async function avatarRunSeconds(url, model){
-  if(!AVATAR_TRACK_MODELS.has(model)) return cleanVoiceMediaSeconds(url, false);
+  if(!AVATAR_TRACK_MODELS.has(model) && model!=="longcat-avatar-1.6") return cleanVoiceMediaSeconds(url, false);
   return AVATAR_AUDIO_SECS.get(url) ?? await cleanVoiceMediaSeconds(url, false) ?? await avatarPcmSeconds(url);
 }
 // Finish reading an available local recording before a version with a
 // length limit can start an unrelated paid step. A pending wire must wait.
-async function readAvatarInput(n, links, find){
-  if(!AVATAR_TRACK_MODELS.has(n?.fields.model)) return;
-  const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
-  const url = wire && avatarAudioSource(find(wire.from.node), wire.from.port, links);
-  if(!url || !/^(data:|blob:|examples\/)/i.test(url)) return;
-  avatarMeasuredSecs(url);
-  await AVATAR_AUDIO_READS.get(url);
+async function readAvatarInput(n, links, find, max){
+  if(!checkHeldAudio(n?.fields.model, max)) return;
+  for(const url of avatarRecordings(n, links, find)){
+    if(!/^(data:|blob:|examples\/)/i.test(url)) continue;
+    avatarMeasuredSecs(url);
+    await AVATAR_AUDIO_READS.get(url);
+  }
 }
 // Keep the track length before billable rounding. An estimated Speech
 // script cannot establish whether a track is within an input limit.
@@ -25481,7 +25495,7 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   for(const id of typeof stepProblem==="function" ? sure : []){
     const card = plannedModel(byId(id));
-    if(card?.type==="lipsync") await readAvatarInput(card, graph.links, byId);
+    if(card?.type==="lipsync") await readAvatarInput(card, graph.links, byId, catItem("video", card.fields.model)?.audioMax);
     const missing = stepProblem(byId(id), card);
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
@@ -27239,7 +27253,7 @@ async function videoSourceOpts(url){
 }
 // The address to send for a wired clip or sound (withVideoWires), and that call with this card's model.
 const videoLink = (n)=> async (url, kind, word)=>{
-  if(/^audio2?$/.test(word) && !(n.type==="vedit" && isSoundJob(n.fields.modelOpts))) await checkAvatarAudio(url, catItem("video", n.fields.model)?.audioMax);   // new lips use the shorter of sound and clip
+  if(/^audio2?$/.test(word) && !(n.type==="vedit" && isSoundJob(n.fields.modelOpts))) await checkAvatarAudio(url, catItem("video", n.fields.model)?.audioMax, n.fields.model);   // new lips use the shorter of sound and clip
   return Object.values(await (kind==="video" ? videoSourceOpts : audioSourceOpts)(url))[0];
 };
 const sendVideoWires = (n, opts, inp)=> withVideoWires(n.type, catItem("video", n.fields.model), opts, inp, videoLink(n), (msg)=> toast(msg, "warn"), n.fields);
