@@ -4,9 +4,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { probeSite } from './lib/probe-site.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dir = join(root, 'vendor/patchling');
+const root = probeSite(), dir = join(root, 'vendor/patchling');
 const reached = new Set(), queue = [join(dir, 'index.js')];
 while (queue.length) {
   const file = queue.pop();
@@ -23,8 +24,12 @@ while (queue.length) {
 const shipped = readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.js')).map(name => join(dir, name));
 assert.deepEqual(shipped.filter(file => !reached.has(file)).map(file => relative(dir, file)), [], 'modules that index.js no longer reaches');
 
-const api = await import(join(dir, 'index.js'));
-for (const name of ['buildEnvironment', 'generateDiff', 'smartapply', 'parseDiffPerFile', 'callLlmForApply']) assert.equal(typeof api[name], 'function', name);
+let requests = 0;
+globalThis.fetch = async () => { requests++; throw new Error('Unexpected network request'); };
+const api = await import(pathToFileURL(join(dir, 'index.js')));
+for (const name of ['buildEnvironment', 'generateDiff', 'smartapply', 'parseDiffPerFile', 'callLlmForApply', 'applyPartial']) assert.equal(typeof api[name], 'function', name);
+const editor = readFileSync(join(root, 'index.html'), 'utf8');
+assert.match(editor, /patchling:\s*\(\)\s*=>\s*import\(["']\.\/vendor\/patchling\/index\.js["']\)/, 'editor Game loader');
 // Someone opening a shared app never edits it, so opening one must not depend on Patchling.
 const play = readFileSync(join(root, 'play.html'), 'utf8');
 assert(!/^\s*import\b[^(]*?from\s*["'][^"']*patchling/m.test(play), 'play.html loads Patchling only for an edit');
@@ -32,6 +37,14 @@ assert(!/^\s*import\b[^(]*?from\s*["'][^"']*patchling/m.test(play), 'play.html l
 // A local page can resolve its sibling vendor directory. An exported app has only the pack.
 const engine = new Function('window', readFileSync(join(root, 'vendor/njs-engine.js'), 'utf8'));
 const pack = new Function('window', readFileSync(join(root, 'vendor/patchling-app.js'), 'utf8'));
+const header = '--- a/index.html\n+++ b/index.html\n';
+// A reply repeats the same change in a second file section and in another
+// fence. After the flag has moved, its original line still matches the tree.
+const row = '  at: 9000,';
+const code = ['<script>', 'const tree = {', row, '};', 'const flag = {', row, '};', '</script>'].join('\n');
+const moved = code.replace('flag = {\n' + row, 'flag = {\n  at: 800,');
+const hunk = header + '@@ -8,2 +8,2 @@\n-' + row + '\n+  at: 800,\n };';
+const diff = ['```diff', hunk, hunk, '```', 'Again:', '```diff', hunk, '```'].join('\n');
 for (const packed of [false, true]) {
   const host = packed ? {} : { location: pathToFileURL(join(root, 'play.html')) };
   engine(host);
@@ -41,5 +54,43 @@ for (const packed of [false, true]) {
     '-  "path": "drift",', '+  "path": "orbit",', '```'].join('\n');
   const { text } = await host.NanoodleEngine.RUNNERS.motiondirector(node, {}, { chat });
   assert.equal(JSON.parse(text).path, 'orbit', packed ? 'packed Patchling' : 'vendored Patchling');
+
+  const current = packed ? host.NoodlePatchling : api;
+  assert.equal(typeof current.applyPartial, 'function');
+  const older = { ...current, applyPartial: undefined };
+  for (const legacy of [false, true]) {
+    if (legacy && !packed) host.NoodlePatchling = older; // the site can have an old cached pack too
+    let calls = 0;
+    const result = await host.NanoodleEngine.RUNNERS.game({
+      fields: { model: 'offline', prompt: 'Move only the flag to 800.', rounds: 1 },
+    }, { game: '<!doctype html>\n<canvas id="game"></canvas>\n' + code }, {
+      // An older editor may supply a loader without applyPartial. The packed
+      // app has no location or sibling modules it could fall back to.
+      ...(legacy && { patchling: async () => older }),
+      catalog: { chat: [{ id: 'offline', capabilities: { vision: false } }] },
+      chat: async () => { calls++; return diff; },
+      playGame: async () => ({ plays: [], colors: 12, idle: 1, moved: 1, ok: true }),
+    });
+    const page = Buffer.from(result.game.split(',')[1], 'base64').toString();
+    assert(page.includes(moved), 'the repeated edit left the tree alone');
+    assert.equal(calls, 1, 'no repair request for a repeated edit');
+  }
 }
+
+// Customize keeps the edits that fit if a repair fails. The preview and
+// "Try the rest" must account for every applied, unchanged and refused hunk.
+const fit = play.match(/^function fitEdits\(patchling, diff, files\)\{[\s\S]*?^\}/m);
+assert(fit, 'the app builder exposes its edit planner');
+const host = {};
+engine(host);
+const fitEdits = new Function('window', 'return ' + fit[0])(host);
+const files = { 'index.html': 'one\ntwo\nthree\n', 'app.css': 'body {}\n' };
+const sections = [header + '@@ -1 +1 @@\n-one\n+ONE', header + '@@ -2 +2 @@\n-two\n+two',
+  header + '@@ -3 +3 @@\n-missing\n+THREE', '--- a/app.css\n+++ b/app.css\n@@ -1 +1 @@\n-body {}\n+body { color: red }'];
+const edits = fitEdits(api, sections.join('\n'), files);
+assert.deepEqual(edits.files, { 'index.html': 'ONE\ntwo\nthree\n', 'app.css': 'body { color: red }\n' });
+assert.deepEqual([edits.fit, edits.same, edits.count], [2, 1, { 'index.html': 2, 'app.css': 1 }]);
+assert.deepEqual(edits.missed, [{ path: 'index.html', code: 'no_match', reason: 'no_anchor', text: sections[2].slice(header.length) }]);
+assert.equal(files['index.html'], 'one\ntwo\nthree\n');
+assert.equal(requests, 0);
 console.log(`✓ patchling vendor: ${reached.size} modules, all reached, no import attributes, loaded on demand`);

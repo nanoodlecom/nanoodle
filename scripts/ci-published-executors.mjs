@@ -39,6 +39,9 @@ export async function publicationFor(guide, lookup = readPublication, pause = wa
   for (const name of Object.keys(registries)) {
     if (!guide[name]) throw new Error("Missing or ambiguous production install command for " + registries[name]);
   }
+  // Allow the npm publisher's ten-minute window for the metadata, then
+  // two more minutes for a distribution that still returns 404.
+  const interval = 30_000, waits = 12 * 60_000 / interval;
   let files;
   for (let attempt = 1; ; attempt++) {
     const publication = await lookup();
@@ -69,8 +72,8 @@ export async function publicationFor(guide, lookup = readPublication, pause = wa
       }
     }
     if (!pending.length) return { ...publication, attempts: attempt };
-    if (attempt >= 11) throw new Error("Publication did not catch up. " + pending.join(". "));
-    await pause(30_000, pending.join(". "));
+    if (attempt > waits) throw new Error("Publication did not catch up. " + pending.join(". "));
+    await pause(interval, pending.join(". "));
   }
 }
 

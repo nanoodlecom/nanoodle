@@ -459,6 +459,8 @@ export function inputCases(spec) {
   return { count, cases };
 }
 
+export const motionEdits = "provider/motion-answers#answers-with-small-mistakes";
+
 // Remove saved values and give them back through the command line. The original
 // expectations and exact traces must still hold. A case with existing overrides
 // can already address the same field by a display name, so leave it alone
@@ -471,7 +473,9 @@ export function replayCases(spec, entries) {
       Object.keys(c.settings).length === 1 && Object.hasOwn(c.settings, "n.pace");
     // Face Rig still needs its real upload and settings replay. Both requests
     // stop at the same mock HTTP error, before the local gesture model.
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest) ||
+    // The Motion director batch mixes valid edits with deliberately bad diffs.
+    // Replay the whole graph so the same steps must succeed and fail.
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest && id !== motionEdits) ||
         c.inputs || (c.settings && !namedCast) || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {

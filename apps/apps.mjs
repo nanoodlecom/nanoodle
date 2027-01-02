@@ -57,7 +57,7 @@ function links(fields) {
   const graph = {v:1, nodes:[{id:"patch", type:"lettering", x:50, y:80, w:340, fields}], links:[]};
   const path = "/editor#j=" + encode(graph);
   $("remix").href = path;
-  $("command").value = 'npx nanoodle@0.40.0 run "https://nanoodle.com' + path + '"';
+  $("command").value = 'npx nanoodle@0.40.1 run "https://nanoodle.com' + path + '"';
   $("graph").href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(graph, null, 2));
 }
 localize($("remix"), "Open this design in the workflow editor", "title");

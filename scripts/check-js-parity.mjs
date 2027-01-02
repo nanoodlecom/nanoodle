@@ -9,10 +9,6 @@
 //
 // Known intentional diffs:
 //   - seed skip-cache / demo / locale suffixes (library has none by design)
-//   - play snaps a stored dim that the live catalog does not list (8s on Wan Prime,
-//     9:16 on a landscape/portrait orientation model). nanoodle-js still forwards
-//     the raw field. The orientation/seconds scenario below uses a listed value so
-//     it pins wire-name remapping + empty-duration backfill, not that pass-through.
 // For unsupported media, check both engines refuse the run before paying.
 // Exercise the player's last-resort payload filters separately by calling the sender directly.
 
@@ -22,6 +18,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEngine, calls, catalog as playCatalog } from "./play-engine.mjs";
 import { probeSite } from "./lib/probe-site.mjs";
+import { changedVideoChoices } from "./executors/catalog.mjs";
 
 const site = probeSite();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -517,19 +514,11 @@ const SCENARIOS = [
       links: [link("s1", "video", "v1", "video"), link("u1", "image", "v1", "ref1")],
     },
   },
-  {
-    name: "catalog: video dims ride the model's wire names (orientation/seconds) + default backfill",
-    catalog: { video: [{ id: "sora-like", supported_parameters: { parameters: {
-      orientation: { options: [{ value: "landscape" }, { value: "portrait" }], default: "landscape" },
-      seconds: { options: [{ value: "4" }, { value: "8" }], default: "8" },
-    } } }] },
-    // portrait is in the model's orientation list (9:16 is not — play would snap it
-    // to the catalog default). Empty duration still backfills seconds=8.
-    data: {
-      nodes: [node("t1", "text", { text: "waves" }), node("v1", "tvideo", { model: "sora-like", aspect: "portrait", duration: "" })],
-      links: [link("t1", "text", "v1", "prompt")],
-    },
-  },
+  // The three CLIs also check the --set case. The player takes a graph directly.
+  ...changedVideoChoices().filter(c => !c.settings).map(({ name, graph, catalog, expect }) => ({
+    name: "catalog: orientation and seconds, " + name, data: graph, catalog,
+    playSends: [{ path: expect.requests[0].path, body: expect.requests[0].bodyExact }],
+  })),
   // ---- preset-only talking avatars (nanoodle #733 / nanoodle-js #44) ----
   // audio→video avatars with image_to_video false (HeyGen Avatar V) need no portrait; both engines
   // submit on audio alone and NEVER forward a wired image. Image-to-video avatars keep sending it.

@@ -7,6 +7,9 @@ export const basicGroups = {
   catalog: "catalogCases", mock: "mockCases", replay: "replayCases",
 };
 
+// Keep the CLI and Actions totals in step as full-only checks are added.
+export const runGroups = [...Object.keys(basicGroups), "chatRequests", "refusals", "pictures", "full"];
+
 // Always use the private file descriptor reserved at startup. A stopped
 // run should leave its latest evidence, but never a successful verdict.
 export function writeReport(fd, state, progress) {

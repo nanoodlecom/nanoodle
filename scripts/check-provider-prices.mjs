@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { differences } from "./executors/contract.mjs";
-import { checkPrices, estimateCases } from "./executors/estimates.mjs";
+import { checkPrices, estimateCases, pagePrices } from "./executors/estimates.mjs";
 import { catalogUrl, checkProvider, readVideoTerms, reviewedVideo } from "./executors/provider.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { formatIndex, reviewInventory, videoInventory } from "./executors/video-inventory.mjs";
@@ -47,12 +48,41 @@ await assert.rejects(readVideoTerms(tables, () => new Response("", { status: 302
 const indexText = readFileSync(new URL("./executors/video-index.json", import.meta.url), "utf8");
 const index = JSON.parse(indexText);
 assert.equal(formatIndex(index), indexText);
-const retained = Object.fromEntries(Object.keys(tables).map(id => [id, index[id]]));
+const retained = Object.fromEntries(Object.keys(tables).map(id => {
+  const { text, ...terms } = index[id];
+  assert.match(text.description, /^sha256-[\w-]{43}$/);
+  return [id, terms];
+}));
 assert.deepEqual(videoInventory(rows), retained, "the selected public terms also appear in the catalog index");
 let reviewed;
 await readVideoTerms(tables, catalog(translated), snapshot => { reviewed = reviewInventory(snapshot, undefined, retained); });
 assert.equal(reviewed.models, rows.length + 1);
-assert.deepEqual(reviewed.changes.map(change => change.path), ["videoCatalog.unrelated"]);
+assert.deepEqual(reviewed.changes.map(change => change.path).sort(), ["videoCatalog." + standard + ".text", "videoCatalog.unrelated"].sort());
+assert.deepEqual(reviewed.snapshot[standard].text, { parameters: { resolution: { optionLabels: { 0: "HD" } } } });
+
+// A limit can be specified only in prose, and the same option value can
+// stop accepting a text wire after a label change. Neither edits a rate.
+const named = structuredClone(rows);
+const original = named.find(r => r.id === standard);
+Object.assign(original, { description: "Audio up to 30 seconds", tags: ["avatar"], category: "avatars" });
+const res = original.supported_parameters.parameters.resolution;
+Object.assign(res, { label: "Resolution", description: "Pick a resolution" });
+res.options[1].label = "Detailed";
+let firstText, secondText;
+assert.deepEqual(await readVideoTerms(tables, catalog(named), s => { firstText = reviewInventory(s, null, retained); }), tables);
+Object.assign(original, { description: "Audio up to 4 seconds", tags: ["video-edit"], category: "editing" });
+Object.assign(res, { label: "LoRA Resolution", description: "Used only for LoRA" });
+res.options[1].label = "Sharp";
+assert.deepEqual(await readVideoTerms(tables, catalog(named), s => { secondText = reviewInventory(s, firstText, firstText.snapshot); }), tables);
+assert.deepEqual(secondText.changes, secondText.duringRun);
+assert.deepEqual([...new Set(secondText.changes.map(c => c.path))].sort(), [
+  "category", "tags", "description", "parameters.resolution.label", "parameters.resolution.description",
+  "parameters.resolution.optionLabels.1",
+].map(key => "videoCatalog." + standard + ".text." + key).sort());
+assert(!JSON.stringify(secondText).includes("Audio up to"));
+original.created = 42;
+res.options[1].description = "Display copy";
+await readVideoTerms(tables, catalog(named), s => assert.deepEqual(s, secondText.snapshot));
 const extra = translated.at(-1);
 extra.pricing.unit = "second";
 extra.reference_images = { max_edge: 5760 };
@@ -113,7 +143,7 @@ assert(failures.some(f => f.path === "provider.video." + added && f.change === "
 
 const cases = Array.from(videoPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 38414);
+assert.equal(byId.size, 38458);
 assert.deepEqual(Object.keys(inventory).sort(), Object.keys(tables).sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -128,6 +158,38 @@ function quote(id, usd) {
   assert.deepEqual(row.expected, { usd, basis: usd === null ? null : "catalog" }, id);
   return row;
 }
+const voice = quote(standard + "/talking-avatar/1080p/audio-8.15", 3.42);
+quote(standard + "/talking-avatar/720p/audio-4", 1.52);
+quote(standard + "/talking-avatar/720p/audio-4.00025", 1.90);
+quote(flash + "/talking-avatar/720p/audio-0.25", 0.64);
+quote(flash + "/talking-avatar/1080p/audio-120.125", 19.20);
+assert.deepEqual(byId.get(flash + "/talking-avatar/720p/audio-null").expected, { usd: 0.80, basis: "guess" });
+assert.equal(voice.graph.nodes[0].fields.duration, "7");
+const wav = Buffer.from(voice.graph.nodes[0].fields.audio.split(",")[1], "base64");
+assert.equal(wav.readUInt32LE(40) / wav.readUInt32LE(28), 8.15);
+
+// Replay a real catalog change without changing the checked-in prices. A
+// second quote for the same ID must use its new rate, even within one batch.
+const repriced = reviewedVideo();
+repriced[standard].pricing.talking_avatar.per_second_by_resolution["720p"] = 0.46;
+repriced[flash].pricing.talking_avatar.per_second_by_resolution["720p"] = 0.19;
+const alerts = [];
+await checkProvider(tables, (key, a, b) => differences(key, a, b, alerts), catalog(Object.values(repriced)));
+assert.deepEqual(alerts.map(row => row.path).sort(), [standard, flash].map(id =>
+  "video." + id + ".pricing.talking_avatar.per_second_by_resolution.720p").sort());
+const other = quote(flash + "/talking-avatar/720p/audio-8.15", 1.44);
+const updated = new Map(Array.from(videoPrices(repriced), row => [row.id, row]));
+const sequence = [voice, updated.get(voice.id), voice, other, updated.get(other.id), other];
+assert.deepEqual(sequence.map(row => row.expected.usd), [3.42, 4.14, 3.42, 1.44, 1.71, 1.44]);
+for (const name of ["editor", "player"]) {
+  const result = await pagePrices(fileURLToPath(new URL("../", import.meta.url)), name, sequence);
+  assert.deepEqual(checkPrices(name, sequence, result, compare("avatar")), { pass: sequence.length, fail: 0 });
+}
+const newTerms = reviewedVideo();
+newTerms[standard].pricing.talking_avatar.billing = "floor(audio)";
+assert.throws(() => Array.from(videoPrices(newTerms)), /Review talking avatar/);
+
+
 const example = quote(flash + "/video-extend/720p/new-10/source-5", 1.615);
 quote(standard + "/video-extend/720p/new-30/source-31", 13.8);
 quote(standard + "/reference-to-video/720p/new-5/source-9.1", 3.45);
@@ -163,6 +225,7 @@ quote("sand-ai/magi-2.5/video-extend/new-10/source-5.1", 1);
 const surfaces = {};
 for (const name of ["js", "py", "editor", "player"]) {
   const check = compare("estimates");
+  assert.equal(checkPrices(name, [voice], [{ usd: 1.90, basis: "catalog" }], check).fail, 1);
   surfaces[name] = checkPrices(name, [example], [{ usd: 1.90, basis: "catalog" }], check);
   assert.deepEqual(surfaces[name], { pass: 0, fail: 1 });
   assert(failures.some(f => f.path === "estimates." + name + "." + example.id + ".usd"));
@@ -179,7 +242,7 @@ const summary = markdown({ ok: false, changes: [], revisions: {}, counts: {}, fa
 assert.match(summary, /Provider specifications/);
 assert.match(summary, /Price forecasts/);
 assert.match(summary, /Catalog changes during verification/);
-assert.match(summary, /38414/);
+assert.match(summary, /38458/);
 assert.match(summary, /Rust has no estimator/);
 
 // Changing coverage or rewiring an intermediate step must change the review

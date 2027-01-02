@@ -169,7 +169,7 @@ function transformModule(name, code) {
   });
 
   // export (async) function / generator / class / const / let / var
-  out = out.replace(/^export\s+(async\s+function|function\*?|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
+  out = out.replace(/^export\s+((?:async\s+)?function\*?|class|const|let|var)\s+([\w$]+)/gm, (_, kind, id) => {
     exportNames.push(id);
     return `${kind} ${id}`;
   });
@@ -183,7 +183,10 @@ function transformModule(name, code) {
   // game.mjs imports its own copy only when the host's is too old, and the packed copy can be that one.
   const source = /\bimport\(\s*(["'])\.\/patchling\/index\.js\1\s*\)/g, site = 'import(__vendorUrl("patchling/index.js"))';
   if ((out.match(source)?.length ?? 0) !== (["nodes.mjs", "game.mjs"].includes(name) ? 1 : 0)) throw new Error(`${name}: check its Patchling import`);
-  out = out.replace(source, () => name === "nodes.mjs" ? `(window.NoodlePatchling ? Promise.resolve(window.NoodlePatchling) : ${site})` : site);
+  // A current downloaded app can have a host that still supplies the old API.
+  // Prefer the bundled implementation when it supports partial edits.
+  const packed = name === "game.mjs" ? "window.NoodlePatchling?.applyPartial" : "window.NoodlePatchling";
+  out = out.replace(source, () => `(${packed} ? Promise.resolve(window.NoodlePatchling) : ${site})`);
 
   const tail = exportNames.length ? `\n${exportNames.map((id) => `__x.${id} = ${id};`).join(" ")}` : "";
   return { deps: [...deps], body: out + tail };

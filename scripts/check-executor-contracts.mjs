@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,13 +11,14 @@ import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
-import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp } from "./executors/commands.mjs";
+import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp, runtimeAssets } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
+import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
@@ -542,6 +543,17 @@ const reviewedRun = {
   full: { js: { pass: 7, fail: 0, skip: 1 } },
 };
 const passed = markdown(reviewedRun);
+const chatSummary = markdown({ ...reviewedRun, ok: false,
+  counts: { chatModels: 17, chatRequestCases: 10, chatRequests: 85 },
+  chatRequests: { js: { pass: 9, fail: 1, skip: 0 } },
+  failures: [{ path: "chatRequests.js.override-0", change: "changed", before: "pass",
+    after: [{ at: "requests[2].body.temperature", model: "sample/model", actual: "private" }] }],
+});
+assert.match(chatSummary, /85 loopback requests per CLI for 17 reviewed chat models/);
+assert.match(chatSummary, /JavaScript \| 19 \| 1 \| 1/);
+assert.ok(chatSummary.includes("Chat model requests") && chatSummary.includes("sample/model"));
+assert.doesNotMatch(chatSummary, /private/);
+assert.doesNotMatch(passed, /loopback requests per CLI/);
 const savedSummary = markdown({ ...reviewedRun, workflowFile: saved.workflowFile, changes: [
   { path: "contract.workflowFile.extension", change: "changed", before: ".json", after: ".noodle" },
 ], ok: false });
@@ -609,6 +621,25 @@ assert.equal(differences("py.manifest", manifestIndex(original), manifestIndex(n
   "py.manifest.cases/added.json");
 assert.throws(() => manifestIndex(original + original), /manifest/);
 assert.throws(() => manifestIndex(""), /manifest/);
+// All executors can ship the same new Voice runtime with unchanged node fields.
+const voicePath = "src/page-assets/face/voice.mjs";
+const priorAssets = runtimeAssets({
+  [voicePath]: digest, "src/page-assets/makers/page.html": digest,
+  "src/page-assets/README.md": digest, "src/page-assets/lettering/fonts/OFL.txt": digest
+});
+const nextAssets = runtimeAssets({
+  [voicePath]: "a".repeat(64), "src/render3d-assets/new.wasm": digest,
+  "src/render3d-assets/LICENSE.three": digest, "docs/SPEC-engine.md": digest
+});
+const assetChanges = differences("contract.sharedAssets", priorAssets, nextAssets);
+assert.deepEqual(Object.fromEntries(assetChanges.map(({ path, change }) => [path, change])), {
+  ["contract.sharedAssets." + voicePath]: "changed",
+  "contract.sharedAssets.src/page-assets/makers/page.html": "removed",
+  "contract.sharedAssets.src/render3d-assets/new.wasm": "added"
+});
+const assetSummary = markdown({ ...reviewedRun, ok: false, changes: assetChanges });
+assert.match(assetSummary, /Shared runtime assets \| 1 \| 1 \| 1/);
+assert.ok(assetSummary.includes(voicePath));
 const help = "commands:\n  inspect   describe a graph\n  run       make things\n\nflags:\n  --save-step ID  keep a result\n  --json  JSON\n";
 const cli = parseHelp(help);
 assert.deepEqual(cli.commands, ["inspect", "run"]);
@@ -1023,12 +1054,79 @@ assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer", "out.sc
 layers.links.pop();
 assert.deepEqual(replayLayers(layers).settings, { "out.layout": "layer" });
 const catalog = catalogCases();
+assert.deepEqual(catalog.filter(c => c.name.startsWith("dimensions-")).map(c => {
+  const { orientation, seconds } = c.expect.requests[0].bodyExact;
+  return [c.name, orientation, seconds];
+}), [
+  ["dimensions-listed", "portrait", "8"], ["dimensions-removed", "landscape", "8"],
+  ["dimensions-override", "landscape", "8"], ["dimensions-wired", "portrait", "8"],
+]);
 assert.deepEqual(catalog.filter(c => c.name.startsWith("h3-"))
   .map(c => [c.name, c.expect.requests[0].bodyExact.lora_scale_1]),
   [["h3-saved", 0.8], ["h3-blank", undefined], ["h3-unsupported", undefined]]);
 for (const type of video.types) for (const source of ["saved", "wired", "override"]) {
   assert.deepEqual(catalog.filter(c => c.name.startsWith(type + "-" + source))
     .map(c => c.expect.requests[0].bodyExact.seconds), ["2", "4", "6"]);
+}
+
+// Every reviewed model must reach the mock once per path, including the
+// last batch when the catalog size is not a multiple of the batch size.
+{
+  const all = chatRequests();
+  const ids = Object.keys(JSON.parse(readFileSync(fromHere("./executors/model-index.json"))).chat);
+  assert.equal(all.models, ids.length);
+  assert.equal(all.requests, ids.length * 5);
+  for (const mode of ["saved", "override", "temperature-wire", "model-wire", "default"]) {
+    const batches = all.cases.filter(c => c.name.startsWith(mode + "-"));
+    assert.equal(batches.length, Math.ceil(ids.length / 16));
+    assert.deepEqual(batches.flatMap(c => c.expect.requests.map(r => r.bodyExact.model)), ids);
+    for (const { expect } of batches) assert.equal(expect.costUsd, expect.requests.length / 100);
+  }
+  const declared = temperature => ({ sampling_parameters: { status: "declared", scope: "automatic_routes",
+    supported_parameters: ["temperature"], constraints: { temperature } } });
+  const cap = declared({ maximum: 1 });
+  const provider = { sampling_parameters: { status: "partial", providers: { blue: cap.sampling_parameters } } };
+  const rows = { limited: cap, floor: declared({ minimum: 1.1 }), exact: declared({ minimum: 0, maximum: 0 }),
+    provider, "openai/gpt-5-mini": cap, "openai/gpt-5.2-chat": cap, "google/gemini-4-carbon": cap };
+  const { cases: [saved, override, wired, switched, defaults] } = chatRequests(rows);
+  assert.equal(saved.graph.nodes[0].fields.temperature, "2");
+  assert.equal(override.settings["ask0.temperature"], "2");
+  assert.equal(wired.graph.links[0].to.port, "temperature");
+  assert.equal(wired.graph.nodes[0].fields.text, "2");
+  assert.equal(switched.graph.links[0].to.port, "model");
+  assert.equal(switched.graph.nodes[0].fields.text, "limited");
+  assert.notEqual(switched.graph.nodes[1].fields.model, "limited");
+  const failures = Object.freeze([
+    { at: "requests[0].body.temperature", expected: 1, actual: 2 }, { at: "outputs.ask1" },
+    { at: "requests[6]" }, { at: "costUsd" }, { at: "outputs.ask2x" }, { at: "requests[7].body" },
+  ].map(Object.freeze));
+  assert.deepEqual(labelChatFailures(switched, failures), [
+    { ...failures[0], model: "limited" }, { ...failures[1], model: "floor" },
+    { ...failures[2], model: "google/gemini-4-carbon" }, ...failures.slice(3),
+  ]);
+  assert.ok(failures.every(failure => !Object.hasOwn(failure, "model")));
+  assert.equal(labelChatFailures(switched, "timeout"), "timeout");
+  assert.deepEqual(labelChatFailures(undefined, failures), failures);
+  assert.equal(defaults.graph.nodes[0].fields.temperature, undefined);
+  assert.deepEqual(saved.catalog.chat[3].sampling_parameters.providers, [{ provider: "blue", ...cap.sampling_parameters }]);
+  assert.ok(provider.sampling_parameters.providers.blue);
+  for (const c of [saved, override, wired, switched, defaults]) {
+    const bodies = c.expect.requests.map(r => r.bodyExact);
+    const expected = c === defaults ? [0.8, 1.1, 0, 0.8, 0.8, 0.8] :
+      [1, 2, 0, 2, c === wired || c === switched ? 0.8 : 2, 1];
+    assert.deepEqual(bodies.slice(0, -1).map(b => b.temperature), expected, c.name);
+    assert.equal(Object.hasOwn(bodies.at(-1), "temperature"), false, c.name);
+    assert.deepEqual(c.expect.warnings, c === wired || c === defaults ? [] :
+      ["ask0", "ask2", "ask5"].map(nodeId => ({ nodeId, code: "setting-dropped" })));
+  }
+  assert.throws(() => chatRequests({}), /No reviewed chat models/);
+  assert.throws(() => chatRequests({ "bad{model}": {} }), /bad\{model\}/);
+  for (const row of [null, { sampling_parameters: [] }, { sampling_parameters: { providers: "bad" } },
+    { sampling_parameters: { ...cap.sampling_parameters, supported_parameters: "temperature" } },
+    declared("bad"), declared({ minimum: null }),
+    declared({ maximum: 3 }), declared({ minimum: 1, maximum: 0.5 })]) {
+    assert.throws(() => chatRequests({ wrong: row }), /wrong/);
+  }
 }
 const entry = { id: "job", problems: [], case: {
   routes: [{ path: "^/api/job$", json: { state: { code: "done" } } }],
@@ -1090,6 +1188,50 @@ const exampleCase = results => ({
   cases: [{ id: "example", results }],
 });
 {
+  const id = "provider/motion-answers#answers-with-small-mistakes";
+  const graph = { nodes: ["a", "b"].map(id => ({ id, type: "motiondirector",
+    fields: { prompt: "edit " + id, model: "m", plan: "{}" } })), links: [] };
+  const errors = [{ nodeId: "b", name: "Bad", code: "empty-result" }];
+  const expect = { exit: 1, runError: "empty-result", requestCount: 2, errors, statuses: { a: "done", b: "error" } };
+  const entry = { id, case: { graph, expect } };
+  const replay = replayCases(spec, basicCases([entry]));
+  assert.equal(replay.inputs, 2);
+  assert.equal(replay.settings, 4);
+  assert.deepEqual(replay.cases[0].expect, expect);
+  assert.deepEqual(replayCases(spec, [{ ...entry, id: id + "-other" }]).cases, []);
+  for (const change of [{ graph: { ...graph, links: [{}] } }, { expect: { ...expect, requestCount: 1 } },
+    { expect: { ...expect, statuses: { a: "done", b: "done" } } },
+    { expect: { ...expect, errors: [] } }, { expect: { ...expect, statuses: { a: "error", b: "error" } } }]) {
+    assert.throws(() => basicCases([{ id, case: { graph, expect, ...change } }]), /Motion director/);
+  }
+
+  const sent = sampleRun("/api/v1/chat/completions");
+  sent.detail.exit = 1;
+  Object.assign(sent.detail.report, { outputs: { Plan: "{}", Bad: null }, errors });
+  sent.detail.requests = graph.nodes.map(({ fields }) => ({ ...sent.detail.requests[0],
+    body: { temperature: 0, messages: [{ role: "user", content: fields.prompt }] } }));
+  async function compare(edit, name = id) {
+    const py = structuredClone(sent);
+    edit(py.detail.requests);
+    const run = exampleCase({ js: sent, py, rs: sent }), changes = [];
+    run.cases[0].id = name;
+    await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, changes), [name]);
+    return changes.map(c => c.path);
+  }
+  const reverse = requests => requests.reverse();
+  assert.deepEqual(await compare(reverse), []);
+  assert.ok((await compare(reverse, "media/game#parts")).length);
+  for (const edit of [r => r.pop(), r => r.push(r[0]), r => { r[1] = r[0]; },
+    r => { r[0].body.temperature = 1; }, r => { r[0].body.messages[0].content += "!"; }]) {
+    assert.ok((await compare(edit)).some(path => path.startsWith("py." + id + ".requests[")));
+  }
+  for (const outputs of [{ Plan: "{}" }, { Plan: "{}", Bad: "old plan" }]) {
+    const changed = structuredClone(sent.detail);
+    changed.report.outputs = outputs;
+    assert.equal(issues(check => resultShape(changed, "js", id, check))[0].path, "outputs.Bad");
+  }
+}
+{
   const failedFit = sampleRun("/api/v1/chat/completions");
   Object.assign(failedFit.detail.report, { nodes: { r: { status: "error" } }, runError: { code: "http" } });
   const run = exampleCase({ js: failedFit, py: structuredClone(failedFit), rs: missingRun });
@@ -1123,7 +1265,15 @@ const refusal = (outputs, id = "interface/choice-wires#selection-cli") => issues
 } }, "py", id, check));
 assert.deepEqual(refusal({ Pick: null }), []);
 assert.ok(refusal({}).length && refusal({ Pick: "made" }).length && refusal({ Other: null }).length);
-for (const [id, out] of [
+for (const [id, out, code = "unsupported-model-input", second] of [
+  ["provider/qwen-speech#too-wide", "Voice"],
+  ["provider/qwen-speech#missing-prompt", "Voice", "missing-input"],
+  ["provider/qwen-transcribe#no-times", "Words", "invalid-setting"],
+  ["provider/qwen-preflight#wired-times", "Words", "invalid-setting", "Title"],
+  ["provider/speech-options#long-override", "Speech", "invalid-setting", "Title"],
+  ["provider/speech-bytes#too-many", "Voice", "unsupported-model-input", "Title"],
+  ["provider/speech-limits#numeric-instructions", "Voice", "invalid-setting", "Title"],
+  ["provider/speech-limits#numeric-bytes", "Voice", "unsupported-model-input", "Title"],
   ["provider/llm-media#catalog-no-audio", "Out"],
   ["provider/llm-video#catalog-no-video", "Out"],
   ["provider/edit#catalog-max-input", "Out"],
@@ -1131,7 +1281,7 @@ for (const [id, out] of [
   ["run/preflight-model#wired-model-that-cannot-see", "Broken"],
 ]) {
   const graph = { nodes: [{ id: "n", type: "llm" }] };
-  const expect = { exit: 1, refused: "n", runError: "unsupported-model-input" };
+  const expect = { exit: 1, refused: "n", runError: code };
   const test = (overrides, command) => basicCases([{ id, case: { graph, command, expect: { ...expect, ...overrides } } }]);
   assert.equal(test({}).length, 1);
   assert.equal(test({ runError: { code: expect.runError } }).length, 1);
@@ -1139,8 +1289,10 @@ for (const [id, out] of [
     assert.throws(() => test(change), /before any provider request/);
   }
   assert.throws(() => test({}, "inspect"), /before any provider request/);
-  assert.deepEqual(refusal({ [out]: null }, id), []);
-  for (const outputs of [{}, { [out]: "sent" }, { [out]: null, other: null }]) assert.ok(refusal(outputs, id).length);
+  const expected = { [out]: null, ...(second && { [second]: null }) };
+  assert.deepEqual(refusal(expected, id), []);
+  if (second) assert.ok(refusal({ [out]: null }, id).length);
+  for (const outputs of [{}, { ...expected, [out]: "sent" }, { ...expected, other: null }]) assert.ok(refusal(outputs, id).length);
 }
 // SPEC-report requires the exact output keys, each null, on Python refusals.
 // Do not hide a real output, a missing key or a new case in the same file.
@@ -1459,7 +1611,15 @@ try {
   const stable = await checkLocal({}, { js: { installed: { version: process.version } } },
     [{ name: "js", argv: [process.execPath] }], scratch, undefined, compareCommit);
   assert.deepEqual(stable, installed);
+  const runtime = {
+    "app-title.js": "title", "share-card.mjs": "link", "voice-previews.json": "[]",
+    "lora-models.json": "{}", "runware-airs.json": "[]", "vendor/patchling-app.js": "saved app",
+    "vendor/patchling/partial.js": "patch", "vendor/patchling/parity/prompts.js": "prompt",
+    "vendor/motion/patch.mjs": "director", "vendor/future/model.json": "weights",
+    "vendor/future/run.wasm": "runtime", "vendor/future/font #1.woff2": "font",
+  };
   const files = {
+    ...runtime,
     "index.html": '<meta name="nanoodle-build" content="dev" />', "sw.js": 'const CACHE = "nanoodle-dev";',
     "play.html": "player", "vendor/njs-engine.js": "engine", "noodle-graph.json": "{}",
     "apps/catalog.mjs": "directory", "examples/example/graph.json": "{}",
@@ -1467,7 +1627,10 @@ try {
     "guide/run-headless.html": guide, "vendor/media-tools/media-tools.mjs": "video placement",
     "vendor/rotoscope-local.mjs": "scene", "vendor/rotoscope-player.js": "scene bundle",
   };
-  for (const directory of ["vendor/media-tools", "guide", "apps", "examples/example"]) mkdirSync(join(scratch, directory), { recursive: true });
+  for (const directory of ["vendor/media-tools", "vendor/patchling/parity", "vendor/motion", "vendor/future", "guide", "apps", "examples/example"]) {
+    mkdirSync(join(scratch, directory), { recursive: true });
+  }
+  for (const name of ["README.md", ".hidden.js", "preview.gif"]) writeFileSync(join(scratch, "vendor", name), "ignored");
   for (const [name, content] of Object.entries(files)) writeFileSync(join(scratch, name), content);
   const liveFiles = { ...files, "apps/": files["apps/index.html"], "/": files["index.html"].replace("dev", "123abcd"),
     "sw.js": files["sw.js"].replace("dev", "123abcd"), play: files["play.html"], "guide/run-headless": guide };
@@ -1475,7 +1638,8 @@ try {
     const u = new URL(url);
     assert.equal(u.origin, "https://nanoodle.com");
     assert.equal(options.redirect, "error");
-    const key = u.pathname.slice(1) || "/";
+    assert.equal(u.hash, "");
+    const key = decodeURIComponent(u.pathname.slice(1)) || "/";
     return Object.hasOwn(liveFiles, key) ? new Response(liveFiles[key]) : new Response("", { status: 404 });
   };
   const programs = { app: { path: "/examples/example/graph.json" } };
@@ -1485,7 +1649,8 @@ try {
     return changes.map(d => d.path);
   };
   assert.deepEqual(await compareLive(), []);
-  for (const name of ["guide/run-headless.html", "vendor/media-tools/media-tools.mjs", "vendor/rotoscope-local.mjs", "vendor/rotoscope-player.js"]) {
+  for (const name of [...Object.keys(runtime), "guide/run-headless.html", "vendor/media-tools/media-tools.mjs",
+                      "vendor/rotoscope-local.mjs", "vendor/rotoscope-player.js"]) {
     const route = name.replace(/\.html$/, "");
     liveFiles[route] += " old";
     assert.deepEqual(await compareLive(), [name]);
@@ -1494,15 +1659,39 @@ try {
   liveFiles["noodle-graph.json"] = '{"nodes":[]}';
   assert.deepEqual(await compareLive(), ["noodle-graph.json"]);
   liveFiles["noodle-graph.json"] = files["noodle-graph.json"];
-  const start = await deployment(request);
-  await readDirectory(start, scratch, programs, request);
+  const seen = new Set();
+  let active = 0, peak = 0;
+  const recorded = async (url, options) => {
+    const path = new URL(url).pathname;
+    assert(!seen.has(path), path);
+    seen.add(path);
+    peak = Math.max(peak, ++active);
+    try { return await request(url, options); }
+    finally { active--; }
+  };
+  const start = await deployment(recorded);
+  await readDirectory(start, scratch, programs, recorded);
+  assert.deepEqual(Object.keys(start.sha256).sort(), Object.keys(files).sort());
+  assert.equal(seen.size, Object.keys(files).length);
+  assert(peak <= 4);
   liveFiles["apps/"] += " old";
   liveFiles["apps/apps.mjs"] += " old";
+  liveFiles["vendor/patchling/partial.js"] += " old";
   const end = await deployment(request);
   await readDirectory(end, scratch, programs, request);
   assert.deepEqual(differences("live", start.sha256, end.sha256).map(row => row.path),
-    ["live.apps/apps.mjs", "live.apps/index.html"]);
-  assert.deepEqual(await compareLive(), ["apps/index.html", "apps/apps.mjs"]);
+    ["live.apps/apps.mjs", "live.apps/index.html", "live.vendor/patchling/partial.js"]);
+  assert.deepEqual(await compareLive(), ["vendor/patchling/partial.js", "apps/index.html", "apps/apps.mjs"]);
+  liveFiles["vendor/patchling/partial.js"] = files["vendor/patchling/partial.js"];
+  delete liveFiles["vendor/future/model.json"];
+  await assert.rejects(compareLive, /vendor\/future\/model.json .*404/);
+  liveFiles["vendor/future/model.json"] = files["vendor/future/model.json"];
+  if (process.platform !== "win32") {
+    const link = join(scratch, "vendor", "unexpected");
+    symlinkSync(join(scratch, "apps"), link);
+    await assert.rejects(compareLive, /Unexpected link in vendor\/unexpected/);
+    rmSync(link);
+  }
   liveFiles["apps/"] = files["apps/index.html"];
   liveFiles["apps/apps.mjs"] = files["apps/apps.mjs"];
   liveFiles["vendor/njs-engine.js"] += " old";

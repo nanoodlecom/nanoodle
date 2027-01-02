@@ -90,9 +90,17 @@ vm.runInContext([
   line(IDX, "let learnedCaps =").replace("let ", "var "),
   block(IDX, "function learnPromptCap(kind, id, cap){"),
   block(IDX, "function promptCap(n){"),
+  block(IDX, "function speechCap(n){"),
+  block(IDX, "function weightedSpeech(params){"),
+  block(IDX, "function speechNumber(value){"),
+  block(IDX, "function speechRule(model, params, pricing, learned){"),
+  block(IDX, "function localSpeech(n, text, cap){"),
+  block(IDX, "function musicTextOverrides(extra){"),
+  block(IDX, "function speechWeight(ch, weighted){"),
+  block(IDX, "function speechUnits(text, weighted){"),
   line(IDX, "const modelLabel = (n)=>").replace("const ", "var "),
   line(IDX, "const speaksInParts =").replace("const ", "var "),
-  block(IDX, "function speechTexts(text, cap){"),
+  block(IDX, "function speechTexts(text, cap, weighted){"),
   block(IDX, "function fitPromptText(s, cap){"),
   block(IDX, "function withFittedPrompt(rn, n){"),
   line(IDX, "const PROMPT_TOO_LONG_RE =").replace("const ", "var "),
@@ -175,7 +183,7 @@ vm.runInContext([
   same("\ud83d\ude00a", 1, ["\ud83d", "\ude00", "a"]);   // no way to keep it whole, but it ends
   const book = Array.from({ length: 400 }, (_, i) => `Sentence number ${i}, which goes on for a while; then it ends.`).join(" "), parts = ctx.speechTexts(book, 200);
   check(parts.every((x) => x.length <= 200 && x.endsWith(".")) && parts.join(" ") === book, "no word is lost and every part ends with a sentence");
-  check(block(PLAY, "  function speechTexts(text, cap){").replace(/^  /gm, "") === block(IDX, "function speechTexts(text, cap){"), "the player divides a text the same way");
+  check(block(PLAY, "  function speechTexts(text, cap, weighted){").replace(/^  /gm, "") === block(IDX, "function speechTexts(text, cap, weighted){"), "the player divides a text the same way");
 }
 
 // ---------------------------------------------------------------- learning from the live 400
@@ -210,6 +218,14 @@ vm.runInContext([
   vm.runInContext([
     block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "),
     block(player, "async function promptCapFor(n){"),
+    line(player, "const speechCaps ="),
+    block(PLAY, "function weightedSpeech(params){"),
+    block(PLAY, "function speechNumber(value){"),
+    block(PLAY, "function speechRule(model, params, pricing, learned){"),
+    block(PLAY, "function localSpeech(n, text, cap){"),
+    block(PLAY, "function musicTextOverrides(extra){"),
+    block(PLAY, "function speechWeight(ch, weighted){"),
+    block(PLAY, "function speechUnits(text, weighted){"),
     line(player, "const speaksInParts =").replace("const ", "var "),
     block(player, "function fitPromptText(s, cap){"),
     block(player, "async function withFittedPrompt(rn, n){"),

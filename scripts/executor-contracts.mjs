@@ -8,9 +8,12 @@ import { parseArgs } from "node:util";
 import { ROOT } from "./play-engine.mjs";
 import { catalogCases, verifyMenus } from "./executors/catalog.mjs";
 import { chatPrices, decisionPrices } from "./executors/chat-prices.mjs";
+import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
 import { checkHeads, checkLocal, commandLine, fixtureMedia, invoke, json, prepare, revision, siteCheckout, synchronized } from "./executors/commands.mjs";
 import { differences, format, preview, snapshot, verifySite } from "./executors/contract.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
+import { audioPrices, checkAudioTerms } from "./executors/audio-prices.mjs";
+import { speechRequests, verifySpeechMenus } from "./executors/speech-requests.mjs";
 import { estimateCases, verifyEstimates } from "./executors/estimates.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
@@ -20,7 +23,7 @@ import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probe
 import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
 import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
-import { basicGroups, trackCases, writeReport } from "./executors/report.mjs";
+import { basicGroups, runGroups, trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
@@ -42,7 +45,7 @@ const help = `Usage: node scripts/executor-contracts.mjs [options]
   --pinned          fetch scripts/ci-companions.json revisions in temporary directories
   --installed       test nanoodle, nanoodle-py and nanoodle-rs on PATH against the selected sources
   --check-releases  verify npm, PyPI and crates.io downloads, versions and site install commands
-  --check-provider  compare six public model lists and verify source-video prices and options
+  --check-provider  compare six public model lists and verify source-video and audio terms
   --full            also run the entire kit, including slow cases and execution coverage
   --jobs N          concurrent kit cases, from 1 to 16 (default 3)
   --json            write one machine-readable result to stdout
@@ -91,9 +94,9 @@ function print() {
     " choices and " + c.bounds + " numeric bounds, " + c.invalidValues + " refusal cases");
   if (c.inputFields) console.log(c.inputFields + " fields checked through --input");
   if (state.estimates) {
-    const { shared, sourceVideo, chat, decision, surfaces } = state.estimates;
+    const { shared, sourceVideo, audio, chat, decision, surfaces } = state.estimates;
     console.log(shared + " shared price cases per SDK, " + sourceVideo + " source-video, " +
-      chat + " chat and " + decision + " decision cases per surface");
+      audio + " audio, " + chat + " chat and " + decision + " decision cases per surface");
     for (const [name, result] of Object.entries(surfaces)) {
       console.log("estimates " + name + " " + result.pass + " passed, " + result.fail + " failed");
     }
@@ -106,9 +109,11 @@ function print() {
   if (c.replayCases) console.log(c.replayInputs + " inputs and " + c.replaySettings + " settings replayed through CLI flags");
   if (c.inspections) console.log(c.inspections + " CLI inspections, " + c.editorControls + " card controls, " + c.playerSettings + " player settings, " +
     c.runControls + " run controls, " + c.sharedFiles + " shared files, " + c.kitCases + " cases in the inventory");
+  if (c.speechModels) console.log(c.speechRequests + " loopback requests per CLI for " + c.speechModels + " reviewed speech models");
+  if (c.chatModels) console.log(c.chatRequests + " loopback requests per CLI for " + c.chatModels + " reviewed chat models");
   if (state.observed) console.log("Compared request structures in " + state.observed.http +
     " cases and successful report structures in " + state.observed.reports + " cases");
-  for (const k of ["workflow", "overrides", "inputs", "catalog", "mock", "replay", "refusals", "pictures", "full"]) if (state[k]) {
+  for (const k of runGroups) if (state[k]) {
     for (const [name, { pass, skip, fail }] of Object.entries(state[k])) {
       console.log([k, name, pass + " passed,", fail + " failed,", skip + " skipped"].join(" "));
     }
@@ -169,9 +174,10 @@ async function verify(options, temp) {
   const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
   let initialCatalogs;
   if (options["check-provider"]) {
-    log("Comparing public NanoGPT catalogs and checking source-video rules");
+    log("Comparing public NanoGPT catalogs and checking source-video and audio rules");
     state.provider = await checkProvider(provider, compare("provider"), undefined, observe);
     const { snapshot, ...summary } = await checkCatalogs(compare("provider"));
+    checkAudioTerms(snapshot.audio, compare("provider"));
     initialCatalogs = snapshot;
     // Do not rewrite the whole inventory on every progress checkpoint.
     state.modelCatalogs = summary;
@@ -211,7 +217,8 @@ async function verify(options, temp) {
   compare("cli")("py.flags", cli.js.flags, cli.py.flags);
   compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);
   log("Checking the bundled engine, shared files and browser request parity");
-  state.counts.sharedFiles = await synchronized(dirs, compare("sync"), root);
+  const { sharedFiles, sharedAssets } = await synchronized(dirs, compare("sync"), root);
+  state.counts.sharedFiles = sharedFiles;
   const spec = json(join(dirs.js, "conformance/nodes.json"));
   const schema = json(join(dirs.js, "docs/report.schema.json"));
   const { settings: imageOptions } = json(join(dirs.js, "src/page-assets/image-settings.json"));
@@ -266,7 +273,11 @@ async function verify(options, temp) {
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
   fixtures.estimateCases = estimates.cases.length;
-  const chat = chatPrices(), decision = decisionPrices();
+  const chat = chatPrices(), decision = decisionPrices(), audio = audioPrices();
+  fixtures.audio = audio.inventory;
+  const speech = speechRequests();
+  fixtures.speech = speech.inventory;
+  Object.assign(state.counts, { speechModels: speech.menus.length, speechRequests: speech.requests, speechRequestCases: speech.cases.length });
   fixtures.chat = chat.inventory;
   fixtures.decision = decision.inventory;
   const video = Array.from(videoPrices(provider));
@@ -283,13 +294,14 @@ async function verify(options, temp) {
   }
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
-  const current = { ...snapshot(spec, site, schema), cli, imageOptions, fixtures, provider: priceInventory(video) };
+  const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, fixtures, provider: priceInventory(video) };
   if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
     preview(state.changes, 6).map(c => c.path).join(", "));
   const { settingKit } = await source("src/setting-kit.mjs");
   verifyMenus(site, settingKit, compare("site"));
+  verifySpeechMenus(speech.menus, settingKit, compare("site"));
   compare("sync")("report schema checker", "function", typeof reportViolations);
   if (batch) {
     state.media = await fixtureMedia(options.full ? entries : batch.selected, temp);
@@ -298,10 +310,10 @@ async function verify(options, temp) {
       throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
     }
   }
-  log("Checking library forecasts and independent video, chat and decision quotes in both pages and SDKs");
+  log("Checking library forecasts and independent video, audio, chat and decision quotes in both pages and SDKs");
   checkpoint({ phase: "estimates" });
   state.estimates = await verifyEstimates({ root, dirs, temp, versions, installed: options.installed,
-    fixtures: estimates.cases, video, chat: chat.cases, decision: decision.cases }, compare("estimates"));
+    fixtures: estimates.cases, video, audio: audio.cases, chat: chat.cases, decision: decision.cases }, compare("estimates"));
 
   log("Inspecting " + cases.length + " graph batches in each CLI");
   await inspectAll(temp, cmds, spec, site, cases, reportViolations);
@@ -323,6 +335,12 @@ async function verify(options, temp) {
     if (Object.hasOwn(basicGroups, name)) {
       check("unique", ids.length, new Set(ids).size);
       state.basicCases[name] = ids;
+    }
+    if (name === "chatRequests") {
+      const batches = new Map(fixtures.map(f => [f.name, f]));
+      for (const { id, results } of result.cases) for (const run of Object.values(results)) {
+        if (run?.failures) run.failures = labelChatFailures(batches.get(id), run.failures);
+      }
     }
     checkRuns(result, false, check);
     return result;
@@ -349,9 +367,8 @@ async function verify(options, temp) {
   state.counts.inputFields = input.count;
   await checkCases("inputs", guardProbes(spec, input.cases));
 
-  log("Checking saved, wired and overridden video choices against a fixed catalog");
-  const videoCases = catalogCases();
-  await checkCases("catalog", videoCases);
+  log("Checking saved, wired and overridden video and speech choices against fixed catalogs");
+  await checkCases("catalog", catalogCases().concat(speech.cases));
 
   if (!batch) return;
   const { selected, pending } = batch;
@@ -381,6 +398,10 @@ async function verify(options, temp) {
   if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
 
   if (options.full) {
+    const sampling = chatRequests();
+    Object.assign(state.counts, { chatModels: sampling.models, chatRequests: sampling.requests, chatRequestCases: sampling.cases.length });
+    log("Checking " + sampling.requests + " requests for " + sampling.models + " chat models per CLI on loopback");
+    await checkCases("chatRequests", sampling.cases);
     const refusals = settingRefusals(valid, ports);
     state.counts.refusalCases = refusals.length;
     log("Checking " + refusals.length + " locked and wired setting refusals per CLI");
@@ -431,6 +452,7 @@ async function verify(options, temp) {
     if (options["check-provider"]) {
       state.checkedAtEnd.provider = await checkProvider(provider, compare("freshness.provider"), undefined, observe);
       const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
+      checkAudioTerms(final.snapshot.audio, compare("freshness.provider"));
       const staleSchedules = [...new Set([...state.modelCatalogs.staleSchedules, ...final.staleSchedules])];
       state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models };
       state.checkedAtEnd.modelCatalogs = final.models;

@@ -92,6 +92,22 @@ function writeJobs(temp, cases, start) {
   return file;
 }
 
+// Use the handwritten functions from each page, outside its main pricing
+// block. Include the actual normalizer and splitter rather than replacing
+// them with test doubles. The player also embeds a separate SDK earlier.
+function audioHelpers(rules, player) {
+  const functions = ["musicSeconds", "transcriptParts", "transcriptForecast", "soundFacts", "transcriptUsd", "transcriptAcceptsLink", "qwenAsrLimits"];
+  const values = ["speaksInParts", "inputLink", "UPLOAD_SOUND_MAX", "HEARS_OGG", "ONLY_LISTED", "SOUND_FACTS", "QWEN_ASR"];
+  if (!player) {
+    functions.push("normAudio", "audioPriceLabel", "voiceSampleSpec", "speechCap");
+    values.push("SONG_SPLITTER", "VIDEO_SOUND_MODEL", "VOICE_SAMPLES");
+  }
+  return [
+    ...functions.map(name => rules.match(new RegExp("^( *)function " + name + "\\([^\\n]*\\{[\\s\\S]*?^\\1\\}", "m"))?.[0]),
+    ...values.map(name => rules.match(new RegExp("^ *const " + name + " = .+$", "m"))?.[0]),
+  ];
+}
+
 // Run the actual node quote functions, including source lookup and choice of
 // job, in the selected editor and player. Only stub catalog access and the DOM.
 export async function pagePrices(root, page, cases) {
@@ -101,7 +117,7 @@ export async function pagePrices(root, page, cases) {
   const end = text.indexOf(app ? "let _runCostToken =" : "const fmtUsd =", start);
   if (start < 0 || end < 0) throw new Error("Missing price functions in " + page);
   const { videoRuleConstants } = editorForSite(root);
-  let entry, kind, requested;
+  let entry, kind, requested, videoRow;
   function lookup(family, id) {
     if (family !== kind || !entry?.id || id !== entry.id) throw new Error("Unexpected price catalog lookup");
     requested = true;
@@ -109,17 +125,23 @@ export async function pagePrices(root, page, cases) {
   }
   const graph = { byId: id => graph.nodes.find(n => n.id === id) };
   const context = {
-    graph, STATE: { graph }, byId: graph.byId, t: s => s,
+    graph, STATE: { graph }, byId: graph.byId, t: s => s, TextEncoder,
+    OPUS_WORKS: false, learnedCaps: {}, refreshRunEstimate() {}, refreshRunCost() {},
     NODE_TYPES: { vedit: { modelKind: "video", modelFilter: "v2v" },
+      lipsync: { modelKind: "video", modelFilter: "avatar" },
+      tts: { modelKind: "audio", modelFilter: "tts" }, transcribe: { modelKind: "audio", modelFilter: "stt" },
       llm: { modelKind: "chat" }, decide: { modelKind: "decision" } },
-    SETTING_MODEL_KIND: { vedit: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
-    catItem: lookup, videoEntry: () => entry, rawCatItem: lookup,
+    SETTING_MODEL_KIND: { tts: "audio", transcribe: "audio", vedit: "video", lipsync: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
+    catItem: lookup, videoEntry: () => entry, rawCatItem: lookup, openedLink: () => "",
   };
   const name = app ? "nodeUnitUsdPlay" : "nodeUnitUsd";
   // The editor normalizes the raw entry first. Missing tier fields in the
   // normalizer must be observable even when the quote function is correct.
   const rules = app ? text.slice(end) : text;
+  const withAudio = cases.some(row => row.catalogs?.audio);
   const helpers = [
+    rules.match(/^( *)function avatarAudioEstSeconds\(src, srcText, measuredSecs\)\{[\s\S]*?^\1\}/m)?.[0],
+    rules.match(/^( *)function avatarClampSecs\(model, secs, pricing\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^( *)function llmOpts\(n\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^ *const IMG_PORT_RE = .+$/m)?.[0],
     rules.match(/^ *var DECIDE_DEFAULT_MODEL = .+$/m)?.[0],
@@ -128,31 +150,44 @@ export async function pagePrices(root, page, cases) {
   ];
   if (!app) helpers.push(rules.match(/^function normDecision\(m\)\{[\s\S]*?^\}/m)?.[0],
     rules.match(/^function normChat\(m\)\{[\s\S]*?^\}/m)?.[0]);
-  if (helpers.some(fn => !fn)) throw new Error("Missing chat or decision pricing dependency in " + page);
-  const normalizers = app ? "null" : "{ chat: normChat, decision: normDecision }";
+  if (withAudio) helpers.push(...audioHelpers(rules, app));
+  if (helpers.some(fn => !fn)) throw new Error("Missing pricing dependency in " + page);
+  const normalizers = app ? "null" : "{ chat: normChat, decision: normDecision" + (withAudio ? ", audio: normAudio" : "") + " }";
   const code = [videoRuleConstants, ...helpers, text.slice(start, end)].join("\n");
-  const { price, lengths, normalize } = runInNewContext(code +
-    "\n;({ price: " + name + ", lengths: INPUT_VIDEO_SECS, normalize: " + normalizers + " })", context, { timeout: 5000 });
+  const { price, lengths, audio, facts, normalize } = runInNewContext(code +
+    "\n;({ price: " + name + ", lengths: INPUT_VIDEO_SECS, normalize: " + normalizers +
+    ", facts: typeof SOUND_FACTS === 'undefined' ? null : SOUND_FACTS" +
+    ", audio: typeof AVATAR_AUDIO_SECS === 'undefined' ? null : AVATAR_AUDIO_SECS })", context, { timeout: 5000 });
   const results = [];
   for (const row of cases) {
     const { model } = row;
     Object.assign(graph, row.graph);
     requested = false;
-    kind = model ? "video" : row.catalogs.chat ? "chat" : "decision";
+    kind = model ? "video" : row.catalogs.audio ? "audio" : row.catalogs.chat ? "chat" : "decision";
     try {
       if (model) {
-        if (entry?.id !== model.id) {
+        if (videoRow !== model) {
+          videoRow = model;
           entry = { ...model, params: model.supported_parameters.parameters, defaults: model.supported_parameters.defaults || {} };
         }
         // Mark the label as inspected so the pages never load media.
-        lengths.set(graph.byId("clip").fields.video, null);
+        if (Object.hasOwn(row, "audioSeconds")) {
+          if (row.audioSeconds != null) audio?.set(graph.byId("voice").fields.audio, row.audioSeconds);
+        } else lengths.set(graph.byId("clip").fields.video, null);
       } else {
+        videoRow = null;
         const node = graph.byId("v");
         const raw = row.catalogs[kind][0];
         entry = app ? raw : normalize[kind](raw);
-        const field = node.type === "decide" ? "question" : "prompt";
-        const fields = { ...node.fields, [field]: "x".repeat(row.chars) };
-        graph.nodes = graph.nodes.map(n => n === node ? { ...node, fields } : n);
+        if (kind === "audio") {
+          // Inject only the browser's measurement. Both pages still look up
+          // the wire, choose a transport, plan parts and compute the price.
+          if (row.recording) facts.set(graph.byId("source").fields.audio, row.recording);
+        } else {
+          const field = node.type === "decide" ? "question" : "prompt";
+          const fields = { ...node.fields, [field]: "x".repeat(row.chars) };
+          graph.nodes = graph.nodes.map(n => n === node ? { ...node, fields } : n);
+        }
       }
       const usd = await price(graph.byId("v"));
       if (!requested) throw new Error("Missing price catalog lookup");
@@ -188,10 +223,10 @@ export function checkPrices(name, cases, results, check) {
   return counts;
 }
 
-export async function verifyEstimates({ root, dirs, temp, versions, installed, fixtures, video, chat, decision }, check, run = execute) {
-  const pages = video.concat(chat, decision), all = fixtures.concat(pages);
+export async function verifyEstimates({ root, dirs, temp, versions, installed, fixtures, video, chat, decision, audio = [] }, check, run = execute) {
+  const pages = video.concat(chat, decision, audio), all = fixtures.concat(pages);
   const env = { PATH: process.env.PATH, HOME: temp, TMPDIR: temp, LANG: "C.UTF-8", NO_COLOR: "1" };
-  const result = { shared: fixtures.length, sourceVideo: video.length, chat: chat.length, decision: decision.length, surfaces: {} };
+  const result = { shared: fixtures.length, sourceVideo: video.length, chat: chat.length, decision: decision.length, audio: audio.length, surfaces: {} };
   // A single process can time out on a busy machine with 40,000+ graphs.
   // Keep the command deadline and check later batches even after a failure.
   const size = 8192;

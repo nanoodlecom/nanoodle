@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { caseDigest } from "./inventory.mjs";
-import { checkUploads } from "./probes.mjs";
+import { checkUploads, motionEdits } from "./probes.mjs";
 import { faceRequest } from "./surveys.mjs";
 
 // These workflows only serialize settings. Never let the basic run turn a
@@ -30,6 +30,21 @@ const mediaRefusals = new Map([
   ["run/preflight-machine#blind-model-with-a-wired-picture", "Broken"],
   ["run/preflight-model#wired-model-that-cannot-see", "Broken"],
 ]);
+// A failed preflight must still name every terminal step in Python, even
+// one it prevented from running. Keep the error code independent of the kit.
+const audioRefusals = new Map([
+  ["provider/speech-limits#numeric-instructions", ["invalid-setting", "Title", "Voice"]],
+  ["provider/speech-limits#numeric-bytes", ["unsupported-model-input", "Title", "Voice"]],
+  ["provider/qwen-speech#too-wide", ["unsupported-model-input", "Voice"]],
+  ["provider/qwen-speech#missing-prompt", ["missing-input", "Voice"]],
+  ...["blank-override", "non-text-override"].map(name => ["provider/qwen-speech#" + name, ["invalid-setting", "Voice"]]),
+  ["provider/qwen-transcribe#too-short", ["unsupported-model-input", "Words"]],
+  ...["language", "language-override", "no-times"].map(name => ["provider/qwen-transcribe#" + name, ["invalid-setting", "Words"]]),
+  ...["wired-times", "wired-speakers"].map(name => ["provider/qwen-preflight#" + name, ["invalid-setting", "Title", "Words"]]),
+  ...["unlisted-format", "long-instructions", "long-override", "long-alias"]
+    .map(name => ["provider/speech-options#" + name, ["invalid-setting", "Title", "Speech"]]),
+  ...["too-wide", "too-many"].map(name => ["provider/speech-bytes#" + name, ["unsupported-model-input", "Title", "Voice"]]),
+]);
 const speechRefusals = new Set([
   "speech-source-game", "speech-source-recording", "mode-array", "take-array", "strength-array",
   "expression-array", "blink-array", "cues-array", "dialogue-array",
@@ -45,18 +60,24 @@ export const samples = [
   "interface/composite-controls#inherited", "interface/composite-controls#one-left", "interface/composite-controls#empty-shared",
   "provider/image-request#model-options", "provider/picture-limits#no-catalog", "provider/picture-shape#inpaint",
   ...mediaRefusals.keys(), "provider/edit#three-images", "provider/llm-media#catalog-row-without-capabilities",
-  "provider/llm-video#catalog-video-input", "provider/llm-video#behind-an-open-gate-fails-then",
+  "provider/llm-temperature", "provider/llm-video#catalog-video-input", "provider/llm-video#behind-an-open-gate-fails-then",
   "provider/vision#default-question", "provider/transition-director#particlemorph",
+  "provider/motion-request#request", motionEdits,
   "interface/setting-repair", "interface/setting-values#select-saved-value",
   "interface/atelier", "provider/atelier",
   "interface/game-networks", ...localRecipeSamples, ...castRefusals,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
+  "provider/qwen-speech", "provider/speech-options", "provider/speech-bytes", "provider/speech-limits", "provider/qwen-preflight",
+  // The HTTPS download refusal runs in full mode. In basic mode all
+  // the Qwen inputs are generated text, silence or a settings override.
+  ...["pcm", "wired-auto", "too-short", "language", "language-override", "no-times"]
+    .map(name => "provider/qwen-transcribe#" + name),
   "provider/transcribe-link#public-link", "jobs/transcribe#answers-later", "provider/split-song#six-sounds",
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
-  "media/game#ambiguous-part", "media/game#repeated-part",
+  "media/game#ambiguous-part", "media/game#repeated-part", "media/game#repeated-file-section",
   "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
   faceRequest, ...speechRefusals,
@@ -122,11 +143,24 @@ export function basicCases(entries) {
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
-    if (mediaRefusals.has(id)) {
+    if (mediaRefusals.has(id) || audioRefusals.has(id)) {
+      const code = audioRefusals.get(id)?.[0] ?? "unsupported-model-input";
       const { exit, refused, runError } = fixture.expect ?? {};
       if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
-          !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== "unsupported-model-input") {
+          !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== code) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
+      }
+    }
+    // Only independent edits can arrive in any order. Every node sends one
+    // request, including those whose reply cannot be applied to the plan.
+    if (id === motionEdits) {
+      const { graph, expect } = fixture;
+      if ((fixture.command ?? "run") !== "run" || fixture.inputs || fixture.settings || graph.links?.length ||
+          graph.nodes.some(n => n.type !== "motiondirector") || expect?.requestCount !== graph.nodes.length ||
+          expect.exit !== 1 || expect.runError !== "empty-result" || !Array.isArray(expect.errors) || !expect.errors.length ||
+          expect.errors.some(e => e?.code !== "empty-result" || expect.statuses?.[e.nodeId] !== "error") ||
+          !Object.values(expect.statuses || {}).includes("done")) {
+        throw new Error("Keep independent Motion director edits with both accepted and rejected replies.");
       }
     }
     if (fixture.command === "inspect") continue;
@@ -219,7 +253,10 @@ export function restoreCaseIds(result) {
   }
 }
 
-const independent = new Set(["media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name"]);
+const independent = new Set([
+  motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
+  "provider/llm-temperature#defaults", "provider/llm-temperature#incomplete", "provider/llm-temperature#locked",
+]);
 const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
   ...["cannot-grant-speech-with-text", "voice-object", "voice-array"].map(name => ["run/voice-network#" + name, { Game: null }]),
@@ -227,6 +264,7 @@ const refusedOutputs = new Map([
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
   ...Array.from(mediaRefusals, ([id, output]) => [id, { [output]: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
+  ...Array.from(audioRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
   ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",
@@ -259,6 +297,11 @@ export async function payload(value, decodePng) {
 // of nodeId, and nulls for known outputs on a refused run. Verify before folding.
 export function resultShape({ report, exit }, command, id, check) {
   report = structuredClone(report);
+  // The kit asserts the successful plans. A failed edit must not expose the
+  // old plan as a successful output or omit its key.
+  if (id === motionEdits) for (const error of report.errors) {
+    check("outputs." + error.name, null, report.outputs[error.name]);
+  }
   if (command === "py") {
     for (const name of ["errors", "gated", "promptTrims", "payments"]) {
       for (const entry of report[name] || []) if ("node_id" in entry) {

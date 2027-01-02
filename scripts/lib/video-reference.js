@@ -788,12 +788,249 @@ function givesFile(src, links, byId, made){
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
     : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
+// Keep the selector, text wires and both senders on the same catalog rules.
+function speechFormat(params){
+  const spec = params?.response_format, values = spec?.values;
+  const upload = params?.upload_audio_format, output = params?.output_format;
+  if(Array.isArray(upload?.options)){
+    const files = upload.options.map(o=>o?.value ?? o).filter(v=>typeof v==="string" && v);
+    if(files.length) return { values:files, def:files.includes(upload.default) ? upload.default : files[0] };
+  }
+  if(Array.isArray(output?.values) && output.values.length && output.values.every(v=>typeof v==="string"))
+    return { values:output.values, def:output.default ?? "mp3" };
+  if(!Array.isArray(values) || !values.length || !values.every(v=> typeof v==="string" && v.trim())) return null;
+  return { values, def:values.includes(spec.default) ? spec.default : undefined };
+}
+function speechNumber(value){
+  if(typeof value!=="number" && !(typeof value==="string" && value.trim())) return null;
+  return Number.isFinite(+value) ? +value : null;
+}
+function speechSpeed(params){
+  const speed = params?.speed, min = speechNumber(speed?.min), max = speechNumber(speed?.max);
+  if(!(min>0 && min<max)) return null;
+  const def = speechNumber(speed.default);
+  return { min, max, default:def>=min && def<=max ? def : 1 };
+}
+function speechVoice(params){
+  const voice = params?.default_voice;
+  return typeof voice==="string" && voice.trim() && Array.isArray(params.voices) && params.voices.includes(voice) ? voice : "";
+}
+// Speech/music binary responses carry no cost header live. Meter the same duration the
+// pre-run chip uses (audioBilledSeconds) so a 5-minute ElevenLabs track isn't booked as 30s.
+function speechEstUsd(pricing, params, input, extra, row){
+  const speech = row && (row.tts || row.capabilities?.text_to_speech || row.category==="audio_tts") && !/voice-design/i.test(row.id);
+  const weighted = speech && speechRule(row.id, params, pricing).weighted;
+  if(weighted==="utf8") pricing = { ...pricing, per_thousand_chars:pricing.per_thousand_utf8_bytes };
+  const chars = (input && (weighted ? speechUnits(String(input), weighted) : String(input).length)) || EST.ttsChars;
+  const secs = audioBilledSeconds(params, extra || {});
+  const unit = audioUnitUsd(pricing, chars, secs);
+  if(unit==null || !isFinite(unit)) return null;
+  const songs = Math.max(1, parseInt(extra && (extra.number_of_songs || extra.n), 10) || 1);
+  return unit * songs * pricingMultiplier(pricing, extra || {});   // the body carries num_samples unless it is the catalog default
+}
+function speechInstructionsLimit(params){
+  const max = speechNumber(params?.instructions?.max_length);
+  return Number.isSafeInteger(max) && max>0 ? max : null;
+}
+// Unknown wire values are neither a saved choice nor a previous run's output.
+function speechField(n, port, links, find){
+  const wire = links.find(l=> l.to.node===n.id && l.to.port===port);
+  const value = wire && sureText(wire, links, find);
+  return !wire || value===null ? n.fields[port] ?? "" : value;
+}
+// Qwen only accepts automatic language and plain text, even offline.
+// Defer unknown wires to the sender, never validate a value they replace.
+function qwenTranscriptProblem(n, model, links, find){
+  if(model!==QWEN_ASR) return "";
+  const language = speechField(n, "language", links, find);
+  const output = speechField(n, "output", links, find);
+  try{ transcriptRequest(model, language, output); }catch(e){ return e.message; }
+  return "";
+}
+function speechForecast(n, rule, links, find){
+  const text = speechField(n, "prompt", links, find);
+  const extra = musicTextOverrides(speechField(n, "extraJson", links, find));
+  if(/voice-design/i.test(rule.model)){   // a design is always one request
+    const input = typeof extra?.input==="string" ? extra.input : String(text ?? "").trim();
+    return { count:1, texts:input ? [input] : [], extra };
+  }
+  return { ...speechPlan(String(text ?? ""), extra, rule), extra };
+}
+function speechQuote(plan, pricing, seconds){
+  if(plan.weighted==="utf8") pricing = { ...pricing, per_thousand_chars:pricing.per_thousand_utf8_bytes };
+  if(!plan.texts?.length) return audioUnitUsd(pricing, EST.ttsChars, seconds);
+  let total = 0;
+  for(const text of plan.texts){
+    const cost = audioUnitUsd(pricing, plan.weighted ? speechUnits(text, plan.weighted) : text.length, seconds);
+    if(cost==null) return null;
+    total += cost;
+  }
+  return total;
+}
+// Check what a wire is sure to bring before spending, then check the final
+// fields again at send time. A blank optional wire keeps its saved setting.
+function speechInstructionsProblem(n, params, links = [], find){
+  const max = n.type==="tts" && speechInstructionsLimit(params);
+  if(!max) return "";
+  const extra = musicTextOverrides(speechField(n, "extraJson", links, find));
+  if(extra===undefined) return "";
+  const explicit = extra && Object.hasOwn(extra, "instructions");
+  const text = explicit ? extra.instructions : speechField(n, "instructions", links, find);
+  const values = [explicit || text?.trim?.() ? text : ""];
+  if(params.instructions.alias==="instruction") values.push(extra?.instruction);
+  for(const value of values){
+    if(typeof value!=="string") continue;
+    let length = 0;
+    for(const ch of value) if(++length>max) return t("Voice instructions can be at most {n} characters. Shorten them or choose another model.").replace("{n}", max);
+  }
+  return "";
+}
+function requireSpeechInstructions(n, params){
+  const problem = speechInstructionsProblem(n, params);
+  if(problem) throw Object.assign(new Error(problem), { code:"invalid-setting" });
+}
+// Pasted instructions can contain supplementary characters. Native maxlength
+// counts UTF-16 code units and would cut valid instructions in half.
+function speechInstructionsCount(el, max){
+  if(!el) return;
+  let count = el.parentElement.querySelector("[data-instruction-count]");
+  if(!max){
+    count?.remove(); el.removeAttribute("aria-invalid"); el.oninput = null;
+    return;
+  }
+  if(!count){
+    count = document.createElement("span");
+    count.className = "fhint muted"; count.dataset.instructionCount = "";
+    count.setAttribute("aria-live", "polite"); el.after(count);
+  }
+  el.oninput = ()=>{
+    const size = Array.from(el.value).length;
+    count.textContent = (size>max ? "⚠ " : "") + size + " / " + max;
+    el.setAttribute("aria-invalid", String(size>max));
+  };
+  el.oninput();
+}
+// Only the declared speech rule changes the request limit and the price.
+// Models without this declaration keep their previous character counts.
+function weightedSpeech(params){
+  return params?.character_weighting==="Han characters count twice. Other Unicode code points count once.";
+}
+// max_input_bytes alone may be a file upload limit. Only the matching
+// UTF-8 rate identifies a limit on speech text. Character rules win.
+function speechRule(model, params, pricing, learned){
+  const han = weightedSpeech(params), bytes = speechNumber(params?.max_input_bytes);
+  const utf8 = !han && !/voice-design/i.test(model) && Number.isSafeInteger(bytes) && bytes>0 &&
+    !(speechNumber(params?.max_chars)>0) && speechNumber(pricing?.per_thousand_utf8_bytes)>0;
+  const weighted = han || (utf8 && "utf8");
+  return { model, weighted, cap:(weighted && learned) || (utf8 ? bytes : params?.max_chars) || null };
+}
+function speechWeight(ch, weighted){
+  if(weighted!=="utf8") return /\p{Script=Han}/u.test(ch) ? 2 : 1;
+  // As TextEncoder, including three bytes for an unpaired surrogate.
+  const code = ch.codePointAt(0);
+  return code<0x80 ? 1 : code<0x800 ? 2 : code<0x10000 ? 3 : 4;
+}
+function speechUnits(text, weighted){
+  let units = 0;
+  for(const ch of text) units += speechWeight(ch, weighted);
+  return units;
+}
+function speechTotal(texts, weighted){
+  return weighted ? texts.reduce((sum, part)=> sum+speechUnits(part, weighted), 0) : texts.join(" ").length;
+}
+// The parts: each ends with a sentence, else at a comma, else between two words.
+function speechTexts(text, cap, weighted){
+  const parts = []; let rest = text.trim();
+  while(cap>0 && rest){
+    let end = cap, least = cap*0.4;
+    if(weighted){
+      // Translate both thresholds to string offsets, stopping before the
+      // first code point that would overflow. Never split a surrogate pair.
+      let units = 0;
+      end = 0; least = Infinity;
+      for(const ch of rest){
+        units += speechWeight(ch, weighted);
+        if(units>cap) break;
+        end += ch.length;
+        if(least===Infinity && units>=cap*0.4) least = end;
+      }
+      if(!end) return null;   // even the first character cannot fit
+    }
+    if(rest.length<=end) break;
+    const head = rest.slice(0, end+1);
+    const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=end).pop() || 0);
+    const at = ends.find(at=> at>=least) || (weighted ? end : Math.max(1, cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0)));
+    parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
+  }
+  if(rest) parts.push(rest);
+  return parts;
+}
+// Decide which text actually reaches the speech endpoint before splitting.
+// An advanced input must never overwrite every part of a longer prompt.
+function speechPlan(text, extra, rule){
+  // Song routes accept prompt or style, and discard the input key.
+  const { cap, weighted, model } = rule;
+  const song = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$|yue2-3b\/(?:text|music)-to-music$/i.test(String(model || "").trim());
+  const override = !song && Object.hasOwn(extra || {}, "input");
+  if(override){
+    text = extra.input;
+    if(typeof text!=="string" || !text.trim()) return { count:1, override, weighted, texts:[],
+      over:t("The extraJson.input setting for Speech must be a nonempty string."), code:"invalid-setting" };
+  }
+  const verbatim = override && (!cap || (weighted ? speechUnits(text, weighted) : text.length)<=cap);
+  const texts = verbatim ? [text] : speechTexts(text, cap, weighted);
+  const over = (!texts || texts.length>MOST_PARTS) && tooMuchText(texts, weighted);
+  return { count:texts?.length || 1, texts, weighted, override, over, code:over && "unsupported-model-input" };
+}
+// The local sender joins paid parts and understands advanced input. Older
+// cached SDKs can split a single weighted request at a UTF-16 boundary.
+function localSpeech(n, text, cap){
+  if(!speaksInParts(n)) return false;
+  if(n.fields.extraJson && Object.hasOwn(musicTextOverrides(n.fields.extraJson) || {}, "input")) return true;
+  if(!cap || typeof text!=="string") return false;
+  const weighted = speechCap(n)?.weighted;
+  return text.length>cap || !!weighted && speechUnits(text.trim(), weighted)>cap;
+}
+// One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
+// is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
+async function speakInParts(n, texts, o){
+  const M = await loadMediaTools(), key = [n.id, o.lane || 0, M.mark(JSON.stringify([n.fields.model, o.extra, texts]))].join(" "), nth = i=> (i+1) + "/" + texts.length;
+  return await M.inParts({ kept:o.kept, key, count:texts.length, signal:o.signal, t,
+    step:i=> o.step(nth(i)),
+    async send(i){
+      const audio = await o.send(texts[i], key + " part " + i, nth(i));
+      const file = await fetch(audio).then(r=> r.ok ? r.blob() : null).catch(()=> null);
+      return { audio, file };
+    },
+    last:part=> !part.file,   // a link that this page can’t read can’t be joined, so nothing more is paid
+    async finish(parts){
+      const read = parts.filter(p=> p.file), heard = speechTotal(texts.slice(0, read.length || 1), o.weighted);
+      if(read.length<texts.length){
+        const message = o.weighted==="utf8" ? t("The parts can’t be joined here, so only the first {to} of {from} UTF-8 bytes are read out.")
+          : t("The parts can’t be joined here, so only the first {to} of {from} characters are read out.");
+        n._sent = { text:message.replace("{to}", heard).replace("{from}", speechTotal(texts, o.weighted)) };
+      }
+      if(!read.length) return { audio:parts[0].audio };
+      const audio = URL.createObjectURL(read.length>1 ? await M.joinSounds(read.map(p=> p.file)) : read[0].file);
+      read.forEach(p=> URL.revokeObjectURL(p.audio));
+      return { audio };
+    } });
+}
+function tooMuchText(texts, weighted){
+  if(!texts) return weighted==="utf8" ? t("A character needs more UTF-8 bytes than this model allows. Choose another model.")
+    : t("A Han character needs two units, but this model allows only one. Choose another model.");
+  const message = weighted==="utf8" ? t("This text is too long for this model: {n} UTF-8 bytes, and at most about {most} go in one run. Shorten it, or choose another model.")
+    : t("This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.");
+  return message.replace("{n}", speechTotal(texts, weighted)).replace("{most}", speechTotal(texts.slice(0, MOST_PARTS), weighted));
+}
 // Speech joins a text that goes in parts into one sound here, so that sound is a file, whatever the model answers with. Only for a text
-// and a model that are known before the run. speechCap(step): the most characters its model takes at once.
+// and a model that are known before the run. speechCap(step) gives the request limit and counting rule.
 function spokenInParts(src, links, byId){
   const known = (port, typed)=>{ const wire = links.find(l=> l.to.node===src.id && port.test(l.to.port) && !leftEmpty(byId(l.from.node))); return wire ? sureText(wire, links, byId) : typed; };
   const text = known(/^(text|prompt)$/, src.fields.prompt), as = { ...src, fields:{ ...src.fields, model:known(/^model$/, src.fields.model) } };
-  return !!text && !!as.fields.model && speaksInParts(as) && speechTexts(String(text), speechCap(as)).length>1;
+  if(!text || !as.fields.model || !speaksInParts(as)) return false;
+  const rule = speechCap(as);
+  return !!rule && speechPlan(String(text), musicTextOverrides(known(/^extraJson$/, src.fields.extraJson)), rule).texts?.length>1;
 }
 // What stops a step because such a Speech is wired to it, or "". it: as for linkProblem. The rest of the run goes on without it (leftOut).
 function spokenLinkProblem(n, it, links, byId){
@@ -1165,6 +1402,51 @@ function modelPortName(port){
     middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice", background_music:"background music" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
+}
+// Read metadata once per recording. Repaint the estimate when the
+// duration arrives, without waiting to show the graph or app.
+const AVATAR_AUDIO_SECS = new Map();
+// Track only the readings started here. Bundled samples come with a
+// duration and must survive graph changes without opening the file.
+const AVATAR_AUDIO_READS = new Map();
+function pruneAvatarAudio(graph){
+  if(!AVATAR_AUDIO_READS.size) return;
+  const unused = new Set(AVATAR_AUDIO_READS.keys()), sources = new Map(graph.nodes.map(n=> [n.id, n]));
+  // Keep every wired voice. A size limit would re-read live recordings
+  // each time a previous measurement repaints a large workflow.
+  for(const { from, to } of graph.links){
+    if(to.port!=="audio" && to.port!=="audio2") continue;
+    unused.delete(avatarAudioSource(sources.get(from.node), from.port));
+    if(!unused.size) return;
+  }
+  for(const url of unused){
+    AVATAR_AUDIO_READS.delete(url);
+    AVATAR_AUDIO_SECS.delete(url);
+  }
+}
+function cachedAvatarSeconds(url, refresh){
+  if(AVATAR_AUDIO_SECS.has(url)) return AVATAR_AUDIO_SECS.get(url);
+  if(AVATAR_AUDIO_READS.has(url)) return null;   // pending or unreadable
+  const token = Symbol();
+  AVATAR_AUDIO_READS.set(url, token);
+  cleanVoiceMediaSeconds(url, false).then(seconds=>{
+    // A removed recording may even have been reconnected in the meantime.
+    if(AVATAR_AUDIO_READS.get(url)!==token || !(seconds>0)) return;
+    AVATAR_AUDIO_SECS.set(url, seconds);
+    refresh();
+  });
+  return null;
+}
+// An upload already has a file before its first run. Do not open a link
+// from a shared workflow for a price, or measure a replaced recording.
+function avatarAudioSource(src, port){
+  if(src?.type==="aupload"){
+    const { audio, url } = src.fields || {};
+    if(typeof audio==="string" && /^(data:|blob:|examples\/)/i.test(audio)) return audio;
+    return url && (!audio || audio===url) ? openedLink(src) : "";
+  }
+  const held = src?.out?.[port];
+  return held && typeof currentResult==="function" && currentResult(src) ? held : "";
 }
 // Two people: the longer voice when they speak together, both voices when they take turns.
 function avatarVoiceSecs(opts, left, right){

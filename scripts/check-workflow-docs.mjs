@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
+import { ENDPOINTS } from './lib/model-endpoints.mjs';
 import { edits, changes } from './lib/practice.mjs';
 import { nodeKinds } from './check-example-models.mjs';
 import { terminalNodeCheck } from './play-engine.mjs';
@@ -71,7 +72,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button, examples and installation snippets use one tested release.
-const version = '0.40.0';
+const version = '0.40.1';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
@@ -127,6 +128,9 @@ for (const name of ['save-step', 'catalog', 'video-models']) {
   assert(inputs?.includes('<code>' + name + '</code>'), 'Missing Action input ' + name);
 }
 const setup = cli.split('id="current-runner"')[1].split('</section>')[0];
+const chatSettings = cli.split('id="chat-settings"')[1]?.split('</section>')[0];
+assert(chatSettings?.includes('href="https://api.nano-gpt.com' + ENDPOINTS.chat + '"'));
+for (const part of ['data', 'chat', '--catalog models.json']) assert(chatSettings.includes('<code>' + part + '</code>'));
 const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [

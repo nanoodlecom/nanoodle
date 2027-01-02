@@ -10024,6 +10024,52 @@
         "warnings": []
       }
     },
+    "media/game#repeated-file-section": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Output a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {"content":{"length":6558,"sha256":"6fdf851dbe206555bc7dc017231b1040d567e56ccf3dc76f09c24ba8a511d505"},"role":"user"}
+            ],
+            "model": "m",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "extraOutputs": {
+          "g": {
+            "cast": "{{out}}/Game_cast.jpg",
+            "image": "{{out}}/Game_image.jpg",
+            "map": "{{out}}/Game_map.jpg",
+            "report": "finished: every check holds\nok    the page loads and answers\nok    no errors\nok    the canvas is painted\nok    something moves without input\nok    the arrow keys change something after Enter and Space\nok    show(\"map\") draws a picture\nok    show(\"cast\") draws a picture\nok    at least 3 plays, all pass\nok    the recorded keys of the win play win again on a fresh page\nok    play \"walks right\"\nok    play \"the edge stops you\"\nok    play \"time runs out\"\nok    play \"win\" (autopilot, 4 s, ended in scene won)"
+          }
+        },
+        "gated": [],
+        "nodes": {"g":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Game":"{{out}}/Game.html"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "media/game#parts": {
       "requests": [
         {
@@ -10778,6 +10824,267 @@
         "warnings": []
       }
     },
+    "provider/llm-temperature#saved": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"max_tokens":1500,"messages":[{"content":"n","role":"user"}],"model":"short","reasoning_effort":"high","temperature":1},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"n":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"N":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": [{"code":"setting-dropped","nodeId":"n"}]
+      }
+    },
+    "provider/llm-temperature#override": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"n","role":"user"}],"model":"warm","temperature":0.3},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"n":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"N":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": [{"code":"setting-dropped","nodeId":"n"}]
+      }
+    },
+    "provider/llm-temperature#wired": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"n","role":"user"}],"model":"short","temperature":1},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "m": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "n": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "t": {"costUsd":null,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"N":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-temperature#wired-model": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"n","role":"user"}],"model":"short","reasoning_effort":"high","temperature":1},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [],
+        "gated": [],
+        "nodes": {"m":{"costUsd":null,"error":null,"runId":null,"status":"done"},"n":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"N":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": [{"code":"setting-dropped","nodeId":"n"}]
+      }
+    },
+    "provider/llm-temperature#defaults": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"a","role":"user"}],"model":"cool","temperature":0.5},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"b","role":"user"}],"model":"cool","temperature":0},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"c","role":"user"}],"model":"point","temperature":0.4},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"d","role":"user"}],"model":"cool","temperature":0.25},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.04,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "a": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "b": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "c": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "d": {"costUsd":0.01,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"A":"ok","B":"ok","C":"ok","D":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-temperature#incomplete": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"bad","role":"user"}],"model":"bad","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"partial","role":"user"}],"model":"partial","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"reversed","role":"user"}],"model":"reversed","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"route","role":"user"}],"model":"route","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"unknown","role":"user"}],"model":"unknown","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"unlisted","role":"user"}],"model":"unlisted","temperature":2},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.060000000000000005,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "bad": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "partial": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "reversed": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "route": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "unknown": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "unlisted": {"costUsd":0.01,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {"BAD":"ok","PARTIAL":"ok","REVERSED":"ok","ROUTE":"ok","UNKNOWN":"ok","UNLISTED":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "provider/llm-temperature#locked": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"a","role":"user"}],"model":"google/gemini-4-carbon"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"messages":[{"content":"b","role":"user"}],"model":"openai/gpt-5.2","temperature":1.5},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.02,
+        "errors": [],
+        "gated": [],
+        "nodes": {"a":{"costUsd":0.01,"error":null,"runId":null,"status":"done"},"b":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"A":"ok","B":"ok"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
     "provider/llm-video#catalog-no-video": {
       "requests": [],
       "exit": 1,
@@ -10857,6 +11164,428 @@
         "promptTrims": [],
         "remainingBalance": null,
         "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "provider/motion-answers#answers-with-small-mistakes": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a10: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a11: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a12: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a13: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a14: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a15: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a16: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a1: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a2: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"custom\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": [\n    [\n      0,\n      11,\n      50\n    ],\n    [\n      15,\n      33.5,\n      20\n    ],\n    [\n      30,\n      20,\n      50\n    ]\n  ]\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a3: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"custom\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": [\n    [\n      0,\n      11,\n      50\n    ],\n    [\n      15,\n      33.5,\n      20\n    ],\n    [\n      30,\n      20,\n      50\n    ]\n  ]\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a4: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a5: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a6: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a7: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a8: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a9: change it\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.16,
+        "errors": [
+          {"code":"empty-result","name":"a point that is changed already, and a like line in the next one","nodeId":"a2"},
+          {"code":"empty-result","name":"a point that is not in the file","nodeId":"a3"},
+          {"code":"empty-result","name":"a line left out between the old ones","nodeId":"a4"},
+          {"code":"empty-result","name":"one space too few at the right line, and a line like it above","nodeId":"a5"},
+          {"code":"empty-result","name":"a line moved down, and one space too many","nodeId":"a11"},
+          {"code":"empty-result","name":"the same, in a fence that is left open","nodeId":"a13"},
+          {"code":"empty-result","name":"the same, without a fence","nodeId":"a14"}
+        ],
+        "gated": [],
+        "nodes": {
+          "a1": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a10": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a11": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a12": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a13": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a14": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a15": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a16": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a2": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a3": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a4": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a5": {"costUsd":0.01,"error":"Motion director could not apply this edit. Try a smaller change.","runId":null,"status":"error"},
+          "a6": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a7": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a8": {"costUsd":0.01,"error":null,"runId":null,"status":"done"},
+          "a9": {"costUsd":0.01,"error":null,"runId":null,"status":"done"}
+        },
+        "outputs": {
+          "a blank line behind the last one": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "a context line that is a copy of the added one": "{\n  \"path\": \"drift\",\n  \"x\": 5,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "a line count that is too high, in a fence that is closed": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "a line left out between the old ones": null,
+          "a line moved down, and one space too many": null,
+          "a point that is changed already, and a like line in the next one": null,
+          "a point that is not in the file": null,
+          "a wrong line number for lines that stand once": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "an empty line within a hunk": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "one space too few at the right line, and a line like it above": null,
+          "one space too few without numbers": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 20,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "only the old lines counted too high, in a fence that is closed": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "right counts, in a fence that is left open": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+          "the same, in a fence that is left open": null,
+          "the same, without a fence": null,
+          "two hunks with right numbers, one with a blank line": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 42,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 1,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"empty-result"},
+        "warnings": []
+      }
+    },
+    "provider/motion-request#request": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {
+                "content": "Edit only motion.json, the plan for one 2D animation. Return a unified diff with headers --- a/motion.json and +++ b/motion.json. Quote removed lines exactly. Keep every key and leave every unrequested setting unchanged. Keep the file valid JSON. Never add code or links.\n\npath is drift (sway and bank), orbit (clockwise), figure8, bounce (vertical), still or custom.\nx and y set the center in percent across and down the frame, 0 to 100. size is 1 to 100 percent of the shorter side. Leave room around the subject.\ntravel is the distance from center in percent, 0 to 45. tilt is clockwise degrees, -360 to 360. cycles is 1 to 6 whole repeats per movie. trail is 0 to 8 whole afterimages.\neffect selects particles behind the subject. Use none, fireflies (a twilight meadow), current (silk ribbons of light), stars (star trails), aurora (northern lights over a lake), petals (cherry blossoms), galaxy (spiral galaxy) or rain (neon rain over a city). Change it only when asked.\nFor custom, keep x, y and travel in the file. Movement comes from points, a list of 2 to 16 [timePercent, xPercent, yPercent] triples. Start time at 0 and increase it strictly below 100. The path returns to the first point at 100. Coordinates range from 0 to 100. For every other path, points must be [].\nOutput a full unified git diff into a \"```diff\" block.\nReturn a unified diff that git apply can read. Use relative paths, both file headers and accurate hunk counts. Include unchanged context when available.\n```diff\ndiff --git a/file.py b/file.py\n--- a/file.py\n+++ b/file.py\n@@ -1,2 +1,2 @@\n-def old():\n+def new():\n     return 42\n```\nUse --- /dev/null to create a file and +++ /dev/null to delete one. A deletion must remove the entire original file. Preserve unrelated text and final newlines.\n",
+                "role": "system"
+              },
+              {
+                "content": "a: three turns\nFile: motion.json\nContent:\n{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 1,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}",
+                "role": "user"
+              }
+            ],
+            "model": "m",
+            "temperature": 0
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.0123,
+        "errors": [],
+        "gated": [],
+        "nodes": {"a":{"costUsd":0.0123,"error":null,"runId":null,"status":"done"}},
+        "outputs": {
+          "Plan": "{\n  \"path\": \"drift\",\n  \"x\": 50,\n  \"y\": 50,\n  \"size\": 42,\n  \"travel\": 18,\n  \"tilt\": 0,\n  \"cycles\": 3,\n  \"trail\": 0,\n  \"effect\": \"none\",\n  \"points\": []\n}"
+        },
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
         "warnings": []
       }
     },
@@ -12074,6 +12803,86 @@
     "negative_prompt=text;+strength=0..1/0.05@0.6;output_format=jpeg|png|webp": "z-image-base",
     "negative_prompt=text;num_inference_steps=1..12@9;guidance_scale=0..20/0.1@0": "z-image-turbo",
     "+strength=0..1/0.05@0.6": "z-image-turbo-image-to-image"
+  },
+  "sharedAssets": {
+    "src/page-assets/face/acoustic.mjs": "f68d076bd98c7a4d514c1086e9cd66700120106cea29b2101c09c14f9b5b2a3e",
+    "src/page-assets/face/gestures.mjs": "1e985058e384e5c45de4343ee604b005e83dbb1333c87e7ecd79752cc89ae2b5",
+    "src/page-assets/face/opening.mjs": "d7aecf78f26824d51be4bc50058cbd805972669a291c4ff54df216eaee286a97",
+    "src/page-assets/face/phones.mjs": "5afc2a1b85728cbf51c17ee312ca9799a87e5aeb91c8c96442ae871f648a34da",
+    "src/page-assets/face/voice.mjs": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
+    "src/page-assets/face/words.mjs": "b765940446efa6370f775e52b400954d568e783fb67dc61afb47fa81d82e1eed",
+    "src/page-assets/film-out.mjs": "e0a79e0665342fe98720ff5e3158167355f22d72b6ef8a8d7378c54977bf2826",
+    "src/page-assets/humanoid/net.mjs": "3ee6b9c6be18df34fd0464cb213e4194e07ab65de483cef14dcd6e12f2c788dc",
+    "src/page-assets/image-settings.json": "386d132ee2a366111b2644acecd581ed1b0a583b0ff4d44945678e1f3884e237",
+    "src/page-assets/lettering/card.mjs": "18b94d83eeef17ea25a14e60554a5e197a4529d8fbf8efbcd8a22dce06c3e731",
+    "src/page-assets/lettering/film.mjs": "e0502fb961e74dcecd420c6d7bc5c3c9c99351ac2ecec7233612f61c58e7ce3b",
+    "src/page-assets/lettering/film/aurora.json": "a2dd5afcee6836366c7fe4e39f72316553606fca0d6c9d36e5c14a72238594f6",
+    "src/page-assets/lettering/film/candycane.json": "d1eba7bba45331c52bf2f3741c001e983c97fb61be82477e0d59aad62fca968e",
+    "src/page-assets/lettering/film/chrome.json": "87d26429e7be3ca6a79cdaeaa1e4ee76fd8d1dd9b41cea087226b1278ac04c9f",
+    "src/page-assets/lettering/film/cloud.json": "bc0ccab3e7cda8e9e50846dd30af69e9be8a2bdbeb3e3a663c77b71a3cd5eed9",
+    "src/page-assets/lettering/film/fire.json": "602734db6ad3623213ec43f1fc3fed5a231c496e870d0fb5e061192a5fa98c56",
+    "src/page-assets/lettering/film/fireflies.json": "25eaddf305cae0456006c6aa1a88d40a1ace1363f8c0862201a317eb18842bd0",
+    "src/page-assets/lettering/film/fireworks.json": "4d9f59a4c516deed073de94bdcc2b67301e5ccf3cd0093c453146410e1ca660e",
+    "src/page-assets/lettering/film/glitch.json": "051ae57a146459f8c5f17a2f6a733b0d3fc0131f1926846905404f644e0c7627",
+    "src/page-assets/lettering/film/gold.json": "aa7e6c13fb0de3a6f66e07dfa621073fbfd329ed70484cbbea72531c29c616e8",
+    "src/page-assets/lettering/film/koi.json": "b528b7493fd19e8db150a5066f840050f3b0044a57a4ea610fd475ec7e985811",
+    "src/page-assets/lettering/film/lightpen.json": "3e90c55d49d44b9753b11fa232ef668c1dd4191b8e7b2dd6b66b04f90069499b",
+    "src/page-assets/lettering/film/marquee.json": "9487a28a73fd72c0bb0f406d585862567e9c88eadbcb642d0de3348308218325",
+    "src/page-assets/lettering/film/neon.json": "4e52ed41a7e838d05a5f46b29992e06a48d0cdf2179214de6ea1fadf9ccb6a46",
+    "src/page-assets/lettering/film/notices.json": "7ead8756621c310db9fc1a00dd7191d51fcb206a7899e2760c7ea49ee1eb3e89",
+    "src/page-assets/lettering/film/petals.json": "d8d9156f3aa5b9d79f8909a998d881f852e68be25edcd886227a0385427229e0",
+    "src/page-assets/lettering/film/snow.json": "7b44c061e9d32452efe76d13987ab6174f40eb9f1e9a55b39d54a26553a537cf",
+    "src/page-assets/lettering/film/stardust.json": "2350bc76988b5b5df831c2761cc731a8fd0bdabe14cad28f783103a9e5b7aaac",
+    "src/page-assets/lettering/film/swings.json": "55fa071dd8866f96a3358914743371d51d5f0bd637cc89b32a7cc9a611d5e91d",
+    "src/page-assets/lettering/film/tiles.json": "5311fd6156c59c3e286d848a98fc124aadbd8af3a6fb608579515a6b910c8ddd",
+    "src/page-assets/lettering/film/train.json": "3fe71150083c8a20d2e35694d7dc7bc8eafcb2593ce049f5670c7cac1862ad68",
+    "src/page-assets/lettering/fonts/abril-fatface-latin-ext.woff2": "c7cc6ab22643e87e9693f54ad411dde5012b5d4f96f53408f52c541144be9b6a",
+    "src/page-assets/lettering/fonts/abril-fatface-latin.woff2": "edf7a1f3bc22e815ea426b102fa0493d20af482b242066e689a1263ebb2eeb68",
+    "src/page-assets/lettering/fonts/alfa-slab-one-latin-ext.woff2": "7b891f87cdd8387776924bc9c30cdc8e7cfe5e97161f54e89a6a710961ca6110",
+    "src/page-assets/lettering/fonts/alfa-slab-one-latin.woff2": "48a110c7fda81f9921a6437e1a813dcea56df5a9f52f778c7b2f2151e36e4f2c",
+    "src/page-assets/lettering/fonts/fredoka-latin-ext.woff2": "e5272989e860007c4dbb922c687aeea68d74ac0f4bcc6c052f1c21cffaec637d",
+    "src/page-assets/lettering/fonts/fredoka-latin.woff2": "ee61b48acab42fcfee4e1c398b03bbae7e09d1be8471779c440a97dc85118c16",
+    "src/page-assets/lettering/fonts/graduate-latin.woff2": "be007a2cb32338395f23479de12114f74e3a2184aec585fd195514fb515a24cd",
+    "src/page-assets/lettering/fonts/pacifico-latin-ext.woff2": "0e2fe23a0a87bf572e6463b29ea7782e1898d87d6399698ad9fb40b676e13758",
+    "src/page-assets/lettering/fonts/pacifico-latin.woff2": "99ec044ad9040a708e38f90ebd5984ca03fc46afeee26d5c77c4769c66ed89e2",
+    "src/page-assets/lettering/fonts/pirata-one-latin-ext.woff2": "c39e40554b6ead2a6921598b88ca8fffb52a83e35f1f726cb5f92aeade01db0d",
+    "src/page-assets/lettering/fonts/pirata-one-latin.woff2": "44b3b2295b8458efd2772a35dad4060f7bd6c434b6c39b31181ca9dff2175576",
+    "src/page-assets/lettering/fonts/rye-latin-ext.woff2": "72b10a4372e2d168d4de3ed9d3ed2b7f37b29c643353faf86da3b098e4c75ed8",
+    "src/page-assets/lettering/fonts/rye-latin.woff2": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b",
+    "src/page-assets/lettering/lettering.mjs": "4a97bcf61b814c68cb6e23fe4a1252879fcccfbcd080776b11303a9ce0361491",
+    "src/page-assets/lettering/picker.mjs": "526d82361f1da09872b1461b0bc0254d9c2385c4372ce85fbd4eea1bf95bc967",
+    "src/page-assets/makers/page.html": "407980b28094efa4211331d8cfad7cb3e341fdcfe02b2c10879f64f39025249b",
+    "src/page-assets/motion.mjs": "892c3354a16a53810ef599e2809bbe0d08519917a0ced48dfb8392f9df2269fe",
+    "src/page-assets/motion/aurora.mjs": "4acb18d72f2c4029fb4412adc0771bf17d4a888255c68e47374a941b65d22a40",
+    "src/page-assets/motion/butterfly.mjs": "20ef14c492c764c7eee9947b9a38f20668a1e6825bba7fc4a8b574ecc969d79b",
+    "src/page-assets/motion/card.mjs": "145bb40d5b00b0d8363eb7e4d1e14b9a50aef787c1cfc895660b3dc92a9d5d8b",
+    "src/page-assets/motion/current.mjs": "5ac4af3c76c2fd2fc30cd44528f67f5a448047cbc37a856045bdd250ae743784",
+    "src/page-assets/motion/director.mjs": "e11aedd4755e164bce5243cd73b9c4ec19ff61a7dd4ace4c7c65a4980284a806",
+    "src/page-assets/motion/galaxy.mjs": "9af7bfa906ba2d1dc4c88c79d46b9b9de5ac704e5b6321cd7875078678d47001",
+    "src/page-assets/motion/ink.mjs": "04d3605806fdb13c43ff9b105098fffcc70ae517720a77afea975e4c17c4adc4",
+    "src/page-assets/motion/meadow.mjs": "f5cd69a629502355aaa83904daae19ec98cf7424a0826bbf3df40a391fe7a8f2",
+    "src/page-assets/motion/morph.mjs": "1a39cda4171ca73487fb209243c752d82a90c3aa67f0db65abedf0f1a19085bb",
+    "src/page-assets/motion/particles.mjs": "229c60435ab05d6ed8a7ffb0dabfe009f3fe46b98b77e4d82688758724301b5c",
+    "src/page-assets/motion/patch.mjs": "bc713cad3d0ed84901e01e0fc8a9b141fe681660bec15a329203027e8109b5c8",
+    "src/page-assets/motion/petals.mjs": "3ac42cbe01074b012a5a44f9534a2e3d3a96ff52b6b89a83a2fa6385dffe7b54",
+    "src/page-assets/motion/plan.mjs": "476327f75b6bd611b8c0bbbfaf9eeb592d45476e8a3d456afe51c037bd925967",
+    "src/page-assets/motion/rain.mjs": "99d5d7eeeb28702696b1c6f8ce5e5050840bca35ea756bdb1b8c418393d21598",
+    "src/page-assets/motion/sea.mjs": "ee5b94f9483b4236f0d32a6bab88de89093eb92e848b34c8c8e80225956c7e47",
+    "src/page-assets/motion/stars.mjs": "87b3500e37ff433cbbbf4f2136bca5ec4cc93580d0153e21da505edabe5f7497",
+    "src/page-assets/page.html": "e489b56ce69657227020065b480b9d8065e397ea7805d1f063e9ddbd0d8f40a2",
+    "src/page-assets/qr/qr.mjs": "b938d87d277baf4acc1ac4066cd29c94df932d21b6bbf19241a8f364c7b56609",
+    "src/page-assets/righteous/righteous-latin-ext.woff2": "5cdd7df84db547c59608d392341fd82e334e04562c0826ab4451942da40a0c50",
+    "src/page-assets/righteous/righteous-latin.woff2": "17055c538efddf7a754a98bb7db3d15405316dfb4645c287421ed3e7f8769144",
+    "src/page-assets/texture/recipe.mjs": "3c9c5e76fa1374c5182af3c7ef4f53e4484c30a1b162a909f1bda2b2d6b0dcab",
+    "src/page-assets/texture/texture-net-2.json": "16295bdadc936505393d188846f4074a45ad8cc88782db5dc41b6c1da7261161",
+    "src/page-assets/texture/texture-net.json": "5a31029a03fb01a524238c8644f4e8539ac94ab0f9a430a46e6bbabe0c3e82ab",
+    "src/page-assets/texture/texture.mjs": "c59d4c8745d3fe87ef1483d95575e332633ee37e5e59bc3c7731f3fe12020c37",
+    "src/page-assets/vlettering.mjs": "72c87f934d5bd5ccaf062898ced5100545178939242299364579cd3d4dcdd8fb",
+    "src/render3d-assets/addons/environments/RoomEnvironment.js": "85869bdd22f7cf0b22e68dcefe6cb710480af0f5c901a76f7a7764fd07fc8014",
+    "src/render3d-assets/addons/loaders/GLTFLoader.js": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",
+    "src/render3d-assets/addons/utils/BufferGeometryUtils.js": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
+    "src/render3d-assets/scene.html": "d3fe8ac29fdda17ee919471d5dcc7e7f6ebdd7c46dea7c5709a7ba89fe10a52e",
+    "src/render3d-assets/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
   },
   "fixtures": {
     "groups": {
@@ -14096,7 +14905,7 @@
       "media/soundtrack-keep-sound#settings": "TEDm8HkmGQlfvWoeRsGCvs0bLAaz4M4d23QR9lULCec",
       "media/soundtrack-keep-sound#off": "3zk2qRsEO-4fhZOlN6Nvo7Pr35VlO8pyhwKZW_8gma0",
       "media/soundtrack-keep-sound#silent-video": "z-iYZc2_vdp-VDvthrHRy8X9TcqaV-GLwEaeQ1Y0cPQ",
-      "media/soundtrack-keep-sound#pictures-start-late": "9JnlSsqSt1b8YJoYFkbqDL3EcU6l54yYd8b-muE3UWQ",
+      "media/soundtrack-keep-sound#pictures-start-late": "enbD7pyay7RoL3K1oIRRIvM1BQl86aYozXSVx_PFz9o",
       "media/soundtrack-keep-sound#own-sound-starts-late": "mMi5_aRFqRa0Vp4yTgnUBat2nGG47D66RUZSkPHZUCg",
       "media/soundtrack-keep-sound#too-loud": "W9y-QwD8wBzOBPJO_xHuEXpWJs4qohRq9izNVAgte7I",
       "media/soundtrack-keep-sound#sides-stay-apart": "CUwl8LAoxFNyKFK6PtFy8lpcvrb1lvPdInUPa_k4Yn4",
@@ -14997,8 +15806,8 @@
       "provider/picture-shape#link": "ER7zF7TY4dO9AykugaJ6OEy8mwjWbsKFw1hobKYb1-s",
       "provider/picture-shape#link-that-cannot-be-read": "pXhp-s5dRa-I-ZA9rD8o7zqgepKxoSo-Zx0_amb-Qy0",
       "provider/picture-shape#link-to-something-else": "YsdqC34K4kkLjHH4cChyU8ZenADupXq5lohSNjz9FI0",
-      "provider/picture-shape#slow-link": "QE_p2tnWN6e7VVOotdVcAlgJ3-zKn4NTzIGNQR7jdac",
-      "provider/picture-shape#stop-while-looking": "Jl72Xd_4DHbJHewtnMSdiK2I90bhSvZLrYQ1P6LfPQY",
+      "provider/picture-shape#slow-link": "nbO1Vf17AJUP4Kzu0d7GSzaBUb2Vsn4vhpnvCqouTkQ",
+      "provider/picture-shape#stop-while-looking": "4CCV9hl26chjlB2k1xPynbhrF98SymnnPb9flQeUa5A",
       "provider/picture-shape#result-is-not-looked-at": "FXHQJTqtgp-MqDaW9Q26-bMa3DtnoSdPby3tR2hikG4",
       "provider/picture-slots#google-without-garment": "fsHSpvJRdmY1baQXAgM75yCWBkK5U_gd6axl0JsKq6o",
       "provider/picture-slots#google-without-person": "43hc9twR3R4fazzDxJgxotLoxOAyyKhpmbpZHMPg3cI",
@@ -18059,8 +18868,8 @@
     }
   },
   "provider": {
-    "bytedance/seedance-2.6": {"cases":12396,"digest":"Cy1m09--fFtgbYxSytXWpOVxb_35yYZSEO4QOWFbC2s"},
-    "bytedance/seedance-2.6-flash": {"cases":8264,"digest":"2APggZvaJ-eyd-2zl7LVtno3L_bqbUYCKO5c4mSpmRk"},
+    "bytedance/seedance-2.6": {"cases":12418,"digest":"Co7ikDFF2nNqydOigT3Y1xvUyd6BUHQuySlozAF9Hek"},
+    "bytedance/seedance-2.6-flash": {"cases":8286,"digest":"4lKswQ5G9RaTd4xI-PcxHPh8G8QDitd0qQfeTTP1xwA"},
     "bytedance/seedance-2.5-flash": {"cases":6156,"digest":"aIKxoGOljEF3VonUTRosTDP2wnMHpdGw49FQqSvs3B4"},
     "bytedance-seedance-2-0-video-edit-turbo": {"cases":912,"digest":"GzOOCM-ie0UszzsWKX7x3ngUdzqQcblsV-1spJXeN3c"},
     "bytedance-seedance-2-0-fast-video-edit-turbo": {"cases":912,"digest":"9SuEAzyLZnbzLEqmgmgNWgb6sT-0Y3ZO1dsJb8-73Uw"},
@@ -18608,7 +19417,11 @@
       "lipsync-override-2",
       "h3-saved",
       "h3-blank",
-      "h3-unsupported"
+      "h3-unsupported",
+      "dimensions-listed",
+      "dimensions-removed",
+      "dimensions-override",
+      "dimensions-wired"
     ],
     "mock": [
       "endpoint/requests#chat-with-system",
@@ -18679,6 +19492,7 @@
       "media/framing#fit-tall-overlay",
       "media/game#ambiguous-part",
       "media/game#repeated-part",
+      "media/game#repeated-file-section",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
@@ -18701,9 +19515,18 @@
       "provider/llm-media#catalog-no-vision",
       "provider/llm-media#catalog-no-audio",
       "provider/llm-media#catalog-row-without-capabilities",
+      "provider/llm-temperature#saved",
+      "provider/llm-temperature#override",
+      "provider/llm-temperature#wired",
+      "provider/llm-temperature#wired-model",
+      "provider/llm-temperature#defaults",
+      "provider/llm-temperature#incomplete",
+      "provider/llm-temperature#locked",
       "provider/llm-video#catalog-no-video",
       "provider/llm-video#catalog-video-input",
       "provider/llm-video#behind-an-open-gate-fails-then",
+      "provider/motion-answers#answers-with-small-mistakes",
+      "provider/motion-request#request",
       "provider/picture-limits#no-catalog",
       "provider/picture-shape#inpaint",
       "provider/split-song#six-sounds",
@@ -18774,6 +19597,7 @@
       "media/framing#fit-tall-overlay",
       "media/game#ambiguous-part",
       "media/game#repeated-part",
+      "media/game#repeated-file-section",
       "media/game#parts",
       "media/game#blind-model",
       "media/humanoid#fit-below-the-collar",
@@ -18792,7 +19616,15 @@
       "provider/image-request#model-options-seed",
       "provider/image-request#model-options-not-an-object",
       "provider/llm-media#catalog-row-without-capabilities",
+      "provider/llm-temperature#saved",
+      "provider/llm-temperature#wired",
+      "provider/llm-temperature#wired-model",
+      "provider/llm-temperature#defaults",
+      "provider/llm-temperature#incomplete",
+      "provider/llm-temperature#locked",
       "provider/llm-video#catalog-video-input",
+      "provider/motion-answers#answers-with-small-mistakes",
+      "provider/motion-request#request",
       "provider/picture-limits#no-catalog",
       "provider/picture-shape#inpaint",
       "provider/split-song#six-sounds",

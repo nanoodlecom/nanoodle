@@ -59,15 +59,23 @@ for (const status of [302, 403, 503]) {
 await assert.rejects(publicationFor(releases, () => current, pause, () => { throw new Error("Network error"); }), /Network error/);
 assert.equal(waits, 2);
 
+// The package listing can take over nine minutes to appear. A registry
+// can then report the correct version before its tarball is downloadable.
+calls = waits = 0;
+const delayed = await publicationFor(releases, () => calls++ < 19 ? behind : current, pause, url =>
+  new Response(null, { status: url === releaseFiles.npm.url && calls < 25 ? 404 : 200 }));
+assert.deepEqual(delayed, { ...current, attempts: 25 });
+assert.equal(waits, 24);
+
 calls = waits = 0;
 await assert.rejects(publicationFor(releases, () => behind, pause), /did not catch up/);
-assert.equal(waits, 10);
+assert.equal(waits, 24);
 waits = 0;
 const missing = url => new Response(null, { status: url === releaseFiles.crate.url ? 404 : 200 });
 await assert.rejects(publicationFor(releases, () => calls++ < 3 ? behind : current, pause, missing),
   /did not catch up.*nanoodle-1\.0\.3\.crate returned HTTP 404/);
-assert.equal(calls, 11);
-assert.equal(waits, 10);
+assert.equal(calls, 25);
+assert.equal(waits, 24);
 const changed = structuredClone(current);
 changed.releaseFiles.crate.sha256 = "1".repeat(64);
 calls = waits = 0;
