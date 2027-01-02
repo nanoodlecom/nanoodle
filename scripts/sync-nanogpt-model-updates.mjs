@@ -17,7 +17,7 @@
 //
 // Intent comes from the TITLE before the line is composed:
 //   retired/deprecated/removed  → "Retired: …"
-//   now use / default / upgraded / returns → "Updated: …" (not "New LLM models")
+//   now use / joins the subscription / default / upgraded / returns → "Updated: …" (not "New LLM models")
 //   price/pricing/cheaper/discount → "Pricing: …"
 //   a /provider/ link or "provider selector" in the body → "NanoGPT provider update: …"
 //     (a new NanoGPT inference provider for existing models, never "New … models")
