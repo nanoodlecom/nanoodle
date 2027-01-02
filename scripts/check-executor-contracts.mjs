@@ -20,7 +20,7 @@ import { beforePreview, checkObserved, observed, pictureProbe } from "./executor
 import { badNetwork, candidates, guardProbes, inputCases, noExamples, overrideCoverage, overrides, probes, replayCases, settingRefusals, trainedGame } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
-import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, networkMetadata, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
 import { checkReleases, installPins, readPublication, readReleases } from "./executors/releases.mjs";
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
@@ -837,12 +837,18 @@ for (const type of ["localskeleton", "moveset"]) {
   const reject = (id, text, step, ports) => ({ id, case: {
     graph: { nodes: [writer, { id: "w", type: "text", fields: { text } }, step],
       links: ports.map(port => ({ from: { node: "w", port: "text" }, to: { node: step.id, port } })) },
-    expect: { exit: 1, refused: step.id, runError: { code: "invalid-input" }, requestCount: 0 } } });
+    expect: { exit: 1, refused: step.id, requestCount: 0, runError: { code: "invalid-input",
+      message: { $contains: ports.includes("trained5") ? "A game takes at most 4 trained networks." : "not a network from Train Network" } } } } });
   const bad = reject(badNetwork, "hello", t, ["network"]);
   const badGame = reject("media/game-trained#invalid-text", "hello", g, ["trained2"]);
   const missing = reject("media/game-trained#source-needed-for-edit", "{{text:gale}}", t, ["network"]);
   missing.case.assets = { gale: { json: { nanoodle: "trained-network" } } };
   const five = reject("media/game-trained#too-many", "{{text:tide}}", g, ["trained", "trained2", "trained3", "trained4", "trained5"]);
+  const overflow = reject("media/game-trained#saved-plus-one", "{{text:gale}}",
+    { ...g, fields: { ...g.fields, game: "{{text:page}}" } }, ["trained5"]);
+  const record = { title: "Gale", known: "{{b64:z8}}" };
+  overflow.case.assets = { z8: { text: "\0", repeat: 8 }, stored: { json: record }, page: { text: networkMetadata },
+    gale: { json: { nanoodle: "trained-network", version: 1, ...record } } };
   const inputs = ["a", "b", "c", "d"];
   const game = { id: trainedGame, case: { assets: missing.case.assets, graph: {
     nodes: [...inputs.map(id => ({ id, type: "text", fields: { text: id === "d" ? "{{text:gale}}" : id } })), g],
@@ -850,8 +856,8 @@ for (const type of ["localskeleton", "moveset"]) {
     routes: [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400, json: { error: { message: "Stop before playing the game." } } }],
     expect: { exit: 1, errors: [{ nodeId: "g", code: "http" }], requestCount: 1, requests: [{ method: "POST", path: "/api/v1/chat/completions",
       auth: true, bodyExact: { model: "m", messages: [{}, {}] }, bodyText: { $not: { $re: "A{6}" } } }] } } };
-  const selected = basicCases([empty, bad, game, badGame, missing, five, { ...empty, id: "media/craft#trainnet" }]);
-  assert.deepEqual(selected, [empty, bad, game, badGame, missing, five]);
+  const selected = basicCases([empty, bad, game, badGame, missing, five, overflow, { ...empty, id: "media/craft#trainnet" }]);
+  assert.deepEqual(selected, [empty, bad, game, badGame, missing, five, overflow]);
   const replay = replayCases(table, selected).cases;
   assert.deepEqual(replay.map(c => c.name), [noExamples, badNetwork, trainedGame]);
   assert.equal(replay[0].inputs["t.prompt"], "stone floors");
@@ -862,6 +868,12 @@ for (const type of ["localskeleton", "moveset"]) {
     [bad, f => { f.graph.nodes[1].fields.text = "other"; }], [bad, f => { f.routes = empty.case.routes; }],
     [badGame, f => { f.graph.nodes.shift(); }], [badGame, f => { f.expect.requestCount = 1; }],
     [five, f => { f.graph.links.pop(); }], [five, f => { f.graph.links[4].to.port = "trained"; }],
+    [overflow, f => { f.graph.links[0].to.port = "trained2"; }],
+    [overflow, f => { f.expect.runError.message = badGame.case.expect.runError.message; }],
+    [overflow, f => { f.assets.page.text += "<p>game</p>"; }], [overflow, f => { f.assets.page.fixture = "other"; }],
+    [overflow, f => { f.assets.stored.text = "override"; }], [overflow, f => { f.assets.z8.text = "other"; }],
+    [overflow, f => { f.assets.stored.json.title = f.assets.gale.json.title = "{{text:page}}"; }],
+    [overflow, f => { f.assets.stored.json.title = f.assets.gale.json.title = "</script>"; }],
     [missing, f => { f.assets.gale.json.source = "recipe"; }],
     [game, f => { f.routes[0].status = 200; }], [game, f => { delete f.expect.requests[0].bodyText; }],
     [game, f => { f.graph.links[1].to.port = "game"; }], [game, f => { f.graph.nodes.at(-1).fields.game = "saved page"; }],

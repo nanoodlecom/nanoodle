@@ -53,7 +53,9 @@ const fabric = "jobs/video-fabric#";
 const fabricDefaults = fabric + "version-defaults";
 const speakers = "jobs/video-speakers#";
 const trainedPorts = ["trained", "trained2", "trained3", "trained4"];
+const savedOverflow = "media/game-trained#saved-plus-one";
 const networkRefusals = new Map([
+  [savedOverflow, ["g", ["trained5"], "{{text:gale}}"]],
   [badNetwork, ["t", ["network"], "hello"]],
   ["media/game-trained#source-needed-for-edit", ["t", ["network"], "{{text:gale}}"]],
   ["media/game-trained#invalid-text", ["g", ["trained2"], "hello"]],
@@ -250,13 +252,33 @@ function speakerRequests(jobs, requests) {
   });
 }
 
+// Only the metadata of an exported Game. Unpacking it leaves an empty
+// page. There is no game or network runtime, even if preflight regresses.
+export const networkMetadata = '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:" +
+  '"><script id="nanoodle-files">window.art={};</script><script id="nanoodle-files-networks">' +
+  'window.kitNetwork=(()=>{const settings={};const trained={' +
+  trainedPorts.map(port => '"' + port + '":{{text:stored}}').join(",") + '};})();</script>';
+
+function onlyNetworkMetadata({ page, stored, gale, ...tables } = {}) {
+  const { nanoodle, version, ...record } = gale?.json ?? {};
+  // The stored records and the incoming one use the same numbers. Only
+  // substitutions of zero bytes are allowed inside the serialized JSON.
+  return nanoodle === "trained-network" && version === 1 && isDeepStrictEqual(page, { text: networkMetadata }) &&
+    isDeepStrictEqual(stored, { json: record }) && !/[<>;]|\{\{(?!b64:z\d+\}\})/.test(JSON.stringify(record)) &&
+    Object.entries(tables).every(([key, part]) => /^z(4|8|16|32|36|144|256)$/.test(key) &&
+      isDeepStrictEqual(part, { text: "\0", repeat: Number(key.slice(1)) }));
+}
+
 // Train Network must stop before it gets code to make examples. Game
 // can consume saved weights without source, but must stop before playback.
 const chatPath = "/api/v1/chat/completions";
 function safeNetworkCase(id, { command = "run", graph: { nodes, links }, assets, inputs, settings, then, routes, expect }) {
   if (command !== "run" || inputs || settings || then || expect?.exit !== 1) return false;
   // An existing game can be played before its first edit request.
-  if (nodes.some(n => n.type === "game" && n.fields?.game != null)) return false;
+  if (id === savedOverflow) {
+    if (nodes[2]?.fields?.game !== "{{text:page}}" || !onlyNetworkMetadata(assets)) return false;
+  } else if (nodes.some(n => n.type === "game" && n.fields?.game != null)) return false;
   const gale = assets?.gale;
   const sourceFree = gale?.json?.nanoodle === "trained-network" && Object.keys(gale).length === 1 && !("source" in gale.json);
   const oneError = (nodeId, code) => isDeepStrictEqual(expect.errors, [{ nodeId, code }]);
@@ -264,10 +286,13 @@ function safeNetworkCase(id, { command = "run", graph: { nodes, links }, assets,
     links[i].to?.node === node && links[i].to.port === port;
   if (networkRefusals.has(id)) {
     const [target, ports, text] = networkRefusals.get(id), [writer, source, step] = nodes;
+    // A malformed saved network and a fifth valid one have the same error
+    // code. Require each fixture to prove the intended reason for refusal.
+    const reason = ports.includes("trained5") ? "A game takes at most 4 trained networks." : "not a network from Train Network";
     return nodes.length === 3 && writer.type === "llm" && writer.id === "writer" && !!writer.fields?.prompt &&
       source.type === "text" && source.fields?.text === text && step.id === target && step.type === (target === "t" ? "trainnet" : "game") &&
       links?.length === ports.length && ports.every((port, i) => wire(i, source.id, target, port)) &&
-      (text !== "{{text:gale}}" || sourceFree) &&
+      (text !== "{{text:gale}}" || sourceFree) && isDeepStrictEqual(expect.runError?.message, { $contains: reason }) &&
       !routes?.length && expect.refused === target && expect.runError?.code === "invalid-input" && expect.requestCount === 0;
   }
   if (id === trainedGame) {
