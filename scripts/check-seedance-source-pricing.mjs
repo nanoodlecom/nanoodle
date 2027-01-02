@@ -39,7 +39,7 @@ for (const file of ['index.html','play.html']) {
   assert.equal(kind.modelFilter,'v2v',file+' Video edit');
   const lengths = ['5','15','8'].map(v=>[v,v]);
   const ctx = {
-    graph, STATE:{graph}, URL, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
+    graph, STATE:{graph}, URL, TextEncoder, optNode:n=>n.fields.optional===true, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
     byId:id=>graph.nodes.find(n=>n.id===id), $:()=>display, ensureRunCostEl:()=>display,
     portIdx:port=>Number(/\d+$/.exec(port)?.[0] || 1),
     graphHasGifImageNodes:()=>false, graphHasGifImageNodesPlay:()=>false,
@@ -62,12 +62,16 @@ for (const file of ['index.html','play.html']) {
   async function check(mode, source, duration, expected, options={}) {
     const { resolution='720p', measured, task, variant, type='vedit', label, notice='Video duration needed' } = options;
     const modelOpts = options.modelOpts || {mode,task,variant};
-    const fields = { model:model.id, prompt:'A ferry', resolution, duration:String(duration), modelOpts };
+    const fields = { model:model.id, prompt:options.prompt ?? 'A ferry', resolution, duration:String(duration), modelOpts };
     const saved = JSON.stringify(fields);
     const node = {id:'job',type,fields}, url = 'https://example.org/clip.mp4';
     const clip = {id:'clip',type:'vupload', fields:{video:url,duration:source}};
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
+    if(options.promptWire){
+      graph.nodes.push({id:"words",type:"text",fields:{text:""},...options.promptWire});
+      graph.links.push({from:{node:"words",port:"text"},to:{node:node.id,port:"prompt"}});
+    }
     for (const port of options.extraPorts || []) {
       const media = port.includes('video') ? 'video' : port.includes('audio') ? 'audio' : 'image', id = 'extra'+graph.links.length;
       const duration = options.references && port in options.references ? options.references[port] : 4;
@@ -480,6 +484,16 @@ for (const file of ['index.html','play.html']) {
   await check(undefined,null,5,null,{type:'tvideo',modelOpts:{mode:'reference-to-video',videoUrl:'https://example.invalid/saved.mp4'}});
   await check('text-to-video',null,5,0.4,{type:'tvideo'});
   const fal = {provider:'fal'};
+  const tooLong = "🦊".repeat(512)+"x", plain = {type:"tvideo", modelOpts:fal};
+  await check(undefined,null,5,null,{...plain,...unavailable,prompt:tooLong});
+  await check(undefined,null,5,null,{...plain,...unavailable,promptWire:{fields:{text:tooLong}}});
+  await check(undefined,null,5,null,{...plain,...unavailable,modelOpts:{...fal,reference_images:"[]"}});
+  await check(undefined,null,5,null,{...plain,...unavailable,extraPorts:["presenter_image"]});
+  await check(undefined,null,5,null,{...plain,...unavailable,type:"ivideo",extraPorts:["image","middle1"]});
+  await check(undefined,null,5,0.3552,{...plain,prompt:tooLong,promptWire:{fields:{text:"Short"}}});
+  await check(undefined,null,5,0.3552,{...plain,prompt:tooLong,promptWire:{type:"llm"}});
+  await check(undefined,null,5,0.3552,{...plain,promptWire:{fields:{text:"",optional:true}}});
+  await check(undefined,null,5,0.4,{...plain,prompt:tooLong,modelOpts:{provider:"auto"}});
   for (const type of ['tvideo','ivideo']) {
     const image = type==='ivideo', extraPorts = image ? ['image'] : [], mode = image ? 'image-to-video' : 'text-to-video';
     await check(undefined,null,5,0.4,{type,extraPorts,modelOpts:{provider:'auto'}});

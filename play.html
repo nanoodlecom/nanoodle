@@ -49666,6 +49666,15 @@ window.NoodleApp = (function () {
     if(!pricing || outputSecondsOnly(timed)
         || (!timed && pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !job)) return fields;
     const links = n && g?.links?.filter(l=> l.to.node===n.id) || [];
+    if(!edit && n && pixverseFal(fields.model, fields.modelOpts)){
+      const find = id=> g?.nodes?.find(s=> s.id===id);
+      const ports = links.filter(l=> typeof optNode!=="function" || !leftEmpty(find(l.from.node))).map(l=> l.to.port);
+      const inputs = plannedVideoInputs({ ...n, fields }, { id:fields.model }, ports, g?.links || [], find);
+      // A generic price query can omit the prompt. Validate any known prompt,
+      // and ignore a stale saved value while an upstream step writes its own.
+      const bad = pixverseFalProblem(n.type, fields.modelOpts, inputs, { prompt:fields.prompt ?? true });
+      return { ...fields, extraVideoInput:!!bad };
+    }
     if(timed==="unsupported" && !edit && videoInputJob(pricing, fields.modelOpts, false, false)==="direct_generation")
       return { ...fields, extraVideoInput:links.some(l=> /^(?:ref(?:audio|video)?\d*|endframe)$/.test(l.to.port)) };
     const main = links.filter(l=> l.to.port==="video");
@@ -50267,7 +50276,7 @@ window.NoodleApp = (function () {
     if(type!=="tvideo" && type!=="ivideo" || extra.task!=null && extra.task!=="generate"
       || extra.mode!=null && extra.mode!=="auto" && extra.mode!==mode
       || starts.length>1 || starts.some(key=> typeof extra[key]!=="string") || PIXVERSE_EXTRAS.some(set)
-      || videoFilled(inp).some(port=> /^(ref(video|audio)?\d*|endframe)$/.test(port)))
+      || videoFilled(inp).some(port=> isVideoExtraPort(type, port)))
       return t("PixVerse V7 on fal takes text or one starting image. Choose auto for references.");
     const text = String(inp.prompt ?? fields?.prompt ?? "").trim();
     if(!text) return t("This mode needs a prompt. Describe the result you want.");
