@@ -1,0 +1,93 @@
+{
+  "model": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
+  "spelling": "5afc2a1b85728cbf51c17ee312ca9799a87e5aeb91c8c96442ae871f648a34da",
+  "split": "dev",
+  "phones": {
+    "jsMAE": 3.38e-07,
+    "jsMax": 4.768e-06,
+    "jsParticleMAE": 0.048399065,
+    "step": 27500,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 8192,
+    "baselineLoss": 0.298084676,
+    "pairedLoss": 0.284341961,
+    "particleMAE": 0.000692296,
+    "quantizationMAE": 0.001302668
+  },
+  "filter": {
+    "jsMAE": 2.32e-07,
+    "jsMax": 2.384e-06,
+    "jsParticleMAE": 0.012941274,
+    "step": 400,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 1536,
+    "baselineLoss": 0.633010983,
+    "pairedLoss": 0.627672136,
+    "particleMAE": 0.008092673,
+    "quantizationMAE": 0.005118373
+  },
+  "affinity": {
+    "jsMAE": 4.6e-08,
+    "jsMax": 4.77e-07,
+    "jsParticleMAE": 0.019724352,
+    "step": 1000,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 3584,
+    "baselineLoss": 2.840967894,
+    "pairedLoss": 2.588241339,
+    "particleMAE": 0.008559816,
+    "quantizationMAE": 0.000930411
+  },
+  "render": {
+    "jsMAE": 2.7e-07,
+    "jsMax": 1.2398e-05,
+    "jsParticleMAE": 0.064547136,
+    "step": 400,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 1024,
+    "baselineLoss": 0.531859219,
+    "pairedLoss": 0.53110534,
+    "particleMAE": 0.013524875,
+    "quantizationMAE": 0.001035602
+  },
+  "stability": {
+    "jsMAE": 2.08e-07,
+    "jsMax": 2.146e-06,
+    "jsParticleMAE": 0.024131292,
+    "step": 2000,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 5120,
+    "baselineLoss": 0.481958419,
+    "pairedLoss": 0.481580734,
+    "particleMAE": 0.015900044,
+    "quantizationMAE": 0.002615558
+  },
+  "subband": {
+    "jsMAE": 2.5e-08,
+    "jsMax": 4.17e-07,
+    "jsParticleMAE": 0.008698485,
+    "step": 400,
+    "exported": 64,
+    "prior": 20000,
+    "examples": 1024,
+    "baselineLoss": 0.544678032,
+    "pairedLoss": 0.542881131,
+    "particleMAE": 0.008383373,
+    "quantizationMAE": 0.00023427
+  },
+  "int8Dev": {
+    "words": 12489,
+    "exact": 0.594203,
+    "empty": 0
+  },
+  "int8Test": {
+    "words": 12633,
+    "exact": 0.594791,
+    "empty": 0
+  }
+}

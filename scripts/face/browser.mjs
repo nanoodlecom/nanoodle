@@ -983,7 +983,7 @@ async function player(live = false) {
     await p.locator("#agentbtn").click();
     await p.locator("#agentcopy:enabled").waitFor();
     const command = await p.locator("#agentraw").textContent();
-    assert.ok(command.startsWith('npx nanoodle@0.39.2 run "'));
+    assert.ok(command.startsWith('npx nanoodle@0.40.0 run "'));
     assert.match(command, /^npx nanoodle@[\d.]+ run "[^"]*#a=[\w-]+"/);
     assert.match(command, /--input "[^"]+=@model1\.glb"/);
     if (live) assert.doesNotMatch(command, /@audio/);

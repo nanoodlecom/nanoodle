@@ -1,6 +1,31 @@
 # Comparing the four voices
 
-[Play the game](https://nanoodle.com/examples/face/starport-radio/) · [Voice interface](README.md) · [Training notes](TRAINING.md) · [Release measurements](measurements.json)
+[Play the game](https://nanoodle.com/examples/face/starport-radio/) · [Voice interface](README.md) · [Training notes](TRAINING.md) · [Studio 4 measurements](studio4.json) · [Earlier measurements](measurements.json)
+
+## Studio 4
+
+Studio 4 keeps all four characters and uses [conditional ParticleGAN for all eleven generators](SEQUENCES.md). The spelling generator got 344 more held-out words exactly right. On complete lines, the outcome depended on the material. The automatic quality estimates were close. These tests cannot tell us which voice people prefer.
+
+| Measure | Studio 3 | Studio 4 |
+| --- | ---: | ---: |
+| Exact pronunciations / 12,633 words | 7,170 | 7,514 |
+| Game dialogue, Wav2Vec2 word edits / 1,332 | 37 | 35 |
+| Game dialogue, Whisper word edits / 1,332 | 7 | 7 |
+| Game dialogue, predicted quality (UTMOS) | 4.049 | 4.052 |
+| ARCTIC, Wav2Vec2 word edits / 3,840 | 202 | 216 |
+| ARCTIC, Wav2Vec2 letter edits / 16,576 | 309 | 306 |
+| ARCTIC, predicted quality (UTMOS) | 4.047 | 4.046 |
+| ARCTIC, average acoustic distance | 0.295 | 0.288 |
+| ARCTIC, correct character / 428 | 428 | 428 |
+| Two weight modules, bytes | 1,269,681 | 1,262,905 |
+
+[The spelling check](sequence-report.json) uses the JavaScript player with both dictionary shortcuts disabled. We selected step 27,500 on 12,489 development spellings. The [game lines](watch.json) and 107 ARCTIC test sentences were each read once per character, using natural delivery and take 1. Whisper base.en and Wav2Vec2 evaluated each clip independently. These are transcription edits, which can include errors made by the recognizer. For ARCTIC the distances to recorded intonation, rhythm and pulse regularity decreased. The distances for resonance and articulation increased. The largest change in word errors was for Lux, from 55 to 63. Names and short commands still deserve a listening check.
+
+We screened eight combinations on 144 development readings each. We took four forward, replaced their shared spelling generator with the development winner, and applied the [same ranking and eligibility rules](#choosing-the-checkpoint) on 308 other development readings per candidate. The best all-ParticleGAN version scored 50.601, compared with 51.383 for Studio 3. It used calibration for all five temporal speech stages and retained the existing performance controls. The requirement for eleven conditional ParticleGANs determined which versions were eligible. We froze the choice before evaluating test lines. The [paired results](studio4.json) include the component metrics, hashes, speaker order (bright, warm, clear, deep) and browser timings.
+
+On a Ryzen AI Max+ PRO 495, the offline Game benchmark measured the time until Web Audio started a source, before device latency. Each version ran seven rounds per browser. For new lines after warm-up, the median across 84 calls went from 46.2 ms to 46.9 ms in Chromium 160 and from 68.5 ms to 83 ms in Firefox 162. A line prepared in advance took less than 1 ms to start in both browsers. These timings describe this machine under its test load. Use `prepare` for a likely response.
+
+## Earlier results for Studio 3
 
 We selected **Studio 3** for short English dialogue. Compared with the previously published cast, the new version made fewer transcription errors in every voice and came closer to recordings in all five measured groups of sound features. The largest change was in resonance. There are costs in first-line latency and sentence duration accuracy. For a likely response, call `prepare` with the same text and options during setup.
 

@@ -11,6 +11,67 @@ from particles import mlp
 from prosody_rank import MAXIMUM, D, N, Preference, input_only, interpolation, recover
 
 
+class SequenceTest(unittest.TestCase):
+    @staticmethod
+    def layer(w, k, spacing=1):
+        raw = np.array(w, dtype="i1")
+        return [k, spacing, [0.125] * len(raw), [0.0] * len(raw), base64.b64encode(raw).decode()]
+
+    def test_one_latent_controls_a_whole_sequence_and_gets_gradients(self):
+        from sequence import Sequence
+
+        model = {"layers": [self.layer([[1, 3], [5, -2]], 1), self.layer([[2, 1]], 1)]}
+        g = Sequence("stability", model, 2, 0.05)
+        x = torch.tensor([[[1.0, 0.5]]]).expand(2, 7, 2)
+        z = torch.tensor([[1.0, -1.0], [-1.0, 1.0]], requires_grad=True)
+        result = g(x, z)
+        self.assertEqual(result.shape, (2, 7, 1))
+        torch.testing.assert_close(result[:, :1].expand_as(result), result)
+        self.assertFalse(torch.equal(result[0], result[1]))
+        torch.testing.assert_close(g(x, None), g(x, torch.zeros_like(z)))
+        result.square().mean().backward()
+        for parameter in [*g.parameters(), z]:
+            self.assertTrue(torch.isfinite(parameter.grad).all() and parameter.grad.abs().sum() > 0)
+
+    def test_tap_order_and_padding_match_the_player(self):
+        from packing import pack_filter
+        from sequence import Tap
+
+        row = self.layer([[1, 2, 3, 4, 5, 6]], 3, 2)
+        packed = pack_filter({"layers": [row]})
+        layer = Tap(packed["layers"][0], packed["counts"])
+        x = torch.tensor([[[1.0, 0, 3, 0, 5], [2.0, 0, 4, 0, 6]]])
+        expected = torch.tensor([[[50.0, 0, 91, 0, 50]]]) / 8
+        torch.testing.assert_close(layer(x), expected)
+
+    def test_temporal_windows_never_cross_recording_boundaries(self):
+        from sequence_data import windows
+
+        choose = windows([3, 6, 4], 4, 4, "cpu")
+        self.assertEqual(set(choose(0)[:, 0].tolist()), {3, 4, 5, 9})
+        mask = np.zeros(13, dtype=bool)
+        mask[[6, 11]] = True
+        take = windows([3, 6, 4], 4, 2, "cpu", mask)
+        self.assertEqual(set(take(0)[:, 0].tolist()), {4, 9})
+
+    def test_the_game_uses_only_updated_rows(self):
+        import particlegan as pg
+        from sequence_export import row_ids
+
+        recipe = pg.get_recipe("bispf_optimized", z_dim=8, num_particles=20000, prior_kind="particles")
+        prior = pg.init.deterministic_orthogonal_(recipe.make_prior(), seed=4).z.detach()
+        table = prior.clone()
+        table[::5, 1] += 0.15
+        cfg = {"group": "render", "z": 8, "seed": 4}
+        state = {"config": cfg, "z": table, "fit": {"changedRows": 4000}}
+        ids, initial = row_ids(state, 64)
+        self.assertTrue(torch.equal(initial, prior[ids]))
+        self.assertEqual(ids.unique().numel(), 64)
+        self.assertTrue(torch.all(ids % 5 == 0))
+        with self.assertRaises(ValueError):
+            row_ids(dict(state, z=prior), 64)
+
+
 class PulseProfileTest(unittest.TestCase):
     def test_fitted_map_rejects_bad_shapes_and_mismatched_controls(self):
         from profiles import TARGETS, fitted_profile
@@ -911,7 +972,16 @@ class EqualizerTest(unittest.TestCase):
 
     def test_response_and_int8(self):
         from export_voice import linear, validate_subband
-        from subband import BANDS, CENTERS, HOP, LIMIT, Analysis, Equalizer, correction, decode
+        from subband import (
+            BANDS,
+            CENTERS,
+            HOP,
+            LIMIT,
+            Analysis,
+            Equalizer,
+            correction,
+            decode,
+        )
 
         x = torch.arange(160 * HOP, dtype=torch.float)
         wave = (torch.sin(0.134 * x) + 0.6 * torch.sin(0.081 * x) + 0.3 * torch.cos(0.58 * x))[None]

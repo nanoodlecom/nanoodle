@@ -74,8 +74,13 @@ def verify(args):
     assert hashlib.sha256(path.read_bytes()).hexdigest() == details["sha256"]
     reference = torch.load(args.filter, map_location="cpu", weights_only=True)
     recipe = reference["config"]
-    assert details["filter"]["step"] == reference["step"] and recipe == details["filter"]["config"]
-    width = recipe["features"]
+    temporal = details["particlegan"].get("filter")
+    if temporal:
+        assert temporal["fit"] == reference["fit"] and recipe == temporal["config"]
+        width = recipe["condition"]
+    else:
+        assert details["filter"]["step"] == reference["step"] and recipe == details["filter"]["config"]
+        width = recipe["features"]
     # A whole non-padded phrase, with its actual phrase boundaries.
     with np.load(args.data / (CHARACTERS[0] + "-phrases.npz")) as phrases:
         n = int(phrases[args.split + "n"][0])
@@ -206,11 +211,26 @@ def verify(args):
             "exported": len(ids),
             "speakers": scores,
         }
-    net = Articulate.from_config(recipe, features=width).eval()
-    net.load_state_dict(reference["model"])
-    original = net(torch.from_numpy(x)[None])[0].numpy()
     y = values.reshape(n, 1 + MEAS * STEPS)
-    received = (y - reference["center"].numpy()) / reference["scale"].numpy()
+    if temporal:
+        from sequence import Sequence
+
+        model = json.loads(path.read_text().split("export const VOICE = ")[1].strip()[:-1])["filter"]
+        net = Sequence("filter", model, recipe["z"], 0).eval()
+        net.load_state_dict(reference["generator"])
+        point = reference["z"][temporal["rows"][:1]]
+        original = net(torch.from_numpy(x)[None], point)[0].numpy()
+
+        def expand(key):
+            block = model[key]
+            return np.r_[block[0], np.tile(block[1:], STEPS)]
+
+        received = (y - expand("mean")) / expand("scale")
+    else:
+        net = Articulate.from_config(recipe, features=width).eval()
+        net.load_state_dict(reference["model"])
+        original = net(torch.from_numpy(x)[None])[0].numpy()
+        received = (y - reference["center"].numpy()) / reference["scale"].numpy()
     error = np.abs(received - original)
     if not np.isfinite(error).all() or error.mean() > 0.08:
         raise ValueError(f"JS filter deviated by {error.mean()}")

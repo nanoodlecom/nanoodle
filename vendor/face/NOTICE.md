@@ -5,12 +5,14 @@ Modifications by Nanoodle include signal features, the phoneme grouping, trainin
 quantization and export. The speech classifier uses CMU ARCTIC 0.95 and LibriSpeech data.
 The gesture generators use authored pose and expression distributions, with
 duration, neighbouring labels and audio energy derived from CMU ARCTIC.
-The optional game voice in `voice.mjs` uses five conditional ParticleGAN generators trained
-on CMU ARCTIC speech from SLT, BDL, CLB and RMS. They supply vocal pulses,
-turbulent air, phrasing, syllable accents and changes between vocal cycles for four synthetic character voices.
-A separate supervised filter learns phone timing and acoustic shape from SLT,
-BDL, CLB and RMS, with additional readers from LibriSpeech. The pronunciation list uses CMUdict entries selected with
-word counts from LibriSpeech alignments. No source recordings are bundled.
+The optional game voice uses eleven conditional ParticleGAN generators.
+The ten in `voice.mjs` use CMU ARCTIC speech from SLT, BDL, CLB and RMS.
+They produce vocal pulses, turbulent air, phrasing, syllable accents, changes
+between vocal cycles, gesture preferences, timing, resonance and refinements
+to the sound. The acoustic filter also learned from LibriSpeech readers
+during pretraining. The spelling generator in `phones.mjs` learned from
+CMUdict. The pronunciation list uses CMUdict entries selected with word
+counts from LibriSpeech alignments. No source recordings are bundled.
 
 ## LibriSpeech
 
