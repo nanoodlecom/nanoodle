@@ -16,6 +16,7 @@ import { checkReplayStep, replayRunners, replayUploads } from './lib/replay-runn
 import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
+import { workshopWriter, checkWorkshopMotion } from './lib/replay-workshop-motion.mjs';
 
 const [mode, slug] = process.argv.slice(2);
 const compare = mode === '--all-runners';
@@ -83,6 +84,8 @@ function decide(question) {
 
 /** What a model that writes code could answer: its page or 3D model once, then that it is done. */
 function coder(graph, slug, calls) {
+  const writer = workshopWriter(slug, graph);
+  if (writer) return writer;
   if (slug === 'moon-scout') {
     const { drawing, game } = rehearsal('pirate');
     const script = [drawing, 'DONE', replies[2], game];
@@ -153,6 +156,10 @@ function provider(slug, { models, heard, wav, speech, portraits, writer }, check
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
     if (method === 'GET' && url === 'https://nanoodle.com/demo-sample.jpg') return asset('../demo-sample.jpg');
+    if (slug === 'workshop/animate-a-knight' && method === 'GET' &&
+        url === 'https://nanoodle.com/examples/gallery/build-a-3d-game/knight.glb') {
+      return asset('gallery/build-a-3d-game/knight.glb');
+    }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/studio.glb') {
       return asset('motion/toast-flip/studio.glb');
     }
@@ -424,6 +431,7 @@ async function runGraph({ slug, graph }, candle) {
     assert(Math.abs(animation.duration - 2.4) < 0.0001);
     for (const id of ['film', 'pixels']) assert(result.nodes[id].out.video.startsWith('data:video/mp4;'));
   }
+  checkWorkshopMotion(slug, calls, result);
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
   if (compare && !codes) {
