@@ -1022,6 +1022,17 @@ assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
   assert.throws(() => select({}, [wire]), /writer selecting/);
   assert.throws(() => select({}, [], "magixx"), /writer selecting/);
   assert.throws(() => select({}, [modelWire], "magixx"), /writer selecting/);
+  const changed = { ...request, bodyExact: { model: "pixverse-v7", prompt: "Dusk" } };
+  const wired = { ...request, bodyExact: { model: "v/steady", prompt: "Tide", seed: 17 } };
+  const free = { ...request, bodyExact: { model: "other/magixx", prompt: "Clouds" } };
+  const switchModel = requests => basicCases([{ id: "jobs/video-magixx#model-override-precedence",
+    case: { graph: { nodes: [movie, { ...movie, id: "wired" }, { ...movie, id: "free" }] }, expect: { requests } } }]);
+  assert.equal(switchModel([free, changed, wired]).length, 1);
+  for (const bad of [[changed, changed, wired], [free, changed, request],
+    [free, changed, { ...wired, bodyExact: { ...wired.bodyExact, seed: undefined } }],
+    [free, wired, { ...changed, bodyExact: { ...changed.bodyExact, model: "wavespeed-ai/magixx" } }]]) {
+    assert.throws(() => switchModel(bad), /exact video request/);
+  }
   const polls = { path: "/api/video/status?requestId=run-1", method: "GET", times: 5, auth: true };
   const fabric = { ...request, auth: true, bodyExact: { model: "veed-fabric-1.0" } };
   const posts = Array(5).fill(fabric);
@@ -1484,6 +1495,17 @@ const exampleCase = results => ({
   assert.deepEqual(await compare(own, similar, own), []);
   assert((await compare([sent, poll, download], similar, own)).includes("py." + similar + ".sequence"));
   const writerCase = "jobs/video-magixx#writer-selects-model";
+  const switched = "jobs/video-magixx#model-override-precedence";
+  const dusk = { ...sent, body: { model: "pixverse-v7", prompt: "Dusk" } };
+  const tide = { ...sent, body: { model: "v/steady", prompt: "Tide", seed: 17 } };
+  const clouds = { ...sent, body: { model: "other/magixx", prompt: "Clouds" } };
+  const allJobs = (...submissions) => submissions.flatMap(post => [post, poll, download]);
+  assert.deepEqual(await compare(allJobs(tide, clouds, dusk), switched, allJobs(dusk, tide, clouds)), []);
+  for (const wrong of [clouds, { ...sent, body: { prompt: "Dusk", model: "magixx" } }]) {
+    const duplicate = allJobs(tide, clouds, wrong);
+    const errors = await compare(duplicate, switched, duplicate);
+    for (const cmd of ["js", "py", "rs"]) assert(errors.includes(cmd + "." + switched + ".sequence"));
+  }
   const writer = { ...sent, path: "/api/v1/chat/completions", body: { model: "chat" } };
   const ordered = [lookup, writer, sent, poll, download];
   assert.deepEqual(await compare(ordered, writerCase, ordered), []);

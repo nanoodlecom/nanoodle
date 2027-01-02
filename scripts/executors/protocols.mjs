@@ -49,6 +49,7 @@ const audioRefusals = new Map([
 const magixx = "jobs/video-magixx#";
 const discoverVideo = magixx + "discover-canonical";
 const writerVideo = magixx + "writer-selects-model";
+const overrideVideo = magixx + "model-override-precedence";
 const missingVideos = new Map([
   [magixx + "missing-listing", "magixx"],
   [magixx + "missing-before-options", "wavespeed-ai/magixx"],
@@ -109,7 +110,7 @@ const videoRefusals = new Map([
 ]);
 const videoSubmissions = new Map([
   [fabricDefaults, 5],
-  [discoverVideo, 2], [similarVideo, 1], [writerVideo, 1],
+  [discoverVideo, 2], [similarVideo, 1], [writerVideo, 1], [overrideVideo, 3],
   [speakers + "speaker-inputs", 6], [speakers + "speaker-overrides", 4],
   [compatibility + "compatible-jobs-and-wired-replacements", 4],
   [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
@@ -358,11 +359,20 @@ function missingVideoRefusal(id, fixture) {
 }
 
 // Check the ID independently of both the fixture and the three executors.
-// A saved wavespeed-ai/magixx job must still reach the current model.
-function videoModelMatches(id, model) {
-  if (id === similarVideo) return model === "other/magixx";
-  if (id.startsWith(magixx)) return model === "magixx";
-  return id !== fabricDefaults || model === "veed-fabric-1.0";
+// Parallel jobs can arrive in any order. Match each override to its prompt
+// so a missing job cannot be replaced by a second copy of a different one.
+function videoModelsMatch(id, bodies) {
+  if (id === overrideVideo) {
+    const expected = [
+      { prompt: "Dusk", model: "pixverse-v7" },
+      { prompt: "Tide", model: "v/steady", seed: 17 },
+      { prompt: "Clouds", model: "other/magixx" },
+    ];
+    return expected.every(e => bodies.some(b => isDeepStrictEqual(b, e)));
+  }
+  if (id === similarVideo) return bodies.every(b => b?.model === "other/magixx");
+  if (id.startsWith(magixx)) return bodies.every(b => b?.model === "magixx");
+  return id !== fabricDefaults || bodies.every(b => b?.model === "veed-fabric-1.0");
 }
 
 export function basicCases(entries) {
@@ -430,6 +440,7 @@ export function basicCases(entries) {
       const count = videoSubmissions.get(id), poll = id === fabricDefaults || id.startsWith(speakers);
       const lookup = Number(id === discoverVideo);
       const last = Array.isArray(requests) && requests.at(-1);
+      const posts = Array.isArray(requests) ? requests.slice(lookup, lookup + count) : [];
       if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
           fixture.expect.ordered || jobs.length !== count ||
           fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
@@ -437,9 +448,9 @@ export function basicCases(entries) {
           (requestCount !== undefined && requestCount !== lookup + count * (poll ? 2 : 1)) ||
           (poll && (last?.method !== "GET" || last.path !== "/api/video/status?requestId=run-1" || last.auth !== true || last.times !== count)) ||
           (id.startsWith(speakers) && !speakerRequests(jobs, requests.slice(0, count))) ||
-          requests.slice(lookup, lookup + count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
-            (r.times ?? 1) !== 1 || !r.bodyExact?.model || ((poll || id.startsWith(magixx)) && r.auth !== true) ||
-            !videoModelMatches(id, r.bodyExact.model))) {
+          posts.some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
+            (r.times ?? 1) !== 1 || !r.bodyExact?.model || ((poll || id.startsWith(magixx)) && r.auth !== true)) ||
+          !videoModelsMatch(id, posts.map(r => r.bodyExact))) {
         throw new Error("Keep every exact video request in " + id + ".");
       }
     }
@@ -792,15 +803,16 @@ function videoSequence(id, requests) {
         writer.body?.model !== "chat") return "expected the writer after the catalog lookup";
     requests = requests.slice(1);
   }
-  let sent = 0, polled = 0, downloaded = 0;
+  const bodies = [];
+  let polled = 0, downloaded = 0;
   for (const [i, r] of requests.entries()) {
-    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin &&
-        videoModelMatches(id, r.body?.model)) sent++;
+    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin) bodies.push(r.body);
     else if (r.method === "GET" && r.path === "/api/video/status?requestId=run-1" && r.auth === true && !r.origin) polled++;
     else if (r.method === "GET" && r.path === "/v.mp4" && r.auth === false && r.origin === "other") downloaded++;
     else return "unexpected request " + (i + 1);
-    if (sent > expected || polled > sent || downloaded > polled) return "out of order at request " + (i + 1);
+    if (bodies.length > expected || polled > bodies.length || downloaded > polled) return "out of order at request " + (i + 1);
   }
+  if (!videoModelsMatch(id, bodies)) return "unexpected video model";
   return downloaded === expected ? "complete" : "completed " + downloaded + " of " + expected;
 }
 

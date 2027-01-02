@@ -799,7 +799,10 @@ correct number of audio quotes on each surface.
   A saved `wavespeed-ai/magixx` job and a current `magixx` job both submit
   `magixx`. The public inventory still checks exact IDs so another rename
   shows up as a removal and an addition. An unrelated ID with the same
-  suffix keeps its own route. The discovery cases check the unauthenticated
+  suffix keeps its own route. A stale MAGIXX name in `modelOpts.model`
+  cannot undo an explicit model change. The check pairs each prompt with
+  its selected model and verifies that unrelated overrides still work.
+  The discovery cases check the unauthenticated
   catalog GET before any submissions. If a known MAGIXX model has no
   listing, that GET must be the only request, even when a writer supplies
   the video options. When the writer chooses the model itself, the trace
