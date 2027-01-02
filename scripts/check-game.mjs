@@ -27,7 +27,8 @@ for (const [name, html] of [["index.html", editor], ["play.html", player]]) {
   const at = html.search(/\n\s+game: ?\{\s*\n?\s*em:"🎮"/);
   assert.ok(at > 0, name + " has the Game step");
   const inputs = html.slice(at, at+2500).match(/inputs:\[(.*?)\](?=,)/s)[1];
-  assert.deepEqual([...inputs.matchAll(/name:"(\w+)"/g)].map(m=>m[1]),engine.NODE_TYPES.game.inputs,name+" has the engine’s Game inputs");
+  // The engine takes trained, trained2, … as it takes pictures. The pages list the four.
+  assert.deepEqual([...inputs.matchAll(/name:"(\w+)"/g)].map(m=>m[1]),[...engine.NODE_TYPES.game.inputs,"trained","trained2","trained3","trained4"],name+" has the engine’s Game inputs");
   const outputs = html.slice(at, at + 2500).match(/outputs:\[(.*?)\](?=,)/s)[1];
   assert.equal([...outputs.matchAll(/name:"(\w+)"/g)].map((m) => m[1]).join(), ports, name + " has the engine's outputs");
 }

@@ -93,6 +93,10 @@ for (const term of ['/examples/hardware/candle-light.json', 'JavaScript 0.42.0+'
   'Python and Rust do not run these steps', 'nanoodle-mcp 0.28.0', 'server declines the quote', 'without executing it']) {
   assert(circuits.includes(term), 'Missing circuit guidance for ' + term);
 }
+const training = cli.split('id="train-network"')[1]?.split('<h3')[0];
+for (const term of ['<code>trainnet</code>', 'JavaScript 0.43.0+', 'Python 0.29.0+', 'Rust 0.24.0+', 'Hosted MCP', 'kitNetwork.trained.make', '32 × 32']) {
+  assert(training?.includes(term), 'Missing Train Network guidance for ' + term);
+}
 const networks = ['collisionnet','effectsnet','steeringnet','voicenet'];
 const networkGuide = cli.split('id="game-networks"')[1]?.split('<h3')[0];
 for (const type of networks) {

@@ -1,5 +1,5 @@
 import { dirname, resolve } from "node:path";
-import { faceRequest } from "./surveys.mjs";
+import { faceRequest, trainRequest } from "./surveys.mjs";
 
 // All finite choices and bounded output families, plus boundary samples for unbounded names.
 const sorted = values => [...new Set(values)].sort();
@@ -77,6 +77,8 @@ function designSettings(nodes) {
 }
 
 export const gameNetworks = ["collision", "effects", "steering", "voice"];
+// The editor lists four of the engine's trained, trained2, … inputs.
+export const trainedNetworks = ["trained", "trained2", "trained3", "trained4"];
 const source = {
   text: ["text", "text"], image: ["upload", "image"], video: ["vupload", "video"],
   audio: ["aupload", "audio"], model3d: ["mupload", "model"], document: ["dupload", "document"], game: ["game", "game"],
@@ -193,6 +195,8 @@ export function probes(spec, site, ports) {
       if (nodes.trainnet && ((type === "game" && /^trained\d*$/.test(p)) || (type === "trainnet" && p === "network"))) {
         incoming.push(["text", "text", type, p], ["trainnet", "network", type, p]);
         refused.push(["llm", "text", type, p, "invalid-target-port"], ["trainnet", "guide", type, p, "invalid-target-port"]);
+        refused.push(["aupload", "audio", type, p, "invalid-target-port"],
+          [gameNetworks[0] + "net", "network", type, p, "invalid-target-port"]);
         continue;
       }
       // Network recipes serialize as text, but Game requires the matching producer.
@@ -478,7 +482,7 @@ export function inputCases(spec) {
 }
 
 export const motionEdits = "provider/motion-answers#answers-with-small-mistakes";
-export const noExamples = "media/craft#trainnet-no-code";
+export const noExamples = trainRequest;
 export const badNetwork = "media/craft#trainnet-not-a-network";
 export const trainedGame = "media/game-trained#request-only";
 const replayFailures = new Set([faceRequest, motionEdits, noExamples, badNetwork, trainedGame]);

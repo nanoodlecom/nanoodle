@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join, posix } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkedSite } from "./lib/probe-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -293,11 +293,19 @@ if (!sceneBlock.test(viewer)) throw new Error("glb-viewer.js is missing its shar
 const nextViewer = viewer.replace(sceneBlock, () => "  // GLTF-SCENE:BEGIN\n" +
   scene.split("\n").map(line => line ? "  " + line : "").join("\n") + "\n  // GLTF-SCENE:END");
 
+// Train Network learns in a worker. The editor's policy allows no WebAssembly in its own page or in a blob: worker,
+// but a worker from a file follows the policy of that file.
+const trainPath = join(SITE, "vendor", "trainnet-worker.js"), trainCur = existsSync(trainPath) ? readFileSync(trainPath, "utf8") : null;
+const { trainerSource } = await import(pathToFileURL(join(SRC, "trainnet", "crew.mjs")));
+const trainFile = `/* The training of the Train Network step — generated from nanoodle-js/src/trainnet by scripts/gen-js-engine.mjs */\n${trainerSource()}\n`;
+new Function("location", "Worker", trainFile);
+
 const packPath = join(SITE, "vendor", "patchling-app.js"), packCur = existsSync(packPath) ? readFileSync(packPath, "utf8") : null;
 
 if (check) {
   const stale = [];
   if (packCur !== patchlingFile) stale.push("vendor/patchling-app.js");
+  if (trainCur !== trainFile) stale.push("vendor/trainnet-worker.js");
   if (viewer !== nextViewer) stale.push("vendor/glb-viewer.js");
   if (next !== html) stale.push("play.html");
   if (vendorCur !== vendorFile) stale.push("vendor/njs-engine.js");
@@ -306,12 +314,13 @@ if (check) {
   process.exit(1);
 }
 
-if (next === html && vendorCur === vendorFile && nextViewer === viewer && packCur === patchlingFile) {
+if (next === html && vendorCur === vendorFile && nextViewer === viewer && packCur === patchlingFile && trainCur === trainFile) {
   console.log(`✓ njs-engine: already current (nanoodle-js@${version})`);
 } else {
   if (nextViewer !== viewer) writeFileSync(viewerPath, nextViewer);
   if (next !== html) writeFileSync(PLAY, next);
   if (vendorCur !== vendorFile) writeFileSync(VENDOR, vendorFile);
   if (packCur !== patchlingFile) writeFileSync(packPath, patchlingFile);
+  if (trainCur !== trainFile) writeFileSync(trainPath, trainFile);
   console.log(`✓ njs-engine: embedded nanoodle-js@${version} (${modules.size} modules, ${(bundle.length / 1024).toFixed(0)} KB) into play.html + vendor/njs-engine.js`);
 }

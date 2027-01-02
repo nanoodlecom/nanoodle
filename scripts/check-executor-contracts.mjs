@@ -824,7 +824,7 @@ for (const type of ["localskeleton", "moveset"]) {
   const valid = wires("incoming"), invalid = wires("refused");
   for (const end of ["game.trained", "game.trained2", "game.trained123", "trainnet.network"]) {
     for (const src of ["trainnet.network", "text.text"]) assert.ok(valid.includes(src + "." + end));
-    for (const src of ["llm.text", "trainnet.guide"]) assert.ok(invalid.includes(src + "." + end));
+    for (const src of ["llm.text", "trainnet.guide", "aupload.audio", "collisionnet.network"]) assert.ok(invalid.includes(src + "." + end));
   }
   assert.ok(invalid.includes("trainnet.preview.game.game") && invalid.includes("trainnet.network.game.audio"));
 

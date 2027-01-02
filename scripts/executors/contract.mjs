@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { gameNetworks } from "./probes.mjs";
+import { gameNetworks, trainedNetworks } from "./probes.mjs";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const sequence = xs => xs.every(plain) && xs.length > 0;
@@ -89,6 +89,9 @@ export function verifySite(spec, site, ports, check) {
       check("editor.game.inputs." + role + ".type", "text", game.inputs.find(p => p.name === role)?.type);
       check("editor." + role + "net.socket.network", "network", editor.registry[role + "net"]?.sockets.out.network);
     }
+    if (editor.registry.trainnet) for (const port of trainedNetworks) {
+      check("editor.game.inputs." + port + ".type", "text", game.inputs.find(p => p.name === port)?.type);
+    }
   }
   const types = keys(spec.nodes);
   check("engine.types", types, editor.engine.types);
@@ -109,7 +112,7 @@ export function verifySite(spec, site, ports, check) {
     const card = editor.registry[type], app = player.registry[type];
     if (!card) continue;
     const path = "editor." + type;
-    const valid = new Set(ports.inputs[type]);
+    const valid = new Set([...ports.inputs[type], ...type === "game" && n.inputPortFamilies.includes("^trained\\d*$") ? trainedNetworks : []]);
     const settings = new Map(n.settings.map(s => [s.field, s]));
     const fields = new Set([...valid, ...settings.keys(), ...spec.commonFields, ...n.inputs.map(i => i.field)]);
     const known = field => fields.has(field) || n.conditionalSettings?.some(s =>
@@ -135,7 +138,7 @@ export function verifySite(spec, site, ports, check) {
       if (input) check(path + ".inputs." + socket.name + ".kind", input.kind, socket.type === "game" ? "textarea" : socket.type);
     }
     const inputs = Object.keys(card.sockets.in).flatMap(name =>
-      type === "game" && name === "network" ? gameNetworks : name);
+      type === "game" && name === "network" ? [...gameNetworks, ...card.accepts.filter(port => trainedNetworks.includes(port))] : name);
     for (const port of new Set([...card.accepts, ...inputs])) {
       if (!legacy.has(type + "." + port)) check(path + ".inputs." + port, true, valid.has(port));
     }
@@ -171,11 +174,12 @@ export function verifySite(spec, site, ports, check) {
       }
     }
     for (const [name, kind] of Object.entries(card.sockets.out)) {
-      const recipe = grouped && name === "network" && gameNetworks.some(role => type === role + "net");
+      const recipe = grouped && name === "network" && (type === "trainnet" || gameNetworks.some(role => type === role + "net"));
       check(path + ".socket." + name, recipe ? "text" : kind, card.outputs.find(o => o.name === name)?.type);
     }
     for (const port of card.inputs) if (Object.hasOwn(card.sockets.in, port.name)) {
-      check(path + ".inputs." + port.name + ".type", port.type, card.sockets.in[port.name]);
+      // Train Network also takes a saved network from Text. Its socket accepts only that and networks.
+      check(path + ".inputs." + port.name + ".type", type === "trainnet" && port.name === "network" ? "network" : port.type, card.sockets.in[port.name]);
     }
     if (!app) continue;
     check("player." + type + ".primary", card.outputs.slice(0, 1).map(o => o.name), app.primary.default);

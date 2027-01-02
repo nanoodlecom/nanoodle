@@ -536,6 +536,23 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       Patchling applies the edit. Wire the plan to the matching maker. Replay the recorded edits in
       the workshop for free. The <a href="/examples/atelier/trio.json">three briefs</a> run three paid steps
       in parallel, one Build 3D and two Art Directors. Check <code>noodle_guide</code> before running them on hosted MCP.</p>
+      <h3 id="train-network">Train a network for your game</h3>
+      <p><strong>Train Network</strong> (<code>trainnet</code>) makes a small neural network that draws
+      new waves, flames, ground or creatures while the game runs. It needs JavaScript 0.43.0+, Python 0.29.0+ or
+      Rust 0.24.0+, and Chrome or Chromium with its sandbox. Hosted MCP does not have it yet.</p>
+      <p>Describe what the network should learn and what can be chosen, like <q>the sea from above as heights,
+      with a wind setting from flat water to a storm</q>. A chat model writes a program that makes examples.
+      The step checks them, and the network learns from 512 of them on your computer. Only the chat calls cost money.
+      Set <code>training</code> to <code>quick</code>, <code>normal</code> or <code>long</code>.
+      While it works, the card compares real examples with what the network draws.</p>
+      <p>The finished card has a small live preview with a slider for each setting. Connect <code>network</code>
+      to <strong>Network</strong> on Game (<code>trainnet.network</code> to <code>game.trained</code>) and say in the
+      game idea what it is for. Game puts the network into the page and tells its model how to use it:
+      <code>kitNetwork.trained.make({ seed, wind })</code> gives a sample, <code>picture(time)</code> draws it
+      and <code>at(u, v, time)</code> reads a height. A Game takes up to four networks, and a saved game runs them offline.</p>
+      <p>A picture has 32 × 32 points and comes out a little softer than the examples. Use it for things that should never
+      look the same twice. For sharp characters use <code>draw2d</code> or <code>build3d</code>. To change a network,
+      connect its <code>network</code> output to another Train Network step.</p>
       <h3 id="circuit-kit">Design a circuit board and its case</h3>
       <p>Open <a href="/#example=candle-light">the candle light</a> in the editor, or
       <a href="/examples/hardware/candle-light.json" download>download its graph</a>.
