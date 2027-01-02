@@ -2036,6 +2036,7 @@ I18N.pt = {
   "a brushed area":"uma área pintada com o pincel",
   "a sound":"um som",
   "a video":"um vídeo",
+  "This model takes text only. Use it on the Text→Video step.":"Este modelo só aceita texto. Use-o na etapa “Texto→Vídeo”.",
   "This model needs {what}. Use it on the {step} step.":"Este modelo precisa de {what}. Use-o na etapa “{step}”.",
   "This model needs {what}, which this step can’t take. Pick another model.":"Este modelo precisa de {what}, e esta etapa não aceita isso. Escolha outro modelo.",
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":"Este modelo precisa de uma imagem de referência, que o nanoodle ainda não consegue enviar. Escolha outro modelo.",

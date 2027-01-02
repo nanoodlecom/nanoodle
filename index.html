@@ -8431,33 +8431,65 @@ function showWhenOK(sw, cur, it){
   return true;
 }
 // What a model cannot run without, read from its raw catalog entry: "audio", "video", "picture", "photo" (a reference picture the
-// entry has no setting for) or "quote" (a price agreed to beforehand). The catalog has no field for it, so this goes by the tags, the input types and the words.
+// entry has no setting for), "quote" (a price agreed to beforehand) or "textOnly:<filter>" (the step would send media this model cannot use).
 function videoNeeds(m){
   const sp = m.supported_parameters || {}, pp = sp.parameters || sp, c = m.capabilities || {}, tags = (m.tags || []).map(x=> String(x).toLowerCase()), about = m.description || "";
-  const mods = ((m.architecture || {}).modality || "").split("->")[0].split("+"), takes = (x)=> mods.includes(x), out = [];
+  const { modality, input_modalities:listed } = m.architecture || {};
+  const mods = modality ? String(modality).split("->")[0].split("+") : Array.isArray(listed) ? listed : [];
+  const takes = (x)=> mods.includes(x), out = [];
   // Reference models take pictures, clips or sounds as they come. A few talking heads list their picture or clip but not the voice.
   const refs = /reference-to-video/i.test(m.id || "") || ["reference_images", "reference_audios", "reference_audio", "reference_audio_urls"].some(k=> k in pp);
   const face = mods.length===1 && !takes("audio") && (tags.includes("avatar") || tags.includes("talking-avatar"));
   if(tags.includes("audio-driven") || (!takes("text") && !refs && (takes("audio") || face) && !/optional audio/i.test(about))) out.push("audio");
   // Some models that only edit or lengthen a clip say they start from words too.
-  const jobs = ((pp.task || {}).options || []).map(o=> o && o.value).filter(Boolean);
+  const jobs = (Array.isArray(pp.task?.options) ? pp.task.options : []).map(o=> o && o.value).filter(Boolean);
   if((pp.videoUrl || {}).required || (jobs.length && jobs.every(v=> /^(edit|extend)$/.test(v))) || (takes("video") && !refs && !(takes("text") && takes("image")))) out.push("video");
   if(c.image_to_video && !c.text_to_video && !refs && !takes("video") && !takes("text")) out.push("picture");
   if(!takes("image") && !Object.keys(pp).some(k=> /image|photo/i.test(k)) && /\b(using|with)\b[^.;]*\breference (photo|image|picture)/i.test(about) && !/optional [^.]*\bimage/i.test(about)) out.push("photo");
   if(pp.quote_token?.required) out.push("quote");
+  // The model picker can be bypassed by a saved graph or a wire. A step
+  // sending a frame, clip or voice cannot use an explicitly text-only row.
+  // A conflicting media input or a named alternate job takes precedence.
+  if(c.text_to_video===true && c.image_to_video===false && m.i2v!==true && mods.length===1 && takes("text")
+      && !(Array.isArray(listed) && listed.some(kind=> kind!=="text")) && !videoRefsPriced(m)){
+    const picture = (s)=> typeof s==="string" && /image|photo|reference/i.test(s);
+    for(const filter of ["i2v","v2v","avatar"]){
+      const voice = filter==="avatar", clip = filter==="v2v";
+      if(voice && c.audio_input!==false || clip && c.video_to_video!==false) continue;
+      const job = (s)=> picture(s) || typeof s==="string" && (voice && /avatar|lip[-_]?sync/i.test(s) || clip && /edit|extend|motion-control/i.test(s));
+      if(job(m.id) || tags.some(job) || clip && Array.isArray(m.supported_tasks) && m.supported_tasks.some(job)) continue;
+      const input = (k)=> picture(k) || typeof k==="string" && (
+        voice && /^(?:(?:input|source|left|right)_?)?(audio|voice)(?:_?data)?(?:_?url)?$/i.test(k)
+        || clip && /^(?:(?:input|source)_?)?video(?:_?data)?(?:_?url)?$/i.test(k));
+      const supplied = Object.entries(pp).some(([k,p])=> input(k) || Array.isArray(p?.aliases) && p.aliases.some(input)
+        || /^(mode|generation_mode|task)$/.test(k) && Array.isArray(p?.options) && p.options.some(o=> job(o?.value ?? o)));
+      if(!supplied) out.push("textOnly:"+filter);
+    }
+  }
   return out;
 }
 // The first thing a model needs that the steps of this picker have no port for, or undefined. m.needs: from imageNeeds or videoNeeds.
 function lackedInput(m, filter){
-  const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video", "picture"], i2v:["audio", "video"], v2v:["audio"] };
+  const noPort = { gen:["picture", "mask"], edit:["mask"], t2v:["audio", "video", "picture"], i2v:["audio", "video"], v2v:["audio"], avatar:["video"] };
   const never = ["quote", "photo"].find(x=> m.needs?.includes(x)); if(never) return never;   // no step has these
   if(filter==="v2v" && m.needs?.includes("video")) return;   // lip-sync to a clip: Video edit has a port for that sound
-  return (noPort[filter] || []).find(x=> m.needs?.includes(x));
+  return (noPort[filter] || []).find(x=> m.needs?.includes(x)) || (m.needs?.includes("textOnly:"+filter) ? "textOnly" : undefined);
 }
 // What the card says about it. step: the name of a step that has the port, if there is one.
-const lackedText = (need, step)=> need==="photo" ? t("This model needs a reference picture, which nanoodle can’t send yet. Pick another model.")
+const lackedText = (need, step)=> need==="textOnly" ? t("This model takes text only. Use it on the Text→Video step.")
+  : need==="photo" ? t("This model needs a reference picture, which nanoodle can’t send yet. Pick another model.")
   : t(step ? "This model needs {what}. Use it on the {step} step." : "This model needs {what}, which this step can’t take. Pick another model.")
     .replace("{step}", ()=>t(step)).replace("{what}", ()=> t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]));
+// No price for an impossible source. Also check a catalog row that only arrived at submission.
+function videoSourceMismatch(type, needs){
+  if(needs.includes("video") && /^(tvideo|ivideo|lipsync)$/.test(type)) return "video";
+  const filter = { ivideo:"i2v", vedit:"v2v", lipsync:"avatar" }[type];
+  if(needs.includes("textOnly:"+filter)) return "textOnly";
+}
+function checkVideoSource(type, row){
+  const need = row && videoSourceMismatch(type, videoNeeds(row));
+  if(need) throw new Error(lackedText(need, row.capabilities?.video_to_video ? "Video edit" : null));
+}
 const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
 const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;
 const videoAlias = (it, key, name)=> key===name || !!((it.params[key] || {}).aliases || []).includes(name);
@@ -11850,6 +11882,7 @@ function nodeUnitUsd(n){
     // 1-per-call model that still allows several images bills what the user actually asked for.
     return u*picturesAsked(fields); }
   if(kind==="video"){
+    if(videoSourceMismatch(n.type, it.needs || videoNeeds(it))) return null;
     // Reference ports actually wired (and that the model takes) flip the estimate to the with-reference tier, so a
     // stale wire can't inflate it. They are counted, so LoRA per-ref surcharges (H3 $0.02 × N) land on the chip.
     const wiredRefs = videoRefCounts(n.type, it, fields.modelOpts, graph.links.filter(l=> l.to.node===n.id).map(l=> l.to.port)), refCount = wiredRefs.refs;
@@ -24637,6 +24670,7 @@ function njsRunFor(type, rn, inp, n){
     const ctx = njsCtx(E, n, key, jobs);
     if(inp2?.circuitSource) ctx.wiredType = port=> port==="circuit" ? inp2.circuitSource : undefined;
     ctx.catalog = await njsCatalogs();
+    if(VIDEO_EXTRA_PORTS[type]) checkVideoSource(type, ctx.catalog.video?.find(m=> m?.id===rn.fields.model));
     // An older cached library may not enforce these limits itself. Prefer
     // its fresh model row, falling back to the card if that lookup failed.
     if(type==="llm"){

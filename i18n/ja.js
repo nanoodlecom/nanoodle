@@ -2036,6 +2036,7 @@ I18N.ja = {
   "a brushed area":"ブラシで塗った範囲",
   "a sound":"音声",
   "a video":"動画",
+  "This model takes text only. Use it on the Text→Video step.":"このモデルはテキストのみを受け付けます。「テキスト→動画」ステップで使ってください。",
   "This model needs {what}. Use it on the {step} step.":"このモデルには{what}が必要です。「{step}」ステップで使ってください。",
   "This model needs {what}, which this step can’t take. Pick another model.":"このモデルには{what}が必要ですが、このステップでは渡せません。別のモデルを選んでください。",
   "This model needs a reference picture, which nanoodle can’t send yet. Pick another model.":"このモデルには参照画像が必要ですが、nanoodleはまだ送信できません。別のモデルを選んでください。",
