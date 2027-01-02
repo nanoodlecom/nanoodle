@@ -29,7 +29,9 @@ async function checkCaptions(el) {
     const deadline = performance.now() + 10000;
     while (!test()) {
       if (track.readyState === 3 || performance.now() > deadline) {
-        throw new Error(message + ' at ' + el.currentTime + 's, track state ' + track.readyState);
+        const active = track.track.activeCues?.[0];
+        const info = { seeking: el.seeking, readyState: el.readyState, active: active ? [active.startTime, active.endTime] : null };
+        throw new Error(message + ' at ' + el.currentTime + 's, track state ' + track.readyState + ' ' + JSON.stringify(info));
       }
       await new Promise(resolve => setTimeout(resolve, 30));
     }
