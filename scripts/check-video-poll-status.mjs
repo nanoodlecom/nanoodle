@@ -61,6 +61,12 @@ for (const file of ["index.html", "play.html"]) {
   for(const [model, extra, want] of [
     ["wavespeed-ai/magixx", {}, "magixx"], ["magixx", { model:"wavespeed-ai/magixx" }, "magixx"],
     ["wavespeed-ai/magixx-other", {}, "wavespeed-ai/magixx-other"],
+    ["pixverse-v7", { model:"wavespeed-ai/magixx" }, "pixverse-v7"],
+    ["pixverse-v7", { model:" magixx " }, "pixverse-v7"],
+    [" wavespeed-ai/magixx ", { model:"pixverse-v7" }, "magixx"],
+    ["v/cheap", { model:"v/dear" }, "v/dear"],
+    ["v/cheap", { model:"MAGIXX" }, "MAGIXX"],
+    ["v/cheap", { model:["magixx"] }, ["magixx"]],
   ]){
     const r = loadRunner(file);
     r.replies.push(r.reply(200, complete));
@@ -152,5 +158,9 @@ for (const file of ["index.html", "play.html"]) {
   assert.equal(await r.run("model3d"), mesh.data.output.model_url);
   assert.deepEqual(r.polled, ["paid-1", "paid-1"]);
   assert.equal(r.counts().submissions, 1);
+  const separate = loadRunner("index.html");
+  separate.replies.push(separate.reply(200, mesh));
+  await separate.genVideo("tripo", "a cup", { mediaKind:"model3d", runKey:"node", extra:{model:"wavespeed-ai/magixx"} });
+  assert.equal(separate.sent[0].model, "wavespeed-ai/magixx", "the video alias has no effect on 3D options");
   console.log("✓ editor 3D status recovery polls the original model job and delivers the GLB");
 }

@@ -309,6 +309,15 @@ for (const library of bundle ? [false, true] : [false]) {
   await app.runGraph(app.materialize({ nodes:[writer,clip,words], links:[wire("prompt","prompt","text")] }), {onStatus:(_id,_status,msg)=>{ if(msg) notes.push(msg); }}).catch(e => notes.push(e.message));
   assert.match(notes.join(" | "), /2048 UTF-8 bytes/);
   assert.equal(calls.some(c=>c.body),false,by+" overlong wired prompt stops before the writer");
+  // The selected model owns the job. A saved or wired options object
+  // from a MAGIXX graph cannot replace a different model at submission.
+  for(const model of [legacy," magixx "]){
+    r = await send("tvideo", pix, [], {model,provider:"auto"});
+    same(r.has("model","provider"), {model:pix,provider:"auto"}, by+" stale MAGIXX option: "+r.said);
+    FILES.settings = ["text",JSON.stringify({model,provider:"auto"})];
+    r = await send("tvideo", pix, ["settings > modelOpts"]);
+    same(r.has("model","provider"), {model:pix,provider:"auto"}, by+" wired MAGIXX option: "+r.said);
+  }
   const uploaded = "data:video/mp4;base64,QUJD";
   FILES.video[1] = uploaded;
   try {

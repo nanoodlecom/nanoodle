@@ -46,7 +46,10 @@ function quoteVideoNode(n){
 // Resolve saved graphs and older lists at lookup time. Keep one selectable
 // entry and prefer today's terms even if a cache returns both names.
 const MAGIXX_VIDEO = "magixx", LEGACY_MAGIXX = "wavespeed-ai/magixx";
-const videoModelId = id=> id===LEGACY_MAGIXX ? MAGIXX_VIDEO : id;
+function videoModelId(id){
+  const value = typeof id==="string" ? id.trim() : id;
+  return value===LEGACY_MAGIXX || value===MAGIXX_VIDEO ? MAGIXX_VIDEO : id;
+}
 const isMagixx = id=> videoModelId(id)===MAGIXX_VIDEO;
 function videoCatalogRows(rows){
   if(!rows.some(m=> m?.id===LEGACY_MAGIXX)) return rows;
@@ -60,7 +63,7 @@ function videoCatalogItem(rows, id){
 // Like the SDK, finalize the model after per-job options. The editor's
 // 3D sender also uses this endpoint, but has a separate model catalog.
 function setVideoModel(body, model, opts){
-  if(opts.mediaKind!=="model3d" && (isMagixx(model) || isMagixx(body.model))) body.model = MAGIXX_VIDEO;
+  if(opts.mediaKind!=="model3d" && (isMagixx(model) || isMagixx(body.model))) body.model = videoModelId(model);
 }
 function magixxTextLimit(row){
   const p = row?.supported_parameters;
@@ -1461,6 +1464,12 @@ function pixverseFalProblem(type, opts, inp, fields){
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
 function videoJobOpts(type, it, opts, inp){
+  // An old MAGIXX options object cannot change the model that was priced
+  // and checked. Remove the override from the job, keeping the graph intact.
+  if(isMagixx(opts?.model)){
+    opts = { ...opts };
+    delete opts.model;
+  }
   // Translate on a copy so viewing the controls or running the graph keeps the original download intact.
   const audio = videoAudioAlias(it, opts);
   if(audio){
