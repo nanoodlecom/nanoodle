@@ -290,6 +290,51 @@ const trackCases = [
   assert.equal(E.livePrice("video", n.fields, "avatar", n), want == null ? "Video price unavailable" : "~$" + want.toFixed(2) + "/clip");
   return { args, check };
 });
+// A missing recording differs from one connected before its length is known.
+// These are the three Avatar jobs that accept two separate voices.
+const speakers = [
+  ["longcat-avatar-1.5/multi"], ["longcat-avatar-1.6", "generation_mode", "multi"], ["infinitetalk", "people", "two"],
+];
+const left = SITE + "left.wav", right = SITE + "right.wav", savedPair = { left_audio: left, right_audio: right };
+FILES.left = ["aupload", "audio", { audio: left, url: left, duration: 6 }];
+FILES.right = ["aupload", "audio", { audio: right, url: right, duration: 8 }];
+FILES.blankVoice = ["aupload", "audio", { optional: true }];
+FILES.blankWords = ["text", "text", { text: " " }];
+FILES.blankChoice = ["choice", "text", { options: "" }];
+const first = "left > audio", second = "right > audio2";
+const speakerJob = (id, modelOpts, ...wires) => ["lipsync", id, ["face > image", ...wires], { resolution: "720p", modelOpts }];
+const voiceCases = [];
+for (const [id, key, multi] of speakers) {
+  const voice = { type: "string", ...(key === "generation_mode" && { showWhen: { [key]: multi } }) };
+  avatarRow(id, { left_audio: voice, right_audio: voice, resolution: pick(["480p", "720p"]),
+    ...(key && { [key]: pick(["single", multi]) }) }, id === "infinitetalk" ? { minimum: .09 } : { per_second_by_resolution: { "480p": .04, "720p": .08 } });
+  const pair = key ? { [key]: multi } : {}, price = seconds => id === "infinitetalk" ? .09 : seconds * .08;
+  const quote = (want, opts, ...wires) => {
+    const args = speakerJob(id, opts, ...wires);
+    const check = got => want == null ? assert.equal(got, null, JSON.stringify(args)) : near(got, price(want), JSON.stringify(args));
+    voiceCases.push({ args, check });
+    const n = on(...args);
+    check(E.nodeUnitUsd(n));
+    if (!want) assert.equal(E.livePrice("video", n.fields, "avatar", n), "Video price unavailable");
+  };
+  quote(8, pair, first, second);
+  quote(14, { ...pair, order: "left_right" }, first, second);
+  quote(6, { ...pair, ...savedPair }, first);
+  quote(6, pair, first, "song > audio2");
+  quote(null, pair, first);
+  quote(null, pair, second);
+  quote(null, pair);
+  quote(null, { ...pair, ...savedPair });
+  quote(null, { ...pair, right_audio: right }, first);
+  quote(null, pair, first, "blankVoice > audio2");
+  quote(null, pair, "blankWords > audio", second);
+  quote(null, pair, first, "blankChoice > audio2");
+  if (key) {
+    quote(6, { [key]: "single" }, first);
+    quote(null, { [key]: "single" }, first, second);
+    quote(null, { [key]: "single" });
+  }
+}
 // A measured inline recording is available on a Text or Choice wire before the run.
 const held = "data:audio/wav;base64,UklGRgAA";
 FILES.inline = ["text", "text", { text: held }];
@@ -394,7 +439,26 @@ for (const library of [false, true]) {
   const sends = async (what, args, want) => { const r = await run(...args); same(r.body && Object.fromEntries(Object.entries(r.body).sort()), Object.fromEntries(Object.entries(want).sort()), by + " " + what + ": " + r.said); };
   const stops = async (what, args, words) => { const r = await run(...args); assert.ok(!r.body && r.said.includes(words), by + " " + what + ": " + JSON.stringify(r)); };
   const usd = (...a) => app.usd(app.materialize(graphOf(...a)));
-  for (const { args, check } of trackCases) check(await usd(...args));
+  for (const { args, check } of [...trackCases, ...voiceCases]) check(await usd(...args));
+  for (const [id, key, multi] of speakers.slice(1)) {
+    for (const port of ["modelOpts", "modelOpts." + key]) {
+      const job = speakerJob(id, { [key]: "single" }, first, "writer > " + port);
+      assert.equal(await usd(...job), null, by + " waits for an unknown speaker count");
+    }
+    for (const value of ["single", multi]) {
+      const opposite = value === "single" ? multi : "single";
+      const price = id === "infinitetalk" ? .09 : value === "single" ? .48 : .64;
+      for (const subwire of [false, true]) {
+        FILES.whole = ["text", "text", { text: JSON.stringify({ [key]: subwire ? opposite : value }) }];
+        FILES.selector = ["text", "text", { text: value }];
+        const args = speakerJob(id, { [key]: opposite }, first, "whole > modelOpts", ...(subwire ? ["selector > modelOpts." + key] : []));
+        const two = args.slice();
+        two[2] = [...args[2], second];
+        near(await usd(...(value === "single" ? args : two)), price, by + " uses the wired speaker count");
+        assert.equal(await usd(...(value === "single" ? two : args)), null, by + " withholds a mismatched speaker quote");
+      }
+    }
+  }
   const modePrice = (saved, wire) => usd("lipsync", "seedance-2.6", ["face > image", "short > audio", wire + " > modelOpts"], { modelOpts: { mode: saved } });
   near(await modePrice("video-edit", "talk"), 4 * .46, by + " a known whole wire can fix an incompatible job");
   assert.equal(await modePrice("talking-avatar", "edit"), null, by + " a known whole wire can select an incompatible job");
@@ -424,7 +488,9 @@ for (const library of [false, true]) {
     await stops("an incompatible Fabric setting", fabricJob(opts, res), "Choose a resolution supported by this Fabric version.");
 
 
-  same(catalog.video.filter((m) => app.modelSuits("lipsync", m)).map((m) => m.id), listed("avatar"), "an app offers the same models");
+  // The player can run an imported dual-only job but never picks one for a single recording.
+  same(catalog.video.filter((m) => app.modelSuits("lipsync", m)).map((m) => m.id),
+    listed("avatar").filter(id => id !== "longcat-avatar-1.5/multi"), "an app offers the same single-voice models");
   await sends("sound switched off in an older download", ["tvideo", "seedance-2.6", [], { duration: "5", resolution: "720p", modelOpts: { generateAudio: false } }],
     { model: "seedance-2.6", prompt: "walk", resolution: "720p", aspect_ratio: "16:9", duration: "5", generate_audio: false });
   await sends("a portrait that talks", ["lipsync", "seedance-2.6", ["face > image", "song > audio"], { duration: "6", aspect: "9:16", resolution: "1080p" }],

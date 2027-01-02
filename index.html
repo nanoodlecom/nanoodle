@@ -9884,6 +9884,35 @@ function avatarUnitUsd(type, fields, voice, track, pricing, ctx, refCount, video
   const u = videoUnitUsd(pricing, { ...videoPriceFields(ctx.params, fields), ...bill }, refCount, videoWired, modelFilter, ctx);
   return u!=null && isFinite(u) ? u : null;
 }
+// For these jobs the main sound port is always required. A two-person
+// selection also needs the right voice, or a complete saved pair of URLs.
+const speakerModel = (type, it)=> type==="lipsync" && it?.params?.left_audio && it.params.right_audio
+  && ["longcat-avatar-1.5/multi", "longcat-avatar-1.6", "infinitetalk"].includes(it.id);
+const savedVoices = opts=> !!(opts?.left_audio && opts.right_audio);
+function speakerInputs(n, it, links, find){
+  const wire = port=> links.find(l=> l.to.node===n.id && l.to.port===port);
+  const present = port=>{
+    const w = wire(port), src = w && find(w.from.node);
+    if(!src) return false;
+    if(links.some(l=> l.to.node===src.id)) return true;
+    if(src.type==="text" || src.type==="choice") return !!writtenText(src).trim();
+    if(src.type!=="aupload") return true;
+    const f = src.fields;
+    return !!(f.audio || f.url || !optNode(src) && f.duration>0);
+  };
+  const key = it.params.people ? "people" : it.params.generation_mode ? "generation_mode" : "";
+  const whole = wire("modelOpts"), sub = key && wire("modelOpts." + key);
+  const pending = !!whole && sureText(whole, links, find)===undefined;
+  const selected = sub ? sureText(sub, links, find) : null;
+  return { audio:present("audio"), audio2:present("audio2"), pending,
+    modePending:!!key && (selected===undefined || selected===null && pending) };
+}
+function speakerMismatch(n, it, opts, graph, find = id=>graph.nodes.find(src=>src.id===id)){
+  if(!speakerModel(n.type, it)) return false;
+  const inputs = speakerInputs(n, it, graph.links, find);
+  if(!inputs.audio || inputs.modePending) return true;
+  return videoPorts(n.type, it, opts).audio2 ? !inputs.audio2 && !savedVoices(opts) : inputs.audio2;
+}
 // Two people: the longer voice when they speak together, both voices when they take turns.
 function avatarVoiceSecs(opts, left, right){
   return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
@@ -12304,6 +12333,7 @@ function nodeUnitUsd(n){
     // source-video input wired → extend-mode rates on nested mode×resolution tables (FLUX.3).
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
     const dubs = n.type==="vedit" && isSoundJob(fields.modelOpts);
+    if(speakerMismatch(n, it, fields.modelOpts, graph, byId)) return null;
     if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "") || dubs){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
       const left = avatarTrack(graph, n.id, "audio", byId, fields.model), voice = (port)=>{
         const { src, ts, measured } = port==="audio" ? left : avatarTrack(graph, n.id, port, byId);
