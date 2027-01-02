@@ -250,11 +250,12 @@ seconds on those models. MAI Transcribe and Scribe v3 bill proportionally.
 Scribe v3 bills at least ten seconds for each request.
 
 A separate [calculator](video-prices.mjs) applies the reviewed
-[public video terms](video-models.json) using integer units of $0.0001.
-It checks 38,458 combinations on **each** SDK and on the actual editor and
-player quote functions. It exercises the resolution and duration options,
-source lengths on both sides of billing boundaries, fractional seconds,
-missing measurements, unsupported tiers and clips the provider refuses.
+[public video terms](video-models.json) using integer rates and divisors.
+It preserves rates as fine as $0.00001 and divides only at the end.
+It checks **60,359 combinations per surface** on JavaScript, Python,
+the editor and the player. Rust has no estimate API. Each price, including
+an expected refusal to quote, must match independently. Both SDKs must
+also distinguish a catalog calculation from a guess.
 
 For example, a five-second input extended by ten seconds with Seedance 2.6
 Flash at 720p is billed for ten new and seven source seconds. At $0.095 per
@@ -269,7 +270,7 @@ A 9.1-second input counts as ten seconds and gives **$1.425**. The checker
 expects no quote for an unknown length, a reference over 30 seconds or
 additional videos outside the model's declared inputs.
 
-Talking avatars use the uploaded audio length. The checks supply silent
+Seedance talking avatars use the uploaded audio length. The checks supply silent
 WAVs to the SDKs and seed both pages with the corresponding media lengths.
 An 8.15-second voice is billed as nine seconds, even if a saved field
 says seven. The probes cover minimum charges, the upper billing limit,
@@ -277,14 +278,29 @@ stale resolutions and unopened URLs. An unmeasured URL gives a five-second
 guess. The offline price tests also change both 720p avatar rates and
 repeat the same graph to catch a cached price from an earlier catalog.
 
-The reviewed set covers fourteen entries. It includes Seedance 2.6 and Flash,
-2.5 Standard, Turbo and Flash, 2.0 Turbo, Fast Turbo and Mini edits,
-3D-to-video, background removal, Depth Pro 2, Kandinsky, DreamActor and
-MAGI. These are list prices
-for supported source jobs. They cannot predict discounts or actual charges.
-For example, 2.5 Standard and Turbo charge for input plus output seconds
-on edits. Their catalog entries omit a rounding policy, so the SDKs flag
-fractional-source forecasts as guesses.
+The table covers 79 current models. Two [retired entries](video-legacy.json),
+Runway Aleph 2 and MAGI 2.5, still exercise saved graphs. A relisting shows
+up as a new model even if the old price still matches. These forecasts use
+public list prices. Discounts and the actual invoice can differ.
+
+The [source clip cases](source-prices.mjs) vary resolution, orientation,
+duration, frame rate, language, preset and reference count. They probe
+both sides of each billing boundary with measured and missing inputs.
+
+| Job | What to check |
+| --- | --- |
+| Seedance, Kling, Happy Wan, Wan Prime and MAGIXX | Which seconds count on edits, extensions, motion and references. Fractional Seedance 2.5 Standard and Turbo edits remain guesses where rounding is unspecified. |
+| LTX 2.5 | A 3.1-second composite costs $0.80 at 1280×720 and $3.20 at 2560×1440. HDR uses pixel count. An unknown output size on Layout to Render uses the top rate as a guess. |
+| Pruna, Topaz, VEED and audio editing | Source measurements, frame limits, caps, quality and preset surcharges, sample counts and minute rates. |
+| PixVerse V7 | Five seconds at 720p cost $0.3552 on fal and $0.40 on auto. The fal prompt limit counts UTF-8 bytes. A Text wire can replace the prompt or the entire saved options object. |
+
+The [Avatar cases](avatar-prices.mjs) and Seedance voice checks cover
+all 29 models in the reviewed picker. They test single and paired voices,
+the order of two speakers, version-specific defaults and unsupported modes.
+For example, Fabric 2.0 defaults to 720p and a 3.1-second voice costs
+$0.48. A 480p selection is incompatible. VibeMV requires 10 to 360 seconds
+before rounding. A model that publishes only a minimum yields a lower
+bound marked as a guess.
 
 To detect changes before updating the local tables, run
 
@@ -297,8 +313,11 @@ at the start and end. It checks the selected models' rates, billing text,
 input and output modalities, capabilities, tasks, required fields, aliases,
 defaults and options. A missing entry, a new model adopting a recognized
 source pricing rule, an incomplete list or an unavailable endpoint fails
-the check. A text edit alone does not fail the price check. A catalog
-failure still allows the offline price and CLI tests to run.
+the check. The comparison includes text that controls routing or charges,
+such as avatar tags, reference limits, audio restrictions, the fal provider
+description, VEED preset surcharges and VibeMV resolution labels. Other
+display text stays visible in the inventory. The offline price and CLI
+tests still run if the public catalog is unavailable.
 
 The same two GETs also check the whole public video list against the
 [reviewed inventory](video-index.json). See `videoCatalog.changes` for new
@@ -623,7 +642,9 @@ correct number of audio quotes on each surface.
   Even during a refresh, selected runs require known node types, inline graphs
   and the usual CLI arguments. They cannot replace the mock provider address,
   inject programs or override the proxy environment. Circuit and Case may start
-  only the stand-in for the circuit kit in `conformance/`. Custom endpoints use
+  only the reviewed `cases/media/fixtures/circuit-kit.mjs` stand-in. The
+  check verifies the case ID, environment entry, asset type and resolved
+  path before the run. Custom endpoints use
   `{{other}}/x` on the second mock server with a plain mode and no route wires.
   The only literal web addresses allowed as inputs or mock responses are
   HTTPS examples on `cdn.example` and `files.example`. Use the kit's
@@ -684,6 +705,15 @@ correct number of audio quotes on each surface.
   arrive in any order. Their bodies and counts still have to match.
   Submit and poll sequences keep their order. The comparison normalizes
   timings, human error text and documented report spelling differences.
+- Checks video jobs against exact POST bodies, including MAGIXX media,
+  PixVerse provider selection and Fabric version and resolution. Independent
+  jobs may overlap. After each request the number of downloads must be at
+  most the number of polls, and the number of polls at most the number of
+  submissions. Every job in these fixtures must complete all three before
+  traces can be compared without regard to parallel order. Invalid inputs
+  must stop before any provider request, including a paid predecessor.
+  A coverage claim in the mock run or replay must identify a passing case
+  in which that executor reports the named step as `done`.
 - Repeats successful examples, the Face Rig refusal and the mixed Motion
   Director graph after removing saved inputs and settings and supplying
   the same values through `--input` and `--set`. This catches a
@@ -849,6 +879,7 @@ The script also runs the free tutorial and checks local edits.
 have yet. Each entry names the step, the executors that lack it and one line
 why. At the moment that is `circuit`, `case` and `program` in both. The log,
 the JSON report (`knownGaps`) and the job summary print the list on every run.
+The summary identifies a pass with known gaps. The count is per node type.
 
 An entry leaves out as little as it can:
 
@@ -864,11 +895,13 @@ An entry leaves out as little as it can:
 - The manifests and the tables of the shared files must be equal as before. An
   executor without the step still needs a copy of the kit.
 
-It is not a way around a failure. The check asks each named executor to inspect
-and to run every listed step, and fails if it answers anything other than
-`unknown-node-type`, asks for something, or costs something. So it fails when Python or Rust starts to
-know the step: then take the entry out, sync the kit and refresh the baseline.
-A step that is missing without an entry fails as before.
+The checker asks each named executor to inspect and run every listed step.
+Inspection must name exactly that step, warn with `unknown-node-type`
+and expose no inputs, outputs or settings for it. Execution must fail with
+that code, no requests, an exact zero cost, no payments and no results.
+The comparison tolerates differences in message wording and Python’s
+matching `node_id` alias. When a runner gains support, remove its entry,
+sync the kit and review a new baseline. An unlisted omission always fails.
 
 ### Test the comparison itself
 
