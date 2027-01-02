@@ -1,5 +1,5 @@
-/* data-hash=ed92a6befe8d4898 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-825ca7a6d230 (262 modules)
+/* data-hash=61f13b578fa510cd */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-6d10a4375e9f (262 modules)
 
 # Face animation model credits
 
@@ -16712,7 +16712,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.43.1";
+const VERSION = "0.43.2";
 
 __x.VERSION = VERSION;
 });
@@ -21139,11 +21139,11 @@ const KINDS = {
   circuit: {
     file: "circuit.tsx", fence: "tsx", what: "circuit", main: "board", look: "schematic", shows: { schematic: "the schematic", board: "the board from above" },
     writes: /\bexport\s+default\b|<board\b/,
-    plan: `You prepare the work of an engineer who designs a small circuit board. Do not design it. The program for it and the printed case around it are made later, by others.`,
-    points: `Take what the board can show: parts with their number and values, what is switched together and what by itself, what is wired to what, how it gets its power, where things have to sit for the finished object, and how a person puts it together. Examples from other things: "6 lights in a ring", "4 motors, each with its own plug", "the display at the upper edge, free of other parts", "runs from a 9 V battery", "goes together without soldering".`,
+    plan: `You prepare the work of an engineer who designs a small circuit board. Do not design it. The program for it and the printed case around it are made later, by others, who get the same request. Leave out what only the program or the case can do or show.`,
+    points: `Take what the bare board can show: parts with their number and values, what is switched together and what by itself, what is wired to what, how it gets its power, and how a person puts it together. The board is one flat piece. Where things lie on it counts, such as "6 lights in a ring" or "the display at the upper edge, free of other parts". How the finished object looks, and where something sits on it, such as on its top, on its side or near its bottom, is for the case: leave that out. Other examples: "4 motors, each with its own plug", "runs from a 9 V battery", "goes together without soldering".`,
     build: `You are an electronics engineer. You design small boards that a factory can assemble and that a beginner can finish at home. Plan first: what the thing has to do, which parts do it, which pin of the controller does what, what each part may take, and where lights, buttons, sensors and plugs have to sit for the finished object. Choose common parts. Then write the code.`,
     wired: "They show what to build: a sketch, a schematic or a photo. Build a circuit that is drawn there as it is drawn, with its parts, values and connections. Where it is open or cannot be read, take the usual solution and say so in a comment.",
-    judge: "There is no program yet: for what only a program can do, judge whether the parts and wires that it needs are there. Count the parts in the list of parts. The netlist says what is switched together and what is wired to what, the picture of the board and the code say where things sit. What plugs in needs no soldering, and a module whose pins come loose does.",
+    judge: "There is no program and no case yet: for what only a program can do, judge whether the parts and wires that it needs are there. The board is one flat piece that goes into the case: for a point about where something sits on the finished object, judge whether the part is on the board. Count the parts in the list of parts. The netlist says what is switched together and what is wired to what, the picture of the board and the code say where things sit. What plugs in needs no soldering, and a module whose pins come loose does.",
     none: "There are no files for the factory", before: "before you order it", made: "no board was built or tested",
   },
   case: {
@@ -47346,5 +47346,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-825ca7a6d230";
+  window.NanoodleEngine.version = "src-6d10a4375e9f";
 })();
