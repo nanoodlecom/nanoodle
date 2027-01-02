@@ -13,18 +13,22 @@ export const options = (model, key) => model.supported_parameters.parameters[key
 // A denominator keeps minute and partial-second tariffs exact until the final division.
 // A saved duration on the destination is deliberately different from the clip.
 export function example(model, fields, source, amount, {
-  image = false, guess = false, divisor = 1, tag, dimensions, measure = false,
+  image = false, guess = false, divisor = 1, tag, dimensions, measure = false, type = "vedit",
 } = {}) {
   const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
     fields.duration && "new-" + fields.duration, "source-" + source, fields.modelOpts?.reference_videos && "extra-reference", tag].filter(Boolean).join("/");
   const graph = {
     nodes: [
       { id: "clip", type: "vupload", fields: { video: "https://example.invalid/clip.mp4", duration: source, ...dimensions } },
-      { id: "v", type: "vedit", fields: { model: model.id, prompt: "A ferry", ...fields } },
+      { id: "v", type, fields: { model: model.id, prompt: "A ferry", ...fields } },
     ],
     links: [{ id: "link", from: { node: "clip", port: "video" }, to: { node: "v", port: "video" } }],
   };
-  if (image) {
+  if (type !== "vedit") {
+    graph.nodes.shift();
+    graph.links = [];
+  }
+  if (image || type === "ivideo") {
     graph.nodes.push({ id: "pic", type: "upload", fields: { image: "https://example.invalid/pic.png" } });
     graph.links.push({ id: "picture", from: { node: "pic", port: "image" }, to: { node: "v", port: "image" } });
   }

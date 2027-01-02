@@ -47,6 +47,8 @@ const audioRefusals = new Map([
 ]);
 const magixx = "jobs/video-magixx#";
 const compatibility = "jobs/video-compatibility#";
+const pixverse = "jobs/pixverse-provider#";
+const videoCase = id => [magixx, compatibility, pixverse].some(prefix => id.startsWith(prefix));
 const videoRefusals = new Map([
   ...["conflicting-task-and-mode", "generate-with-source"].map(name => [magixx + name, ["invalid-setting", "Video edit"]]),
   [magixx + "edit-needs-prompt", ["missing-input", "LLM", "Video edit"]],
@@ -70,12 +72,20 @@ const videoRefusals = new Map([
   [compatibility + "portrait-options-cannot-enable-a-new-job", ["invalid-setting", "Avatar / lipsync"]],
   [compatibility + "motion-instructions-before-option-writer", ["missing-input", "Image→Video"]],
   [compatibility + "source-instructions-before-option-writer", ["missing-input", "Video edit"]],
+  ...["empty-reference-mode", "wire-overrides-saved-route", "cannot-read-reference-clip", "cannot-read-reference-sound",
+    "saved-clip-alias", "generation-only", "frame-mode-without-frame", "wired-prompt-one-byte-over"]
+    .map(name => [pixverse + "fal-" + name, ["unsupported-model-input", "LLM", "Text→Video"]]),
+  [pixverse + "fal-source-is-not-a-start-frame", ["unsupported-model-input", "LLM", "Video edit"]],
+  [pixverse + "fal-choice-before-json-writer", ["unsupported-model-input", "Text→Video"]],
+  [pixverse + "fal-image-job-needs-words", ["missing-input", "LLM", "Image→Video"]],
 ]);
 const videoSubmissions = new Map([
   [compatibility + "compatible-jobs-and-wired-replacements", 4],
   [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
   [magixx + "first-frame-plus-nine-references", 1], [magixx + "source-edit-and-extension", 3],
   [magixx + "typed-options-and-wires", 2], [magixx + "prompt-limit-in-utf16", 2],
+  [pixverse + "fal-at-byte-boundary", 1], [pixverse + "fal-single-wired-start", 1],
+  [pixverse + "automatic-route-keeps-references", 1],
 ]);
 const preflightRefusals = new Map([...audioRefusals, ...videoRefusals]);
 // Parallel, disconnected nodes can reach the mock in any order. Keep
@@ -195,8 +205,7 @@ function checkDestinations(value, id) {
 }
 
 export function basicCases(entries) {
-  const selected = entries.filter(c => samples.some(s => c.id.includes(s)) ||
-    c.id.startsWith(compatibility) || c.id.startsWith(magixx));
+  const selected = entries.filter(c => videoCase(c.id) || samples.some(s => c.id.includes(s)));
   const seen = new Set();
   for (const { id, case: fixture, problems } of selected) {
     if (seen.has(id)) throw new Error("Duplicate basic case ID " + id);
@@ -219,7 +228,7 @@ export function basicCases(entries) {
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
-    if ((id.startsWith(compatibility) || id.startsWith(magixx)) && !videoRefusals.has(id) && !videoSubmissions.has(id)) {
+    if (videoCase(id) && !videoRefusals.has(id) && !videoSubmissions.has(id)) {
       throw new Error("Review the new video job " + id + " before running it in basic mode.");
     }
     if (mediaRefusals.has(id) || preflightRefusals.has(id)) {
@@ -524,6 +533,21 @@ export function mockCoverage(result) {
   }));
 }
 
+// All video jobs in a fixture receive the same mock ID and download URL.
+// Jobs may overlap. Every poll still needs a prior submission and every
+// download a completed poll. Check before sorting parallel requests.
+function videoSequence(requests, expected) {
+  let sent = 0, polled = 0, downloaded = 0;
+  for (const [i, r] of requests.entries()) {
+    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin) sent++;
+    else if (r.method === "GET" && r.path === "/api/video/status?requestId=run-1" && r.auth === true && !r.origin) polled++;
+    else if (r.method === "GET" && r.path === "/v.mp4" && r.auth === false && r.origin === "other") downloaded++;
+    else return "unexpected request " + (i + 1);
+    if (sent > expected || polled > sent || downloaded > polled) return "out of order at request " + (i + 1);
+  }
+  return downloaded === expected ? "complete" : "completed " + downloaded + " of " + expected;
+}
+
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
 export async function protocols(result, spec, decodePng, check, selected = samples, missing = () => []) {
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
@@ -540,6 +564,7 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       const where = name + "." + id;
       const requests = await payload(detail.requests.map(multipartTrace), decodePng);
       if (videoRefusals.has(id)) check(where + ".requests", [], requests);
+      if (videoSubmissions.has(id)) check(where + ".sequence", "complete", videoSequence(requests, videoSubmissions.get(id)));
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and
       // retain exact order for all other traces, including submit and poll.

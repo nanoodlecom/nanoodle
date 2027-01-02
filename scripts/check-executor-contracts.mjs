@@ -1261,6 +1261,30 @@ const exampleCase = results => ({
   cases: [{ id: "example", results }],
 });
 {
+  const sent = { method: "POST", path: "/api/generate-video", auth: true, headers: {} };
+  const poll = { method: "GET", path: "/api/video/status?requestId=run-1", auth: true, headers: {} };
+  const download = { method: "GET", path: "/v.mp4", auth: false, origin: "other", headers: {} };
+  const id = "jobs/video-magixx#mixed-reference-request";
+  const job = requests => {
+    const cli = sampleRun(sent.path);
+    cli.detail.requests = requests;
+    return cli;
+  };
+  const serial = [sent, poll, download, sent, poll, download];
+  async function compare(requests) {
+    const run = exampleCase({ js: job(serial), py: job(requests), rs: job(serial) }), changes = [];
+    run.cases[0].id = id;
+    await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, changes), [id]);
+    return changes.map(c => c.path);
+  }
+  assert.deepEqual(await compare([sent, sent, poll, poll, download, download]), []);
+  assert.deepEqual(await compare([sent, poll, sent, download, poll, download]), []);
+  for (const invalid of [[poll, sent, download], [sent, download, poll], [sent, poll], [sent, poll, download, download],
+    [sent, poll, { ...download, auth: true }], [sent, { ...poll, path: "/api/video/status?requestId=other" }, download]]) {
+    assert((await compare([...invalid, sent, poll, download])).includes("py." + id + ".sequence"));
+  }
+}
+{
   const sent = sampleRun("/api/v1/audio/transcriptions");
   const file = { formFile: true, filename: "clip.wav", mime: "audio/wav", bytes: Buffer.from([0, 128, 255]).toJSON() };
   sent.detail.requests[0].form = { file: [file, file], note: "text", model: "one" };

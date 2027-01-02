@@ -172,7 +172,7 @@ for (const id of Object.keys(legacy)) {
 const allPrices = current => videoPrices({ ...legacy, ...current });
 const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 57247);
+assert.equal(byId.size, 58191);
 assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -275,6 +275,10 @@ quote("kling-video-o1/reference-to-video/new-5/source-11.1", 0.84);
 quote(pix + "/reference-to-video/720p/new-5/source-30.01", null);
 quote(pix + "/reference-to-video/720p/new-5/source-null/auto/clips-2.1-3.1", 0.88);
 const five = quote(pix + "/reference-to-video/720p/new-5/source-null/auto/clips-1-2-3-4-5", 1.60);
+quote(pix + "/text-to-video/720p/new-5/source-null/auto", 0.40);
+quote(pix + "/text-to-video/720p/new-5/source-null/fal", 0.3552);
+quote(pix + "/image-to-video/720p/new-3/source-null/fal", 0.21312);
+quote(pix + "/720p/new-5/source-null/fal/saved-image", null);
 
 // Four implementations agreeing on exactly the same wrong quote must fail
 // independently, including the previous $1.90 result for this extension.

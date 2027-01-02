@@ -257,6 +257,26 @@ function* pixverse(model) {
   for (const resolution of options(model, "resolution")) {
     const cost = rate(p.per_second[resolution]);
     const mode = "reference-to-video";
+    // A direct generation can cost a fraction of $0.0001. Compute in
+    // hundred-thousandths and preserve the selected provider on the step.
+    for (const provider of ["auto", "fal"]) {
+      const perSecond = p.providers[provider].per_second[resolution];
+      const units = Math.round(perSecond * 100000);
+      if (!Number.isSafeInteger(units) || units <= 0 || units / 100000 !== perSecond ||
+          (provider === "auto" && units !== 10 * cost)) throw new Error("Invalid PixVerse rate at " + resolution);
+      for (const type of ["tvideo", "ivideo"]) for (const n of range(3, 60)) {
+        const mode = type === "ivideo" ? "image-to-video" : "text-to-video";
+        yield example(model, { resolution, duration: String(n), modelOpts: { provider, mode } }, null, n * units,
+          { type, tag: provider, divisor: 10 });
+      }
+    }
+    for (const [tag, opts] of [
+      ["reference-mode", { mode }], ["saved-image", { referenceImages: ["https://example.invalid/pic.png"] }],
+      ["saved-audio", { reference_audios: ["https://example.invalid/song.wav"] }], ["edit", { task: "edit" }],
+    ]) {
+      yield example(model, { resolution, duration: "5", modelOpts: { provider: "fal", ...opts } }, null, null,
+        { type: "tvideo", tag: "fal/" + tag });
+    }
     for (const n of range(3, 60)) {
       const fields = { resolution, duration: String(n), modelOpts: { mode } };
       for (const source of [null, 0, 1, 2.1, 10.5, 29.5, 30, 30.01]) {
@@ -268,11 +288,8 @@ function* pixverse(model) {
     for (const provider of ["auto", "fal"]) for (const lengths of [[2.1, 3.1], [10.2, 19.8], [10.2, 19.9], [4, null], [1, 2, 3, 4, 5]]) {
       const total = lengths.reduce((a, b) => a + b);
       const amount = provider === "auto" && lengths.every(Boolean) && total <= 30 ? cost * (5 + Math.ceil(total)) : null;
-      const row = sample(model, null, amount, { resolution, duration: "5", modelOpts: { mode, provider } },
-        { tag: provider + "/clips-" + lengths.join("-") });
-      row.graph.nodes.shift();
-      row.graph.nodes[0].type = "tvideo";
-      row.graph.links = [];
+      const row = example(model, { resolution, duration: "5", modelOpts: { mode, provider } }, null, amount,
+        { type: "tvideo", tag: provider + "/clips-" + lengths.join("-") });
       lengths.forEach((duration, i) => {
         const id = "refvideo" + (i + 1);
         row.graph.nodes.push({ id, type: "vupload", fields: { video: "https://example.invalid/" + id + ".mp4", duration } });
