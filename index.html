@@ -8444,7 +8444,7 @@ function videoNeeds(m){
   // Some models that only edit or lengthen a clip say they start from words too.
   const jobs = (Array.isArray(pp.task?.options) ? pp.task.options : []).map(o=> o && o.value).filter(Boolean);
   if((pp.videoUrl || {}).required || (jobs.length && jobs.every(v=> /^(edit|extend)$/.test(v))) || (takes("video") && !refs && !(takes("text") && takes("image")))) out.push("video");
-  if(c.image_to_video && !c.text_to_video && !refs && !takes("video") && !takes("text")) out.push("picture");
+  if(c.image_to_video && c.text_to_video===false && !refs && !takes("video") && !takes("text")) out.push("picture");
   if(!takes("image") && !Object.keys(pp).some(k=> /image|photo/i.test(k)) && /\b(using|with)\b[^.;]*\breference (photo|image|picture)/i.test(about) && !/optional [^.]*\bimage/i.test(about)) out.push("photo");
   if(pp.quote_token?.required) out.push("quote");
   // The model picker can be bypassed by a saved graph or a wire. A step
@@ -8480,15 +8480,18 @@ const lackedText = (need, step)=> need==="textOnly" ? t("This model takes text o
   : need==="photo" ? t("This model needs a reference picture, which nanoodle can’t send yet. Pick another model.")
   : t(step ? "This model needs {what}. Use it on the {step} step." : "This model needs {what}, which this step can’t take. Pick another model.")
     .replace("{step}", ()=>t(step)).replace("{what}", ()=> t({ picture:"a picture", mask:"a brushed area", audio:"a sound", video:"a video" }[need]));
-// No price for an impossible source. Also check a catalog row that only arrived at submission.
+// Do not price media that cannot reach this step. A separate quote token
+// can be supplied in the settings and is checked by quoteProblem.
 function videoSourceMismatch(type, needs){
-  if(needs.includes("video") && /^(tvideo|ivideo|lipsync)$/.test(type)) return "video";
-  const filter = { ivideo:"i2v", vedit:"v2v", lipsync:"avatar" }[type];
-  if(needs.includes("textOnly:"+filter)) return "textOnly";
+  const filter = { tvideo:"t2v", ivideo:"i2v", vedit:"v2v", lipsync:"avatar" }[type];
+  return lackedInput({ needs:needs.includes("quote") ? needs.filter(k=> k!=="quote") : needs }, filter);
 }
+// Recheck media if the catalog only arrived at submission.
 function checkVideoSource(type, row){
   const need = row && videoSourceMismatch(type, videoNeeds(row));
-  if(need) throw new Error(lackedText(need, row.capabilities?.video_to_video ? "Video edit" : null));
+  if(!need) return;
+  const step = need==="video" && row.capabilities?.video_to_video ? "Video edit" : need==="picture" ? "Image→Video" : null;
+  throw new Error(lackedText(need, step));
 }
 const videoSays = (it, key)=> String((it.params[key] || {}).description || "");
 const videoListKey = (it, word)=> VIDEO_REF_KEYS[word].find(k=> k in it.params) || null;

@@ -29,8 +29,11 @@ catalog.video = [
   row("pruna-ai/p-video/edit", "text+image+video", multi, { task: { options: [{ value: "edit" }] } }),
   row(text, "text", words, { save_audio: { type: "boolean" } }), row(still, "image", { image_to_video: true, text_to_video: false }),
   row(portrait, "image+audio", { image_to_video: true, audio_input: true }),
+  row("minimax/h3-max/recast", "text+video", { video_to_video: true }, {},
+    { description: "Replace the main people in a video using 1–4 reference photos." }),
   row("unknown", "text", { text_to_video: true }),
   row("legacy", "text", words, {}, { i2v: true }),
+  row("partial", "image", { image_to_video: true }),
   row("voice-mode", "text", words, { inputAudio: {} }),
   row("source-mode", "text", words, { input: { aliases: ["videoDataUrl"] } }),
   row("mixed", "text", words, {}, { architecture: { modality: "text->video", input_modalities: ["text", "image"] } }),
@@ -95,6 +98,9 @@ function workflow(type, model, wire, unrelated) {
 const clip = /needs a video.*Video edit/, noFrame = /takes text only.*Text→Video/;
 for (const [type, saved, wire, reason] of [
   ["lipsync", kling, "", clip], ["lipsync", portrait, "veed/lipsync-v2", clip], ["lipsync", "3d-to-video", "", clip],
+  ["tvideo", still, "", /needs a picture/], ["tvideo", portrait, "", /needs a sound/],
+  ["ivideo", portrait, "", /needs a sound/], ["vedit", portrait, "", /needs a sound/],
+  ["vedit", "minimax/h3-max/recast", "", /needs a reference picture/],
   ["vedit", text, "", noFrame], ["lipsync", text, "", noFrame],
   ["ivideo", text, "", noFrame], ["ivideo", still, text, noFrame],
   ["ivideo", "pruna-ai/p-video/edit", "", clip], ["tvideo", "pruna-ai/p-video/edit", "", clip],
@@ -115,7 +121,7 @@ for (const [type, saved, wire, reason] of [
 for (const [type, saved, wire, keys] of [
   ["vedit", "source-mode", "", ["videoUrl"]], ["lipsync", "voice-mode", "", ["audioUrl"]],
   ["vedit", kling, "", ["audioUrl", "videoUrl"]], ["lipsync", kling, portrait, ["audioUrl", "imageDataUrl"]],
-  ["tvideo", text, "", []], ["ivideo", text, still, ["imageDataUrl"]],
+  ["tvideo", "partial", "", []], ["tvideo", text, "", []], ["ivideo", text, still, ["imageDataUrl"]],
   ...["unknown", "legacy", "mixed", "extra", "alternate", "priced", "reference-to-video"].map(id => ["ivideo", id, "", ["imageDataUrl"]]),
 ]) {
   const data = workflow(type, saved, wire, false);
