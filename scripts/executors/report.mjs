@@ -16,16 +16,19 @@ export const runGroups = [...Object.keys(basicGroups), "chatRequests", "refusals
 export function catalogArea({ path, model, field }) {
   if (typeof model !== "string" || typeof field !== "string" || !/^(videoCatalog|modelCatalogs)\./.test(path)) return;
   if (field === "") return "Model listings";
-  const name = field.split(/[.\[]/, 1)[0];
+  // The video inventory keeps extra declarations under other.* and
+  // parameter labels under text.*. They can affect inputs or choices too.
+  const key = path.startsWith("videoCatalog.") ? field.replace(/^(other|text)\./, "") : field;
+  const name = key.split(/[.\[]/, 1)[0];
   if (["pricing", "cost_estimate", "effective_pricing", "pricing_adjustments"].includes(name)) return "Model rates";
   if (["architecture", "context_length", "max_input_tokens", "max_output_tokens", "max_output_length",
-    "output_count", "output_formats", "decision_input"].includes(name)) return "Model inputs and outputs";
+    "output_count", "output_formats", "decision_input", "reference_images"].includes(name)) return "Model inputs and outputs";
   if (["parameters", "supported_parameters", "defaults", "limits", "sampling_parameters",
-    "reasoning_efforts", "supported_service_tiers"].includes(name)) return "Model options";
+    "reasoning_efforts", "supported_service_tiers", "supported_qualities"].includes(name)) return "Model options";
   if (["providers", "available", "status", "unavailable_reason", "retirement_date", "expiration_date",
-    "successor", "replacement_models", "deprecation_reason"].includes(name)) return "Routes and availability";
+    "successor", "replacement_models", "deprecation_reason", "aliases"].includes(name)) return "Routes and availability";
   if (["tasks", "capabilities", "supported_endpoints", "supported_batch_endpoints", "reasoning",
-    "persistent_reasoning"].includes(name)) return "Model features";
+    "persistent_reasoning", "open_weights", "tags", "category"].includes(name)) return "Model features";
   return "Other model fields";
 }
 

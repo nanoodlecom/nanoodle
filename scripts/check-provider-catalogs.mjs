@@ -183,6 +183,28 @@ for (const path of ["modelCatalogs.chat", "videoCatalog"]) {
   assert(rendered.includes("| Model listings | 90 | 1 | 0 |"));
   assert(rendered.includes("| Routes and availability | 0 | 90 | 0 |"));
 }
+// The first or last extra video field needs the same classification as a
+// change to an existing one. A new model is still one new listing.
+const bare = { "v.1": { text: { parameters: { prompt: { label: "Text" } } } } };
+const extended = { "v.1": { text: { parameters: { prompt: { label: "Caption" } } },
+  other: { reference_images: { max_edge: 5760 }, supported_qualities: ["draft", "full"], unknown: 0 } } };
+for (const [from, to, action] of [[bare, extended, "added"], [extended, bare, "removed"]]) {
+  const rows = catalogDifferences("videoCatalog", from, to);
+  assert.deepEqual(rows.map(row => [row.field, row.change, catalogArea(row)]), [
+    ["other.reference_images", action, "Model inputs and outputs"],
+    ["other.supported_qualities", action, "Model options"],
+    ["other.unknown", action, "Other model fields"],
+    ["text.parameters.prompt.label", "changed", "Model options"],
+  ]);
+}
+assert.deepEqual(catalogDifferences("videoCatalog", {}, extended).map(catalogArea), ["Model listings"]);
+const adjusted = structuredClone(extended);
+adjusted["v.1"].other.reference_images.max_edge = 8192;
+adjusted["v.1"].other.supported_qualities.reverse();
+assert.deepEqual(catalogDifferences("videoCatalog", extended, adjusted).map(catalogArea),
+  ["Model inputs and outputs", "Model options"]);
+assert.deepEqual(catalogDifferences("modelCatalogs.chat", { x: {} },
+  { x: { aliases: ["old"], open_weights: false } }).map(catalogArea), ["Routes and availability", "Model features"]);
 const outage = markdown({ ...report, ok: false, failures: [
   { path: "freshness.provider.catalogs.chat", change: "changed" },
   { path: "freshness.provider.video", change: "changed" },

@@ -51,8 +51,16 @@ export function catalogDifferences(path, before, after, out = []) {
   for (const model of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
     const prefix = path + "." + model;
     const start = out.length;
-    differences(prefix, Object.hasOwn(before, model) ? before[model] : undefined,
-      Object.hasOwn(after, model) ? after[model] : undefined, out);
+    let left = Object.hasOwn(before, model) ? before[model] : undefined;
+    let right = Object.hasOwn(after, model) ? after[model] : undefined;
+    // The video index only stores "other" when there are extra top-level
+    // declarations. Name the first addition and last removal individually,
+    // just as we do when both snapshots already have this section.
+    if (path === "videoCatalog" && plain(left) && plain(right)) {
+      if (!Object.hasOwn(left, "other") && plain(right.other) && Object.keys(right.other).length) left = { ...left, other: {} };
+      if (!Object.hasOwn(right, "other") && plain(left.other) && Object.keys(left.other).length) right = { ...right, other: {} };
+    }
+    differences(prefix, left, right, out);
     for (let i = start; i < out.length; i++) {
       out[i].model = model;
       out[i].field = out[i].path.slice(prefix.length + 1);
