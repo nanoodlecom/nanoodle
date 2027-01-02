@@ -1298,6 +1298,45 @@ function videoAudioAlias(it, opts){
   const alias = key==="generate_audio" ? "generateAudio" : "generate_audio";
   return p[key] && /^(switch|boolean)$/.test(p[key].type) && !p[alias] && opts[alias]!=null ? { key, alias } : null;
 }
+// PixVerse V7's explicit fal route is narrower than the automatic route.
+// Check the original job before generic mode selection can replace it.
+const pixverseWord = v=> typeof v==="string" ? v.trim().toLowerCase() : v;
+const pixverseFal = (model, opts)=> model==="pixverse-v7" && pixverseWord(opts?.provider)==="fal";
+const PIXVERSE_START = ["imageUrl","image","image_url","imageDataUrl"];
+const PIXVERSE_EXTRAS = [
+  "reference_images","images","referenceImages","image_urls",
+  "reference_videos","videos","referenceVideos","video_urls","videoUrl","videoDataUrl",
+  "reference_audios","audios","referenceAudios","audio_urls","audioUrl","audioDataUrl","last_image",
+];
+const pixverseJobKey = (model, opts, key)=> model==="pixverse-v7" && (key==="provider" ? pixverseFal(model, opts)
+  : key==="task" || key==="mode" || PIXVERSE_START.includes(key) || PIXVERSE_EXTRAS.includes(key));
+function pixverseFalOptions(type, opts){
+  const extra = { ...opts, provider:"fal" };
+  delete extra.model;
+  delete extra.prompt;
+  for(const key of ["mode","task"]){
+    const value = pixverseWord(opts[key]);
+    if(value==null || value==="") delete extra[key];
+    else extra[key] = value;
+  }
+  if(type==="ivideo") for(const key of PIXVERSE_START) delete extra[key];
+  return extra;
+}
+function pixverseFalProblem(type, opts, inp, fields){
+  const extra = pixverseFalOptions(type, opts);
+  const set = key=> extra[key]!=null && extra[key]!=="" && !(Array.isArray(extra[key]) && !extra[key].length);
+  const starts = PIXVERSE_START.filter(set), mode = type==="ivideo" || starts.length===1 ? "image-to-video" : "text-to-video";
+  if(type!=="tvideo" && type!=="ivideo" || extra.task!=null && extra.task!=="generate"
+    || extra.mode!=null && extra.mode!=="auto" && extra.mode!==mode
+    || starts.length>1 || starts.some(key=> typeof extra[key]!=="string") || PIXVERSE_EXTRAS.some(set)
+    || videoFilled(inp).some(port=> /^(ref(video|audio)?\d*|endframe)$/.test(port)))
+    return t("PixVerse V7 on fal takes text or one starting image. Choose auto for references.");
+  const text = String(inp.prompt ?? fields?.prompt ?? "").trim();
+  if(!text) return t("This mode needs a prompt. Describe the result you want.");
+  if(text.length>2048 || new TextEncoder().encode(text).length>2048)
+    return t("PixVerse V7 on fal takes prompts up to 2048 UTF-8 bytes. Shorten the prompt or choose auto.");
+  return "";
+}
 // The model options to send. They name the job when the catalog's default is one this step can't feed, or when
 // wired references need another one. Otherwise they are the saved options, untouched. inp: the run's inputs, or
 // { port:true } for each wire on a card that isn't running.
@@ -1309,6 +1348,7 @@ function videoJobOpts(type, it, opts, inp){
     if(opts[audio.key]==null) opts[audio.key] = opts[audio.alias];
     delete opts[audio.alias];
   }
+  if(pixverseFal(it?.id, opts)) return pixverseFalOptions(type, opts);
   if(it?.id===MAGIXX_VIDEO){
     const plan = magixxPlan(type, opts, inp);
     return plan.error ? opts : plan.extra;
@@ -1370,7 +1410,7 @@ const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(o
 // A prompt that is already known can replace, or clear, the saved prompt.
 function plannedVideoInputs(n, it, ports, links, find){
   const inputs = Object.fromEntries(ports.map(port=> [port, true]));
-  if(inputs.prompt && it.id===MAGIXX_VIDEO){
+  if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
     const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
     const value = sureText(wire, links, find);
     if(value!==undefined) inputs.prompt = value;
@@ -1383,6 +1423,10 @@ function plannedVideoInputs(n, it, ports, links, find){
 function videoInputError(type, it, opts, inp, node, model, fields){
   const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
+  if(pixverseFal(it?.id ?? fields?.model, opts)){
+    const problem = pixverseFalProblem(type, opts, inp, fields);
+    if(problem) return named(problem);
+  }
   if(it?.id===MAGIXX_VIDEO || fields?.model===MAGIXX_VIDEO){
     if(!it?.params) return named(t(NO_VIDEO_LIST));
     const problem = magixxPlan(type, opts, inp).error;
@@ -1987,6 +2031,11 @@ function editWordsProblem(n, takesNone, links, byId){
 // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
 // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
 async function withVideoWires(type, it, opts, inp, link, note, fields){
+  if(pixverseFal(it?.id ?? fields?.model, opts.extra)){
+    const problem = pixverseFalProblem(type, opts.extra, inp, fields);
+    if(problem) throw new Error(problem);
+    opts = { ...opts, extra:pixverseFalOptions(type, opts.extra) };
+  }
   if(it?.id===MAGIXX_VIDEO){
     const plan = magixxPlan(type, opts.extra, inp);
     if(plan.error) throw new Error(plan.error);

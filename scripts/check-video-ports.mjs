@@ -31,7 +31,10 @@ const LISTED = {
   "seedance/extend": ["text+video", { last_image: text("Optional last frame.") }],
   "latentsync": ["video+audio", {}, { pricing: { unit: "USD/input_audio_second", price_per_second: 0.01 } }],
   "speaks": ["text+video+audio", { audio: { type: "text", aliases: ["audioUrl"], description: "Optional sound." } }],
-  "pixverse-v7": ["text+image+video+audio", { reference_images: text("Up to 30 reference images.") }],
+  "pixverse-v7": ["text+image+video+audio", {
+    provider:{ type:"string", enum:["auto","fal"] }, mode:mode("auto","text-to-video","image-to-video","reference-to-video"),
+    task:{ type:"string", options:[{value:"generate"}] }, reference_images:text("Up to 30 reference images."),
+  }],
   "vidu-q4": ["image+audio", { reference_images: text("Up to 12 images. The start image counts as one of them.") }, { t2v: false }],
   "one image": ["text+image", { reference_images: { ...list(1), description: "The start image counts as one of them." } }],
   "voiced": ["image+audio", { reference_audios: text("Reference mode only. Enable generate_audio."), generate_audio: { type: "switch", default: false } }, { t2v: false }],
@@ -106,13 +109,26 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
 {
   const graph = { nodes: [], links: [] };
   const E = editorVM(["writtenText", "sureText", "missingVideoInput", "refusedWire", "modelVideoPort", "videoExtraPorts", "withVideoJob"], {
-    graph, t: (s) => s, NODE_TYPES: { vedit: { modelKind: "video" }, lipsync: { modelKind: "video" }, tvideo: { modelKind: "video" }, ivideo: { modelKind: "video" } },
+    graph, TextEncoder, t: (s) => s, NODE_TYPES: { vedit: { modelKind: "video" }, lipsync: { modelKind: "video" }, tvideo: { modelKind: "video" }, ivideo: { modelKind: "video" } },
     catalogs: { video: Object.keys(LISTED).map(entry) }, catItem: (kind, id) => LISTED[id] ? entry(id) : null, byId: (id) => graph.nodes.find((n) => n.id === id),
     optNode: (n) => n.fields.optional === true,
     modelLabel: (n) => n.fields.model, liveNodeLabel: () => ({ name: "Step" }), videoRefSpec: () => null, imgSpec: () => null, plannedModel: (n) => n, effectiveModelFields: (n) => n.fields,
   }, "const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];\nconst REF_PORT_RE = /^ref\\d*$/, IMG_PORT_RE = /^img\\d*$/, EDIT_IMG_RE = /^image\\d*$/;\n" + videoRules);
   const step = (type, model, wired, modelOpts) => { const n = { id: "v", type, fields: { model, modelOpts } }; graph.nodes = [n];
     graph.links = wired.map((port, i) => ({ id: "l" + i, from: { node: "s" + i, port: "x" }, to: { node: "v", port } })); return n; };
+  const fal = {provider:" FAL "}, pix = "pixverse-v7";
+  for (const [type, ports, opts] of [
+    ["vedit",["video"],{}], ["lipsync",["image","audio"],{}], ["ivideo",["image","endframe"],{}],
+    ["tvideo",["ref1"],{}], ["tvideo",["refaudio1"],{}], ["tvideo",["refvideo1"],{}],
+    ["tvideo",[],{mode:"reference-to-video"}], ["tvideo",[],{mode:"image-to-video"}],
+    ["tvideo",[],{videoUrl:"https://example.test/file"}], ["ivideo",["image"],{task:"edit"}],
+  ]) assert.match(E.missingVideoInput(step(type, pix, ports, {...opts,...fal})), /PixVerse V7 on fal takes text/);
+  const movie = step("ivideo", pix, ["image","prompt"], fal);
+  movie.fields.prompt = "short";
+  graph.nodes.push({ id:"s1", type:"text", fields:{ text:"🦊".repeat(512)+"!" } });
+  assert.match(E.missingVideoInput(movie), /2048 UTF-8 bytes/);
+  graph.nodes[1].fields.text = "   "+"🦊".repeat(512)+"   ";
+  assert.equal(E.missingVideoInput(movie), "");
   assert.match(E.missingVideoInput(step("vedit", magixx, ["video"])), /needs a prompt/);
   assert.match(E.missingVideoInput(step("vedit", magixx, ["video","prompt"], {mode:"video-edit",task:"extend"})), /mode and task/);
   assert.equal(E.missingVideoInput(step("ivideo", magixx, ["prompt","image","ref1","refvideo1"])), "");
@@ -269,6 +285,23 @@ for (const library of bundle ? [false, true] : [false]) {
   assert.ok(!r.body && /needs “right voice”/.test(r.said), by + " pays nothing without the second voice: " + r.said);
   r = await send("tvideo", "plain", ["audio > refaudio1", "image > ref1"]);
   assert.ok(!r.body && /can’t send “ref audio 1” to plain\. Remove that wire or pick another model\./.test(r.said), by + " pays nothing for what the model doesn't list: " + r.said);
+  const pix = "pixverse-v7", big = "🦊".repeat(512), fal = { provider:" FAL " };
+  FILES.route = ["text","fal"]; FILES.auto = ["text","auto"];
+  r = await send("tvideo",pix,["route > modelOpts.provider","image > ref1"],{provider:"auto"});
+  assert.ok(!r.body && /PixVerse V7 on fal/.test(r.said),by+" reject a fal wire with references: "+r.said);
+  r = await send("tvideo",pix,["auto > modelOpts.provider","image > ref1"],fal);
+  same(r.has("provider","reference_images"),{provider:"auto",reference_images:[PNG]},by+" restore auto with a wire: "+r.said);
+  r = await send("ivideo",pix,["image > image"],{...fal,model:"stale",prompt:"stale",imageUrl:"stale",mode:" IMAGE-TO-VIDEO "},{prompt:" "+big+" "});
+  same(r.has("model","prompt","provider","mode","imageDataUrl","imageUrl"),{model:pix,prompt:big,provider:"fal",mode:"image-to-video",imageDataUrl:PNG,imageUrl:null},by+" wired image and exact byte limit: "+r.said);
+  r = await send("tvideo",pix,[],{...fal,image_url:PNG,mode:"image-to-video"});
+  same(r.has("provider","image_url","mode"),{provider:"fal",image_url:PNG,mode:"image-to-video"},by+" one saved start: "+r.said);
+  const writer = { id:"llm", type:"llm", fields:{model:"writer",prompt:"independent"} };
+  const clip = { id:"v", type:"tvideo", fields:{model:pix,modelOpts:fal,prompt:"short"} };
+  const words = { id:"prompt", type:"text", fields:{ text:big+"x" } }, notes = [];
+  calls.length = 0;
+  await app.runGraph(app.materialize({ nodes:[writer,clip,words], links:[wire("prompt","prompt","text")] }), {onStatus:(_id,_status,msg)=>{ if(msg) notes.push(msg); }}).catch(e => notes.push(e.message));
+  assert.match(notes.join(" | "), /2048 UTF-8 bytes/);
+  assert.equal(calls.some(c=>c.body),false,by+" overlong wired prompt stops before the writer");
   const uploaded = "data:video/mp4;base64,QUJD";
   FILES.video[1] = uploaded;
   try {

@@ -1768,6 +1768,8 @@ I18N.ja = {
   "“{port}” has no time. Type the second of the clip it belongs to.":"「{port}」に時間がありません。クリップの何秒の画像かを入力してください。",
   "“{port}” and “{other}” have the same time. Give each its own.":"「{port}」と「{other}」の時間が同じです。それぞれ別の時間にしてください。",
   "This model doesn’t take “{port}” and “{other}” together. Remove one of them.":"このモデルでは「{port}」と「{other}」を一緒に使えません。どちらかを外してください。",
+  "PixVerse V7 on fal takes text or one starting image. Choose auto for references.":"fal の PixVerse V7 はテキストまたは 1 枚の開始画像を受け付けます。参照素材を使うには auto を選んでください。",
+  "PixVerse V7 on fal takes prompts up to 2048 UTF-8 bytes. Shorten the prompt or choose auto.":"fal の PixVerse V7 のプロンプトは UTF-8 で 2048 バイトまでです。プロンプトを短くするか auto を選んでください。",
   "This mode needs a prompt. Describe the result you want.":"このモードにはプロンプトが必要です。作りたい結果を説明してください。",
   "dropped {n} reference file(s) over this model's limit of {max}":"参照ファイルを{n}個破棄しました — このモデルの上限は{max}個です",
   "reference video — the model takes its motion or subject from this clip":"参照動画 — このクリップの動きや被写体をモデルが使います",

@@ -1768,6 +1768,8 @@ I18N.pt = {
   "“{port}” has no time. Type the second of the clip it belongs to.":"“{port}” não tem tempo. Digite o segundo do clipe a que pertence.",
   "“{port}” and “{other}” have the same time. Give each its own.":"“{port}” e “{other}” têm o mesmo tempo. Dê a cada um o seu.",
   "This model doesn’t take “{port}” and “{other}” together. Remove one of them.":"Este modelo não aceita “{port}” e “{other}” juntos. Remova um deles.",
+  "PixVerse V7 on fal takes text or one starting image. Choose auto for references.":"O PixVerse V7 no fal aceita texto ou uma única imagem inicial. Escolhe auto para usar referências.",
+  "PixVerse V7 on fal takes prompts up to 2048 UTF-8 bytes. Shorten the prompt or choose auto.":"O PixVerse V7 no fal aceita prompts de até 2048 bytes em UTF-8. Encurta o prompt ou escolhe auto.",
   "This mode needs a prompt. Describe the result you want.":"Este modo precisa de um prompt. Descreva o resultado que você quer.",
   "dropped {n} reference file(s) over this model's limit of {max}":"{n} arquivo(s) de referência descartado(s) acima do limite de {max} deste modelo",
   "reference video — the model takes its motion or subject from this clip":"vídeo de referência — o modelo usa o movimento ou o sujeito deste clipe",
