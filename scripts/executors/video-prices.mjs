@@ -82,9 +82,65 @@ function* reference(model) {
   }
 }
 
+// Silent 8-bit mono PCM. The SDKs must measure the upload without fetching
+// anything. The browser gets the same measurement as a loaded media element.
+export function silence(seconds, rate = 8000) {
+  const samples = Math.round(seconds * rate);
+  if (samples % 2 || samples / rate !== seconds) throw new Error("Expected an even sample count");
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  return "data:audio/wav;base64," + wav.toString("base64");
+}
+
+// The voice determines the charge, even with an old clip length or an
+// unsupported resolution saved on the node. An unopened URL is only a guess.
+function* talkingAvatar(model) {
+  const terms = model.pricing.talking_avatar;
+  if (terms?.billing !== "max(4, ceil(audio))" || terms.max_duration !== 120 ||
+      Object.keys(terms.per_second_by_resolution).join() !== "720p") {
+    throw new Error("Review talking avatar rates and duration rules for " + model.id);
+  }
+  const price = rate(terms.per_second_by_resolution["720p"]);
+  for (const seconds of [0.25, 3.999, 4, 4.00025, 5.25, 8, 8.15, 13.1, 119.99, 120.125, null]) {
+    const upload = seconds == null ? { url: "https://example.invalid/voice.wav" } : { audio: silence(seconds) };
+    const billed = seconds == null ? 5 : Math.min(120, Math.max(4, Math.ceil(seconds)));
+    for (const resolution of ["720p", "1080p"]) {
+      const fields = { ...upload };
+      if (resolution === "1080p" && seconds != null) fields.duration = "7";
+      const graph = {
+        nodes: [
+          { id: "voice", type: "aupload", fields },
+          { id: "pic", type: "upload", fields: { image: "https://example.invalid/pic.png" } },
+          { id: "v", type: "lipsync", fields: { model: model.id, resolution, duration: "8" } },
+        ],
+        links: [
+          { id: "sound", from: { node: "voice", port: "audio" }, to: { node: "v", port: "audio" } },
+          { id: "picture", from: { node: "pic", port: "image" }, to: { node: "v", port: "image" } },
+        ],
+      };
+      const id = model.id + "/talking-avatar/" + resolution + "/audio-" + seconds;
+      const expected = { usd: price * billed / 10000, basis: seconds == null ? "guess" : "catalog" };
+      yield { id, graph, model, audioSeconds: seconds, expected };
+    }
+  }
+}
+
+
 function* seedance26(model) {
   yield* seedance(model);
   yield* reference(model);
+  yield* talkingAvatar(model);
 }
 
 // Standard and Turbo 2.5 edit rates apply to both lengths. Their terms

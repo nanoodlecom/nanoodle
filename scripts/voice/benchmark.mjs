@@ -8,9 +8,10 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const { values: { browser, rounds } } = parseArgs({ options: {
+const { values: { browser, rounds, delivery } } = parseArgs({ options: {
   browser: { type: "string", default: "chromium" },
   rounds: { type: "string", default: "5" },
+  delivery: { type: "string", default: "natural" },
 } });
 if (!["chromium", "firefox"].includes(browser) || !/^(?:[1-9]|[1-9]\d)$/.test(rounds))
   throw new Error("Use --browser chromium or firefox and --rounds 1 to 99.");
@@ -24,7 +25,8 @@ const options = browser === "chromium"
   : { executablePath: process.env.NANOODLE_FIREFOX };
 const bytes = readFileSync(new URL(sdk + "/page-assets/face/voice.mjs"));
 const model = createHash("sha256").update(bytes).digest("hex");
-const voice = voiceSettings({ cast: "pip = bright\nsol = warm\nlux = clear\nmoss = deep" });
+const phones = createHash("sha256").update(readFileSync(new URL(sdk + "/page-assets/face/phones.mjs"))).digest("hex");
+const voice = voiceSettings({ delivery, cast: "pip = bright\nsol = warm\nlux = clear\nmoss = deep" });
 
 function probe() {
   const party = kitNetwork.voice.names.map(name => kitNetwork.voice(name));
@@ -113,5 +115,5 @@ try {
     const median = (ms[Math.floor((n - 1) / 2)] + ms[Math.floor(n / 2)]) / 2;
     latency[kind] = { n, medianMs: +median.toFixed(2), p95Ms: +ms[Math.ceil(n * 0.95) - 1].toFixed(2), maxMs: +ms.at(-1).toFixed(2) };
   }
-  console.log(JSON.stringify({ model, browser, version, latency, events }, null, 2));
+  console.log(JSON.stringify({ model, phones, browser, version, delivery, latency, events }, null, 2));
 } finally { rmSync(dir, { recursive: true, force: true }); }

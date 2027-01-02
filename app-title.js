@@ -38,6 +38,8 @@ function deriveTitle(graph){
   if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
   const assets = { collisionnet:"Collision Network", effectsnet:"Effects Network", steeringnet:"Steering Network", trainnet:"Train Network",
     build3d:"Build 3D", spellforge:"Spell Forge", livingworlds:"Living Worlds" };
+  const hardware = [...new Set(nodes.map(n=>({circuit:"Circuit",case:"Case",program:"Program"}[n.type])).filter(Boolean))];
+  if(hardware.length) return hardware.length===1 ? hardware[0] : "Electronics project";
   const makers = new Set(nodes.filter(n=>Object.hasOwn(assets,n.type)).map(n=>assets[n.type]));
   if(makers.size) return makers.size===1 ? [...makers][0] : "Game assets";
   if(nodes.some(n=>n.type==="artdirector")) return "Art Director";

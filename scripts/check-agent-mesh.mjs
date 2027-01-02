@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { chrome, withPage } from "./lib/chrome-page.mjs";
 
 const models = JSON.parse(readFileSync(new URL("./fixtures/model3d-steps-20261225.json", import.meta.url), "utf8"));
-const runner = "npx nanoodle@0.40.0";
+const runner = "npx nanoodle@0.43.0";
 const other = "test/link-only";
 models.push({ ...models.find(m => m.id === "tripo3d/segment"), id: other });
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { checkedSite } from './lib/probe-site.mjs';
 
-export const sharedFiles = ['./lib/video-reference.js', './lib/wired-settings.js', './lib/run-only-if.js', './lib/image-settings.js', './lib/resize-preview.js', './lib/voice-browser.js', './lib/game-network-preview.js'];
+export const sharedFiles = ['./lib/video-reference.js', './lib/wired-settings.js', './lib/run-only-if.js', './lib/image-settings.js', './lib/resize-preview.js', './lib/voice-browser.js', './lib/game-network-preview.js', './lib/hardware.js'];
 const main = resolve(process.argv[1] || '') === fileURLToPath(import.meta.url);
 const site = main ? checkedSite() : resolve(import.meta.dirname, '..');
 const source = sharedFiles.map(file=> readFileSync(join(site, 'scripts', file), 'utf8')).join('');

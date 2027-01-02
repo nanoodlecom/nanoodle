@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2027-01-01T00:00:00Z</updated>
+  <updated>2027-01-02T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-cb3b16ad54cd</id>
+    <title type="text">Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-cb3b16ad54cd"/>
+    <updated>2027-01-02T00:00:00Z</updated>
+    <content type="text">Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2027-01-01:changelog/2027-01-01-f0f01d6d82d4</id>
     <title type="text">Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/</title>

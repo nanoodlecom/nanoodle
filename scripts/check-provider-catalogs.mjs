@@ -12,11 +12,13 @@ const index = JSON.parse(indexText);
 assert.deepEqual(catalogKinds, ["chat", "image", "audio", "model3d", "decision"]);
 assert.deepEqual(Object.keys(index), catalogKinds);
 assert.equal(formatCatalogs(index), indexText);
-for (const rows of Object.values(index)) {
+for (const [kind, rows] of Object.entries(index)) {
   assert(Object.keys(rows).length > 0);
   for (const [id, entry] of Object.entries(rows)) {
     assert(id.trim() && entry.architecture && entry.pricing && entry.supported_parameters, id);
-    assert(!("created" in entry) && !("description" in entry));
+    assert(!("created" in entry));
+    if (["image", "audio", "model3d"].includes(kind)) assert.match(entry.description, /^sha256-[\w-]{43}$/);
+    else assert(!("description" in entry));
   }
 }
 
@@ -56,12 +58,37 @@ const same = structuredClone(base);
 same.audio[0].created = 123;
 same.image.reverse();
 same.image[1].supported_parameters.size.options[0].label = "Large";
-same.model3d[0].supported_parameters.parameters.style.label = "Look";
+same.model3d[0].supported_parameters.parameters.style.options[0].description = "More details";
+same.model3d[0].label = "Look";
+same.chat[0].description = "Display copy";
 same.chat[0].sampling_parameters.providers.reverse();
 const first = await checkCatalogs(reject, null, request(same), snapshot);
 assert.deepEqual(first.changes, []);
 assert.deepEqual(first.snapshot, snapshot);
 assert.deepEqual(JSON.parse(formatCatalogs(snapshot)), snapshot);
+
+// These fields look like display text. They can require a picture, select
+// sound-effect settings, name an output or reorder the reference pictures.
+const described = structuredClone(base);
+Object.assign(described.image[0], { tags: ["text-to-image"], description: "One megapixel per block" });
+Object.assign(described.audio[0], { name: "Music", category: "audio_music", description: "Generate music" });
+described.model3d[0].description = "Returns a depth image";
+described.model3d[0].supported_parameters.parameters.images = { type: "array", description: "Views: front, left, right" };
+const before = await checkCatalogs(reject, null, request(described), snapshot);
+const edited = structuredClone(described);
+Object.assign(edited.image[0], { tags: ["image-edit"], description: "Four megapixels per block" });
+Object.assign(edited.audio[0], { name: "Sound Effects", category: "audio_processing", description: "Remix an audio clip" });
+edited.model3d[0].description = "Returns a normal map";
+edited.model3d[0].supported_parameters.parameters.images.description = "Views: front, right, left";
+edited.model3d[0].supported_parameters.parameters.style.label = "Reference Mode";
+const after = await checkCatalogs(reject, before.snapshot, request(edited), before.snapshot);
+assert.deepEqual(after.changes, after.duringRun);
+assert.deepEqual([...new Set(after.changes.map(c => c.path))].sort(), [
+  "image.paint.tags", "image.paint.description", "audio.speech.name", "audio.speech.category", "audio.speech.description",
+  "model3d.mesh.description", "model3d.mesh.supported_parameters.parameters.images.description",
+  "model3d.mesh.supported_parameters.parameters.style.label",
+].map(key => "modelCatalogs." + key).sort());
+assert(!JSON.stringify(after).includes("Views: front"));
 
 const next = structuredClone(base);
 next.image.pop();

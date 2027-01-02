@@ -129,7 +129,9 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.equal(left("vedit", "latentsync", "audio", "aupload", { url: "https://a.test/voice.mp3" }, ["video", "audio"]), "");
   assert.match(left("ivideo", "kling-4.0", "ref1", "upload", { url: "https://a.test/a.png" }, ["image", "endframe", "ref1"]), /takes an end frame or references, not both/);
   assert.equal(left("tvideo", "kling-v3", "multi_prompt", "text", { text: "" }, ["multi_prompt"]), "");
-  for (const s of ["This model takes an end frame or references, not both. Remove one of them.", "“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
+  for (const s of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model.", "The shots set the length: {n} s.", "If the shots have durations of their own, those set the length.",
+    "The shots add up to {n} s. This model makes clips of {lengths} s. Change their durations.", "The video model list is unavailable. Check your connection and try again once it loads.", "instruction",
+    "This model takes an end frame or references, not both. Remove one of them.", "“{port}” needs a JSON list, such as {example}. Fix the text and run again.", "{node}: {model} needs “{port}”. Connect it or pick another model.", "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.",
     "{node}: {model} takes an end frame or references, not both. Remove one of them.", "This model needs “{port}”. Connect it or pick another model.",
     "This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.",
     "“{port}” only takes a file with a public web link. Connect one made by another step, or pick another model."]) assert.ok(inAllLanguages(s), "not in all five languages: " + s);

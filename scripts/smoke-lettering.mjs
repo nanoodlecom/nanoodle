@@ -225,6 +225,10 @@ export async function verifyLettering(browser, { origin }){
   }
 }
 
+// What Case and Program need beside the picture: the smallest circuit, one light on a module.
+const BOARD = JSON.stringify({ format:"nanoodle-circuit/1", code:"export default () => <board />", status:"done", board:{ width:30, height:30 },
+  parts:[{ ref:"U1", what:"Seeed XIAO RP2040" }, { ref:"D1", what:"LED" }], nets:[{ name:"GLOW", pins:["U1.D0", "D1.anode"] }, { name:"GND", pins:["U1.GND", "D1.cathode"] }] });
+
 // The picture goes on to every card that takes one. Each card runs for real, up to the request it would send, which stops here.
 export async function verifyLetteringWires(browser, { origin }){
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } }), errors = [], sent = [];
@@ -255,10 +259,10 @@ export async function verifyLetteringWires(browser, { origin }){
     for(const { type, port, fields, also = {}, pixels:reads, free } of letteringPorts){
       sent.length = edits.length = 0;
       const frame = type==="vedit" && port==="keyframe";
-      const to = await page.evaluate(async ({ type, port, fields, also, clip, model })=>{
+      const to = await page.evaluate(async ({ type, port, fields, also, clip, model, board })=>{
         const c = Object.assign(document.createElement("canvas"), { width:64, height:64 }), g = c.getContext("2d");
         g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(16, 16, 32, 32);
-        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:clip }], model:["mupload", { model }] };
+        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:clip }], model:["mupload", { model }], text:["text", { text:board }] };
         const n = addNode(type, 500, 40, fields), extra = [];
         // The other wires first: image 2 shows once image 1 is taken.
         for(const [p, kind] of Object.entries(also)){ const m = addNode(media[kind][0], 40, 500, media[kind][1]); extra.push(m.id); connect(m.id, kind, n.id, p); }
@@ -267,7 +271,7 @@ export async function verifyLetteringWires(browser, { origin }){
         const out = { offered, joined, status:n.el.dataset.status, made:n.out?.image || n.out?.video || "", says:n.el.innerText.slice(0, 600) };
         for(const id of [n.id, ...extra]) removeNode(id);
         return out;
-      }, { type, port, fields:frame ? { ...fields, keyframeTime:time } : fields, also, clip,
+      }, { type, port, fields:frame ? { ...fields, keyframeTime:time } : fields, also, clip, board:BOARD,
         model:also.mesh && "data:model/gltf-binary;base64," + await readFile(new URL("../examples/gallery/build-a-3d-game/knight.glb", import.meta.url), "base64") });
       const what = type + "." + port + ": " + to.says;
       assert.ok(to.offered && to.joined, "the port takes the wire. " + what);

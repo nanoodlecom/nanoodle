@@ -272,7 +272,11 @@ const tests = {
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
     const card = e.page.locator('.node[data-id="t"]'), game = e.page.locator('.node[data-id="g"]');
     const files = []; e.page.on("worker", w => files.push(w.url()));
-    const told = card.evaluate(async el => { const seen = new Set(); while (!["done", "error"].includes(el.dataset.status)) { const live = el.querySelector(".nn-live"); if (live) seen.add((live.querySelector(".nn-live-pics img") ? "PICTURE " : "") + live.innerText.replace(/\d+/g, "#").replace(/\s+/g, " ")); await new Promise(r => setTimeout(r, 60)); } return [...seen]; });
+    // Each change counts: a stage can be over in a few milliseconds here.
+    const told = card.evaluate(el => new Promise(done => { const seen = new Set(), watch = new MutationObserver(() => {
+      const live = el.querySelector(".nn-live"); if (live) seen.add((live.querySelector(".nn-live-pics img") ? "PICTURE " : "") + live.innerText.replace(/\d+/g, "#").replace(/\s+/g, " "));
+      if (["done", "error"].includes(el.dataset.status)) { watch.disconnect(); done([...seen]); }
+    }); watch.observe(el, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["data-status"] }); }));
     await game.locator('header [data-act="run"]').click();
     await e.page.evaluate(() => { const n = byId("t"); scale = 1; panX = 40 - n.x; panY = 20 - n.y; applyWorld(); redraw(); });
     await card.getByText(/Training · step [1-9]\d* of 40/).first().waitFor({ timeout:60000 });

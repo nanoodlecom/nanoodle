@@ -1,0 +1,18 @@
+# The same particle and speaker pass through both branches.
+context = concat(z, speaker, delivery)
+h = linear(context, 16, name="cue", bias=False)
+rms_norm(h, eps=1e-6, affine=False)
+swiglu(24, name="style")
+offset = linear(80, name="input_projection", bias=False)
+delta = mul(offset, enabled)
+
+# The acoustic coordinates are in the order of the Studio 4 phrase model.
+base = concat(z, profile)
+pre = linear(base, 80, name="reference", trainable=False)
+add(pre, delta)
+leaky_relu(0.2)
+linear(80, name="hidden1", trainable=False)
+leaky_relu(0.2)
+linear(80, name="hidden2", trainable=False)
+leaky_relu(0.2)
+curve = linear(20, name="readout", trainable=False)

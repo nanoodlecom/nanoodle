@@ -1,5 +1,7 @@
 # Training the four-speaker Voice Network
 
+**Studio 5.** Use [the new HNDL input and pronunciation recipe](DELIVERY.md#reproduce-the-delivery) after preparing the base models. The game still runs eleven conditional ParticleGANs.
+
 **Studio 4 uses eleven conditional ParticleGANs.** [Train and verify the six temporal generators](SEQUENCES.md) to reproduce the final stage from the published Studio 3 starting point. The steps below cover data preparation, the five original generators and the Studio 3 initialization. To repeat those older experiments, use the [Studio 3 checkout](https://github.com/nanoodlecom/nanoodle/tree/ef6995d60ff77e33a317599b144f0840ab25d7af) including its weight files.
 
 Training uses the corpora, PyWORLD, Torch and ParticleGAN. Playback runs in plain JavaScript. Use Python 3.12, Node 24, curl and a separate working directory with tens of GB free. The reference run used an RTX A6000. Use the Torch wheel appropriate to the hardware. Data hashes, training settings, selected iterations and prior rows are in the [model record](../../vendor/face/voice.json). GPU arithmetic can vary between runs.

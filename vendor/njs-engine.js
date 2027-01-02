@@ -1,5 +1,5 @@
-/* data-hash=2b0c2e0e45e44a31 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-8ac33c3525eb (252 modules)
+/* data-hash=f115b943e18a277b */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-9ed92a34496a (259 modules)
 
 # Face animation model credits
 
@@ -374,7 +374,7 @@ const CHECKED_LATER = {
     refaudio: ["tvideo", "ivideo", "vedit"], presenter_audio: ["tvideo", "vedit"], guest_audio: ["tvideo", "vedit"],
   },
   vupload: { video: ["trimvideo", "transitionvideo", "overlayvideo", "extractaudio", "vframes", "vlettering"], top: ["overlayvideo"], vid: ["game"] },
-  mupload: { mesh: ["skeleton", "localskeleton", "moveset", "game", "build3d", "animated", "facerig", "lipsync3d"] },
+  mupload: { mesh: ["skeleton", "localskeleton", "moveset", "game", "build3d", "animated", "facerig", "lipsync3d", "case"] },
 };
 
 /** Does this file only feed such steps? */
@@ -460,12 +460,12 @@ function rootCode(errors, nodes) {
 }
 
 /** Refuse the run when a step that is sure to run lacks a program. A run that is stopped meanwhile is left to the engine. */
-async function checkTools(tools, signal) {
+async function checkTools(tools, signal, circuitKit) {
   const answers = new Map();
   for (const { node, tool, byLook } of tools) {
     if (signal.aborted) return;
     if (!answers.has(tool)) {
-      try { answers.set(tool, await missingTool(tool, { signal, step: displayName(node) })); }
+      try { answers.set(tool, await missingTool(tool, { signal, step: displayName(node), circuitKit })); }
       catch (e) {
         if (signal.aborted) return;
         throw e;
@@ -507,8 +507,9 @@ function assertConcurrency(value) {
 class Workflow {
   /**
    * @param {object} graphData parsed noodle-graph.json
-   * @param {{ apiKey?, payment?, baseUrl?, fetch?, pollIntervals?, timeouts?, maxPollFailures?, quiet?, catalog?, parts?, hostMedia? }} [opts]
+   * @param {{ apiKey?, payment?, baseUrl?, fetch?, pollIntervals?, timeouts?, maxPollFailures?, quiet?, catalog?, parts?, hostMedia?, circuitKit? }} [opts]
    *   hostMedia: optional function that gives a wired file a public HTTPS link for a model that requires one
+   *   circuitKit: optional function that is the circuit kit for Circuit and Case, instead of the program that NANOODLE_CIRCUIT_KIT names
    *   parts: a PaidParts of the caller's own, to be shared by workflows, or a PartsFolder, which outlives the process
    *   quiet: do not print warnings; read them from loadWarnings and the run's result
    *   catalog: opt-in raw model-catalog arrays ({ chat, image, video, audio, model3d, decision }) enabling
@@ -520,6 +521,7 @@ class Workflow {
     this.graph = { nodes, links };
     this.catalog = opts.catalog || null;
     this._hostMedia = typeof opts.hostMedia === "function" ? opts.hostMedia : null;
+    this._circuitKit = typeof opts.circuitKit === "function" ? opts.circuitKit : null;
     /**
      * Prompt character caps learned from live 400s ("kind:id" → cap), on top of the probed table in
      * prompt-caps.mjs. Per-instance and in-memory: a run that hits an unknown model's limit teaches
@@ -627,7 +629,7 @@ class Workflow {
     let ran;
     try {
       // Looking for programs is the one check that has to wait, so only wait when needed.
-      if (plan.tools.length) await checkTools(plan.tools, controller.signal);
+      if (plan.tools.length) await checkTools(plan.tools, controller.signal, this._circuitKit);
       if (plan.films.length && !controller.signal.aborted) await checkFilms(plan.films, controller.signal);
       // API key (or an x402 payment callback) required only when the graph actually calls NanoGPT
       if (!this.client.apiKey && !this.client.payment && plan.hasNetwork) {
@@ -641,12 +643,12 @@ class Workflow {
         catalog = await withModelLists(this.client, catalog, plan.missingLists, controller.signal);
         if (!controller.signal.aborted) {
           plan = this._plan(inputs, settings, defaults, { catalog, isLast: true });
-          if (plan.tools.length) await checkTools(plan.tools, controller.signal);
+          if (plan.tools.length) await checkTools(plan.tools, controller.signal, this._circuitKit);
         }
       }
       if (plan.sounds.length && !controller.signal.aborted) await checkSounds(plan.sounds, controller.signal);
       ran = await executeGraph({
-        client: this.client, catalog, hostMedia: this._hostMedia, promptCaps: this._promptCaps, parts: this._parts, warn: (message) => this._say(message),
+        client: this.client, catalog, hostMedia: this._hostMedia, circuitKit: this._circuitKit, promptCaps: this._promptCaps, parts: this._parts, warn: (message) => this._say(message),
         plan, controller, maxConcurrency, onProgress,
       });
     } finally {
@@ -848,7 +850,7 @@ class Workflow {
       const asFile = (l) => (TEXT_PORT.test(l.to.port) ? undefined : textOf(l)?.trim()); // a text where a file belongs
       const ports = new Map(wires.map((l) => [l.to.port, brings(l) && asFile(l) !== ""]));
       const heldBy = { split: textOf, compare: textOf, music: (l) => broughtTo(l.to.port, wires, textOf) }[n.type] ?? ((l) => heldMedia(l, byId, fields, pending));
-      const media = new Map(wires.map((l) => [l.to.port, heldBy(l)]));
+      const media = new Map(wires.map((l) => [l.to.port, l.to.port === "circuit" ? textOf(l) : heldBy(l)]));
       const svg = new Map(wires.map((l) => [l.to.port, svgFrom(l, byId, fields, pending)]).filter(([, from]) => from));
       const lists = new Map();
       for (const { from, to } of wires) {
@@ -1169,7 +1171,9 @@ function redactUrl(url) {
 
 /** Best-effort file extension for a MIME type (used by the CLI --out saver). */
 function extForMime(mime) {
-  return MIME_EXT[String(mime || "").split(";")[0].trim().toLowerCase()] || "bin";
+  const type = String(mime || "").split(";")[0].trim().toLowerCase();
+  // Not in the table above: a link of this type may be a USDZ or 3MF, which its own ending tells.
+  return MIME_EXT[type] || (type === "application/zip" ? "zip" : "bin");
 }
 
 /** Extension → MIME (for mediaFromFile and friends). */
@@ -2794,6 +2798,9 @@ const DYNAMIC_INPUTS = new Map([
   ["build3d", [EDIT_IMG_RE]],
   ["trainnet", [EDIT_IMG_RE]],
   ["animated", [EDIT_IMG_RE]],
+  ["circuit", [EDIT_IMG_RE]],
+  ["case", [EDIT_IMG_RE]],
+  ["program", [EDIT_IMG_RE]],
   ["model3d", [/^image(?:[2-9]|[1-9][0-9]+)$/]],
   ["tvideo", REFERENCES],
   ["ivideo", [...REFERENCES, MIDDLE_PORT_RE]],
@@ -2887,6 +2894,11 @@ const NODE_TYPES = {
   facerig: { title: "Face Rig",        inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "controls", type: "text" }, { name: "report", type: "text" }], network: true },
   lipsync3d: { title: "Lip Sync 3D",    inputs: ["mesh", "audio"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "controls", type: "text" }, { name: "report", type: "text" }, { name: "audio", type: "audio" }, { name: "cues", type: "text" }], local: true },
   animated: { title: "Animated",       inputs: ["mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "sheet", type: "image" }, { name: "report", type: "text" }], network: true },
+  // A model writes a circuit board as code, and the printable parts around one. image, image2, … a sketch, a schematic or a photo (EDIT_IMG_RE)
+  circuit: { title: "Circuit",         inputs: ["circuit"], outputs: [{ name: "board", type: "image" }, { name: "schematic", type: "image" }, { name: "model", type: "model3d" }, { name: "files", type: "document" }, { name: "parts", type: "text" }, { name: "netlist", type: "text" }, { name: "circuit", type: "text" }, { name: "report", type: "text" }], network: true },
+  case:    { title: "Case",            inputs: ["circuit", "mesh"], outputs: [{ name: "model", type: "model3d" }, { name: "image", type: "image" }, { name: "files", type: "document" }, { name: "report", type: "text" }], network: true },
+  // And the program for the module on such a board, which is read against its wires and never run
+  program: { title: "Program",         inputs: ["circuit"], outputs: [{ name: "program", type: "text" }, { name: "report", type: "text" }], network: true },
   image:   { title: "Image",           inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images"], network: true },
   edit:    { title: "Edit",            inputs: [], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
   inpaint: { title: "Inpaint",         inputs: ["image", "mask"], outputs: [{ name: "image", type: "image" }], extraSourcePorts: ["images", "layers"], network: true },
@@ -3046,6 +3058,13 @@ function wireIssue({ from, to }, byId) {
   }
   const wrong = !source.unknown && !target.unknown && wrongMotionWire({ from, to }, source, target, outputPorts(source));
   if (wrong) return { code: "invalid-target-port", message: `${wire}: ${wrong}` };
+  if (!source.unknown && !target.unknown) {
+    if (["circuit", "case"].includes(source.type) && from.port === "files") return { code: "invalid-target-port", message: `${wire}: the files of ${NODE_TYPES[source.type].title} are for you to save. No step takes them` };
+    // Only the kit's own text has the board in it. Any other result would be paid for and then refused.
+    if (["circuit", "case", "program"].includes(target.type) && to.port === "circuit" && (source.type === "circuit" ? from.port !== "circuit" : NODE_TYPES[source.type].network)) {
+      return { code: "invalid-target-port", message: `${wire}: the “circuit” port takes only the “circuit” output of a Circuit step` };
+    }
+  }
   // Anywhere else the file would go out as megabytes of base64 in a paid prompt.
   const brings = source.type === "dupload" && from.port === "document", takes = target.type === "llm" && to.port === "document";
   if (!source.unknown && !target.unknown && (brings ? to.port !== "document" : takes)) {
@@ -3271,7 +3290,7 @@ const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, portIdx, soundPorts } = __req("gra
 const { linkKind } = __req("link-only.mjs");
 const { checkedLink } = __req("public-link.mjs");
 const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredLists, deliveredPorts, meshSource, soundTooLong } = __req("requirements.mjs");
-const { chosenOption, jsNumber, wholeNumber } = __req("values.mjs");
+const { chosenOption, jsNumber, wholeNumber, wiredText } = __req("values.mjs");
 const { checkInlineClip, clipType, isDataUrl, MEDIA_INLINE_MAX, requestTooLarge, soundFormat } = __req("media.mjs");
 const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, INLINE_IMAGE_BUDGET, compositeImages, depthShiftVideo, mixSounds, overlayVideo, transitionVideo, trimVideo, videoStills } = __req("local-media.mjs");
 const { modelImage, pictureSize } = __req("image-fit.mjs");
@@ -3311,6 +3330,9 @@ const { gameNetwork } = __req("game-network-settings.mjs");
 const { GAME_REPAIR_MODEL } = __req("game.mjs");
 const { GAME_NETWORKS, GAME_NETWORK_STEPS, SETTING_SPECS, TRAINED_PORT_RE } = __req("io-specs.mjs");
 const { DESIGN_STEPS } = __req("atelier/settings.mjs");
+const { askKit, missingKit } = __req("circuit-host.mjs");
+const { readCircuit } = __req("circuit-text.mjs");
+const { HARDWARE_STEPS } = __req("hardware.mjs");
 const { make } = __req("makers.mjs");
 const { trainInWorkers } = __req("trainnet/crew.mjs");
 const { runDirector } = __req("motion-director.mjs");
@@ -3549,6 +3571,8 @@ function makerJob(type, n, inp, ctx) {
   const networks = type === "game" && Object.fromEntries([...Object.keys(GAME_NETWORKS), ...Object.keys(inp).filter((port) => TRAINED_PORT_RE.test(port))]
     .filter((port) => inp[port] != null && inp[port] !== "").map((port) => [port, inp[port]]));
   const each = (port, read) => Promise.all([files[port]].flat().filter(Boolean).map(read));
+  let hasCode = false; // Circuit and Case: until there is code, a list is all that was paid for
+  let isReady = !ctx.circuitKit; // the program of this computer was asked before the run. A page that runs its steps itself may not have asked its own kit
   return {
     job: {
       type, model, prompt: promptOf(n, inp), rounds: jsNumber(n.fields.rounds), effort: n.fields.reasoningEffort, sees: chatModelCan(ctx.catalog, model, "vision"),
@@ -3558,6 +3582,7 @@ function makerJob(type, n, inp, ctx) {
       ...(type === "animated" && { clip: n.fields.clip, duration: n.fields.duration, loop: n.fields.loop }),
       ...(type === "trainnet" && { training: n.fields.training }),
       ...(type === "moveset" && { moves: n.fields.moves, take: n.fields.take, speed: n.fields.speed }),
+      ...((type === "program" || HARDWARE_STEPS.includes(type)) && filledText(inp.circuit) && { circuit: wiredText(inp.circuit), ...(["case", "program"].includes(type) && !["circuit", undefined].includes(ctx.wiredType?.("circuit")) && { pasted: true }) }),
       ports: Object.keys(files).filter((port) => files[port] && MAKER_PORTS.test(port)),
     },
     host: {
@@ -3573,8 +3598,20 @@ function makerJob(type, n, inp, ctx) {
       },
       stills: (url) => (canPlayInFrame() ? browserStills(url, { signal: ctx.signal }) : videoStills(url, { fetch: ctx.fetch, signal: ctx.signal })),
       open: async (three, size) => (ctx.playGame ? { play: ctx.playGame, close() {} } : openHost(ctx, type === "game" ? "game" : NODE_TYPES[type].title, three, size)),
-      chat: (messages, { repair, effort }, onText) => (repair ? ctx.chat(messages, GAME_REPAIR_MODEL, { temperature: 0, reasoning_effort: "none" }, onText)
-        : ctx.chat(messages, model, { ...opts, ...(effort && { reasoning_effort: effort }) }, onText)),
+      kit: async (job) => {
+        if (job.code && job.code !== readCircuit(inp.circuit)?.code) { hasCode = true; ctx.wrote?.(job.code); }
+        const how = { kit: ctx.circuitKit, signal: ctx.signal, step: NODE_TYPES[type].title }, missing = isReady ? null : await missingKit(type, how);
+        if (missing) throw missing;
+        isReady = true;
+        return askKit(job, how);
+      },
+      chat: async (messages, { repair, effort }, onText) => {
+        if (repair) return ctx.chat(messages, GAME_REPAIR_MODEL, { temperature: 0, reasoning_effort: "none" }, onText);
+        const reply = await ctx.chat(messages, model, { ...opts, ...(effort && { reasoning_effort: effort }) }, onText);
+        if ((type === "program" || HARDWARE_STEPS.includes(type)) && !hasCode) ctx.wrote?.(reply);
+        if (type === "program") hasCode = true; // what follows are diffs
+        return reply;
+      },
       progress: (message) => ctx.progress?.(message),
       live: (info) => ctx.live?.(info),
       patchling: loadPatchling(ctx),
@@ -3584,10 +3621,17 @@ function makerJob(type, n, inp, ctx) {
   };
 }
 
-/** The code and animation steps share a host. It brings ctx.playGame and ctx.patchling when it cannot start Chromium or import modules, as in a downloaded app. */
+/** The code and animation steps share a host. It brings ctx.playGame, ctx.patchling and ctx.circuitKit when it cannot start Chromium, import modules or start a program, as in a page or a downloaded app. */
 function runMaker(type, n, inp, ctx) {
   const { job, host } = makerJob(type, n, inp, ctx);
   return make(job, host);
+}
+
+/** Circuit, Case and Program: a result that is not finished, not as asked, or not fully checked or compared, is also a warning of the run. */
+function warnUnfinished(out, ctx) {
+  const [verdict] = out.report.split("\n");
+  if (!verdict.startsWith("finished")) noteChanged(ctx, "not-finished", verdict);
+  return out;
 }
 
 async function openHost(ctx, step, three, size) {
@@ -3942,6 +3986,9 @@ const STEPS = {
   facerig: (n, inp, ctx) => runMaker("facerig", n, inp, ctx),
   lipsync3d: (n, inp, ctx) => runMaker("lipsync3d", n, inp, ctx),
   animated: (n, inp, ctx) => runMaker("animated", n, inp, ctx),
+  circuit: async (n, inp, ctx) => warnUnfinished(await runMaker("circuit", n, inp, ctx), ctx),
+  case: async (n, inp, ctx) => warnUnfinished(await runMaker("case", n, inp, ctx), ctx),
+  program: async (n, inp, ctx) => warnUnfinished(await runMaker("program", n, inp, ctx), ctx),
 
   async motiondirector(n, inp, ctx) {
     const { prompt, plan, target } = n.fields;
@@ -4256,7 +4303,7 @@ function vEditTakesKeyframes(catalog, model) {
   return !!(kf && kf.type === "array");
 }
 
-__x.makerJob = makerJob; __x.RUNNERS = RUNNERS; __x.vEditTakesKeyframes = vEditTakesKeyframes;
+__x.makerJob = makerJob; __x.warnUnfinished = warnUnfinished; __x.RUNNERS = RUNNERS; __x.vEditTakesKeyframes = vEditTakesKeyframes;
 });
 __def("model-rules.mjs", function (__x, __req) {
 /**
@@ -4295,6 +4342,11 @@ const GAME_ROUNDS = 3;
 const CRAFT_ROUNDS = 2;
 /** Their reasoning effort when the step sets none. More made our four test pieces six times as expensive and only a little richer. */
 const CRAFT_EFFORT = "low";
+/** Circuit and Case repair their work at most this often, when the step sets no number. A guess: nobody has measured models on them yet. */
+const HARDWARE_ROUNDS = 4;
+const HARDWARE_ROUNDS_MAX = 8;
+/** Comparisons of a Circuit or a Case with the request at most, besides the repairs. The last one is kept for a result whose checks hold. */
+const HARDWARE_LOOKS = 4;
 /**
  * Models that build a whole game on their own: they plan the map, draw and animate the characters,
  * write the rules, and prove by playing that the game can be won. No catalog says so. A model gets
@@ -4452,7 +4504,7 @@ const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?c
 /** Covers a hosted source given as audio_url; other remix models take it as audio. */
 const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
 
-__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.TEMPERATURE_LOCKED_RE = TEMPERATURE_LOCKED_RE; __x.RETIRED_DECIDE_MODELS = RETIRED_DECIDE_MODELS; __x.GAME_ROUNDS = GAME_ROUNDS; __x.CRAFT_ROUNDS = CRAFT_ROUNDS; __x.CRAFT_EFFORT = CRAFT_EFFORT; __x.GAME_BUILDERS = GAME_BUILDERS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.QUALITY_PRICED_RE = QUALITY_PRICED_RE; __x.LORA_PRICED_RE = LORA_PRICED_RE; __x.EXTRA_IMAGE_SIZES = EXTRA_IMAGE_SIZES; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.NO_PROMPT_MODELS = NO_PROMPT_MODELS; __x.PROMPT_OPTIONAL_RE = PROMPT_OPTIONAL_RE; __x.PICTURE_SIDES = PICTURE_SIDES; __x.PICTURE_BLOCKS = PICTURE_BLOCKS; __x.SVG_MODELS = SVG_MODELS; __x.MESH_MODE_MODELS = MESH_MODE_MODELS; __x.ONE_MESH_FORMAT = ONE_MESH_FORMAT; __x.MESH_KINDS = MESH_KINDS; __x.QUAD_FBX_RE = QUAD_FBX_RE; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.SAMPLE_COUNT_MODELS = SAMPLE_COUNT_MODELS; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.AUDIO_LYRICS_MODEL_RE = AUDIO_LYRICS_MODEL_RE; __x.SOUND_EFFECT_RE = SOUND_EFFECT_RE; __x.AUDIO_FORMAT_MODELS = AUDIO_FORMAT_MODELS; __x.AUDIO_LANGUAGE_RE = AUDIO_LANGUAGE_RE; __x.FILLED_IN_LANGUAGES = FILLED_IN_LANGUAGES; __x.VOICE_SAMPLES = VOICE_SAMPLES; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
+__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.TEMPERATURE_LOCKED_RE = TEMPERATURE_LOCKED_RE; __x.RETIRED_DECIDE_MODELS = RETIRED_DECIDE_MODELS; __x.GAME_ROUNDS = GAME_ROUNDS; __x.CRAFT_ROUNDS = CRAFT_ROUNDS; __x.CRAFT_EFFORT = CRAFT_EFFORT; __x.HARDWARE_ROUNDS = HARDWARE_ROUNDS; __x.HARDWARE_ROUNDS_MAX = HARDWARE_ROUNDS_MAX; __x.HARDWARE_LOOKS = HARDWARE_LOOKS; __x.GAME_BUILDERS = GAME_BUILDERS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.QUALITY_PRICED_RE = QUALITY_PRICED_RE; __x.LORA_PRICED_RE = LORA_PRICED_RE; __x.EXTRA_IMAGE_SIZES = EXTRA_IMAGE_SIZES; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.NO_PROMPT_MODELS = NO_PROMPT_MODELS; __x.PROMPT_OPTIONAL_RE = PROMPT_OPTIONAL_RE; __x.PICTURE_SIDES = PICTURE_SIDES; __x.PICTURE_BLOCKS = PICTURE_BLOCKS; __x.SVG_MODELS = SVG_MODELS; __x.MESH_MODE_MODELS = MESH_MODE_MODELS; __x.ONE_MESH_FORMAT = ONE_MESH_FORMAT; __x.MESH_KINDS = MESH_KINDS; __x.QUAD_FBX_RE = QUAD_FBX_RE; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.SAMPLE_COUNT_MODELS = SAMPLE_COUNT_MODELS; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.AUDIO_LYRICS_MODEL_RE = AUDIO_LYRICS_MODEL_RE; __x.SOUND_EFFECT_RE = SOUND_EFFECT_RE; __x.AUDIO_FORMAT_MODELS = AUDIO_FORMAT_MODELS; __x.AUDIO_LANGUAGE_RE = AUDIO_LANGUAGE_RE; __x.FILLED_IN_LANGUAGES = FILLED_IN_LANGUAGES; __x.VOICE_SAMPLES = VOICE_SAMPLES; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
 });
 __def("live-panel.mjs", function (__x, __req) {
 /**
@@ -4486,7 +4538,8 @@ function liveLine(info, type, t = (text) => text) {
   const doing = stage === "look" ? put(trains ? "Checking the examples" : game ? "Playing the game to test it" : "Looking at the result")
     : stage === "again" ? put(trains ? "Checking the examples again" : game ? "Playing it again" : "Looking at it again")
     : stage === "change" ? put("Making the change")
-    : stage === "repair" ? put(game || type === "animated" ? "Repair {n} of {m}" : "Improvement {n} of {m}", { n: round, m: rounds }) + (checks ? " · " + put("{n} of {m} checks hold", { n: passed, m: checks }) : "")
+    : stage === "compare" ? put("Comparing it with the request")
+    : stage === "repair" ? put(game || ["animated", "circuit", "case", "program"].includes(type) ? "Repair {n} of {m}" : "Improvement {n} of {m}", { n: round, m: rounds }) + (checks ? " · " + put("{n} of {m} checks hold", { n: passed, m: checks }) : "")
     : type === "animated" ? put("Planning the motion") : lines ? put(trains ? "Writing the program that makes the examples" : "Writing the code") : put("Planning");
   return doing + (lines ? " · " + put("{n} lines", { n: lines }) : thinking ? " · " + put("{n} words of thought", { n: thinking }) : "");
 }
@@ -4529,7 +4582,7 @@ function livePanel(host, { type = "game", t = (text) => text, since = Date.now()
     const line = liveLine({ ...info, lines: 0, thinking: 0 }, type, t), whole = liveLine(info, type, t);
     if (title.dataset.line !== line) { title.dataset.line = line; title.setAttribute("aria-live", "polite"); } else title.setAttribute("aria-live", "off"); // read the stages out, not each line
     title.textContent = whole; story.textContent = liveStory(info, type, t);
-    const order = Object.keys(stops), at = order.indexOf({ change: "write", again: "repair", lessons: "train", pack: "train" }[info.stage] || info.stage);
+    const order = Object.keys(stops), at = order.indexOf({ plan: "write", change: "write", compare: "look", again: "repair", lessons: "train", pack: "train" }[info.stage] || info.stage);
     order.forEach((key, i) => { stops[key].dataset.at = i < at ? "done" : i === at ? "now" : "next"; });
     if (info.code) { text.hidden = false; text.textContent = info.code; }
     if (/^data:image\/(?:jpeg|png);base64,/.test(info.picture || "")) {
@@ -6827,7 +6880,7 @@ function catItem(catalog, kind, id) {
  * not here is a free local step, or one that no run takes, such as the `draw` of older graphs.
  */
 const MODEL_KINDS = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", skeleton: "chat", build3d: "chat", trainnet: "chat", animated: "chat", facerig: "chat", artdirector: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", skeleton: "chat", build3d: "chat", trainnet: "chat", animated: "chat", circuit: "chat", case: "chat", program: "chat", facerig: "chat", artdirector: "chat", motiondirector: "chat", decide: "decision", "decide-branch": "decision",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio", transcribe: "audio", cleanvoice: "audio", splitsong: "audio", videosound: "audio",
@@ -7813,7 +7866,8 @@ __def("local-media.mjs", function (__x, __req) {
 { const __m = __req("video-ops.mjs"); __x.concatVideos = __m.concatVideos; __x.depthShiftFrame = __m.depthShiftFrame; __x.depthShiftVideo = __m.depthShiftVideo; __x.extractVideoFrames = __m.extractVideoFrames; __x.muxSoundtrack = __m.muxSoundtrack; __x.videoStills = __m.videoStills; }
 // PNG codec internals — used by the nanoodle repo's dual-engine parity harness
 // (pixel-level mask comparison + headless canvas shim). Not part of the stable API.
-{ const __m = __req("image-ops.mjs"); __x.catBytes = __m.catBytes; __x.crc32 = __m.crc32; __x.decodePng = __m.decodePng; __x.encodePngRgba = __m.encodePngRgba; __x.pngChunk = __m.pngChunk; }
+{ const __m = __req("image-ops.mjs"); __x.decodePng = __m.decodePng; __x.encodePngRgba = __m.encodePngRgba; __x.pngChunk = __m.pngChunk; }
+{ const __m = __req("zlib.mjs"); __x.catBytes = __m.catBytes; __x.crc32 = __m.crc32; }
 
 });
 __def("x402.mjs", function (__x, __req) {
@@ -9752,8 +9806,8 @@ const { fillWiredSettings } = __req("wired-settings.mjs");
 /** Steps in flight at once unless the caller says otherwise. The same in every executor. */
 const DEFAULT_MAX_CONCURRENCY = 32;
 
-/** The data inputs that carry strings (including Game network recipes), with the address and the kind of result of a custom endpoint, or a document, which is never a link. All others take media, whose links must be checked, so a port that is missing here is refused and not let through. */
-const TEXT_PORT = /^(?:a|b|text|document|url|mode|multi_prompt|keyframes|element_list|collision|effects|steering|voice|network|trained\d*)$/;
+/** The data inputs that carry strings (including Game network recipes and circuits), with the address and the kind of result of a custom endpoint, or a document, which is never a link. All others take media, whose links must be checked, so a port that is missing here is refused and not let through. */
+const TEXT_PORT = /^(?:a|b|text|document|url|mode|multi_prompt|keyframes|element_list|collision|effects|steering|voice|network|trained\d*|circuit)$/;
 /** The error for a value on such an input that is neither a link nor a file. `from`: the name of the step that brings it. */
 const noFile = (port, from) => new NanoodleError(`the ${port} port needs a link to a file or the file itself, but ${from} gave something else`, { code: "invalid-input" });
 /** What a file has to be for a port that takes one: the first part of its type. */
@@ -9775,7 +9829,7 @@ function mediaOutputKeys(node, out) {
     for (const k of Object.keys(out)) if (/^frame\d+$/.test(k)) add(k);
   } else {
     for (const p of NODE_TYPES[node.type]?.outputs || []) {
-      if (MEDIA_OUT_TYPES.has(p.type)) add(p.name);
+      if (MEDIA_OUT_TYPES.has(p.type) || (p.type === "document" && node.type !== "dupload")) add(p.name); // a document that came in is no result
     }
   }
   if (node.type === "model3d") {
@@ -9923,8 +9977,8 @@ function slots(limit) {
 const newRecord = (status) => ({ status, out: null, error: null, costUsd: null, ms: null, runId: null });
 
 class GraphRun {
-  constructor({ client, catalog, hostMedia, promptCaps, parts, warn, plan, controller, maxConcurrency, onProgress }) {
-    Object.assign(this, plan, { client, catalog, hostMedia, promptCaps, parts, warn });
+  constructor({ client, catalog, hostMedia, circuitKit, promptCaps, parts, warn, plan, controller, maxConcurrency, onProgress }) {
+    Object.assign(this, plan, { client, catalog, hostMedia, circuitKit, promptCaps, parts, warn });
     this.controller = controller;
     this.signal = controller.signal;
     this.foreign = foreignSteps(this.order, this.inbound);
@@ -10377,6 +10431,8 @@ class GraphRun {
       paysPerCall: this.canPay,
       catalog: this.catalog,
       hostMedia: this.hostMedia,
+      circuitKit: this.circuitKit,
+      wiredType: (port) => this.byId.get(this.inbound.get(n.id).find(({ to }) => to.port === port)?.from.node)?.type, // the type of the step that is wired into this input
       drawings: this.drawings, // Texture maker pictures, see page-drawing.mjs
       // How good a cut sound must be for the steps that take it.
       sound: soundFor(this.outbound.get(n.id).filter((link) => !isRunIf(link)).map((link) => this.byId.get(link.to.node)?.type)),
@@ -10388,6 +10444,8 @@ class GraphRun {
       // The inputs whose sound was cut here. A request gets a smaller copy of it.
       cuts: new Set(this.inbound.get(n.id).filter(({ from }) => /^(?:trim|extractaudio)$/.test(this.byId.get(from.node).type)).map(({ to }) => to.port)),
       progress,
+      // What a model has written so far in a step of many requests. It was paid for, so a step that is stopped or fails leaves it in its error.
+      wrote: (text) => { if (!frozen()) step.wrote = text; },
       // How a long step is coming along: live.mjs. Not a remark, so a log can leave it out.
       live: (info) => report({ type: "node-live", nodeId: n.id, name, ...info }),
       // Something else went out than what was wired or set. It stays in the result.
@@ -10427,7 +10485,9 @@ class GraphRun {
     }
     const code = typeof e?.code === "string" ? { code: e.code } : {};
     // The lost link may be signed, so it is in no message.
-    const lost = code.code === "download" && typeof e.url === "string" ? { url: e.url } : {};
+    const lost = code.code === "download" && typeof e.url === "string" ? { url: e.url }
+      : ["empty-result", "media-failed"].includes(code.code) && typeof e.text === "string" ? { text: e.text } // what a model wrote and was paid for
+      : step.wrote ? { text: step.wrote } : {};
     const error = { nodeId: n.id, name, ...code, ...lost, ...this.paymentReference(step, failure) };
     message += paymentAdvice(step.payments, e);
     rec.error = message;
@@ -10523,6 +10583,7 @@ __def("tools.mjs", function (__x, __req) {
 const { modelId } = __req("catalog.mjs");
 const { findProgram, h264Args, headless, missingProgram } = __req("ffmpeg.mjs");
 const { browserLocal, inBrowserPage } = __req("browser-host.mjs");
+const { missingKit } = __req("circuit-host.mjs");
 const { canPlayInFrame } = __req("game-frame.mjs");
 const { EDIT_IMG_RE, IMG_PORT_RE, NODE_TYPES, VID_PORT_RE } = __req("graph.mjs");
 const { isSvgUrl } = __req("media.mjs");
@@ -10531,7 +10592,7 @@ const { textureRecipe } = __req("texture-recipe.mjs");
 const { dropsSeam } = __req("video-ops.mjs");
 const { needsConverting } = __req("voice-sample.mjs");
 
-const H264 = "an H.264 encoder", CHROMIUM = "chromium", SANDBOX = "chromium with its sandbox";
+const H264 = "an H.264 encoder", CHROMIUM = "chromium", SANDBOX = "chromium with its sandbox", KIT = "the circuit kit", KIT_3D = "the circuit kit for a case";
 
 /** Step type → the programs it cannot do without. A step not listed may still use one for unusual files. */
 const NEEDS = {
@@ -10565,6 +10626,8 @@ const NEEDS = {
   trainnet: () => [SANDBOX],
   animated: () => [SANDBOX],
   facerig: () => [SANDBOX],
+  circuit: () => [KIT],
+  case: () => [KIT_3D], // it draws in 3D, which a browser may not be able to
   lipsync3d: () => [SANDBOX],
   spellforge: () => [SANDBOX],
   livingworlds: () => [SANDBOX],
@@ -10604,11 +10667,12 @@ function neededTools(type, fields, { ports, pending = new Set(), svg = new Map()
 }
 
 /** The error that a step with the name `step` would end in without this tool, or null when it is there. */
-async function missingTool(tool, { signal, step } = {}) {
+async function missingTool(tool, { signal, step, circuitKit } = {}) {
   if (tool.startsWith("browser:")) {
     const { missingBrowserTool } = await Promise.resolve().then(() => __req("browser-local.mjs"));
     return missingBrowserTool(tool.slice("browser:".length));
   }
+  if (tool === KIT || tool === KIT_3D) return missingKit(tool === KIT ? "circuit" : "case", { kit: circuitKit, signal, step });
   if (![H264, CHROMIUM, SANDBOX].includes(tool)) return (await findProgram(tool)) ? null : missingProgram(tool);
   try {
     if (tool === CHROMIUM) return (await headless(() => import("./chromium.mjs"))).missingChromium();
@@ -10932,7 +10996,7 @@ __x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.w
 });
 __def("io-specs.mjs", function (__x, __req) {
 const { MOVE_LIST, MOVE_PACKS, TAKES } = __req("humanoid/catalog.mjs");
-const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_ROUNDS } = __req("model-rules.mjs");
+const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_ROUNDS, HARDWARE_ROUNDS } = __req("model-rules.mjs");
 
 /** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
 const INPUT_SPECS = {
@@ -10950,6 +11014,9 @@ const INPUT_SPECS = {
   skeleton: [{ f: "prompt", label: "Fitting notes", kind: "textarea", optional: true }],
   localskeleton: [{ f: "prompt", label: "Fitting notes", kind: "textarea", optional: true }],
   build3d: [{ f: "prompt", label: "3D model", kind: "textarea" }],
+  circuit: [{ f: "prompt", label: "What should it do?", kind: "textarea" }],
+  case:    [{ f: "prompt", label: "What should the case be like?", kind: "textarea" }],
+  program: [{ f: "prompt", label: "What should it do?", kind: "textarea" }],
   trainnet: [{ f: "prompt", label: "What should it learn?", kind: "textarea" }],
   artdirector: [{ f: "prompt", label: "Design brief", kind: "textarea" }],
   facerig: [{ f: "prompt", label: "Face notes", kind: "textarea", optional: true }],
@@ -11038,6 +11105,8 @@ const CRAFT_SETTINGS = [
   { f: "reasoningEffort", label: "Reasoning effort", kind: "select", options: ["default", "low", "medium", "high"], open: true, def: CRAFT_EFFORT },
 ];
 
+const HARDWARE_SETTINGS = [CRAFT_SETTINGS[0], { f: "rounds", label: "Repairs at most", kind: "number", def: String(HARDWARE_ROUNDS) }, CRAFT_SETTINGS[2]];
+
 /**
  * Per-node knobs that are not part of the IO shape (mirrors play.html SETTING_SPECS).
  * `when: [field, value]`: it counts only while that field has that value. A form can hide it otherwise. `always`: with a wire into this port it counts anyway.
@@ -11069,6 +11138,9 @@ const SETTING_SPECS = {
     { f: "speed", label: "Playback speed", kind: "number", min: 0.25, max: 3, def: "1" },
   ],
   build3d: CRAFT_SETTINGS,
+  circuit: HARDWARE_SETTINGS,
+  case: HARDWARE_SETTINGS,
+  program: HARDWARE_SETTINGS,
   trainnet: [...CRAFT_SETTINGS, { f: "training", label: "Training", kind: "select", options: ["quick", "normal", "long"], def: "normal" }],
   artdirector: [
     CRAFT_SETTINGS[0],
@@ -11559,7 +11631,7 @@ const { videoPortWithFile } = __req("video-reference.mjs");
 const HOLDS = { upload: "image", aupload: "audio", vupload: "video", mupload: "model" };
 /** Steps that always make a new file here. What a model makes can be a link or a file, which shows only when it has run. */
 const MAKES_FILE = new Set(["trim", "extractaudio", "mixaudio", "soundtrack", "combine", "transitionvideo", "overlayvideo", ...MOTION_FILMS, "vlettering", "vframes", "resize", "mask", "composite", "lettering", "qr",
-  "spellforge", "livingworlds", "skeleton", "localskeleton", "moveset", "draw2d", "build3d", "trainnet", "animated", "facerig", "lipsync3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
+  "spellforge", "livingworlds", "skeleton", "localskeleton", "moveset", "draw2d", "build3d", "trainnet", "animated", "circuit", "case", "program", "facerig", "lipsync3d", "game", "render3d", "slice-3d", "sprite-stack-render", "depthshift", "videosound"]);
 /** Steps whose model answers with the picture itself. */
 const DRAWS = new Set(["image", "edit", "inpaint"]);
 /** Some of these models answer with a link. */
@@ -12319,7 +12391,7 @@ function checkPaintModel(settings, pictured, catalog, model) {
 }
 
 /** The steps that open a 3D file here: the port for it, and the kinds of file they read. */
-const READS_MESH = { render3d: [/^model$/, ["GLB", "GLTF"]], "slice-3d": [/^model$/, ["GLB", "GLTF", "PLY"]], game: [/^mesh\d*$/, ["GLB"]], skeleton: [/^mesh$/, ["GLB"]], localskeleton: [/^mesh$/, ["GLB"]], moveset: [/^mesh$/, ["GLB"]], build3d: [/^mesh$/, ["GLB"]], animated: [/^mesh$/, ["GLB"]], facerig: [/^mesh$/, ["GLB"]], lipsync3d: [/^mesh$/, ["GLB"]] };
+const READS_MESH = { render3d: [/^model$/, ["GLB", "GLTF"]], "slice-3d": [/^model$/, ["GLB", "GLTF", "PLY"]], game: [/^mesh\d*$/, ["GLB"]], skeleton: [/^mesh$/, ["GLB"]], localskeleton: [/^mesh$/, ["GLB"]], moveset: [/^mesh$/, ["GLB"]], build3d: [/^mesh$/, ["GLB"]], case: [/^mesh$/, ["GLB"]], animated: [/^mesh$/, ["GLB"]], facerig: [/^mesh$/, ["GLB"]], lipsync3d: [/^mesh$/, ["GLB"]] };
 
 /** What the 3D inputs on these wires hold (mesh-file.mjs), "" where nobody knows. `fieldsOf(id)`: null when a wire brings the file into the input step. */
 const wiredMeshes = (wires, stepOf, fieldsOf) =>
@@ -12512,7 +12584,7 @@ const PROMPT_CAPS = {
 // the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
 // an LLM's own limit is tokens, and it is never the node being fitted.
 const CAP_KIND = {
-  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", skeleton: "chat", build3d: "chat", trainnet: "chat", animated: "chat", facerig: "chat",
+  llm: "chat", vision: "chat", game: "chat", draw2d: "chat", skeleton: "chat", build3d: "chat", trainnet: "chat", animated: "chat", circuit: "chat", case: "chat", program: "chat", facerig: "chat",
   image: "image", edit: "image", inpaint: "image",
   tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
   music: "audio", remix: "audio", tts: "audio",
@@ -12622,7 +12694,7 @@ const { inAnyOrder } = __req("model3d-request.mjs");
 const { IMG_INPUT_ROLES, ruleFor } = __req("model-rules.mjs");
 
 /** The steps that work with every picture that comes, and their ports for them. */
-const TAKES_ALL = { edit: EDIT_IMG_RE, composite: EDIT_IMG_RE, game: EDIT_IMG_RE, draw2d: EDIT_IMG_RE, build3d: EDIT_IMG_RE, trainnet: EDIT_IMG_RE, animated: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
+const TAKES_ALL = { edit: EDIT_IMG_RE, composite: EDIT_IMG_RE, game: EDIT_IMG_RE, draw2d: EDIT_IMG_RE, build3d: EDIT_IMG_RE, trainnet: EDIT_IMG_RE, animated: EDIT_IMG_RE, circuit: EDIT_IMG_RE, case: EDIT_IMG_RE, program: EDIT_IMG_RE, llm: IMG_PORT_RE, decide: IMG_PORT_RE };
 /** The extra inputs of a video step that go out as one list. A keyframe is a single picture with its time. */
 const VIDEO_LIST_RE = /^(?:ref|refvideo|refaudio|middle)\d*$/;
 
@@ -12904,6 +12976,7 @@ const { animationSettings } = __req("animation-settings.mjs");
 const { airParams } = __req("air.mjs");
 const { LONGEST_MIX, MIX_TOO_LONG, NO_SOUND, startOf } = __req("audio-mix.mjs");
 const { checkSpeechInstructions, extraParams, remixTrack } = __req("audio-params.mjs");
+const { readCircuit } = __req("circuit-text.mjs");
 const { catItem, chatModelCan, model3dInputMods, modelId, modelOpts, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { cleanVoiceSource } = __req("cleanvoice.mjs");
 const { checkCompareValue, compareText } = __req("compare.mjs");
@@ -12934,6 +13007,7 @@ const { checkEachJob, checkEachOption } = __req("open-options.mjs");
 const { countPictures } = __req("picture-sets.mjs");
 const { inputMedia } = __req("public-link.mjs");
 const { checkQrPicture, checkSides, qrContents } = __req("qr-code.mjs");
+const { boardOf } = __req("program-check.mjs");
 const { resizeTarget } = __req("image-ops.mjs");
 const { networkSettings } = __req("game-network-settings.mjs");
 const { GAME_NETWORK_STEPS, MOTION_FILMS, MOTION_STEPS, SETTING_SPECS } = __req("io-specs.mjs");
@@ -12981,6 +13055,8 @@ const REQUIRED_PORTS = {
   facerig: { mesh: "Connect a GLB model to Face Rig." },
   lipsync3d: { mesh: "Connect a face rig to Lip Sync 3D." },
   animated: { mesh: "Connect a GLB model to Animated." },
+  case: { circuit: "no circuit — wire the circuit output of a Circuit step" },
+  program: { circuit: "no circuit — wire the circuit output of a Circuit step" },
   "slice-3d": { model: "Wire a 3D model into Slice 3D." },
   "sprite-stack-render": { sheet: "Wire the Slice 3D sheet into Sprite stack render." },
 };
@@ -13000,6 +13076,9 @@ const NO_PROMPT = {
   build3d: "nothing to build — describe the 3D model, or the change to make",
   trainnet: "nothing to learn — describe what the network should make, or the change to it",
   animated: "Describe how the 3D model should move.",
+  circuit: "nothing to build — describe what the circuit should do, or the change to make",
+  case: "nothing to build — describe the case",
+  program: "nothing to write — describe what the finished thing should do",
   tvideo: "no prompt — describe the video to generate",
   inpaint: "no prompt — say what to paint into the masked area",
   music: "no prompt — describe the track",
@@ -13164,6 +13243,10 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   if (type === "game" && known("game") && !has("game") && filled(f.game) && !/^\s*(?:<|data:|https?:)/i.test(f.game)) {
     throw new NanoodleError("the saved game is neither a page nor a link to one — choose the .html file again", { code: "invalid-input" });
   }
+  if (["circuit", "case"].includes(type) && typeof media.get("circuit") === "string" && filled(media.get("circuit")) && !readCircuit(media.get("circuit"))) {
+    throw new NanoodleError("the text on the circuit port is not a circuit. Wire the circuit output of a Circuit step there", { code: "invalid-input" });
+  }
+  if (type === "program" && typeof media.get("circuit") === "string" && filled(media.get("circuit"))) boardOf(media.get("circuit"));
   if (type === "draw2d" && isDataUrl(media.get("drawing"))) savedDrawing(media.get("drawing"));
 
   if (type === "lipsync" && known("model") && avatarNeedsPortrait(catalog, f.model) && !has("image")) throw missing(IMAGE);
@@ -13235,7 +13318,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
 
   const step = { ...node, type, fields: f };
   // A chat model that cannot see or hear would be paid for an answer about nothing.
-  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (["game", "draw2d", "build3d", "animated", "trainnet"].includes(type) && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
+  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE)) || (["game", "draw2d", "build3d", "animated", "trainnet", "circuit", "case", "program"].includes(type) && count(EDIT_IMG_RE))) && !chatModelCan(catalog, f.model, "vision")) {
     throw unsupported(`${modelId(step)} cannot see images — pick a model that can, or remove the image wire`);
   }
   if (known("model") && type === "llm" && has("audio") && !chatModelCan(catalog, f.model, "audio_input")) {
@@ -16276,7 +16359,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.42.0";
+const VERSION = "0.43.0";
 
 __x.VERSION = VERSION;
 });
@@ -17789,7 +17872,7 @@ const HEADERS = {
 /* ---------- the largest picture that a model takes ---------- */
 
 /** The catalog list that has a step's model, "video" for the others. */
-const LISTS = { llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", trainnet: "chat", animated: "chat", facerig: "chat", image: "image", edit: "image", inpaint: "image", model3d: "model3d" };
+const LISTS = { llm: "chat", vision: "chat", game: "chat", draw2d: "chat", build3d: "chat", trainnet: "chat", animated: "chat", circuit: "chat", case: "chat", program: "chat", facerig: "chat", image: "image", edit: "image", inpaint: "image", model3d: "model3d" };
 
 /** How many times longer the sides of an upscaler's result are. 1 when its size is no factor. */
 function upscaleFactor(item, { size, modelOpts }) {
@@ -20426,7 +20509,7 @@ const inFence = (diff, reply) => (BLOCK.test(diff) ? diff
  */
 async function applyParts(diff, html, patchling, ask, file = "index.html") {
   // The Patchling of a host can be older than 0.4.0. Then the one in this package applies the diff.
-  const { applyPartial } = patchling.applyPartial ? patchling : await import(__vendorUrl("patchling/index.js"));
+  const { applyPartial } = patchling.applyPartial ? patchling : await (window.NoodlePatchling?.applyPartial ? Promise.resolve(window.NoodlePatchling) : import(__vendorUrl("patchling/index.js")));
   const fit = (reply, page) => {
     const { html, hunks } = placeEdits(applyPartial, applyPartial(reply, { [file]: page }).hunks, page, file);
     return html.trim() ? { html, hunks } : { html: page, hunks: hunks.map((hunk) => ({ ...hunk, status: "refused", astray: true })) }; // nobody asks for an empty page
@@ -20547,15 +20630,540 @@ async function buildGame({ brief, start, art = {}, images = {}, three = null, vi
 
 __x.GAME_ROUNDS_MAX = GAME_ROUNDS_MAX; __x.GAME_REPAIR_MODEL = GAME_REPAIR_MODEL; __x.EMPTY = EMPTY; __x.gamePageOf = gamePageOf; __x.playtestGame = playtestGame; __x.gameFinished = gameFinished; __x.gameReport = gameReport; __x.placeEdits = placeEdits; __x.inFence = inFence; __x.applyParts = applyParts; __x.buildGame = buildGame;
 });
+__def("circuit-host.mjs", function (__x, __req) {
+/**
+ * Asks the circuit kit for the Circuit and Case steps, wherever it runs: a function that the host gives, as a page does, or
+ * else the program that NANOODLE_CIRCUIT_KIT points to (circuit-kit.mjs). Code that a model wrote ran on the way to an
+ * answer, so an answer is only read as data, and only what a step can use of it goes on.
+ *
+ * @typedef {(job: { do: string }, how: { signal: AbortSignal, step: string, pause: () => () => void }) => Promise<object>} CircuitKit its jobs and answers are in the kit's README. pause stops the clock while a job only waits for its turn, and returns what lets it go on
+ */
+const { abortReason, orAborted, startDeadline } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { NODE_TYPES } = __req("graph.mjs");
+
+/** The version of the jobs and answers that this library speaks. */
+const API = 1;
+/** One check of a circuit takes up to 60 s for the code, 100 s for all routers together, and the waiting for the parts search. */
+const TIME_LIMIT_MS = 300_000;
+/** A function of the host may first have to load its engine, and has a limit of its own. */
+const HOST_LIMIT_MS = 2 * TIME_LIMIT_MS;
+const START = { image: "data:image/png;base64,", model3d: "data:model/gltf-binary;base64,", document: "data:application/zip;base64,", text: "" };
+
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+/** An answer to `circuit` or `case` with the outputs of that step and nothing else. → null when it is of another shape */
+function design(type, { checks, report, outputs, ...more }) {
+  if (!isRecord(checks) || !Object.values(checks).every(isRecord) || typeof report !== "string" || !isRecord(outputs)) return null;
+  const known = NODE_TYPES[type].outputs.filter(({ name }) => name !== "report" && outputs[name] != null);
+  return known.every(({ name, type: kind }) => typeof outputs[name] === "string" && outputs[name].startsWith(START[kind]))
+    ? { ...more, checks, report, outputs: Object.fromEntries(known.map(({ name }) => [name, outputs[name]])) } : null;
+}
+
+/**
+ * Ask the kit for one thing. → its answer
+ * @param {object} job see the README of the kit
+ * @param {{ kit?: CircuitKit | null, signal?: AbortSignal, step?: string, timeLimitMs?: number }} [how] kit: the host's own. step: a name for messages
+ */
+async function askKit(job, { kit, signal, step = "Circuit", timeLimitMs = kit ? HOST_LIMIT_MS : TIME_LIMIT_MS } = {}) {
+  const over = new AbortController();
+  const stop = () => over.abort(abortReason(signal));
+  if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true });
+  let answer, timer, left = timeLimitMs, since = 0, waits = 0;
+  const go = () => { since = performance.now(); timer = startDeadline(over, left, `${step}: the circuit kit took longer than ${timeLimitMs / 60_000} minutes`, signal, "media-failed"); };
+  const pause = () => {
+    if (!waits++) { clearTimeout(timer); left = Math.max(0, left - (performance.now() - since)); startDeadline(over, null, "", signal); }
+    let once = false;
+    return () => { if (once) return; once = true; if (!--waits && !over.signal.aborted && !answered) go(); };
+  };
+  let answered = false;
+  go();
+  try {
+    const how = { signal: over.signal, step, pause };
+    // The program has ended when its promise does. A function of the host may not know that it has to stop.
+    answer = kit ? await orAborted(Promise.resolve().then(() => kit(job, how)), over.signal) : await (await program(step))(job, how);
+  } catch (error) {
+    if (over.signal.aborted) throw abortReason(over.signal); // stopped, or too late
+    if (error instanceof NanoodleError) throw error;
+    throw new NanoodleError(`${step}: the circuit kit failed: ${String(error?.message || error).slice(0, 2000)}`, { code: "media-failed", cause: error });
+  } finally {
+    answered = true; clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
+  if (!isRecord(answer)) throw new NanoodleError(`${step}: the circuit kit gave no answer`, { code: "media-failed" });
+  if (answer.api !== API) throw new NanoodleError(`${step}: this circuit kit speaks version ${answer.api}, and version ${API} is needed. Update nanoodle or the kit.`, { code: "missing-tool" });
+  if (answer.error) throw new NanoodleError(`${step}: ${answer.error.message}`, { code: ["missing-tool", "invalid-input"].includes(answer.error.code) ? answer.error.code : "media-failed" });
+  const known = ["circuit", "case"].includes(job.do) ? design(job.do, answer) : job.do === "contract" && typeof answer.text !== "string" ? null : answer;
+  if (!known) throw new NanoodleError(`${step}: the circuit kit gave an answer of another shape`, { code: "media-failed" });
+  return known;
+}
+
+/** The kit as a program of this computer. */
+async function program(step) {
+  if (!globalThis.process?.versions?.node) throw new NanoodleError(`${step} needs the circuit kit. A page gives it as the function circuitKit`, { code: "missing-tool" });
+  return (await import("./circuit-kit.mjs")).kitProgram(step);
+}
+
+/** The error a run would end in without the kit, or null when it is there and ready for this type of step. */
+async function missingKit(type, how) {
+  try { await askKit({ do: "hello", step: type }, how); return null; } catch (error) {
+    if (how?.signal?.aborted) throw error;
+    return error.code === "missing-tool" ? error : new NanoodleError(error.message, { code: "missing-tool" });
+  }
+}
+
+__x.askKit = askKit; __x.missingKit = missingKit;
+});
+__def("circuit-text.mjs", function (__x, __req) {
+/** What the text on a circuit wire says it is. The circuit kit writes it and reads it again. */
+const FORMAT = "nanoodle-circuit/1";
+/** What a Case and a Program say of a circuit that they did not get from a Circuit step. */
+const { NanoodleError } = __req("errors.mjs");
+
+const PASTED = "came as a text and not straight from a Circuit step. What that text says of its checks was believed and not checked again.";
+
+/** The circuit on a wire. Anybody may have edited the text, so the kit checks the rest. → null for something else */
+function readCircuit(text) {
+  let circuit = null;
+  try { circuit = JSON.parse(text); } catch { /* something else */ }
+  return circuit?.format === FORMAT && typeof circuit.code === "string" && circuit.board ? circuit : null;
+}
+
+/** A board with a failed check is made anew. What goes around it or runs on it would be paid for twice, so a Case and a Program stop before their first request. */
+function refuseFailedBoard({ status, failed }, why) {
+  if (status !== "failed") return;
+  const names = (Array.isArray(failed) ? failed : []).map((check) => check?.name ?? check).filter((name) => typeof name === "string").map((name) => name.replaceAll("_", " ").slice(0, 40)).slice(0, 6).join(", ");
+  throw new NanoodleError(`the board is not finished: its checks failed${names && ` (${names})`}. ${why}, so nothing was paid for this step. Run the Circuit step again first`, { code: "invalid-input" });
+}
+
+__x.PASTED = PASTED; __x.readCircuit = readCircuit; __x.refuseFailedBoard = refuseFailedBoard;
+});
+__def("hardware.mjs", function (__x, __req) {
+/**
+ * Circuit and Case: a chat model writes a small circuit board, or the printable parts around one, as code. The
+ * circuit kit runs and checks the code, the model gets the report, and repairs its code with a Patchling diff.
+ *
+ * The checks say that a board can be made, not that it is the one that was asked for. So the model first lists what
+ * the request asks for, and when the checks hold it goes through that list with the result in front of it.
+ *
+ * The kit is a program of its own, or a function of the page (circuit-host.mjs). Nothing that a model wrote runs in this
+ * process, and its answers are only data. The host supplies `chat` and `kit(job)`. What the kit does is in its README.
+ */
+const { attachments, patchPictures } = __req("asset-references.mjs");
+const { withReport } = __req("circuit-files.mjs");
+const { PASTED, readCircuit, refuseFailedBoard } = __req("circuit-text.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { applyParts, EMPTY, GAME_REPAIR_MODEL, inFence } = __req("game.mjs");
+const { safeJson } = __req("json-depth.mjs");
+const { liveReport } = __req("live.mjs");
+const { HARDWARE_LOOKS, HARDWARE_ROUNDS } = __req("model-rules.mjs");
+
+/** What a plan may bring: points on the list, and searches for parts. The kit takes no more searches. A list that is longer than asked for still holds. */
+const POINTS = 20, MOST_POINTS = 40, POINT_LENGTH = 160, SEARCHES = 8, SEARCH_LENGTH = 60;
+
+const KINDS = {
+  circuit: {
+    file: "circuit.tsx", fence: "tsx", what: "circuit", main: "board", look: "schematic", shows: { schematic: "the schematic", board: "the board from above" },
+    writes: /\bexport\s+default\b|<board\b/,
+    plan: `You prepare the work of an engineer who designs a small circuit board. Do not design it. The program for it and the printed case around it are made later, by others.`,
+    points: `Take what the board can show: parts with their number and values, what is switched together and what by itself, what is wired to what, how it gets its power, where things have to sit for the finished object, and how a person puts it together. Examples from other things: "6 lights in a ring", "4 motors, each with its own plug", "the display at the upper edge, free of other parts", "runs from a 9 V battery", "goes together without soldering".`,
+    build: `You are an electronics engineer. You design small boards that a factory can assemble and that a beginner can finish at home. Plan first: what the thing has to do, which parts do it, which pin of the controller does what, what each part may take, and where lights, buttons, sensors and plugs have to sit for the finished object. Choose common parts. Then write the code.`,
+    wired: "They show what to build: a sketch, a schematic or a photo. Build a circuit that is drawn there as it is drawn, with its parts, values and connections. Where it is open or cannot be read, take the usual solution and say so in a comment.",
+    judge: "There is no program yet: for what only a program can do, judge whether the parts and wires that it needs are there. Count the parts in the list of parts. The netlist says what is switched together and what is wired to what, the picture of the board and the code say where things sit. What plugs in needs no soldering, and a module whose pins come loose does.",
+    none: "There are no files for the factory", before: "before you order it", made: "no board was built or tested",
+  },
+  case: {
+    file: "case.js", fence: "js", what: "case", main: "model", look: "image", shows: { image: "the case: whole, from the side, cut in half and taken apart" },
+    writes: /\bmodule\.exports\b/,
+    plan: `You prepare the work of a designer who makes the printed case around a finished circuit board. Do not design it. The board is made already, so leave out what only the board or its program can do.`,
+    points: `Take what the case can show: its shape and character, its parts and colours, and how it goes together. Add a point for each thing on the board that has to do with the outside: where its light has to shine, what a finger has to reach, where sound or air has to get in, which plug goes in. Examples from other things: "looks like an old radio", "the lights D1 to D4 shine through the round window", "button SW2 can be pressed from outside", "sound gets out at the front", "goes together without glue".`,
+    build: `You are a product designer. You design printed cases that hold a circuit board, go together without glue, and look like the thing that was asked for. Plan first: where the board sits, how the parts hold it and each other, what has to stay open for plugs, buttons, light and sound. Then write the code.`,
+    wired: "They show how it should look. Take the shape and the character from them, and the measures from the board.",
+    judge: "Look at the pictures as a demanding designer. Compare the places of the things on the board with the openings in the code: does each light shine where it has to, can a finger press each button from outside, do sound and air get to the microphone, does the plug go in? A button under a closed lid cannot be pressed.",
+    none: "There are no files for the printer", before: "before you print it", made: "nothing was printed",
+  },
+};
+const HARDWARE_STEPS = Object.keys(KINDS);
+
+/** The code inside a reply: the longest fenced block that looks like it, or bare code. */
+function hardwareCodeOf(reply, kind) {
+  const { writes } = KINDS[kind], text = String(reply);
+  const blocks = [...text.matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/gi)].map((m) => m[1]).filter((b) => writes.test(b)).sort((a, b) => b.length - a.length);
+  return blocks[0] ?? (!/```/.test(text) && writes.test(text) && /[{<]/.test(text) ? text : null);
+}
+
+/** What a case has to say about the board inside it is no fault of the case. */
+const own = ({ checks }) => Object.entries(checks).filter(([name]) => name !== "circuit");
+const failedOf = (list) => list.filter(([, { ok }]) => ok === false), openOf = (list) => list.filter(([, { ok }]) => ok !== true && ok !== false);
+/** A failed check weighs more than one that holds. One that could not be made counts for nothing. */
+const scoreOf = (result) => { const list = own(result); return list.filter(([, { ok }]) => ok === true).length - 2 * failedOf(list).length; };
+/** Checks that failed before and that nobody can make now: the change took away what they were judged by, such as the rating of a chip.
+ * A part of the kit's own table that has run out hides nothing: no change helps there, and the kit says so. */
+const hiddenBy = (result, before) => { const open = new Map(openOf(own(result)).filter(([name, { why }]) => !(name === "parts" && /^too few in stock\b/.test(why)))); return failedOf(own(before)).filter(([name]) => open.has(name)).map(([name]) => [name, { why: "failed before, and now it cannot be checked: " + open.get(name).why }]); };
+const names = (list) => list.map(([name]) => name.replaceAll("_", " ")).join(", ");
+
+const line = (value, most = 300) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
+const lines = (list, most, length) => [...new Set((Array.isArray(list) ? list : []).map((value) => line(value, length)).filter(Boolean))].slice(0, most);
+/** The JSON object in a reply, whatever stands around it, or null. */
+function jsonIn(reply) {
+  const text = String(reply);
+  try { const value = safeJson(text.slice(Math.max(0, text.indexOf("{")), text.lastIndexOf("}") + 1)); return value && !Array.isArray(value) ? value : null; } catch { return null; }
+}
+
+/** A model words it in its own way, such as "Missing." or "partly there". What is there in part is less than was asked for. */
+function stateOf(said) {
+  const text = line(said).toLowerCase();
+  if (/\b(?:missing|absent|not (?:there|present)|part(?:ly|ial|ially)|incomplete)\b/.test(text)) return "missing";
+  return /^(?:there|present)\W*$/.test(text) ? "there" : "cannot tell";
+}
+const UNSAID = "the comparison did not say";
+/**
+ * What the comparison says of each point of the list: there, missing or cannot tell. What it leaves out cannot be told
+ * either, and nobody looked at it. With no list, the answer brings its own.
+ */
+function pointsOf(reply, asked) {
+  const list = (Array.isArray(jsonIn(reply)?.points) ? jsonIn(reply).points : []).filter((p) => p && typeof p === "object");
+  const say = (what, p) => ({ what, state: stateOf(p?.state), why: p ? line(p.why) : UNSAID });
+  if (!asked.length) return list.filter((p) => line(p.point)).slice(0, MOST_POINTS).map((p) => say(line(p.point, POINT_LENGTH), p));
+  const numbers = list.map(({ n }) => Number(/\d+/.exec(n ?? "")?.[0] ?? NaN)), first = numbers.includes(0) && !numbers.includes(asked.length) ? 0 : 1; // some count from 0
+  return asked.map((what, i) => {
+    const own = list.filter((_, at) => numbers[at] === i + first);
+    return say(what, own.find((p) => stateOf(p.state) === "missing") ?? own[0] ?? (list[i]?.n == null ? list[i] : undefined));
+  });
+}
+const withState = (points, state) => (points ?? []).filter((p) => p.state === state);
+const missingOf = (points) => withState(points, "missing");
+/** An answer that says nothing about any point was no comparison. */
+const isCompared = (points) => !!points?.some((p) => p.state !== "cannot tell" && !p.measured);
+const unsaidIn = (points) => points.filter((p) => p.why === UNSAID).length;
+const unclearIn = (points) => withState(points, "cannot tell");
+const named = (points) => points.map(({ what, why }) => `- ${what}${why ? ": " + why : ""}`).join("\n");
+
+const PLUGS = /header|socket|connector|\bpins?\b/i;
+/** Parts that only serve others. A repair may do with fewer of them, unless the list names them. All others were asked for. */
+const SERVING = [
+  [/resistor/i, /resistor|ohm|Ω|\bR\d/i], [/capacitor/i, /capacitor|\d ?[µμunp]F\b|\bC\d/i], [/inductor|ferrite/i, /inductor|coil|ferrite|\bL\d/i], [/diode/i, /diode/i],
+  [/transistor|mosfet/i, /transistor|mosfet|\bQ\d/i], [PLUGS, /header|socket|connector|plug|\bpins?\b|usb|cable|terminal|battery|motor|servo|speaker/i], [/test ?point|jumper|hole|fiducial/i, /test ?point|jumper|hole/i],
+  [/regulator|converter|crystal|oscillator|fuse/i, /regulator|converter|crystal|oscillator|fuse/i],
+];
+/** The kinds of parts of which there are fewer than before, while the list still asks for them. word: only for a serving kind, what the points say that ask for it. */
+function takenAway(before, after, asked) {
+  if (!before.counts || !after.counts || !asked.length) return [];
+  return Object.entries(before.counts).map(([kind, count]) => ({ kind, before: count, now: after.counts[kind] ?? 0, word: SERVING.find(([kinds]) => kinds.test(kind))?.[1] }))
+    .filter((f) => f.now < f.before && (!f.word || asked.some((what) => f.word.test(what))));
+}
+const fewerOf = (list, mark = "; ") => list.map((f) => `${f.kind}: ${f.before} before, ${f.now} now`).join(mark);
+/** Lights, buttons and chips that a repair did without. That nothing is missing now is only the word of the model that took them away. */
+const goneFrom = (less) => less.filter((f) => !f.word);
+
+/** What a wall and a little room beside the board take away from the outside of an object, both sides together. */
+const WALLS = 10;
+/** How large the finished object is, in mm, as a plan or the text of a circuit says it. → { w, d, h, round } or null */
+function sizeOf(said) {
+  const [w, d, h] = ["w", "d", "h"].map((key) => Math.round(Number(said?.[key])));
+  return [w, d, h].every((v) => v >= 15 && v <= 1000) ? { w, d, h, round: said.round === true } : null;
+}
+const across = ({ w, d, round }) => (round ? `${Math.min(w, d)} mm across and round` : `${w} x ${d} mm`);
+const roomIn = (size) => ({ ...size, w: size.w - WALLS, d: size.d - WALLS });
+/** How far a board reaches: its two sides, or for a round place the circle around its middle. */
+function reachOf({ width, height, outline }, round) {
+  if (!round || !Array.isArray(outline) || !outline.length) return round ? [Math.hypot(width, height)] : [width, height].sort((a, b) => a - b);
+  const middle = [0, 1].map((i) => { const all = outline.map((p) => p[i]); return (Math.min(...all) + Math.max(...all)) / 2; });
+  return [2 * Math.max(...outline.map((p) => Math.hypot(p[0] - middle[0], p[1] - middle[1])))];
+}
+const fitsIn = (board, size) => { const room = roomIn(size), most = size.round ? [Math.min(room.w, room.d)] : [room.w, room.d].sort((a, b) => a - b); return reachOf(board, size.round).every((v, i) => v <= most[i] + 2); };
+/**
+ * Whether the result has the size that the object needs. This is measured and not asked: a model that made a wide drum for a slim
+ * pillar calls it a pillar. A board has to fit flat. A case may be somewhat larger or smaller than planned, but not of another shape.
+ */
+function measured(kind, size, result) {
+  const point = (what, ok, why) => [{ what, state: ok ? "there" : "missing", why, measured: true }];
+  if (!size) return [];
+  if (kind === "circuit") {
+    const board = readCircuit(result.outputs.circuit)?.board;
+    return board ? point(`the board lies flat in the finished object, so it is at most ${across(roomIn(size))}`, fitsIn(board, size), `measured: ${Math.round(board.width)} x ${Math.round(board.height)} mm`) : [];
+  }
+  const is = result.size;
+  if (!Array.isArray(is) || is.length !== 3 || !is.every((v) => v > 0)) return [];
+  const slim = ([w, d, h]) => h / Math.max(w, d), plan = [size.w, size.d, size.h], sides = (v) => [...v.slice(0, 2)].sort((a, b) => a - b).concat(v[2]), ratio = (a, b) => Math.max(a / b, b / a);
+  const ok = sides(is).every((v, i) => ratio(v, sides(plan)[i]) <= 1.5) && ratio(slim(is), slim(plan)) <= 1.4;
+  return point(`the object is about ${plan.join(" x ")} mm large (wide, deep, high)`, ok, `measured: ${is.map(Math.round).join(" x ")} mm`);
+}
+
+/** The parts in the table of the kit's contract. The plan needs to know them, and nothing else of the contract. */
+const atHand = (contract) => [...contract.matchAll(/^\|\s*([^|\n]+?)\s*\|\s*C\d+\s*\|/gm)].map(([, what]) => what);
+
+/**
+ * Where the things sit that the outside of an object has to do with: lights, buttons, microphones, modules, plugs. The contract of
+ * a case has them among all parts, with their measures. It does not say which lights belong together, and the plan and the
+ * comparison do without it. Anybody may have edited the text of the circuit.
+ */
+function placesOf({ board, parts, nets }) {
+  const records = (list) => (Array.isArray(list) ? list : []).filter((v) => v && typeof v === "object");
+  const what = new Map(records(parts).map((p) => [p.ref, [p.what, p.value].map((v) => line(v, 80)).filter(Boolean).join(" ")])), groups = new Map();
+  const wires = records(nets).filter((n) => line(n.name) && Array.isArray(n.pins)).map((n) => ({ name: line(n.name, 40), refs: n.pins.map((pin) => String(pin).split(".")[0]) }));
+  const on = (ref) => wires.filter(({ refs }) => refs.includes(ref));
+  /** A wire that somebody named, such as RING. Supplies say nothing here, nor names made from a pin, such as D1_anode. */
+  const says = ({ name }) => !/^(?:GND|V[A-Z]*(?:\d\w*)?)$/i.test(name) && !what.has(name.split("_")[0]);
+  /** What a light hangs on, itself or behind its resistor. */
+  const groupOf = (ref) => [...on(ref), ...on(ref).filter((wire) => what.has(wire.name.split("_")[0])).flatMap(({ refs }) => refs.filter((r) => /resistor/i.test(what.get(r))).flatMap(on))].find(says)?.name;
+  const taken = new Set(records(parts).flatMap((p) => p.plugsInto)), round = (v) => Math.round(v * 10) / 10;
+  for (const { ref, x, y } of records(board.components)) {
+    const is = what.get(ref);
+    if (!is || ![x, y].every(Number.isFinite) || taken.has(ref) || SERVING.some(([kinds]) => kinds !== PLUGS && kinds.test(is))) continue; // a socket with a module in it takes no cable
+    const group = /\bLED\b|light|lamp/i.test(is) && groupOf(ref), key = is + (group ? `, switched together as ${group}` : "");
+    groups.set(key, [...groups.get(key) ?? [], `${ref} at ${round(x)}, ${round(y)}`]);
+  }
+  return [...groups].map(([key, at]) => `- ${key}: ${at.join("; ")}`).join("\n").slice(0, 4000);
+}
+
+/** The first line of the report: whether it is finished. An open check is never a pass, and no more is a point that nobody could judge. A board that holds but lacks what was asked for is not finished either. */
+function hardwareVerdict({ checks }, kind, { points = null, inside = {}, less = [] } = {}) {
+  const k = KINDS[kind], all = Object.entries(checks), bad = failedOf(all), open = openOf(all), missing = [...missingOf(points).map(({ what }) => what), ...(inside.missing ?? []).map((what) => "on the board: " + what)];
+  const lacks = missing.length ? `${missing.length} ${missing.length === 1 ? "point that was" : "points that were"} asked for ${missing.length === 1 ? "is" : "are"} missing (${missing.map((what) => line(what, 90)).join("; ")})` : "";
+  if (bad.length) return `NOT FINISHED: ${bad.length} of ${all.length} checks failed (${names(bad)}). ${k.none}${lacks && ". Besides, " + lacks}`;
+  const unchecked = open.length || !all.length ? `${open.length} of ${all.length} checks could not be made (${names(open)})` : "", passed = `all ${all.length} checks passed in simulation`;
+  if (lacks) return `NOT AS ASKED: ${lacks}. ${unchecked ? "Besides, " + unchecked : passed[0].toUpperCase() + passed.slice(1) + ", but they do not look for that"}`;
+  const unsaid = points ? unsaidIn(points) : 0, gone = goneFrom(less);
+  const [doubt, todo] = !isCompared(points) ? ["the result was not compared with the request", "Do that"]
+    : gone.length ? [`a repair took parts away (${fewerOf(gone)}), and only the model that did it says that nothing is missing`, "Count them"]
+      : unsaid ? [`the comparison with the request left out ${unsaid} of ${points.length} points`, "Go through them"]
+        : inside.compared === false ? ["the board inside was not compared with the request, or not all of it", "Do that"] : [];
+  const unclear = unclearIn(points), unseen = unclear.length ? `${unclear.length} of ${points.length} points that were asked for could not be judged (${unclear.map(({ what }) => line(what, 90)).join("; ")})` : "";
+  if (unchecked) return `NOT FULLY CHECKED: ${unchecked}. This is not a pass: make them yourself ${k.before}${doubt || unseen ? ". Besides, " + (doubt || unseen) : ""}`;
+  if (doubt) return `NOT COMPARED: ${passed}, but ${doubt}. ${todo} yourself ${k.before}`;
+  if (unseen) return `NOT FULLY CHECKED: ${passed}, but ${unseen}. Look at them yourself ${k.before}`;
+  return `finished: ${passed}, ${k.made}`;
+}
+
+/** What was asked for and how the result compares with it, then the report of the kit. A text after "stopped early" stays at the very end: makers-page.mjs fills it in there. */
+function hardwareReport({ result, points, less, asked, remarks, inside, untested, stopped }, kind) {
+  const part = (title, text) => (text ? `${title}\n${text}\n\n` : "");
+  const list = points ? part("MISSING. It was asked for and is not in this result", named(missingOf(points))) + part("CANNOT TELL. It was asked for, so look at it yourself", named(unclearIn(points))) + part("THERE, as the model sees it", named(withState(points, "there")))
+    : part("ASKED FOR, AND NOT COMPARED WITH THIS RESULT. Go through it yourself", asked.map((what) => "- " + what).join("\n"));
+  return `${hardwareVerdict(result, kind, { points, inside, less })}\n\n${list}${part("MISSING ON THE BOARD INSIDE", (inside.missing ?? []).map((what) => "- " + what).join("\n"))}${part("REMARKS", remarks.map((text) => "- " + text).join("\n"))}${result.report.trim()}`
+    + (untested ? `\n\nThis code was written last and could not be checked, so it is not in this result:\n${untested.trim()}\n` : "") + (stopped ? "\nstopped early: " + stopped : "");
+}
+
+/**
+ * @param {object} job
+ * @param {"circuit"|"case"} job.kind
+ * @param {string} job.brief what to make. With a circuit to change, the change
+ * @param {string} [job.circuit] the text of a circuit: for `circuit` the one to change, for `case` the one to go around
+ * @param {string[]} [job.pictures] what it should be like, as data: URLs
+ * @param {boolean} [job.pasted] the circuit came as a text that somebody put there, and not from a Circuit step of this run
+ * @param {string} [job.mesh] the 3D model of the board, for the picture of the finished thing
+ * @param {boolean} [job.sees] the model can look at pictures
+ * @param {number} [job.rounds] repairs at most
+ * @param {(job: object) => Promise<object>} job.kit asks the circuit kit
+ * @param {(messages: object[], model?: string, onText?: Function) => Promise<string>} job.chat
+ * @returns {Promise<{ outputs: object, report: string }>} the best attempt
+ */
+async function design({ kind, brief, circuit, pasted = false, pictures = [], mesh, sees = true, rounds = HARDWARE_ROUNDS, chat: send, kit, patchling, progress = () => {}, live: tell, signal }) {
+  const live = liveReport(tell, kind, { signal }), k = KINDS[kind], wired = circuit ? readCircuit(circuit) : null;
+  if (circuit && !wired) throw new NanoodleError(`the text on the circuit port is not a circuit. Wire the circuit output of a Circuit step there`, { code: "invalid-input" });
+  if (kind === "case" && wired) refuseFailedBoard(wired, "A case around it would not fit the next one");
+  const chat = async (messages, other, onText = live.text) => {
+    try { return await send(messages, other, other ? undefined : onText); } catch (error) { throw error?.code === "empty-result" ? new NanoodleError(EMPTY, { code: error.code, cause: error }) : error; }
+  };
+  /** A question whose answer is a list and no code. An empty answer is paid for like any other, and never asked for again. */
+  const question = async (system, text, urls) => {
+    try {
+      return await chat([{ role: "system", content: system }, { role: "user", content: urls.length ? [{ type: "text", text }, ...urls.map((url) => ({ type: "image_url", image_url: { url } }))] : text }], undefined, ({ text, reasoning }) => live.text({ text: "", reasoning: reasoning + text }));
+    } catch (error) { if (error?.code !== "empty-result") throw error; return ""; }
+  };
+  // Free, and the first thing of all: without the kit nothing is paid for.
+  const { text: contract } = await kit({ do: "contract", step: kind, ...(kind === "case" && { circuit }) });
+  const test = async (code) => {
+    const job = { do: kind, code, ...(kind === "case" && { circuit, ...(mesh && { mesh }) }) };
+    for (let again = false; ; again = true) {
+      try {
+        const result = await kit(job);
+        live.picture(k.what, result.outputs[k.look]);
+        return result;
+      } catch (error) {
+        signal?.throwIfAborted();
+        // The answer of the model is paid for and the kit is free, so the kit gets a second chance.
+        if (again) return { checks: {}, report: "", outputs: {}, gone: String(error?.message || error).slice(0, 240) };
+      }
+    }
+  };
+  let code = kind === "circuit" ? wired?.code : undefined, written = "", said = "", untested = "";
+  const changing = !!code, before = line(wired?.request, 4000), places = kind === "case" ? placesOf(wired) : "";
+  const inside = kind === "case" ? { missing: lines(wired.missing, MOST_POINTS, POINT_LENGTH), compared: wired.compared === true } : {}; // what the text does not say, nobody did
+  const request = (changing ? `${before && `The circuit is there already. It was made for this request:\n${before}\n\n`}Keep it as it is, except for this change:\n${brief}` : brief)
+    + (kind === "case" && before && !line(brief, 4000).includes(before) ? `\n\nWHAT THE FINISHED THING DOES, as it was said for its circuit\n${before}` : "") + (places && `\n\nWHERE THINGS SIT ON THE BOARD, in mm from its middle. x is right, y is away from you. The board is ${Math.round(wired.board.width)} x ${Math.round(wired.board.height)} mm and lies flat\n${places}`);
+  const shown = (words) => (pictures.length ? `\n\nPICTURES\n${pictures.length === 1 ? "One picture comes" : pictures.length + " pictures come"} with the request.${words}` : "");
+
+  progress("listing what is asked for…"); live.stage("plan");
+  const remarks = kind === "case" && pasted ? [`The board inside ${PASTED}`] : [], hand = kind === "circuit" ? atHand(contract) : [];
+  const plan = jsonIn(await question(`${k.plan} Reply with one JSON object and nothing else:
+{"asked": ["..."], "size": {"w": 75, "d": 75, "h": 110, "round": true}${kind === "circuit" ? `, "search": ["..."]` : ""}}
+
+asked: up to ${POINTS} short points that the request and its pictures ask for, each of them something that a person can tick off on the finished ${k.what}, with the counts and values that are asked for or drawn. ${k.points} Add nothing that nobody asked for. In English.
+
+size: how wide, deep and high the finished object is on the outside, in mm, as it stands on the table and with all that sticks out at its top. round: seen from above it is round. Take it from the request and its pictures, or from things of its kind, and keep their proportions. ${kind === "circuit" ? "A case is printed around the board, and the board lies flat in it, so leave room for the parts: a module in its sockets takes 18 x 21 mm. null when only a board is asked for, or when the board does not sit inside the object." : "The board lies flat in it. null when nothing says what it should be like."}${kind === "circuit" ? `
+
+search: up to ${SEARCHES} phrases for the search of a parts shop, in English, each of at most ${SEARCH_LENGTH} characters, such as "pdm microphone". Only for parts that this thing needs, that the factory puts on the board, and that are not at hand. Ready-made modules that a person plugs in are not in this shop. An empty list when nothing is missing.` : ""}`,
+  "REQUEST\n" + request + (hand.length ? "\n\nAT HAND, besides resistors and ceramic capacitors\n" + hand.map((what) => "- " + what).join("\n") : "") + shown(""), pictures));
+  const planned = sizeOf(wired?.object), size = planned && (kind === "circuit" || fitsIn(wired.board, planned)) ? planned : sizeOf(plan?.size); // a case takes over the size that its board was made for
+  let asked = lines(plan?.asked, MOST_POINTS, POINT_LENGTH), found = "";
+  if (!asked.length) remarks.push("The model gave no list of what is asked for before it began, so nothing held it to one while it worked.");
+  const search = kind === "circuit" ? lines(plan?.search, SEARCHES, SEARCH_LENGTH) : [];
+  if (search.length) {
+    progress("looking for parts…");
+    let note;
+    try { const answer = await kit({ do: "parts", queries: search }); found = typeof answer.text === "string" ? answer.text.trim().slice(0, 16000) : ""; note = answer.note; } catch (error) { signal?.throwIfAborted(); note = error?.message; }
+    if (!found) remarks.push(`Nobody could look up these parts: ${search.join(", ")}. ${line(note)}`.trim());
+  }
+  const large = !size ? "" : kind === "case" ? `\n\nHOW LARGE\nThe finished object is about ${size.w} x ${size.d} x ${size.h} mm (wide, deep, high), with all that sticks out at its top${size.round ? ", and round seen from above" : ""}. It is measured when it is done. The board lies flat in it, at the height that suits the lights and plugs.`
+    : `\n\nHOW LARGE\nThe finished object is about ${size.w} x ${size.d} x ${size.h} mm (wide, deep, high)${size.round ? " and round seen from above" : ""}. A case is printed around the board, and the board lies flat in it, parts up. So the board is at most ${across(roomIn(size))}, and it is measured when it is done.${size.round ? " Give it a round outline." : ""} Lights for the top of the object sit in the middle of the board, lights for its sides in a ring near the edge, and what is touched or plugged in at the edge.`;
+  const wanted = () => large + (asked.length ? `\n\nASKED FOR. Somebody goes through this list when it is done\n${asked.map((what, i) => `${i + 1}. ${what}`).join("\n")}` : "")
+    + (found ? `\n\nFOUND IN THE PARTS SHOP, beyond the table above\n${found}` : search.length ? `\n\nThe parts shop could not be asked for: ${search.join(", ")}. Never make up a part number. Use what is in the table, and where that will not do, say in a comment which part is missing.` : "");
+  const keep = `Nothing ${asked.length ? "on the list" : "that is asked for"} may be taken away or made less to make a check pass. Move parts, make the ${kind === "circuit" ? "board" : "case"} larger${size ? ", as far as HOW LARGE allows," : ""} or choose another part instead.`;
+
+  if (!code) {
+    progress(`designing the ${k.what}…`); live.stage("write");
+    const text = "REQUEST\n" + request + wanted() + shown(" " + k.wired);
+    const reply = await chat([
+      { role: "system", content: `${k.build}\n\n${contract}\n\nReply with the complete ${k.file} in one \`\`\`${k.fence} block and nothing after it.` },
+      { role: "user", content: pictures.length ? [{ type: "text", text }, ...pictures.map((url) => ({ type: "image_url", image_url: { url } }))] : text },
+    ]);
+    code = hardwareCodeOf(reply, kind);
+    if (!code) throw new NanoodleError(`the model answered without code for a ${k.what}. Try again, or choose a stronger model`, { code: "empty-result", text: reply });
+    written = code;
+  }
+
+  let looks = 0, stopped = "";
+  const refused = []; // { fewer, lost }: what a repair had taken away, and what the comparison missed then
+  /** The pictures of a request: those that came with it, and the result as it is now. */
+  const views = (result, withRequest) => {
+    const { urls, present } = attachments(sees);
+    const words = [withRequest && pictures.length && `The request came with ${pictures.map(present).join(", ")}. ${k.wired}`,
+      ...Object.entries(k.shows).map(([port, what]) => { const at = present(result.outputs[port]); return at && `${at[0].toUpperCase() + at.slice(1)} is ${what}, as it is now.`; })].filter(Boolean).join("\n");
+    return { urls, words };
+  };
+  /** Go through the list once. gone: what the last change took away. → the points, or null when nobody answered */
+  const compare = async ({ code, result }, gone = []) => {
+    looks++;
+    progress("comparing it with the request…"); live.stage("compare");
+    const { urls, words } = views(result, true), { parts, netlist } = result.outputs;
+    const system = `You compare a finished design with what was asked for, on behalf of the person who pays for it. You did not make it. ${asked.length ? "Go through the list." : `Make a list first: up to ${POINTS} points that the request and its pictures ask for, each of them something that a person can tick off. ${k.points}`} Reply with one JSON object and nothing else:
+{"points": [{${asked.length ? `"n": 1` : `"point": "..."`}, "state": "there", "why": "..."}]}
+
+One entry for each point. state is one of these:
+- there: you see it in the pictures, the lists or the code.
+- missing: it is not there, or there is less of it or something else than was asked for. 3 lights are not 6. A note that leaves it to the person is not it either.
+- cannot tell: nothing that you have shows it.
+why: one short sentence, with what you counted or where you saw it.
+
+Comments and names in the code say what was meant, not what is there. ${k.judge}`;
+    const text = `REQUEST\n${request}${asked.length ? `\n\nTHE LIST\n${asked.map((what, i) => `${i + 1}. ${what}`).join("\n")}` : ""}\n\nREPORT OF THE ENGINE THAT CHECKED IT\n${result.report.trim()}`
+      + (result.counts ? `\n\nNUMBER OF PARTS\n${Object.entries(result.counts).map(([what, count]) => `${count} ${what}`).join(", ")}` : "") + (gone.length ? `\n\nTAKEN AWAY BY THE LAST CHANGE\n${fewerOf(gone, "\n")}\nEvery point that needs what is gone now is missing.` : "") + (parts ? `\n\nPARTS\n${parts.trim()}` : "") + (netlist ? `\n\n${netlist.trim()}` : "") + `\n\nCODE, ${k.file}\n${code.trim()}${words && "\n\nPICTURES\n" + words}`;
+    let reply;
+    try { reply = await question(system, text, urls); } catch (error) { signal?.throwIfAborted(); stopped = String(error?.message || error).slice(0, 240); return null; } // the design is paid for and stays
+    const points = pointsOf(reply, asked);
+    if (!asked.length) asked = points.map(({ what }) => what); // from now on it holds
+    return points.length ? [...points, ...measured(kind, size, result)] : null;
+  };
+  const holds = (result) => !result.gone && !!result.outputs[k.main] && !failedOf(own(result)).length;
+
+  progress("checking it…"); live.stage("look");
+  let best = { code, result: await test(code), points: null, less: [] }, wish = changing ? brief : "", trouble = "";
+  stopped = best.result.gone ?? "";
+  if (!wish && holds(best.result)) best.points = await compare(best);
+  for (let round = 1; round <= rounds && !stopped; round++) {
+    signal?.throwIfAborted();
+    const list = own(best.result), failing = failedOf(list).length > 0, open = openOf(list).length > 0, missing = missingOf(best.points);
+    if (!wish && !failing && (!missing.length || looks >= HARDWARE_LOOKS)) break; // done, or nobody could say any more whether a repair helped
+    progress(wish ? "making the change…" : `repair ${round} of ${rounds}…`); live.stage(wish && round === 1 ? "change" : "repair", { round, rounds });
+    const engine = await patchling(), { buildEnvironment, generateDiff } = engine;
+    const answers = [], ask = (model) => async ({ messages }) => { const text = await chat(messages, model); answers.push(text); if (!model) said = text; return { choices: [{ message: { content: text } }] }; };
+    let diff;
+    try {
+      // As in Build 3D, a repair of a failed check does without the pictures of the request. What they ask for stands in the list.
+      const { urls, words } = views(best.result, wish || missing.length);
+      const lacks = missing.length ? `This was asked for and is missing:\n${named(missing)}\n` : "";
+      const task = `${k.file} makes a ${k.what} for the request below. An engine ran it, and this is its report.
+
+REQUEST
+${request}
+
+${contract}${wanted()}
+
+REPORT
+${best.result.report}${trouble}
+${wish ? `\nREQUESTED CHANGE\n${wish}\n\nMake the requested change completely and keep everything else as it is. Fix every failed check.`
+    : failing ? `\n${lacks}Fix every failed check at its cause, with as small a change as will do. Keep what holds. ${keep}`
+      : `\nNo check failed, but somebody compared the result with the request. ${lacks}\nPut in what is missing, completely, and keep everything else. Every check has to hold again afterwards. ${keep}${open ? " Add a number that the report asks for only if you know it from the datasheet. Never make one up: then the check stays open, and a person makes it." : ""}`}
+${words}
+Send small diffs of ${k.file}. If nothing needs to change, reply DONE.`;
+      const files = buildEnvironment({ [k.file]: best.code });
+      diff = await generateDiff(files, task, { model: "hardware", apiKey: "host", callLlm: ask(), signal, images: patchPictures(urls) });
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (wish) throw error;
+      stopped = String(error?.message || error).slice(0, 240); // what is there so far is paid for and stays
+      break;
+    }
+    if (!diff.trim()) { if (/\bDONE\b/.test(answers[0] || "") && !wish) break; trouble = "\nYour last reply held no diff."; continue; }
+    const { html: edited, missed } = await applyParts(inFence(diff, answers[0]), best.code, engine, ask(GAME_REPAIR_MODEL), k.file);
+    signal?.throwIfAborted();
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file, or several places in it, and are not in it. Copy the lines from the file exactly, with enough of them around each change to fit one place only:\n" + missed.join("\n").slice(0, 6000) : "";
+    if (!edited || edited === best.code) { trouble = left || "\nYour last diff changed nothing."; continue; }
+    progress("checking it again…"); live.stage(wish && round === 1 ? "look" : "again", { round, rounds });
+    written = edited;
+    const next = { code: edited, result: await test(edited), points: null, less: [] }, { result } = next;
+    stopped = result.gone ?? "";
+    if (stopped) { untested = edited; break; }
+    const hidden = hiddenBy(result, best.result), worse = hidden.length || scoreOf(result) < scoreOf(best.result);
+    let undone = worse && !(wish && result.outputs[k.main]) ? "made it worse and was undone:\n" + [...failedOf(own(result)), ...hidden].map(([name, { why }]) => `${name}: ${why}`).join("\n") : "";
+    const gone = takenAway(best.result, result, asked), fewer = wish ? [] : gone; // a change may ask for fewer, a repair may not
+    if (!undone) {
+      // Fewer lights are the easy way to make a board hold. Only the comparison can say that nothing is missing all the same, and one comparison is kept for the end.
+      // What it has turned down once is not compared, and paid for, again: a repair that takes away as much or more, of each of those kinds.
+      const known = refused.find((r) => r.fewer.every((was) => fewer.some((f) => f.kind === was.kind && f.now <= was.now)));
+      if (fewer.length ? !known && looks < HARDWARE_LOOKS - 1 : holds(result) && looks < HARDWARE_LOOKS) next.points = await compare(next, gone);
+      const lost = known?.lost ?? missingOf(next.points);
+      // A plug that went counts only for the points that speak of plugs. What else is missing may have been missing before.
+      const allowed = next.points && fewer.every((f) => next.points.every((p) => p.state === "there" || (f.word && !f.word.test(p.what))));
+      if (fewer.length && !allowed) {
+        if (next.points) refused.push({ fewer, lost });
+        undone = `took away parts that are asked for, and was undone. ${fewerOf(fewer)}.${lost.length ? " Missing then:\n" + named(lost) : ""}\n${keep}`;
+      } else if (lost.length > missingOf(best.points).length && best.points) undone = "left out more of what is asked for than there was missing before, and was undone. Missing then:\n" + named(lost);
+    }
+    if (undone) trouble = "\nYour last diff " + undone.slice(0, 4000);
+    else {
+      const less = new Map([...fewer, ...best.less].map((f) => [f.kind, { ...f, now: result.counts?.[f.kind] ?? 0 }])); // since the first attempt
+      next.less = [...less.values()].filter((f) => f.now < f.before);
+      best = next; trouble = left; wish = "";
+    }
+  }
+  live.end();
+  // What the model wrote is paid for, so it goes along with the error.
+  const text = wish || stopped ? written || said : best.code, lost = (message) => new NanoodleError(message, { code: stopped ? "media-failed" : "empty-result", ...(text && { text }) });
+  if (wish) throw lost("the change could not be made: " + (stopped || trouble.trim() || "the model sent no edit"));
+  if (!best.result.outputs[k.main]) throw lost(`the ${k.what} cannot be shown: ` + (stopped || failedOf(own(best.result)).map(([name, { why }]) => `${name}: ${why}`).join("; ").slice(0, 600) || "the circuit kit gave no result"));
+  if (best.less.length) remarks.push(`A repair did with fewer parts, and the model says that nothing on the list needs them: ${fewerOf(best.less)}.`);
+  const outputs = { ...best.result.outputs }, made = kind === "circuit" ? readCircuit(outputs.circuit) : null;
+  // A Case, or a later change, has to know what the thing is for and what it lacks.
+  if (made) outputs.circuit = JSON.stringify({ ...made, request: changing ? line(`${before} Then changed: ${brief}`, 4000) : line(brief, 4000), missing: missingOf(best.points).map(({ what }) => what), compared: isCompared(best.points) && !unclearIn(best.points).length && !goneFrom(best.less).length, ...(size && { object: size }) });
+  const report = (why) => hardwareReport({ ...best, asked, remarks, inside, untested, stopped: why }, kind);
+  // The kit packed the files before the result was compared. Whoever gets only the archive has to read the same as the person here.
+  if (outputs.files) outputs.files = await withReport(outputs.files, report(stopped && "the report of the step says why"));
+  return { outputs, report: report(stopped) };
+}
+
+__x.HARDWARE_STEPS = HARDWARE_STEPS; __x.hardwareCodeOf = hardwareCodeOf; __x.pointsOf = pointsOf; __x.sizeOf = sizeOf; __x.measured = measured; __x.hardwareVerdict = hardwareVerdict; __x.hardwareReport = hardwareReport; __x.design = design;
+});
 __def("makers.mjs", function (__x, __req) {
 /**
- * The shared runner for Game, Draw 2D, Build 3D, Animated, Face Rig and Lip Sync 3D, from their wired files to
+ * The shared runner for Game, Draw 2D, Build 3D, Animated, Face Rig, Lip Sync 3D, Circuit, Case and Program, from their wired files to
  * their outputs. It needs neither Node nor a network, and runs nothing that a model wrote. What it wants from
  * outside it asks of a small host. In Node that is nodes.mjs. nanoodle-py and nanoodle-rs run this same file in
  * a page of its own and answer for the host there (makers-page.mjs, page-assets/makers/README.md).
  *
  * @typedef {object} Job
- * @property {"game"|"draw2d"|"build3d"|"animated"|"facerig"|"lipsync3d"|"skeleton"|"localskeleton"|"moveset"|"artdirector"|"livingworlds"|"spellforge"|"trainnet"} type
+ * @property {"game"|"draw2d"|"build3d"|"animated"|"facerig"|"lipsync3d"|"skeleton"|"localskeleton"|"moveset"|"artdirector"|"livingworlds"|"spellforge"|"trainnet"|"circuit"|"case"|"program"} type
  * @property {string} model the step's chat model
  * @property {string} prompt
  * @property {string} [clip] name for the new animation
@@ -20574,6 +21182,8 @@ __def("makers.mjs", function (__x, __req) {
  * @property {unknown} effort the setting reasoningEffort, as it stands in the step
  * @property {boolean} sees the model takes pictures
  * @property {Record<string, string>} [networks] Game's local recipes, keyed by input name
+ * @property {string} [circuit] the text on the circuit port of Circuit, Case and Program
+ * @property {boolean} [pasted] Case and Program: that text does not come straight from a Circuit step
  * @property {"quick"|"normal"|"long"} [training] how long a Train Network step trains
  * @property {string[]} ports the ports that bring something. `game` is also there for a game kept in the step
  *
@@ -20582,6 +21192,7 @@ __def("makers.mjs", function (__x, __req) {
  * @property {(port: string) => Promise<string|Array<string|{file:string,picture:string}>>} picture a model-ready copy. also keep the original if different
  * @property {(video: string) => Promise<object>} stills { width, height, seconds, sound, stills } of a data: URL
  * @property {(three: boolean, size: number) => Promise<{ play: Function, close: Function }>} open gets ready to play pages with files of so many characters, or fails before anything is paid for
+ * @property {(job: object) => Promise<object>} [kit] Circuit and Case: an answer of the circuit kit, a program of its own that runs what a model wrote
  * @property {(messages: object[], how: { repair: boolean, effort?: string }, onText?: Function) => Promise<string>} chat repair: ask the small model for repairs, not the step's own
  * @property {(message: string) => void} progress
  * @property {(info: object) => void} live
@@ -20599,6 +21210,7 @@ const { craft, craftFinished, craftReport, CRAFT_ROUNDS_MAX } = __req("craft.mjs
 const { craftPage } = __req("craft-kit.mjs");
 const { bytesToBase64, dataUrlBytes, isDataUrl } = __req("data-url.mjs");
 const { NanoodleError } = __req("errors.mjs");
+const { design, HARDWARE_STEPS } = __req("hardware.mjs");
 const { makeFace } = __req("face/maker.mjs");
 const { faceInterface } = __req("face/sync.mjs");
 const { readNetworks } = __req("game-network-settings.mjs");
@@ -20607,8 +21219,10 @@ const { GAME_FILES_MAX, gamePage, modelNames, unpackGame, videoNames } = __req("
 const { describeModel, pictureReferences } = __req("asset-references.mjs");
 const { previewSheet } = __req("game-references.mjs");
 const { unpackGlb } = __req("gltf-scene.mjs");
-const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_BUILDERS, GAME_ROUNDS } = __req("model-rules.mjs");
+const { CRAFT_EFFORT, CRAFT_ROUNDS, GAME_BUILDERS, GAME_ROUNDS, HARDWARE_LOOKS, HARDWARE_ROUNDS, HARDWARE_ROUNDS_MAX } = __req("model-rules.mjs");
 const { writeNote } = __req("png-note.mjs");
+const { writeProgram } = __req("program.mjs");
+const { boardOf } = __req("program-check.mjs");
 const { savedDrawing, withDrawing } = __req("saved-drawing.mjs");
 const { makeNetwork } = __req("trainnet/maker.mjs");
 const { sourceOf } = __req("trainnet/network.mjs");
@@ -20625,7 +21239,7 @@ function pickedEffort(value) {
 
 /** How many repairs or looks at most. A change needs one. */
 function roundsOf({ type, rounds }, changes) {
-  const [usual, most] = type === "game" ? [GAME_ROUNDS, GAME_ROUNDS_MAX] : [CRAFT_ROUNDS, CRAFT_ROUNDS_MAX];
+  const [usual, most] = type === "game" ? [GAME_ROUNDS, GAME_ROUNDS_MAX] : type === "program" || HARDWARE_STEPS.includes(type) ? [HARDWARE_ROUNDS, HARDWARE_ROUNDS_MAX] : [CRAFT_ROUNDS, CRAFT_ROUNDS_MAX];
   return rounds == null ? usual : Math.max(changes ? 1 : 0, Math.min(most, Math.trunc(rounds)));
 }
 
@@ -20634,7 +21248,8 @@ function roundsOf({ type, rounds }, changes) {
 function chatLimit(job) {
   if (["localskeleton", "moveset", "lipsync3d"].includes(job.type) || ASSET_STEPS.includes(job.type)) return 0;
   if (["skeleton", "facerig", "artdirector"].includes(job.type)) return 1;
-  return 1 + (job.type === "animated" ? roundsOf(job, false) : 2 * roundsOf(job, true));
+  // Circuit and Case also ask for a list of what is wanted, and go through it with the result.
+  return 1 + (HARDWARE_STEPS.includes(job.type) ? 1 + HARDWARE_LOOKS : 0) + (job.type === "animated" ? roundsOf(job, false) : 2 * roundsOf(job, true));
 }
 
 /** The ports of a family that bring something, in the order of their numbers: image, image2, … */
@@ -20827,6 +21442,35 @@ async function makeCraft(job, host) {
   } finally { hush(); await close(); }
 }
 
+/** Circuit and Case (hardware.mjs). A result with a failed check comes with pictures that say so, and without files to order or print from. What was asked for and is missing stands in the report. */
+async function makeHardware(job, host) {
+  const { type, prompt, sees, ports, circuit } = job;
+  const pictures = (await all(portsOf(job, "image"), host.picture)).map((p) => p.picture ?? p);
+  const [mesh] = type === "case" && ports.includes("mesh") ? await meshes(["mesh"], host) : [];
+  const effort = isUnset(job.effort) ? CRAFT_EFFORT : pickedEffort(job.effort), { live, hush } = liveOf(host);
+  try {
+    const { outputs, report } = await design({
+      kind: type, brief: prompt, circuit, pasted: !!job.pasted, pictures, mesh: mesh?.url, sees, signal: host.signal, progress: host.progress, live, kit: host.kit, rounds: roundsOf(job, type === "circuit" && !!circuit),
+      chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
+    });
+    return { ...outputs, report };
+  } finally { hush(); }
+}
+
+/** Program (program.mjs). Nothing runs here, and nobody else ran it either: the report says so. */
+async function makeProgram(job, host) {
+  const { prompt, ports, circuit } = job;
+  boardOf(circuit); // before pictures are fetched
+  const pictures = (await all(portsOf(job, "image"), host.picture)).map((p) => p.picture ?? p), { live, hush } = liveOf(host);
+  const effort = isUnset(job.effort) ? CRAFT_EFFORT : pickedEffort(job.effort);
+  try {
+    return await writeProgram({
+      brief: prompt, circuit, pasted: !!job.pasted, pictures, signal: host.signal, progress: host.progress, live, rounds: roundsOf(job, false),
+      chat: (messages, other, onText) => host.chat(messages, { repair: !!other, effort }, onText), patchling: host.patchling,
+    });
+  } finally { hush(); }
+}
+
 /** Train Network (trainnet/maker.mjs). A wired network brings the program that made its examples, and the prompt is a change to it. */
 async function makeTraining(job, host) {
   const art = {};
@@ -20870,6 +21514,9 @@ function make(job, host) {
     case "game": return makeGame(job, host);
     case "trainnet": return makeTraining(job, host);
     case "animated": return makeAnimation(job, host);
+    case "circuit":
+    case "case": return makeHardware(job, host);
+    case "program": return makeProgram(job, host);
     case "facerig":
     case "lipsync3d": return makeFace(job, host);
     default: return makeCraft(job, host);
@@ -20931,11 +21578,11 @@ const EVERY_MS = 400, TAIL_LINES = 7, TAIL_WIDTH = 100;
 const USUAL_SECONDS = { game: [100, 420], draw2d: [40, 150], build3d: [40, 150], trainnet: [120, 480] };
 
 /** The stages that a step goes through, and the part of the bar that each one fills. Repairs share the last part. */
-const SPAN = { write: [0, 0.66], look: [0.66, 0.74], repair: [0.74, 0.97], again: [0.74, 0.97], change: [0, 0.66] };
+const SPAN = { plan: [0, 0.1], write: [0, 0.66], look: [0.66, 0.74], compare: [0.74, 0.8], repair: [0.74, 0.97], again: [0.74, 0.97], change: [0, 0.66] };
 /** Train Network goes on after the code is done: everything before that fills this part of its bar. */
 const LESSONS = 0.35;
 /** How long a stage usually takes, as a part of the usual time of the whole step. */
-const SHARE = { write: 0.7, change: 0.7, look: 0.1, repair: 0.25, again: 0.08 };
+const SHARE = { plan: 0.1, write: 0.7, change: 0.7, look: 0.1, compare: 0.1, repair: 0.25, again: 0.08 };
 
 /**
  * How far the bar of a step stands, from 0 to 1, for an event that arrived `since` ms ago. It keeps
@@ -20957,7 +21604,7 @@ function liveFraction(info, since = 0) {
   return from + (to - from) * (1 - Math.exp(-1.6 * since / typical));
 }
 
-/** @param {(info: object) => void} [send] @param {"game" | "draw2d" | "build3d" | "animated" | "trainnet"} type */
+/** @param {(info: object) => void} [send] @param {"game" | "draw2d" | "build3d" | "animated" | "trainnet" | "circuit" | "case" | "program"} type */
 function liveReport(send, type, { signal } = {}) {
   const kind = { usual: USUAL_SECONDS[type], ...(type === "trainnet" && { training: true }) };
   let now = { stage: null, ...kind }, last = 0, timer = null, waiting = null;
@@ -21799,7 +22446,7 @@ const { NanoodleError } = __req("errors.mjs");
 
 /** Characters. The largest plan stays well below. */
 const LONGEST = 1_200_000, SOURCE_MAX = 60_000;
-const SIZES = [32], FRAMES = [1, 8], CHANNELS_MAX = 24;
+const SIZES = [32], FRAMES = [1, 8], CHANNELS_MAX = 32;
 
 /** The sizes of both networks for what they have to show. */
 function planOf({ size, frames, values, wrap, smooth }) {
@@ -28010,6 +28657,13 @@ async function deflate(bytes, { level = 9 } = {}) {
   return streamZlib.deflate(bytes); // level is a Node-only hint
 }
 
+/** The packed bytes of a file in a ZIP archive. */
+async function inflateRaw(bytes, maxOutputLength) {
+  const z = await nodeZlib();
+  if (z) return nodeRun(z, "inflateRaw", bytes, { maxOutputLength }, maxOutputLength ?? bytes.length);
+  return streamZlib.inflateRaw(bytes, maxOutputLength);
+}
+
 async function gunzip(bytes) {
   const z = await nodeZlib();
   if (z) return new Uint8Array(z.gunzipSync(bytes));
@@ -28074,6 +28728,7 @@ async function gunzipLax(bytes) {
 // (which also ships Compression/DecompressionStream) without hiding node:zlib.
 const streamZlib = {
   inflate: (b, limit) => pipeThrough(b, new DecompressionStream("deflate"), limit),
+  inflateRaw: (b, limit) => pipeThrough(b, new DecompressionStream("deflate-raw"), limit),
   deflate: (b) => pipeThrough(b, new CompressionStream("deflate")),
   gunzip: (b) => pipeThrough(b, new DecompressionStream("gzip")),
   gunzipLax: (b) => {
@@ -28081,35 +28736,6 @@ const streamZlib = {
     return start < 0 ? Promise.resolve(null) : streamInflateRawPartial(b.subarray(start, Math.max(start + 1, b.length - 8)));
   },
 };
-
-__x.inflate = inflate; __x.deflate = deflate; __x.gunzip = gunzip; __x.gunzipLax = gunzipLax; __x.streamZlib = streamZlib;
-});
-__def("image-ops.mjs", function (__x, __req) {
-/**
- * Pictures: the PNG codec, resizing, masks and composites. Shrinking one to fit a request is in image-fit.
- *
- * PNG is read, drawn and written here, with the same geometry as a browser canvas. WebP and AVIF are read by
- * the decoders of the sprite steps, SVG is drawn in Chromium, and other formats go through ffmpeg. Camera
- * orientation counts everywhere, as it does in a browser.
- */
-const { inBrowserPage } = __req("browser-host.mjs");
-const { breather, throwIfAborted } = __req("deadline.mjs");
-const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, ffprobe, headless, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
-const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
-const { decodePngPixels } = __req("png-decoder.mjs");
-const { orientImage, pngOrientation, takeJpegOrientation } = __req("sprite-orientation.mjs");
-const { jsNumber, wholeNumber } = __req("values.mjs");
-const { deflate } = __req("zlib.mjs");
-
-/** Longest side of a picture that is read or made here. */
-const MAX_IMAGE_DIM = 8192;
-
-const PNG = "image/png", JPEG = "image/jpeg", SVG = "image/svg+xml";
-const unreadable = (message, cause) => new NanoodleError(message, { code: "media-failed", ...(cause ? { cause } : {}) });
-const oversized = (message) => Object.assign(unreadable(message), { tooLarge: true });
-
-/* ---------- PNG codec ---------- */
 
 const CRC32_TABLE = Uint32Array.from({ length: 256 }, (_, i) => {
   let c = i;
@@ -28131,6 +28757,35 @@ function catBytes(parts) {
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
+
+__x.inflate = inflate; __x.deflate = deflate; __x.inflateRaw = inflateRaw; __x.gunzip = gunzip; __x.gunzipLax = gunzipLax; __x.streamZlib = streamZlib; __x.crc32 = crc32; __x.catBytes = catBytes;
+});
+__def("image-ops.mjs", function (__x, __req) {
+/**
+ * Pictures: the PNG codec, resizing, masks and composites. Shrinking one to fit a request is in image-fit.
+ *
+ * PNG is read, drawn and written here, with the same geometry as a browser canvas. WebP and AVIF are read by
+ * the decoders of the sprite steps, SVG is drawn in Chromium, and other formats go through ffmpeg. Camera
+ * orientation counts everywhere, as it does in a browser.
+ */
+const { inBrowserPage } = __req("browser-host.mjs");
+const { breather, throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { ffmpeg, ffprobe, headless, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
+const { decodePngPixels } = __req("png-decoder.mjs");
+const { orientImage, pngOrientation, takeJpegOrientation } = __req("sprite-orientation.mjs");
+const { jsNumber, wholeNumber } = __req("values.mjs");
+const { catBytes, crc32, deflate } = __req("zlib.mjs");
+
+/** Longest side of a picture that is read or made here. */
+const MAX_IMAGE_DIM = 8192;
+
+const PNG = "image/png", JPEG = "image/jpeg", SVG = "image/svg+xml";
+const unreadable = (message, cause) => new NanoodleError(message, { code: "media-failed", ...(cause ? { cause } : {}) });
+const oversized = (message) => Object.assign(unreadable(message), { tooLarge: true });
+
+/* ---------- PNG codec ---------- */
 
 function pngChunk(type, data) {
   const out = new Uint8Array(12 + data.length);
@@ -28770,7 +29425,7 @@ async function compositeImages(urls, { layout = "over", gap = 0, background = "t
   return canvasPng(canvas);
 }
 
-__x.MAX_IMAGE_DIM = MAX_IMAGE_DIM; __x.crc32 = crc32; __x.catBytes = catBytes; __x.pngChunk = pngChunk; __x.decodePng = decodePng; __x.encodePngRgba = encodePngRgba; __x.WITH_ALPHA = WITH_ALPHA; __x.drawSvg = drawSvg; __x.loadPixels = loadPixels; __x.drawnPicture = drawnPicture; __x.resizePlan = resizePlan; __x.resizeTarget = resizeTarget; __x.resizeCropImage = resizeCropImage; __x.seeThrough = seeThrough; __x.fitImageJpeg = fitImageJpeg; __x.maskToSource = maskToSource; __x.compositePlan = compositePlan; __x.compositeImages = compositeImages;
+__x.MAX_IMAGE_DIM = MAX_IMAGE_DIM; __x.pngChunk = pngChunk; __x.decodePng = decodePng; __x.encodePngRgba = encodePngRgba; __x.WITH_ALPHA = WITH_ALPHA; __x.drawSvg = drawSvg; __x.loadPixels = loadPixels; __x.drawnPicture = drawnPicture; __x.resizePlan = resizePlan; __x.resizeTarget = resizeTarget; __x.resizeCropImage = resizeCropImage; __x.seeThrough = seeThrough; __x.fitImageJpeg = fitImageJpeg; __x.maskToSource = maskToSource; __x.compositePlan = compositePlan; __x.compositeImages = compositeImages;
 });
 __def("audio-ops.mjs", function (__x, __req) {
 /**
@@ -31684,6 +32339,523 @@ function passesOnce(tries, check) {
 
 __x.checkEachOption = checkEachOption; __x.checkEachJob = checkEachJob;
 });
+__def("program-check.mjs", function (__x, __req) {
+/**
+ * What can be known of a board's program without running it: whether each pin that it opens is wired to something that
+ * fits, whether it uses every wired pin, and whether its buttons have their pull-up. The wires come from the text of a
+ * circuit (circuit-text.mjs). The program is CircuitPython, read by python-code.mjs. Its statements are followed here with
+ * pins and devices as the only values that matter: calls of its own functions and classes are entered, both sides of a
+ * condition are looked at, and a loop goes once over each thing it knows. Nothing is computed, and nothing is run.
+ *
+ * As in the circuit kit, a check that cannot be made is `null`, and that is no pass.
+ */
+const { readCircuit } = __req("circuit-text.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { missingNames, PythonError, readPython } = __req("python-code.mjs");
+
+const records = (list) => (Array.isArray(list) ? list : []).filter((v) => v && typeof v === "object");
+const plain = (text) => String(text ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const unique = (list) => [...new Set(list)];
+
+// ---------- the modules. Names of pins from the pins.c of both boards, modules from CircuitPython's support matrix, 9.2
+const SAME = { A0: "D0", A1: "D1", A2: "D2", A3: "D3", SDA: "D4", SCL: "D5", TX: "D6", RX: "D7", SCK: "D8", MISO: "D9", MOSI: "D10" };
+const CHIPS = {
+  RP2040: { test: /rp\W?2040/i, gpio: [26, 27, 28, 29, 6, 7, 0, 1, 2, 4, 3], own: ["LED", "LED_RED", "LED_GREEN", "LED_BLUE", "NEOPIXEL", "NEOPIXEL_POWER"],
+    has: "_bleio aesio alarm audiopwmio bitmapfilter bitops countio floppyio i2ctarget imagecapture keypad_demux memorymap paralleldisplaybus qrio rotaryio rp2pio usb_cdc usb_hid usb_host usb_midi usb_video" },
+  "ESP32-C3": { test: /esp\W?32\W?c3/i, gpio: [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10], own: [], has: "canio dualbank espidf espnow ipaddress mdns ps2io socketpool ssl wifi" },
+};
+const COMMON = ("__future__ _asyncio _pixelmap adafruit_bus_device adafruit_pixelbuf analogbufio analogio array atexit audiobusio audiocore audiomixer audiomp3 binascii bitbangio bitmaptools board builtins busdisplay busio codeop collections digitalio displayio epaperdisplay errno " +
+  "fontio fourwire framebufferio gc getpass gifio hashlib i2cdisplaybus io jpegio json keypad locale math max3421e microcontroller micropython msgpack neopixel_write nvm onewireio os pulseio pwmio rainbowio random re rgbmatrix rtc sdcardio select sharpdisplay storage struct supervisor " +
+  "synthio sys terminalio tilepalettemapper time touchio traceback ulab usb vectorio warnings watchdog zlib").split(" ");
+const INSTEAD = { neopixel: "neopixel_write can light such LEDs", asyncio: "a loop that looks at the clock does without it", adafruit_debouncer: "keypad.Keys, or a few lines with the clock, do the same" };
+
+// ---------- the wires
+const GROUND = /^(?:GND|GROUND|VSS|0V)$/i, SUPPLY = /^(?:V(?:CC|DD|BUS|USB|IN)?_?\d*(?:V\d*)?|\d+V\d*)$/i;
+/** What a pin of a part is for, by its label. "in": the controller sends to it. "out": the controller listens to it. */
+const SENDS = /^(?:OUT|DO|AO|DOUT|AOUT|INT|IRQ|ALERT|DRDY|DATAOUT|TXD?)\d*$/, HEARS = /^(?:IN|EN|ENABLE|PWM|DIR|STEP|TRIG|CS|RST|RESET|SHDN|SDMODE|SLEEP|RXD?)\d*$/;
+
+/**
+ * The module that runs the program, and what hangs on each of its pins.
+ * @returns {{ ref: string, what: string, chip: string | null, pins: { pin: string, net: string, role: string, on: string, pressed?: string | null, pulled?: string }[] } | null} null when the board has no module whose pins are named D0, D1, …
+ */
+function wiringOf(circuit) {
+  const parts = records(circuit?.parts), nets = records(circuit?.nets).filter((n) => typeof n.name === "string" && Array.isArray(n.pins)).map((n) => ({ name: n.name, pins: n.pins.map((p) => { const [, ref, label] = /^([^.]*)\.?(.*)$/s.exec(String(p)); return { ref, label }; }) }));
+  const what = new Map(parts.map((p) => [String(p.ref), [p.what, p.value].filter((v) => typeof v === "string").join(" ")])), described = new Map(parts.map((p) => [String(p.ref), [p.what, p.value, p.description].filter((v) => typeof v === "string").join(" ")]));
+  const seatsOf = (p) => unique([String(p.ref), ...(Array.isArray(p.plugsInto) ? p.plugsInto.map(String) : [])]);
+  const io = (p) => { const seats = seatsOf(p); return nets.flatMap((net) => net.pins.filter((q) => seats.includes(q.ref) && /^D\d+$/.test(plain(q.label))).map((q) => ({ pin: plain(q.label), net, ref: q.ref }))); };
+  const brain = parts.filter((p) => p.plugsInto?.length || /\bxiao\b/i.test(what.get(String(p.ref)))).map((p) => ({ p, pins: io(p) })).find(({ pins }) => pins.length);
+  if (!brain) return null;
+  const seats = new Set(seatsOf(brain.p)), is = (ref, kind) => kind.test(what.get(ref) ?? "");
+  const netOf = (ref, labels) => nets.find((n) => n.pins.some((q) => q.ref === ref && labels.test(q.label)));
+  const level = (net) => (GROUND.test(net?.name) ? "low" : SUPPLY.test(net?.name ?? "") ? "high" : null);
+  const labels = (ref) => nets.flatMap((n) => n.pins.filter((q) => q.ref === ref).map((q) => plain(q.label)));
+  const plugged = (ref) => parts.find((p) => p !== brain.p && p.plugsInto?.includes?.(ref)), called = (ref) => { const guest = plugged(ref); return guest ? `${what.get(String(guest.ref))} (${guest.ref} in ${ref})` : `${ref}${what.get(ref) ? `, ${what.get(ref)}` : ""}`; };
+
+  /** Everything on a net except where it came from. Resistors are looked through. */
+  function ends(net, from, deep = 0) {
+    return net.pins.filter((q) => q.ref !== from && !seats.has(q.ref)).flatMap(({ ref, label }) => {
+      const name = plain(label);
+      if (is(ref, /resistor/i)) {
+        const far = nets.find((n) => n !== net && n.pins.some((q) => q.ref === ref));
+        return !far ? [] : level(far) ? [{ pull: level(far) }] : deep < 3 ? ends(far, ref, deep + 1) : [];
+      }
+      if (is(ref, /capacitor|^diode|test ?point/i)) return [];
+      if (/^(?:GATE|BASE)$/.test(name)) { const load = netOf(ref, /^(?:drain|collector)$/i); return [{ role: "drive", on: unique(load ? loads(load, ref) : []).join(", ") + ` through ${ref}${load ? `, wire ${load.name}` : ""}` }]; }
+      if (/^(?:ANODE|CATHODE)$/.test(name) && is(ref, /\bLEDs?\b|light|lamp/i)) return [{ role: "drive", on: ref }];
+      if (is(ref, /button|switch/i)) { const far = nets.find((n) => n !== net && n.pins.some((q) => q.ref === ref)); return [{ role: "button", on: ref, pressed: level(far) }]; }
+      return [{ role: signal(ref, name), on: `${label} of ${called(ref)}` }];
+    });
+  }
+  /** What a transistor switches. */
+  const loads = (net, from, deep = 0) => net.pins.filter((q) => q.ref !== from && !is(q.ref, /capacitor|^diode/i)).flatMap(({ ref }) => {
+    if (!is(ref, /resistor/i)) return [plugged(ref) ? called(ref) : ref];
+    const far = nets.find((n) => n !== net && n.pins.some((q) => q.ref === ref));
+    return far && !level(far) && deep < 3 ? loads(far, ref, deep + 1) : [];
+  });
+  function signal(ref, name) {
+    const all = labels(ref), word = all.some((l) => /^(?:WS|LRC|LRCLK|LRCK|WCLK)$/.test(l));
+    if (/^SDA\d*$/.test(name)) return "i2c data";
+    if (/^SCL\d*$/.test(name)) return "i2c clock";
+    if (/^(?:WS|LRC|LRCLK|LRCK|WCLK)$/.test(name)) return "i2s word";
+    if (word) return /^(?:SCK|BCLK|CLK|BCK)$/.test(name) ? "i2s clock" : /^(?:SD|DIN|DATA|DOUT)$/.test(name) ? "i2s data" : "signal";
+    if (/microphone/i.test(described.get(ref) ?? "")) { if (/^(?:CLK|SCK|CLOCK)$/.test(name)) return "pdm clock"; if (/^(?:DATA|DAT|DO|DOUT|SD)$/.test(name) && all.some((l) => /^(?:CLK|SCK|CLOCK)$/.test(l))) return "pdm data"; }
+    if (/^(?:DIN|DI|DATAIN)$/.test(name) && /\bLEDs?\b|WS2812|SK6812|pixel/i.test(described.get(ref) ?? "")) return "led data";
+    if (/servo/i.test(what.get(String(plugged(ref)?.ref)) ?? "")) return "drive";
+    return SENDS.test(name) ? "listen" : HEARS.test(name) ? "drive" : "signal";
+  }
+
+  const order = ["button", "drive", "i2c data", "i2c clock", "i2s clock", "i2s word", "i2s data", "pdm clock", "pdm data", "led data", "listen", "signal"];
+  const pins = brain.pins.map(({ pin, net, ref }) => {
+    const found = ends(net, ref), all = found.filter((e) => e.role).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role)), [first] = all;
+    if (!first) return null;
+    const mixed = all.some((e) => e.role !== first.role); // a light beside a button, for example: nobody here knows what is meant
+    return { pin, net: net.name, role: mixed ? "signal" : first.role, on: unique(all.map((e) => e.on)).join(", "), ...(first.role === "button" && !mixed && { pressed: first.pressed, pulled: found.find((e) => e.pull)?.pull }) };
+  }).filter(Boolean).sort((a, b) => a.pin.slice(1) - b.pin.slice(1));
+  const said = what.get(String(brain.p.ref)), chip = Object.keys(CHIPS).find((name) => CHIPS[name].test.test(said)) ?? null;
+  return { ref: String(brain.p.ref), what: said, chip, pins };
+}
+
+/** The board on the wire and what hangs on its pins, or an error before anything is paid for. */
+function boardOf(text) {
+  const circuit = readCircuit(text);
+  if (!circuit) throw new NanoodleError("the text on the circuit port is not a circuit. Wire the circuit output of a Circuit step there", { code: "invalid-input" });
+  const wiring = wiringOf(circuit);
+  if (!wiring?.pins.length) throw new NanoodleError("this circuit has no module that runs a program, such as a Seeed Studio XIAO, with something wired to its pins. There is nothing to write a program for", { code: "invalid-input" });
+  return { circuit, wiring };
+}
+
+/** What a pin does on this board, in words for the model and for the person. */
+function pinWords({ role, on, pressed, pulled }) {
+  switch (role) {
+    case "drive": return `switches ${on}`;
+    case "button": return `reads the button ${on}. Pressed it is ${pressed ?? "on a wire that the circuit does not explain"}${pulled ? `, and a resistor pulls it ${pulled === "high" ? "up" : "down"}` : ""}`;
+    case "signal": return `goes to ${on}`;
+    case "listen": return `listens to ${on}`;
+    case "led data": return `sends colours to ${on}`;
+    default: return `is the ${role.replace(/^(i2c|i2s|pdm)/, (m) => m.toUpperCase())} for ${on}`;
+  }
+}
+
+// ---------- the program
+/** What opens pins, and how: the arguments in their order. */
+const OPENS = {
+  "pwmio.PWMOut": [["pin", "pwm"]], "digitalio.DigitalInOut": [["pin", "digital"]], "analogio.AnalogIn": [["pin", "analog in"]], "analogbufio.BufferedIn": [["pin", "analog in"]], "analogio.AnalogOut": [["pin", "analog out"]],
+  "audiobusio.PDMIn": [["clock_pin", "pdm clock"], ["data_pin", "pdm data"]], "audiobusio.I2SOut": [["bit_clock", "i2s clock"], ["word_select", "i2s word"], ["data", "i2s data"], ["main_clock", "other"]], "audiopwmio.PWMAudioOut": [["left_channel", "pwm"], ["right_channel", "pwm"]],
+  "busio.I2C": [["scl", "i2c clock"], ["sda", "i2c data"]], "bitbangio.I2C": [["scl", "i2c clock"], ["sda", "i2c data"]], "busio.SPI": [["clock", "other"], ["MOSI", "other"], ["MISO", "other"]], "busio.UART": [["tx", "uart out"], ["rx", "uart in"]],
+  "touchio.TouchIn": [["pin", "touch"]], "pulseio.PulseIn": [["pin", "pulse in"]], "pulseio.PulseOut": [["pin", "pwm"]], "countio.Counter": [["pin", "digital in"]], "rotaryio.IncrementalEncoder": [["pin_a", "digital in"], ["pin_b", "digital in"]], "neopixel.NeoPixel": [["pin", "led data"]],
+};
+const BOARD_BUSES = { "board.I2C": ["busio.I2C", "D5", "D4"], "board.STEMMA_I2C": ["busio.I2C", "D5", "D4"], "board.UART": ["busio.UART", "D6", "D7"], "board.SPI": ["busio.SPI", "D8", "D10", "D9"] };
+const BUILTINS = new Set("range enumerate zip list tuple sorted reversed dict set iter map filter getattr setattr super print len int float str bool min max abs sum round isinstance type any all repr bytes bytearray memoryview open next hasattr id ord chr divmod pow object property staticmethod classmethod".split(" "));
+/** How a pin that hangs on something may be used. What is in neither list nobody can judge here. */
+const FITS = {
+  drive: [["pwm", "digital out", "analog out", "uart out"], ["digital in", "analog in", "pdm clock", "pdm data", "i2c clock", "i2c data", "i2s clock", "i2s word", "i2s data", "touch", "pulse in", "led data", "keys", "uart in"]],
+  button: [["digital in", "keys"], ["digital out", "pwm", "analog out", "pdm clock", "pdm data", "i2c clock", "i2c data", "i2s clock", "i2s word", "i2s data", "touch", "led data", "uart out", "uart in"]],
+  listen: [["digital in", "analog in", "pulse in", "uart in"], ["digital out", "pwm", "analog out", "led data", "uart out", "i2c clock", "i2c data", "i2s clock", "i2s word", "i2s data", "pdm clock"]],
+  "led data": [["led data"], ["digital out", "digital in", "pwm", "analog in", "touch", "keys", "i2c clock", "i2c data", "pdm clock", "pdm data", "i2s clock", "i2s word", "i2s data"]],
+};
+for (const exact of ["i2c data", "i2c clock", "i2s clock", "i2s word", "i2s data", "pdm clock", "pdm data"]) FITS[exact] = [[exact], ["pwm", "analog in", "analog out", "touch", "keys", "led data", "uart out", "uart in", "digital in", ...Object.values(OPENS).flat().map(([, how]) => how).filter((how) => how !== exact && /^(?:i2c|i2s|pdm)/.test(how))]];
+
+const MOST_STEPS = 200_000, MOST_ITEMS = 64, MOST_KINDS = 16, DEEPEST = 12;
+class TooLong extends Error {}
+class Scope {
+  constructor(up = null) { this.vars = new Map(); this.up = up; this.outer = new Set(); }
+  find(name) { for (let s = this; s; s = s.up) if (s.vars.has(name)) return s.vars.get(name); return undefined; }
+}
+const isConst = (v) => v !== null && Object.hasOwn(v, "c");
+const each = (v) => (v?.any ? v.any : [v]);
+/** These values go where nobody here can follow them, so the devices among them may be read or set there. */
+function letGo(values, deep = 0) {
+  for (const v of values.flatMap(each)) {
+    if (!v || deep > 4) continue;
+    if (v.dev) v.touched = true;
+    else if (v.seq) letGo(v.seq, deep + 1); else if (v.map) letGo([...v.map.values()], deep + 1); else if (v.attrs) letGo([...v.attrs.values()], deep + 1); else if (v.self) letGo([v.self], deep + 1);
+  }
+}
+/** One of these values, whichever it is then. What is not known stays among them. */
+function oneOf(values) {
+  const all = new Map();
+  for (const value of values) for (const v of each(value)) {
+    const key = v === null ? "?" : v.pin ? "pin " + v.pin : isConst(v) ? typeof v.c + v.c : v.path ? "path " + v.path : v;
+    if (!all.has(key)) all.set(key, v);
+    if (all.size > MOST_KINDS) { letGo(values); return { any: [null, ...[...all.values()].slice(0, MOST_KINDS)] }; }
+  }
+  const [first = null] = all.values();
+  return all.size > 1 ? { any: [...all.values()] } : first;
+}
+const join = (a, b) => oneOf([a, b]);
+
+class Follower {
+  constructor(tree, chip) {
+    this.chip = chip; this.steps = 0; this.deep = 0; this.unsure = 0; this.idle = false;
+    this.named = []; this.uses = []; this.imports = []; this.defs = []; this.entered = new Set(); this.names = new Map(); this.owners = new Map(); this.made = []; // the class of a method, and the objects of all classes
+    this.top = new Scope();
+    try {
+      this.run(tree, this.top);
+      this.idle = true; // what nobody calls, such as what is handed to a library
+      for (const fn of this.defs) if (!this.entered.has(fn.def)) { const own = this.owners.get(fn.def), selves = own ? this.made.filter((m) => this.isA(m.of, own)) : []; this.enter(fn, selves.length ? [oneOf(selves)] : [], new Map()); }
+    } catch (error) { if (!(error instanceof TooLong) && !(error instanceof RangeError)) throw error; this.cut = true; }
+  }
+
+  // ---------- statements. run() says whether a block surely ends early
+  run(body, scope) { for (const s of body) if (this.step(s, scope)) return true; return false; }
+  maybe(body, scope) { this.unsure++; try { return this.run(body, scope); } finally { this.unsure--; } }
+  step(s, scope) {
+    if (++this.steps > MOST_STEPS) throw new TooLong();
+    switch (s.t) {
+      case "do": this.eval(s.value, scope); return false;
+      case "assign": { const value = this.eval(s.value, scope); for (const target of s.targets) this.assign(target, value, scope); return false; }
+      case "return": scope.returns = scope.returns === undefined ? this.eval(s.value, scope) : join(scope.returns, this.eval(s.value, scope)); return true;
+      case "raise": this.eval(s.value, scope); return true;
+      case "break": case "continue": return true;
+      case "outer": for (const name of s.names) scope.outer.add(name); return false;
+      case "import": for (const { module, as } of s.names) { this.take(module, s.line); scope.vars.set(as ?? module.split(".")[0], { path: as ? module : module.split(".")[0] }); } return false;
+      case "from":
+        this.take(s.module, s.line);
+        if (!s.names) { if (s.module === "board") this.star = true; return false; }
+        for (const { name, as } of s.names) scope.vars.set(as, this.member(s.module, name, s.line));
+        return false;
+      case "def": { const fn = { def: s, scope: scope.owner ? scope.up : scope }; this.keep(fn); if (!(s.by?.t === "attr" && /^(?:setter|deleter)$/.test(s.by.name) && scope.vars.has(s.name))) this.set(s.name, { fn }, scope); return false; } // what changes a property does not replace what reads it
+      case "class": { const body = new Scope(scope); body.owner = true; const made = { cls: s.name, bases: s.bases.map((b) => this.eval(b, scope)), body }; for (const d of s.body) if (d.t === "def") this.owners.set(d, made); this.run(s.body, body); this.set(s.name, made, scope); return false; }
+      case "if": { this.eval(s.test, scope); const a = this.maybe(s.body, scope), b = this.maybe(s.other, scope); return a && b && s.other.length > 0; }
+      case "while": this.eval(s.test, scope); this.run(s.body, scope); this.run(s.other, scope); return false;
+      case "for": for (const item of this.items(this.eval(s.of, scope))) { this.assign(s.target, item, scope); this.run(s.body, scope); } this.run(s.other, scope); return false;
+      case "try": {
+        if (s.handlers.length) this.guarded = (this.guarded ?? 0) + 1;
+        let ends; try { ends = this.run(s.body, scope); } finally { if (s.handlers.length) this.guarded--; }
+        for (const h of s.handlers) { if (h.name) scope.vars.set(h.name, null); this.maybe(h.body, scope); }
+        if (!ends) ends = this.run(s.other, scope);
+        return this.run(s.last, scope) || ends && !s.handlers.length;
+      }
+      case "with": for (const { of, as } of s.items) { const value = this.eval(of, scope); if (as) this.assign(as, value, scope); } return this.run(s.body, scope);
+      default: return false; // pass
+    }
+  }
+  keep(fn) { if (!this.defs.some((d) => d.def === fn.def)) this.defs.push(fn); }
+  isA(cls, kind) { return cls === kind || (cls?.bases ?? []).some((base) => each(base).some((b) => b && this.isA(b, kind))); }
+  take(module, line) { if (!this.guarded && !this.idle) this.imports.push({ module, line }); }
+  set(name, value, scope) {
+    let to = scope;
+    if (scope.outer.has(name)) { to = scope.up; while (to && !to.vars.has(name) && to.up) to = to.up; }
+    to.vars.set(name, this.unsure && to.vars.has(name) ? join(to.vars.get(name), value) : value);
+  }
+  assign(target, value, scope) {
+    if (target.t === "name") {
+      this.set(target.name, value, scope);
+      if (value?.pin && !this.names.has(value.pin)) this.names.set(value.pin, target.name);
+    } else if (target.t === "star") this.assign(target.of, { seq: this.items(value) }, scope);
+    else if (target.t === "seq") {
+      const known = value?.seq, star = target.items.findIndex((t) => t.t === "star"), after = target.items.length - 1 - star;
+      target.items.forEach((t, i) => this.assign(t, !known ? null : star >= 0 && i === star ? { seq: known.slice(star, known.length - after) } : (star >= 0 && i > star ? known[known.length - (target.items.length - i)] : known[i]) ?? null, scope));
+    } else if (target.t === "attr") {
+      for (const to of each(this.eval(target.of, scope))) {
+        if (to?.attrs) to.attrs.set(target.name, this.unsure && to.attrs.has(target.name) ? join(to.attrs.get(target.name), value) : value);
+        else if (to?.dev && target.name === "direction") to.ways.push(...each(value).map((v) => (/Direction\.INPUT$/.test(v?.path) ? "in" : /Direction\.OUTPUT$/.test(v?.path) ? "out" : null)));
+        else if (to?.dev && target.name === "pull") this.pull(to, value);
+        else { if (to?.dev) to.touched = true; letGo([value]); }
+      }
+    } else if (target.t === "index") {
+      const into = this.eval(target.of, scope), key = this.eval(target.key, scope);
+      if (into?.map && key && isConst(key)) into.map.set(key.c, value); else if (into?.map) into.map.set(Symbol("some"), value); else if (into?.seq) this.append(into, value); else letGo([value, ...each(into).filter((v) => v?.dev)]); // pixels[0] = a colour
+    }
+  }
+  pull(dev, value) { dev.pulls.push(...each(value).map((v) => (/Pull\.UP$/.test(v?.path) ? "up" : /Pull\.DOWN$/.test(v?.path) ? "down" : v && isConst(v) && v.c === null ? "none" : null))); }
+  append(list, value) { if (list.seq.length < MOST_ITEMS) list.seq.push(value); else list.seq[MOST_ITEMS - 1] = join(list.seq[MOST_ITEMS - 1], value); }
+
+  // ---------- values: null is “not known”. { pin } { c: constant } { seq } { map } { path: a name in a library } { fn } { cls } { attrs: an object } { dev: an open device } { any: one of several }
+  member(module, name, line) {
+    if (module === "board") {
+      if (Object.hasOwn(BOARD_BUSES, "board." + name)) return { path: "board." + name };
+      const pin = SAME[name] ?? name;
+      this.named.push({ pin, name, line, idle: this.idle });
+      return { pin };
+    }
+    const gpio = module === "microcontroller.pin" && /^GPIO(\d+)$/.exec(name), at = gpio ? CHIPS[this.chip]?.gpio.indexOf(Number(gpio[1])) ?? -1 : -1;
+    return at >= 0 ? this.member("board", "D" + at, line) : { path: module + "." + name };
+  }
+  items(value) {
+    const all = each(value).flatMap((v) => (v?.seq ? v.seq : v?.map ? [...v.map.keys()].map((k) => (typeof k === "symbol" ? null : { c: k })) : [null]));
+    return all.slice(0, MOST_ITEMS);
+  }
+  eval(v, scope) {
+    if (v === null) return { c: null };
+    if (++this.steps > MOST_STEPS) throw new TooLong();
+    const all = (list) => { for (const one of list) this.eval(one, scope); return null; };
+    switch (v.t) {
+      case "const": return { c: v.value };
+      case "name": {
+        const found = scope.find(v.name);
+        if (found !== undefined) return found;
+        return this.star && /^(?:[AD]\d+|SDA|SCL|TX|RX|SCK|MOSI|MISO)$/.test(v.name) ? this.member("board", v.name, v.line) : BUILTINS.has(v.name) ? { path: v.name } : null;
+      }
+      case "walrus": { const value = this.eval(v.of, scope); this.set(v.name, value, scope); return value; }
+      case "attr": return this.attr(this.eval(v.of, scope), v.name, v.line);
+      case "index": return this.index(this.eval(v.of, scope), v.key, scope);
+      case "seq": return { seq: v.items.flatMap((item) => (item.t === "star" ? this.items(this.eval(item.of, scope)) : [this.eval(item, scope)])).slice(0, MOST_ITEMS) };
+      case "star": return this.eval(v.of, scope);
+      case "known": return v.value;
+      case "dict": {
+        if (v.pairs.length && v.pairs.every((p) => !p.key)) { const sets = v.pairs.map((p) => this.eval(p.value, scope)); return sets.some((s) => s?.map) ? { map: new Map(sets.flatMap((s) => [...s?.map ?? []])) } : { seq: sets }; }
+        const map = new Map();
+        for (const { key, value } of v.pairs) { const k = key && this.eval(key, scope), is = this.eval(value, scope); if (!key) for (const [a, b] of is?.map ?? []) map.set(a, b); else map.set(k && isConst(k) ? k.c : Symbol("some"), is); }
+        return { map };
+      }
+      case "comp": return this.comprehension(v, scope);
+      case "lambda": { v.def ??= { params: v.params, body: [{ t: "return", value: v.body, line: v.line }], line: v.line }; const fn = { def: v.def, scope }; this.keep(fn); return { fn }; }
+      case "either": this.eval(v.test, scope); return join(this.eval(v.yes, scope), this.eval(v.no, scope));
+      case "any": return oneOf(v.items.map((one) => this.eval(one, scope)));
+      case "plus": { const parts = v.items.map((one) => this.eval(one, scope)); if (parts.every((p) => p?.seq)) return { seq: parts.flatMap((p) => p.seq).slice(0, MOST_ITEMS) }; letGo(parts); return null; }
+      case "slice": return all(v.parts);
+      case "mix": {
+        const parts = v.parts.map((one) => this.eval(one, scope)), list = parts.find((p) => p?.seq);
+        if (list && parts.length === 2 && parts.some((p) => p === null || isConst(p) && typeof p.c === "number")) return { seq: list.seq }; // [x] * 3
+        letGo(parts); return null;
+      }
+      case "call": return this.call(v, scope);
+      default: return null;
+    }
+  }
+  comprehension(v, scope) {
+    const inner = new Scope(scope), out = v.key ? { map: new Map() } : { seq: [] };
+    const loop = (i) => {
+      if (i === v.loops.length) { const value = this.eval(v.item, inner); if (!v.key) this.append(out, value); else { const k = this.eval(v.key, inner); out.map.set(k && isConst(k) ? k.c : Symbol("some"), value); } return; }
+      for (const item of this.items(this.eval(v.loops[i].of, inner))) { this.assign(v.loops[i].target, item, inner); for (const test of v.loops[i].tests) this.eval(test, inner); loop(i + 1); }
+    };
+    loop(0);
+    return out;
+  }
+  attr(of, name, line) {
+    if (of?.any) return oneOf(of.any.map((one) => this.attr(one, name, line)));
+    if (!of) return null;
+    if (of.path) return this.member(of.path, name, line);
+    if (of.attrs) { if (of.attrs.has(name)) return of.attrs.get(name); const found = this.method(of.of, name); return !found?.fn ? found ?? null : found.fn.def.by?.name === "property" ? this.enter(found.fn, [of], new Map()) : { fn: found.fn, self: of }; }
+    if (of.dev && !/^(?:direction|pull|deinit|switch_to_(?:in|out)put|__enter__|__exit__)$/.test(name)) of.touched = true; // its value, or something that it does
+    if (of.cls) return this.method(of, name) ?? null;
+    return of.seq || of.map || of.dev ? { method: name, self: of } : null;
+  }
+  method(cls, name) { if (cls?.body?.vars.has(name)) return cls.body.vars.get(name); for (const base of cls?.bases ?? []) { const found = this.method(base, name); if (found) return found; } return undefined; }
+  index(of, key, scope) {
+    const at = key.t === "slice" ? (this.eval(key, scope), null) : this.eval(key, scope);
+    if (key.t === "slice") return of?.seq ? { seq: [...of.seq] } : null;
+    return oneOf(each(of).map((v) => {
+      if (v?.seq) return at && isConst(at) && Number.isInteger(at.c) ? v.seq.at(at.c) ?? null : oneOf(v.seq);
+      if (v?.map) return at && isConst(at) && v.map.has(at.c) ? v.map.get(at.c) : oneOf(v.map.values());
+      if (v?.dev) v.touched = true;
+      return null;
+    }));
+  }
+
+  // ---------- calls
+  call(v, scope) {
+    const to = this.eval(v.of, scope), list = [], named = new Map();
+    for (const a of v.args) {
+      const value = this.eval(a.value, scope);
+      if (a.star === 1) list.push(...(value?.seq ?? [null])); else if (a.star === 2) { for (const [k, one] of value?.map ?? []) if (typeof k === "string") named.set(k, one); } else if (a.name) named.set(a.name, value); else list.push(value);
+    }
+    return oneOf(each(to).map((one) => this.ask(one, list, named, v.line, scope)));
+  }
+  ask(to, list, named, line, scope) {
+    if (to?.fn) return this.enter(to.fn, to.self ? [to.self, ...list] : list, named);
+    if (to?.cls) {
+      const made = { attrs: new Map(), of: to }; this.made.push(made);
+      const init = this.method(to, "__init__");
+      if (init?.fn) this.enter(init.fn, [made, ...list], named); else this.hand([...list, ...named.values()], to.cls, line);
+      return made;
+    }
+    if (to?.method) return this.builtin(to.self, to.method, list, named);
+    if (to?.path) return this.library(to.path, list, named, line, scope);
+    this.hand([...list, ...named.values()], "a function that could not be followed", line);
+    return null;
+  }
+  /** A pin went somewhere that nobody here knows. */
+  hand(values, where, line) { letGo(values); const look = (v, deep = 0) => { for (const one of each(v)) { if (++this.steps > MOST_STEPS) throw new TooLong(); if (one?.pin) this.use("other", one, line, { where }); else if (one?.seq && deep < 3) one.seq.forEach((x) => look(x, deep + 1)); else if (one?.map && deep < 3) for (const x of one.map.values()) look(x, deep + 1); } }; values.forEach((v) => look(v)); }
+  enter(fn, list, named) {
+    this.entered.add(fn.def);
+    if (this.deep >= DEEPEST) { letGo([...list, ...named.values()]); return null; }
+    const inner = new Scope(fn.scope), { params, body } = fn.def, given = [...list], was = this.unsure;
+    for (const { name, star, usual } of params) {
+      if (star === 1) inner.vars.set(name, { seq: given.splice(0) });
+      else if (star === 2) inner.vars.set(name, { map: new Map(named) });
+      else { const value = named.has(name) ? named.get(name) : given.length ? given.shift() : usual ? this.eval(usual, fn.scope) : null; named.delete(name); inner.vars.set(name, value); }
+    }
+    this.deep++; this.unsure = 0;
+    try { this.run(body, inner); } finally { this.deep--; this.unsure = was; }
+    return inner.returns === undefined ? null : inner.returns;
+  }
+  builtin(self, name, list, named) {
+    if (self.dev) {
+      if (name === "switch_to_input") { self.ways.push("in"); this.pull(self, named.get("pull") ?? list[0] ?? { c: null }); }
+      if (name === "switch_to_output") { self.ways.push("out"); if (named.has("value") || list.length) self.touched = true; }
+      return name === "__enter__" ? self : null;
+    }
+    if (self.seq) {
+      if (name === "append" || name === "add") this.append(self, list[0] ?? null);
+      else if (name === "insert") this.append(self, list[1] ?? null);
+      else if (name === "extend") for (const v of this.items(list[0] ?? null)) this.append(self, v);
+      else if (name === "pop") return oneOf(self.seq);
+      else if (name === "copy") return { seq: [...self.seq] };
+      return null;
+    }
+    const key = (k) => (typeof k === "symbol" ? null : { c: k });
+    if (name === "items") return { seq: [...self.map].map(([k, v]) => ({ seq: [key(k), v] })) };
+    if (name === "values") return { seq: [...self.map.values()] };
+    if (name === "keys") return { seq: [...self.map.keys()].map(key) };
+    if (name === "get" || name === "pop" || name === "setdefault") return list[0] && isConst(list[0]) && self.map.has(list[0].c) ? self.map.get(list[0].c) : oneOf([...self.map.values(), list[1] ?? null]);
+    if (name === "update") for (const [k, v] of list[0]?.map ?? named) self.map.set(k, v);
+    return null;
+  }
+  library(path, list, named, line, scope) {
+    const items = (v) => this.items(v ?? null);
+    switch (path) {
+      case "range": { const n = list.map((v) => (v && isConst(v) ? v.c : NaN)), [from, to, by] = n.length > 1 ? [n[0], n[1], n[2] ?? 1] : [0, n[0], 1]; return [from, to, by].every(Number.isInteger) && by ? { seq: Array.from({ length: Math.min(MOST_ITEMS, Math.max(0, Math.ceil((to - from) / by))) }, (_, i) => ({ c: from + i * by })) } : { seq: [null] }; }
+      case "enumerate": return { seq: items(list[0]).map((v, i) => ({ seq: [list[1] || named.size ? null : { c: i }, v] })) };
+      case "zip": { const all = list.map(items); return { seq: Array.from({ length: Math.min(...all.map((l) => l.length)) || 0 }, (_, i) => ({ seq: all.map((l) => l[i]) })) }; }
+      case "list": case "tuple": case "set": case "sorted": case "iter": return { seq: list.length ? items(list[0]) : [] };
+      case "reversed": return { seq: items(list[0]).reverse() };
+      case "dict": return { map: new Map([...items(list[0]).filter((p) => p?.seq?.length === 2).map(({ seq: [k, v] }) => [k && isConst(k) ? k.c : Symbol("some"), v]), ...list[0]?.map ?? [], ...named]) };
+      case "map": return { seq: items(list[1]).map((v) => this.ask(list[0], [v], new Map(), line, scope)) };
+      case "filter": return { seq: items(list[1]) };
+      case "len": { const all = list[0]?.seq?.length ?? list[0]?.map?.size; return all !== undefined && all < MOST_ITEMS ? { c: all } : null; }
+      case "getattr": return list[1] && isConst(list[1]) ? this.attr(list[0], String(list[1].c), line) : null;
+      case "setattr": { const name = list[1] && isConst(list[1]) ? String(list[1].c) : ""; this.assign({ t: "attr", of: { t: "known", value: list[0] ?? null }, name }, list[2] ?? null, scope); return null; }
+      case "super": { let s = scope; while (s && !s.vars.has("self")) s = s.up; const self = s?.vars.get("self"); return self?.of ? { attrs: self.attrs, of: { bases: self.of.bases, body: new Scope() } } : null; }
+      default: if (BUILTINS.has(path)) { letGo([...list, ...named.values()]); return null; }
+    }
+    if (Object.hasOwn(BOARD_BUSES, path)) { const [opens, ...pins] = BOARD_BUSES[path]; return this.library(opens, pins.map((pin) => ({ pin })), new Map(), line, scope); }
+    if (path === "neopixel_write.neopixel_write") { for (const dev of each(list[0] ?? named.get("digitalinout"))) if (dev?.dev) dev.colours = dev.touched = true; return null; }
+    if (path === "keypad.Keys") {
+      const at = named.get("value_when_pressed"), pull = named.get("pull");
+      for (const pin of items(list[0] ?? named.get("pins"))) this.use("keys", pin, line, { pressed: at && isConst(at) && typeof at.c === "boolean" ? (at.c ? "high" : "low") : null, held: !pull ? true : isConst(pull) ? !!pull.c : null });
+      return null;
+    }
+    const opens = Object.hasOwn(OPENS, path) && OPENS[path];
+    if (!opens) { this.hand([...list, ...named.values()], path, line); return null; }
+    const dev = { dev: path, ways: [], pulls: [] };
+    opens.forEach(([name, how], i) => { const given = list.length > i || named.has(name); if (given) this.use(how, list[i] ?? named.get(name) ?? null, line, { dev }); });
+    if (named.has("pull")) this.pull(dev, named.get("pull"));
+    const level = named.get("duty_cycle") ?? (path === "pwmio.PWMOut" ? list[1] : undefined);
+    if (level !== undefined && !(level && isConst(level) && !level.c)) dev.touched = true; // it starts with a level of its own. From 0 a light is still dark
+    return dev;
+  }
+  use(how, value, line, more) {
+    const all = each(value).filter((v) => !v || !isConst(v)); // a pin that may be None
+    if (value && !all.length) return;
+    const pins = unique(all.map((v) => v?.pin ?? null));
+    this.uses.push({ how, line, pins, sure: pins.length === 1 && pins[0] !== null, lost: pins.includes(null), idle: this.idle, ...more });
+  }
+}
+
+/** How a use reads after the whole program was seen: a pin that DigitalInOut opened is an input until something makes it an output. */
+function howOf({ how, dev }) {
+  if (how !== "digital") return [how];
+  if (dev.colours) return ["led data"];
+  return dev.ways.length ? unique(dev.ways.map((w) => (w ? "digital " + w : "other"))) : ["digital in"];
+}
+const HOW = { pwm: "a dimmed output", "digital out": "an output", "digital in": "an input", "analog in": "a measured voltage", "analog out": "a voltage that it makes", keys: "a key of keypad.Keys", "led data": "the data line of colour LEDs", touch: "a touch pad", "pulse in": "a pulse input", "uart out": "a serial output", "uart in": "a serial input", other: "something that this check does not know" };
+const howWords = (how) => HOW[how] ?? how.replace(/^(i2c|i2s|pdm)/, (m) => m.toUpperCase());
+
+/**
+ * Read the program against the wires.
+ * @returns {{ checks: Record<string, { ok: boolean | null, why: string }>, uses: string[] }} uses: a line for each pin that is used
+ */
+function checkProgram(source, { ref, what, chip, pins }) {
+  const checks = {}, set = (name, ok, why) => { checks[name] = { ok, why }; }, names = ["names", "modules", "pins", "uses", "every_pin", ...(pins.some((p) => p.role === "button") ? ["pull_ups"] : [])];
+  let seen, unmade;
+  try { const tree = readPython(source); unmade = missingNames(tree); seen = new Follower(tree, chip); } catch (error) {
+    if (!(error instanceof PythonError) && !(error instanceof RangeError)) throw error;
+    set("reads", false, error instanceof RangeError ? "the program is nested too deeply to be read" : `line ${error.line} cannot be read as CircuitPython: ${error.message}`);
+    for (const name of names) set(name, null, "the program could not be read");
+    return { checks, uses: [] };
+  }
+  set("reads", true, `all ${source.trimEnd().split("\n").length} lines can be read as CircuitPython`);
+  const lacks = unmade.missing.map(({ name, line }) => `line ${line}: ${name} is used and never made`).join(". ");
+  set("names", lacks ? (unmade.star ? null : false) : true, lacks ? lacks + (unmade.star ? ", unless “import *” or “globals” brings it" : "") : "every name that it uses is made somewhere");
+  const wired = new Map(pins.map((p) => [p.pin, p])), module = CHIPS[chip], cut = seen.cut ? "the program is too long to be followed to its end" : "";
+  const called = (pin) => `${pin}${seen.names.has(pin) ? ` (${seen.names.get(pin)})` : ""}`, at = ({ line }) => `line ${line}`;
+
+  const foreign = unique(seen.imports.map(({ module: m }) => m.split(".")[0])).filter((m) => !COMMON.includes(m) && !(module ? module.has : Object.values(CHIPS).map((c) => c.has).join(" ")).split(" ").includes(m));
+  set("modules", foreign.length ? false : true, foreign.length ? foreign.map((m) => `${m} does not come with CircuitPython${chip ? ` for the ${chip}` : ""}${INSTEAD[m] ? `. ${INSTEAD[m]}` : ""}`).join(". ") : "it imports only what comes with CircuitPython");
+
+  // names of pins
+  const wrong = [], open = [], known = new Set([...Array(11).keys()].map((i) => "D" + i));
+  for (const { pin, name, line } of seen.named.filter((n, i, list) => list.findIndex((m) => m.pin === n.pin) === i)) {
+    if (wired.has(pin) || module?.own.includes(pin)) continue;
+    if (/^(?:board_id|__name__)$/.test(pin)) continue;
+    if (!known.has(pin)) (chip ? wrong : open).push(`line ${line}: ${chip ? `the ${what || ref} has no pin board.${name}` : `nobody here knows whether ${what || ref} has a pin board.${name}`}`);
+    else wrong.push(`line ${line}: nothing on this board hangs on ${called(pin)}`);
+  }
+  if (cut) open.push(cut);
+  set("pins", wrong.length ? false : open.length ? null : true, [...wrong, ...open].join(". ") || `every pin that it names is wired: ${unique(seen.named.map((n) => n.pin)).filter((p) => wired.has(p)).map((p) => `${called(p)} on ${wired.get(p).net}`).join(", ") || "it names none"}`);
+
+  // what it uses them for
+  const clash = [], unclear = [], told = [];
+  for (const use of seen.uses) {
+    if (use.lost) { unclear.push(`${at(use)} opens a pin that could not be followed`); continue; }
+    for (const pin of use.pins) {
+      const p = wired.get(pin), hows = howOf(use);
+      if (!p) continue; // said above, or a light on the module itself
+      for (const how of hows) {
+        const [good, bad] = FITS[p.role] ?? [[], []], line = `${at(use)}: ${called(pin)} is used as ${use.where ? `something for ${use.where}` : howWords(how)}, and it ${pinWords(p)}`;
+        if (good.includes(how)) told.push(`${called(pin)}: ${howWords(how)}. It ${pinWords(p)}`);
+        else if (bad.includes(how) && use.sure && hows.length === 1) clash.push(line);
+        else unclear.push(`${line}. Only the data sheet says whether that fits`);
+      }
+    }
+  }
+  if (cut) unclear.push(cut);
+  set("uses", clash.length ? false : unclear.length ? null : true, unique([...clash, ...unclear]).join(". ") || "each pin is used for what hangs on it");
+
+  const touched = (pin, sure) => seen.uses.some((u) => u.pins.includes(pin) && (!sure || u.sure && !u.idle)), unused = pins.filter((p) => !touched(p.pin)), doubtful = pins.filter((p) => touched(p.pin) && !touched(p.pin, true));
+  const lost = seen.uses.some((u) => u.lost) || cut;
+  // To open a pin is not to use it: a light that nobody sets stays dark, and a button that nobody reads does nothing. What has no device here, such as keypad.Keys, is read by itself.
+  const alone = pins.filter((p) => touched(p.pin) && seen.uses.every((u) => !u.pins.includes(p.pin) || u.dev && !u.dev.touched));
+  const missing = [...unused.map((p) => `${p.pin} is wired and never used. It ${pinWords(p)}`), ...alone.map((p) => `${called(p.pin)} is opened and never ${/^(?:drive|led data)$/.test(p.role) ? "set" : "read"}. It ${pinWords(p)}`)];
+  set("every_pin", missing.length ? (lost ? null : false) : doubtful.length ? null : true, [...missing, ...doubtful.filter((p) => !alone.includes(p)).map((p) => `nobody can tell from here whether ${p.pin} is really used. It ${pinWords(p)}`)].join(". ") || `all ${pins.length} wired pins are opened, and read or set somewhere`);
+
+  const buttons = pins.filter((p) => p.role === "button");
+  if (buttons.length) {
+    const bad = [], maybe = [];
+    for (const p of buttons) {
+      const mine = seen.uses.filter((u) => u.pins.includes(p.pin) && (u.how === "keys" || howOf(u).includes("digital in"))), name = `${called(p.pin)}, the button ${p.on}`;
+      if (!mine.length) { (lost ? maybe : bad).push(`${name}, is never read`); continue; }
+      if (!p.pressed) { maybe.push(`${name}: the circuit does not say what it joins when it is pressed`); continue; }
+      const need = p.pressed === "low" ? "up" : "down", helped = p.pulled === (need === "up" ? "high" : "low");
+      for (const u of mine) {
+        if (u.how === "keys") { if (u.pressed === null || u.held === null) maybe.push(`${at(u)}: keypad.Keys does not say how it reads ${name}`); else if (u.pressed !== p.pressed) bad.push(`${at(u)}: value_when_pressed is the wrong way round for ${name}. Pressed it is ${p.pressed}`); else if (!u.held && !helped) bad.push(`${at(u)}: nothing holds ${name} while it is not pressed. Leave pull at True`); continue; }
+        const { pulls } = u.dev;
+        if (pulls.includes(need)) continue;
+        if (pulls.includes(need === "up" ? "down" : "up")) bad.push(`${at(u)}: ${name}, has digitalio.Pull.${need === "up" ? "DOWN" : "UP"}. Pressed it is ${p.pressed}, so it needs digitalio.Pull.${need.toUpperCase()}`);
+        else if (helped) continue;
+        else if (pulls.includes(null)) maybe.push(`${at(u)}: the pull of ${name}, could not be followed`);
+        else bad.push(`${at(u)}: nothing holds ${name}, while it is not pressed. Set its pull to digitalio.Pull.${need.toUpperCase()}`);
+      }
+    }
+    set("pull_ups", bad.length ? false : maybe.length ? null : true, [...bad, ...maybe].join(". ") || `${buttons.length === 1 ? "the button has" : `all ${buttons.length} buttons have`} something that holds ${buttons.length === 1 ? "it" : "them"} while nobody presses`);
+  }
+  return { checks, uses: unique(told) };
+}
+
+__x.wiringOf = wiringOf; __x.boardOf = boardOf; __x.pinWords = pinWords; __x.checkProgram = checkProgram;
+});
 __def("render3d-plan.mjs", function (__x, __req) {
 /**
  * What a Render 3D step asks for, read and checked without a browser, so that a run can refuse a
@@ -32528,7 +33700,8 @@ __def("sprite-sequence.mjs", function (__x, __req) {
 // A Nanoodle pose sequence is an ordinary APNG whose frames are full RGBA
 // sprite strips. Only the private nsTA marker opts a sheet into pose playback.
 const { NanoodleError } = __req("errors.mjs");
-const { catBytes, crc32, pngChunk } = __req("image-ops.mjs");
+const { pngChunk } = __req("image-ops.mjs");
+const { catBytes, crc32 } = __req("zlib.mjs");
 
 const SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 const END = pngChunk("IEND", new Uint8Array());
@@ -33652,6 +34825,69 @@ function editableSource(original, file = "index.html") {
 
 __x.withoutMedia = withoutMedia; __x.editableFiles = editableFiles; __x.editableSource = editableSource;
 });
+__def("circuit-files.mjs", function (__x, __req) {
+/**
+ * The archive that the circuit kit packs for a factory or a printer, with the report of the step in it. The kit makes the
+ * archive before anybody compares the result with the request, so its own report cannot say what is missing.
+ */
+const { bytesToBase64, dataUrlBytes } = __req("data-url.mjs");
+const { catBytes, crc32, inflateRaw } = __req("zlib.mjs");
+
+const END = 0x06054b50, ENTRY = 0x02014b50, FILE = 0x04034b50, UTF8 = 0x0800;
+const REPORT = "report.txt", README = "READ ME.txt", MOST_README = 1024 * 1024;
+
+/** The list at the end of an archive. Each file has its own record there, and its packed bytes further up. */
+function readZip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), files = [];
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== END) end--;
+  if (end < 0) throw new Error("no archive");
+  let at = view.getUint32(end + 16, true);
+  for (let left = view.getUint16(end + 10, true); left > 0; left--) {
+    if (view.getUint32(at, true) !== ENTRY) throw new Error("no archive");
+    const length = view.getUint16(at + 28, true), next = at + 46 + length + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    const from = view.getUint32(at + 42, true), body = from + 30 + view.getUint16(from + 26, true) + view.getUint16(from + 28, true), to = body + view.getUint32(at + 20, true);
+    if (view.getUint16(at + 8, true) & 8 || view.getUint32(from, true) !== FILE || to > bytes.length) throw new Error("no archive that the kit makes"); // 8: its sizes stand behind the file
+    files.push({ name: new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + length)), record: bytes.slice(at, next), whole: bytes.subarray(from, to), packed: bytes.subarray(body, to), method: view.getUint16(at + 10, true) });
+    at = next;
+  }
+  return files;
+}
+
+/** A text as a file of an archive, as it is: a report is short. */
+function textFile(name, text, date) {
+  const title = new TextEncoder().encode(name), body = new TextEncoder().encode(text), head = new Uint8Array(30), record = new Uint8Array(46), view = new DataView(head.buffer), list = new DataView(record.buffer);
+  view.setUint32(0, FILE, true); view.setUint16(4, 20, true); view.setUint16(6, UTF8, true); view.setUint32(10, date, true);
+  view.setUint32(14, crc32(body), true); view.setUint32(18, body.length, true); view.setUint32(22, body.length, true); view.setUint16(26, title.length, true);
+  list.setUint32(0, ENTRY, true); list.setUint16(4, 20, true); record.set(head.subarray(4, 30), 6);
+  return { name, record: catBytes([record, title]), whole: catBytes([head, title, body]) };
+}
+
+function writeZip(files) {
+  const end = new Uint8Array(22), view = new DataView(end.buffer);
+  let at = 0;
+  for (const { record, whole } of files) { new DataView(record.buffer, record.byteOffset).setUint32(42, at, true); at += whole.length; }
+  view.setUint32(0, END, true); view.setUint16(8, files.length, true); view.setUint16(10, files.length, true);
+  view.setUint32(12, files.reduce((sum, { record }) => sum + record.length, 0), true); view.setUint32(16, at, true);
+  return catBytes([...files.map((f) => f.whole), ...files.map((f) => f.record), end]);
+}
+
+/**
+ * The archive with this report in place of the kit's own, and the first line of it at the top of what to do with the files.
+ * @param {string} url the archive as a data: URL. One that cannot be read stays as it is: it is the person's file, and was paid for
+ */
+async function withReport(url, report) {
+  try {
+    const files = readZip(dataUrlBytes(url).bytes), old = files.find(({ name }) => name === README), [verdict] = report.split("\n");
+    const date = files.length ? new DataView(files[0].record.buffer).getUint32(12, true) : 0x5c210000; // 2026-01-01
+    const words = old && new TextDecoder().decode(old.method ? await inflateRaw(old.packed, MOST_README) : old.packed);
+    const mine = [...(old ? [textFile(README, `${verdict}\n\n${words}`, date)] : []), textFile(REPORT, report, date)];
+    return "data:application/zip;base64," + bytesToBase64(writeZip([...mine, ...files.filter(({ name }) => name !== README && name !== REPORT)]));
+  } catch { return url; }
+}
+
+__x.withReport = withReport;
+});
 __def("atelier/director.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
 const { patchMotionFile } = __req("page-assets/motion/patch.mjs");
@@ -34075,12 +35311,12 @@ First choose what the game needs from it and what should vary. Build each exampl
 3. sample(random) makes one example. random() gives a number from 0 to 1. Use it only inside sample, never inside at or draw. Each trait is a number from 0 to 1 that is spread evenly over the examples, and its effect must be easy to see. Everything else that varies is free.
 4. Give either at or draw:
    - at(x, y, t) gives the value of a point: x from left to right, y from top to bottom, both 0 to 1, and t the moment of a clip, 0 <= t < 1. With one value, such as height or heat, it returns a number from 0 to 1, and colors names 2 to 8 colors from value 0 to value 1 (#rrggbb, or #rrggbbaa for see-through). Choose this for water, fire, smoke, clouds, ground heights, caves and every pattern: one value is learned best, and a game can also read it as a number. With several values it returns them as an array, in the order of values.
-   - draw(ctx, t) paints on a canvas where the square from 0, 0 to 1, 1 is the whole picture. Choose this for figures, plants, things and tiles with their own colors. Then values is ["red", "green", "blue"], with "alpha" after them for a see-through background. Leave colors out.
+   - draw(ctx, t) paints on a canvas where the square from 0, 0 to 1, 1 is the whole picture. Choose this for figures, plants, things and tiles with their own colors. Leave colors out. For ground, tiles and whole scenes, values is ["red", "green", "blue"]. For everything that stands in the world of the game, such as a creature, a plant, a thing or a glow, values is ["red", "green", "blue", "alpha"], and you paint no background at all: the game draws it over its own world, where a background would be a box.
 5. The network sees 32 × 32 pixels and draws a little softer than your examples. Draw large, simple, clear shapes: nothing that matters is thinner than 3 pixels (0.1). Small parts such as eyes get lost, so make them big or leave them out. No noise from pixel to pixel, no small text, no fine lines. Moving pictures in full color are the hardest to learn: give them few parts in few colors.
 6. A clip starts at the same point of its movement in every example. With loop: true everything repeats: use sin(2π(n t + phase)) with a whole number n. With wrap use whole numbers of waves and tiles.
 7. All examples show the same kind of thing at the same place and scale. The size may vary if it is a trait.
-8. 8 frames take at most 3 values. One example may take 30 ms.`,
-    checks: { runs: "the code runs", clean: "no errors", steady: "the same random numbers give the same example", inside: "all values are from 0 to 1", varied: "the examples differ from each other", learnable: "the shapes are large enough to be learned", wraps: "the edges meet where they have to", moves: "every clip moves", loops: "every clip repeats without a jump", traits: "the traits use their whole range", quick: "an example is made quickly" },
+8. One example may take 30 ms.`,
+    checks: { runs: "the code runs", clean: "no errors", steady: "the same random numbers give the same example", inside: "all values are from 0 to 1", varied: "the examples differ from each other", learnable: "the shapes are large enough to be learned", wraps: "the edges meet where they have to", free: "nothing stands on a plain background", moves: "every clip moves", loops: "every clip repeats without a jump", traits: "the traits use their whole range", quick: "an example is made quickly" },
     look: "The picture shows examples made by your code, as the network will see them. Look at it as a demanding art director and as a teacher: is it clear what each one shows, do they look good at this size, do they differ enough, does each trait do what its name says, would a game be proud of them?",
   },
 };
@@ -34838,6 +36074,171 @@ function pngReference(bytes) {
 }
 
 __x.writeNote = writeNote; __x.readNote = readNote; __x.pngReference = pngReference;
+});
+__def("program.mjs", function (__x, __req) {
+/**
+ * Program: a chat model writes the CircuitPython program for a board that a Circuit step made. It is never run, here or
+ * anywhere else: program-check.mjs reads it against the wires of the board, the model repairs what does not fit with a
+ * Patchling diff, and the report says what was read and that nobody has run it. The host supplies `chat`.
+ */
+const { patchPictures } = __req("asset-references.mjs");
+const { PASTED, refuseFailedBoard } = __req("circuit-text.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { applyParts, EMPTY, GAME_REPAIR_MODEL, inFence } = __req("game.mjs");
+const { liveReport } = __req("live.mjs");
+const { HARDWARE_ROUNDS } = __req("model-rules.mjs");
+const { boardOf, checkProgram, pinWords } = __req("program-check.mjs");
+
+const FILE = "code.py";
+
+/** The program inside a reply: the longest fenced block that looks like one, or a bare one. */
+function programOf(reply) {
+  const text = String(reply), writes = /^[ \t]*(?:import|from)\s+\w/m;
+  const [block] = [...text.matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)(?:\r?\n```|$)/gi)].map((m) => m[1]).filter((b) => writes.test(b)).sort((a, b) => b.length - a.length);
+  return block ?? (!/```/.test(text) && writes.test(text) ? text.trim() : null);
+}
+
+const line = (value, most = 300) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
+const records = (list) => (Array.isArray(list) ? list : []).filter((v) => v && typeof v === "object");
+
+/** What the model gets to know of the board: its pins, its parts and its wires. Anybody may have edited the text. */
+function boardWords({ parts, nets }, { ref, pins }) {
+  const kinds = new Map(); // what there is several times is said once
+  for (const p of records(parts)) { const is = [line(p.what, 80), line(p.value, 80), p.description && `(${line(p.description, 160)})`].filter(Boolean).join(" "); kinds.set(is, [...kinds.get(is) ?? [], line(p.ref, 20)]); }
+  return `PINS OF THE CONTROLLER ${ref}. Nothing else is wired to it\n${pins.map((p) => `- board.${p.pin}, wire ${p.net}: ${pinWords(p)}`).join("\n")}
+
+PARTS\n${[...kinds].map(([is, refs]) => `- ${refs.join(", ")}: ${is}`).join("\n")}
+
+WIRES, each with the pins on it\n${records(nets).filter((n) => Array.isArray(n.pins)).map((n) => `- ${line(n.name, 60)}: ${n.pins.map((p) => line(p, 60)).join(", ")}`).join("\n")}`.slice(0, 40000);
+}
+
+/** What a beginner's board needs of its program, and what a run of several programs in a simulated room taught about a microphone. */
+function rules({ what, chip, pins }) {
+  const has = (role) => pins.some((p) => p.role === role);
+  return [
+    "Take the pins from the list of pins and from nowhere else. Name each of them once at the top, after what hangs on it, and use every one of them for what hangs on it.",
+    `Import only what comes with CircuitPython${chip ? ` for the ${chip}` : ""}, such as time, math, random, array, board, digitalio, analogio, pwmio, keypad, busio, audiobusio, neopixel_write. Nothing that has to be copied to the board first: no neopixel, no asyncio, no adafruit_ library.`,
+    "One loop runs the whole thing and never waits for longer than a few hundredths of a second, so that everything answers at once. Work with the time that has passed since the last turn, from time.monotonic_ns(): time.monotonic() gets coarse after some hours.",
+    "Put the numbers that a person may want to change at the top, each with a unit and a comment that says what happens when it is made larger.",
+    "Work out from the parts whether high or low turns a thing on. An N-channel transistor whose source is on GND conducts while its gate is high.",
+    has("drive") && "Dim with pwmio.PWMOut, frequency=2000 for all of them: below 1000 Hz an eye or a phone camera sees it flicker. An eye sees a fifth of the light as half as bright, so work with the brightness that is seen, 0 to 1, and set the duty cycle to 65535 times its power of 2.2. What moves like something in nature glides from value to value, with small changes often and large ones seldom, and its parts do not all move at the same moment. A flame is one thing on a spring: a draft presses it down, it comes back and a little too high before it settles. Its foot moves first and least, its tip last and most, about 0.1 s later, and what it shines on follows slowly.",
+    has("button") && "Give each button its pull: digitalio.Pull.UP when it joins its pin to GND, and then it reads False while it is pressed. Believe a change only when it has lasted 0.02 s. A tap counts when the button is let go, and only if it was not a hold.",
+    (has("pdm clock") || has("i2c clock") || has("listen")) && "A sensor, chip or microphone may be missing or broken. Open it and read it inside try and except, print what went wrong, and let the rest work on without it.",
+    has("pdm clock") && `The microphone: audiobusio.PDMIn(clock, data, sample_rate=24000, bit_depth=16), and record() into array.array("H") of 256 samples, 0.011 s of sound. At 16000 its clock is too slow for many microphones. record() says how many samples came: skip a block with fewer than 64. Silence lies near 32768 and not at 0, so take a slow average away that starts at the average of the first block. A block whose samples are all the same comes from a dead microphone and is no sound.
+  In steps (root mean square), speech at a table is about 200, a loud voice 900 and a breath at the hole 2000 to 6000. A clap is louder still, for a moment. Somebody who blows is loud, low and uneven. What counts is the rumble below 200 Hz: average every 16 samples to one value x, which leaves 1500 a second, and send those through two soft filters in a row, a += 0.73 * (x - a) and b += 0.73 * (a - b), which keep their values from block to block. The rumble is the root mean square of b. A block sounds like a breath when its rumble is above 700, several times louder than the room usually is, and more than half of all the sound (compare the squares). Speech, music and claps are mostly higher and fail the last one.
+  One block is never enough, and a breath comes in gusts: between two loud blocks there are quiet ones. So count the time up while it sounds like a breath, and down by the same time while it does not, never below 0. Do not set it back to 0: then a real breath never gets there. Act at 0.17 s, which a clap or a knock on the table does not reach. Do not listen for 0.25 s after the button, which clicks right beside the microphone. Add a switch, off at first, that prints rumble, room, share and time, so that a person can find the right numbers.`,
+  ].filter(Boolean).map((rule) => "- " + rule).join("\n");
+}
+
+const own = ({ checks }) => Object.entries(checks).filter(([name]) => name !== "circuit"); // the board is finished, and no program mends it
+const failedOf = (list) => list.filter(([, { ok }]) => ok === false), openOf = (list) => list.filter(([, { ok }]) => ok !== true && ok !== false);
+/** A program that can be read comes first, whatever else is wrong with it. Then a failed check weighs more than one that holds. */
+const scoreOf = (result) => (result.checks.reads.ok ? 100 : 0) + own(result).filter(([, { ok }]) => ok === true).length - 2 * failedOf(own(result)).length;
+const names = (list) => list.map(([name]) => name.replaceAll("_", " ")).join(", ");
+
+/** What the circuit says of itself. */
+function boardCheck({ status, notChecked }) {
+  const said = (list) => (Array.isArray(list) ? list.map((v) => line(typeof v === "string" ? v : v?.name, 60)).filter(Boolean).join(", ").replaceAll("_", " ") : "");
+  return status === "passed" ? { ok: true, why: "the board passed its own checks" } // a board that failed was refused before
+    : { ok: null, why: `the board itself is not fully checked${said(notChecked) && ": " + said(notChecked)}` };
+}
+
+/**
+ * The first line of the report. Even a program that holds was only read, and nobody compared it with the request.
+ * lacks: what was asked for and is not on the board. compared: somebody went through the request with the whole board.
+ */
+function programVerdict({ checks }, { lacks = [], compared = true } = {}) {
+  const all = Object.entries(checks), bad = failedOf(all), open = openOf(all), unmade = open.length ? `${open.length} of ${all.length} checks could not be made (${names(open)})` : "";
+  const gone = lacks.length ? `the board lacks ${lacks.length} ${lacks.length === 1 ? "point that was" : "points that were"} asked for (${lacks.map((what) => line(what, 90)).join("; ")})` : "";
+  if (bad.length) return `NOT FINISHED: ${bad.length} of ${all.length} checks failed (${names(bad)}), and nobody has run the program${gone && ". Besides, " + gone}`;
+  if (gone) return `NOT AS ASKED: ${gone}, and no program can make up for that. ${unmade ? `Besides, ${unmade}` : `All ${all.length} checks passed by reading the program`}, and nobody has run it`;
+  if (unmade) return `NOT FULLY CHECKED: ${unmade}, and nobody has run the program. This is not a pass: make them yourself`;
+  if (!compared) return `NOT COMPARED: all ${all.length} checks passed by reading the program, but the board was not compared with the request, or not all of it. Do that yourself. Nobody has run the program either`;
+  return `finished, but nobody has run it: all ${all.length} checks passed by reading the program. Whether it does what was asked for, nobody has checked. Try it on the board before you close the case`;
+}
+
+/** A text after "stopped early" stays at the very end: makers-page.mjs fills it in there. */
+function programReport({ checks, uses }, { lacks = [], compared, pasted = false, stopped = "" } = {}) {
+  const all = Object.entries(checks), part = (title, list) => (list.length ? `${title}\n${list.join("\n")}\n\n` : ""), said = (list) => list.map(([name, { why }]) => `${name}: ${why}`);
+  return `${programVerdict({ checks }, { lacks, compared })}\n\n${part("FAILED", said(failedOf(all)))}${part("NOT CHECKED", said(openOf(all)))}${part("PASSED, by reading the program and the wires of the board", said(all.filter(([, { ok }]) => ok === true)))}`
+    + part("WHAT EACH PIN IS USED FOR", uses.map((use) => "- " + use)) + part("MISSING ON THE BOARD, so no program can do it", lacks.map((what) => "- " + what)) + part("REMARKS", pasted ? [`- The board ${PASTED}`] : [])
+    + `NOT TRIED BY ANYBODY\nWhether it does what was asked for. No light, button, sensor or motor was there, and no number in it was measured. The module first needs CircuitPython 9, from circuitpython.org. Then save this as ${FILE} on its CIRCUITPY drive, try everything once, and change the numbers at its top where needed.`
+    + (stopped ? "\nstopped early: " + stopped : "");
+}
+
+/**
+ * @param {object} job
+ * @param {string} job.brief what the finished thing should do
+ * @param {string} job.circuit the text of a circuit
+ * @param {boolean} [job.pasted] that text did not come straight from a Circuit step
+ * @param {string[]} [job.pictures] what came with the request, as data: URLs
+ * @param {number} [job.rounds] repairs at most
+ * @param {(messages: object[], model?: string, onText?: Function) => Promise<string>} job.chat
+ * @returns {Promise<{ program: string, report: string }>} the best attempt
+ */
+async function writeProgram({ brief, circuit: text, pasted = false, pictures = [], rounds = HARDWARE_ROUNDS, chat: send, patchling, progress = () => {}, live: tell, signal }) {
+  const { circuit, wiring } = boardOf(text), live = liveReport(tell, "program", { signal }), before = line(circuit.request, 4000);
+  refuseFailedBoard(circuit, "Its wires can change with the repair");
+  const lacks = (Array.isArray(circuit.missing) ? circuit.missing : []).map((what) => line(what, 160)).filter(Boolean).slice(0, 40);
+  const chat = async (messages, other) => {
+    try { return await send(messages, other, other ? undefined : live.text); } catch (error) { throw error?.code === "empty-result" ? new NanoodleError(EMPTY, { code: error.code, cause: error }) : error; }
+  };
+  const test = (code) => { const { checks, uses } = checkProgram(code, wiring); return { checks: { circuit: boardCheck(circuit), ...checks }, uses }; };
+  const request = brief + (before && !line(brief, 4000).includes(before) ? `\n\nWHAT THE BOARD WAS MADE FOR\n${before}` : "");
+  const task = `REQUEST\n${request}\n\n${boardWords(circuit, wiring)}`, guide = rules(wiring);
+
+  progress("writing the program…"); live.stage("write");
+  const asked = task + (pictures.length ? `\n\n${pictures.length === 1 ? "One picture came" : pictures.length + " pictures came"} with the request. They show what the finished thing should be like, and may say how lights and buttons behave.` : "");
+  const reply = await chat([
+    { role: "system", content: `You write the program for a small circuit board. The board is finished and cannot be changed. Its controller is a ${line(wiring.what, 120)} that runs CircuitPython 9. Nobody can try your program before it is on the board, and a beginner puts it there, so it has to work as you wrote it.\n\n${guide}\n\nReply with the whole ${FILE} in one \`\`\`python block and nothing after it.` },
+    { role: "user", content: pictures.length ? [{ type: "text", text: asked }, ...pictures.map((url) => ({ type: "image_url", image_url: { url } }))] : asked },
+  ]);
+  const first = programOf(reply);
+  if (!first) throw new NanoodleError("the model answered without a program. Try again, or choose a stronger model", { code: "empty-result", text: reply });
+
+  progress("reading it against the wires…"); live.stage("look");
+  let best = { code: first, result: test(first) }, trouble = "", stopped = "";
+  for (let round = 1; round <= rounds; round++) {
+    const bad = failedOf(own(best.result));
+    if (!bad.length) break;
+    signal?.throwIfAborted();
+    progress(`repair ${round} of ${rounds}…`); live.stage("repair", { round, rounds });
+    const engine = await patchling(), { buildEnvironment, generateDiff } = engine, answers = [];
+    const ask = (model) => async ({ messages }) => { const said = await chat(messages, model); answers.push(said); return { choices: [{ message: { content: said } }] }; };
+    let diff;
+    try {
+      diff = await generateDiff(buildEnvironment({ [FILE]: best.code }), `${FILE} is the CircuitPython program for the board below. It was read against the wires of the board, and some of it does not fit.
+
+${task}
+
+RULES FOR THE PROGRAM
+${guide}
+
+WHAT DOES NOT FIT
+${bad.map(([name, { why }]) => `${name}: ${why}`).join("\n")}${trouble}
+
+Mend each of these at its cause, with as small a change as will do, and keep everything else. The board is right and cannot be changed. Send small diffs of ${FILE}. If nothing needs to change, reply DONE.`, { model: "program", apiKey: "host", callLlm: ask(), signal, images: patchPictures([]) });
+    } catch (error) {
+      signal?.throwIfAborted();
+      stopped = String(error?.message || error).slice(0, 240); // what is there so far is paid for and stays
+      break;
+    }
+    if (!diff.trim()) { if (/\bDONE\b/.test(answers[0] || "")) break; trouble = "\nYour last reply held no diff."; continue; }
+    const { html: edited, missed } = await applyParts(inFence(diff, answers[0]), best.code, engine, ask(GAME_REPAIR_MODEL), FILE);
+    signal?.throwIfAborted();
+    const left = missed.length ? "\nThese parts of your last diff match no lines of the file, or several places in it, and are not in it. Copy the lines from the file exactly, with enough of them around each change to fit one place only:\n" + missed.join("\n").slice(0, 6000) : "";
+    if (!edited || edited === best.code) { trouble = left || "\nYour last diff changed nothing."; continue; }
+    live.stage("again", { round, rounds });
+    const result = test(edited);
+    if (scoreOf(result) < scoreOf(best.result)) trouble = "\nYour last diff made it worse and was undone:\n" + failedOf(own(result)).map(([name, { why }]) => `${name}: ${why}`).join("\n").slice(0, 4000);
+    else { best = { code: edited, result }; trouble = left; }
+  }
+  live.end();
+  const { code, result } = best, holds = !failedOf(Object.entries(result.checks)).length;
+  return { program: `# ${holds ? "Nobody has run this program yet. It was only read against the wires of its board" : "NOT FINISHED, see its report. Nobody has run this program"}.\n${code.trim()}\n`, report: programReport(result, { lacks, compared: circuit.compared === true, pasted, stopped }) };
+}
+
+__x.programOf = programOf; __x.programVerdict = programVerdict; __x.programReport = programReport; __x.writeProgram = writeProgram;
 });
 __def("trainnet/maker.mjs", function (__x, __req) {
 /**
@@ -37559,6 +38960,372 @@ function makeParticles(width, height, { effect, density, seed, cycles }, overlay
 
 __x.particleScenes = particleScenes; __x.readParticles = readParticles; __x.makeParticles = makeParticles;
 });
+__def("python-code.mjs", function (__x, __req) {
+/**
+ * Reads Python as far as CircuitPython knows it, and runs none of it. readPython() gives a tree of statements, or throws a
+ * PythonError with the line that cannot be read. program-check.mjs follows the pins of a board through that tree.
+ *
+ * Values are { t: "name" | "const" | "attr" | "call" | "index" | "seq" | "dict" | "comp" | "lambda" | "either" | "mix", line, … }.
+ * "mix" stands for every other operation: its parts are there, and what comes out is not worked out.
+ */
+class PythonError extends Error {
+  constructor(message, line) { super(message); this.line = line; }
+}
+
+const KEYWORDS = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+const OPERATORS = ["**=", "//=", ">>=", "<<=", "...", "**", "//", ">>", "<<", "<=", ">=", "==", "!=", "->", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "@=", ":="];
+const ASSIGNS = new Set(["+=", "-=", "*=", "/=", "//=", "%=", "**=", ">>=", "<<=", "&=", "|=", "^=", "@="]);
+const NUMBER = /(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?[jJ]?)/y;
+const NAME = /[\p{L}_][\p{L}\p{N}_]*/uy, STRING = /(?:[rRbBuUfF]{0,2})("""|'''|"|')/y, ESCAPES = { n: "\n", t: "\t", r: "\r", "0": "\0" };
+
+/** → [{ kind: "name"|"word"|"number"|"text"|"op"|"line"|"in"|"out"|"end", value, line }] */
+function tokens(source) {
+  const text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), out = [], depths = [0], open = [];
+  let at = 0, line = 1, fresh = true;
+  const add = (kind, value) => out.push({ kind, value, line });
+  while (at < text.length) {
+    if (fresh && !open.length) {
+      let depth = 0;
+      for (; /[ \t\f]/.test(text[at] ?? ""); at++) depth = text[at] === "\t" ? (depth >> 3) + 1 << 3 : text[at] === "\f" ? 0 : depth + 1;
+      if (at >= text.length) break;
+      if (text[at] !== "\n" && text[at] !== "#") {
+        if (depth > depths.at(-1)) { depths.push(depth); add("in"); }
+        for (; depth < depths.at(-1); add("out")) depths.pop();
+        if (depth !== depths.at(-1)) throw new PythonError("this line is indented less than the one before, and no line above it is indented as far", line);
+      }
+    }
+    fresh = false;
+    const c = text[at];
+    if (c === "#") { while (at < text.length && text[at] !== "\n") at++; continue; }
+    if (c === "\n") {
+      if (!open.length && !["line", "in", "out", undefined].includes(out.at(-1)?.kind)) add("line");
+      at++; line++; fresh = true;
+      continue;
+    }
+    if (/[ \t\f]/.test(c)) { at++; continue; }
+    if (c === "\\" && text[at + 1] === "\n") { at += 2; line++; continue; }
+    STRING.lastIndex = at;
+    const quote = STRING.exec(text);
+    if (quote) {
+      const end = quote[1], raw = /[rR]/.test(quote[0]), from = line;
+      let value = "";
+      for (at = STRING.lastIndex; !text.startsWith(end, at);) {
+        if (at >= text.length || text[at] === "\n" && end.length === 1) throw new PythonError("a text that starts here has no closing quote", from);
+        if (text[at] === "\\") { const next = text[at + 1] ?? ""; if (next === "\n") line++; value += raw ? "\\" + next : next === "\n" ? "" : ESCAPES[next] ?? next; at += 2; continue; }
+        if (text[at] === "\n") line++;
+        value += text[at++];
+      }
+      at += end.length;
+      out.push({ kind: "text", value, line: from });
+      continue;
+    }
+    NAME.lastIndex = at;
+    const name = NAME.exec(text)?.[0];
+    if (name) { add(KEYWORDS.has(name) ? "word" : "name", name); at += name.length; continue; }
+    NUMBER.lastIndex = at;
+    const number = /[\d.]/.test(c) && NUMBER.exec(text)?.[0];
+    if (number) { add("number", Number(number.replace(/_/g, ""))); at += number.length; continue; }
+    const op = OPERATORS.find((o) => text.startsWith(o, at)) ?? c;
+    if (!/^[-+*/%@&|^~<>=!().,:;[\]{}]+$/.test(op) || op === "!") throw new PythonError(`“${c}” has no place in Python`, line);
+    if ("([{".includes(op)) open.push({ op, line });
+    else if (")]}".includes(op)) {
+      const was = open.pop();
+      if (!was || "([{".indexOf(was.op) !== ")]}".indexOf(op)) throw new PythonError(`“${op}” closes nothing that is open here`, line);
+    }
+    add("op", op);
+    at += op.length;
+  }
+  if (open.length) throw new PythonError(`“${open.at(-1).op}” is opened here and never closed. The program may be cut off`, open.at(-1).line);
+  if (!["line", "out", undefined].includes(out.at(-1)?.kind)) add("line");
+  while (depths.pop()) add("out");
+  add("end");
+  return out;
+}
+
+/** @param {string} source → its statements */
+function readPython(source) {
+  const list = tokens(source);
+  let at = 0;
+  const now = () => list[at];
+  const is = (value, kind) => { const { kind: k, value: v } = now(); return (kind ? k === kind : k === "op" || k === "word") && v === value; };
+  const fail = () => { const { kind, value, line } = now(); throw new PythonError(kind === "line" || kind === "end" ? "this line ends too early" : kind === "in" ? "this line is indented, and the one above does not open a block" : kind === "out" ? "a block ends here before it has begun" : `“${value}” does not fit here`, line); };
+  const take = (value) => (is(value) ? list[at++] : null);
+  const need = (value) => take(value) ?? fail();
+  const word = () => (now().kind === "name" ? list[at++].value : fail());
+  const node = (t, more, line = now().line) => ({ t, line, ...more });
+  const mix = (parts, line) => node("mix", { parts }, line);
+
+  // ---------- values
+  /** One after another with commas, until something that cannot start a value. */
+  function commas(one, ends) {
+    const items = [one()];
+    while (take(",")) { if (ends()) return { items, comma: true }; items.push(one()); }
+    return { items, comma: items.length > 1 };
+  }
+  const stops = () => ["line", "end", "in", "out"].includes(now().kind) || now().kind === "op" && ([")", "]", "}", "=", ":", ";"].includes(now().value) || ASSIGNS.has(now().value)) || is("in") || is("for") || is("async");
+  /** With stars and commas: 1, *rest */
+  function values(one = starred, ends = stops) {
+    const { line } = now(), { items, comma } = commas(one, ends);
+    return comma ? node("seq", { items }, line) : items[0];
+  }
+  const starred = () => { const { line } = now(); return take("*") ? node("star", { of: binary(0) }, line) : value(); };
+  function value() {
+    const { line } = now();
+    if (take("lambda")) { const params = parameters(":"); need(":"); return node("lambda", { params, body: value() }, line); }
+    if (take("yield")) return mix(take("from") ? [value()] : stops() ? [] : [values()], line);
+    const first = or();
+    if (now().kind === "op" && now().value === ":=") { at++; if (first.t !== "name") fail(); return node("walrus", { name: first.name, of: value() }, line); }
+    if (!take("if")) return first;
+    const test = or(); need("else");
+    return node("either", { test, yes: first, no: value() }, line);
+  }
+  /** and, or: the value is one of them. */
+  function or() {
+    const { line } = now(), items = [not()];
+    while (take("and") || take("or")) items.push(not());
+    return items.length > 1 ? node("any", { items }, line) : items[0];
+  }
+  const not = () => { const { line } = now(); return take("not") ? mix([not()], line) : compared(); };
+  function compared() {
+    const { line } = now(), parts = [binary(0)];
+    for (;;) {
+      if (["<", ">", "==", "!=", "<=", ">="].some(take) || take("in")) parts.push(binary(0));
+      else if (take("is")) { take("not"); parts.push(binary(0)); }
+      else if (is("not") && list[at + 1].value === "in") { at += 2; parts.push(binary(0)); }
+      else return parts.length > 1 ? mix(parts, line) : parts[0];
+    }
+  }
+  const LEVELS = [["|"], ["^"], ["&"], ["<<", ">>"], ["+", "-"], ["*", "/", "//", "%", "@"]];
+  function binary(level) {
+    if (level === LEVELS.length) return unary();
+    const { line } = now(), items = [binary(level + 1)], signs = [];
+    for (let sign; (sign = LEVELS[level].find(take));) { signs.push(sign); items.push(binary(level + 1)); }
+    return !signs.length ? items[0] : signs.every((s) => s === "+") ? node("plus", { items }, line) : mix(items, line);
+  }
+  function unary() {
+    const { line } = now(), sign = ["-", "+", "~"].find(take);
+    if (sign) { const of = unary(); return sign === "-" && of.t === "const" && typeof of.value === "number" ? { ...of, value: -of.value } : mix([of], line); }
+    take("await");
+    const base = trailers(atom());
+    return take("**") ? mix([base, unary()], line) : base;
+  }
+  function trailers(of) {
+    for (;;) {
+      const { line } = now();
+      if (take(".")) of = node("attr", { of, name: word() }, line);
+      else if (take("(")) of = node("call", { of, args: args() }, line);
+      else if (take("[")) { const key = values(slice, () => is("]")); need("]"); of = node("index", { of, key }, line); }
+      else return of;
+    }
+  }
+  function slice() {
+    const { line } = now(), ends = () => is(":") || is("]") || is(",");
+    const parts = ends() ? [] : [value()];
+    if (!is(":")) return parts[0] ?? fail();
+    while (take(":")) if (!ends()) parts.push(value());
+    return node("slice", { parts }, line);
+  }
+  /** What stands between the brackets of a call, and the closing one. */
+  function args() {
+    const out = [];
+    while (!take(")")) {
+      if (take("**")) out.push({ star: 2, value: value() });
+      else if (take("*")) out.push({ star: 1, value: value() });
+      else if (now().kind === "name" && list[at + 1].kind === "op" && list[at + 1].value === "=") { const name = word(); at++; out.push({ name, value: value() }); }
+      else { const v = value(); out.push({ value: is("for") || is("async") ? comprehension(v) : v }); }
+      if (!is(")")) need(",");
+    }
+    return out;
+  }
+  function comprehension(item, key) {
+    const { line } = now(), loops = [];
+    while (is("for") || is("async")) {
+      take("async"); need("for");
+      const target = values(() => binary(0)); need("in");
+      const loop = { target, of: or(), tests: [] };
+      while (take("if")) loop.tests.push(or());
+      loops.push(loop);
+    }
+    return node("comp", { item, loops, ...(key && { key }) }, line);
+  }
+  function atom() {
+    const { kind, value: v, line } = now();
+    if (kind === "name") { at++; return node("name", { name: v }, line); }
+    if (kind === "number") { at++; return node("const", { value: v }, line); }
+    if (kind === "text") { let text = ""; while (now().kind === "text") text += list[at++].value; return node("const", { value: text }, line); }
+    if (kind === "word" && ["True", "False", "None"].includes(v)) { at++; return node("const", { value: v === "True" ? true : v === "False" ? false : null }, line); }
+    if (take("...")) return node("const", { value: null }, line);
+    if (take("(") || take("[")) {
+      const end = v === "(" ? ")" : "]";
+      if (take(end)) return node("seq", { items: [] }, line);
+      const first = starred();
+      if (is("for") || is("async")) { const c = comprehension(first); need(end); return c; }
+      const items = [first];
+      let comma = false;
+      while (take(",")) { comma = true; if (is(end)) break; items.push(starred()); }
+      need(end);
+      return end === ")" && !comma ? first : node("seq", { items }, line);
+    }
+    if (take("{")) {
+      const pairs = [];
+      while (!take("}")) {
+        if (take("**")) { pairs.push({ value: value() }); if (!is("}")) need(","); continue; }
+        const key = starred(), pair = take(":") ? { key, value: value() } : { value: key };
+        if (is("for") || is("async")) { const c = comprehension(pair.value, pair.key); need("}"); return c; }
+        pairs.push(pair);
+        if (!is("}")) need(",");
+      }
+      return node("dict", { pairs }, line);
+    }
+    return fail();
+  }
+  function parameters(end) {
+    const out = [];
+    while (!is(end)) {
+      if (take("/")) { /* only says how to call it */ } else {
+        const star = take("**") ? 2 : take("*") ? 1 : 0;
+        if (!(star === 1 && (is(",") || is(end)))) {
+          const name = word();
+          if (end === ")" && take(":")) value();
+          out.push({ name, star, usual: take("=") ? value() : null });
+        }
+      }
+      if (!is(end)) need(",");
+    }
+    return out;
+  }
+
+  // ---------- statements
+  const ended = () => { if (now().kind === "line") at++; else if (now().kind !== "end") fail(); };
+  function block() {
+    need(":");
+    if (now().kind !== "line") return simple();
+    at++;
+    if (now().kind !== "in") throw new PythonError("a block has to follow, and the next line is not indented", now().line);
+    at++;
+    const body = [];
+    while (now().kind !== "out") body.push(...statement());
+    at++;
+    return body;
+  }
+  function simple() {
+    const out = [];
+    do { if (now().kind === "line") break; out.push(small()); } while (take(";"));
+    ended();
+    return out;
+  }
+  const dotted = () => { let name = word(); while (take(".")) name += "." + word(); return name; };
+  function small() {
+    const { line } = now(), plain = ["pass", "break", "continue"].find(take);
+    if (plain) return node(plain, {}, line);
+    if (take("return")) return node("return", { value: stops() ? null : values() }, line);
+    if (take("del")) return node("do", { value: mix([values()], line) }, line);
+    if (take("assert")) return node("do", { value: mix([values()], line) }, line);
+    if (take("raise")) { const parts = stops() ? [] : [value()]; if (take("from")) parts.push(value()); return node("raise", { value: mix(parts, line) }, line); }
+    if (take("global") || take("nonlocal")) { const names = [word()]; while (take(",")) names.push(word()); return node("outer", { names }, line); }
+    if (take("import")) { const names = []; do { const module = dotted(); names.push({ module, as: take("as") ? word() : null }); } while (take(",")); return node("import", { names }, line); }
+    if (take("from")) {
+      let module = ""; while (is(".") || is("...")) module += list[at++].value;
+      if (!is("import")) module += dotted();
+      need("import");
+      if (take("*")) return node("from", { module, names: null }, line);
+      const open = take("("), names = [];
+      do { if (open && is(")")) break; const name = word(); names.push({ name, as: take("as") ? word() : name }); } while (take(","));
+      if (open) need(")");
+      return node("from", { module, names }, line);
+    }
+    const first = values();
+    if (now().kind === "op" && ASSIGNS.has(now().value)) { const plus = list[at++].value === "+="; const of = values(); return node("assign", { targets: [first], value: node(plus ? "plus" : "mix", plus ? { items: [first, of] } : { parts: [first, of] }, line) }, line); }
+    if (take(":")) { value(); return take("=") ? node("assign", { targets: [first], value: values() }, line) : node("pass", {}, line); }
+    const all = [first];
+    while (take("=")) all.push(values());
+    if (all.length === 1) return node("do", { value: first }, line);
+    const last = all.pop();
+    for (const target of all) assignable(target);
+    return node("assign", { targets: all, value: last }, line);
+  }
+  function assignable(target) {
+    if (target.t === "seq") target.items.forEach(assignable);
+    else if (target.t === "star") assignable(target.of);
+    else if (!["name", "attr", "index"].includes(target.t)) throw new PythonError("something that is no name stands left of “=”", target.line);
+  }
+  function statement() {
+    const { line, kind } = now();
+    if (kind === "in" || kind === "out") fail();
+    if (take("if")) return [conditional(line)];
+    if (take("while")) { const test = value(), body = block(); return [node("while", { test, body, other: take("else") ? block() : [] }, line)]; }
+    if (take("try")) {
+      const body = block(), handlers = [];
+      while (take("except")) { take("*"); let name = null; if (!is(":")) { values(); if (take("as")) name = word(); } handlers.push({ name, body: block() }); }
+      const other = take("else") ? block() : [], last = take("finally") ? block() : [];
+      if (!handlers.length && !last.length) throw new PythonError("“try” has neither “except” nor “finally”", line);
+      return [node("try", { body, handlers, other, last }, line)];
+    }
+    if (take("@")) { const by = value(); ended(); const [made] = statement(); if (!["def", "class"].includes(made?.t)) fail(); made.by ??= by; return [made]; } // by: the decorator that stands next to it
+    const late = take("async");
+    if (take("for")) { const target = values(() => binary(0)); need("in"); const of = values(), body = block(); return [node("for", { target, of, body, other: take("else") ? block() : [] }, line)]; }
+    if (take("with")) {
+      const items = [], group = is("(") && with_();
+      if (group) need("(");
+      do { if (group && is(")")) break; const of = value(); items.push({ of, as: take("as") ? binary(0) : null }); } while (take(","));
+      if (group) need(")");
+      return [node("with", { items, body: block() }, line)];
+    }
+    if (take("def")) { const name = word(); need("("); const params = parameters(")"); need(")"); if (take("->")) value(); return [node("def", { name, params, body: block() }, line)]; }
+    if (late) fail();
+    if (take("class")) { const name = word(); const bases = take("(") ? args() : []; return [node("class", { name, bases: bases.map((b) => b.value), body: block() }, line)]; }
+    return simple();
+  }
+  /** with (a as b, c): the brackets belong to the statement when a colon follows them. */
+  function with_() {
+    let depth = 0, i = at;
+    do { if ("([{".includes(list[i].value) && list[i].kind === "op") depth++; else if (")]}".includes(list[i].value) && list[i].kind === "op") depth--; i++; } while (depth);
+    return list[i].kind === "op" && list[i].value === ":" && list.slice(at, i).some((t) => t.kind === "word" && t.value === "as");
+  }
+  function conditional(line) {
+    const test = value(), body = block(), next = now().line;
+    return node("if", { test, body, other: take("elif") ? [conditional(next)] : take("else") ? block() : [] }, line);
+  }
+
+  const body = [];
+  while (now().kind !== "end") body.push(...statement());
+  return body;
+}
+
+/** What everybody finds in Python without making it. Longer than what CircuitPython has: a name that is missing there is no reason for a false alarm. */
+const GIVEN = new Set(("abs aiter all anext any ascii bin bool breakpoint bytearray bytes callable chr classmethod compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset getattr globals hasattr hash help hex id input int isinstance issubclass iter len list locals map max memoryview min next object oct open ord " +
+  "pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip NotImplemented Ellipsis").split(" "));
+const ERRORS = /^__\w+__$|(?:Error|Exception|Warning|Interrupt|Exit|Iteration|Group)$/;
+
+/** The names that a program reads and that nobody made, wherever in it: reading one of them stops it. → { missing: [{ name, line }], star: it makes or imports names that are not written there } */
+function missingNames(tree) {
+  const made = new Set(), read = [];
+  let star = false;
+  const make = (target) => { if (target?.t === "name") made.add(target.name); else if (target?.t === "star") make(target.of); else if (target?.t === "seq") target.items.forEach(make); else look(target); };
+  function look(v) {
+    if (Array.isArray(v)) return v.forEach(look);
+    if (!v || typeof v !== "object") return;
+    switch (v.t) {
+      case "name": read.push(v); if (v.name === "globals" || v.name === "exec") star = true; return; // these can make names
+      case "assign": v.targets.forEach(make); look(v.value); return;
+      case "for": make(v.target); break;
+      case "with": v.items.forEach((item) => { look(item.of); make(item.as); }); look(v.body); return;
+      case "walrus": case "def": case "class": made.add(v.name); break;
+      case "import": v.names.forEach((n) => made.add(n.as ?? n.module.split(".")[0])); return;
+      case "from": if (v.names) v.names.forEach((n) => made.add(n.as)); else star = true; return;
+      case "try": v.handlers.forEach((h) => h.name && made.add(h.name)); break;
+      case "comp": v.loops.forEach((l) => make(l.target)); break;
+      default:
+    }
+    if (v.params) for (const p of v.params) made.add(p.name);
+    for (const [key, one] of Object.entries(v)) if (key !== "target" && typeof one === "object") look(one);
+  }
+  look(tree);
+  return { star, missing: read.filter(({ name }, i) => !made.has(name) && !GIVEN.has(name) && !ERRORS.test(name) && read.findIndex((r) => r.name === name) === i).map(({ name, line }) => ({ name, line })) };
+}
+
+__x.PythonError = PythonError; __x.readPython = readPython; __x.missingNames = missingNames;
+});
 __def("gltf-data.mjs", function (__x, __req) {
 const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const glTypes = {
@@ -38883,7 +40650,6 @@ function factsOf(e) {
   if (frames !== 1 && frames !== 8) bad("frames must be 1 or 8, not " + frames);
   if (!values.length || values.length > 4 || !values.every(isName) || new Set(values).size !== values.length) bad('values must be 1 to 4 different short names in small letters, such as ["height"] or ["red", "green", "blue"]');
   else if (direct ? !/^red,green,blue(,alpha)?$/.test(values.join()) : values.some((v) => /^(red|green|blue|alpha)$/.test(v))) bad("colors go in as red, green, blue, and alpha after them if it is needed");
-  if (frames * values.length > 24) bad("8 frames take at most 3 values each. Use one value with colors, or fewer values");
   const colors = direct ? [] : Array.isArray(e.colors) ? e.colors.map(String) : ["#000000", "#ffffff"];
   if (!direct && (colors.length < 2 || colors.length > 8 || !colors.every(isColor))) bad("colors must be 2 to 8 colors such as #1a2b3c, from value 0 to value 1");
   const wrap = Array.isArray(e.wrap) ? e.wrap : [false, false], seconds = +(e.seconds ?? 1), named = Object.entries(e.traits && typeof e.traits === "object" ? e.traits : {});
@@ -38964,6 +40730,10 @@ function examplesKit(factsOf) {
       found.learnable = { ok: spread > .008 && rough < .8, why: spread <= .008 ? "the examples are almost one flat color" : "the examples are mostly noise from pixel to pixel, which no network can learn. Use shapes and smooth changes that are several pixels wide" };
       const torn = [f.wrap[0] && mean(steps.seamY) > sy * 2.5 + .015 && "the bottom edge does not meet the top edge", f.wrap[1] && mean(steps.seamX) > sx * 2.5 + .015 && "the right edge does not meet the left edge"].filter(Boolean);
       found.wraps = { ok: !torn.length, why: torn.join(" and ") + ". Use whole numbers of waves and tiles, or set wrap to false there" };
+      // A creature on a plain background is a box in a game. All four borders have one and the same color then, in every example.
+      const rim = []; if (f.values.join() === "red,green,blue" && !f.wrap[0] && !f.wrap[1]) for (const v of numbers.slice(0, 48)) for (let i = 0; i < frames; i++) for (let a = 0; a < size; a++) for (const at of [a, (size - 1) * size + a, a * size, a * size + size - 1]) rim.push([0, 1, 2].map((c) => v[i * one + c * area + at]));
+      const middle = [0, 1, 2].map((c) => rim.map((v) => v[c]).sort((a, b) => a - b)[rim.length >> 1]), plain = rim.filter((v) => v.every((u, c) => Math.abs(u - middle[c]) < .05)).length / Math.max(1, rim.length);
+      found.free = { ok: plain < .97, why: 'what you draw stands on a plain background, which would be a box in the game. Paint no background and use values: ["red", "green", "blue", "alpha"]' };
       let still = 0, jump = 0; if (frames > 1) for (const v of numbers) { const go = Array.from({ length: frames - 1 }, (_, i) => far(v, v, i * one, (i + 1) * one, one)), most = Math.max(...go); if (most < .0015) still++; else if (f.loop && far(v, v, (frames - 1) * one, 0, one) > most * 2 + .01) jump++; }
       found.moves = { ok: still < list.length * .1, why: Math.round(still / list.length * 100) + "% of the clips do not move" }; found.loops = { ok: jump < list.length * .1, why: "the end jumps back to the start in " + Math.round(jump / list.length * 100) + "% of the clips. Let everything repeat after t = 1, or set loop: false" };
       const narrow = f.traits.filter((_, i) => { const v = list.map((s) => s.traits[i]).sort((a, b) => a - b); return v[Math.floor(v.length * .95)] - v[Math.floor(v.length * .05)] < .5; }).map((t) => t.name); found.traits = { ok: !narrow.length, why: "these traits do not use most of their range from 0 to 1: " + narrow.join(", ") };
@@ -45116,5 +46886,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-8ac33c3525eb";
+  window.NanoodleEngine.version = "src-9ed92a34496a";
 })();

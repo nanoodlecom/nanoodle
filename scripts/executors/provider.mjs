@@ -2,7 +2,7 @@
 // 2027-01-01 subset. Network data never goes to the SDKs or the pages.
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
-import { videoInventory } from "./video-inventory.mjs";
+import { catalogDigest, videoInventory } from "./video-inventory.mjs";
 import { readMetadataResponse } from "./releases.mjs";
 
 const endpoint = kind => "https://api.nano-gpt.com" + ENDPOINTS[kind];
@@ -24,29 +24,69 @@ function sourcePricing({ id, pricing: p }) {
 }
 
 // Some input constraints are top-level fields (reference_images and
-// supported_qualities). Keep new fields by default. Exclude display metadata
-// and account policies, which are independent of the execution contract.
+// supported_qualities). Keep new fields by default. Exclude account policies
+// and handle the text the executors use separately below.
 const metadata = new Set(["object", "created", "owned_by", "name", "description", "label", "tags", "category",
   "icon_url", "icon_url_dark", "icon_invert_dark", "subscription", "zero_data_retention"]);
 
+// The pages and CLIs parse some free text as part of the contract. A
+// description can determine the maximum length of an upload or even which
+// picture goes to which port. Compare it without copying public prose.
+function textFields(row, keys) {
+  const values = {};
+  for (const key of keys) {
+    if (Object.hasOwn(row, key)) values[key] = key === "description" ? catalogDigest(row[key]) : row[key];
+  }
+  return values;
+}
+
+// Keep notices about text separate from the exact reviewed video prices.
+// A label alone can change how the model interprets a text wire.
+function videoText(row) {
+  const text = textFields(row, ["tags", "category", "description"]);
+  const params = row.supported_parameters?.parameters ?? {};
+  const definitions = [];
+  for (const key of Object.keys(params).sort()) {
+    const field = params[key];
+    if (!field || typeof field !== "object") continue;
+    const notes = textFields(field, ["label", "description"]);
+    // Keep each label attached to its position even if some are missing.
+    if (Array.isArray(field.options)) {
+      field.options.forEach((option, i) => {
+        if (option && Object.hasOwn(option, "label")) (notes.optionLabels ??= {})[i] = option.label;
+      });
+    }
+    if (Object.keys(notes).length) definitions.push([key, notes]);
+  }
+  if (definitions.length) text.parameters = Object.fromEntries(definitions);
+  return text;
+}
+
 function terms(row, kind) {
   const model = Object.fromEntries(Object.entries(row).filter(([key]) => !metadata.has(key)));
+  if (kind === "image") Object.assign(model, textFields(row, ["tags", "description"]));
+  if (kind === "audio") Object.assign(model, textFields(row, ["name", "category", "description"]));
+  if (kind === "model3d") Object.assign(model, textFields(row, ["description"]));
   if (kind !== "video") {
     delete model.privacy;
     delete model.audio_privacy;
     delete model.example;
     if (!Object.hasOwn(row, "supported_parameters")) return model;
   }
-  // Remove display text only from definitions and option records. A real
-  // parameter, default or condition named "label" or "description" matters.
+  // Inspect definitions and option records only. A real parameter, default
+  // or condition named "label" or "description" must survive unchanged.
   const params = structuredClone(row.supported_parameters ?? null);
   model.supported_parameters = params;
   const direct = kind === "image" || kind === "audio";
   for (const [key, field] of Object.entries((direct ? params : params?.parameters) ?? {})) {
     if (!field || typeof field !== "object") continue;
     if (direct && (key === "defaults" || (typeof field.type !== "string" && !Array.isArray(field.options)))) continue;
-    delete field.label;
-    delete field.description;
+    if (kind === "model3d") {
+      if (Object.hasOwn(field, "description")) field.description = catalogDigest(field.description);
+    } else {
+      delete field.label;
+      delete field.description;
+    }
     if (!Array.isArray(field.options)) continue;
     for (const option of field.options) {
       if (!option || typeof option !== "object") continue;
@@ -101,7 +141,7 @@ function incomplete(page, headers, length) {
 }
 
 // Never evaluate a formula or pass remote text into the page or a command.
-export async function readModels(kind, request) {
+export async function readModels(kind, request, onVideo) {
   if (!Object.hasOwn(ENDPOINTS, kind)) throw new Error("Unknown model list");
   // Detailed chat rows include parameter constraints for individual routes.
   const limit = kind === "chat" ? 8 * 1024 * 1024 : undefined;
@@ -119,16 +159,21 @@ export async function readModels(kind, request) {
     if (typeof id !== "string" || !id || id.trim() !== id || /[\p{C}]/u.test(id)) throw new Error("Invalid " + kind + " model ID");
     if (rows.has(id)) throw new Error("Duplicate " + kind + " model " + id);
     rows.set(id, terms(row, kind));
+    if (kind === "video" && onVideo) onVideo(id, videoText(row));
   }
   return rows;
 }
 
 export async function readVideoTerms(expected, request, observe) {
-  const rows = await readModels("video", request), selected = new Map();
+  const text = new Map();
+  const rows = await readModels("video", request, (id, notes) => {
+    if (Object.keys(notes).length) text.set(id, notes);
+  });
+  const selected = new Map();
   for (const [id, model] of rows) {
     if (Object.hasOwn(expected, id) || sourcePricing(model)) selected.set(id, model);
   }
-  if (observe) observe(videoInventory(rows.values()));
+  if (observe) observe(videoInventory(rows.values(), text));
   return Object.fromEntries(selected);
 }
 

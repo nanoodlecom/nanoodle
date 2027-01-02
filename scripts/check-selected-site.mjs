@@ -38,8 +38,17 @@ try {
     // standalone site checks can also run without a source checkout.
     if (!/^⊘/m.test(stdout)) probes.set(script, run);
   }
-  for (const script of ["check-wired-ports", "check-njs-editor-delegation", "check-njs-delegation"]) {
+  const editProbes = ["check-patchling-vendor", "check-motion-director"];
+  for (const script of ["check-wired-ports", "check-njs-editor-delegation", "check-njs-delegation", "check-chat-temperature",
+                        "check-default-models", "check-video-modes", ...editProbes]) {
     assert(probes.has("scripts/" + script + ".mjs"), script);
+  }
+  // The pack in a downloaded app can be stale even when both pages are current.
+  // Exercise it separately from the modules loaded by the editor.
+  for (const file of ["vendor/patchling-app.js", "vendor/patchling/index.js"]) {
+    writeFileSync(join(site, file), 'throw new Error("Broken edit library in the selected site");');
+    for (const script of editProbes) await assert.rejects(probes.get("scripts/" + script + ".mjs"), /failed/, script);
+    copyFileSync(join(ROOT, file), join(site, file));
   }
   // An accidental fallback to the checker's own pages would still pass.
   writeFileSync(join(site, "index.html"), "<!doctype html><title>No editor</title>");

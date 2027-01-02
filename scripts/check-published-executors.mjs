@@ -7,8 +7,11 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
+import { gaps, lacks, ranOn } from "./executors/gaps.mjs";
 import { basicGroups } from "./executors/report.mjs";
-import { checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
+import { audioPrices } from "./executors/audio-prices.mjs";
+import { speechRequests } from "./executors/speech-requests.mjs";
+import { checkAudioCoverage, checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
   publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
@@ -59,15 +62,23 @@ for (const status of [302, 403, 503]) {
 await assert.rejects(publicationFor(releases, () => current, pause, () => { throw new Error("Network error"); }), /Network error/);
 assert.equal(waits, 2);
 
+// The package listing can take over nine minutes to appear. A registry
+// can then report the correct version before its tarball is downloadable.
+calls = waits = 0;
+const delayed = await publicationFor(releases, () => calls++ < 19 ? behind : current, pause, url =>
+  new Response(null, { status: url === releaseFiles.npm.url && calls < 25 ? 404 : 200 }));
+assert.deepEqual(delayed, { ...current, attempts: 25 });
+assert.equal(waits, 24);
+
 calls = waits = 0;
 await assert.rejects(publicationFor(releases, () => behind, pause), /did not catch up/);
-assert.equal(waits, 10);
+assert.equal(waits, 24);
 waits = 0;
 const missing = url => new Response(null, { status: url === releaseFiles.crate.url ? 404 : 200 });
 await assert.rejects(publicationFor(releases, () => calls++ < 3 ? behind : current, pause, missing),
   /did not catch up.*nanoodle-1\.0\.3\.crate returned HTTP 404/);
-assert.equal(calls, 11);
-assert.equal(waits, 10);
+assert.equal(calls, 25);
+assert.equal(waits, 24);
 const changed = structuredClone(current);
 changed.releaseFiles.crate.sha256 = "1".repeat(64);
 calls = waits = 0;
@@ -155,36 +166,75 @@ const report = { ok: true, ...current, revisions, checkedAtEnd, provider, source
 const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
 const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
 const chat = baseline.fixtures.chat.cases, decision = baseline.fixtures.decision.cases;
-const common = sourceVideo + chat + decision;
+const audio = audioPrices().cases.length;
+const common = sourceVideo + chat + decision + audio;
 const shared = baseline.fixtures.estimateCases;
 const groups = Object.keys(baseline.fixtures.estimates).length;
 assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
 const page = { pass: common, fail: 0 }, sdk = { pass: common + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
-report.estimates = { shared, sourceVideo, chat, decision, surfaces };
+report.estimates = { shared, sourceVideo, chat, decision, audio, surfaces };
 report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
 const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
 const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
 report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [], scheduled: [], staleSchedules: [] };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
-const batches = inspectionBatches(baseline);
+const { batches, inspections } = inspectionBatches(baseline);
 const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
-assert(onlyNodes > 0);
-assert.equal(batches - onlyNodes, Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0));
-const inspections = batches * 3;
-report.counts = { batches, inspections };
+assert(onlyNodes.batches > 0);
+const saved = [...Object.values(baseline.player.apps), ...(baseline.player.starter ? [baseline.player.starter] : [])];
+assert.equal(batches - onlyNodes.batches, saved.length);
+// Every CLI inspects everything, except that one without a step skips the graphs made for it.
+const skipped = name => saved.filter(({ steps }) => Object.values(steps).some(type => lacks(name).includes(type))).length;
+assert.equal(inspections - onlyNodes.inspections, 3 * saved.length - skipped("py") - skipped("rs"));
+assert.equal(skipped("js"), 0);
+if (!Object.keys(baseline.nodes).some(type => Object.hasOwn(gaps, type))) assert.equal(inspections, 3 * batches);
+// Count actual Speech nodes independently of the generator's request total.
+const speech = speechRequests().cases;
+const speechCounts = {
+  speechModels: new Set(speech.map(c => c.catalog.audio[0].id)).size,
+  speechRequests: speech.reduce((n, c) => n + c.graph.nodes.filter(node => node.type === "tts").length, 0),
+  speechRequestCases: speech.length,
+};
+report.counts = { batches, inspections, ...speechCounts };
 report.basicCases = structuredClone(baseline.basicCases);
-assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", "inputs", "mock", "overrides", "replay", "workflow"]);
+assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", ...(Object.keys(gaps).length ? ["gaps"] : []), "inputs", "mock", "overrides", "replay", "workflow"]);
 for (const [group, field] of Object.entries(basicGroups)) {
   const ids = report.basicCases[group];
+  if (!ids) continue;
   assert(ids.length && ids.every(id => typeof id === "string" && id.length));
   assert.equal(ids.length, new Set(ids).size);
-  const ok = { pass: ids.length, fail: 0, skip: 0 };
   report.counts[field] = ids.length;
-  report[group] = { js: ok, py: ok, rs: ok };
+  report[group] = Object.fromEntries(["js", "py", "rs"].map(name => [name, { pass: ids.filter(id => ranOn(id, name)).length, fail: 0, skip: 0 }]));
+  // Only the steps on the list may run in fewer than three CLIs, and JavaScript runs all there is.
+  if (group === "gaps") assert.equal(report.gaps.js.pass, 0);
+  else assert.equal(report[group].js.pass, ids.length);
 }
 checkSnapshot(setup, report);
+// The report and baseline could agree even if a speech batch was dropped
+// from both. Check the reviewed digests and catalog membership separately.
+const [batch] = speech;
+const { fixtures, basicCases } = baseline;
+const without = { ...fixtures.speech };
+delete without[batch.name];
+for (const inventory of [undefined, without, { ...fixtures.speech, [batch.name]: "changed" }]) {
+  assert.throws(() => checkAudioCoverage({ fixtures: { ...fixtures, speech: inventory }, basicCases }, report.counts),
+    /speech request inventory/);
+}
+for (const inventory of [undefined, { ...fixtures.audio, probes: {} }, { ...fixtures.audio, models: fixtures.audio.models.length }]) {
+  assert.throws(() => checkAudioCoverage({ fixtures: { ...fixtures, audio: inventory }, basicCases }, report.counts),
+    /audio price inventory/);
+}
+const remaining = basicCases.catalog.filter(id => id !== batch.name);
+for (const catalog of [remaining, [...basicCases.catalog, batch.name]]) {
+  assert.throws(() => checkAudioCoverage({ fixtures, basicCases: { ...basicCases, catalog } }, report.counts), /basic catalog/);
+}
+const partialCatalog = { pass: remaining.length, fail: 0, skip: 0 };
+const reduced = { ...report.counts, catalogCases: remaining.length,
+  speechRequestCases: speechCounts.speechRequestCases - 1, speechRequests: speechCounts.speechRequests - batch.expect.requests.length };
+assert.throws(() => checkSnapshot(setup, { ...report, counts: reduced, basicCases: { ...basicCases, catalog: remaining },
+  catalog: { js: partialCatalog, py: partialCatalog, rs: partialCatalog } }), /basic cases/);
 for (const patch of [{ scheduled: undefined }, { staleSchedules: undefined }, { scheduled: ["modelCatalogs.chat.unknown"] }]) {
   const modelCatalogs = { ...report.modelCatalogs, ...patch };
   assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs }), /pricing window|scheduled price/);
@@ -197,11 +247,26 @@ for (const count of [groups, shared - 1, shared + 1]) {
   const estimates = { ...report.estimates, shared: count, surfaces: { ...surfaces, js: partial, py: partial } };
   assert.throws(() => checkSnapshot(setup, { ...report, estimates }), /shared price/);
 }
-for (const [kind, total] of Object.entries({ chat, decision })) {
-  for (const count of [undefined, 0, total - 1, total + 1]) {
-    const page = { pass: common - total + (count ?? 0), fail: 0 }, sdk = { pass: page.pass + shared, fail: 0 };
+for (const [kind, total] of Object.entries({ chat, decision, audio })) {
+  for (const count of [undefined, null, 0, total - 1, total + 1, total - 0.5, String(total)]) {
+    const page = { pass: common - total + Number(count ?? 0), fail: 0 }, sdk = { pass: page.pass + shared, fail: 0 };
     const estimates = { ...report.estimates, [kind]: count, surfaces: { editor: page, player: page, js: sdk, py: sdk } };
+    if (count === undefined) delete estimates[kind];
     assert.throws(() => checkSnapshot(setup, { ...report, estimates }), new RegExp(kind + " price"));
+  }
+}
+for (const [name, surface] of Object.entries(surfaces)) {
+  for (const omitted of [1, audio]) {
+    const partial = { pass: surface.pass - omitted, fail: 0 };
+    const estimates = { ...report.estimates, surfaces: { ...surfaces, [name]: partial } };
+    assert.throws(() => checkSnapshot(setup, { ...report, estimates }), new RegExp("price checks for " + name));
+  }
+}
+for (const [field, total] of Object.entries(speechCounts)) {
+  for (const count of [undefined, null, 0, total - 1, total + 1, total - 0.5, String(total)]) {
+    const counts = { ...report.counts, [field]: count };
+    if (count === undefined) delete counts[field];
+    assert.throws(() => checkSnapshot(setup, { ...report, counts }), new RegExp(field));
   }
 }
 for (const counts of [{ batches: undefined }, { inspections: undefined }, { inspections: 0 },
@@ -214,9 +279,12 @@ for (const kind of catalogKinds) {
   assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);
 }
 for (const [group, field] of Object.entries(basicGroups)) {
+  if (!report[group]) continue;
   const partial = { pass: report.counts[field] - 1, fail: 0, skip: 0 };
-  const truncated = { ...report[group], js: partial };
-  assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  for (const name of ["js", "py", "rs"]) {
+    const truncated = { ...report[group], [name]: { ...report[group][name], pass: report[group][name].pass - 1 } };
+    assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  }
   // A shorter selection shared by all three executors can agree internally.
   const counts = { ...report.counts, [field]: partial.pass };
   const each = { js: partial, py: partial, rs: partial };
@@ -238,4 +306,4 @@ for (const changed of [{ ok: false }, { progress: {} }, { revisions: { site: { c
     .map(change => ({ checkedAtEnd: { ...checkedAtEnd, ...change } }))]) {
   assert.throws(() => checkSnapshot(setup, { ...report, ...changed }));
 }
-console.log("Verified published executor install checks, bounded rollout waits and exact deployment matching.");
+console.log("Verified published executor installation, rollout waits, deployment, price checks and speech coverage.");

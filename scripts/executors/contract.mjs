@@ -1,5 +1,4 @@
 import { isDeepStrictEqual } from "node:util";
-import { newSteps } from "../play-engine.mjs";
 import { gameNetworks, trainedNetworks } from "./probes.mjs";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -99,7 +98,7 @@ export function verifySite(spec, site, ports, check) {
   check("engine.runners", types.filter(t => spec.nodes[t].runs !== "never"), editor.engine.runners);
   check("editor.nodes", types.filter(t => t !== "depthshift"), keys(editor.registry));
   check("player.nodes", types.filter(t => !["depthshift", "model3d"].includes(t)), keys(player.registry));
-  check("player.hiddenCLI", newSteps.filter(t => types.includes(t)), site.unavailable);
+  check("player.hiddenCLI", [], site.unavailable);
   if (ports.design) {
     const targets = spec.nodes.artdirector.settings.find(s => s.field === "target")?.options || [];
     check("artdirector.hasTargets", true, targets.length > 0);

@@ -4,7 +4,7 @@ import {
   driftCopies, dropsNewline, fileLookup, hasGitIndex, hasLiteralCR, hasText, headerName, hunkOffset, isHunk, locateExact, placeDrifted, readsCR,
   looseEdits, readHunks, readReply, replacementBody, replayHunks, sectionKind,
 } from './applydiff.js';
-import { changedRows, diagnose, findSites, gapCheck, repeated } from './anchored.js';
+import { changedRows, diagnose, findSites, gapCheck, repeated, withoutBlankEnd } from './anchored.js';
 import { BlockFile, elidesFile, locateBlock, readEditBlocks, writesDiff } from './editblocks.js';
 import { blockSites, indexedSites, worthIndexing } from './line-index.js';
 import { PatchError, checkArguments, headerPair, safeMapPath, trim, trimEnd } from './patch-syntax.js';
@@ -528,6 +528,13 @@ function place(hunk, file, floor) {
   }
   if (refusal.code === 'ambiguous') return { reason: 'ambiguous_match', places: exact };
   if (refusal.reason === 'label_mismatch') return { reason: 'label_mismatch', places: exact };
+
+  // Blank rows past the end of the file are the only difference, so the other rows decide alone.
+  const cut = withoutBlankEnd(lines, ops);
+  if (cut) {
+    const site = place({ ...hunk, ops: cut.ops }, file, floor);
+    return site.needs ? { ...site, needs: new Set(['context']) } : site;
+  }
 
   const { hits, post } = findSites(index, hunk, file, 0);
   if (hits.length + post.length > 1) return { reason: 'ambiguous_match', places: [...hits, ...post].map(site => site.start) };

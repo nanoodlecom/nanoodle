@@ -13,6 +13,7 @@ const WIRE_INPUT_FIELDS = {
   animate2d:"plan layout clip effect",
   collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort", trainnet:"model prompt training rounds reasoningEffort",
+  circuit:"model prompt rounds reasoningEffort", case:"model prompt rounds reasoningEffort", program:"model prompt rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
   moveset:"moves take speed",
@@ -30,7 +31,7 @@ const WIRE_INPUT_FIELDS = {
   music:"model prompt extraJson",
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
-  transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
+  transcribe:"model language output", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
   vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish x y color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place x y start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
   combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", overlayvideo:"place scale fitInside x y start ending sound", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -163,6 +164,26 @@ function inLimits(v, d){
   if(d.max!=null && isFinite(+d.max)) v = Math.min(+d.max, v);
   return v;
 }
+
+// Only a model-level declaration for automatic routing describes all the
+// routes this request can take. A partial list or a provider hint cannot.
+function chatTemperatureRange(m){
+  const s = m?.sampling_parameters, params = s?.supported_parameters;
+  const record = v=> v && typeof v==="object" && !Array.isArray(v);
+  if(!record(s) || s.status!=="declared" || s.scope!=="automatic_routes" ||
+     !Array.isArray(params) || !params.every(name=> typeof name==="string") || !params.includes("temperature")) return null;
+  const bounds = s.constraints?.temperature;
+  if(!record(s.constraints) || !record(bounds)) return null;
+  const low = Object.hasOwn(bounds, "minimum"), high = Object.hasOwn(bounds, "maximum");
+  if(!low && !high) return null;
+  const min = low ? bounds.minimum : 0, max = high ? bounds.maximum : 2;
+  return Number.isFinite(min) && Number.isFinite(max) && 0<=min && min<=max && max<=2 ? { min, max } : null;
+}
+function fittedTemperature(value, range){
+  const n = typeof value==="number" || (typeof value==="string" && value.trim()) ? +value : NaN;
+  return Math.min(range.max, Math.max(range.min, Number.isFinite(n) ? n : 0.8));
+}
+
 // What a wire can put into an option of the model: one of its choices, a number, or on and off. null when it can't fill it: a
 // set of choices, a free text, the job (it follows from the inputs), or a size that has a port of its own.
 function wiredOption(type, it, key, opts){

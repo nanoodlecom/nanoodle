@@ -120,5 +120,14 @@
     "first": "director",
     "edit": "Ask for a slow orbit instead of a figure eight. Keep the same paper moth.",
     "check": "Look for clipped wings during the turn and a jump between the last and first frames."
+  },
+  "candle-light": {
+    "file": "examples/hardware/candle-light.json",
+    "title": "Design a candle light from a sketch",
+    "task": "Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.",
+    "first": "request",
+    "edit": "In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.",
+    "check": "Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.",
+    "thumb": "examples/previews/candle-light/sketch.webp"
   }
 }

@@ -1,5 +1,17 @@
 [
   {
+    "date": "2027-01-02",
+    "kind": "feature",
+    "text": "Design a small circuit board and its case from a sketch. Open the candle light in Examples, or choose Add node → Hardware. Circuit gives you the files for a factory, Case the parts to 3D print and Program the code. All of it is checked in simulation only, and no board has been built yet. Runs use model credit.",
+    "i18n": {
+      "es": "Diseña una placa de circuito pequeña y su carcasa a partir de un boceto. Abre la vela de luz en Ejemplos o elige Añadir nodo → Hardware. Circuito te da los archivos para la fábrica, Carcasa las piezas para imprimir en 3D y Programa el código. Todo se comprueba solo en simulación y aún no se ha fabricado ninguna placa. Ejecutarlo consume crédito.",
+      "fr": "Concevez une petite carte électronique et son boîtier à partir d’un croquis. Ouvrez la bougie lumineuse dans Exemples ou choisissez Ajouter un nœud → Matériel. Circuit fournit les fichiers pour l’usine, Boîtier les pièces à imprimer en 3D et Programme le code. Tout est vérifié en simulation seulement et aucune carte n’a encore été fabriquée. L’exécution consomme du crédit.",
+      "de": "Entwirf nach einer Skizze eine kleine Platine und ihr Gehäuse. Öffne das Kerzenlicht in den Beispielen oder wähle Node hinzufügen → Hardware. „Schaltung“ liefert die Dateien für die Fabrik, „Gehäuse“ die Teile für den 3D-Druck und „Programm“ den Code. Alles wird nur in der Simulation geprüft, und noch wurde keine Platine gebaut. Durchläufe verbrauchen Guthaben.",
+      "pt": "Projete uma pequena placa de circuito e seu gabinete a partir de um esboço. Abra a vela de luz em Exemplos ou escolha Adicionar nó → Hardware. Circuito entrega os arquivos para a fábrica, Gabinete as peças para imprimir em 3D e Programa o código. Tudo é verificado só em simulação e nenhuma placa foi fabricada ainda. A execução consome crédito.",
+      "ja": "スケッチから小さな回路基板とケースを設計できます。「サンプル」でキャンドルライトを開くか、「ノード追加」→「ハードウェア」を選びます。「回路」は工場用のファイル、「ケース」は3Dプリント用の部品、「プログラム」はコードを作ります。確認はすべてシミュレーションだけで、基板はまだ製作されていません。実行にはモデルのクレジットを使います。"
+    }
+  },
+  {
     "date": "2027-01-01",
     "kind": "feature",
     "text": "Give one character four ways to say a line. In Starport Radio, tap Pip, choose Take 2 and tap Pip again. Listen for the change in rhythm. Save the game to try your own lines offline. https://nanoodle.com/examples/face/starport-radio/",

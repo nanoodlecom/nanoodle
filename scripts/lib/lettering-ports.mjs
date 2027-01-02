@@ -18,12 +18,13 @@ export const letteringPorts = [
   { type: "endpoint", port: "image", fields: { url: "https://service.invalid/run" } },
   // pixels: the card reads or shrinks the picture first, so only a browser can run it. free: it sends nothing.
   { type: "decide", port: "img1", fields: { model: "cloudflare/clef", mode: "yesno", question: "Is the word spelled right?" }, pixels: true },
-  // The packed engine runs these four, and check-lettering-wires.mjs leaves that out.
+  // The packed engine runs these, and check-lettering-wires.mjs leaves that out.
   { type: "game", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Read the word." }, pixels: true },
   { type: "draw2d", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "The word as a logo" }, pixels: true },
   { type: "trainnet", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Flames like these letters" }, pixels: true },
   { type: "build3d", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "The word in stone" }, pixels: true },
   { type: "animated", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Bow toward the sign" }, also: { mesh: "model" }, pixels: true },
+  ...["circuit", "case", "program"].map((type) => ({ type, port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "A lamp with this word" }, ...(type !== "circuit" && { also: { circuit: "text" } }), pixels: true })),
   { type: "spellforge", port: "image", fields: { spell: "portal", frames: 4 }, pixels: true, free: true },
   { type: "livingworlds", port: "image", fields: { biome: "sakura" }, pixels: true, free: true },
   { type: "resize", port: "image", fields: { mode: "crop", width: "1024", height: "576" }, pixels: true, free: true },

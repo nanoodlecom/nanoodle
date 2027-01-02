@@ -75,7 +75,7 @@ const order = Object.keys(cards);
 export const displayedSamples = allDisplayedSamples.filter(s => !archiveBySlug.has(s.slug))
   .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 // Steps in which a model writes code run in the JavaScript executor only (nanoodle-js docs/SPEC-report.md, "Known differences").
-export const codeStep = node => ["game", "draw2d", "build3d", "animated", "facerig"].includes(node.type);
+export const codeStep = node => ["game", "draw2d", "build3d", "circuit", "case", "program", "animated", "facerig"].includes(node.type);
 export const fieldNotes = json("field-notes/catalog.json");
 export const library = json("library/catalog.json");
 
