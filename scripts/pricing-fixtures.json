@@ -1614,8 +1614,10 @@
    "shape": "60 frames a second doubles the rate",
    "pricing": {"currency": "USD", "per_second_by_resolution": {"720p": 0.01, "1080p": 0.02, "2k": 0.04, "4k": 0.08}, "frame_limits_by_resolution": {"720p": 2400, "1080p": 1200, "2k": 600, "4k": 300}, "default_resolution": "1080p", "default_fps": 24, "supported_fps": [24, 30, 60], "high_fps_multiplier": 2, "billing": "rate × ceil(min(measured source seconds, (frame limit − 2) / fps)); 60 FPS doubles the rate; Turbo has no surcharge"},
    "cases": [
-    {"desc": "24 fps by default, 5 x 0.02", "fields": {"resolution": "1080p"}, "videoWired": true, "expect": 0.1},
-    {"desc": "60 fps", "fields": {"resolution": "1080p", "modelOpts": {"fps": 60}}, "videoWired": true, "expect": 0.2}
+    {"desc": "24 fps by default, 5 x 0.02", "fields": {"resolution": "1080p", "inputVideoSeconds": 5}, "videoWired": true, "expect": 0.1},
+    {"desc": "60 fps", "fields": {"resolution": "1080p", "inputVideoSeconds": 5, "modelOpts": {"fps": 60}}, "videoWired": true, "expect": 0.2},
+    {"desc": "60 fps caps a long source at 20 billable seconds", "fields": {"resolution": "1080p", "inputVideoSeconds": 53, "modelOpts": {"fps": 60}}, "videoWired": true, "expect": 0.8},
+    {"desc": "unmeasured source has no quote", "fields": {"resolution": "1080p"}, "videoWired": true, "expect": null}
    ]
   },
   {
