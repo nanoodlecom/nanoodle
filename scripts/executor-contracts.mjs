@@ -15,16 +15,16 @@ import { deployment, readDirectory, verifyDeployment } from "./executors/deploym
 import { audioPrices, checkAudioTerms } from "./executors/audio-prices.mjs";
 import { speechRequests, verifySpeechMenus } from "./executors/speech-requests.mjs";
 import { estimateCases, verifyEstimates } from "./executors/estimates.mjs";
-import { checkGapAnswers, checkGaps, deal, fullKit, gapRounds, gaps, lacks, merge, tables, uses } from "./executors/gaps.mjs";
+import { checkGapAnswers, checkGapFixtures, checkGaps, deal, fullKit, gapRounds, gaps, lacks, merge, tables, uses } from "./executors/gaps.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
-import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
-import { basicCases, caseId, checkRuns, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases } from "./executors/protocols.mjs";
-import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
+import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, replayFields, settingRefusals } from "./executors/probes.mjs";
+import { basicCases, caseId, checkBasicCoverage, checkRuns, checkTraceIds, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases, traceEvidence } from "./executors/protocols.mjs";
+import { checkProvider, legacyVideo, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
-import { basicGroups, runGroups, trackCases, writeReport } from "./executors/report.mjs";
+import { basicGroups, runGroups, trackCases, verified, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
 import { checkedJpegDecoder, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
@@ -104,6 +104,8 @@ function print() {
   }
   if (state.provider) console.log("NanoGPT video catalog  " + Object.keys(state.provider).join(", "));
   if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
+  if (c.makerModules) console.log("Verified " + c.makerExports + " exports in " + c.makerModules +
+    " maker modules and " + c.browserExports + " exports in " + c.browserModules + " browser modules");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
   if (state.workflowFile) console.log("Editor download " + state.workflowFile.extension + " (" + state.workflowFile.type + ")");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
@@ -120,7 +122,7 @@ function print() {
     }
   }
   for (const { type, missing, why } of state.knownGaps ?? []) {
-    console.log("Known gap  " + type + "  " + missing.join(", ") + " answer" + (missing.length > 1 ? "" : "s") + " unknown-node-type. " + why);
+    console.log("Known gap  " + type + "  " + missing.join(", ") + " must answer unknown-node-type. " + why);
   }
   if (state.videoCatalog) {
     console.log(state.videoCatalog.models + " public video models compared with the reviewed catalog index");
@@ -147,7 +149,7 @@ function print() {
   }
   if (state.failures.length) console.log("Fix compatibility failures before refreshing the baseline.");
   else if (state.changes.length && !state.refreshed) console.log("Review each change before using --refresh.");
-  console.log(state.ok ? "Executor contracts verified." : "Executor contracts failed.");
+  console.log(state.ok ? "Executor contracts " + verified(state.knownGaps) + "." : "Executor contracts failed.");
 }
 
 async function inspectAll(temp, rounds, asked, site, reportViolations) {
@@ -179,7 +181,7 @@ async function inspectAll(temp, rounds, asked, site, reportViolations) {
 
 async function verify(options, temp) {
   const original = reviewed(), baseline = original === null ? null : JSON.parse(original);
-  const provider = reviewedVideo();
+  const provider = reviewedVideo(), legacy = legacyVideo();
   const observe = index => { state.videoCatalog = reviewInventory(index, state.videoCatalog); };
   let initialCatalogs;
   if (options["check-provider"]) {
@@ -226,8 +228,8 @@ async function verify(options, temp) {
   compare("cli")("py.flags", cli.js.flags, cli.py.flags);
   compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);
   log("Checking the bundled engine, shared files and browser request parity");
-  const { sharedFiles, sharedAssets } = await synchronized(dirs, compare("sync"), root);
-  state.counts.sharedFiles = sharedFiles;
+  const { sharedFiles, sharedAssets, bundles } = await synchronized(dirs, compare("sync"), root);
+  Object.assign(state.counts, { sharedFiles }, bundles);
   const spec = json(join(dirs.js, "conformance/nodes.json"));
   const schema = json(join(dirs.js, "docs/report.schema.json"));
   const { settings: imageOptions } = json(join(dirs.js, "src/page-assets/image-settings.json"));
@@ -283,6 +285,7 @@ async function verify(options, temp) {
   const { runAll, loadCases, reportViolations } = await source("conformance/run.mjs");
   const kit = join(dirs.js, "conformance/cases"), entries = loadCases(kit);
   const fixtures = inventory(entries, compare("fixtures"));
+  checkGapFixtures(entries, compare("gaps.fixtures"));
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
   fixtures.estimateCases = estimates.cases.length;
@@ -293,7 +296,7 @@ async function verify(options, temp) {
   Object.assign(state.counts, { speechModels: speech.menus.length, speechRequests: speech.requests, speechRequestCases: speech.cases.length });
   fixtures.chat = chat.inventory;
   fixtures.decision = decision.inventory;
-  const video = Array.from(videoPrices(provider));
+  const video = Array.from(videoPrices({ ...legacy, ...provider }));
   state.counts.kitCases = entries.length;
   state.counts.caseGroups = Object.keys(fixtures.groups).length;
   state.counts.httpGroups = Object.keys(fixtures.http).length;
@@ -301,14 +304,18 @@ async function verify(options, temp) {
   try {
     batch = stageCases(basicCases(entries), kit, temp, baseline?.fixtures);
     fixtures.files = batch.files;
+    // The released packages don't include the kit. Keep just the node declarations
+    // so CI can check which step actually finished in each recorded response.
+    fixtures.mockNodes = Object.fromEntries(batch.selected.map(({ id, case: fixture }) =>
+      [id, Object.fromEntries(fixture.graph.nodes.map(n => [n.id, n.type]))]));
   } catch (error) {
     // Still report independent browser, inspect and input compatibility.
     state.error = error.message;
   }
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
-  const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, fixtures, provider: priceInventory(video) };
-  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
+  const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, bundles, fixtures, provider: priceInventory(video) };
+  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined, replayFields: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
     preview(state.changes, 6).map(c => c.path).join(", "));
@@ -345,6 +352,7 @@ async function verify(options, temp) {
       const result = await runAll({ cmds: round.cmds, cases: directory, jobs: options.jobs, coverage,
         show: capture && "contract" }, (id, cmd, r) => tick(caseId(id) + round.suffix, cmd, r));
       restoreCaseIds(result);
+      if (coverage) checkBasicCoverage(round, result, check);
       results.push(result);
     }
     const result = merge(cmds, rounds, results);
@@ -381,14 +389,18 @@ async function verify(options, temp) {
   for (const name of names) if (asked[name].spec !== spec) {
     overrideCoverage(asked[name].spec, asked[name].cases, settings[name].valid, compare("overrides.coverage." + name));
   }
-  log("Checking " + values + " valid setting overrides and " + invalid.length + " refusal cases in each CLI");
+  // Executors with a known gap have fewer inputs and settings to probe.
+  // The counts at the top level still describe the complete JavaScript table.
+  log("Checking setting overrides (" + names.map(name => name + " " + settings[name].values +
+    " valid, " + settings[name].invalid.length + " refused").join(" · ") + ")");
   Object.assign(state.counts, { overrideValues: values, invalidValues: invalid.length });
   await checkCases("overrides", name => guardProbes(asked[name].spec, [...settings[name].valid, ...settings[name].invalid]));
 
-  const input = inputCases(spec);
-  log("Checking --input access, locks and wires for " + input.count + " fields in each CLI");
-  state.counts.inputFields = input.count;
-  await checkCases("inputs", name => guardProbes(asked[name].spec, inputCases(asked[name].spec).cases));
+  const inputs = Object.fromEntries(names.map(name => [name, inputCases(asked[name].spec)]));
+  log("Checking --input access, locks and wires (" + names.map(name => name + " " +
+    inputs[name].count + " fields").join(" · ") + ")");
+  state.counts.inputFields = inputs.js.count;
+  await checkCases("inputs", name => guardProbes(asked[name].spec, inputs[name].cases));
 
   const known = gapRounds(cmds);
   if (known.length) {
@@ -413,19 +425,27 @@ async function verify(options, temp) {
   state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"), undefined, name => lacks(name));
   const replay = replayCases(spec, selected);
+  state.replayFields = current.replayFields = replayFields(replay.cases);
+  if (baseline) differences("contract.replayFields", baseline.replayFields, current.replayFields, state.changes);
   Object.assign(state.counts, { replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
   const runs = await checkCases("replay", name => replay.cases.filter(c => has(name, c)), { capture: true, coverage: true });
   if (baseline) differences("contract.basicCases", baseline.basicCases, current.basicCases, state.changes);
   const repeated = await protocols(runs, spec, decodePng, compare("replay"), replay.cases.map(c => c.name), name => lacks(name));
+  // Compare the original JPEG hashes before normalizing the sheets. An
+  // absent trace is only valid if every executor failed that case.
   for (const { name } of replay.cases) {
-    if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
+    if (Object.hasOwn(traces, name) && Object.hasOwn(repeated, name)) compare("replay")("saved." + name, traces[name], repeated[name]);
   }
-
-  await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
-  await verifyGameRepairs(result, traces, decodeSpriteBytes, compare("mock"));
+  for (const [group, run, captured] of [["mock", result, traces], ["replay", runs, repeated]]) {
+    const check = compare(group);
+    await verifySurveys(run, captured, site.labels, decodeSpriteBytes, check);
+    await verifyGameRepairs(run, captured, decodeSpriteBytes, check);
+    checkTraceIds(run.cases, captured, check);
+  }
+  state.protocolEvidence = { mock: traceEvidence(traces), replay: traceEvidence(repeated) };
   current.protocols = traces;
-  if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, selected, traces), traces, state.changes);
+  if (baseline) differences("contract.protocols", comparableTraces(baseline.protocols, result.cases), traces, state.changes);
 
   if (options.full) {
     const sampling = chatRequests();
@@ -434,7 +454,8 @@ async function verify(options, temp) {
     await checkCases("chatRequests", () => sampling.cases);
     const refusals = Object.fromEntries(names.map(name => [name, settingRefusals(settings[name].valid, asked[name].ports)]));
     state.counts.refusalCases = refusals[names[0]].length;
-    log("Checking " + state.counts.refusalCases + " locked and wired setting refusals per CLI");
+    log("Checking locked and wired setting refusals (" +
+      names.map(name => name + " " + refusals[name].length).join(" · ") + ")");
     await checkCases("refusals", name => refusals[name]);
     log("Measuring each executor's JPEG dimensions before Game makes a preview");
     const { headerSize } = await source("src/picture-size.mjs");
@@ -466,8 +487,8 @@ async function verify(options, temp) {
     compare("full")("cases", entries.map(c => c.id), full.cases.map(c => c.id));
     const runnable = Object.keys(spec.nodes).filter(type => spec.nodes[type].runs !== "never").sort();
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
-    // ok of the kit also asks for a passing case of every step in every executor. checkRuns compared that with the list.
-    if (names.every(name => !lacks(name).length)) compare("full")("complete", true, full.ok);
+    // The kit itself requires coverage of all runnable types, including the ones missing by design.
+    compare("full")("complete", names.every(name => !left.types(name).some(type => runnable.includes(type))), full.ok);
   }
   checkpoint({ phase: "freshness" });
   const check = compare("freshness");
@@ -486,7 +507,8 @@ async function verify(options, temp) {
       const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
       checkAudioTerms(final.snapshot.audio, compare("freshness.provider"));
       const staleSchedules = [...new Set([...state.modelCatalogs.staleSchedules, ...final.staleSchedules])];
-      state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models };
+      state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models,
+        initialSnapshot: initialCatalogs, initialChatObservedAt: state.modelCatalogs.chatObservedAt };
       state.checkedAtEnd.modelCatalogs = final.models;
     }
     if (state.releases) {
@@ -498,6 +520,7 @@ async function verify(options, temp) {
   const installed = await checkLocal({ site: root, ...dirs }, state.revisions, cmds, temp, options.report, check);
   if (options.installed) (state.checkedAtEnd ??= {}).installed = installed;
   check("reviewedVideo", provider, reviewedVideo());
+  check("legacyVideo", legacy, legacyVideo());
   check("baseline", "unchanged", original === reviewed() ? "unchanged" : "edited during verification");
   if (options.refresh && !state.failures.length) {
     const file = reference + "." + process.pid + ".tmp";

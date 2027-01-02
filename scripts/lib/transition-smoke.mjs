@@ -246,7 +246,7 @@ export async function videoPicker(context, url, folder, goOffline) {
   await page.locator("#agentbtn").click();
   await page.waitForFunction(()=>document.getElementById("agentraw").textContent.startsWith("npx nanoodle@"));
   const command = await page.locator("#agentraw").textContent();
-  assert.ok(command.startsWith("npx nanoodle@0.43.2 run "), "expected the pinned Agent run command");
+  assert.ok(command.startsWith("npx nanoodle@0.43.3 run "), "expected the pinned Agent run command");
   assert.ok(command.includes("@video1.mp4") && command.includes("@video2.mp4"));
   const requirements = page.locator("#agentmedia a");
   assert.ok(await requirements.isVisible());

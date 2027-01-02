@@ -146,7 +146,7 @@ async function menus(){
     }
     await filter("Game");
     const gameChoices = await listed();
-    for(const kind of ["collisionnet","effectsnet","steeringnet","voicenet"]) assert(gameChoices.includes(kind));
+    for(const kind of ["collisionnet","effectsnet","steeringnet","voicenet","trainnet"]) assert(gameChoices.includes(kind));
     assert.ok(await menu.locator(".workshop-link").isVisible());
     assert.equal(await menu.locator(".workshop-link").getAttribute("href"), "/examples/game-networks/");
     await box.fill("Voice Network");
@@ -539,7 +539,7 @@ async function networks(){
   await page.locator('#addgroup label:has(input[value="Game"])').click();
   const menu = await page.locator("#addlist button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type));
   assert.equal(await page.locator("#addpop .workshop-link").getAttribute("href"), "/examples/game-networks/");
-  for(const k of all) assert.ok(menu.includes(k+"net"), "Game menu needs "+k);
+  for(const k of [...all,"train"]) assert.ok(menu.includes(k+"net"), "Game menu needs "+k);
   await page.locator("#addsearch").press("Escape");
   for(const k of kinds){
     const preview = card(page,k).getByRole("button",{name:"Play preview"});
@@ -569,9 +569,13 @@ async function networks(){
     {version:1,kind:"effects",style:"bloom",strength:70,seed:1},
     {version:1,kind:"steering",style:"seek",strength:70,seed:2},
   ]);
-  const order = ["steering","collision","voice","effects"];
+  // Four preset roles and four trained slots are independent. Even the same
+  // trained result can occupy multiple slots without duplicating its menu item.
+  const order = ["steering","collision","trained","voice","trained2","trained3","trained4","effects"];
+  const maker = role=>role.startsWith("trained") ? "trainnet" : role+"net";
   const wiring = await page.evaluate(kinds=>{
     const game = addNode("game",1600,20), rows=[];
+    const trained = addNode("trainnet",1150,900);
     const slots = ()=>[...game.el.querySelectorAll('.col.in .port[data-ptype="network"]')];
     const labels = ()=>slots().map(p=>p.nextElementSibling.textContent);
     const initial = labels();
@@ -581,33 +585,37 @@ async function networks(){
       const choices = [...document.querySelectorAll("#quickadd button[data-type]")].map(b=>b.dataset.type);
       closeQuickAdd();
       const wrong = connect(kind==="effects" ? "collision":"effects","network",game.id,kind);
-      const right = connect(kind,"network",game.id,port.dataset.port);
+      const source = kind.startsWith("trained") ? trained.id : kind;
+      const right = connect(source,"network",game.id,port.dataset.port);
       rows.push({choices:choices.sort(),wrong,right,labels:labels()});
     }
     const saved = serializeGraph();
     const links = saved.links.filter(l=>l.to.node===game.id);
-    // Only trained networks may come more than once, so they alone are still offered.
-    const spare = slots().find(p=>!p.classList.contains("filled"));
-    openQuickAdd(400,300,spare);
-    const left = [...document.querySelectorAll("#quickadd button[data-type]")].map(b=>b.dataset.type);
-    closeQuickAdd();
+    const full = slots().every(p=>p.classList.contains("filled"));
     removeLink(links[1].id);
     const compacted = slots().map(p=>[p.dataset.port,p.nextElementSibling.textContent]);
     const text = connect(graph.nodes.find(n=>n.type==="text").id,"text",game.id,"network");
     const duplicate = connect(kinds[0],"network",game.id,"network");
+    const extra = addNode("trainnet",700,900);
+    const fifth = connect(extra.id,"network",game.id,"network");   // collision is free, but all trained slots are taken
     const remaining = graph.links.filter(l=>l.to.node===game.id);
+    removeLink(links.find(l=>l.to.port==="trained2").id);
+    const replaced = connect(extra.id,"network",game.id,"network") && graph.links.find(l=>l.from.node===extra.id)?.to.port;
     applyGraphData(saved);
     const restored = [...byId(game.id).el.querySelectorAll('.col.in .port.network.filled')].map(p=>p.dataset.port);
-    return {initial,rows,links,left,compacted,text,duplicate,remaining,restored};
+    return {initial,rows,links,full,compacted,text,duplicate,remaining,restored,trained:trained.id,fifth,replaced};
   },order);
   assert.deepEqual(wiring.initial,["Network"]);
   assert.deepEqual(wiring.rows,order.map((_,i)=>({
-    choices:[...order.slice(i).map(k=>k+"net"),"trainnet"].sort(),wrong:false,right:true,
-    labels:["Network 1","Network 2","Network 3","Network 4","Network 5"].slice(0,i+2)
+    choices:[...new Set(order.slice(i).map(maker))].sort(),wrong:false,right:true,
+    labels:Array.from({length:Math.min(i+2,8)},(_,j)=>"Network "+(j+1))
   })));
-  assert.deepEqual(wiring.left,["trainnet"]);
-  assert.deepEqual(wiring.links.map(l=>l.from.node+"."+l.from.port+" → "+l.to.port),order.map(k=>k+".network → "+k));
-  assert.deepEqual(wiring.compacted,[["steering","Network 1"],["voice","Network 2"],["effects","Network 3"],["network","Network 4"]]);
+  assert(wiring.full);
+  assert.deepEqual(wiring.links.map(l=>[l.from.node,l.from.port,l.to.port]),
+    order.map(k=>[k.startsWith("trained") ? wiring.trained : k,"network",k]));
+  assert.deepEqual(wiring.compacted, [...order.filter(k=>k!=="collision"),"network"].map((k,i)=>[k,"Network "+(i+1)]));
+  assert.equal(wiring.fifth,false);
+  assert.equal(wiring.replaced,"trained2");
   assert.equal(wiring.text,false);
   assert.equal(wiring.duplicate,false);
   assert.deepEqual(wiring.remaining,[wiring.links[0],...wiring.links.slice(2)]);
@@ -626,8 +634,16 @@ async function networks(){
     else await slot.click();
     const choices = adding.locator("#quickadd button[data-type]");
     await choices.first().waitFor({timeout:5000});
-    assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(), [...all.map(k=>k+"net"),"trainnet"].sort());
-    await adding.keyboard.press("Escape");
+    assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(), [...all,"train"].map(k=>k+"net").sort());
+    if(device.hasTouch){
+      // The opening tap must not choose the first item under the finger.
+      // The very next tap should pick precisely the requested network.
+      assert.deepEqual(await adding.evaluate(()=>graph.nodes.map(n=>n.type)),["game"]);
+      await adding.locator('#quickadd button[data-type="trainnet"]').tap();
+      assert.deepEqual(await adding.evaluate(()=>graph.links.map(l=>[byId(l.from.node).type,l.from.port,l.to.node,l.to.port])),
+        [["trainnet","network","game","trained"]]);
+      await adding.evaluate(()=>undo());
+    } else await adding.keyboard.press("Escape");
     for(const [i,kind] of all.entries()){
       await adding.locator("#addbtn").click();
       await adding.locator('#addgroup label:has(input[value="Game"])').click();
@@ -685,9 +701,14 @@ async function networks(){
       await adding.evaluate(()=>undo());
       assert.deepEqual(await links(),before);
       await open.press("/");
-      assert.deepEqual(await adding.locator("#quickadd button[data-type]").evaluateAll(rows=>rows.map(r=>r.dataset.type)),["steeringnet","trainnet"]);
+      assert.deepEqual((await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type))).sort(),["steeringnet","trainnet"]);
+      await adding.locator("#quickadd input").fill("Steering");
       await adding.locator("#quickadd input").press("Enter");
       assert.deepEqual((await links()).map(l=>l.to.port),all);
+      await open.press("/");
+      assert.deepEqual(await choices.evaluateAll(rows=>rows.map(r=>r.dataset.type)),["trainnet"]);
+      await adding.locator("#quickadd input").press("Enter");
+      assert.deepEqual((await links()).map(l=>l.to.port),[...all,"trained"]);
     }
     await adding.context().close();
   }

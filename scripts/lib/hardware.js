@@ -39,18 +39,71 @@ function hardwareStop(type, err){
   if(says) err.message = says;
   return err;
 }
+// Check a pasted board before an unrelated step can spend anything. A
+// circuit not yet written is checked by the runner when it arrives.
+function hardwareBoardProblem(n, links, find, engine){
+  const wire = links.find(l=> l.to.node===n.id && l.to.port==="circuit");
+  const text = wire && sureText(wire, links, find);
+  if(!text) return "";
+  if(!engine?.checkCircuitInput) return t("Could not load the design tools. Check your connection and run again.");
+  try{ engine.checkCircuitInput(n.type, text); }
+  catch(err){ return hardwareError(n.type, err.message) || err.message; }
+  return "";
+}
+// The report says whether the board came from the Circuit
+// step or was pasted as text. Include that difference in the result cache.
+function boardSource(n, inp, links, find){
+  if(n.type!=="case" && n.type!=="program") return;
+  const wire = links.find(l=> l.to.port==="circuit");
+  if(wire) inp.circuitSource = find(wire.from.node)?.type;
+}
+// The images output is a list. Match the library's conservative bound
+// (picture-sets.mjs) while a setting or the model can still change its size.
+function hardwarePictureCount(source, links, imageRow){
+  const unknown = 99;
+  if(!source || !PICTURE_STEP.test(source.type)) return unknown;
+  const f = source.fields, row = imageRow(f.model);
+  if(!row || splitsLayers(f)) return unknown;
+  const fixed = (row.fixedCount ?? row.supported_parameters?.fixed_image_count)>1;
+  if(links.some(l=> l.to.node===source.id && (l.to.port==="model" || l.to.port==="modelOpts" ||
+    COUNT_SETTINGS.test(l.to.port) && !(fixed && l.to.port==="variations")))) return unknown;
+  const asked = picturesAsked(f, row);
+  return !fixed && asked===1 && /sequential/i.test(f.model) ? unknown : asked;
+}
+function hardwareGraphTokens(n, fields, links, find, imageRow){
+  const options = { ...fields }, counts = new Map();
+  let changing = false;
+  for(const l of links){
+    if(l.to.node!==n.id) continue;
+    const port = l.to.port;
+    if(port==="rounds" || port==="reasoningEffort"){
+      const value = sureText(l, links, find);
+      if(value!=null) options[port] = value;
+    }else if(port==="circuit" && n.type==="circuit"){
+      const value = sureText(l, links, find);
+      changing = value===undefined || !!value?.trim();
+    }else if(EDIT_IMG_RE.test(port)){
+      const count = l.from.port==="images" ? hardwarePictureCount(find(l.from.node), links, imageRow) : 1;
+      counts.set(port, Math.max(counts.get(port) || 0, count));   // only one branch can fill a port
+    }
+  }
+  return hardwareTokens(n.type, options, [...counts.values()].reduce((sum, count)=> sum+count, 0), changing, n.most);
+}
 // The tokens of a run, [in, out]: a list of what is asked for, the code, a repair and a look at the result. Twin of the library's estimate.
 // pictures: how many are wired in. changing: a circuit that is there already is wired in. most: with every repair that the step allows.
 function hardwareTokens(type, fields, pictures, changing, most){
-  const extra = Math.max(0, pictures-1), effort = fields.reasoningEffort || "low";
-  const asked = String(fields.rounds ?? "").trim()==="" ? HARDWARE_ROUNDS : Number(fields.rounds), rounds = Math.min(HARDWARE_ROUNDS_MAX, Math.max(0, Math.trunc(asked) || 0));
+  const extra = Math.max(0, pictures-1), raw = fields.reasoningEffort;
+  const effort = typeof raw==="string" ? (+raw===0 ? "low" : raw) : Number.isFinite(raw) && raw || "low";
+  const asked = typeof fields.rounds==="string" && fields.rounds.trim() ? Number(fields.rounds) : fields.rounds;
+  const rounds = Number.isFinite(asked) ? Math.min(HARDWARE_ROUNDS_MAX, Math.max(0, Math.trunc(asked))) : HARDWARE_ROUNDS;
   if(type==="program"){
     const repairs = most ? rounds : 0;
     return [3400 + extra*1100 + repairs*(8400 + extra*1100), (/^(none|minimal|low|medium)$/.test(effort) ? 1 : 3)*(5000 + repairs*3000)];
   }
   const design = changing ? 0 : 1, all = Math.max(changing ? 1 : 0, rounds), usual = Math.min(all, 2-design), every = most && all>usual;
   const repairs = every ? all : usual, looks = every ? Math.min(4, all+design) : usual+design>1 ? 2 : 1;
-  return [1800 + design*9000 + repairs*14000 + looks*8500 + extra*(1+design+looks)*1100, (effort==="low" ? 1 : 6)*(1000 + design*6500 + repairs*3000 + looks*1500)];
+  // The request pictures accompany the plan, the first design or change, and each comparison.
+  return [1800 + design*9000 + repairs*14000 + looks*8500 + extra*(2+looks)*1100, (effort==="low" ? 1 : 6)*(1000 + design*6500 + repairs*3000 + looks*1500)];
 }
 // How a result went: the first line of its report, in short and in full, and what nobody has tried.
 function hardwareVerdict(type, report){

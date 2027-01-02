@@ -15,7 +15,8 @@ revisions and exits nonzero on a mismatch. Uncommitted site edits are included.
 Fetching sources and build dependencies needs a network connection. **The
 basic check needs no API key, GPU or inference.** The provider replies are
 fixtures served on loopback. The browser, image codecs and CLIs are real.
-Only `--full` runs the embedded models. Both modes work without a provider account.
+Only `--full` runs the embedded models and trains a network. Both modes
+work without a provider account.
 
 To compare the build **currently served by [nanoodle.com](https://nanoodle.com/)**
 with the latest executor sources, run
@@ -42,6 +43,20 @@ To compare **all four current upstreams**, use
 ```sh
 node scripts/executor-contracts.mjs --site-ref HEAD --latest
 ```
+
+To include all six public model lists and see what changed, run
+
+```sh
+node scripts/executor-contracts.mjs --basic --site-ref HEAD --latest --check-provider --report latest.json
+node scripts/executors/summary.mjs latest.json > latest.md
+```
+
+Use a new report filename each time. Read the summary even on a failed run.
+It groups changes to nodes, inputs, outputs, settings and requests.
+The JSON keeps the exact paths and values. A request mismatch or a change
+to a verified source-video or audio rate fails verification.
+The summary also lists changes for review,
+such as a newly listed model outside the tested pricing rules.
 
 To check a particular development branch, replace `HEAD` with its name,
 for example `--site-ref develop` if that branch exists. To replay a specific
@@ -182,7 +197,8 @@ Inspect the case names and the failure paths before drawing conclusions.
 ### Check pricing without submitting a job
 
 Both modes test every step in the shared `conformance/estimates` tables
-against the JavaScript and Python libraries. The current kit has 374 steps.
+against the JavaScript and Python libraries. The report gives the number
+of steps per library in `estimates.shared` for the selected kit.
 Each check reads the target node's amount and its basis (catalog, guess or
 unpriced). A cheap upstream node cannot mask an expensive edit. Rust has
 no estimate API. All three CLIs still run the workflow and protocol tests.
@@ -194,13 +210,19 @@ The number in `estimates.py.batch[8192]` is the first graph's zero-based
 position across the shared, video, chat, decision and audio cases.
 
 The [text price checks](chat-prices.mjs) read the reviewed [model index](model-index.json)
-offline. They run **1,406 chat and 91 decision cases** on each SDK and on the
+and [unlisted chat models](chat-legacy.json) offline. They run
+**1,406 chat and 91 decision cases** on each SDK and on the
 editor and player quote functions. Each of the 611 chat models gets a short
 prompt with an explicit output limit and a longer prompt with the default
 output estimate. The 26 decision models cover labels, scores and yes/no
 answers. The ten image-capable models also get two pictures in Pick mode,
 which estimates two calls. These are synthetic forecasts. No media or
 prompts go to a provider.
+
+The reviewed HY4.1 Flash rates are $0.60 per million input tokens and
+$2.40 per million output tokens. A 1,000-token input and a 500-token output
+should cost **$0.0018** at these rates. The short case costs **$0.0001614**
+for 201 input tokens and 17 output tokens.
 
 The checker verifies both sides of 60 context thresholds, including the
 half-token rounding boundary in chat. The full prompt selects the rate.
@@ -250,11 +272,12 @@ seconds on those models. MAI Transcribe and Scribe v3 bill proportionally.
 Scribe v3 bills at least ten seconds for each request.
 
 A separate [calculator](video-prices.mjs) applies the reviewed
-[public video terms](video-models.json) using integer units of $0.0001.
-It checks 38,458 combinations on **each** SDK and on the actual editor and
-player quote functions. It exercises the resolution and duration options,
-source lengths on both sides of billing boundaries, fractional seconds,
-missing measurements, unsupported tiers and clips the provider refuses.
+[public video terms](video-models.json) using integer rates and divisors.
+It preserves rates as fine as $0.00001 and divides only at the end.
+It checks **60,535 combinations per surface** on JavaScript, Python,
+the editor and the player. Rust has no estimate API. Each price, including
+an expected refusal to quote, must match independently. Both SDKs must
+also distinguish a catalog calculation from a guess.
 
 For example, a five-second input extended by ten seconds with Seedance 2.6
 Flash at 720p is billed for ten new and seven source seconds. At $0.095 per
@@ -269,7 +292,7 @@ A 9.1-second input counts as ten seconds and gives **$1.425**. The checker
 expects no quote for an unknown length, a reference over 30 seconds or
 additional videos outside the model's declared inputs.
 
-Talking avatars use the uploaded audio length. The checks supply silent
+Seedance talking avatars use the uploaded audio length. The checks supply silent
 WAVs to the SDKs and seed both pages with the corresponding media lengths.
 An 8.15-second voice is billed as nine seconds, even if a saved field
 says seven. The probes cover minimum charges, the upper billing limit,
@@ -277,14 +300,43 @@ stale resolutions and unopened URLs. An unmeasured URL gives a five-second
 guess. The offline price tests also change both 720p avatar rates and
 repeat the same graph to catch a cached price from an earlier catalog.
 
-The reviewed set covers fourteen entries. It includes Seedance 2.6 and Flash,
-2.5 Standard, Turbo and Flash, 2.0 Turbo, Fast Turbo and Mini edits,
-3D-to-video, background removal, Depth Pro 2, Kandinsky, DreamActor and
-MAGI. These are list prices
-for supported source jobs. They cannot predict discounts or actual charges.
-For example, 2.5 Standard and Turbo charge for input plus output seconds
-on edits. Their catalog entries omit a rounding policy, so the SDKs flag
-fractional-source forecasts as guesses.
+The table covers 79 current models. Two [retired entries](video-legacy.json),
+Runway Aleph 2 and MAGI 2.5, still exercise saved graphs. A relisting shows
+up as a new model even if the old price still matches. These forecasts use
+public list prices. Discounts and the actual invoice can differ.
+
+The [source clip cases](source-prices.mjs) vary resolution, orientation,
+duration, frame rate, language, preset and reference count. They probe
+both sides of each billing boundary with measured and missing inputs.
+
+| Job | What to check |
+| --- | --- |
+| Seedance, Kling, Happy Wan, Wan Prime and MAGIXX | Which seconds count on edits, extensions, motion and references. Fractional Seedance 2.5 Standard and Turbo edits remain guesses where rounding is unspecified. |
+| LTX 2.5 | A 3.1-second composite costs $0.80 at 1280×720 and $3.20 at 2560×1440. HDR uses pixel count. An unknown output size on Layout to Render uses the top rate as a guess. |
+| Pruna, Topaz, VEED and audio editing | Source measurements, frame limits, caps, quality and preset surcharges, sample counts and minute rates. |
+| PixVerse V7 | Five seconds at 720p cost $0.3552 on fal and $0.40 on auto. The fal prompt limit counts UTF-8 bytes. A Text wire can replace the prompt or the entire saved options object. |
+
+The [Avatar cases](avatar-prices.mjs) and Seedance voice checks cover
+all 29 models in the reviewed picker. They test single and paired voices,
+the order of two speakers, version-specific defaults and unsupported modes.
+For LongCat and InfiniteTalk, the tests check both missing voices and
+conflicting speaker settings. The setting wired to an individual port
+takes precedence over the full JSON options wire and the saved value.
+An unresolved choice between one and two speakers has no quote.
+At 720p, LongCat 1.6 bills six and eight seconds of simultaneous speech
+as eight seconds ($0.64). Sequential speech costs fourteen seconds ($1.12).
+Longer recordings are trimmed at the 64-second billing cap.
+
+For eight models the SDKs also measure silent WAVs supplied by Text and
+Choice. Both pages get the same duration in their local media cache.
+A Choice selects the second recording to expose first-item fallbacks.
+All 13 incompatible mode selections are tested in both directions. A wired
+options object must replace a saved choice even when it changes the price
+from unavailable to valid or back again.
+For example, Fabric 2.0 defaults to 720p and a 3.1-second voice costs
+$0.48. A 480p selection is incompatible. VibeMV requires 10 to 360 seconds
+before rounding. A model that publishes only a minimum yields a lower
+bound marked as a guess.
 
 To detect changes before updating the local tables, run
 
@@ -297,8 +349,11 @@ at the start and end. It checks the selected models' rates, billing text,
 input and output modalities, capabilities, tasks, required fields, aliases,
 defaults and options. A missing entry, a new model adopting a recognized
 source pricing rule, an incomplete list or an unavailable endpoint fails
-the check. A text edit alone does not fail the price check. A catalog
-failure still allows the offline price and CLI tests to run.
+the check. The comparison includes text that controls routing or charges,
+such as avatar tags, reference limits, audio restrictions, the fal provider
+description, VEED preset surcharges and VibeMV resolution labels. Other
+display text stays visible in the inventory. The offline price and CLI
+tests still run if the public catalog is unavailable.
 
 The same two GETs also check the whole public video list against the
 [reviewed inventory](video-index.json). See `videoCatalog.changes` for new
@@ -353,6 +408,21 @@ policies are excluded.
 Use `modelCatalogs.changes` for differences against the index and
 `modelCatalogs.duringRun` for changes between requests. A route added to
 a chat model appears by name. The checker reports these changes for review.
+The terminal preview and job summary separate listings, rates, options,
+features, inputs and outputs, and route availability. The JSON keeps the
+exact `model` ID and relative `field` on each catalog change, including
+video. An empty field means a change to the whole listing. Read these two
+keys directly because model IDs and field names can both contain dots.
+The final report retains each catalog's first and last read in
+`initialSnapshot` and `snapshot`. The published release check recomputes
+both sets of differences. It also checks the chat pricing windows at the
+recorded observation times. Dropping a changed option or labeling a price
+increase as scheduled fails verification even if the totals still match.
+
+Keep unlisted chat models used by saved workflows in [chat-legacy.json](chat-legacy.json).
+This keeps their pricing and request tests while allowing a relisting to
+appear as an addition. Review any returning model and remove its legacy
+entry when adding it back to the index. Duplicate membership fails the check.
 For the 60 audio rows exercised above, `--check-provider` also fails if
 a reviewed row changes or disappears. It flags any new declaration
 of character weighting, transcription rounding, billing increments or
@@ -420,8 +490,19 @@ versions, deployment and upstream commits must stay current through the last
 check. The job compares the actual case names in `basicCases` with the
 reviewed selection for all seven groups. Every CLI must pass that entire
 selection, except for the steps on the list of [known gaps](#known-gaps).
-A case name that ends in `@js` or `@py+rs` ran only there. It also checks the expected number of graph inspections and
-individual price cases, including groups with several prices. It rebuilds
+A case name that ends in `@js` or `@py+rs` ran only there.
+
+The job reconstructs the graph inspections from the reviewed nodes and
+checks the reported input and output wires, rejected links, settings,
+choices, numeric bounds and CLI overrides. An incomplete report fails
+even if the CLI returned success. The job checks each claim in
+`mockCoverage` against the node types in `fixtures.mockNodes` and the
+recorded result for that case. A Train Network refusal cannot count as
+completed training. Face Rig's specific HTTP error counts only as a
+request check.
+
+The job also checks individual price cases, including groups with
+several prices. It rebuilds
 the audio price and speech request inventories from the reviewed model
 list, verifies their digests and requires every speech batch in the catalog
 checks. The report must include all speech models and requests and the
@@ -509,7 +590,16 @@ correct number of audio quotes on each surface.
   Loads the engine in the editor and checks its actual runner functions,
   public exports, client methods, model limits and image roles against the SDK.
   Regenerates the shared maker page in memory to catch stale copies even
-  when all three SDKs still agree on the file. The editor and player must
+  when all three SDKs still agree on the file. A separate check uses Node's
+  module linker to read the source exports without evaluating the code.
+  It compares each module with its export table in the maker page and
+  browser bundle. This catches a dropped name even if regeneration would
+  repeat the mistake. For example, dropping `TRAINED_MAX` disabled the
+  four-network limit for Game. The report gives the module and export
+  totals as `counts.makerModules`, `counts.makerExports`,
+  `counts.browserModules` and `counts.browserExports`. The published
+  release check requires all four totals to match the reviewed baseline.
+  The editor and player must
   also match the shared source for wiring, images, audio and video. After
   editing the shared helpers in `scripts/lib`, run
   `node scripts/sync-video-reference.mjs` to update both pages.
@@ -623,7 +713,9 @@ correct number of audio quotes on each surface.
   Even during a refresh, selected runs require known node types, inline graphs
   and the usual CLI arguments. They cannot replace the mock provider address,
   inject programs or override the proxy environment. Circuit and Case may start
-  only the stand-in for the circuit kit in `conformance/`. Custom endpoints use
+  only the reviewed `cases/media/fixtures/circuit-kit.mjs` stand-in. The
+  check verifies the case ID, environment entry, asset type and resolved
+  path before the run. Custom endpoints use
   `{{other}}/x` on the second mock server with a plain mode and no route wires.
   The only literal web addresses allowed as inputs or mock responses are
   HTTPS examples on `cdn.example` and `files.example`. Use the kit's
@@ -647,6 +739,19 @@ correct number of audio quotes on each surface.
   the mock returns HTTP 400 after receiving the four views. Each executor
   must report that one request, the error on Face Rig, no fitted output
   and zero charge. Only the full run checks a successful fit and its outputs.
+  Train Network accepts an existing network or creates a new one from
+  examples. The basic check rejects invalid saved data before a request.
+  For the new network, the mock chat reply contains no example code. Each
+  executor must send the expected request, report `empty-result` and stop
+  before training. A separate Game request describes the supplied networks
+  without sending their weights or source code. Its mock reply stops the
+  game before playback. These refusals cannot count as completed training
+  in `mockCoverage`. The full suite requires a successful local training run.
+  The editor, player and CLIs also check the four-network limit across
+  existing games and new inputs. Replacing a network keeps the slot.
+  A fifth network, malformed data or an edit without source must stop
+  the workflow before a writer receives a request. The imported port
+  number may exceed four when the game still has at most four networks.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values. For each multipart upload,
   the trace records the field name, filename, MIME type, byte length and
@@ -684,16 +789,36 @@ correct number of audio quotes on each surface.
   arrive in any order. Their bodies and counts still have to match.
   Submit and poll sequences keep their order. The comparison normalizes
   timings, human error text and documented report spelling differences.
-- Repeats successful examples, the Face Rig refusal and the mixed Motion
-  Director graph after removing saved inputs and settings and supplying
+- Checks video jobs against exact POST bodies, including MAGIXX media,
+  PixVerse provider selection and Fabric version and resolution. Independent
+  jobs may overlap. After each request the number of downloads must be at
+  most the number of polls, and the number of polls at most the number of
+  submissions. Every job in these fixtures must complete all three before
+  traces can be compared without regard to parallel order. Invalid inputs
+  must stop before any provider request, including a paid predecessor.
+  A coverage claim in the mock run or replay must identify a passing case
+  in which that executor reports the named step as `done`.
+- Repeats successful examples, the Face Rig, Train Network and Game
+  refusals and the mixed Motion Director graph after removing saved inputs and settings and supplying
   the same values through `--input` and `--set`. This catches a
   flag that passes validation but changes a request or an output. File inputs
   use actual fixture files. The second pass has to cover every provider and
   endpoint again. Endpoint replays keep a different mock URL in the graph so
   a missed `--set` fails on the mock instead of reaching a local service.
   A case already using CLI overrides keeps its original test.
+  The report lists each replay's input and setting addresses in
+  `replayFields`. Removing an override fails the check even when the
+  saved value would produce an identical request.
+- Records one entry per scenario under `protocolEvidence.mock` and
+  `protocolEvidence.replay`. Each entry gives the number of requests and
+  a SHA-256 digest of the normalized requests, exit status and result.
+  The CLIs are compared before recording the shared trace. A refusal
+  with zero requests needs its own entry. The production job recomputes
+  both sets from the reviewed traces and rejects an omitted case or a
+  changed request or response.
 - The full run sends five [local chat requests](chat-requests.mjs) per CLI
-  for every chat model in the [reviewed index](model-index.json). It tries
+  for all 609 [indexed](model-index.json) and two [unlisted](chat-legacy.json)
+  chat models. It tries
   the default, a saved temperature, a `--set` override, a temperature wire
   and a model wire. It checks the exact request body, authorization, replies
   and total cost against a loopback server. Batches hold up to 16 models.
@@ -796,11 +921,12 @@ selected remote heads again at the end. With `--live`, the checker rereads
 the deployment stamps and the hashes of the editor, player and engine.
 If the build ID still matches, it rechecks the other public files too,
 including the modules loaded on demand. See `checkedAtEnd`
-for the last observations. A branch move,
-deleted branch, live rollout or change in a checked registry or provider during the
-run fails under `freshness` and cannot
-refresh the baseline. Rerun to verify the new revision. Plain local and
-pinned comparisons have no end-of-run network check.
+for the last observations. A branch move, deleted branch, live rollout,
+changed release or change to the verified provider terms during the run
+fails under `freshness` and blocks a baseline refresh. Other catalog changes
+remain visible under `videoCatalog.duringRun` and `modelCatalogs.duringRun`.
+Rerun to verify the new revision. Plain local and pinned comparisons
+have no end-of-run network check.
 
 Exit 0 means verified, 1 means a failed check or unreviewed change,
 and 2 means a usage, setup or execution error. Use `--jobs 1` to reproduce
@@ -849,6 +975,7 @@ The script also runs the free tutorial and checks local edits.
 have yet. Each entry names the step, the executors that lack it and one line
 why. At the moment that is `circuit`, `case` and `program` in both. The log,
 the JSON report (`knownGaps`) and the job summary print the list on every run.
+The summary identifies a pass with known gaps. The count is per node type.
 
 An entry leaves out as little as it can:
 
@@ -864,11 +991,13 @@ An entry leaves out as little as it can:
 - The manifests and the tables of the shared files must be equal as before. An
   executor without the step still needs a copy of the kit.
 
-It is not a way around a failure. The check asks each named executor to inspect
-and to run every listed step, and fails if it answers anything other than
-`unknown-node-type`, asks for something, or costs something. So it fails when Python or Rust starts to
-know the step: then take the entry out, sync the kit and refresh the baseline.
-A step that is missing without an entry fails as before.
+The checker asks each named executor to inspect and run every listed step.
+Inspection must name exactly that step, warn with `unknown-node-type`
+and expose no inputs, outputs or settings for it. Execution must fail with
+that code, no requests, an exact zero cost, no payments and no results.
+The comparison tolerates differences in message wording and Python’s
+matching `node_id` alias. When a runner gains support, remove its entry,
+sync the kit and review a new baseline. An unlisted omission always fails.
 
 ### Test the comparison itself
 

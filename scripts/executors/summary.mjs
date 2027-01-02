@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runGroups } from "./report.mjs";
+import { catalogArea, runGroups, verified } from "./report.mjs";
 
 const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
 const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]{}!?=,-]/gu, " ").slice(0, 100) + "`";
@@ -34,6 +34,7 @@ function area(path) {
   }
   if (/^contract\.fixtures\.(?:estimates|estimateCases|chat|decision)(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
+  if (/^contract\.fixtures\.mockNodes\b/.test(path)) return "Simulated requests";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
   }
@@ -47,7 +48,8 @@ function area(path) {
     engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
     report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    sharedAssets: "Shared runtime assets", basicCases: "Basic cases",
+    sharedAssets: "Shared runtime assets", bundles: "Bundled modules and exports", basicCases: "Basic cases",
+    replayFields: "CLI replays",
     sync: "Generated and shared files", freshness: "Revisions",
     deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
@@ -61,10 +63,13 @@ function table(rows, title) {
   if (!rows.length) return [];
   const lines = ["### " + title + " (" + rows.length + ")", "",
     "| Area | Added | Removed | Changed | Examples |", "| --- | ---: | ---: | ---: | --- |"];
-  for (const [group, items] of Map.groupBy(rows, row => area(row.path))) {
+  for (const [group, items] of Map.groupBy(rows, row => catalogArea(row) ?? area(row.path))) {
     const counts = ["added", "removed", "changed"].map(kind => items.filter(i => i.change === kind).length);
     const examples = new Set();
-    for (const { path, change, before, after } of items) {
+    // Show each kind of listing change even when the first page is all additions.
+    const sample = group === "Model listings" ? [...Map.groupBy(items, row => row.change).values()]
+      .map(list => list[0]).concat(items) : items;
+    for (const { path, change, before, after } of sample) {
       // Show both kinds of catalog issue even when all three CLIs fail
       // each of several numbered variants. Keep exact paths in the JSON.
       let example = path.replace(/^contract\./, "")
@@ -78,8 +83,11 @@ function table(rows, title) {
           /^(basicCases\.\w+|nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
         example += " " + entry;
       }
-      examples.add(code(example));
-      if (examples.size === (group === "Node types" ? 24 : 4)) break;
+      if (group === "Model listings") example = change + " " + example;
+      const amounts = group === "Model rates" && Number.isFinite(before) && Number.isFinite(after)
+        ? " " + code(before) + " → " + code(after) : "";
+      examples.add(code(example) + amounts);
+      if (examples.size === (group === "Node types" || group === "Model listings" ? 24 : 4)) break;
     }
     lines.push("| " + [group, ...counts, [...examples].join(", ")].join(" | ") + " |");
   }
@@ -91,7 +99,7 @@ export function markdown(report) {
   if (typeof ok !== "boolean" || !revisions || !counts || !Array.isArray(failures) || !Array.isArray(changes)) {
     throw new Error("Expected a JSON report from scripts/executor-contracts.mjs");
   }
-  const status = error || report.progress ? "incomplete" : ok ? "verified" : failures.length ? "failed" : "needs review";
+  const status = error || report.progress ? "incomplete" : ok ? verified(report.knownGaps) : failures.length ? "failed" : "needs review";
   const lines = ["## Executor compatibility " + status, "",
     Object.keys(sources).filter(k => revisions[k]).map(k => source(k, revisions[k])).join("  \n"), ""];
   if (deployment) lines.push("Live build " + code(deployment.build) + " · " +
@@ -106,6 +114,13 @@ export function markdown(report) {
     " · Python " + code(report.guide.py || "missing") + " · Rust " + code(report.guide.rs || "missing"), "");
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
+  if (counts.incoming && counts.outgoing) lines.push(counts.incoming + " input wires · " + counts.outgoing +
+    " output wires · " + counts.refused + " rejected wires", "");
+  if (counts.choices && counts.bounds) lines.push(counts.choices + " choices · " + counts.bounds + " numeric bounds · " +
+    counts.inputFields + " CLI input fields", "");
+  if (report.protocolEvidence?.mock && report.protocolEvidence.replay) lines.push(Object.keys(report.protocolEvidence.mock).length +
+    " saved traces · " + Object.keys(report.protocolEvidence.replay).length + " replays with " +
+    counts.replayInputs + " inputs and " + counts.replaySettings + " settings supplied through CLI flags", "");
   if (report.estimates) {
     const { shared, sourceVideo, audio, chat, decision, surfaces } = report.estimates;
     lines.push(shared + " shared price cases per SDK and " + sourceVideo +

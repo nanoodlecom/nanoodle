@@ -1,37 +1,11 @@
 // Translate the reviewed public terms independently of the production
 // selectors and duration helpers. Rates use integer ten-thousandths of a
-// dollar (including Mini's $0.1875). Only the final result is in dollars.
+// dollar with explicit divisors for finer rates, minutes and fractional time.
 import { createHash } from "node:crypto";
 
-function rate(value) {
-  const scaled = Math.round(value * 10000);
-  if (!Number.isSafeInteger(scaled) || scaled <= 0 || scaled / 10000 !== value) {
-    throw new Error("Missing or unsupported video rate " + value);
-  }
-  return scaled;
-}
-const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-const clips = [...range(1, 31), 1.5, 3.01, 5.1, 29.01, 30.25, 0, null];
-const options = (model, key) => model.supported_parameters.parameters[key].options.map(o => o.value);
-
-function example(model, fields, source, amount, { image = false, guess = false } = {}) {
-  const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
-    fields.duration && "new-" + fields.duration, "source-" + source, fields.modelOpts?.reference_videos && "extra-reference"].filter(Boolean).join("/");
-  const graph = {
-    nodes: [
-      { id: "clip", type: "vupload", fields: { video: "https://example.invalid/clip.mp4", duration: source } },
-      { id: "v", type: "vedit", fields: { model: model.id, prompt: "A ferry", ...fields } },
-    ],
-    links: [{ id: "link", from: { node: "clip", port: "video" }, to: { node: "v", port: "video" } }],
-  };
-  if (image) {
-    graph.nodes.push({ id: "pic", type: "upload", fields: { image: "https://example.invalid/pic.png" } });
-    graph.links.push({ id: "picture", from: { node: "pic", port: "image" }, to: { node: "v", port: "image" } });
-  }
-  if (amount !== null && !(Number.isSafeInteger(amount) && amount > 0)) throw new Error("Bad price " + id);
-  const expected = amount === null ? { usd: null, basis: null } : { usd: amount / 10000, basis: guess ? "guess" : "catalog" };
-  return { id, graph, model, expected };
-}
+import { clips, example, options, range, rate } from "./video-case.mjs";
+import { sourceJobs } from "./source-prices.mjs";
+import { avatarJobs, sharedAvatar, voiceWires } from "./avatar-prices.mjs";
 
 // Test every offered output duration independently of the input. Every
 // third new second reduces the minimum source charge by one. Only 2.6
@@ -228,7 +202,94 @@ function* magi(model) {
   }
 }
 
+// Aleph prorates a measured source, including fractional seconds. Use
+// hundredths for these samples so that no fractional cent is rounded away.
+function* prorated(model) {
+  const p = model.pricing;
+  for (const source of [...clips, 2.01, 6.25, 8.15, 12.75]) {
+    const within = source >= p.minimum_billable_duration && source <= p.maximum_billable_duration;
+    yield example(model, {}, source, within ? Math.round(source * 100) * rate(p.price_per_second) / 100 : null);
+  }
+}
+
+// MAGIXX has three distinct uses of video. An edit bills the source, an
+// extension reads a fixed number of seconds, and references bill a sum.
+// Neither the CLI helpers nor the pages supply the expected number of units.
+function* magixx(model) {
+  const p = model.pricing, params = model.supported_parameters.parameters;
+  const read = p.video_extend_read_surcharge_seconds, image = rate(p.reference_image_usd);
+  if (read !== 3 || p.reference_audio_usd !== 0 || p.minimum_duration !== 4 || p.maximum_duration !== 30 ||
+      params.reference_images.max_items !== 10 || params.reference_videos.max_items !== 3 ||
+      params.reference_audios.max_items !== 3 || p.default_resolution !== "720p" || p.default_duration !== 5) {
+    throw new Error("Review the MAGIXX input and billing rules.");
+  }
+  const images = n => Array.from(range(1, n), i => "https://example.invalid/ref" + i + ".png");
+  const audio = ["https://example.invalid/voice.wav"];
+  for (const resolution of options(model, "resolution")) {
+    const base = rate(p.per_second_by_resolution[resolution]), edit = rate(p.video_edit_per_second_by_resolution[resolution]);
+    for (const source of [...clips, 6.25, 8.15, 120, 121]) {
+      const cost = source ? edit * Math.min(30, Math.max(4, Math.ceil(source))) : null;
+      yield example(model, { resolution, modelOpts: { mode: "video-edit" } }, source, cost);
+      // Even an old saved output duration must not become a source length.
+      yield example(model, { resolution, duration: "14", modelOpts: { task: "edit", reference_images: images(1) } },
+        source, cost === null ? null : cost + image);
+      for (const n of range(4, 30)) {
+        const fields = { resolution, duration: String(n), modelOpts: { mode: "video-extend" } };
+        yield example(model, fields, source, base * (n + read));
+      }
+    }
+    for (const n of range(0, 10)) {
+      const modelOpts = { task: "extend", reference_images: images(n), reference_audios: audio };
+      const row = example(model, { resolution, modelOpts }, 8.15, base * (5 + read) + n * image);
+      row.id += "/images-" + n;
+      yield row;
+    }
+    // Exercise the real Text to Video and Image to Video quote paths.
+    function generated(type, label, opts, units, pictures = 0, sources = [], end = false, duration = 5) {
+      const fields = { model: model.id, prompt: "A ferry", resolution, duration: String(duration), modelOpts: opts };
+      const nodes = [{ id: "v", type, fields }], links = [];
+      function wire(port, output, type, fields) {
+        nodes.push({ id: port, type, fields });
+        links.push({ id: "wire-" + port, from: { node: port, port: output }, to: { node: "v", port } });
+      }
+      if (type === "ivideo") wire("image", "image", "upload", { image: "https://example.invalid/first.png" });
+      if (end) wire("endframe", "image", "upload", { image: "https://example.invalid/last.png" });
+      sources.forEach((seconds, i) => wire("refvideo" + (i + 1), "video", "vupload",
+        { video: "https://example.invalid/reference" + i + ".mp4", duration: seconds }));
+      const amount = units === null ? null : base * units + pictures * image;
+      const expected = amount === null ? { usd: null, basis: null } : { usd: amount / 10000, basis: "catalog" };
+      return { id: [model.id, type, resolution, label].join("/"), graph: { nodes, links }, model, expected };
+    }
+    for (const n of range(4, 30)) {
+      yield generated("tvideo", "text-" + n, { mode: "text-to-video" }, n, 0, [], false, n);
+      yield generated("ivideo", "frames-" + n, { mode: "image-to-video", generate_audio: false }, n, 0, [], true, n);
+    }
+    for (const n of range(1, 10)) {
+      yield generated("tvideo", "images-" + n, { reference_images: images(n) }, 5, n);
+      // In reference mode the first frame is charged as the first reference.
+      yield generated("ivideo", "images-" + n, { mode: "reference-to-video", reference_images: images(n - 1) }, 5, n);
+    }
+    // Each clip contributes at least two seconds. Round the sum only once.
+    // An unmeasured clip leaves the amount unknown unless the cap is certain.
+    for (const [sources, added] of [
+      [[0.1], 2], [[1, 0.5, 1], 6], [[2.1, 3.1], 6], [[2.1, 3.9], 6], [[1, 3.1, 2.2], 8],
+      [[29.1], 30], [[15, 15, 1], 30], [[30, null], 30], [[null], null], [[4, null], null],
+    ]) {
+      const opts = { mode: "reference-to-video", reference_images: images(2), reference_audios: audio };
+      yield generated("tvideo", "clips-" + sources.map(v => v ?? "unknown").join("-"),
+        opts, added == null ? null : 5 + added, 2, sources);
+    }
+  }
+  // Detect a wrong fallback tier or an auto mode that priced an edit as generation.
+  const edit = rate(p.video_edit_per_second_by_resolution[p.default_resolution]);
+  yield example(model, {}, 8.15, 9 * edit);
+  yield example(model, { modelOpts: { mode: "auto", task: "extend" } }, null,
+    (p.default_duration + read) * rate(p.per_second_by_resolution[p.default_resolution]));
+}
+
 const generators = new Map([
+  ...avatarJobs,
+  ...sourceJobs,
   ["bytedance/seedance-2.6", seedance26],
   ["bytedance/seedance-2.6-flash", seedance26],
   ["bytedance/seedance-2.5-flash", seedance],
@@ -243,28 +304,36 @@ const generators = new Map([
   ["video-background-remover-pro", measured],
   ["bytedance/dreamactor-v2", driving],
   ["sand-ai/magi-2.5", magi],
+  ["runwayml/aleph-2", prorated],
+  ["wavespeed-ai/magixx", magixx],
 ]);
 
 export function* videoPrices(models) {
   for (const [id, model] of Object.entries(models)) {
     const generate = generators.get(id);
     if (!generate || model.id !== id || model.pricing.currency !== "USD") throw new Error("Unreviewed price table for " + id);
-    yield* generate(model);
+    for (const row of generate(model)) {
+      yield row;
+      if (avatarJobs.has(id)) yield* voiceWires(row, silence);
+    }
+    if (model.pricing.talking_avatar || model.pricing.talking_avatar_per_second_by_resolution) yield* sharedAvatar(model);
   }
   for (const id of generators.keys()) if (!Object.hasOwn(models, id)) throw new Error("Missing price table for " + id);
 }
 
 // Make lost or changed test coverage visible even if all remaining prices
-// still pass. Keep the readable tables once, in video-models.json.
+// still pass. The live and retired models have separate reviewed tables.
 export function priceInventory(cases) {
   const seen = new Set(), groups = new Map();
-  for (const { id, model, graph, expected } of cases) {
+  for (const { id, model, graph, expected, measured, audioSeconds, audio2Seconds } of cases) {
     if (seen.has(id)) throw new Error("Duplicate price test " + id);
     seen.add(id);
     if (!groups.has(model.id)) groups.set(model.id, { count: 0, hash: createHash("sha256").update(JSON.stringify(model)) });
     const group = groups.get(model.id);
     group.count++;
     group.hash.update(JSON.stringify([id, graph, expected]));
+    if (measured) group.hash.update(JSON.stringify(measured));
+    if (audioSeconds !== undefined) group.hash.update(JSON.stringify({ audioSeconds, audio2Seconds }));
   }
   return Object.fromEntries([...groups].map(([id, row]) => [id, { cases: row.count, digest: row.hash.digest("base64url") }]));
 }

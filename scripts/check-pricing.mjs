@@ -190,7 +190,7 @@ for(const eng of ENGINES){
   for(const f of fixtures.videoTiers || []){
     for(const c of (f.cases || [])){
       const v = R.videoUnitUsd(f.pricing, c.fields || {}, c.refCount != null ? c.refCount : c.refWired, c.videoWired, c.nodeFilter);
-      if(v == null || !isFinite(v) || Math.abs(v - c.expect) > 1e-9)
+      if(c.expect === null ? v !== null : !Number.isFinite(v) || !Number.isFinite(c.expect) || Math.abs(v - c.expect) > 1e-9)
         bad("videoTier", f.id, `${c.desc}`, `${v} (expected ${c.expect})`);
     }
   }

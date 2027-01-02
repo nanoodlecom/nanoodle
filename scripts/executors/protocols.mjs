@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { caseDigest } from "./inventory.mjs";
-import { checkUploads, motionEdits } from "./probes.mjs";
-import { faceRequest, trainRequest } from "./surveys.mjs";
+import { badNetwork, checkUploads, motionEdits, noExamples, trainedGame } from "./probes.mjs";
+import { faceRequest } from "./surveys.mjs";
 
 // These workflows only serialize settings. Never let the basic run turn a
 // Network recipe into a Game, even if a fixture gains a new node or wire.
@@ -45,6 +46,71 @@ const audioRefusals = new Map([
     .map(name => ["provider/speech-options#" + name, ["invalid-setting", "Title", "Speech"]]),
   ...["too-wide", "too-many"].map(name => ["provider/speech-bytes#" + name, ["unsupported-model-input", "Title", "Voice"]]),
 ]);
+const magixx = "jobs/video-magixx#";
+const compatibility = "jobs/video-compatibility#";
+const pixverse = "jobs/pixverse-provider#";
+const fabric = "jobs/video-fabric#";
+const fabricDefaults = fabric + "version-defaults";
+const speakers = "jobs/video-speakers#";
+const trainedPorts = ["trained", "trained2", "trained3", "trained4"];
+const savedOverflow = "media/game-trained#saved-plus-one";
+const networkRefusals = new Map([
+  [savedOverflow, ["g", ["trained5"], "{{text:gale}}"]],
+  [badNetwork, ["t", ["network"], "hello"]],
+  ["media/game-trained#source-needed-for-edit", ["t", ["network"], "{{text:gale}}"]],
+  ["media/game-trained#invalid-text", ["g", ["trained2"], "hello"]],
+  ["media/game-trained#too-many", ["g", [...trainedPorts, "trained5"], "{{text:tide}}"]],
+]);
+const videoCase = id => [magixx, compatibility, pixverse, fabric, speakers].some(prefix => id.startsWith(prefix));
+const videoRefusals = new Map([
+  ...["pair-needs-right", "pair-needs-primary", "pair-needs-both-settings", "mode-needs-right", "people-needs-right"]
+    .map(name => [speakers + name, ["missing-input", "LLM", "Avatar / lipsync"]]),
+  ...["mode-single", "people-single"].map(name => [speakers + name, ["unsupported-model-input", "LLM", "Avatar / lipsync"]]),
+  [fabric + "version-audio-ceiling", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
+  // The writer feeds the version port here. Only the avatar is a graph output.
+  [fabric + "beyond-every-version", ["unsupported-model-input", "Avatar / lipsync"]],
+  ...["resolution-not-in-v1", "resolution-not-in-v2", "unknown-version"]
+    .map(name => [fabric + name, ["invalid-setting", "LLM", "Avatar / lipsync"]]),
+  ...["conflicting-task-and-mode", "generate-with-source"].map(name => [magixx + name, ["invalid-setting", "Video edit"]]),
+  [magixx + "edit-needs-prompt", ["missing-input", "LLM", "Video edit"]],
+  [magixx + "empty-reference-job", ["missing-input", "Text→Video"]],
+  ...["explicit-text-with-reference", "four-video-references", "four-audio-references"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Text→Video"]]),
+  ...["frame-and-reference", "first-frame-plus-ten-references"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Image→Video"]]),
+  ...["edit-cannot-use-audio", "extension-cannot-use-video-reference"]
+    .map(name => [magixx + name, ["unsupported-model-input", "Video edit"]]),
+  ...["audio-upload", "image-alias-needs-https", "clip-needs-https"].map(name => [magixx + name, ["invalid-input", "Text→Video"]]),
+  [magixx + "audio-needs-https", ["invalid-input", "Video edit"]],
+  ...["seed-out-of-range", "fractional-seed", "invalid-sound-switch"]
+    .map(name => [magixx + name, ["invalid-setting", "Text→Video"]]),
+  [compatibility + "avatar-cannot-send-a-clip", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
+  ...["wire-selects-clip-and-sound", "required-clip-before-options", "text-only-cannot-take-a-voice"]
+    .map(name => [compatibility + name, ["unsupported-model-input", "Avatar / lipsync"]]),
+  [compatibility + "text-only-cannot-take-a-first-frame", ["unsupported-model-input", "LLM", "Image→Video"]],
+  [compatibility + "wire-selects-text-only", ["unsupported-model-input", "Image→Video"]],
+  [compatibility + "text-only-cannot-take-a-clip", ["unsupported-model-input", "Video edit"]],
+  [compatibility + "portrait-options-cannot-enable-a-new-job", ["invalid-setting", "Avatar / lipsync"]],
+  [compatibility + "motion-instructions-before-option-writer", ["missing-input", "Image→Video"]],
+  [compatibility + "source-instructions-before-option-writer", ["missing-input", "Video edit"]],
+  ...["empty-reference-mode", "wire-overrides-saved-route", "cannot-read-reference-clip", "cannot-read-reference-sound",
+    "saved-clip-alias", "generation-only", "frame-mode-without-frame", "wired-prompt-one-byte-over"]
+    .map(name => [pixverse + "fal-" + name, ["unsupported-model-input", "LLM", "Text→Video"]]),
+  [pixverse + "fal-source-is-not-a-start-frame", ["unsupported-model-input", "LLM", "Video edit"]],
+  [pixverse + "fal-choice-before-json-writer", ["unsupported-model-input", "Text→Video"]],
+  [pixverse + "fal-image-job-needs-words", ["missing-input", "LLM", "Image→Video"]],
+]);
+const videoSubmissions = new Map([
+  [fabricDefaults, 5],
+  [speakers + "speaker-inputs", 6], [speakers + "speaker-overrides", 4],
+  [compatibility + "compatible-jobs-and-wired-replacements", 4],
+  [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
+  [magixx + "first-frame-plus-nine-references", 1], [magixx + "source-edit-and-extension", 3],
+  [magixx + "typed-options-and-wires", 2], [magixx + "prompt-limit-in-utf16", 2],
+  [pixverse + "fal-at-byte-boundary", 1], [pixverse + "fal-single-wired-start", 1],
+  [pixverse + "automatic-route-keeps-references", 1],
+]);
+const preflightRefusals = new Map([...audioRefusals, ...videoRefusals]);
 // Parallel, disconnected nodes can reach the mock in any order. Keep
 // split utterances, catalog lookups and every dependent request ordered.
 const parallelSpeech = new Set([
@@ -75,6 +141,7 @@ export const samples = [
   "interface/atelier", "provider/atelier",
   "interface/game-networks", ...localRecipeSamples, ...castRefusals,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
+  ...videoSubmissions.keys(), ...videoRefusals.keys(),
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
   "provider/qwen-speech", "provider/speech-options", "provider/speech-bytes", "provider/speech-limits", "provider/qwen-preflight",
@@ -86,9 +153,9 @@ export const samples = [
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
   "media/game#ambiguous-part", "media/game#repeated-part", "media/game#repeated-file-section",
-  "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort", trainRequest,
+  "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
-  faceRequest, ...speechRefusals,
+  faceRequest, noExamples, trainedGame, ...networkRefusals.keys(), ...speechRefusals,
   "media/hardware#circuit-repair", "media/hardware#case", "media/hardware#program-repair",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/voice-network#cannot-grant-speech-with-text", "run/voice-network#voice-object", "run/voice-network#voice-array",
@@ -114,11 +181,42 @@ const fileErrors = new Map([
 
 // Circuit and Case start the program that NANOODLE_CIRCUIT_KIT names. In basic
 // mode that is only the stand-in of the conformance kit, which runs no code of a model.
-const standInKit = (fixture, key, value) => key === "NANOODLE_CIRCUIT_KIT" && value === "{{file:kit}}" &&
-  fixture.assets?.kit?.fixture === "fixtures/circuit-kit.mjs";
+const kitCases = new Set(["media/hardware#circuit-repair", "media/hardware#case", "media/hardware#case-wrong-file"]);
+function standInKit(id, fixture) {
+  const asset = fixture.assets?.kit;
+  return kitCases.has(id) && fixture.env?.NANOODLE_CIRCUIT_KIT === "{{file:kit}}" &&
+    asset?.fixture === "fixtures/circuit-kit.mjs" && asset.ext === "mjs" && Object.keys(asset).length === 2;
+}
 
 // A mock reply or redirect can trigger a second download. Literal links in
 // basic fixtures serve as example inputs. Use kit tokens for real transfers.
+// These literal inputs must be overwritten by wires or refused before use.
+// Exempt only their reviewed graph slots. Routes, settings and replies still
+// get the full destination check, even if they contain the same text.
+const invalidVideoInputs = new Map([
+  [magixx + "mixed-reference-request", [
+    ["mix", "tvideo", "referenceImages", "stale.png"], ["mix", "tvideo", "audios", "stale.wav"],
+  ]],
+  [magixx + "audio-needs-https", [["s3", "text", null, "traffic.wav"]]],
+  [magixx + "image-alias-needs-https", [["movie", "tvideo", "images", "scene.png"]]],
+  [magixx + "clip-needs-https", [["s1", "text", null, "ref.mp4"]]],
+]);
+function checkedExecution(execution, id) {
+  const inputs = invalidVideoInputs.get(id);
+  if (!inputs) return execution;
+  // The CLI receives JSON. Expand repeated references to the same object
+  // so excluding one field cannot exempt another field that shares it.
+  const copy = JSON.parse(JSON.stringify(execution));
+  for (const [node, type, key, file] of inputs) {
+    const fields = copy.graph.nodes.find(n => n.id === node && n.type === type)?.fields;
+    const list = key && fields?.modelOpts?.[key];
+    const value = key ? Array.isArray(list) && list[0] : fields?.text;
+    if (value !== "http://cdn.example/" + file) throw new Error("Review the invalid video input in " + id + ".");
+    if (key) list[0] = null;
+    else fields.text = null;
+  }
+  return copy;
+}
 function checkDestinations(value, id) {
   if (value && typeof value === "object") {
     for (const part of Object.values(value)) checkDestinations(part, id);
@@ -133,8 +231,90 @@ function checkDestinations(value, id) {
   }
 }
 
+// Each speaker job identifies its exact request by the prompt. The fixed
+// pair can also carry the primary recording alongside two saved URLs.
+function speakerRequests(jobs, requests) {
+  const sound = value => typeof value === "string" && /^https:\/\/(?:files|cdn)\.example\/[^/]+\.wav$/.test(value);
+  return jobs.every(({ id, type, fields }) => {
+    const body = requests.find(r => r?.bodyExact?.prompt === id)?.bodyExact;
+    if (type !== "lipsync" || !body || body.model !== fields?.model) return false;
+    const pair = sound(body.left_audio) && sound(body.right_audio) && body.left_audio !== body.right_audio;
+    if (body.model === "longcat-avatar-1.5/multi") {
+      const saved = fields.modelOpts;
+      return pair && (saved?.left_audio ? sound(body.audioUrl) && body.left_audio === saved.left_audio &&
+        body.right_audio === saved.right_audio : !("audioUrl" in body));
+    }
+    const longcat = body.model === "longcat-avatar-1.6";
+    if (!longcat && body.model !== "infinitetalk") return false;
+    const mode = longcat ? body.generation_mode : body.people;
+    if (mode === "single") return sound(body.audioUrl) && !("left_audio" in body || "right_audio" in body);
+    return mode === (longcat ? "multi" : "two") && pair && !("audioUrl" in body);
+  });
+}
+
+// Only the metadata of an exported Game. Unpacking it leaves an empty
+// page. There is no game or network runtime, even if preflight regresses.
+export const networkMetadata = '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:" +
+  '"><script id="nanoodle-files">window.art={};</script><script id="nanoodle-files-networks">' +
+  'window.kitNetwork=(()=>{const settings={};const trained={' +
+  trainedPorts.map(port => '"' + port + '":{{text:stored}}').join(",") + '};})();</script>';
+
+function onlyNetworkMetadata({ page, stored, gale, ...tables } = {}) {
+  const { nanoodle, version, ...record } = gale?.json ?? {};
+  // The stored records and the incoming one use the same numbers. Only
+  // substitutions of zero bytes are allowed inside the serialized JSON.
+  return nanoodle === "trained-network" && version === 1 && isDeepStrictEqual(page, { text: networkMetadata }) &&
+    isDeepStrictEqual(stored, { json: record }) && !/[<>;]|\{\{(?!b64:z\d+\}\})/.test(JSON.stringify(record)) &&
+    Object.entries(tables).every(([key, part]) => /^z(4|8|16|32|36|144|256)$/.test(key) &&
+      isDeepStrictEqual(part, { text: "\0", repeat: Number(key.slice(1)) }));
+}
+
+// Train Network must stop before it gets code to make examples. Game
+// can consume saved weights without source, but must stop before playback.
+const chatPath = "/api/v1/chat/completions";
+function safeNetworkCase(id, { command = "run", graph: { nodes, links }, assets, inputs, settings, then, routes, expect }) {
+  if (command !== "run" || inputs || settings || then || expect?.exit !== 1) return false;
+  // An existing game can be played before its first edit request.
+  if (id === savedOverflow) {
+    if (nodes[2]?.fields?.game !== "{{text:page}}" || !onlyNetworkMetadata(assets)) return false;
+  } else if (nodes.some(n => n.type === "game" && n.fields?.game != null)) return false;
+  const gale = assets?.gale;
+  const sourceFree = gale?.json?.nanoodle === "trained-network" && Object.keys(gale).length === 1 && !("source" in gale.json);
+  const oneError = (nodeId, code) => isDeepStrictEqual(expect.errors, [{ nodeId, code }]);
+  const wire = (i, source, node, port) => links[i]?.from?.node === source && links[i].from.port === "text" &&
+    links[i].to?.node === node && links[i].to.port === port;
+  if (networkRefusals.has(id)) {
+    const [target, ports, text] = networkRefusals.get(id), [writer, source, step] = nodes;
+    // A malformed saved network and a fifth valid one have the same error
+    // code. Require each fixture to prove the intended reason for refusal.
+    const reason = ports.includes("trained5") ? "A game takes at most 4 trained networks." : "not a network from Train Network";
+    return nodes.length === 3 && writer.type === "llm" && writer.id === "writer" && !!writer.fields?.prompt &&
+      source.type === "text" && source.fields?.text === text && step.id === target && step.type === (target === "t" ? "trainnet" : "game") &&
+      links?.length === ports.length && ports.every((port, i) => wire(i, source.id, target, port)) &&
+      (text !== "{{text:gale}}" || sourceFree) && isDeepStrictEqual(expect.runError?.message, { $contains: reason }) &&
+      !routes?.length && expect.refused === target && expect.runError?.code === "invalid-input" && expect.requestCount === 0;
+  }
+  if (id === trainedGame) {
+    const game = nodes.at(-1), request = expect.requests?.[0];
+    return nodes.length === 5 && game.type === "game" && game.id === "g" && sourceFree && nodes[3].fields?.text === "{{text:gale}}" &&
+      links?.length === 4 && trainedPorts.every((port, i) => nodes[i].type === "text" && wire(i, nodes[i].id, "g", port)) &&
+      isDeepStrictEqual(routes, [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400,
+        json: { error: { message: "Stop before playing the game." } } }]) &&
+      oneError("g", "http") && expect.requestCount === 1 && expect.requests?.length === 1 &&
+      request.method === "POST" && request.path === chatPath && request.auth === true &&
+      request.bodyExact?.model === "m" && request.bodyExact.messages?.length === 2 && !!request.bodyText?.$not?.$re;
+  }
+  const t = nodes[0];
+  return nodes.length === 1 && !links?.length && t.id === "t" && t.type === "trainnet" && t.name === "Floor" &&
+    t.fields?.model === "m" && t.fields.prompt === "stone floors" &&
+    isDeepStrictEqual(routes, [{ method: "POST", path: "/chat/completions$",
+      json: { choices: [{ message: { content: "I would rather not." } }], cost: 0.01 } }]) &&
+    oneError("t", "empty-result") && expect.requestCount === 1 && expect.costUsd === 0.01 && expect.costExact === true;
+}
+
 export function basicCases(entries) {
-  const selected = entries.filter(c => samples.some(s => c.id.includes(s)));
+  const selected = entries.filter(c => videoCase(c.id) || samples.some(s => c.id.includes(s)));
   const seen = new Set();
   for (const { id, case: fixture, problems } of selected) {
     if (seen.has(id)) throw new Error("Duplicate basic case ID " + id);
@@ -150,19 +330,50 @@ export function basicCases(entries) {
     }
     // The kit merges fixture variables after installing its proxy. Keep only
     // the known values and forbid executables that shadow the normal PATH.
-    if ("programs" in fixture || Object.entries(fixture.env ?? {}).some(([key, value]) =>
-        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || standInKit(fixture, key, value) || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
+    const usesKit = fixture.command !== "inspect" && fixture.graph.nodes.some(n => n.type === "circuit" || n.type === "case");
+    // The wrong-wire case must stop at graph validation, before a kit or model can run.
+    const badWire = id === "media/hardware#case-wrong-wire" && fixture.expect?.exit === 1 &&
+      fixture.expect.runError === "invalid-target-port" && fixture.expect.requests?.length === 0 &&
+      !fixture.graph.nodes.some(n => n.type === "circuit");
+    if ("programs" in fixture || (usesKit && !badWire && !standInKit(id, fixture)) ||
+        Object.entries(fixture.env ?? {}).some(([key, value]) =>
+          !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" ||
+            key === "NANOODLE_CIRCUIT_KIT" && usesKit && standInKit(id, fixture) ||
+            path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
       throw new Error("Review the mock environment for " + id + " before running it in basic mode.");
     }
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
-    if (mediaRefusals.has(id) || audioRefusals.has(id)) {
-      const code = audioRefusals.get(id)?.[0] ?? "unsupported-model-input";
+    if (videoCase(id) && !videoRefusals.has(id) && !videoSubmissions.has(id)) {
+      throw new Error("Review the new video job " + id + " before running it in basic mode.");
+    }
+    if (mediaRefusals.has(id) || preflightRefusals.has(id)) {
+      const code = preflightRefusals.get(id)?.[0] ?? "unsupported-model-input";
       const { exit, refused, runError } = fixture.expect ?? {};
       if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
+          (videoRefusals.has(id) && (refused !== "movie" || fixture.expect.requestCount || fixture.expect.requests?.length)) ||
+          (id.startsWith(speakers) && (!fixture.graph.nodes.some(n => n.id === "writer" && n.type === "llm") ||
+            fixture.graph.links?.some(l => l.from.node === "writer" || l.to.node === "writer"))) ||
           !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== code) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
+      }
+    }
+    if (videoSubmissions.has(id)) {
+      const { exit = 0, requests, requestCount } = fixture.expect ?? {};
+      const jobs = fixture.graph.nodes.filter(n => ["ivideo", "tvideo", "lipsync", "vedit"].includes(n.type));
+      const count = videoSubmissions.get(id), poll = id === fabricDefaults || id.startsWith(speakers);
+      const last = Array.isArray(requests) && requests.at(-1);
+      if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
+          fixture.expect.ordered || jobs.length !== count ||
+          fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
+          requests.length !== count + Number(poll) || (requestCount !== undefined && requestCount !== count * (poll ? 2 : 1)) ||
+          (poll && (last?.method !== "GET" || last.path !== "/api/video/status?requestId=run-1" || last.auth !== true || last.times !== count)) ||
+          (id.startsWith(speakers) && !speakerRequests(jobs, requests.slice(0, count))) ||
+          requests.slice(0, count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
+            (r.times ?? 1) !== 1 || !r.bodyExact?.model || (poll && r.auth !== true) ||
+            (id === fabricDefaults && r.bodyExact.model !== "veed-fabric-1.0"))) {
+        throw new Error("Keep every exact video request in " + id + ".");
       }
     }
     if (id.includes("interface/node-table#")) {
@@ -196,9 +407,17 @@ export function basicCases(entries) {
         throw new Error("Keep independent Motion director edits with both accepted and rejected replies.");
       }
     }
-    if (fixture.command === "inspect") continue;
+    const networkCase = id === noExamples || id === trainedGame || networkRefusals.has(id);
+    if (fixture.command === "inspect" && !networkCase) continue;
     const { note, expect, ...execution } = fixture;
-    checkDestinations(execution, id);
+    checkDestinations(checkedExecution(execution, id), id);
+    if (networkCase) {
+      if (!safeNetworkCase(id, fixture)) throw new Error("Keep " + id + " free of local training and playback.");
+      continue;
+    }
+    if (fixture.graph.links?.some(l => /^trained\d*$/.test(l.to?.port))) {
+      throw new Error("Keep trained network playback out of basic mode in " + id + ".");
+    }
     for (const node of fixture.graph.nodes) {
       if (node.type !== "endpoint") continue;
       if (node.fields?.url !== "{{other}}/x" || !["chat", "image", "video", "audio", "json"].includes(node.fields.mode ?? "chat") ||
@@ -217,17 +436,6 @@ export function basicCases(entries) {
           !Array.isArray(routes) || routes.length !== 1 || route?.status !== 400 || fixture.expect?.exit !== 1 ||
           Object.keys(route).some(k => !["method", "path", "times", "status", "json"].includes(k))) {
         throw new Error("Keep the Face Rig request refusal in basic mode and successful fits in the full suite.");
-      }
-      continue;
-    }
-    // A whole training takes about a minute in each executor. Keep the one
-    // request and its answer without a program.
-    if (id === trainRequest) {
-      const { graph, routes } = fixture, route = routes?.[0], said = route?.json?.choices?.[0]?.message?.content;
-      if (graph.nodes.length !== 1 || graph.nodes[0].type !== "trainnet" || !Array.isArray(routes) || routes.length !== 1 ||
-          typeof said !== "string" || /```|window/.test(said) || fixture.expect?.exit !== 1 ||
-          Object.keys(route).some(k => !["method", "path", "json"].includes(k))) {
-        throw new Error("Keep Train Network's answer without a program in basic mode and whole trainings in the full suite.");
       }
       continue;
     }
@@ -274,6 +482,10 @@ export function stageCases(entries, kit, temp, reviewed) {
       const file = realpathSync(resolve(dirname(path), asset.fixture));
       if (isAbsolute(asset.fixture) || !file.startsWith(root)) throw new Error("Fixture outside conformance in " + id);
       const key = file.slice(root.length).split(sep).join("/");
+      if (asset === fixture.assets.kit && fixture.env?.NANOODLE_CIRCUIT_KIT === "{{file:kit}}" &&
+          key !== "cases/media/fixtures/circuit-kit.mjs") {
+        throw new Error("Unexpected circuit kit path in " + id);
+      }
       if (!copies.has(key)) {
         const bytes = readFileSync(file);
         files[key] = digest(bytes);
@@ -298,6 +510,7 @@ export function restoreCaseIds(result) {
 }
 
 const independent = new Set([
+  ...videoSubmissions.keys(),
   ...parallelSpeech, motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
   "provider/llm-temperature#defaults", "provider/llm-temperature#incomplete", "provider/llm-temperature#locked",
 ]);
@@ -308,7 +521,8 @@ const refusedOutputs = new Map([
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
   ...Array.from(mediaRefusals, ([id, output]) => [id, { [output]: null }]),
   ...Array.from(speechRefusals, id => [id, { "Lip Sync 3D": null }]),
-  ...Array.from(audioRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
+  ...Array.from(networkRefusals, ([id, [target]]) => [id, { LLM: null, [target === "t" ? "Floor" : "Game"]: null }]),
+  ...Array.from(preflightRefusals, ([id, [, ...outputs]]) => [id, Object.fromEntries(outputs.map(key => [key, null]))]),
   ["interface/choice-wires#selection-cli", { Pick: null }],
   ["interface/override-options#locked", { Image: null }],
   ...["bad-replacement", "list-as-text", "list-as-json", "object-as-text", "object-as-json",
@@ -401,50 +615,126 @@ export function resultShape({ report, exit }, command, id, check) {
 
 // label and names come from merge() in gaps.mjs. known says which skips and blanks are on the list there.
 export function checkRuns(result, full, check, known) {
-  check("commands", ["js", "py", "rs"], result.commands.map(c => c.name));
-  for (const { id, label = id, results, names = result.commands.map(c => c.name) } of result.cases) {
-    for (const name of names) {
+  const commands = result.commands.map(c => c.name);
+  check("commands", ["js", "py", "rs"], commands);
+  const totals = Object.fromEntries(commands.map(name => [name, { pass: 0, fail: 0, skip: 0 }]));
+  for (const { id, label = id, results, names = commands } of result.cases) {
+    // Only the basic rounds have a subset of commands. Full results must account for every CLI.
+    for (const name of full ? commands : names) {
       const r = results[name];
-      if (r?.status === "pass") continue;
-      if (full && r?.status === "skip") {
-        if (name === "rs" && /^this command lacks (x402|estimate)$/.test(r.reason)) continue;
-        if (id === "media/encoder#another-encoder" && r.reason === "no working H.264 encoder besides libx264") continue;
-        if (known?.skips(id, name, r.reason)) continue;
-      }
-      check(name + "." + label, "pass", r?.reason || r?.failures || "missing result");
+      if (r && Object.hasOwn(totals[name], r.status)) totals[name][r.status]++;
+      const blocked = full && known?.blocked(id, name);
+      if (!blocked && r?.status === "pass") continue;
+      if (full && r?.status === "skip" && known?.skips(id, name, r.reason)) continue;
+      const actual = r?.failures?.length ? r.failures : r ? { status: r.status, reason: r.reason } : "missing result";
+      check(name + "." + label, blocked ? "skip for the missing step" : "pass", actual);
     }
   }
-  if (full) for (const [name, covered] of Object.entries(result.coverage || {})) {
-    check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type] && !known?.types(name).includes(type)));
+  if (result.summary) check("summary", totals, result.summary);
+  if (full) {
+    const byId = new Map(result.cases.map(c => [c.id, c.results]));
+    for (const [name, covered] of Object.entries(result.coverage || {})) {
+      const missing = known?.types(name) ?? [];
+      check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type] && !missing.includes(type)));
+      // A coverage entry must identify a passing case in which this CLI finished that step.
+      check(name + ".unexpectedCoverage", [], Object.entries(covered).filter(([type, id]) => {
+        if (!id) return false;
+        const r = byId.get(id)?.[name];
+        return missing.includes(type) || r?.status !== "pass" || (known && !known.covered(id, type, r.observed));
+      }).map(([type]) => type));
+    }
   }
   check("cases.present", true, result.cases.length > 0);
 }
 
-// Keep removals of actual scenarios. If a selected scenario could not run,
-// checkRuns reports the failures and there is no current trace to compare.
-export function comparableTraces(previous, selected, traces) {
+const passed = ({ results }) => Object.values(results).some(run => run?.status === "pass");
+
+// Expect one shared trace whenever at least one CLI passed, including
+// refusals that sent zero requests. Check each round before publishing it.
+export function checkTraceIds(cases, traces, check) {
+  check("traceIds", cases.filter(passed).map(c => c.id).sort(), Object.keys(traces).sort());
+}
+
+// checkRuns already explains a total failure. Only suppress the old trace
+// in that case. Losing a trace after a successful run is still a change.
+export function comparableTraces(previous, cases) {
   if (!previous) return previous;
   const comparable = { ...previous };
-  for (const { id } of selected) if (!Object.hasOwn(traces, id)) delete comparable[id];
+  for (const row of cases) if (!passed(row)) delete comparable[row.id];
   return comparable;
 }
 
+// Commit to each complete normalized request and result without including
+// their contents in the report. Object member order can vary across CLIs.
+export function traceEvidence(traces) {
+  const ordered = (_, value) => value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value;
+  return Object.fromEntries(Object.entries(traces).map(([id, trace]) => {
+    if (!Array.isArray(trace?.requests)) throw new Error("Missing request list for " + id);
+    return [id, { requests: trace.requests.length, sha256: digest(JSON.stringify(trace, ordered)) }];
+  }));
+}
+
+// Validate every mock and replay claim before merging the rounds. Otherwise
+// an earlier claim can hide a bad one, or a CLI can get credit for a step
+// in another executor's round. A passing refusal is not a completed step.
+export function checkBasicCoverage({ cases, cmds, suffix }, result, check) {
+  const fixtures = new Map(cases.map(c => [c.name, c]));
+  const runs = new Map(result.cases.map(c => [c.id, c.results]));
+  check("coverage.commands" + suffix, cmds.map(c => c.name).sort(), Object.keys(result.coverage ?? {}).sort());
+  for (const { name } of cmds) {
+    for (const [type, id] of Object.entries(result.coverage?.[name] ?? {})) {
+      if (id === null) continue;
+      const fixture = fixtures.get(id), run = runs.get(id)?.[name];
+      const done = (fixture?.command ?? "run") === "run" && run?.status === "pass" && run.detail?.exit === 0 &&
+        fixture?.graph?.nodes?.some(n => n.type === type && run.detail.report?.nodes?.[n.id]?.status === "done");
+      check(name + "." + id + suffix + ".coverage." + type, true, !!done);
+    }
+  }
+}
+
 // The kit credits successful steps. For the basic request check only, count
-// Face Rig's deliberate HTTP failure and Train Network's answer without a
-// program, after verifying that the request reached the mock. The full kit
-// still requires a successful fit and a whole training in each executor.
-const stopsAfterRequest = [[faceRequest, "facerig", "r", "http"], [trainRequest, "trainnet", "t", "empty-result"]];
+// Face Rig's deliberate HTTP failure after verifying that it reached the mock.
+// The full kit still requires a successful fit in each executor.
 export function mockCoverage(result) {
+  const fit = result.cases.find(c => c.id === faceRequest);
   return Object.fromEntries(result.commands.map(({ name }) => {
     const table = Object.fromEntries(Object.entries(result.coverage[name]).filter(([, id]) => id));
-    for (const [id, type, node, code] of stopsAfterRequest) {
-      const run = result.cases.find(c => c.id === id)?.results[name], { requests, report } = run?.detail ?? {};
-      if (run?.status === "pass" && requests?.length === 1 && requests[0].method === "POST" &&
-          requests[0].path === "/api/v1/chat/completions" && report?.nodes?.[node]?.status === "error" &&
-          report.runError?.code === code) table[type] = id;
-    }
+    const run = fit?.results[name], { requests, report } = run?.detail ?? {};
+    if (run?.status === "pass" && requests?.length === 1 && requests[0].method === "POST" &&
+        requests[0].path === "/api/v1/chat/completions" && report?.nodes?.r?.status === "error" &&
+        report.runError?.code === "http") table.facerig = faceRequest;
     return [name, table];
   }));
+}
+
+// All video jobs in a fixture receive the same mock ID and download URL.
+// Jobs may overlap. Every poll still needs a prior submission and every
+// download a completed poll. Check before sorting parallel requests.
+function videoSequence(requests, expected) {
+  let sent = 0, polled = 0, downloaded = 0;
+  for (const [i, r] of requests.entries()) {
+    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin) sent++;
+    else if (r.method === "GET" && r.path === "/api/video/status?requestId=run-1" && r.auth === true && !r.origin) polled++;
+    else if (r.method === "GET" && r.path === "/v.mp4" && r.auth === false && r.origin === "other") downloaded++;
+    else return "unexpected request " + (i + 1);
+    if (sent > expected || polled > sent || downloaded > polled) return "out of order at request " + (i + 1);
+  }
+  return downloaded === expected ? "complete" : "completed " + downloaded + " of " + expected;
+}
+
+// The only basic Train Network request has a paid mock reply without
+// examples. Verify the request separately. Never credit an executed network
+// for it. The full suite still requires a successful training run.
+function trainingRequest(run) {
+  const { exit, requests, report } = run?.detail ?? {};
+  const request = requests?.[0], system = request?.body?.messages?.[0]?.content;
+  return run?.status === "pass" && exit === 1 && report?.runError?.code === "empty-result" &&
+    report.nodes?.t?.status === "error" && report.outputs?.Floor === null && report.costUsd === 0.01 && report.costExact === true &&
+    requests?.length === 1 && request.method === "POST" && request.path === chatPath && !request.origin && request.auth === true &&
+    typeof system === "string" && system.includes("small neural network") &&
+    isDeepStrictEqual(request.body, { model: "m", temperature: 0.8, stream: true, stream_options: { include_usage: true },
+      reasoning_effort: "low", messages: [{ role: "system", content: system }, { role: "user", content: "BRIEF\nstone floors" }] });
 }
 
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
@@ -452,8 +742,10 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
   const required = Object.keys(spec.nodes).filter(t => ["network", "endpoint"].includes(spec.nodes[t].runs));
   const coverage = mockCoverage(result);
+  const request = result.cases.find(c => c.id === noExamples);
   for (const { name } of result.commands) {
-    check(name + ".missingMock", [], required.filter(t => !coverage[name][t] && !missing(name).includes(t)));
+    if (required.includes("trainnet")) check(name + ".trainnetRequest", true, trainingRequest(request?.results[name]));
+    check(name + ".missingMock", [], required.filter(t => t !== "trainnet" && !coverage[name][t] && !missing(name).includes(t)));
   }
   const traces = {}, missingHeaders = new Set();
   for (const { id, results } of result.cases) {
@@ -462,6 +754,17 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       const detail = results[name].detail;
       const where = name + "." + id;
       const requests = await payload(detail.requests.map(multipartTrace), decodePng);
+      if (videoRefusals.has(id) || networkRefusals.has(id)) check(where + ".requests", [], requests);
+      if (id === trainedGame) {
+        const text = JSON.stringify(detail.requests);
+        // Even the shortest all-zero table starts with six base64 A's.
+        check(where + ".networkData", false, /A{6}|private-[a-z]+-recipe|trained-network|nanoodle-files-networks/.test(text));
+        const notes = detail.requests[0]?.body?.messages?.[1]?.content;
+        const headers = typeof notes === "string" ? Array.from(notes.matchAll(/kitNetwork\.(trained\d*): "([^"]+)"/g),
+          ([, port, title]) => [port, title]) : [];
+        check(where + ".trainedPorts", [["trained", "Tide"], ["trained2", "Dune"], ["trained3", "Reef"], ["trained4", "Gale"]], headers);
+      }
+      if (videoSubmissions.has(id)) check(where + ".sequence", "complete", videoSequence(requests, videoSubmissions.get(id)));
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and
       // retain exact order for all other traces, including submit and poll.

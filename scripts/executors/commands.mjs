@@ -296,9 +296,25 @@ export function siteChecks(site) {
     [ROOT, "scripts/check-default-models.mjs", "--site", site],
     [ROOT, "scripts/check-patchling-vendor.mjs", "--site", site],
     [ROOT, "scripts/check-motion-director.mjs", "--site", site],
+    [ROOT, "scripts/check-hardware-contract.mjs", "--site", site],
+    [ROOT, "scripts/check-trained-inputs.mjs", "--site", site],
     [ROOT, "scripts/check-video-modes.mjs", "--site", site],
+    [ROOT, "scripts/check-video-modalities.mjs", "--site", site],
     [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
   ];
+}
+
+export async function checkBundleExports(js, site, check) {
+  const { stdout } = await execute([process.execPath, "--experimental-vm-modules",
+    "scripts/executors/bundle-exports.mjs", js, site], ROOT);
+  const result = JSON.parse(stdout), counts = {};
+  for (const bundle of ["maker", "browser"]) {
+    const { modules, exports, differences } = result[bundle];
+    counts[bundle + "Modules"] = modules;
+    counts[bundle + "Exports"] = exports;
+    for (const { name, expected, found } of differences) check(bundle + "." + name, expected, found);
+  }
+  return counts;
 }
 
 export async function synchronized(dirs, check, site = ROOT) {
@@ -319,11 +335,17 @@ export async function synchronized(dirs, check, site = ROOT) {
       check(script, "pass", error.message);
     }
   }
+  let bundles;
+  try {
+    bundles = await checkBundleExports(js, site, (name, a, b) => check("exports." + name, a, b));
+  } catch (error) {
+    check("exports", "pass", error.message);
+  }
   const manifest = repo => manifestIndex(read(join(repo, "conformance/MANIFEST.sha256")));
   const master = manifest(js);
   for (const name of ["py", "rs"]) {
     check(name + ".manifest", master, manifest(dirs[name]));
     check(name + ".table", json(join(js, "conformance/nodes.json")), json(join(dirs[name], "conformance/nodes.json")));
   }
-  return { sharedFiles: Object.keys(master).length, sharedAssets: runtimeAssets(master) };
+  return { sharedFiles: Object.keys(master).length, sharedAssets: runtimeAssets(master), bundles };
 }

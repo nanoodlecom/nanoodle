@@ -213,6 +213,18 @@ async function browser() {
       ok(await run(`shownPorts("${id}", "out")`) === want, `the ${id} step shows the outputs its model returns: ${await run(`shownPorts("${id}", "out")`)}`);
     await four({ mesh: step("tripo3d/v2.5", { image: "photo" }) }, ["mesh"], ({ posts, cards }, at) =>
       ok(posts.length === 1 && JSON.stringify(cards.mesh.out) === '{"model":"https://files.example.test/mesh.glb"}', "a mesh is kept as its link, with nothing beside it" + at + JSON.stringify(cards.mesh)));
+    // A whole settings object replaces saved settings. Spreading the text would send one numbered field per character.
+    await four({ mesh: step("tripo3d/v2.5", { image: "photo", modelOpts: '={"quad":true,"face_limit":8000}' }, { quad: false, auto_size: true }) }, ["mesh"], ({ posts }, at) => {
+      const [body] = posts;
+      ok(posts.length === 1 && body.quad === true && body.face_limit === 8000 && !("auto_size" in body) && !Object.keys(body).some((k) => /^\d+$/.test(k)),
+        "the mesh request keeps typed JSON options only" + at + JSON.stringify(body));
+    });
+    await four({ mesh: step("tripo3d/v2.5", { image: "photo", modelOpts: "=[]" }) }, ["mesh"], ({ posts, cards }, at) =>
+      ok(!posts.length && cards.mesh.error.includes("modelOpts"), "the mesh step refuses a list in place of an options object" + at + JSON.stringify(cards.mesh)));
+    for (const port of ["modelOpts.quad", "loras"]) {
+      await four({ mesh: step("tripo3d/v2.5", { image: "photo", [port]: port === "loras" ? "=[]" : "=yes" }) }, ["mesh"], ({ posts, cards }, at) =>
+        ok(!posts.length && cards.mesh.error.includes("has no input") && cards.mesh.error.includes(port), "3D keeps " + port + " unsupported" + at + JSON.stringify(cards.mesh)));
+    }
     await four({ report: step("meshy/print/analyze", { model: "mesh" }) }, ["report"], ({ posts, cards: { report } }, at) =>
       ok(posts.length === 1 && report.status === "done" && /"holes": 2/.test(report.out.text) && !report.out.model && /watertight/.test(report.text), "a report is a result, and it is shown" + at + JSON.stringify(report)));
     await four({ relief: step("meshy/relief", { image: "photo" }, { should_generate_model: false }) }, ["relief"], ({ posts, cards: { relief } }, at) =>

@@ -7,11 +7,15 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
-import { gaps, lacks, ranOn } from "./executors/gaps.mjs";
+import { catalogDifferences } from "./executors/contract.mjs";
+import { staleSchedule } from "./executors/scheduled-prices.mjs";
+import { gaps, lacks, ranOn, scenarioId } from "./executors/gaps.mjs";
+import { traceEvidence } from "./executors/protocols.mjs";
+import { faceRequest, trainRequest } from "./executors/surveys.mjs";
 import { basicGroups } from "./executors/report.mjs";
 import { audioPrices } from "./executors/audio-prices.mjs";
 import { speechRequests } from "./executors/speech-requests.mjs";
-import { checkAudioCoverage, checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
+import { checkAudioCoverage, checkCatalogEvidence, checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
   publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
@@ -156,13 +160,15 @@ try {
 
 const sourceFiles = { js: { "src/runtime.mjs": "digest" }, py: { "estimate.py": "digest" }, rs: { "src/main.rs": "digest" } };
 const setup = { ...selected, expected: commit, build, guide: releases, installedFiles: sourceFiles };
-const revisions = { site: { commit } }, provider = reviewedVideo();
+const revisions = { site: { commit, dirty: false } }, provider = reviewedVideo();
 const checkedAtEnd = { live: build, installed: releases, releases, releaseFiles, provider };
 for (const [name, version] of Object.entries(releases)) {
-  revisions[name] = { version, installed: { version }, commit };
+  revisions[name] = { version, installed: { version }, commit, dirty: false };
   checkedAtEnd[name] = commit;
 }
-const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build } };
+const report = { ok: true, ...current, revisions, checkedAtEnd, provider, sourceFiles, guide: releases, deployment: { build },
+  failures: [], changes: [], media: { missing: [] }, advertised: { player: releases.js, directory: releases.js },
+  knownGaps: Object.entries(gaps).map(([type, { missing, why }]) => ({ type, missing, why })) };
 const baseline = JSON.parse(readFileSync(new URL("./executors/baseline.json", import.meta.url)));
 const sourceVideo = Object.values(baseline.provider).reduce((n, row) => n + row.cases, 0);
 const chat = baseline.fixtures.chat.cases, decision = baseline.fixtures.decision.cases;
@@ -174,13 +180,18 @@ assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
 const page = { pass: common, fail: 0 }, sdk = { pass: common + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
 report.estimates = { shared, sourceVideo, chat, decision, audio, surfaces };
-report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
-const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
-const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
-report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [], scheduled: [], staleSchedules: [] };
+const video = JSON.parse(readFileSync(new URL("./executors/video-index.json", import.meta.url)));
+report.videoCatalog = { models: Object.keys(video).length, initialSnapshot: video, snapshot: video, changes: [], duringRun: [] };
+const snapshot = JSON.parse(readFileSync(new URL("./executors/model-index.json", import.meta.url)));
+const models = Object.fromEntries(catalogKinds.map(kind => [kind, Object.keys(snapshot[kind]).length]));
+const at = Date.UTC(2027, 0, 1, 2);
+const staleSchedules = Object.keys(snapshot.chat).filter(id => staleSchedule(snapshot.chat[id], at));
+report.modelCatalogs = { initial: models, models, initialSnapshot: snapshot, snapshot, changes: [], duringRun: [],
+  initialChatObservedAt: at, chatObservedAt: at, scheduled: [], staleSchedules };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
-const { batches, inspections } = inspectionBatches(baseline);
+const declarations = inspectionBatches(baseline);
+const { batches, inspections } = declarations;
 const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
 assert(onlyNodes.batches > 0);
 const saved = [...Object.values(baseline.player.apps), ...(baseline.player.starter ? [baseline.player.starter] : [])];
@@ -197,7 +208,24 @@ const speechCounts = {
   speechRequests: speech.reduce((n, c) => n + c.graph.nodes.filter(node => node.type === "tts").length, 0),
   speechRequestCases: speech.length,
 };
-report.counts = { batches, inspections, ...speechCounts };
+const totals = {
+  ...declarations, playerSettings: baseline.player.controls.defaults.length,
+  editorControls: Object.values(baseline.editor).flatMap(c => [
+    ...Object.values(c.controls), ...Object.values(c.widgets ?? {})]).flat().length,
+  runControls: Object.keys(baseline.runControls).length,
+  apps: saved.length - Number(!!baseline.player.starter),
+  localApps: Object.values(baseline.player.apps).filter(app => app.local).length,
+  starterSteps: Object.keys(baseline.player.starter.steps).length,
+  replayInputs: Object.values(baseline.replayFields).flatMap(row => row.inputs).length,
+  replaySettings: Object.values(baseline.replayFields).flatMap(row => row.settings).length,
+  kitCases: Object.values(baseline.fixtures.groups).reduce((n, count) => n + count, 0),
+  caseGroups: Object.keys(baseline.fixtures.groups).length, httpGroups: Object.keys(baseline.fixtures.http).length,
+};
+assert.equal(totals.types, Object.keys(baseline.nodes).length);
+assert.equal(totals.settings, Object.values(baseline.nodes).flatMap(n => n.settings).length);
+assert.equal(totals.inputFields, Object.values(baseline.nodes).flatMap(n => n.inputs).length);
+report.counts = { ...totals, ...speechCounts, ...baseline.bundles,
+  sharedFiles: Object.keys(baseline.sharedAssets).length, overlayPlans: 1 };
 report.basicCases = structuredClone(baseline.basicCases);
 assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", ...(Object.keys(gaps).length ? ["gaps"] : []), "inputs", "mock", "overrides", "replay", "workflow"]);
 for (const [group, field] of Object.entries(basicGroups)) {
@@ -211,7 +239,87 @@ for (const [group, field] of Object.entries(basicGroups)) {
   if (group === "gaps") assert.equal(report.gaps.js.pass, 0);
   else assert.equal(report[group].js.pass, ids.length);
 }
+// Use the last eligible case per type. CI must allow different choices
+// while requiring an actual completed step in the named case.
+report.mockCoverage = {};
+for (const name of Object.keys(releases)) {
+  const covered = report.mockCoverage[name] = { facerig: faceRequest };
+  for (const [id, trace] of Object.entries(baseline.protocols)) {
+    const label = report.basicCases.mock.find(label => scenarioId(label) === id);
+    if (trace.exit || !ranOn(label, name)) continue;
+    for (const [node, step] of Object.entries(trace.report.nodes)) {
+      const type = baseline.fixtures.mockNodes[id][node];
+      if (type && step.status === "done") covered[type] = id;
+    }
+  }
+}
+const traces = group => Object.fromEntries(baseline.basicCases[group].map(scenarioId).map(id => [id, baseline.protocols[id]]));
+report.protocolEvidence = { mock: traceEvidence(traces("mock")), replay: traceEvidence(traces("replay")) };
+report.replayFields = baseline.replayFields;
 checkSnapshot(setup, report);
+
+// The CLI verdict and passing totals alone cannot establish coverage.
+for (const [field, count] of Object.entries(totals)) {
+  for (const changed of [undefined, count + 1]) {
+    const counts = { ...report.counts, [field]: changed };
+    if (changed === undefined) delete counts[field];
+    assert.throws(() => checkSnapshot(setup, { ...report, counts }), new RegExp(field));
+  }
+}
+for (const changed of [{ failures: [{}] }, { changes: [{}] }, { failures: undefined }, { changes: undefined },
+  { refreshed: true }, { media: { missing: ["libx264"] } }, { knownGaps: undefined }, { knownGaps: [{}] },
+  { revisions: { ...revisions, py: { ...revisions.py, dirty: true } } },
+  { counts: { ...report.counts, sharedFiles: 0 } }, { counts: { ...report.counts, overlayPlans: 0 } },
+  { advertised: { player: releases.js } }, { advertised: { player: "0.0.1", directory: releases.js } }]) {
+  assert.throws(() => checkSnapshot(setup, { ...report, ...changed }));
+}
+for (const field of ["inputs", "settings"]) {
+  const replayFields = structuredClone(report.replayFields);
+  Object.values(replayFields).find(row => row[field].length)[field][0] = "other.value";
+  assert.throws(() => checkSnapshot(setup, { ...report, replayFields }), /replay fields/);
+}
+for (const group of ["mock", "replay"]) {
+  const original = report.protocolEvidence[group];
+  const empty = Object.keys(original).find(id => original[id].requests === 0);
+  assert(empty);
+  for (const edit of [data => delete data[empty], data => delete data[trainRequest],
+    data => data[trainRequest].requests++, data => data[trainRequest].sha256 = data[empty].sha256]) {
+    const changed = structuredClone(original);
+    edit(changed);
+    const protocolEvidence = { ...report.protocolEvidence, [group]: changed };
+    assert.throws(() => checkSnapshot(setup, { ...report, protocolEvidence }), /protocol evidence/);
+  }
+}
+for (const edit of [c => delete c.js.game, c => delete c.py, c => c.rs.trainnet = trainRequest,
+  c => c.js.facerig = trainRequest, c => c.py.image = "missing", c => c.rs.llm = c.rs.music]) {
+  const mockCoverage = structuredClone(report.mockCoverage);
+  edit(mockCoverage);
+  assert.throws(() => checkSnapshot(setup, { ...report, mockCoverage }), /mock coverage/);
+}
+
+// Numbers alone do not show a dropped field, a mid-run change or a wrong
+// discount annotation. Simulate these without accessing a live catalog.
+{
+  const changed = structuredClone(snapshot);
+  const id = "TEE/hy4.1-flash";
+  changed.chat[id].pricing.prompt *= 2;
+  const changes = catalogDifferences("modelCatalogs.chat", snapshot.chat, changed.chat);
+  const updated = { ...report.modelCatalogs, snapshot: changed, changes, duringRun: changes };
+  checkCatalogEvidence(report.videoCatalog, updated);
+  for (const patch of [{ changes: [] }, { duringRun: [] }, { initialSnapshot: undefined },
+    { changes: [{ ...changes[0], model: id + ".pricing" }] }, { chatObservedAt: at - 1 },
+    { scheduled: [changes[0].path] }, { staleSchedules: [...staleSchedules, id] }]) {
+    assert.throws(() => checkCatalogEvidence(report.videoCatalog, { ...updated, ...patch }),
+      /catalog|chat observation|scheduled price|stale pricing window/);
+  }
+  const first = { ...video, "returning.model": { defaults: { height: 768 } } };
+  const removed = JSON.parse(JSON.stringify(catalogDifferences("videoCatalog", first, video)));
+  const earlier = { ...report.videoCatalog, initialSnapshot: first, duringRun: removed };
+  checkCatalogEvidence(earlier, report.modelCatalogs);
+  for (const patch of [{ changes: removed }, { duringRun: [] }, { initialSnapshot: undefined }]) {
+    assert.throws(() => checkCatalogEvidence({ ...earlier, ...patch }, report.modelCatalogs), /video catalog/);
+  }
+}
 // The report and baseline could agree even if a speech batch was dropped
 // from both. Check the reviewed digests and catalog membership separately.
 const [batch] = speech;
@@ -262,7 +370,7 @@ for (const [name, surface] of Object.entries(surfaces)) {
     assert.throws(() => checkSnapshot(setup, { ...report, estimates }), new RegExp("price checks for " + name));
   }
 }
-for (const [field, total] of Object.entries(speechCounts)) {
+for (const [field, total] of Object.entries({ ...speechCounts, ...baseline.bundles })) {
   for (const count of [undefined, null, 0, total - 1, total + 1, total - 0.5, String(total)]) {
     const counts = { ...report.counts, [field]: count };
     if (count === undefined) delete counts[field];
