@@ -1201,6 +1201,27 @@ const exampleCase = results => ({
   cases: [{ id: "example", results }],
 });
 {
+  const sent = sampleRun("/api/v1/audio/transcriptions");
+  const file = { formFile: true, filename: "clip.wav", mime: "audio/wav", bytes: Buffer.from([0, 128, 255]).toJSON() };
+  sent.detail.requests[0].form = { file: [file, file], note: "text", model: "one" };
+  sent.detail.requests.push({ method: "POST", path: "/echo", headers: {}, body: file });
+  const py = structuredClone(sent), changed = py.detail.requests[0].form.file;
+  changed[1] = structuredClone(file);
+  changed[1].bytes.data[1]++;
+  const run = exampleCase({ js: sent, py, rs: sent }), changes = [];
+  const trace = await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, changes), ["example"]);
+  const [upload, echo] = trace.example.requests;
+  const bytes = { type: "Buffer", length: 3, sha256: createHash("sha256").update(Buffer.from([0, 128, 255])).digest("hex") };
+  assert.deepEqual(upload.form, { model: "one", note: "text", file: [{ ...file, bytes }, { ...file, bytes }] });
+  assert.deepEqual(echo.body, file);
+  assert.deepEqual(file.bytes.data, [0, 128, 255]);
+  assert.deepEqual(changes.map(c => c.path), ["py.example.requests[0].form.file[1].bytes.sha256"]);
+  for (const bad of [-1, 256, 0.25, "1", null]) {
+    changed[1].bytes.data[0] = bad;
+    await assert.rejects(protocols(run, { nodes: {} }, undefined, () => {}, ["example"]), /Invalid multipart/);
+  }
+}
+{
   const id = "provider/motion-answers#answers-with-small-mistakes";
   const graph = { nodes: ["a", "b"].map(id => ({ id, type: "motiondirector",
     fields: { prompt: "edit " + id, model: "m", plan: "{}" } })), links: [] };

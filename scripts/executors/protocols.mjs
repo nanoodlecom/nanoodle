@@ -299,6 +299,25 @@ const refusedOutputs = new Map([
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 
+// The kit serializes multipart file bytes as a Node Buffer. Hash just this
+// array so a single changed sample is visible without committing a line per
+// byte. Preserve repeated fields, filenames, types and ordinary JSON.
+function multipartTrace(request) {
+  if (!request.form || typeof request.form !== "object" || Array.isArray(request.form)) return request;
+  function part(value) {
+    if (Array.isArray(value)) return value.map(part);
+    if (value?.formFile !== true) return value;
+    const bytes = value.bytes;
+    if (bytes?.type !== "Buffer" || Object.keys(bytes).length !== 2 || !Array.isArray(bytes.data) ||
+        bytes.data.some(n => !Number.isInteger(n) || n < 0 || n > 255)) {
+      throw new Error("Invalid multipart file bytes in the conformance trace.");
+    }
+    return { ...value, bytes: { type: bytes.type, length: bytes.data.length, sha256: digest(Buffer.from(bytes.data)) } };
+  }
+  const form = Object.fromEntries(Object.entries(request.form).map(([key, value]) => [key, part(value)]));
+  return { ...request, form };
+}
+
 // PNG encoders produce different bytes for the same pixels. Preserve dimensions,
 // MIME type and every decoded channel. Keep short, ordinary text legible in diffs.
 export async function payload(value, decodePng) {
@@ -420,7 +439,7 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       if (results[name]?.status !== "pass") continue;
       const detail = results[name].detail;
       const where = name + "." + id;
-      const requests = await payload(detail.requests, decodePng);
+      const requests = await payload(detail.requests.map(multipartTrace), decodePng);
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and
       // retain exact order for all other traces, including submit and poll.

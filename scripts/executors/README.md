@@ -415,7 +415,11 @@ versions, deployment and upstream commits must stay current through the last
 check. The job compares the actual case names in `basicCases` with the
 reviewed selection for all six groups. Every CLI must pass that entire
 selection. It also checks the expected number of graph inspections and
-individual price cases, including groups with several prices.
+individual price cases, including groups with several prices. It rebuilds
+the audio price and speech request inventories from the reviewed model
+list, verifies their digests and requires every speech batch in the catalog
+checks. The report must include all speech models and requests and the
+correct number of audio quotes on each surface.
 
 ## What the check verifies
 
@@ -637,7 +641,9 @@ individual price cases, including groups with several prices.
   must report that one request, the error on Face Rig, no fitted output
   and zero charge. Only the full run checks a successful fit and its outputs.
   Traces keep the request content type, authorization scheme and custom header
-  names without recording credential values.
+  names without recording credential values. For each multipart upload,
+  the trace records the field name, filename, MIME type, byte length and
+  SHA-256 digest. Repeated fields keep their order.
   If one command fails, the checker still compares the two successful runs.
   If all fail, the report lists the failures without marking the protocol
   as removed. Removing the scenario itself still shows up as a change.
