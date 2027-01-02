@@ -52523,7 +52523,7 @@ window.NoodleApp = (function () {
       const each = tier && _num(tier.reference_image_or_audio);
       if(each!=null) usd += each * refCount;
     }
-    if(usd!=null && isFinite(usd) && !((nodeFilter==="v2v" || (!nodeFilter && videoOn)) && videoClipJob(p))) usd *= pricingMultiplier(p, f);   // num_samples: every sample is a billed clip
+    if(usd!=null && isFinite(usd) && !((nodeFilter==="v2v" || (!nodeFilter && videoWired)) && videoClipJob(p))) usd *= pricingMultiplier(p, f);   // num_samples: every sample is a billed clip
     if(usd!=null && isFinite(usd)) usd += (_num(p.fixed_per_request) || 0) + videoRefFeeUsd(p, f);
     return usd;
   }

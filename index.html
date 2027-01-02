@@ -11425,7 +11425,7 @@ function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCt
     if(per!=null) usd += per * refCount;
   }
   // multiplier_parameter (Mirelo SFX 2.0 num_samples): every requested sample is a billed clip.
-  if(usd!=null && isFinite(usd) && !((nodeFilter==="v2v" || (!nodeFilter && videoOn)) && videoClipJob(p))) usd *= pricingMultiplier(p, f);
+  if(usd!=null && isFinite(usd) && !((nodeFilter==="v2v" || (!nodeFilter && videoWired)) && videoClipJob(p))) usd *= pricingMultiplier(p, f);
   if(usd!=null && isFinite(usd)) usd += (_num(p.fixed_per_request) || 0) + videoRefFeeUsd(p, f);
   return usd;
 }
