@@ -2,16 +2,22 @@
   "name": "starport-radio",
   "entry": "Give four characters their own voices with one Voice Network.",
   "source": "starport-radio-take.mp4",
-  "sourceNote": "Use scripts/face/make-cast.mjs, then record-cast.mjs to render the saved Starport Radio game at 20 fps. Each cue taps the named character's portrait. The WAVs come from the same Voice Network that moves the mouths.",
+  "sourceNote": "Use scripts/face/make-cast.mjs, then record-cast.mjs to render the saved Starport Radio game at 20 fps. Each cue taps the named character's portrait. The WAVs come from the same Voice Network that moves the mouths. The recording uses the Studio 4 Voice Network from nanoodle 0.40.0.",
   "width": 960,
   "fps": 20,
   "crf": 22,
+  "audioKbps": 112,
+  "kicker": "Nanoodle · Studio 4",
   "title": "Four voices, one Network",
   "subtitle": "Give each character a voice that stays with them",
-  "titleFrameAt": 0.1,
+  "titleFrameAt": 6.4,
+  "titleBand": 0.25,
+  "titleZoom": {
+    "cy": 376
+  },
   "voice": {
     "model": "recorded",
-    "voice": "Starport Radio cast"
+    "voice": "Starport Radio cast, Studio 4"
   },
   "cues": [
     {
@@ -27,7 +33,7 @@
       }
     },
     {
-      "at": 3.75,
+      "at": 3.85,
       "speaker": "sol",
       "text": "Type a line and tap a face.",
       "i18n": {
@@ -39,7 +45,7 @@
       }
     },
     {
-      "at": 6.1,
+      "at": 6.25,
       "speaker": "lux",
       "text": "Who's flying the ship?",
       "i18n": {
@@ -51,7 +57,7 @@
       }
     },
     {
-      "at": 8.25,
+      "at": 8.3,
       "speaker": "moss",
       "text": "Who's flying the ship?",
       "i18n": {
@@ -63,7 +69,7 @@
       }
     },
     {
-      "at": 10.3,
+      "at": 10.4,
       "speaker": "pip",
       "text": "Wait! Nobody's flying the ship?",
       "i18n": {
@@ -75,7 +81,7 @@
       }
     },
     {
-      "at": 13.05,
+      "at": 13.4,
       "speaker": "sol",
       "text": "Relax. I'm flying the ship.",
       "i18n": {
@@ -87,7 +93,7 @@
       }
     },
     {
-      "at": 15.75,
+      "at": 16.15,
       "speaker": "moss",
       "text": "Save the game and take us with you.",
       "i18n": {

@@ -2,10 +2,12 @@
   "name": "starport-takes",
   "entry": "Give one character four ways to say a line.",
   "source": "starport-takes-raw.mp4",
-  "sourceNote": "Build with scripts/face/make-cast.mjs, then run record-cast.mjs in the same directory with starport-takes as its second argument. Each cue selects Take 1–4 and taps the named portrait. The game itself supplies the voice and mouth timing.",
+  "sourceNote": "Build with scripts/face/make-cast.mjs, then run record-cast.mjs in the same directory with starport-takes as its second argument. Each cue selects Take 1–4 and taps the named portrait. The game itself supplies the voice and mouth timing. The recording uses the Studio 4 Voice Network from nanoodle 0.40.0.",
   "width": 960,
   "fps": 20,
   "crf": 22,
+  "audioKbps": 112,
+  "kicker": "Nanoodle · Studio 4",
   "title": "One line, four takes",
   "subtitle": "Choose a reading and keep the same voice",
   "titleFrameAt": 5.9,
@@ -15,7 +17,7 @@
   },
   "voice": {
     "model": "recorded",
-    "voice": "Starport Radio cast"
+    "voice": "Starport Radio cast, Studio 4"
   },
   "cues": [
     {
@@ -58,7 +60,7 @@
       }
     },
     {
-      "at": 7.55,
+      "at": 7.5,
       "speaker": "pip",
       "take": 3,
       "text": "Can you hear me up here?",
@@ -84,7 +86,7 @@
       }
     },
     {
-      "at": 11.8,
+      "at": 11.85,
       "speaker": "moss",
       "take": 4,
       "text": "I heard you the first time!",

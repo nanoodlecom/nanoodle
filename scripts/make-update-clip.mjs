@@ -19,7 +19,7 @@
 // Needs ffmpeg + ffprobe (libass) on PATH, and Playwright for the logo card
 // (NANOODLE_PLAYWRIGHT=/path/to/playwright/index.mjs, same as smoke-first-run.mjs).
 // Spec (scripts/update-clips/<name>.json):
-//   { name, entry:"updates.json text prefix", source, ss?, to?, width?, fps?, crf?,
+//   { name, entry:"updates.json text prefix", source, ss?, to?, width?, fps?, crf?, audioKbps?,
 //     blur?:[{x,y,w,h}] (source px — the balance chip), extend?:"freeze"|"loop",
 //     title:"⚖️ Decide node", subtitle?:"picks the best image", titleFrameAt: clip seconds
 //     (a frame that SHOWS the feature — usually the finished result), titleZoom?:{cx,cy,scale}
@@ -60,6 +60,8 @@ const API = "https://nano-gpt.com";
 const LANGS = ["en", "es", "fr", "de", "pt", "ja"];
 
 const W = spec.width || 960, FPS = spec.fps || 20, CRF = spec.crf || 24;
+const audioKbps = spec.audioKbps ?? (spec.music ? 96 : 72);
+if (!Number.isInteger(audioKbps) || audioKbps < 32 || audioKbps > 192) throw new Error("Expected a mono AAC rate of 32 to 192 kb/s");
 const HOLD = spec.titleHold || 1.4;   // title frame on screen alone (first frame = poster)
 const XF = 0.3;                        // title frame → take crossfade
 const XF2 = 0.4;                       // take → logo crossfade
@@ -302,7 +304,7 @@ const out = join(outDir, `${spec.name}.mp4`);
       "-i", norm,
       "-filter_complex", g.join(";"), "-map", "[v]", "-map", "3:a",
       "-c:v", "libx264", "-preset", "veryslow", "-crf", String(CRF), "-tune", "animation", "-pix_fmt", "yuv420p",
-      "-c:a", "aac", "-b:a", spec.music ? "96k" : "72k", "-ac", "1", "-t", T.toFixed(3), "-movflags", "+faststart", out]);
+      "-c:a", "aac", "-b:a", audioKbps + "k", "-ac", "1", "-t", T.toFixed(3), "-movflags", "+faststart", out]);
 }
 const audioSeconds = Number(probe(out, "stream=codec_type,duration").split("\n").find(s => s.startsWith("audio,"))?.split(",")[1]);
 if (!Number.isFinite(audioSeconds) || Math.abs(audioSeconds - T) > 0.1) throw new Error("The encoded audio does not span the clip");
