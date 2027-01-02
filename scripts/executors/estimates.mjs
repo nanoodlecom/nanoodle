@@ -176,8 +176,8 @@ export async function pagePrices(root, page, cases) {
     try {
       if (model) {
         if (videoRow !== model) {
-          videoRow = model;
           entry = app ? model : normalize.video(model);
+          videoRow = model;
         }
         // Mark the label as inspected so the pages never load media.
         if (Object.hasOwn(row, "audioSeconds")) {

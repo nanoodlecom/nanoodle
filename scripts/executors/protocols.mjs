@@ -167,7 +167,9 @@ const invalidVideoInputs = new Map([
 function checkedExecution(execution, id) {
   const inputs = invalidVideoInputs.get(id);
   if (!inputs) return execution;
-  const copy = structuredClone(execution);
+  // The CLI receives JSON. Expand repeated references to the same object
+  // so excluding one field cannot exempt another field that shares it.
+  const copy = JSON.parse(JSON.stringify(execution));
   for (const [node, type, key, file] of inputs) {
     const fields = copy.graph.nodes.find(n => n.id === node && n.type === type)?.fields;
     const list = key && fields?.modelOpts?.[key];
