@@ -454,8 +454,42 @@ export function trimDetail(description) {
     kept.push(s);
   }
   let detail = kept.join(" ").replace(/^(?:It(?:'s| is)|They(?:'re| are))\s+/, "");
-  if (detail.length > 220) detail = detail.slice(0, 217).replace(/\s+\S*$/, "") + "…";
+  if (detail.length > 220) detail = shortenLongDetail(detail);
   return detail;
+}
+
+// Keep long first sentences from ending mid-list-item or inside parentheses.
+function shortenLongDetail(detail) {
+  const limit = 217;
+  const pairs = { "(": ")", "[": "]", "{": "}" };
+  const stack = [];
+  let boundary = -1;
+  let word = -1;
+  let outerWord = -1;
+  for (let i = 0; i < detail.length && i <= limit; i++) {
+    const ch = detail[i];
+    if (Object.hasOwn(pairs, ch)) {
+      stack.push(pairs[ch]);
+      continue;
+    }
+    if (stack.length && ch === stack[stack.length - 1]) {
+      stack.pop();
+      continue;
+    }
+    if (/[,;:]/.test(ch) && /\s/.test(detail[i + 1] || "") && !stack.length && i >= 60) boundary = i;
+    if (/\s/.test(ch)) {
+      word = i;
+      if (!stack.length) outerWord = i;
+    }
+  }
+  if (boundary >= 60) return detail.slice(0, boundary) + "…";
+  let cut = outerWord > 0 ? outerWord : word;
+  if (cut <= 0) cut = limit;
+  let short = detail.slice(0, cut).trimEnd();
+  // Don't leave a dangling conjunction, preposition, or article.
+  const dangling = /(?:[\s,;:–—-]+|\s+\b(?:and|or|with|for|to|of|the|a|an|in|on|at|by|from|up|your|its))$/i;
+  while (dangling.test(short)) short = short.replace(dangling, "").trimEnd();
+  return short + "…";
 }
 
 function kindNoun(kind) {

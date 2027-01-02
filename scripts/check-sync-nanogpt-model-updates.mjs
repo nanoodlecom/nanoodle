@@ -20,6 +20,7 @@ import {
   selectPending,
   shouldStopFetching,
   toChangelogText,
+  trimDetail,
 } from "./lib/nanogpt-updates.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -432,6 +433,39 @@ for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
     id: "1448", date: "2026-11-07", title: "Quantization Removed From Auto",
     text: "The Auto row in provider lists no longer shows a quantization label."
   }).skip === true);
+}
+
+// Long announcements should stop between list items, not mid-phrase.
+{
+  const qwen = "Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching, and toggleable reasoning (off by default; low, medium, high, or max effort) across a 1,048,576-token context window and up to 32,768 output tokens.";
+  const expected = "Built on Qwen4 35B A3B (35B total, 3B active parameters) with runtime FP8 abliteration, it supports text and image inputs, tool calling, parallel tool calls, structured outputs, prompt caching…";
+  const got = trimDetail(qwen);
+  check("long description stops between complete list items", got === expected, got);
+
+  const numeric = "This model generates detailed images with a maximum context of 1,048,576 tokens and accepts reference images, sketches, and layouts, while producing " + "very ".repeat(30) + "long output.";
+  const numericExpected = "This model generates detailed images with a maximum context of 1,048,576 tokens and accepts reference images, sketches, and layouts…";
+  const numericGot = trimDetail(numeric);
+  check("long description keeps complete clauses", numericGot === numericExpected, numericGot);
+
+  const paren = "Create cinematic videos from text prompts or reference images using a unified generation pipeline that supports " + "native audio and camera controls ".repeat(2) + "(including slow motion, tracking shots, dramatic lighting, and many other camera movements with detailed control over every frame) and saves the result.";
+  const parenGot = trimDetail(paren);
+  check("long description does not cut inside a parenthetical", (parenGot.match(/\(/g) || []).length === (parenGot.match(/\)/g) || []).length && parenGot.length <= 218 && parenGot.endsWith("…"), parenGot);
+
+  const plainLong = "Generate detailed illustrations from written descriptions while preserving the appearance of characters clothing locations lighting and artistic styles across many different scenes" + " additional scenes".repeat(8);
+  const plainGot = trimDetail(plainLong);
+  const plainPrefix = plainGot.slice(0, -1);
+  check("long description without clauses falls back to a word boundary", plainGot.length <= 218 && plainGot.endsWith("…") && plainLong.startsWith(plainPrefix) && /\s/.test(plainLong[plainPrefix.length]), plainGot);
+
+  const edge = "Start " + "x".repeat(105) + " " + "y".repeat(99) + " and " + "z".repeat(30);
+  const edgeGot = trimDetail(edge);
+  check("fallback removes a dangling conjunction", edgeGot === "Start " + "x".repeat(105) + " " + "y".repeat(99) + "…", edgeGot);
+
+  const short = "Generate images with native transparent backgrounds. Edit existing pictures.";
+  check("short description stays unchanged", trimDetail(short) === short);
+  const exact = "a".repeat(109) + " " + "b".repeat(109) + ".";
+  check("description at the length limit stays unchanged", trimDetail(exact) === exact);
+  const sentences = "A".repeat(120) + ". " + "B".repeat(120) + ".";
+  check("later sentences are dropped when they do not fit", trimDetail(sentences) === "A".repeat(120) + ".");
 }
 
 // The scheduled freshness mode fails closed and never writes, even with auto-push set.
