@@ -1,0 +1,116 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "name",
+      "type": "text",
+      "name": "Type a name here",
+      "x": 40,
+      "y": 40,
+      "w": 500,
+      "fields": {
+        "text": "Maya"
+      }
+    },
+    {
+      "id": "cloth",
+      "type": "upload",
+      "name": "Letter cloth",
+      "x": 40,
+      "y": 270,
+      "w": 240,
+      "fields": {
+        "image": "",
+        "texture": {
+          "v": 1,
+          "a": 417,
+          "b": -1,
+          "mix": 0.5,
+          "seed": 1,
+          "size": 256
+        }
+      }
+    },
+    {
+      "id": "back",
+      "type": "upload",
+      "name": "Background cloth",
+      "x": 300,
+      "y": 270,
+      "w": 240,
+      "fields": {
+        "image": "",
+        "texture": {
+          "v": 1,
+          "a": 694,
+          "b": -1,
+          "mix": 0.5,
+          "seed": 1,
+          "size": 256
+        }
+      }
+    },
+    {
+      "id": "sewn",
+      "type": "lettering",
+      "name": "Sewn name",
+      "x": 640,
+      "y": 40,
+      "w": 400,
+      "fields": {
+        "text": "",
+        "font": "script",
+        "finish": "patch"
+      }
+    },
+    {
+      "id": "next",
+      "type": "comment",
+      "name": "Then try",
+      "x": 40,
+      "y": 690,
+      "w": 500,
+      "fields": {
+        "color": "yellow",
+        "text": "Press Texture on a cloth to pick another fabric.\nChange Finish to Thread to embroider it."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "name",
+        "port": "text"
+      },
+      "to": {
+        "node": "sewn",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "cloth",
+        "port": "image"
+      },
+      "to": {
+        "node": "sewn",
+        "port": "material"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "back",
+        "port": "image"
+      },
+      "to": {
+        "node": "sewn",
+        "port": "background"
+      }
+    }
+  ],
+  "nid": 5,
+  "lid": 4
+}

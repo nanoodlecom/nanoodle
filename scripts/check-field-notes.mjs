@@ -121,7 +121,7 @@ function boot({ updates, articles, articlesGate, lang = "en", phone = false }) {
   };
   vm.createContext(sandbox);
   vm.runInContext(
-    src + "\nglobalThis.__api = { openUpdates, unseenArticleCount, artKey, updSafeUrl, refreshUpdatesBadge, updRows, updKind, updParts };",
+    src + "\nglobalThis.__api = { openUpdates, unseenArticleCount, artKey, updSafeUrl, refreshUpdatesBadge, updRows, updTryRows, updKind, updParts };",
     sandbox,
   );
   return { api: sandbox.__api, updateslist, updatesmodal, store, badge, clips };
@@ -199,6 +199,30 @@ for (const [phone, shown] of [[false, 12], [true, 8]]) {
   assert.equal(one(picture, "update-thumb").src, "/articles-media/tin-robot.webp");
   assert.deepEqual(links(open(words)), [["Read on Subnano ↗", plain.url]], "a post with no workflow offers no guide");
   assert.equal(words.className, "field-note is-open");
+}
+// News that opens an example stays with the news and is listed under Examples to try.
+// Two notes about one example give a single line there. A link elsewhere gives none.
+{
+  const base = { date: "2026-10-22", kind: "feature" }, demo = "https://nanoodle.com/examples/face/starport-radio/";
+  const updates = [
+    { ...base, text: "The newest line. Play it. " + demo }, { ...base, text: "An older line. Play it.", workflow: demo },
+    { ...base, text: "Shared graph.", workflow: "https://nanoodle.com/#g=H4sI" },
+    { ...base, text: "Named.", examples: [{ id: "slice-3d", title: "Slice" }] },
+    { ...base, text: "Elsewhere.", workflow: "https://mcp.nanoodle.com" }, { ...base, text: "Plain." },
+    { ...base, kind: "example", text: "Old example." },
+  ];
+  const ctx = boot({ updates, articles: [] });
+  await ctx.api.openUpdates();
+  const news = group(ctx, "nanoodle"), examples = group(ctx, "examples");
+  for (const box of [news, examples]) { const button = more(box); if (button) { button.remove = () => {}; button.onclick(); } }
+  assert.deepEqual(titles(news), ["The newest line", "An older line", "Shared graph", "Named", "Elsewhere", "Plain"]);
+  assert.deepEqual(titles(examples), ["The newest line", "Shared graph", "Named", "Old example"]);
+  assert.ok(links(open(lines(examples)[1])).some(([, href]) => href.endsWith("#g=H4sI")), "the workflow opens from both lines");
+  // An article with a named example keeps its tile and gains a plain line.
+  const note = A(1)[0];
+  const both = boot({ updates: [{ date: "2026-11-02", text: "Loop a single shot. Try this. " + note.url, examples: [{ id: "first", title: "Start" }] }], articles: [note] });
+  await both.api.openUpdates();
+  assert.deepEqual([titles(group(both, "articles")), titles(group(both, "examples"))], [["a0"], ["Loop a single shot"]]);
 }
 // A model's label reads as part of its line.
 {
@@ -333,7 +357,7 @@ for (const [phone, shown] of [[false, 12], [true, 8]]) {
   for (const lang of ["en", "es", "fr", "de", "pt", "ja"]) {
     const ctx = boot({ updates, articles, lang });
     await ctx.api.openUpdates();
-    assert.equal(titles(ctx.updateslist).length, 23);
+    assert.equal(titles(ctx.updateslist).length, 25);
     for (const box of ctx.updateslist.children.filter(el => el.dataset?.group)) {
       while (box.children.includes(more(box))) {
         const button = more(box); button.remove = () => { box.children = box.children.filter(el => el !== button); };
@@ -343,7 +367,9 @@ for (const [phone, shown] of [[false, 12], [true, 8]]) {
       assert.deepEqual(dates, [...dates].sort().reverse(), lang + " " + box.dataset.group);
       assert.ok(titles(box).every(s => s.trim().length > 1), lang + ": every line has a headline");
     }
-    assert.equal(titles(ctx.updateslist).length, rows.length);
+    const again = api0.updTryRows(rows).filter(r => !rows.includes(r));
+    assert.ok(again.length >= 12, "news with an example is missing from Examples to try");
+    assert.equal(titles(ctx.updateslist).length, rows.length + again.length);
   }
 }
 for (const bad of ["javascript:alert(1)","data:text/html,hi","https://user:secret@example.com/x","https://", "https://a b.test", "https://example.com/\npath"]) {

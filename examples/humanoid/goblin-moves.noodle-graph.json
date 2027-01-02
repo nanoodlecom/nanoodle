@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "body",
+      "type": "mupload",
+      "x": 0,
+      "y": 32,
+      "w": 356,
+      "fields": {
+        "url": "https://nanoodle.com/examples/humanoid/bracken.glb"
+      }
+    },
+    {
+      "id": "bones",
+      "type": "localskeleton",
+      "x": 460,
+      "y": 32,
+      "w": 372,
+      "fields": {
+        "prompt": ""
+      }
+    },
+    {
+      "id": "moves",
+      "type": "moveset",
+      "x": 920,
+      "y": 32,
+      "w": 386,
+      "fields": {
+        "moves": "All",
+        "take": "1",
+        "speed": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "bodyrig",
+      "from": {
+        "node": "body",
+        "port": "model"
+      },
+      "to": {
+        "node": "bones",
+        "port": "mesh"
+      }
+    },
+    {
+      "id": "boneclips",
+      "from": {
+        "node": "bones",
+        "port": "model"
+      },
+      "to": {
+        "node": "moves",
+        "port": "mesh"
+      }
+    }
+  ]
+}

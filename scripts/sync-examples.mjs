@@ -46,7 +46,7 @@ function checkGraph(slug, graph, copy) {
   if (slug === "call-the-noodles") {
     assert.deepEqual(graph.nodes.filter(n => n.type !== "comment").map(n => n.type), ["music", "image"]);
     assert.equal(graph.links.length, 0);
-  } else assert(graph.links.length, slug + " has no wires");
+  } else assert(graph.links.length || graph.nodes.filter(n => n.type !== "comment").length === 1, slug + " has no wires");
   const ids = new Set();
   for (const node of graph.nodes) {
     assert(node.id && !ids.has(node.id), slug + " has duplicate node ids");

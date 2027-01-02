@@ -33,7 +33,7 @@ const cards = parseExamples(read('../index.html')).map(copy => ({
 }));
 const browserCards = JSON.parse(read('../index.html').match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
 const lessons = workshop.map(x => ({ ...x, href: '/#example=' + x.slug, file: '../' + x.file,
-  local: !['direct-a-sprite', 'animate-a-knight', 'echo-steps'].includes(x.slug) }));
+  local: !['direct-a-sprite', 'animate-a-knight', 'echo-steps', 'starport-radio', 'glimmer-reef'].includes(x.slug) }));
 // Keep the full edit and preview checks on the old downloads as well.
 const unlisted = archivedGallery.map(({ sample, card }) => ({
   slug: sample.slug, file: 'gallery/' + sample.workflow, graph: json('gallery/' + sample.workflow),
@@ -478,12 +478,15 @@ async function exercise(browser, width) {
         // leave the earlier text readable, without moving or changing the graph.
         for (const id of [first, ...also].reverse()) {
           const hint = inspect(id);
-          if (edit) expect(hint === edit, id + ' wrong edit');
+          if (edit) expect(hint === (ids.length === 1 ? edit + ' ' + check : edit), id + ' wrong edit');
           expect(contents.includes(hint), id + ' edit missing from notes');
         }
         expect([first, ...also].every(id => rows.get(id).querySelector('.eg-info').offsetHeight), 'edits closed each other');
         expect(contents.includes(check), 'result check missing from notes');
-        expect([...rows.values()].some(el => el.querySelector('.eg-info p').textContent === check), 'wrong result check');
+        expect([...rows.values()].some(el => {
+          const tip = el.querySelector('.eg-info p').textContent;
+          return tip === check || ids.length === 1 && tip.endsWith(' ' + check);
+        }), 'wrong result check');
         if (traverse) {
           // Compare each row with the file, independently of grouping and
           // display order. One neighbor may be wired into multiple sockets.

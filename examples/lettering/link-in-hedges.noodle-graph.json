@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "code",
+      "type": "qr",
+      "name": "Your link",
+      "x": 120,
+      "y": 80,
+      "w": 340,
+      "fields": {
+        "text": "https://nanoodle.com",
+        "look": "snow"
+      }
+    }
+  ],
+  "links": []
+}

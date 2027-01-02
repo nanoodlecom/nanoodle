@@ -42,6 +42,8 @@ The workflow makes a collage and a cut list.
 | [Pip’s radio call](https://nanoodle.com/#example=pip-radio) | Two runs of [the same graph](../face/pip-radio.json) with **Mood** set to happy and worried. Both animated GLBs are rendered with the same camera, light and playback clock at 30 fps. The comparison adds labels, backgrounds, [the original recording](../face/pip.wav) and optional captions. A single run produces one take. |
 | [Toast Flip](https://nanoodle.com/#example=film-the-flip) | Two runs of [Film the flip](../motion/toast-flip/film-the-flip.json) at 24° and −35°. Each 2.4-second take pairs the studio shot with the pixel animation. The camera control changes only the studio shot. |
 | [Local motion examples](../motion/README.md) | The butterfly, ink, jellyfish, stage backdrop and title transition use the default settings in the matching `.noodle-graph.json` files. The previews use the video output rendered in the browser. |
+| [Glimmer Reef](https://nanoodle.com/#example=glimmer-reef) | A frame of [the playable demo](https://nanoodle.com/examples/game-networks/) at its original styles. |
+| Examples announced in Updates | [Starport Radio](https://nanoodle.com/#example=starport-radio), the goblin’s moves, the last train, The Night Ferry, the sewn name and both QR codes use the clip from their announcement. The card for the sewn name opens with Maya. The clip shows Rosie. |
 | [Interactive samples](../library/play/) | The thumbnails are screenshots of the individual players at a 1024×768 viewport. Use the illustrated area of the page. Enable **Spot jumps** on the chessboard and seek to 0.7 seconds for the subtitle preview. |
 
 Use the existing gallery recordings and Subnano update clips in place.

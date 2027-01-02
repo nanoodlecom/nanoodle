@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "code",
+      "type": "qr",
+      "x": 60,
+      "y": 60,
+      "w": 300,
+      "fields": {
+        "text": "nanoodle.com",
+        "look": "snow",
+        "codeTexture": "wool",
+        "codeColor": "#c2185b",
+        "backTexture": "plain",
+        "backColor": "#ffe3ee"
+      }
+    }
+  ],
+  "links": []
+}

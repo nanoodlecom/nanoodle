@@ -19,6 +19,8 @@ const lead = [
 const picks = [
   'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
   'foxglove', 'gingerbread-train', 'sketch-to-svg', 'clay-kitten', 'moon-scout', 'reframe-the-clip',
+  'starport-radio', 'night-ferry-title', 'goblin-moves', 'link-in-hedges', 'glimmer-reef', 'sewn-name',
+  'last-train-home', 'qr-in-your-colors',
   'crossing-cover', 'focus-check', 'room-point', 'creator-ad', 'join-two-shots',
   'chladni-check', 'ink-transition', 'bar-chart-audit',
   'particle-morph', 'video-captioner', 'same-shot-three-looks', 'radio-play',
@@ -107,6 +109,14 @@ const titles = {
   'fox-view': 'Photograph a 3D model from a new angle',
 };
 const terms = {
+  'starport-radio': 'Starport Radio Voice Network cast character voices speech dialogue quiz ParticleGAN English local audio offline',
+  'glimmer-reef': 'Glimmer Reef Game networks Collision Effects Steering physics particles enemy behavior ParticleGAN arcade',
+  'goblin-moves': 'Bracken Local Skeleton Moveset rig autorig animation clips humanoid GLB walk run jump ParticleGAN',
+  'last-train-home': 'Particle backdrop weather rain city night music visualizer loop wallpaper ParticleGAN',
+  'night-ferry-title': 'The Night Ferry Video lettering aurora opening titles caption text over video motion graphics',
+  'sewn-name': 'Lettering Texture maker embroidery patch fabric stitched name tag gift label',
+  'link-in-hedges': 'QR code maker generator scan URL garden topiary flyer poster menu',
+  'qr-in-your-colors': 'QR code maker generator scan URL brand color texture flyer poster menu packaging',
   'echo-steps': 'Voice Network narration speech spoken words pronounce ParticleGAN English local audio offline memory game',
   'one-photo-whole-campaign': 'ecommerce e-commerce store listing product photography paid media social advertising ad creative packaging launch campaign',
   'pdf-to-particle-title': 'MOONBLOOM TIDECLOCK logo reveal event brand intro lettering opening titles motion graphics',
@@ -151,10 +161,10 @@ const terms = {
 // Products and Motion, independent of what type of input it happens to use.
 const subjects = {
   product: 'one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
-  design: 'pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
-  motion: 'pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
-  sound: 'pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
-  game: 'pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
+  design: 'night-ferry-title sewn-name link-in-hedges qr-in-your-colors pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
+  motion: 'night-ferry-title last-train-home pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
+  sound: 'starport-radio pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
+  game: 'starport-radio glimmer-reef goblin-moves pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
   writing: 'humanize-comment five-writers custom-endpoint caption-the-clip bar-chart-audit barcode-check say-it-back greeting choose-a-writer',
 };
 const groups = {
@@ -180,6 +190,15 @@ const films = {
   'ink-transition':'examples/previews/ink-transition.mp4',
   'transition-video':'examples/previews/transition-video.mp4',
   'animate-a-knight':'examples/motion/animate-a-knight.mp4',
+  // These were announced with a clip. Show that same clip on the card.
+  'starport-radio':'updates-media/starport-radio.mp4',
+  'glimmer-reef':'updates-media/game-networks.mp4',
+  'goblin-moves':'updates-media/local-skeleton-moveset.mp4',
+  'last-train-home':'updates-media/last-train-home.mp4',
+  'night-ferry-title':'updates-media/words-in-lights.mp4',
+  'sewn-name':'updates-media/lettering-name.mp4',
+  'link-in-hedges':'updates-media/link-in-hedges.mp4',
+  'qr-in-your-colors':'updates-media/codes-in-your-colors.mp4',
   'join-two-shots':'examples/gallery/local-edits/train.mp4',
   'score-three-scenes':'examples/gallery/local-edits/seasons.mp4',
   'loop-a-soundtrack':'examples/gallery/local-edits/rain.mp4',
@@ -275,6 +294,8 @@ const radioPlay = { src:'examples/gallery/' + play.src,
 // the surrounding project with its Play button, never directly to game.html.
 export const handsOn = {
   'moon-scout':'examples/motion/moon-scout/',
+  'starport-radio':'examples/face/starport-radio/',
+  'glimmer-reef':'examples/game-networks/',
   'character-sprites':'examples/iron-verdict/',
   'foxglove':'examples/atelier/foxglove/',
   'foxglove-local':'examples/atelier/#sakura',
@@ -295,7 +316,7 @@ const squares = {
 };
 
 export const workshop = Object.entries(json('workshop.json')).map(([slug, { file, ...copy }]) => {
-  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
+  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/|game-networks\/|humanoid\/|lettering\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
   const graph = json('../' + file);
   assert(copy.edit && graph.nodes.some(n => n.id === copy.first && n.type !== 'comment'), slug);
   if (copy.demo) {
@@ -363,7 +384,9 @@ export function buildExampleBrowser(entries, previews, updates) {
       assert(/^[\w./-]+$/.test(image) && !image.includes('..') && existsSync(join(root, '..', image)), slug + ' thumbnail');
     }
     const video = films[slug];
-    const update = kind === 'field' && clips.get(copy.url.split('/').at(-1));
+    const update = video?.startsWith('updates-media/') ? updates.find(e => e.media?.src === video)?.media
+      : kind === 'field' && clips.get(copy.url.split('/').at(-1));
+    assert(update || !video?.startsWith('updates-media/'), slug + ' clip is no longer in Updates');
     const movie = video || update?.src;
     if (movie) {
       assert(thumb && /^(?:examples\/(?:previews|motion|gallery(?:\/[a-z0-9-]+)+)|updates-media)\/[a-z0-9-]+\.mp4$/.test(movie), slug + ' invalid clip');
