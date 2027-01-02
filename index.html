@@ -22553,6 +22553,9 @@ function startWire(port, e){
     // Tapping the empty Network row opens the same filtered menu as dragging it into empty space.
     if(!connected && !pickup && dir==="in" && ptype==="network" && port.dataset.port==="network"
         && Math.hypot(ev.clientX-sx, ev.clientY-sy) <= 6){
+      // On a phone the menu can open under this finger. Cancel only this tap’s
+      // synthetic click, before it can choose a row without a second tap.
+      if(ev.pointerType==="touch") e.target.addEventListener("touchend", end=>end.preventDefault(), {once:true, passive:false});
       openQuickAdd(ev.clientX,ev.clientY,port);
       return;
     }
