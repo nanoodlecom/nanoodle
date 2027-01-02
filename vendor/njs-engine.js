@@ -1,4 +1,4 @@
-/* data-hash=d1a45703afd1f7f6 */
+/* data-hash=f4771b28231a914b */
 /* nanoodle-js browser engine — generated from nanoodle-js@src-644e36176454 (243 modules)
 
 # Face animation model credits
@@ -19966,7 +19966,7 @@ const inFence = (diff, reply) => (BLOCK.test(diff) ? diff
  */
 async function applyParts(diff, html, patchling, ask, file = "index.html") {
   // The Patchling of a host can be older than 0.4.0. Then the one in this package applies the diff.
-  const { applyPartial } = patchling.applyPartial ? patchling : await (window.NoodlePatchling?.applyPartial ? Promise.resolve(window.NoodlePatchling) : import(__vendorUrl("patchling-app.js")).then(() => window.NoodlePatchling));
+  const { applyPartial } = patchling.applyPartial ? patchling : await import(__vendorUrl("patchling/index.js"));
   const fit = (reply, page) => {
     const { html, hunks } = placeEdits(applyPartial, applyPartial(reply, { [file]: page }).hunks, page, file);
     return html.trim() ? { html, hunks } : { html: page, hunks: hunks.map((hunk) => ({ ...hunk, status: "refused", astray: true })) }; // nobody asks for an empty page
@@ -43462,5 +43462,6 @@ __x.OPENING = OPENING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
+  window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
   window.NanoodleEngine.version = "src-644e36176454";
 })();

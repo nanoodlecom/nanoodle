@@ -7,14 +7,14 @@
  */
 
 import { mapLimit, throwIfAborted, withSignal } from './async.js';
-import { safePath } from './anchored.js';
 import {
   anchoredUpdate,
   parsePatchGroups,
-  applyPatchToFile,
-  fileOperation,
-  applyAdaptedIdentifiers,
   applyChangesOnly,
+  applyExact,
+  checkOperation,
+  fileLookup,
+  replayPatch,
   diffOutputViolatesIntent,
 } from './applydiff.js';
 import {
@@ -30,22 +30,49 @@ import {
   resolveBaseUrl,
 } from './llm.js';
 import { isParsedEditBlock, readEditBlocks } from './editblocks.js';
+import { applyPartial } from './partial.js';
+import { PatchError, checkArguments, safeMapPath, safePath } from './patch-syntax.js';
 import { diffToolPrompt, applySystemPrompt, applyRegionPrompt, applyReminder, modelUserPrompt } from './prompts.js';
 import { repairWithWindows } from './repair-window.js';
 import { getEnv, DEFAULT_MODEL } from './env.js';
-import { backgroundClient } from './background.js';
+import { backgroundClient, retrieveBackground } from './background.js';
 import { countTokens } from './filter.js';
 
 /**
- * Thrown by {@link smartapply} when the model rewrite fails validation.
- * The Python package raises the same error. Provider and network errors
- * propagate unchanged.
+ * Thrown by {@link smartapply} when the patch is refused or the model rewrite
+ * fails validation. The Python package raises the same error. Provider and
+ * network errors propagate unchanged. `code` and `path` match PatchError for
+ * a local refusal, and are null for a rejected model rewrite.
  */
 export class SmartApplyError extends Error {
-  /** @param {string} message */
-  constructor(message) {
+  /**
+   * @param {string} message
+   * @param {{code?: import('./patch-syntax.js').PatchErrorCode | null, path?: string | null}} [refusal]
+   */
+  constructor(message, { code = null, path = null } = {}) {
     super(message);
     this.name = 'SmartApplyError';
+    /** @type {import('./patch-syntax.js').PatchErrorCode | null} */
+    this.code = code;
+    /** @type {string | null} */
+    this.path = path;
+  }
+}
+
+/**
+ * Run a local step, and report its PatchError as a SmartApplyError. Never wrap a model call.
+ * @template T
+ * @param {string | null} path
+ * @param {(error: PatchError) => string} message
+ * @param {() => T} step
+ * @returns {T}
+ */
+function refusing(path, message, step) {
+  try {
+    return step();
+  } catch (error) {
+    if (!(error instanceof PatchError)) throw error;
+    throw new SmartApplyError(message(error), { code: error.code, path: path ?? error.path });
   }
 }
 
@@ -120,6 +147,11 @@ export function buildEnvironment(filesDict, opts) {
 
 function resolveModel(model) {
   return model || getEnv('PATCHLING_MODEL', DEFAULT_MODEL) || DEFAULT_MODEL;
+}
+
+/** A key from the environment is for the built-in client only. */
+function clientKey(client, apiKey) {
+  return client === defaultCallLlm ? resolveApiKey(apiKey) : apiKey;
 }
 
 function assistantText(response) {
@@ -197,7 +229,7 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
 
   const response = await withSignal(opts.signal, () => callLlm({
     signal: opts.signal,
-    apiKey: resolveApiKey(apiKey),
+    apiKey: clientKey(callLlm, apiKey),
     baseUrl: resolveBaseUrl(baseUrl),
     model,
     messages,
@@ -208,6 +240,10 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
     onToken: tokensUntilAbort(onToken, opts.signal),
   }));
 
+  return parseProposal(response);
+}
+
+function parseProposal(response) {
   let fullResponse = assistantText(response).trim();
   const { promptTokens, completionTokens, totalTokens } = usageFrom(response);
   const [stripped] = swallowReasoning(fullResponse);
@@ -216,6 +252,20 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
   const diff = extractDiffBlocks(fullResponse).join('\n');
 
   return { fullResponse, diff, promptTokens, completionTokens, totalTokens };
+}
+
+/**
+ * Retrieve an accepted proposal using GET only. The token counts belong
+ * to the original generation. Repeated retrievals report the same usage.
+ * @param {string} responseId private value saved by openAIBackground.onAccepted
+ * @param {{ apiKey: string, baseUrl: string, signal?: AbortSignal,
+ *   completionWindow?: 'soonest'|'2h'|'8h', timeoutMs?: number }} opts
+ * @returns {Promise<{ diff: string, promptTokens: number, completionTokens: number, totalTokens: number }>}
+ */
+export async function reconnectOpenAIDiff(responseId, opts) {
+  const result = await retrieveBackground(responseId, opts);
+  const { diff, promptTokens, completionTokens, totalTokens } = parseProposal(result);
+  return { diff, promptTokens, completionTokens, totalTokens };
 }
 
 /**
@@ -230,8 +280,9 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
  * @param {number} [opts.maxTokens]
  * @param {string} [opts.apiKey]
  * @param {string} [opts.baseUrl]
- * @param {{completionWindow?: 'soonest'|'2h'|'8h', timeoutMs?: number}} [opts.openAIBackground]
- *   Poll one OpenAI proposal. Requires direct openAIOptions(). Stopping can leave a paid request running.
+ * @param {{completionWindow?: 'soonest'|'2h'|'8h', timeoutMs?: number,
+ *   onAccepted?: (responseId: string) => void | Promise<void>}} [opts.openAIBackground]
+ *   Poll one direct OpenAI proposal. Save its private ID in onAccepted before the first poll.
  * @param {string} [opts.prepend]    text prepended to the system prompt
  * @param {number} [opts.budgetTokens]
  * @param {Array}  [opts.images]
@@ -241,7 +292,7 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
  *   include prose around the ```diff block); the resolved value is still the
  *   extracted diff.
  * @param {AbortSignal} [opts.signal] cancels the operation
- * @param {Function} [opts.callLlm]  injectable LLM client (for testing)
+ * @param {Function} [opts.callLlm]  a client of your own. It gets `apiKey` only if you pass one.
  * @param {(usage: { promptTokens: number, completionTokens: number,
  *   totalTokens: number }) => void} [opts.onUsage]  optional callback invoked
  *   with token usage after the LLM call completes, so callers can surface
@@ -301,7 +352,7 @@ export async function generateDiff(environment, goal, opts = {}) {
  *   the raw model output — `<think>` blocks are only stripped from the final
  *   result by {@link callLlmForApplyWithThink}.
  * @param {AbortSignal} [opts.signal] cancels the operation
- * @param {Function} [opts.callLlm] injectable LLM client (for testing)
+ * @param {Function} [opts.callLlm] a client of your own. It gets `apiKey` only if you pass one.
  * @returns {Promise<string>}
  */
 export async function callLlmForApply(filePath, originalContent, fileDiff, model, opts = {}) {
@@ -335,7 +386,7 @@ ${fileDiff}
 
   const response = await withSignal(opts.signal, () => callLlm({
     signal: opts.signal,
-    apiKey: resolveApiKey(apiKey),
+    apiKey: clientKey(callLlm, apiKey),
     baseUrl: resolveBaseUrl(baseUrl),
     model,
     messages,
@@ -377,7 +428,8 @@ export async function callLlmForApplyWithThink(filePath, originalContent, fileDi
  * whose patch does not apply cleanly fall back to AI-powered conflict
  * resolution. A uniquely located hunk sends its neighborhood (up to 60 extra
  * lines on each side). Ambiguous locations use the full file. Set `opts.forceLlm`
- * to skip the deterministic fast path and send every full file to the LLM.
+ * to skip the deterministic fast path and send every full file to the LLM, or
+ * `opts.localOnly` to work offline and refuse what does not fit.
  *
  * As in Python, a model rewrite that changes lines outside the diff or
  * collapses a nonblank file causes an immediate SmartApplyError. This
@@ -392,6 +444,8 @@ export async function callLlmForApplyWithThink(filePath, originalContent, fileDi
  * @param {number} [opts.maxTokens]
  * @param {string | null} [opts.reasoningEffort] Effort for model-assisted repairs only
  * @param {boolean} [opts.forceLlm] skip the deterministic fast path
+ * @param {boolean} [opts.localOnly] never ask a model. An edit that no local step can place is refused
+ *   as `no_match` or `ambiguous`. Neither a provider nor `callLlmForApply` gets a request.
  * @param {boolean} [opts.anchoredContext] try unique comment gaps and complete postimages before repair
  * @param {(text: string, path: string) => void} [opts.onToken] stream
  *   callback for LLM-resolved files. Files are processed concurrently, so
@@ -412,13 +466,14 @@ export async function smartapply(diffText, files, opts = {}) {
 /**
  * @typedef {'clean' | 'adapted' | 'llm' | 'deleted'} SmartApplySuccessStatus
  * @typedef {{path: string, status: SmartApplySuccessStatus, error: null} |
- *           {path: string, status: 'failed', error: string}} SmartApplyFileResult
+ *           {path: string, status: 'failed', error: string, code?: import('./patch-syntax.js').PatchErrorCode}} SmartApplyFileResult
  * @typedef {{files: Record<string, string>, results: SmartApplyFileResult[]}} SmartApplyDetailedResult
  */
 
 /**
  * Apply every parsed file and return its outcome in diff order. Failed paths
- * retain their original contents or stay absent if they were new.
+ * retain their original contents or stay absent if they were new. A failure
+ * decided locally, without a model, also has the `code` of a PatchError.
  * @param {string} diffText
  * @param {Record<string, string>} files
  * @param {Parameters<typeof smartapply>[2]} [opts]
@@ -428,24 +483,32 @@ export async function smartapplyDetailed(diffText, files, opts = {}) {
   return runSmartapply(diffText, files, opts, true);
 }
 
+/** Why no local step can place a patch. The report on its first refused hunk says most. */
+function needsModel(path, original, patch) {
+  const hunk = applyPartial(patch, { [path]: original }).hunks.find(({ code }) => code === 'no_match' || code === 'ambiguous');
+  return new SmartApplyError(`smartapply: cannot place ${hunk ? 'hunk ' + hunk.index : 'an edit'} in ${JSON.stringify(path)} without a model.`
+    + (hunk ? ' ' + hunk.message : ''), { code: hunk?.code ?? 'no_match', path });
+}
+
 /** @returns {Promise<SmartApplyDetailedResult>} */
 async function runSmartapply(diffText, files, opts, detailed) {
+  checkArguments('smartapply(diffText, files)', diffText, files ?? {});
+  if (opts.localOnly && opts.forceLlm) throw new TypeError('smartapply: use localOnly or forceLlm, not both');
   const model = resolveModel(opts.model);
   throwIfAborted(opts.signal);
   const concurrency = opts.concurrency === undefined ? 8 : opts.concurrency;
   if (!Number.isInteger(concurrency) || concurrency < 1) {
     throw new RangeError('concurrency must be a positive integer');
   }
-  let parsedDiffs;
-  try {
-    parsedDiffs = parsePatchGroups(diffText, opts.anchoredContext);
-  } catch (error) {
-    if (error instanceof SyntaxError) throw new SmartApplyError('smartapply: ' + error.message);
-    throw error;
-  }
+  /** @type {Set<string>} */
+  const ambiguous = new Set();
+  const known = fileLookup(files ?? {});
+  const parsedDiffs = refusing(null, error => 'smartapply: ' + error.message,
+    () => parsePatchGroups(diffText, { anchored: opts.anchoredContext, lookup: known, ambiguous }));
   if (!parsedDiffs.length && readEditBlocks(diffText) !== null) {
-    throw new SmartApplyError('smartapply: incomplete or unlabelled edit block');
+    throw new SmartApplyError('smartapply: incomplete or unlabelled edit block', { code: 'invalid_patch' });
   }
+  for (const [path] of parsedDiffs) known(path); // Refuse contents that are not text.
   const result = new Map(Object.entries(files ?? {}));
 
   // Stop in-flight streams if a sibling fails the whole operation. Injected
@@ -465,49 +528,42 @@ async function runSmartapply(diffText, files, opts, detailed) {
 
   /** @returns {Promise<SmartApplySuccessStatus>} */
   async function applyFile(path, patch) {
-    if (opts.anchoredContext && !safePath(path)) throw new SmartApplyError('Unsafe patch path');
-    const action = fileOperation(result.get(path), patch, opts.anchoredContext);
-    if (action === 'conflict') {
-      throw new SmartApplyError(`smartapply: creation or deletion conflicts with current contents of ${JSON.stringify(path)}`);
+    const name = JSON.stringify(path);
+    if (!(opts.anchoredContext ? safePath(path) : safeMapPath(path, known(path) !== undefined))) {
+      throw new SmartApplyError(`Unsafe patch path ${name}`, { code: 'unsafe_path', path });
     }
+    if (opts.anchoredContext && ambiguous.has(path)) {
+      throw new SmartApplyError(`${name}: header names two existing files`, { code: 'ambiguous', path });
+    }
+    const action = refusing(path, error => ['already_exists', 'incomplete_deletion'].includes(error.code)
+      ? `smartapply: creation or deletion conflicts with current contents of ${name}`
+      : `${path}: ${error.message}`,
+      () => checkOperation(result.get(path), patch, { anchored: opts.anchoredContext, additionsCreate: true }));
     if (action === 'keep') return 'clean';
     if (action === 'delete') {
       result.delete(path);
       return 'deleted';
     }
     const original = result.get(path) ?? '';
-    // Both runtimes try strict context, then renames, then anchored +/- edits.
+    // Both runtimes try strict context, then consistent renames and anchored +/- edits.
+    // A hunk whose added rows may already be there is refused. A repair cannot tell either.
     const block = isParsedEditBlock(patch);
-    const clean = (!opts.forceLlm || block) ? applyPatchToFile(original, patch) : null;
-    if (block && clean === null) {
-      throw new SmartApplyError(`smartapply: SEARCH did not identify a unique target in ${path}`);
+    const local = step => refusing(path, error => `smartapply: ${error.message} in ${path}`, () => step(original, patch));
+    // Check for competing spans and complete postimages before another matcher
+    // can choose a nearby copy or duplicate an insertion.
+    const anchored = opts.anchoredContext && !opts.forceLlm && !block && result.has(path)
+      ? refusing(path, error => path + ': ' + error.message, () => anchoredUpdate(original, patch)) : null;
+    const clean = local(block ? replayPatch : applyExact);
+    if (anchored !== null) {
+      result.set(path, anchored);
+      return anchored === clean ? 'clean' : 'adapted';
     }
-    if (!opts.forceLlm) {
-      // Check for competing spans and complete postimages before a legacy
-      // matcher can choose a nearby copy or duplicate an insertion.
-      if (opts.anchoredContext && !block && result.has(path)) {
-        let anchored;
-        try {
-          anchored = anchoredUpdate(original, patch);
-        } catch (error) {
-          if (!(error instanceof SyntaxError)) throw error;
-          throw new SmartApplyError(path + ': ' + error.message);
-        }
-        if (anchored !== null) {
-          result.set(path, anchored);
-          return anchored === clean ? 'clean' : 'adapted';
-        }
-      }
-      if (clean !== null) {
-        result.set(path, clean);
-        return 'clean';
-      }
-      const adapted = applyAdaptedIdentifiers(original, patch) ?? applyChangesOnly(original, patch);
-      if (adapted !== null) {
-        result.set(path, adapted);
-        return 'adapted';
-      }
+    const text = clean ?? local(applyChangesOnly);
+    if (text !== null && !opts.forceLlm) {
+      result.set(path, text);
+      return clean === null ? 'adapted' : 'clean';
     }
+    if (opts.localOnly) throw needsModel(path, original, patch);
     // Fallback: the patch did not apply cleanly, let the LLM resolve it.
     // Bind the file path into the stream callback so concurrent per-file
     // streams can be told apart by the caller: onToken(text, path).
@@ -566,7 +622,8 @@ async function runSmartapply(diffText, files, opts, detailed) {
       if (original === undefined) result.delete(path);
       else result.set(path, original);
       const error = reason instanceof Error ? reason.message : String(reason);
-      results[index] = { path, status: 'failed', error };
+      const code = reason instanceof SmartApplyError ? reason.code : null;
+      results[index] = { path, status: 'failed', error, ...(code && { code }) };
     }
   }).catch(error => {
     batch.abort();

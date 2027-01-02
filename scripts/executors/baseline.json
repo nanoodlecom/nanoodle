@@ -466,7 +466,8 @@
       }
     },
     "mp4": ["concatMp4","isMp4","mp4ParamsMatch","muxAvc","parseMp4","readEdit"],
-    "editMedia": ["editableFiles","editableSource","withoutMedia"]
+    "editMedia": ["editableFiles","editableSource","withoutMedia"],
+    "replyEdits": ["inFence","placeEdits"]
   },
   "workflowFile": {
     "extension": ".noodle",

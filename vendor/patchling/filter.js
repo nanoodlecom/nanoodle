@@ -1447,7 +1447,7 @@ function rejectSnakeCaseOptions(opts) {
  * @param {readonly string[]} [opts.budgetExclusions] Skip exact paths too large to fit. See planSourceFilter.
  * @param {string} [opts.baseUrl] `PATCHLING_LLM_BASE_URL` when omitted
  * @param {AbortSignal} [opts.signal] cancels classification and retry waits
- * @param {Function} [opts.callLlm] injectable client (tests)
+ * @param {Function} [opts.callLlm] a client of your own. It gets `apiKey` only if you pass one.
  * @returns {Promise<FilterRelevantResult>}
  * @throws {TypeError} when an option uses the Python snake_case name (`on_binary`, `max_bytes`, ...)
  */
@@ -1765,7 +1765,8 @@ export async function filterRelevant(files, task, opts = {}) {
         }
         const response = await withSignal(signal, () => callLlm({
           signal,
-          apiKey,
+          // A key from the environment is for the built-in client only.
+          apiKey: callLlm === defaultCallLlm ? apiKey : opts.apiKey,
           baseUrl,
           model,
           messages: [

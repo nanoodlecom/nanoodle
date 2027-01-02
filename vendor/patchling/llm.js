@@ -241,7 +241,7 @@ export function rejectIncompleteReason(reason, part) {
  * Call a chat-completions endpoint.
  *
  * @param {object} opts
- * @param {string} [opts.apiKey]
+ * @param {string} [opts.apiKey] `PATCHLING_LLM_API_KEY` when omitted, unless `fetchImpl` is set
  * @param {string} [opts.baseUrl]
  * @param {string} opts.model
  * @param {Array<object>} opts.messages
@@ -277,7 +277,8 @@ export async function callLlm({
   retryBaseMs = 1500,
 }) {
   throwIfAborted(signal);
-  apiKey = apiKey?.trim();
+  // A custom transport gets no key from the environment.
+  apiKey = (fetchImpl ? apiKey : resolveApiKey(apiKey))?.trim();
   if (!apiKey && !fetchImpl) {
     throw new Error('Set PATCHLING_LLM_API_KEY or pass apiKey before sending a model request.');
   }
