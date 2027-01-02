@@ -13680,7 +13680,7 @@
             "duration": "4",
             "generate_audio": false,
             "mode": "text-to-video",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Night",
             "resolution": "4k",
             "seed": 42,
@@ -13696,7 +13696,7 @@
             "duration": "5",
             "imageDataUrl": "https://cdn.example/start.png",
             "last_image": "https://cdn.example/end.png",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Sunrise",
             "resolution": "720p"
           },
@@ -13706,7 +13706,7 @@
         },
         {
           "auth": true,
-          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"Dawn","resolution":"720p"},
+          "body": {"duration":"5","model":"magixx","prompt":"Dawn","resolution":"720p"},
           "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
           "method": "POST",
           "path": "/api/generate-video"
@@ -13747,7 +13747,7 @@
             "aspect_ratio": "3:4",
             "duration": "30",
             "mode": "reference-to-video",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Mix @image_1 @video_2 @audio_1",
             "reference_audios": ["https://cdn.example/birds.wav"],
             "reference_images": [{"mime":"image/png","w":3,"h":2,"rgba":"c58958c651c775e201d578e5218ac7bd9307b8a731e5e2218e381cae92d7faa8"},"https://cdn.example/ref.png"],
@@ -13763,7 +13763,7 @@
           "body": {
             "duration": "5",
             "mode": "reference-to-video",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Blend",
             "reference_audios": ["https://cdn.example/birds.wav"],
             "reference_images": ["https://cdn.example/ref.png"],
@@ -13810,7 +13810,7 @@
             "duration": "5",
             "imageDataUrl": "https://cdn.example/start.png",
             "mode": "reference-to-video",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Blend @image_1 and @image_10",
             "reference_images": [
               "https://cdn.example/2.png",
@@ -13869,7 +13869,7 @@
           "body": {
             "duration": "12",
             "mode": "video-extend",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Pan",
             "reference_audios": ["https://cdn.example/birds.wav"],
             "reference_images": ["https://cdn.example/ref.png"],
@@ -13883,7 +13883,7 @@
         },
         {
           "auth": true,
-          "body": {"duration":"5","mode":"video-extend","model":"wavespeed-ai/magixx","prompt":"Zoom","resolution":"720p","videoUrl":"https://cdn.example/clip.mp4"},
+          "body": {"duration":"5","mode":"video-extend","model":"magixx","prompt":"Zoom","resolution":"720p","videoUrl":"https://cdn.example/clip.mp4"},
           "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
           "method": "POST",
           "path": "/api/generate-video"
@@ -13893,7 +13893,7 @@
           "body": {
             "generate_audio": false,
             "mode": "video-edit",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Recolor",
             "reference_images": ["https://cdn.example/ref.png"],
             "resolution": "1080p",
@@ -14177,7 +14177,7 @@
             "generate_audio": true,
             "imageDataUrl": "https://cdn.example/start.png",
             "mode": "image-to-video",
-            "model": "wavespeed-ai/magixx",
+            "model": "magixx",
             "prompt": "Bridge",
             "resolution": "720p",
             "seed": -1
@@ -14188,7 +14188,7 @@
         },
         {
           "auth": true,
-          "body": {"duration":"5","generate_audio":false,"model":"wavespeed-ai/magixx","prompt":"Lake","resolution":"720p","seed":2147483647},
+          "body": {"duration":"5","generate_audio":false,"model":"magixx","prompt":"Lake","resolution":"720p","seed":2147483647},
           "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
           "method": "POST",
           "path": "/api/generate-video"
@@ -14313,14 +14313,14 @@
         {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
         {
           "auth": true,
-          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"AB😀😀😀","resolution":"720p"},
+          "body": {"duration":"5","model":"magixx","prompt":"AB😀😀😀","resolution":"720p"},
           "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
           "method": "POST",
           "path": "/api/generate-video"
         },
         {
           "auth": true,
-          "body": {"duration":"5","model":"wavespeed-ai/magixx","prompt":"A😀😀😀","resolution":"720p"},
+          "body": {"duration":"5","model":"magixx","prompt":"A😀😀😀","resolution":"720p"},
           "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
           "method": "POST",
           "path": "/api/generate-video"
@@ -14343,6 +14343,205 @@
         "outputs": {"Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4"},
         "payments": [],
         "promptTrims": [{"cap":8,"from":13,"name":"Text→Video","nodeId":"wired","to":7}],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#discover-canonical": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","path":"/api/v1/video-models"},
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"magixx","prompt":"Snow","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"magixx","prompt":"Wind","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "saved": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "which": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "wired": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}
+        },
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#missing-listing": {
+      "requests": [{"auth":false,"headers":{},"method":"GET","path":"/api/v1/video-models"}],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#missing-before-options": {
+      "requests": [{"auth":false,"headers":{},"method":"GET","path":"/api/v1/video-models"}],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0,
+        "errors": [{"code":"unsupported-model-input","name":"Text→Video","nodeId":"movie"}],
+        "gated": [],
+        "nodes": {},
+        "outputs": {},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"unsupported-model-input"},
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#similar-id": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {"model":"other/magixx","prompt":"Rain"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {"movie":{"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}},
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#writer-selects-model": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","path":"/api/v1/video-models"},
+        {
+          "auth": true,
+          "body": {
+            "max_tokens": 50,
+            "messages": [{"content":"Reply with the ID.","role":"system"},{"content":"Choose a video model","role":"user"}],
+            "model": "chat",
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        },
+        {
+          "auth": true,
+          "body": {"duration":"5","model":"magixx","prompt":"Snow","resolution":"720p"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1"},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4"}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.51,
+        "errors": [],
+        "gated": [],
+        "nodes": {"movie":{"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},"writer":{"costUsd":0.01,"error":null,"runId":null,"status":"done"}},
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4"},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": null,
+        "warnings": []
+      }
+    },
+    "jobs/video-magixx#model-override-precedence": {
+      "requests": [
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {"auth":false,"headers":{},"method":"GET","origin":"other","path":"/v.mp4","record":false},
+        {
+          "auth": true,
+          "body": {"model":"other/magixx","prompt":"Clouds"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"model":"pixverse-v7","prompt":"Dusk"},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {
+          "auth": true,
+          "body": {"model":"v/steady","prompt":"Tide","seed":17},
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/generate-video"
+        },
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false},
+        {"auth":true,"headers":{"authorization":"Bearer","x-api-key":true},"method":"GET","path":"/api/video/status?requestId=run-1","record":false}
+      ],
+      "exit": 0,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 1.5,
+        "errors": [],
+        "gated": [],
+        "nodes": {
+          "choice": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "free": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "movie": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"},
+          "options": {"costUsd":null,"error":null,"runId":null,"status":"done"},
+          "wired": {"costUsd":0.5,"error":null,"runId":"run-1","status":"done"}
+        },
+        "outputs": {"Text→Video":"{{out}}/Text_Video.mp4","Text→Video 2":"{{out}}/Text_Video_2.mp4","Text→Video 3":"{{out}}/Text_Video_3.mp4"},
+        "payments": [],
+        "promptTrims": [],
         "remainingBalance": null,
         "runError": null,
         "warnings": []
@@ -19849,7 +20048,7 @@
     "src/render3d-assets/scene.html": "d3fe8ac29fdda17ee919471d5dcc7e7f6ebdd7c46dea7c5709a7ba89fe10a52e",
     "src/render3d-assets/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
   },
-  "bundles": {"makerModules":139,"makerExports":550,"browserModules":262,"browserExports":1303},
+  "bundles": {"makerModules":139,"makerExports":550,"browserModules":262,"browserExports":1307},
   "fixtures": {
     "groups": {
       "endpoint/errors": 20,
@@ -19924,7 +20123,7 @@
       "jobs/video-fabric": 6,
       "jobs/video-inputs": 49,
       "jobs/video-jobs": 9,
-      "jobs/video-magixx": 24,
+      "jobs/video-magixx": 30,
       "jobs/video-modes": 48,
       "jobs/video-settings": 23,
       "jobs/video-speakers": 9,
@@ -21002,9 +21201,9 @@
       "jobs/video-compatibility#avatar-cannot-send-a-clip": "MDeQO-siV_owbh5NhV1ILSY7e8b4l2cqYdyI4mAzytw",
       "jobs/video-compatibility#wire-selects-clip-and-sound": "ejORNvggn48my4Av3XSJjAJxOXAghojC_gt_SwyufWs",
       "jobs/video-compatibility#required-clip-before-options": "aWrp9ABzI0oCVD8S5T1bXDEWDJddf1gX_keSUDKInrM",
-      "jobs/video-compatibility#portrait-options-cannot-enable-a-new-job": "XIWYsJ6lnAGbxP4_yoV_xAy1rTyn2IHpKMywqqbcr9U",
-      "jobs/video-compatibility#motion-instructions-before-option-writer": "p8znia4pjKcl8wycW-k6j_DMmxVRSwWqhucVq3DwkIw",
-      "jobs/video-compatibility#source-instructions-before-option-writer": "BA0Dl2io7GmqVKcaqF6I49l55p9-hFQ3brKapaUzStA",
+      "jobs/video-compatibility#portrait-options-cannot-enable-a-new-job": "1VO_a76Ml5Uq2G3ibPY1nTy-gc1u1yJm5mdTW-rgL04",
+      "jobs/video-compatibility#motion-instructions-before-option-writer": "w4Mneb2VKuQHMpQ3lWyhK-vmjKE785mYcd5_cU1zLr0",
+      "jobs/video-compatibility#source-instructions-before-option-writer": "wtvjHMRQSOnDC3sksugK8QdplMItnXks2hoQJo8lufw",
       "jobs/video-compatibility#text-only-cannot-take-a-first-frame": "Ia2ZeCitg6LpYnEYK1VBVJDbcdhXUub888YtzdlqW1c",
       "jobs/video-compatibility#wire-selects-text-only": "exvcMy6FPfzg8IUvGO4W7L7fhY3l08QvVqdx4jsZgb8",
       "jobs/video-compatibility#text-only-cannot-take-a-voice": "5yR0FDkW36_1BPoBxbkrhTlDj-y9EXQOUHamNKapz9g",
@@ -21093,30 +21292,36 @@
       "jobs/video-jobs#task-names-the-job": "-IelE1JNyncVta8puAsMCQkEPvc_6pvo3bQKyNEKVv8",
       "jobs/video-jobs#reference-job-of-a-clip": "Ol8FhwLrLMfsFqv_pV7gEvRQl6w11fGAWFmHiuKxoLU",
       "jobs/video-jobs#jobs-of-other-steps": "GPjYQO7QZ05igqYP0FnTaeAGuWkuSNexEpnVQyYwBKw",
-      "jobs/video-magixx#text-and-frame-requests": "-w-vFpdEL5MIhNn5y6z3CC-Av9uUKsveJ8yjzJqF-Kc",
-      "jobs/video-magixx#mixed-reference-request": "Sa2MQ_pjQikzXEPAMxcU97f2nv1gTWMz9sEx1H55ah0",
-      "jobs/video-magixx#first-frame-plus-nine-references": "Ln8kGDtTzAeuDian6LEZbcu1bww4uY-7Q3zo-uri2Q0",
-      "jobs/video-magixx#source-edit-and-extension": "K--B7EULC80o3kc82eOeuCWf8lI1V1v2LYPsBaG66XI",
-      "jobs/video-magixx#conflicting-task-and-mode": "t8WcB3yoidLPwOWrmq8xGgA4JMHRaOP3Y_tngpAGcZg",
-      "jobs/video-magixx#generate-with-source": "23OA3W4lMtYagxeECzjhZAc1w8eS3Ym-3Vg4ihkhUBA",
-      "jobs/video-magixx#edit-needs-prompt": "jI2jqRqCqPQY8YblkgvgLRM4K4R2wPLnQhgo-Wfk3EA",
-      "jobs/video-magixx#empty-reference-job": "4lTFokFipVQqoDHhWy_2IRmlyLyIrLrhWm592MX6cJo",
-      "jobs/video-magixx#explicit-text-with-reference": "xwZzjXhX5Sd_aVlBDqsBzchnQAzs4Ddr6oVwxMgas9o",
-      "jobs/video-magixx#frame-and-reference": "SZ0l2P66bIQI8F4y50MH95yICa7PgtsvzNkI1k2OsDk",
-      "jobs/video-magixx#first-frame-plus-ten-references": "y7YoeMqU10qFLulW8cPVids3MhfREqXrn0DGlAcOMZY",
-      "jobs/video-magixx#edit-cannot-use-audio": "I5lB9Vb-cHQBYd2u7YMtemGkYyGCxHStLpYpurOgVmk",
-      "jobs/video-magixx#extension-cannot-use-video-reference": "Vk1Cjxv6gQG-w1QMeZ7SXNB6nls7-PRfjqIIJImN1gE",
-      "jobs/video-magixx#four-video-references": "bPY9IQP80OmAglEQCS6z0C5JI5I4LPjbUJ9cB31TAvY",
-      "jobs/video-magixx#four-audio-references": "VFMor6otYgzXJf3-CNbGvkEOUDETYAPiQrdUoLGdSGg",
-      "jobs/video-magixx#audio-upload": "IIGmCECgqfuleFJ3JfSnoHCMmeQRyGyUWP6p2MfxlMA",
-      "jobs/video-magixx#audio-needs-https": "VD60LZPCsV3lRC-iL0VUTImnHW-BozSbhs56CTudejU",
-      "jobs/video-magixx#typed-options-and-wires": "ww0HsXdjRx9-5V_nQ4GJpbmzUjivEVlp6888GMx0xiM",
-      "jobs/video-magixx#seed-out-of-range": "mBeCCwe-MfXdIdVElba0yGpT-OLgOJq_dC0dJ2hNgp0",
-      "jobs/video-magixx#fractional-seed": "Jm-QJXPJhIJzr0rGmHXMr8DEgpUNGkSnE5fwitFlMEk",
-      "jobs/video-magixx#invalid-sound-switch": "1hFL8Y0T0xQUGDopI9D7q5Bralr__exY2PWysH-Ants",
-      "jobs/video-magixx#image-alias-needs-https": "UkZTeYIVtddTPDbPCGTurYmLNaZzYfRTuTNgQ-aWGto",
-      "jobs/video-magixx#clip-needs-https": "AiCTdGq95282iWFSp6ayJClRHBDDiONvrYKfgIZPnlI",
-      "jobs/video-magixx#prompt-limit-in-utf16": "uLbcw9m3ROJ3eiRTwE4YVBoTqez7-kFOFSXrmc6Yt-I",
+      "jobs/video-magixx#text-and-frame-requests": "_-znzhu-sQ26gSb_QE_IfVSMetcQlzlJvspQFKfNN4E",
+      "jobs/video-magixx#mixed-reference-request": "8TotxP-zEOdEFWO4AoE6xILeQ9K9rSV90uTAytcKFOQ",
+      "jobs/video-magixx#first-frame-plus-nine-references": "jmx75DMWnSrRLn_4iCgm4R1VhF4Bmi0AKMK6d7EdK08",
+      "jobs/video-magixx#source-edit-and-extension": "-L0UBYpwoodwX-l3PP4WSPqJhMG53LLLnnUcBBIMp7E",
+      "jobs/video-magixx#conflicting-task-and-mode": "-3D_BYUbGUJ8HXbDOqsG1_y6vbSl40DxqDMDn344oP0",
+      "jobs/video-magixx#generate-with-source": "pJzN8czfZ896eOeK6qGkuPIgVY4hzBFYC23rFL-_afA",
+      "jobs/video-magixx#edit-needs-prompt": "PbWJ22XF9O5FyK7C74yXLqUqsplbsF3VgUkc9pwgdR8",
+      "jobs/video-magixx#empty-reference-job": "JO1GLhwL1OgYN86lvhu1eCbb3iE0eA8tV-BYbjXgA84",
+      "jobs/video-magixx#explicit-text-with-reference": "1hFxI4fHc5_OpQXhO0QnZWznZOMXKoFDrkhF0TH6gVc",
+      "jobs/video-magixx#frame-and-reference": "dmVRoYaw0HAvlhqeooZ7zgeN1c_UlqOgzHtcZ-muwQ4",
+      "jobs/video-magixx#first-frame-plus-ten-references": "q3HpbJaG9OZ9XfmbSZg_6F6yFqDW5BnGUpo2iZgshS0",
+      "jobs/video-magixx#edit-cannot-use-audio": "79rrwq4w4oFEOyAp72zS-uUULsgdi_Y6wwjNmNNHtug",
+      "jobs/video-magixx#extension-cannot-use-video-reference": "mMIPSqc_JAyN0g0FEPKoydzSftfmH_uQTIF9A2RG1Y4",
+      "jobs/video-magixx#four-video-references": "I-mQmHRO7YoEoF2clsJUhFlOP5pUvD5OYLTVy1e3QQs",
+      "jobs/video-magixx#four-audio-references": "axOMVyN2ybVUlwAl6JMAM20XEV40Y4yotPPLi8-ACmY",
+      "jobs/video-magixx#audio-upload": "bpsS6Z_aJnCZN8AF-BsUqPVvoeyaCBo6L6veYyRwydo",
+      "jobs/video-magixx#audio-needs-https": "fB6iKMR6ItzpCYMk_1xoBgVlkzEoJrFBS3L3agRWERI",
+      "jobs/video-magixx#typed-options-and-wires": "xHcz10sMbwYvHAWaQSJbw9tfjY8kF32t8PNThQXlbCA",
+      "jobs/video-magixx#seed-out-of-range": "0J6E_QRHC1r_7zKgFhWQEPf-a8x7vsF9MrbWr9g3mVk",
+      "jobs/video-magixx#fractional-seed": "5TX_8ULM2-477hAnxMY_0h8YyUNYnDACmrfv_CRUzWw",
+      "jobs/video-magixx#invalid-sound-switch": "XLG7dBjtlL0ljrE7LkhdGq4cfG6npOkk5Onqqg61GUA",
+      "jobs/video-magixx#image-alias-needs-https": "xA4Am3U1EsbOtr4mRWNzA6znMKAleCatZC3J3jDm3C4",
+      "jobs/video-magixx#clip-needs-https": "V5FWmYtB3rRtSOhb_0d3QN6fS_SAyCkF0Azr7TQ6uM8",
+      "jobs/video-magixx#prompt-limit-in-utf16": "7f1OFqhTSjUWVVEpiOA9_jZ7HBguWsdSwKWTajAF1-s",
+      "jobs/video-magixx#discover-canonical": "st4nE4B4EgXMyrcuHc-9iMIpe2Warg_ochWeDpz84Ws",
+      "jobs/video-magixx#missing-listing": "pwXvsW6Bceegxqti3YcbeLUDSba6VI9wnFZZrkebYgo",
+      "jobs/video-magixx#missing-before-options": "V0by3ZguMYsfLRBqPMYxFxVczt8wA9uJYgZ_3LhmPnI",
+      "jobs/video-magixx#similar-id": "IHz4U1r6DWwE5JD5YWFruPkGIurfX_0U6nIRMOT6vYM",
+      "jobs/video-magixx#writer-selects-model": "bUL3PXV_Y1NFWtqwElMjY12EAKt9D85TERGEeNup3Tg",
+      "jobs/video-magixx#model-override-precedence": "ob0aAb8mDveN1glNy4VX2iaSvPf1FCCWcbe_R0EhgIA",
       "jobs/video-modes#talking-portrait": "jqxx_jQ1DQG05p9xTSNnEjRQ3H-F3HjQgWI_pG4fErQ",
       "jobs/video-modes#job-for-a-model-that-a-wire-names": "X8iX0CGYcZnRD7bSA3Ga85o0AkrGaOYJFEvwWdQclsA",
       "jobs/video-modes#jobs-of-another-step": "v2JQ5114po4bfBJeueP1vEn0VJXycDiqU1ckcDYSJBE",
@@ -24924,6 +25129,7 @@
         "status": [404]
       },
       "/api/v1/video-models": {
+        "method": ["GET"],
         "reply": [
           "data",
           "data[].architecture",
@@ -24960,6 +25166,8 @@
           "data[].supported_parameters.parameters.audios.type",
           "data[].supported_parameters.parameters.duration",
           "data[].supported_parameters.parameters.duration.default",
+          "data[].supported_parameters.parameters.duration.max",
+          "data[].supported_parameters.parameters.duration.min",
           "data[].supported_parameters.parameters.duration.options",
           "data[].supported_parameters.parameters.duration.options[].label",
           "data[].supported_parameters.parameters.duration.options[].value",
@@ -25000,6 +25208,9 @@
           "data[].supported_parameters.parameters.orientation.options[].label",
           "data[].supported_parameters.parameters.orientation.options[].value",
           "data[].supported_parameters.parameters.orientation.type",
+          "data[].supported_parameters.parameters.prompt",
+          "data[].supported_parameters.parameters.prompt.required",
+          "data[].supported_parameters.parameters.prompt.type",
           "data[].supported_parameters.parameters.resolution",
           "data[].supported_parameters.parameters.resolution.default",
           "data[].supported_parameters.parameters.resolution.options",
@@ -25287,7 +25498,7 @@
       "/true": {"reply":["text"]},
       "/two.wav": {"method":["GET"]},
       "/url": {"reply":["url"]},
-      "/v.mp4": {"status":[404]},
+      "/v.mp4": {"method":["GET"],"status":[404]},
       "/v1/%C3%A9?q": {"method":["POST"]},
       "/v1/audio/content": {"replyHeaders":["content-type"]},
       "/v1/chat/completions": {"method":["POST"],"request":["messages","messages[].content","messages[].role"],"reply":["choices","choices[].message","choices[].message.content"]},
@@ -25472,6 +25683,7 @@
       "case/jobs/model3d-views": {"forbidden":["method"]},
       "case/jobs/sound-switch": {"method":["GET"]},
       "case/jobs/video-inputs": {"method":["POST"]},
+      "case/jobs/video-magixx": {"forbidden":["method"]},
       "case/jobs/video-modes": {"method":["GET","POST"],"forbidden":["method"]},
       "case/load/ids": {"request":["messages","messages.content","messages.role"]},
       "case/load/json": {"request":["messages","messages.content","messages.role"]},
@@ -25926,7 +26138,9 @@
       "model3d/settings-in-use": "23KbrelM7jHqBjR-V5brzYN3y5gSm57jL0M6z8hkoQQ",
       "model3d/views-in-a-list": "86zbr3WaydBJ9FL_0l2Piva1eAEfmLDTWCwjUScn_c0",
       "model3d/first-view-of-a-list": "h0i4iuBn9Wy6eHvPSJb7W7PjF_9v_L7nolWQO8DQHzw",
-      "video/magixx-source-and-references": "u0MuD8tOQ75Ju3SMxDnWCbX66VtKdgb4xAxOLAtt81g",
+      "video/magixx-source-and-references": "_wDNFWqKXadqk0A0b75s6EbC4ZN1mRWb9qQyeGopvn4",
+      "video/magixx-legacy-catalog": "MqhKFkQDxoMEVRxkj_EH2IZWBhgDqqUW3abY3uAynj4",
+      "video/magixx-stale-model": "MycTYrz0JkCSvhCEIdsZ5t9Yoiw1_YD6Ju-BIt-msKA",
       "video/aleph-prorated-source": "ZtMhUti7ndeaH3jN9RnnEskS4cIti3H9Rg0l_DbW7dk",
       "video/grok-capped-edit": "B92d0y38-QbY97KIazgImVZeAIyvb1jSPGS2kbT9jC8",
       "video/seedvr2-measured-upscale": "7E1sBzFXvov21r2NNG8OZQx6RrzaE7YJN_0S1G3XI5Y",
@@ -26014,7 +26228,7 @@
       "video/price-by-the-size-of-the-clip": "VWSh1X9AQYLAqaNUz8lYS7F8PJkNNsqz4zozNhXUD4w",
       "video/references-in-a-list": "Nuc7P0LkZao9fxeqaiAMS-vxtw--LBe2siWuef9dwPw"
     },
-    "estimateCases": 512,
+    "estimateCases": 518,
     "audio": {
       "models": [
         "Elevenlabs-Turbo-V2.5",
@@ -26850,6 +27064,12 @@
       "jobs/video-magixx#image-alias-needs-https": {"writer":"llm","movie":"tvideo"},
       "jobs/video-magixx#clip-needs-https": {"writer":"llm","s1":"text","movie":"tvideo"},
       "jobs/video-magixx#prompt-limit-in-utf16": {"story":"text","wired":"tvideo","saved":"tvideo"},
+      "jobs/video-magixx#discover-canonical": {"saved":"tvideo","which":"text","wired":"tvideo"},
+      "jobs/video-magixx#missing-listing": {"writer":"llm","movie":"tvideo"},
+      "jobs/video-magixx#missing-before-options": {"writer":"llm","movie":"tvideo"},
+      "jobs/video-magixx#similar-id": {"movie":"tvideo"},
+      "jobs/video-magixx#writer-selects-model": {"writer":"llm","movie":"tvideo"},
+      "jobs/video-magixx#model-override-precedence": {"movie":"tvideo","choice":"text","options":"text","wired":"tvideo","free":"tvideo"},
       "jobs/video-speakers#speaker-inputs": {
         "face": "text",
         "left": "text",
@@ -27069,7 +27289,7 @@
     "kandinsky/video-sr-2.0": {"cases":516,"digest":"qHuSBNSg980tS35xdZVStioYVUoUxlCssgtshC6dsN0"},
     "video-background-remover-pro": {"cases":387,"digest":"MDxy_4K6dwTgoPqnx8rSgx2rfRaVSl2ABCxvG2N257c"},
     "bytedance/dreamactor-v2": {"cases":38,"digest":"Iq07MTZHH2pyZ6MNxwNePGFpV0UuS8ekuxrtlyjKg3A"},
-    "wavespeed-ai/magixx": {"cases":9193,"digest":"Dj2Ib8vavSuSfGuwcDP3RWzEvwnUprH9WbRRNZXwt8w"},
+    "magixx": {"cases":9193,"digest":"Bs4T8CVRjAqD8D8dwChJdskiscQt8WbTGuZVRcFqV4A"},
     "bytedance/seedance-2.5": {"cases":4220,"digest":"a21O6oGsZatZUO5zPzH1GoGCLH423b-mgZD2UHl4WxM"},
     "bytedance/seedance-2.5-turbo": {"cases":2054,"digest":"jbumj9gCV3__VgwbQMzf0vMQVD-xY3nkPkdfELbBls0"},
     "grok-imagine-video-edit": {"cases":102,"digest":"YrScHUOfBicNSrgiUkfIYySss2uYFbS-HszjPR8hZkY"},
@@ -28103,6 +28323,12 @@
       "jobs/video-magixx#image-alias-needs-https",
       "jobs/video-magixx#clip-needs-https",
       "jobs/video-magixx#prompt-limit-in-utf16",
+      "jobs/video-magixx#discover-canonical",
+      "jobs/video-magixx#missing-listing",
+      "jobs/video-magixx#missing-before-options",
+      "jobs/video-magixx#similar-id",
+      "jobs/video-magixx#writer-selects-model",
+      "jobs/video-magixx#model-override-precedence",
       "jobs/video-speakers#speaker-inputs",
       "jobs/video-speakers#speaker-overrides",
       "jobs/video-speakers#pair-needs-right",
@@ -28288,6 +28514,8 @@
       "jobs/video-magixx#source-edit-and-extension",
       "jobs/video-magixx#typed-options-and-wires",
       "jobs/video-magixx#prompt-limit-in-utf16",
+      "jobs/video-magixx#discover-canonical",
+      "jobs/video-magixx#writer-selects-model",
       "jobs/video-speakers#speaker-inputs",
       "jobs/video-speakers#speaker-overrides",
       "media/animated#build-and-bow",
@@ -28445,6 +28673,8 @@
     },
     "jobs/video-magixx#typed-options-and-wires": {"inputs":["first.text","high.prompt","mute.text"],"settings":["high.model","low.aspect","low.model","low.prompt"]},
     "jobs/video-magixx#prompt-limit-in-utf16": {"inputs":["saved.prompt","story.text"],"settings":["saved.model","wired.model"]},
+    "jobs/video-magixx#discover-canonical": {"inputs":["saved.prompt","which.text","wired.prompt"],"settings":["saved.model"]},
+    "jobs/video-magixx#writer-selects-model": {"inputs":["movie.prompt","writer.prompt","writer.system"],"settings":["writer.maxTokens","writer.model"]},
     "jobs/video-speakers#speaker-inputs": {
       "inputs": ["face.text","left.text","ordered-mode-options.text","ordered-people-options.text","right.text","single-mode-choice.text","single-person-options.text"],
       "settings": [

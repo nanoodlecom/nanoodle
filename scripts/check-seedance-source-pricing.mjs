@@ -7,7 +7,8 @@ import { runInNewContext } from 'node:vm';
 import { videoBlock } from './sync-video-reference.mjs';
 import { videoRuleConstants } from './lib/editor-vm.mjs';
 
-const magixx = JSON.parse(readFileSync(new URL('./executors/video-models.json',import.meta.url)))['wavespeed-ai/magixx'];
+const videos = JSON.parse(readFileSync(new URL('./executors/video-models.json',import.meta.url)));
+const magixx = { ...(videos.magixx ?? videos['wavespeed-ai/magixx']), id:'magixx' };
 const fixtures = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url)));
 const pricing = id => [...fixtures.video, ...fixtures.videoTiers].findLast(m=>m.id===id).pricing;
 const defaults = { mode:'auto', duration:'5', resolution:'720p' };
@@ -480,6 +481,11 @@ for (const file of ['index.html','play.html']) {
     await check('video-edit',5.1,19,12*rate,{resolution});
     await check('video-extend',110,30,33*rate,{resolution});
   }
+  model.id = 'wavespeed-ai/magixx';
+  await check('auto',null,5,0.365,{...text,extraPorts:['ref1','refaudio1']});
+  await check('video-edit',5.1,19,0.84);
+  model.id = magixx.id;
+  await check(undefined,null,5,0.35,{...text,modelOpts:{model:'pixverse-v7'}});
   await check('auto',null,5,0.35,{...image,extraPorts:['endframe']});
   await check('reference-to-video',null,5,0.365,{...image,label:/0\.365/});
   await check('auto',null,5,0.38,{...image,extraPorts:['ref1','refaudio1']});
@@ -521,6 +527,8 @@ for (const file of ['index.html','play.html']) {
   await check(undefined,10,5,null,{...unavailable,modelOpts:{mode:'reference-to-video',provider:'fal'}});
   await check(undefined,null,5,null,{type:'tvideo',modelOpts:{mode:'reference-to-video',videoUrl:'https://example.invalid/saved.mp4'}});
   await check('text-to-video',null,5,0.4,{type:'tvideo'});
+  for(const stale of ['wavespeed-ai/magixx',' magixx '])
+    await check(undefined,null,5,0.4,{type:'tvideo',modelOpts:{model:stale,provider:'auto'}});
   const fal = {provider:'fal'};
   const tooLong = "🦊".repeat(512)+"x", plain = {type:"tvideo", modelOpts:fal};
   await check(undefined,null,5,null,{...plain,...unavailable,prompt:tooLong});

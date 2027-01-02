@@ -8,11 +8,13 @@ import { tmpdir } from 'node:os';
 import { edits, changes } from './lib/practice.mjs';
 import { differences, preview } from './executors/contract.mjs';
 import { inspectedWithout, lacks, plain, uses } from './executors/gaps.mjs';
-import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, snippets, foxTutorial, workflowFixtures, additionalDownloads } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, read, json, samples } from './lib/workflow-catalog.mjs';
+import { root, read, json } from './lib/workflow-catalog.mjs';
 
+const interfacesOnly = process.argv[2] === '--interfaces-only';
+assert(process.argv.length === (interfacesOnly ? 3 : 2), 'usage: smoke-workflow-cli.mjs [--interfaces-only]');
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
 const py = resolve(process.env.NANOODLE_PY || resolve(site, '../nanoodle-py'));
@@ -27,20 +29,9 @@ const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 const { CONTRACT } = await import(pathToFileURL(resolve(js, 'bin/report.mjs')));
 
 const { greeting, link, cli } = greetingTutorial();
-// The download beside a recording can describe an earlier run. Check that
-// people can still open it without treating its model choices as current.
-const archived = [
-  ...samples.flatMap(s => [
-    'gallery/' + s.slug + '/graph.json',
-    ...(s.alternates || []).flatMap(a => ['gallery/' + a.graph, 'gallery/' + a.sourceGraph]),
-  ]),
-  ...readdirSync(resolve(site, 'proof/graphs')).filter(f => f.endsWith('.json')).map(f => '../proof/graphs/' + f),
-];
-const fixtures = [
-  ...workflowFixtures(greeting),
-  ...archived.map(file => ({ slug: 'original/' + file, graph: json(file) })),
-  { slug: 'conditional-execution', graph: json('conditional-execution/noodle-graph.json') },
-];
+const current = workflowFixtures(greeting);
+const archived = additionalDownloads(current);
+const fixtures = [...current, ...archived];
 // Opening a graph never runs its steps. Include every example, even when
 // the separate execution tests run its code-writing steps in JavaScript only.
 const interfaces = {};
@@ -59,7 +50,8 @@ for (const { slug, graph } of fixtures) {
 }
 assert.equal(Object.keys(interfaces).length, fixtures.length);
 // The steps on the list of known gaps have to be unknown there, and everything else of the workflow still has to match.
-const gaps = { py: new Set(), rs: new Set() };
+const gaps = { py: new Set() };
+if (rust) gaps.rs = new Set();
 for (const [name, slugs] of Object.entries(gaps)) for (const { slug, graph } of fixtures) if (uses(graph, lacks(name))) slugs.add(slug);
 const compare = (name, { slug, graph }, report) => differences({ py: 'python.', rs: 'rust.' }[name] + slug,
   ...(gaps[name].has(slug) ? [inspectedWithout(name, graph, interfaces[slug]), plain(report)] : [interfaces[slug], report]), mismatches);
@@ -89,45 +81,60 @@ for (const file of assets(scenes[0])) {
   assert.ok(readFileSync(resolve(scenes[0], file)).equals(readFileSync(resolve(scenes[1], file))), file);
 }
 
-// Copy the two introductory scripts verbatim. Use an isolated project with
-// no user settings, no keys, and no dependency on globally installed versions.
-const project = mkdtempSync(resolve(tmpdir(), 'nanoodle-tutorial-'));
-try {
-  if (rust) {
-    // Keep the load checks as well as the CLI's full inspection report.
-    const file = resolve(project, 'workflow.json');
-    const invoke = (mode, ...args) => JSON.parse(execFileSync(rust, [mode, file, ...args], {
-      cwd: project, encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024,
-      env: { PATH: env.PATH, HOME: project },
-    }));
-    for (const { slug, graph } of fixtures) {
-      writeFileSync(file, JSON.stringify(graph));
-      compare('rs', { slug, graph }, invoke('inspect', '--json'));
-      const { loadOnly, loadWarnings } = invoke('load');
-      const unknown = graph.nodes.filter(n => lacks('rs').includes(n.type));
-      assert.equal(loadWarnings.length, unknown.length, slug);
-      for (const [i, { id, type }] of unknown.entries()) assert.ok(loadWarnings[i].startsWith(`unknown node type "${type}" (node ${id})`), slug);
-      // A saved decide-branch loads as a Decide with its branch option on.
-      assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type === 'decide-branch' ? 'decide' : n.type).sort(), slug);
-    }
-    for (const word of ['world!', 'reader!']) {
-      const graph = structuredClone(greeting);
-      graph.nodes.find(n => n.id === 'n2').fields.text = word;
-      writeFileSync(file, JSON.stringify(graph));
-      const result = invoke('run');
-      assert.equal(result.outputs.Greeting, 'Hello, ' + word);
-      assert.deepEqual(result.errors, []);
-      assert.equal(result.cost, 0);
-    }
-    console.log(`Rust loaded and inspected all ${fixtures.length} cases${gaps.rs.size ? `, ${[...gaps.rs].join(', ')} with steps that it lacks,` : ''} and ran both greetings at zero model cost.`);
+// Isolate each CLI from user settings and globally installed versions.
+function withProject(check) {
+  const project = mkdtempSync(resolve(tmpdir(), 'nanoodle-tutorial-'));
+  try { check(project); }
+  finally { rmSync(project, { recursive: true, force: true }); }
+}
+if (rust) withProject(project => {
+  // Keep the load checks as well as the CLI's full inspection report.
+  const file = resolve(project, 'workflow.json');
+  const invoke = (mode, ...args) => JSON.parse(execFileSync(rust, [mode, file, ...args], {
+    cwd: project, encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024,
+    env: { PATH: env.PATH, HOME: project },
+  }));
+  for (const { slug, graph } of fixtures) {
+    writeFileSync(file, JSON.stringify(graph));
+    compare('rs', { slug, graph }, invoke('inspect', '--json'));
+    const { loadOnly, loadWarnings } = invoke('load');
+    const unknown = graph.nodes.filter(n => lacks('rs').includes(n.type));
+    assert.equal(loadWarnings.length, unknown.length, slug);
+    for (const [i, { id, type }] of unknown.entries()) assert.ok(loadWarnings[i].startsWith(`unknown node type "${type}" (node ${id})`), slug);
+    // A saved decide-branch loads as a Decide with its branch option on.
+    assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type === 'decide-branch' ? 'decide' : n.type).sort(), slug);
   }
-  if (mismatches.length) {
-    const brief = value => JSON.stringify(value)?.slice(0, 120) ?? '(absent)';
-    for (const { path, change, before, after } of preview(mismatches)) {
-      console.error(`${change} ${path}  ${brief(before)} → ${brief(after)}`);
-    }
-    assert.fail(`${mismatches.length} workflow interface differences from JavaScript`);
+  if (interfacesOnly) return;
+  for (const word of ['world!', 'reader!']) {
+    const graph = structuredClone(greeting);
+    graph.nodes.find(n => n.id === 'n2').fields.text = word;
+    writeFileSync(file, JSON.stringify(graph));
+    const result = invoke('run');
+    assert.equal(result.outputs.Greeting, 'Hello, ' + word);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.cost, 0);
   }
+  console.log('Rust ran both greetings at zero model cost.');
+});
+if (mismatches.length) {
+  const brief = value => JSON.stringify(value)?.slice(0, 120) ?? '(absent)';
+  for (const { path, change, before, after } of preview(mismatches)) {
+    console.error(`${change} ${path}  ${brief(before)} → ${brief(after)}`);
+  }
+  assert.fail(`${mismatches.length} workflow interface differences from JavaScript`);
+}
+for (const [name, slugs] of Object.entries(gaps)) for (const slug of slugs) {
+  const { graph } = fixtures.find(f => f.slug === slug);
+  const missing = lacks(name).filter(type => uses(graph, [type]));
+  const runner = name === 'py' ? 'Python' : 'Rust';
+  console.log(`Known gap  ${slug}: ${runner} answers unknown-node-type for ${missing.join(', ')}. See scripts/executors/gaps.mjs.`);
+}
+const runnersChecked = rust ? 'JavaScript, Python and Rust' : 'JavaScript and Python';
+console.log(`Checked ${fixtures.length} workflow interfaces across ${runnersChecked} (${current.length} for replay, ${archived.length} additional downloads).`);
+if (interfacesOnly) process.exit(0);
+
+// Copy the two introductory scripts verbatim.
+withProject(project => {
   const [node, python] = snippets(cli);
   const keep = snippets(cli.split('<h2 id="save-step">')[1].split('</section>')[0]);
   assert.equal(keep.length, 2);
@@ -155,9 +162,7 @@ try {
     assert.equal(readFileSync(path, 'utf8'), 'reader!');
     rmSync(resolve(project, 'review'), { recursive: true });
   }
-} finally {
-  rmSync(project, { recursive: true, force: true });
-}
+});
 for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs')]], [pyBin, ['-m', 'nanoodle']]]) {
   // run-headless.html directs readers to different help screens for these two CLIs.
   const python = command === pyBin;
@@ -190,9 +195,7 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
     }
   }
 }
-for (const [name, slugs] of Object.entries(gaps)) for (const slug of slugs) console.log(`Known gap  ${slug}: ${{ py: 'Python', rs: 'Rust' }[name]} answers unknown-node-type for ${lacks(name).join(', ')}. See scripts/executors/gaps.mjs.`);
-console.log(`${fixtures.length} workflow interfaces match, including ${archived.length} original files. JavaScript and Python ran the greeting file and share link with and without an override.`);
-
+console.log('JavaScript and Python ran the greeting file and share link with and without an override.');
 
 // Replay the public edits against the same local video and sound files as
 // the editor. Exercise the real CLIs and probe the files they actually saved.

@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, json, articles, alternates, archiveBySlug, cards, briefs, displayedSamples, galleryStarters } from './workflow-catalog.mjs';
-import { tutorialWorkflows } from './workflow-tutorial.mjs';
 import { playerSlugs } from '../sync-recipe-players.mjs';
 import { tasks } from './gallery-tasks.mjs';
 import { recordings, readCues } from './recording-notes.mjs';
@@ -349,6 +348,44 @@ export const announced = ['image-model-arena', 'song-to-music-video', 'mix-the-r
   const { sample, card } = archiveBySlug.get(slug);
   return { kind:'archive', slug, file:'examples/gallery/' + sample.workflow, graph:json('gallery/' + sample.workflow), copy:card };
 });
+
+// Keep the guided steps available on both the download and the share link.
+export function tutorialWorkflows() {
+  const greeting = {
+    title: "Join two pieces of text", task: "Run to see “Hello, world!” Then change the second word and run again.",
+    first: "n1", edit: "Read the first word. Try a different greeting here.",
+    labels: { n1: "First word", n2: "Second word" },
+    tips: { n2: "Replace “world!” with “reader!” and leave the greeting alone." },
+    check: "Run and read the result. Look for a comma and a space between the two inputs.",
+  };
+  const fox = {
+    title: "See a 3D model from another angle", task: "Run to draw the fox. Then turn the camera and compare.",
+    first: "fox", edit: "This step supplies the fox. Keep the same model for both pictures.",
+    tips: {}, check: "Change Azimuth from 35 to 125 and run again. Look for the tail.",
+  };
+  const writerFile = "conditional-execution/noodle-graph.json";
+  const brief = "This route joins the request and one point to cover. The other briefs stay idle.";
+  const writer = "Read the style instructions. This writer receives the full request if its route opens.";
+  const writerGuide = {
+    title: "Choose a writer for one request",
+    task: "Start with Request. A phone question, a story and a shopping list should take different routes.",
+    first: "n1", edit: "Try the phone question first. For a different route, ask for a story about a lost mitten.",
+    tips: {
+      n2: "Yes leads to a technical answer. No sends the request to the next decision.",
+      n3: "This step suggests one point. Every route can use it, but it runs only once.",
+      n5: "Yes picks the playful writer. No picks the direct writer.",
+      n10: brief, n11: brief, n12: brief, n4: writer, n6: writer, n7: writer,
+      n8: "Only the selected reply passes through. A technical answer skips this step.",
+    },
+    check: "Read Answer. Only one writer should have run. Did the reply cover the point from Shared context?",
+  };
+  return [
+    { slug: "greeting", file: "../guide/greeting.json", copy: greeting },
+    { slug: "fox-view", file: "../guide/fox-view.json", copy: fox },
+    { slug: "choose-a-writer", file: writerFile, copy: writerGuide },
+  ].map(x => ({ ...x, graph: json(x.file) }));
+}
+
 export const tutorials = tutorialWorkflows().map(e => ({
   ...e, kind:'tutorial', file:e.file.startsWith('../guide/') ? e.file.slice(3) : 'examples/' + e.file,
 }));

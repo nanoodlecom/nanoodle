@@ -23,7 +23,9 @@ import vm from "node:vm";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
 const PLAY = readFileSync(join(ROOT, "play.html"), "utf8");
-const magixx = JSON.parse(readFileSync(join(ROOT, "scripts/executors/video-models.json"),"utf8"))["wavespeed-ai/magixx"];
+const videos = JSON.parse(readFileSync(join(ROOT, "scripts/executors/video-models.json"),"utf8"));
+const magixx = { ...(videos.magixx ?? videos["wavespeed-ai/magixx"]), id:"magixx" };
+const videoAliases = (src) => src.slice(src.indexOf("const MAGIXX_VIDEO ="), src.indexOf("function magixxTextLimit(row){"));
 
 let failed = 0;
 const fail = (m) => { console.error("✗ " + m); failed++; };
@@ -91,7 +93,7 @@ vm.runInContext([
   line(IDX, 'const LEARNED_CAPS_KEY = "nn_prompt_caps"').replace("const ", "var "),
   line(IDX, "let learnedCaps =").replace("let ", "var "),
   block(IDX, "function learnPromptCap(kind, id, cap){"),
-  line(IDX, "const MAGIXX_VIDEO ="),
+  videoAliases(IDX),
   block(IDX, "function magixxTextLimit(row){"),
   block(IDX, "function promptCap(n){"),
   block(IDX, "function speechCap(n){"),
@@ -216,14 +218,16 @@ vm.runInContext([
 {
   const app = { console, learnedCaps: {}, t: (s) => s, loadCatalogRaw: async () => [{ id: "tts-1", supported_parameters: { max_chars: 4096 } }, { id: "x/voice-design", supported_parameters: { max_chars: 500 } }, { id: "song", supported_parameters: { max_chars: 500 } }] };
   vm.createContext(app);
-  app.rawCatItem = async (kind,id)=> kind==="video" && id===magixx.id ? magixx : null;
+  const loadCatalog = app.loadCatalogRaw;
+  app.loadCatalogRaw = async kind=> kind==="video" ? [magixx] : loadCatalog(kind);
   // The embedded SDK has its own speaksInParts and fitPromptText. Lift the
   // player's helpers together from its prompt-cap section, after the bundle.
   const player = PLAY.slice(PLAY.indexOf("PROMPT LENGTH CAPS"));
   vm.runInContext([
     block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "),
-    line(PLAY, "const MAGIXX_VIDEO ="),
+    videoAliases(PLAY),
     block(PLAY, "function magixxTextLimit(row){"),
+    block(PLAY, "async function rawCatItem(kind, id){"),
     block(player, "async function promptCapFor(n){"),
     line(player, "const speechCaps ="),
     block(PLAY, "function weightedSpeech(params){"),
@@ -238,13 +242,16 @@ vm.runInContext([
     block(player, "async function withFittedPrompt(rn, n){"),
     block(player, "function noteShortened(n, trimmed){"),
   ].join("\n"), app);
-  for(const [name,api] of [["editor",ctx],["player",app]]){
+  for(const [name,api] of [["editor",ctx],["player",app]]) for(const model of [magixx.id,"wavespeed-ai/magixx"]){
     const prompt = "x".repeat(14999)+"🦊";
-    const n = {type:"tvideo",fields:{model:magixx.id,prompt:"  "+prompt}};
+    const n = {type:"tvideo",fields:{model,prompt:"  "+prompt}};
     const cut = await api.withFittedPrompt(n,n);
     check(cut.trimmed?.cap===15000 && cut.rn.fields.prompt==="x".repeat(14999),name+" respects MAGIXX's UTF-16 limit without half a character");
     n.fields.prompt = "  "+"🦊".repeat(7500)+"  ";
     check((await api.withFittedPrompt(n,n)).trimmed===null,name+" ignores surrounding whitespace at the exact MAGIXX limit");
+    api.learnedCaps["video:wavespeed-ai/magixx"] = 4096;
+    check((await api.withFittedPrompt(n,n)).trimmed?.cap===4096,name+" applies a learned MAGIXX limit across the rename");
+    delete api.learnedCaps["video:wavespeed-ai/magixx"];
   }
   const fit = (type, model) => { const n = { type, fields: { model, prompt: "One more word. ".repeat(400) } }; return app.withFittedPrompt(n, n); };
   for (const [type, model] of [["image", "qwen-image"], ["tvideo", "minimax-hailuo-02"], ["music", "song"], ["llm", "any"]]) check(!(await fit(type, model)).trimmed, `an app sends the prompt of ${type} as it is`);

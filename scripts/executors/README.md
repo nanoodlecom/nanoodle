@@ -468,9 +468,9 @@ from source compatibility. You can also run the workflow manually on main
 with the production URL and an optional commit. Other target URLs skip the
 production package job.
 
-The job shares 24 waits of 30 seconds between registry listings and release
-files. This covers npm publications where the new listing takes over nine
-minutes to appear and the tarball still returns HTTP 404 for a short time.
+Registry listings and release files share a 32-minute wait budget of 64
+intervals of 30 seconds. If npm takes 30 minutes to list a new version,
+the job can wait two more minutes for the tarball.
 If any registries are ahead, the job reports all outdated guide entries
 immediately. Once all versions match, it checks each validated archive URL
 and retries only HTTP 404. Redirects, changed digests and other errors
@@ -795,7 +795,18 @@ correct number of audio quotes on each surface.
   most the number of polls, and the number of polls at most the number of
   submissions. Every job in these fixtures must complete all three before
   traces can be compared without regard to parallel order. Invalid inputs
-  must stop before any provider request, including a paid predecessor.
+  known in advance must stop before any provider request, including a paid predecessor.
+  A saved `wavespeed-ai/magixx` job and a current `magixx` job both submit
+  `magixx`. The public inventory still checks exact IDs so another rename
+  shows up as a removal and an addition. An unrelated ID with the same
+  suffix keeps its own route. A stale MAGIXX name in `modelOpts.model`
+  cannot undo an explicit model change. The check pairs each prompt with
+  its selected model and verifies that unrelated overrides still work.
+  The discovery cases check the unauthenticated
+  catalog GET before any submissions. If a known MAGIXX model has no
+  listing, that GET must be the only request, even when a writer supplies
+  the video options. When the writer chooses the model itself, the trace
+  must show the GET, writer, video submission, poll and download in that order.
   A coverage claim in the mock run or replay must identify a passing case
   in which that executor reports the named step as `done`.
 - Repeats successful examples, the Face Rig, Train Network and Game
@@ -816,13 +827,17 @@ correct number of audio quotes on each surface.
   with zero requests needs its own entry. The production job recomputes
   both sets from the reviewed traces and rejects an omitted case or a
   changed request or response.
-- The full run sends five [local chat requests](chat-requests.mjs) per CLI
+- The full run sends nine [local chat requests](chat-requests.mjs) per CLI
   for all 609 [indexed](model-index.json) and two [unlisted](chat-legacy.json)
   chat models. It tries
   the default, a saved temperature, a `--set` override, a temperature wire
-  and a model wire. It checks the exact request body, authorization, replies
-  and total cost against a loopback server. Batches hold up to 16 models.
-  With 611 entries this gives 3,055 requests in 195 cases per CLI.
+  and a model wire. Four more requests check the output token limit.
+  A saved fraction is truncated, an override or wire replaces the saved
+  limit, and zero leaves it out. Only `max_tokens` may carry the limit,
+  even when a catalog row lists other names. The check compares the exact
+  request body, authorization, replies and total cost against a loopback
+  server. Batches hold up to 16 models.
+  With 611 entries this gives 5,499 requests in 351 cases per CLI.
   If a request or output differs, the report identifies the model at the
   expected position even when responses arrived in another order.
   The public catalog check reports new and changed models separately.
@@ -966,8 +981,24 @@ The **example replays** job runs `node scripts/smoke-workflow-cli.mjs` with
 workflow interfaces with Rust's `inspect --json` for every example, including
 original downloads and examples that write code. It compares every named
 input, output port, setting, default, condition and lock. A difference names
-the workflow and field. Inspecting these files never runs their steps.
-The script also runs the free tutorial and checks local edits.
+the workflow and field. To stop after inspection, use the following command
+with the same sibling checkouts and `NANOODLE_RS` set.
+
+```sh
+node scripts/smoke-workflow-cli.mjs --interfaces-only
+```
+
+This reads no model service and executes no workflow steps. The list comes
+from the picker, including workshops, announced examples, starters and
+tutorials. Direct downloads and recorded graphs remain in the interface
+check after retirement. The library check verifies that every picker graph
+and linked workflow download reaches the runner checks.
+
+The same job also runs the free tutorial, local edits and
+[offline example replays](../../CONTRIBUTING.md#replay-the-catalog-in-all-three-languages).
+These use simulated model responses and may render media or train small
+networks locally. Workflows with code-writing steps run only in JavaScript.
+Those replays are separate from the inference-free `--basic` check.
 
 ### Known gaps
 

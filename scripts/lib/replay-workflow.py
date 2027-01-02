@@ -19,11 +19,12 @@ workflow = Workflow.load(
     poll_intervals={"audio": 0.001, "video": 0.001, "model3d": 0.001},
 )
 result = workflow.run(timeout=180)
-# Leave the media in the child process. Only send the summary back to Node.
+# Keep the joined text for the writer route check. Leave media in the child process.
 print(json.dumps({
     "loadWarnings": workflow.warnings,
     "cost": result.cost_usd,
     "errors": result.errors,
-    "nodes": {key: {"status": node.status} for key, node in result.nodes.items()},
-    "outputs": {output.key: bool(result.outputs[output.key]) for output in workflow.outputs},
+    "nodes": {key: {"status": node.status, "skipReason": node.skip_reason} for key, node in result.nodes.items()},
+    "outputs": {output.key: result.outputs[output.key] if output.type == "join" else bool(result.outputs[output.key])
+                for output in workflow.outputs},
 }))

@@ -5,12 +5,14 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { inAllLanguages } from './lib/editor-i18n.mjs';
 import { announced, workshop, starters, tutorials, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
+import { workflowFixtures, additionalDownloads } from './lib/workflow-tutorial.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -305,6 +307,29 @@ const gallery = read('gallery/index.html');
 const browser = JSON.parse(html.match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
 const active = [...examples, ...articles.filter(a => a.file), ...workshop, ...starters, ...libraryWorkflows, ...tutorials, ...announced];
 assert.deepEqual(browser.map(x => x.slug).sort(), [...new Set(active.map(x => x.slug))].sort());
+// Read each download independently of the runner list, including the extra
+// cases and legacy fields shipped with the conditional tutorial.
+const fixtures = workflowFixtures();
+const fixtureNames = new Set(fixtures.map(f => f.slug));
+assert.equal(fixtureNames.size, fixtures.length, 'runner fixture names must be unique');
+const inspected = [...fixtures, ...additionalDownloads(fixtures)];
+for (const path of new Set(downloads.values())) {
+  const graph = json('..' + path);
+  assert(inspected.some(row => isDeepStrictEqual(row.graph, graph)), path + ' missing from CLI inspection');
+}
+// Example literals come from a VM with its own object prototypes.
+for (const { slug, graph } of structuredClone(active)) {
+  assert(fixtures.some(row => isDeepStrictEqual(row.graph, graph)), slug + ' missing from runner checks');
+}
+for (const { file } of [...workshop, ...announced, ...tutorials, ...starters]) {
+  const download = json('../' + file);
+  const matches = fixtures.filter(f => isDeepStrictEqual(f.graph, download));
+  assert.equal(matches.length, 1, file + ' must appear once in runner checks, found ' + matches.map(f => f.slug));
+}
+for (const slug of ['greeting', 'fox-view', 'crossing-cover', 'workshop/goblin-moves',
+  'announced/song-to-music-video', 'tutorial/choose-a-writer', 'gallery/sketch-to-svg/starter']) {
+  assert(fixtureNames.has(slug), 'missing runner name ' + slug);
+}
 assert.deepEqual(browser.slice(0, 3).map(e => e.slug),
   ['one-photo-whole-campaign', 'pdf-to-particle-title', 'pip-radio'], 'review the leading projects together');
 assert.deepEqual([...new Set(browser.map(e => e.kind === 'field' ? e.slug : e.related).filter(Boolean))].sort(),

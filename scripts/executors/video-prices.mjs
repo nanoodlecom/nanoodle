@@ -305,7 +305,7 @@ const generators = new Map([
   ["bytedance/dreamactor-v2", driving],
   ["sand-ai/magi-2.5", magi],
   ["runwayml/aleph-2", prorated],
-  ["wavespeed-ai/magixx", magixx],
+  ["magixx", magixx],
 ]);
 
 export function* videoPrices(models) {

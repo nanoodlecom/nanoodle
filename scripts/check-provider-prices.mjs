@@ -178,6 +178,22 @@ for (const key of [subtitle + ".supported_parameters.parameters.preset.options[2
   pix + ".supported_parameters.parameters.reference_videos.description", pix + ".pricing.providers.fal.per_second.720p",
   "topaz/video/bit-depth.pricing.note"]) assert(failures.some(f => f.path === "provider.video." + key), key);
 
+// MAGIXX changed its public ID without changing its terms. Saved workflows
+// may keep the older spelling, but a listing must report each exact ID.
+const oldMagixx = "wavespeed-ai/magixx";
+assert(!Object.hasOwn(tables, oldMagixx) && !Object.hasOwn(index, oldMagixx));
+for (const id of [oldMagixx, "magixx-next"]) {
+  const replacement = { ...tables.magixx, id };
+  const swapped = rows.map(row => row.id === "magixx" ? replacement : row);
+  const alerts = [];
+  let changes;
+  await checkProvider(tables, (key, before, after) => differences(key, before, after, alerts), catalog(swapped),
+    snapshot => { changes = reviewInventory(snapshot, undefined, retained).changes; });
+  assert.deepEqual(alerts.map(c => [c.path, c.change]), [["video.magixx", "removed"], ["video." + id, "added"]]);
+  assert.deepEqual(changes.map(c => [c.model, c.change]), [["magixx", "removed"], [id, "added"]]);
+  assert.throws(() => videoPrices({ [id]: replacement }).next(), /Unreviewed price table/);
+}
+
 const legacy = legacyVideo();
 assert.deepEqual(Object.keys(legacy).sort(), ["runwayml/aleph-2", "sand-ai/magi-2.5"]);
 for (const id of Object.keys(legacy)) {
@@ -266,7 +282,7 @@ quote("bytedance/dreamactor-v2/source-30.25", null);
 quote("sand-ai/magi-2.5/video-edit/source-5.1", 0.6);
 quote("sand-ai/magi-2.5/video-extend/new-10/source-5.1", 1);
 quote("runwayml/aleph-2/source-8.15", 3.0155);
-const magixx = "wavespeed-ai/magixx/";
+const magixx = "magixx/";
 quote(magixx + "video-edit/720p/source-8.15", 1.26);
 quote(magixx + "edit/720p/new-14/source-8.15", 1.275);
 quote(magixx + "video-extend/720p/new-5/source-8.15", 0.56);

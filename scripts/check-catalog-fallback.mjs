@@ -142,6 +142,7 @@ function buildSandbox(src, opts = {}) {
   const names = ["localStorage", "fetch", "EST", "getKey", "NANOGPT",
     "normChat", "normImg", "normVideo", "normAudio", "norm3d", "NODE_TYPES"];
   const program =
+    extractSlab(src, "const MAGIXX_VIDEO =", "videoCatalogItem") + "\n" +
     ["chatRate", "chatPromptCap", "chatUnitUsd"].map(name => extractFunction(src, name)).join("\n") + "\n" +
     `${normChat}\n${normDecision}\n` +
     `${slab}\n${extractFunction(src, "lackedInput")}\n` +
@@ -286,6 +287,27 @@ async function runChecks(src) {
     if (s2.api.modelSupportsImages(nodeKnownNoVision) !== false)
       fail("INV5 sanity: a KNOWN non-vision model should gate OFF (else the permissive check is vacuous)");
   } catch (e) { fail("INV5 threw: " + (e && e.message ? e.message : e)); }
+
+  // A saved MAGIXX id may predate the current list and an offline cache
+  // may predate a new graph. Never offer both versions of the same model.
+  try {
+    const id = "magixx", old = "wavespeed-ai/magixx";
+    const current = { id, name:"Current" }, previous = { id:old, name:"Previous" };
+    for(const rows of [[previous], [current], [previous,current], [current,previous]]){
+      const { api } = buildSandbox(src, { fetchMode:"ok", fetchData:rows });
+      const list = await api.loadCatalog("video");
+      if(list.length!==1 || list[0].id!==id || list[0].name!==(rows.includes(current) ? current.name : previous.name)
+        || api.catItem("video", id)!==api.catItem("video", old) || api.catItem("video", id)!==list[0])
+        fail("the video picker needs one current MAGIXX entry with the current terms when available");
+      if(api.catItem("video", old+"-other") || api.catItem("video", "MAGIXX")) fail("MAGIXX matched another id");
+      api.catalogs.chat = [previous];
+      if(api.catItem("chat", id)) fail("MAGIXX renamed a chat model");
+    }
+    const { api } = buildSandbox(src);
+    api.writeCatCache("video", [previous]);
+    api.primeCatalogsFromCache();
+    if(api.catItem("video", id)?.id!==id || previous.id!==old) fail("MAGIXX lost a cached catalog entry or changed the original row");
+  } catch (e) { fail("MAGIXX model lookup threw: " + e.message); }
 
   // ---- Invariant 6: STALE SWR (long-lived tabs revalidate) --------------------
   // First-run UX pass (2026-09-23): a tab left open for days kept a boot-time catalog

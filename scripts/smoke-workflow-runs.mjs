@@ -12,10 +12,12 @@ import { checkMessages, replies, portraitReply } from './face/recording.mjs';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
-import { replayRunners, replayUploads } from './lib/replay-runners.mjs';
+import { checkReplayStep, localInputs, needsReplayInput, replayRunners, replayUploads } from './lib/replay-runners.mjs';
 import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
+import { examplesReply, gameReply, checkTrainedBrief } from './fixtures/trained-game.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
+import { workshopWriter, checkWorkshopMotion } from './lib/replay-workshop-motion.mjs';
 
 const [mode, slug] = process.argv.slice(2);
 const compare = mode === '--all-runners';
@@ -83,6 +85,31 @@ function decide(question) {
 
 /** What a model that writes code could answer: its page or 3D model once, then that it is done. */
 function coder(graph, slug, calls) {
+  const writer = workshopWriter(slug, graph);
+  if (writer) return writer;
+  if (slug === 'workshop/tidal-glow') {
+    const training = graph.nodes.find(n => n.type === 'trainnet');
+    const game = graph.nodes.find(n => n.type === 'game');
+    assert.equal(training.fields.training, 'normal');
+    // Train Network writes its examples and reviews them once. Only then
+    // should Game get the guide to the network learned from those examples.
+    const turns = [[training, examplesReply], [training, 'DONE'], [game, gameReply]];
+    return (messages, model) => {
+      assert(turns.length, 'unexpected additional model turn');
+      const [node, reply] = turns.shift();
+      assert.equal(model, node.fields.model);
+      const text = messages.flatMap(m => m.content).map(p => typeof p === 'string' ? p : p.text).join('\n');
+      assert(text.includes(node.fields.prompt));
+      if (node === training) {
+        assert(text.includes('window.examples'));
+        if (reply === 'DONE') assert(text.includes('Camp fire'));
+      } else {
+        assert(text.includes('window.game'));
+        checkTrainedBrief(text);
+      }
+      return reply;
+    };
+  }
   if (slug === 'moon-scout') {
     const { drawing, game } = rehearsal('pirate');
     const script = [drawing, 'DONE', replies[2], game];
@@ -111,7 +138,38 @@ function coder(graph, slug, calls) {
   } : null;
 }
 
-function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, files = media, reference, code) {
+// The tutorial publishes the expected route for each decision. Replay its default phone question here.
+// smoke-workflow-requests.py also tries the two alternate requests from the guide.
+function technicalWriter(graph) {
+  const route = graph.cases.find(c => c.name === 'yes');
+  assert.deepEqual(route.calls, ['n2', 'n3', 'n4']);
+  assert.equal(route.output, 'n4');
+  const fields = Object.fromEntries(graph.nodes.map(n => [n.id, n.fields]));
+  const request = fields.n1.text;
+  return {
+    models: route.calls.map(id => fields[id].model),
+    skipped: new Set(route.skipped),
+    answer: route.output,
+    reply(path, body) {
+      if (path === '/api/v1/decisions') {
+        assert.equal(body.model, fields.n2.model);
+        assert.equal(body.state, request);
+        assert.deepEqual(body.questions, { answer: { type: 'noul', instructions: fields.n2.question } });
+        return ok({ answers: { answer: { type: 'noul', noul: route.answers[0], confidence: 1 } } });
+      }
+      assert.equal(path, '/api/v1/chat/completions');
+      const step = body.model === fields.n3.model ? 'n3' : route.output;
+      assert.equal(body.model, fields[step].model);
+      assert.deepEqual(body.messages, [
+        { role: 'system', content: fields[step].system },
+        { role: 'user', content: step === 'n3' ? request : request + '\n\nPoint to cover\nn3' },
+      ]);
+      return ok({ choices: [{ message: { content: step } }] });
+    },
+  };
+}
+
+function provider(slug, { models, heard, wav, speech, portraits, writer }, checkBrief, files = media, reference, code) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -121,7 +179,13 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
-    if (method === 'GET' && url === 'https://nanoodle.com/demo-sample.jpg') return asset('../demo-sample.jpg');
+    if (method === 'GET' && url === 'https://nanoodle.com' + pathname && localInputs.has(pathname.slice(1))) {
+      return asset('..' + pathname);
+    }
+    if (slug === 'workshop/animate-a-knight' && method === 'GET' &&
+        url === 'https://nanoodle.com/examples/gallery/build-a-3d-game/knight.glb') {
+      return asset('gallery/build-a-3d-game/knight.glb');
+    }
     if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/motion/toast-flip/studio.glb') {
       return asset('motion/toast-flip/studio.glb');
     }
@@ -155,6 +219,7 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
     const body = options.body instanceof FormData ? Object.fromEntries(options.body) : JSON.parse(options.body);
     assert(body.model && body.model !== 'undefined', pathname + ' missing model');
     models.push(body.model);
+    if (writer) return writer.reply(pathname, body);
     switch (pathname) {
       case '/api/v1/chat/completions':
         assert(body.messages?.length);
@@ -264,15 +329,16 @@ function mediaInputs(workflow, uploads = {}) {
   for (const { key, kind, nodeId, field } of workflow.inputs) {
     if (!Object.hasOwn(samples, kind)) continue;
     const { fields } = workflow.graph.nodes.find(n => n.id === nodeId);
-    if (!fields[field] && !fields.url) inputs[key] = uploads[nodeId] ?? inline[kind];
+    if (!fields.url && needsReplayInput(fields, field, uploads[nodeId])) inputs[key] = uploads[nodeId] ?? inline[kind];
   }
   return inputs;
 }
 
-function checkJoin(graph, result, node) {
+function checkJoin(graph, result, node, skipped) {
   const source = port => {
     const wire = graph.links.find(l => l.to.node === node.id && l.to.port === port);
     assert(wire, node.id + ' missing input ' + port);
+    if (skipped?.has(wire.from.node)) return '';
     const value = result.nodes[wire.from.node].out[wire.from.port];
     assert.equal(typeof value, 'string', node.id + ' input ' + port);
     return value;
@@ -312,27 +378,39 @@ function oneSentence(graph) {
   };
 }
 
-async function replay({ slug, graph }) {
-  const calls = { models: [], heard: [] };
+async function replay(example) {
+  if (example.slug !== 'workshop/candle-light') return runGraph(example);
+  const { replayCandle } = await import('./lib/replay-candle.mjs');
+  return replayCandle(js, example.graph, candle => runGraph(example, candle));
+}
+
+async function runGraph({ slug, graph }, candle) {
+  const writer = slug === 'tutorial/choose-a-writer' ? technicalWriter(graph) : null;
+  const calls = { models: [], heard: [], writer };
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
   if (slug === 'moon-scout') Object.assign(calls, { chats: [], speech: [], portraits: [] });
-  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
+  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, candle?.answer ?? coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
   const workflow = Workflow.fromJSON(graph, {
-    apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
+    apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true, circuitKit: candle?.kit,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
   const inputs = { ...mediaInputs(workflow, replayUploads(graph, media, pictures?.uploads)), ...edit.inputs };
-  const result = await workflow.run(inputs, { timeoutMs: slug === 'moon-scout' ? 360000 : 120000 });
+  // Normal training alone can take three minutes, before the Game playtest.
+  const lengthy = slug === 'moon-scout' || slug === 'workshop/tidal-glow';
+  const result = await workflow.run(inputs, { timeoutMs: lengthy ? 360000 : 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
+  candle?.check(result);
   const listeners = graph.links.filter(l => l.to.port === 'audio').map(l =>
     graph.nodes.find(n => n.id === l.to.node)).filter(n => n.type === 'llm');
   const expected = {
-    models: expectedModels(graph, result).sort(),
+    models: (writer?.models ?? expectedModels(graph, result)).sort(),
     heard: listeners.map(n => n.fields.model).sort(),
+    skipped: writer?.skipped,
+    answer: writer?.answer,
   };
   // A step that writes code asks its model again until it is done.
   const asked = list => codes ? [...new Set(list)] : list;
@@ -341,9 +419,14 @@ async function replay({ slug, graph }) {
   const steps = graph.nodes.filter(n => n.type !== 'comment');
   for (const n of steps) {
     const step = result.nodes[n.id];
-    assert.equal(step.status, 'done', n.id);
+    checkReplayStep('JavaScript', n.id, step, expected.skipped);
+    if (expected.skipped?.has(n.id)) continue;
     assert(Object.keys(step.out).length, n.id + ' produced no outputs');
-    if (n.type === 'join') checkJoin(graph, result, n);
+    if (n.type === 'join') checkJoin(graph, result, n, expected.skipped);
+  }
+  if (writer) {
+    assert.equal(result.nodes.n2.out.decision.branch, 'yes');
+    assert.equal(result.get('Answer'), writer.answer);
   }
   if (slug === 'moon-scout') {
     const pilot = rehearsal('pirate');
@@ -376,14 +459,28 @@ async function replay({ slug, graph }) {
     assert(Math.abs(animation.duration - 2.4) < 0.0001);
     for (const id of ['film', 'pixels']) assert(result.nodes[id].out.video.startsWith('data:video/mp4;'));
   }
+  checkWorkshopMotion(slug, calls, result);
+  if (slug === 'workshop/tidal-glow') {
+    assert.equal(calls.models.length, 3);
+    const { jellyfish, dive } = result.nodes;
+    assert.match(jellyfish.out.report, /^finished: every check holds/);
+    assert.match(dive.out.report, /^finished: every check holds/);
+    const { unpackGame } = await import(pathToFileURL(resolve(js, 'src/game-kit.mjs')));
+    const { readTrained } = await import(pathToFileURL(resolve(js, 'src/trainnet/network.mjs')));
+    const page = Buffer.from(dive.out.game.split(',')[1], 'base64').toString();
+    const { networks, html } = unpackGame(page);
+    assert(html.includes('kitNetwork.trained.make('));
+    assert.deepEqual(readTrained(networks.trained), readTrained(jellyfish.out.network));
+    assert(!Object.hasOwn(JSON.parse(networks.trained), 'source'));
+  }
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
   if (compare && !codes) {
     const defaults = referencePictures(slug, graph);
     await replayRunners(graph, inline, expected, (record, files) =>
-      provider(slug, record, null, files, defaults), defaults?.uploads);
+      provider(slug, { ...record, writer }, null, files, defaults), defaults?.uploads);
   }
-  return { steps: steps.length, requests: calls.models.length };
+  return { steps: steps.filter(n => result.nodes[n.id].status === 'done').length, requests: calls.models.length, codes };
 }
 
 if (recipes) {
@@ -391,13 +488,14 @@ if (recipes) {
   await replayRecipes({ Workflow, js, provider, expectedModels, catalog, slug });
 } else {
   const fixtures = workflowFixtures();
-  let steps = 0, requests = 0;
+  let steps = 0, requests = 0, writers = 0;
   for (const [i, example] of fixtures.entries()) {
     if (i && i % 50 === 0) console.log(`Replayed ${i}/${fixtures.length} workflows`);
     try {
       const counts = await replay(example);
       steps += counts.steps;
       requests += counts.requests;
+      if (counts.codes) writers++;
     } catch (error) {
       const details = error.result?.errors?.map(e => e.nodeId + ': ' + e.message).join(', ');
       // A failed run can carry megabytes of media in its partial result.
@@ -406,6 +504,6 @@ if (recipes) {
     }
   }
   console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
-  if (compare) console.log('Python and Rust matched every model selection and audio connection. Workflows with steps that write code ran in JavaScript only.');
+  if (compare) console.log(`Python and Rust matched model selection and audio wiring in ${fixtures.length - writers} workflows. ${writers} workflows that write code ran in JavaScript only.`);
 }
 assert.deepEqual(unexpected, []);

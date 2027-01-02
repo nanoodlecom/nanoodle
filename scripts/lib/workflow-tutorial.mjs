@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { read, json, otherWorkflows, samples, cards, galleryStarters, openWorkflow } from './workflow-catalog.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { root, read, json, otherWorkflows, samples, cards, openWorkflow } from './workflow-catalog.mjs';
+import { announced, workshop, starters, tutorials } from './example-browser.mjs';
+export { tutorialWorkflows } from './example-browser.mjs';
 
 // Keep the runner interface checks and the offline replays on the same
 // set of published inputs. Use today's workflow files for saved results.
 export function workflowFixtures(greeting = greetingTutorial().greeting) {
-  return [
+  const fixtures = [
     { slug: 'greeting', graph: greeting },
     { slug: 'fox-view', graph: foxTutorial().graph },
     { slug: 'starter', graph: json('../noodle-graph.json') },
@@ -14,10 +19,47 @@ export function workflowFixtures(greeting = greetingTutorial().greeting) {
       const s = samples.find(c => c.slug === slug);
       return { slug, graph: json(s ? 'gallery/' + openWorkflow(s).workflow : 'teaching/' + slug + '.json') };
     }),
-    // Starters take different inputs and skip steps that the full examples exercise.
-    ...galleryStarters.map(({ slug, graph }) => ({ slug: 'gallery/' + slug + '/starter', graph })),
     ...otherWorkflows.map(({ kind, slug, graph }) => ({ slug: kind + '/' + slug, graph })),
   ];
+  // Keep established runner names when the picker also lists a graph, e.g.
+  // greeting, fox-view and crossing-cover. Object key order is immaterial.
+  for (const [kind, rows] of Object.entries({ starter: starters, workshop, announced, tutorial: tutorials })) {
+    for (const { slug, full, graph } of rows) {
+      if (fixtures.some(f => isDeepStrictEqual(f.graph, graph))) continue;
+      fixtures.push({ slug: kind === 'starter' ? 'gallery/' + full + '/starter' : kind + '/' + slug, graph });
+    }
+  }
+  return fixtures;
+}
+
+export function additionalDownloads(current) {
+  // The download beside a recording can describe an earlier run. Check that
+  // people can still open it without treating its model choices as current.
+  const originals = new Set([
+    ...samples.flatMap(s => [
+      'gallery/' + s.slug + '/graph.json',
+      ...(s.alternates || []).flatMap(a => ['gallery/' + a.graph, 'gallery/' + a.sourceGraph]),
+    ]),
+    ...readdirSync(resolve(root, '..', 'proof/graphs')).filter(f => f.endsWith('.json')).map(f => '../proof/graphs/' + f),
+  ]);
+  const archived = [...originals].map(file => ({ slug: 'original/' + file, graph: json(file) }));
+  // Direct downloads can outlive picker listings. Include retired cards and
+  // standalone lessons in inspection without replaying old model settings.
+  for (const dir of ['examples', 'guide', 'grimpack-v2']) {
+    const files = readdirSync(resolve(root, '..', dir), { recursive: true, withFileTypes: true })
+      .filter(f => f.isFile() && f.name.endsWith('.json'))
+      .map(f => relative(root, resolve(f.parentPath, f.name)).split(sep).join('/')).sort();
+    for (const file of files) {
+      if (originals.has(file)) continue;
+      const data = json(file);
+      const graph = data?.graph?.nodes ? data.graph : data;
+      if (!Array.isArray(graph?.nodes) || !Array.isArray(graph.links)) continue;
+      if (!current.some(row => isDeepStrictEqual(row.graph, graph))) {
+        archived.push({ slug: 'original/' + file, graph });
+      }
+    }
+  }
+  return archived;
 }
 
 export function snippets(page) {
@@ -51,43 +93,6 @@ export function greetingTutorial() {
   'The app in the sharing guide must use the same local greeting');
   for (const who of ['reader!', 'world!', 'everyone!']) assert(shares.includes('<samp>Hello, ' + who + '</samp>'));
   return { greeting, link, cli, appLink };
-}
-
-// Keep the guided steps available on both the download and the share link.
-export function tutorialWorkflows() {
-  const greeting = {
-    title: "Join two pieces of text", task: "Run to see “Hello, world!” Then change the second word and run again.",
-    first: "n1", edit: "Read the first word. Try a different greeting here.",
-    labels: { n1: "First word", n2: "Second word" },
-    tips: { n2: "Replace “world!” with “reader!” and leave the greeting alone." },
-    check: "Run and read the result. Look for a comma and a space between the two inputs.",
-  };
-  const fox = {
-    title: "See a 3D model from another angle", task: "Run to draw the fox. Then turn the camera and compare.",
-    first: "fox", edit: "This step supplies the fox. Keep the same model for both pictures.",
-    tips: {}, check: "Change Azimuth from 35 to 125 and run again. Look for the tail.",
-  };
-  const writerFile = "conditional-execution/noodle-graph.json";
-  const brief = "This route joins the request and one point to cover. The other briefs stay idle.";
-  const writer = "Read the style instructions. This writer receives the full request if its route opens.";
-  const writerGuide = {
-    title: "Choose a writer for one request",
-    task: "Start with Request. A phone question, a story and a shopping list should take different routes.",
-    first: "n1", edit: "Try the phone question first. For a different route, ask for a story about a lost mitten.",
-    tips: {
-      n2: "Yes leads to a technical answer. No sends the request to the next decision.",
-      n3: "This step suggests one point. Every route can use it, but it runs only once.",
-      n5: "Yes picks the playful writer. No picks the direct writer.",
-      n10: brief, n11: brief, n12: brief, n4: writer, n6: writer, n7: writer,
-      n8: "Only the selected reply passes through. A technical answer skips this step.",
-    },
-    check: "Read Answer. Only one writer should have run. Did the reply cover the point from Shared context?",
-  };
-  return [
-    { slug: "greeting", file: "../guide/greeting.json", copy: greeting },
-    { slug: "fox-view", file: "../guide/fox-view.json", copy: fox },
-    { slug: "choose-a-writer", file: writerFile, copy: writerGuide },
-  ].map(x => ({ ...x, graph: json(x.file) }));
 }
 
 export function writerTutorial() {

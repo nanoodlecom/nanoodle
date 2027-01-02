@@ -8,7 +8,7 @@ function loadRunner(file) {
   const src = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   const method = src.match(/^( +)async genVideo\([\s\S]*?^\1},/m)?.[0];
   assert.ok(method, `${file} video runner found`);
-  const pending = new Map(), replies = [], polled = [], settled = [];
+  const pending = new Map(), replies = [], polled = [], settled = [], sent = [];
   const controller = new AbortController();
   let submissions = 0, reads = 0, elapsed = 0;
   const reply = (status, body) => () => ({
@@ -19,13 +19,17 @@ function loadRunner(file) {
     },
   });
   const fetch = async (url, options) => {
-    if (options.method === "POST") return reply(200, { runId: `paid-${++submissions}` })();
+    if (options.method === "POST") {
+      sent.push(JSON.parse(options.body));
+      return reply(200, { runId: `paid-${++submissions}` })();
+    }
     polled.push(new URL(url).searchParams.get("requestId"));
     if (!replies.length) throw new DOMException("unexpected extra poll", "AbortError");
     return replies.shift()();
   };
   const credentialGuard = src.match(/^function assertRunCredential\([^)]*\)\{[\s\S]*?^\}/m)?.[0] || "";
-  const genVideo = vm.runInNewContext(`${credentialGuard}\n({${method}}).genVideo`, {
+  const aliases = src.slice(src.indexOf("const MAGIXX_VIDEO ="), src.indexOf("function magixxTextLimit(row){"));
+  const genVideo = vm.runInNewContext(aliases + `${credentialGuard}\n({${method}}).genVideo`, {
     AbortController, DOMException, fetch, apiFetch: fetch, send: fetch, credential: "fixture-key",
     ABORT: controller, runSignal: () => controller.signal, runKey: "node",
     Date: { now: () => elapsed }, sleep: async ms => { elapsed += ms; },
@@ -48,12 +52,27 @@ function loadRunner(file) {
     },
   });
   const run = (mediaKind = "video", onProgress = null) => genVideo("model", "prompt", { mediaKind, runKey: "node" }, null, onProgress);
-  return { pending, replies, polled, settled, controller, reply, run, counts: () => ({ submissions, reads }) };
+  return { pending, replies, polled, settled, controller, reply, run, genVideo, sent, counts: () => ({ submissions, reads }) };
 }
 
 const complete = { data: { status: "COMPLETED", output: { url: "https://cdn.example/clip.mp4" } } };
 const failed = { data: { status: "FAILED", error: "provider failed" } };
 for (const file of ["index.html", "play.html"]) {
+  for(const [model, extra, want] of [
+    ["wavespeed-ai/magixx", {}, "magixx"], ["magixx", { model:"wavespeed-ai/magixx" }, "magixx"],
+    ["wavespeed-ai/magixx-other", {}, "wavespeed-ai/magixx-other"],
+    ["pixverse-v7", { model:"wavespeed-ai/magixx" }, "pixverse-v7"],
+    ["pixverse-v7", { model:" magixx " }, "pixverse-v7"],
+    [" wavespeed-ai/magixx ", { model:"pixverse-v7" }, "magixx"],
+    ["v/cheap", { model:"v/dear" }, "v/dear"],
+    ["v/cheap", { model:"MAGIXX" }, "MAGIXX"],
+    ["v/cheap", { model:["magixx"] }, ["magixx"]],
+  ]){
+    const r = loadRunner(file);
+    r.replies.push(r.reply(200, complete));
+    await r.genVideo(model, "clip", { runKey:"node", extra });
+    assert.deepEqual(r.sent.map(body=>body.model), [want], file+" resolves the MAGIXX id before submitting");
+  }
   for (const status of [401, 403, 404, 410]) {
     const r = loadRunner(file);
     r.replies.push(r.reply(status, failed));
@@ -139,5 +158,9 @@ for (const file of ["index.html", "play.html"]) {
   assert.equal(await r.run("model3d"), mesh.data.output.model_url);
   assert.deepEqual(r.polled, ["paid-1", "paid-1"]);
   assert.equal(r.counts().submissions, 1);
+  const separate = loadRunner("index.html");
+  separate.replies.push(separate.reply(200, mesh));
+  await separate.genVideo("tripo", "a cup", { mediaKind:"model3d", runKey:"node", extra:{model:"wavespeed-ai/magixx"} });
+  assert.equal(separate.sent[0].model, "wavespeed-ai/magixx", "the video alias has no effect on 3D options");
   console.log("✓ editor 3D status recovery polls the original model job and delivers the GLB");
 }

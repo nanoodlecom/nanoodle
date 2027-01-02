@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { BALL, WALKER } from "./fixtures/small-craft.mjs";
 import { knightBow } from "./fixtures/knight-bow.mjs";
+import { examplesReply, gameReply, checkTrainedBrief } from "./fixtures/trained-game.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
@@ -221,14 +222,11 @@ async function saveGame(page, scope) {
 }
 
 // Train Network: a scripted program makes the examples, the network really learns, and a game draws with it.
-const FIRE = readFileSync(join(ROOT, "scripts/fixtures/small-training.js"), "utf8");
 const trainGraph = { v:1, nodes:[
   { id:"t", type:"trainnet", x:40, y:40, w:400, fields:{ model:MODEL, prompt:"flames of a camp fire", training:"quick", rounds:"0" } },
   { id:"g", type:"game", x:560, y:40, fields:{ model:MODEL, prompt:"walk to the flag", rounds:"0" } },
 ], links:[{ id:"w", from:{ node:"t", port:"network" }, to:{ node:"g", port:"trained" } }] };
-const burning = [["function draw() { world();", "const fire = kitNetwork.trained.make({ seed: 3, height: .8 });\nfunction draw() { world(); x.drawImage(fire.picture(t % 1), 300, 150, 60, 60);"]]
-  .reduce((page, [a, b]) => { assert.ok(page.includes(a), a); return page.replace(a, () => b); }, GOOD);
-const trainAnswer = body => said(body).includes("flames of a camp fire") ? "```js\n" + FIRE + "\n```" : "```html\n" + burning + "\n```";
+const trainAnswer = body => said(body).includes("flames of a camp fire") ? examplesReply : gameReply;
 /** The preview is a page of its own. It moves, has a slider for each trait and fits into its frame. */
 async function checkPreview(stage) {
   const frame = stage.frameLocator("iframe");
@@ -254,8 +252,7 @@ async function checkPreview(stage) {
 function checkTraining(asked) {
   assert.equal(asked.length, 2, "one program of examples and one game");
   const request = said(asked.find(a => said(a).includes("walk to the flag")));
-  for (const words of ["kitNetwork.trained", "Camp fire", "embers to a tall blaze", "make({ seed"]) assert.ok(request.includes(words), "the Game model is told: " + words);
-  assert.ok(!request.includes('"weights"') && request.length < 90000, "it gets the words, not the network");
+  checkTrainedBrief(request);
 }
 async function trainInApp(app, page, asked) {
   await app.locator("#app-run").click();

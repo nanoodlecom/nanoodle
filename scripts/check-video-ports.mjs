@@ -17,8 +17,9 @@ const mode = (first, ...rest) => ({ type: "select", default: first, options: [fi
 const list = (max, aliases = []) => ({ type: "array", maxItems: max, aliases });
 
 // Entries as NanoGPT lists them, cut down to what decides an input. [what it reads, parameters, more]
-const magixx = "wavespeed-ai/magixx";
-const row = JSON.parse(readFileSync(new URL("./executors/video-models.json",import.meta.url)))[magixx];
+const magixx = "magixx", legacy = "wavespeed-ai/magixx";
+const videos = JSON.parse(readFileSync(new URL("./executors/video-models.json",import.meta.url)));
+const row = { ...(videos[magixx] ?? videos[legacy]), id:magixx };
 // Descriptions aren't copied to the pricing fixture. This wording used to
 // trip the link-only check even when an uploaded video was accepted.
 row.supported_parameters.parameters.reference_videos.description = "Up to 3 HTTPS video URLs or uploaded videos";
@@ -50,6 +51,7 @@ const LISTED = {
   "plain": ["text+image+video", { duration: { type: "number" } }],
   "priced": ["video", { quote_token: { type: "string", required: true } }],
 };
+LISTED[legacy] = LISTED[magixx];
 const entry = (id) => ({ id, params: LISTED[id][1], defaults: {}, pricing: LISTED[id][2]?.pricing || {}, mods: LISTED[id][0].split("+"), description: "", t2v: LISTED[id][2]?.t2v !== false });
 
 /* ---- the shared rules ---- */
@@ -58,6 +60,7 @@ const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];
 return { videoPorts, videoPortCap, videoMode, videoModeOK, videoJobOpts, withVideoWires };`)((s) => s, String, Number);
 const names = (type, id, opts) => Object.fromEntries(Object.entries(R.videoPorts(type, entry(id), opts)).map(([k, p]) => [k, (p.key || "sound") + (p.cap ? " " + p.cap : "") + (p.required ? " !" : "")]));
 
+for(const type of ["tvideo","ivideo","vedit"]) same(names(type, legacy), names(type, magixx), type+" keeps MAGIXX ports after the rename");
 same(names("tvideo", magixx), { ref:"reference_images 10", refvideo:"reference_videos 3", refaudio:"reference_audios 3" });
 same(names("ivideo", magixx), { endframe:"last_image", ref:"reference_images 9", refvideo:"reference_videos 3", refaudio:"reference_audios 3" });
 same(names("vedit", magixx), { ref:"reference_images 10" });
@@ -187,18 +190,21 @@ if (bundle) new Function("window", bundle[1])(win);
 catalog.video = Object.entries(LISTED).map(([id, [reads, parameters, more = {}]]) => ({ id, name: id, supported_parameters: { parameters }, pricing: more.pricing || {},
   architecture: { modality: reads + "->video" }, capabilities: { text_to_video: more.t2v !== false && !more.avatar, image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), audio_input: reads.includes("audio") }, ...(more.avatar ? { tags: ["avatar"] } : {}) }));
 
+catalog.video = catalog.video.filter(m=> m.id!==legacy);
 catalog.video[catalog.video.findIndex(m=> m.id===magixx)] = row;
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const CLIP = "https://media.example.test/a.mp4", SONG = "https://media.example.test/a.mp3", WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 const FILES = { shots: ["text", '\x60\x60\x60json\n[{"prompt":"a cat"}, {"prompt":"a dog"}]\n\x60\x60\x60'], words: ["text", "a cat, then a dog"], image: ["upload", PNG], video: ["vupload", CLIP], audio: ["aupload", SONG], wav: ["aupload", WAV], blank: ["upload", ""] };
 for (const library of bundle ? [false, true] : [false]) {
   const used = new Set(), by = library ? "library" : "built-in";
-  const app = loadEngine((ctx) => {
+  const player = (prepare) => loadEngine((ctx) => {
+    prepare?.(ctx);
     ctx.URLSearchParams = URLSearchParams;
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.add(k); return fn(...a); }])) };
   }, { prepareRuntime: code => code.replace("return { mount, runGraph,",
     "return { mount, runGraph, quote(graph){STATE={graph};return nodeUnitUsdPlay(graph.byId('v'));},") });
+  const app = player();
   const voice = { id:"voice", type:"aupload", fields:{ audio:SONG, duration:4 } };
   const wire = (node, port, out) => ({ id:port, from:{ node, port:out }, to:{ node:"v", port } });
   const avatar = { id:"v", type:"lipsync", fields:{ model:magixx, prompt:"Rain" } };
@@ -224,6 +230,7 @@ for (const library of bundle ? [false, true] : [false]) {
     calls.length = 0;
     await app.runGraph(app.materialize({ nodes, links }), { onStatus: (id, status, message) => { if (message) notes.push(message); } }).catch((e) => notes.push(e.message));
     const body = calls.find((c) => c.body && /generate-video/.test(c.url))?.body;
+    if(body && model===magixx) assert.equal(body.model, magixx, by+" "+type+" sends today's MAGIXX id");
     return { body, said: notes.join(" | "), has: (...keys) => plainCopy(Object.fromEntries(keys.map((k) => [k, body?.[k] ?? null]))) };
   };
   let r = await send("tvideo", "kling-4.0", ["image > ref1", "image > ref2", "video > refvideo1", "audio > refaudio1"]);
@@ -302,6 +309,15 @@ for (const library of bundle ? [false, true] : [false]) {
   await app.runGraph(app.materialize({ nodes:[writer,clip,words], links:[wire("prompt","prompt","text")] }), {onStatus:(_id,_status,msg)=>{ if(msg) notes.push(msg); }}).catch(e => notes.push(e.message));
   assert.match(notes.join(" | "), /2048 UTF-8 bytes/);
   assert.equal(calls.some(c=>c.body),false,by+" overlong wired prompt stops before the writer");
+  // The selected model owns the job. A saved or wired options object
+  // from a MAGIXX graph cannot replace a different model at submission.
+  for(const model of [legacy," magixx "]){
+    r = await send("tvideo", pix, [], {model,provider:"auto"});
+    same(r.has("model","provider"), {model:pix,provider:"auto"}, by+" stale MAGIXX option: "+r.said);
+    FILES.settings = ["text",JSON.stringify({model,provider:"auto"})];
+    r = await send("tvideo", pix, ["settings > modelOpts"]);
+    same(r.has("model","provider"), {model:pix,provider:"auto"}, by+" wired MAGIXX option: "+r.said);
+  }
   const uploaded = "data:video/mp4;base64,QUJD";
   FILES.video[1] = uploaded;
   try {
@@ -316,6 +332,12 @@ for (const library of bundle ? [false, true] : [false]) {
   },by+" MAGIXX sends saved references exactly once: "+r.said);
   r = await send("tvideo", magixx, [], {}, {prompt:"x".repeat(14999)+"🦊"});
   assert.equal(r.body?.prompt?.length,14999,by+" MAGIXX fits UTF-16 prompt before sending: "+r.said);
+  for(const [task,duration] of [["edit",null],["extend","5"]]){
+    r = await send("vedit", legacy, ["video > video"], {task});
+    same(r.has("model","mode","resolution","duration","aspect_ratio"),
+      {model:magixx,mode:"video-"+task,resolution:"720p",duration,aspect_ratio:null},
+      by+" MAGIXX "+task+" defaults only the dimensions it accepts: "+r.said);
+  }
   const dims = { duration:"8", aspect:"9:16", resolution:"1080p" };
   r = await send("vedit", magixx, ["video > video","image > ref1"], {mode:"auto",generate_audio:false}, dims);
   same(r.has("mode","videoUrl","duration","aspect_ratio","resolution","reference_images","generate_audio"),
@@ -347,6 +369,72 @@ for (const library of bundle ? [false, true] : [false]) {
     r = await send(type,magixx,wires,opts);
     assert.ok(!r.body && /references?|prompt|mode|task|takes|seed|sound|public|limit|can’t send/i.test(r.said),by+" MAGIXX prevents incompatible inputs before payment: "+wires+" "+JSON.stringify(opts)+" "+r.said);
   }
+  // A new graph can meet an old list, and a saved graph can outlive the old id.
+  // The GET is the only source of facts. Start a fresh player for each list.
+  const previous = { ...row, id:legacy }, stale = structuredClone(previous);
+  stale.supported_parameters.max_prompt_characters = 40;
+  const full = catalog.video;
+  for(const [model, rows] of [[legacy,[row]], [magixx,[previous]], [legacy,[stale,row]], [magixx,[row,stale]],
+    [legacy,[]], [magixx,[{ id:"other" }]]]){
+    catalog.video = rows;
+    const clip = { id:"v", type:"tvideo", fields:{ model, prompt:"x".repeat(15001), resolution:"720p", duration:"5" } };
+    const source = rows.length && rows[0].id!=="other"
+      ? { id:"opt", type:"text", fields:{ text:JSON.stringify({ model:legacy, prompt:"stale", images:[PNG] }) } }
+      : { id:"opt", type:"llm", fields:{ model:"writer", prompt:"choose options" } };
+    const runner = player(), graph = runner.materialize({ nodes:[source,clip], links:[wire("opt","modelOpts","text")] });
+    const notes = [];
+    calls.length = 0;
+    await runner.runGraph(graph, { onStatus:(_,s,msg)=>{ if(s==="error") notes.push(msg); } }).catch(e=>notes.push(e.message));
+    assert.ok(calls.some(c=> c.url.includes("/video-models")), by+" consults the video list for "+model);
+    assert.equal(graph.byId("v").fields.model, model, by+" preserves the saved graph");
+    const sent = calls.filter(c=> c.body);
+    if(source.type==="llm"){
+      assert.equal(sent.length, 0, by+" a missing model stops the options writer too");
+      assert.match(notes.join(" | "), /no longer available|model list is unavailable/);
+    }else{
+      assert.equal(sent.length, 1, by+" one MAGIXX request: "+notes);
+      assert.equal(sent[0].body.model, magixx);
+      assert.equal(sent[0].body.prompt, "x".repeat(15000));
+      same(sent[0].body.reference_images, [PNG]);
+      assert.ok(Math.abs((await runner.quote(graph)) - 0.365)<1e-9, by+" prices the resolved MAGIXX model");
+    }
+  }
+  // A writer can choose MAGIXX even though the saved model needs no list.
+  // Hold the lookup open: starting it concurrently with a paid writer is too late.
+  for(const [selected, available] of [[legacy,true],[magixx,false],["other/magixx",false]]){
+    const gate = Promise.withResolvers();
+    catalog.video = available ? [{ id:magixx, supported_parameters:{ parameters:{
+      duration:{type:"integer",min:4,max:30,default:5},
+      resolution:{type:"string",default:"720p",options:[{value:"720p"}]},
+    } } }] : [];
+    const runner = player(ctx=>{
+      const read = ctx.fetch;
+      ctx.fetch = async (url, init)=>{
+        const reply = await read(url, init);
+        if(url.includes("/video-models")) await gate.promise;
+        if(url.includes("/chat/completions")) return Response.json({ choices:[{message:{content:selected}}] });
+        return reply;
+      };
+    });
+    const writer = { id:"choose", type:"llm", fields:{ model:"chat", prompt:"Choose a video model" } };
+    const graph = runner.materialize({ nodes:[writer,{id:"v",type:"tvideo",fields:{model:"other",prompt:"Snow"}}],
+      links:[wire("choose","model","text")] });
+    calls.length = 0;
+    const running = runner.runGraph(graph, {}).catch(e=>e.message);
+    await new Promise(setImmediate);
+    assert.ok(calls.some(c=> c.url.includes("/video-models")), by+" starts the video lookup");
+    assert.equal(calls.some(c=> c.body), false, by+" waits for the list before submitting chat");
+    gate.resolve();
+    await running;
+    const sends = calls.filter(c=> c.body).map(c=> c.body);
+    assert.equal(sends[0]?.model, "chat", by+" a missing list alone cannot block a writer that may choose an ordinary model");
+    if(available){
+      assert.equal(calls.filter(c=> c.url.includes("/video-models")).length, 1);
+      same(sends.slice(1), [{model:magixx,prompt:"Snow",duration:"5",resolution:"720p"}], by+" honors the catalog defaults");
+    }else if(selected===magixx) assert.equal(sends.length,1,by+" cannot send MAGIXX without its row");
+    else assert.equal(sends[1]?.model, selected, by+" an ordinary choice still works offline");
+  }
+  catalog.video = full;
   if (library) assert.ok(used.has("tvideo") && used.has("ivideo") && used.has("vedit"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") sends every wired input under the listed name");
 }

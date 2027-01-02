@@ -74,12 +74,12 @@ const graph = { nodes: [], links: [] }, catalogs = {};
 const NODE_TYPES = { tvideo: { modelKind: "video", modelFilter: "t2v" }, ivideo: { modelKind: "video", modelFilter: "i2v" }, vedit: { modelKind: "video", modelFilter: "v2v", keyframeInput: true }, lipsync: { modelKind: "video", modelFilter: "avatar" }, upload: {}, aupload: {}, vupload: {}, music: {}, text: {} };
 const prices = editorSource.slice(editorSource.indexOf("function inputVideoSecondRate("), editorSource.indexOf("// chat: $ per 1M tokens"));
 const globals = {
-  graph, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
+  graph, catalogs, NODE_TYPES, catItem: (kind, id) => catalogs[kind]?.find((m) => m.id === id) || null, byId: (id) => graph.nodes.find((n) => n.id === id), applyVideoQuotePricing: (id, p) => p, effectiveModelFields: (n) => E.withVideoJob(n, n.fields),
   withEffectiveModel: (n) => n, optNode: (n) => n.fields.optional === true, save() {}, plannedModel: (n) => n, wiresSetting: () => false, countsPictures: () => false, catalogFetchedAt: {}, inputVideoMeasuredSecs: () => null, openedLink: () => "", t: (s) => s, EST: { videoFps: 24, ttsChars: 400 },
 };
 const E = editorVM(["writtenText", "sureText", "normVideo", "avatarAudioMax", "passesFilter", "videoOptDefs", "videoFreetextSkip", "pruneModelOpts", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "dimShape", "dimDefs", "sizeInShape",
   "videoSettingDefault", "videoDefaultFields", "videoAudioOn", "pickDur", "pickByRes", "pickObjByRes", "videoPriceFields", "pricingMultiplier", "avatarMeasuredSecs", "avatarAudioEstSeconds", "avatarClampSecs", "withVideoJob", "inputVideoFieldsForNode", "nodeUnitUsd", "livePrice", "missingRequiredPrompt", "recompactRefLinks", "compactInputSlots",
-  "saveTalkMode", "unlistedKinds", "videoExtraPorts", "refreshKeyframeInput"], globals, ["esc", "VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt", "asksListedJob"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength, plannedVideoInputs, AVATAR_AUDIO_SECS };");
+  "saveTalkMode", "asksListedJob", "unlistedKinds", "videoExtraPorts", "refreshKeyframeInput"], globals, ["esc", "VIDEO_OPT_NODES", "PRICE_OR_DIM_PARAM", "ASPECT_FALLBACK", "DURATION_FALLBACK", "dimNum", "_num", "portIdx", "REF_PORT_RE", "wiredStep", "shotsReplacePrompt"].map(line).join("\n") + "\n" + prices + "\n" + videoRules + "\nvar R = { videoPorts, videoPortCap, videoInputError, videoJsonList, shotsLength, plannedVideoInputs, AVATAR_AUDIO_SECS };");
 catalogs.video = catalog.video.map(E.normVideo);
 const on = (type, model, wires = [], fields) => { Object.assign(graph, graphOf(type, model, wires, fields)); return graph.nodes[0]; };
 const shown = (type, model, opts) => Object.fromEntries([...E.dimDefs(type, model, { modelOpts: opts }).filter((d) => !d.hidden).map((d) => [d.f, d.options.map((o) => o[0]).join(" ")]), ...E.videoOptDefs(model, type, opts).map((d) => [d.key, d.type === "select" ? d.options.map((o) => o.value).join(" ") : d.type])]);
@@ -184,7 +184,15 @@ same([saved("p-video-2-pro", { mode: "talking-avatar", seed: 1 }), saved("longca
   same([asks("lipsync", "new-model", { mode: "talking-avatar" }), asks("lipsync", "alibaba/happy-wan"), asks("lipsync", "bytedance/seedance-2.6-flash"), asks("lipsync", "pruna-ai/p-video-2-pro/text-to-video"),
     asks("vedit", "p-video-2-pro", { generation_mode: "lipsync" }), asks("vedit", "upscale", { mode: "layout-to-render" })], Array(6).fill(["video"]), "such a run waits for the list of models");
   same([asks("lipsync", "longcat", { generation_mode: "single" }), asks("vedit", "upscale"), asks("tvideo", "alibaba/happy-wan")], [[], [], []], "and no other one does");
+  const known = globals.plannedModel;
+  globals.plannedModel = ()=> null; // a writer will choose the model after preflight
+  for(const type of ["tvideo","ivideo","vedit","lipsync"]){
+    same(asks(type, "other"), ["video"], type+" waits for the list before paying a model writer");
+    same(E.unlistedKinds(["v"], E.asksListedJob), [], type+" a failed list alone cannot rule out a dynamic model");
+  }
   catalogs.video = list;
+  same(asks("tvideo", "other"), [], "an existing list needs no preflight fetch for a model writer");
+  globals.plannedModel = known;
   same(asks("lipsync", "happy-wan", { mode: "talking-avatar" }), [], "not once the model is listed");
   assert.match(editorSource, /unlistedKinds\(ids, asksListedJob\)\.length \? \{ text:t\(NO_VIDEO_LIST\) \}/, "without the list, Run says so and sends nothing");
 }
