@@ -7232,7 +7232,7 @@ function livePrice(kind, fields, nodeFilter, n){
     // recording measured after the card was first drawn.
     if(n?.type==="lipsync" && n.id){
       const amount = nodeUnitUsd(n);
-      if(amount!=null) return "~$"+amount.toFixed(2)+"/clip";
+      return amount==null ? t("Video price unavailable") : "~$"+amount.toFixed(2)+"/clip";
     }
     // Pass the node's wired ref count (and source-video) so the chip tracks LoRA per-ref
     // surcharges the same way nodeUnitUsd / the Run total do. Without n (picker rows),
@@ -9694,6 +9694,52 @@ function avatarAudioSource(src, port){
   const held = src?.out?.[port];
   return held && typeof currentResult==="function" && currentResult(src) ? held : "";
 }
+// Keep the track length before billable rounding. An estimated Speech
+// script cannot establish whether a track is within an input limit.
+function avatarTrack(g, id, port, find = key=>g.nodes.find(n=> n.id===key)){
+  const al = g.links.find(l=> l.to.node===id && l.to.port===port), src = al && find(al.from.node);
+  const tl = src && g.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && find(tl.from.node);
+  const measured = avatarMeasuredSecs(avatarAudioSource(src, al?.from.port));
+  const saved = src?.type!=="tts" && parseFloat(src?.fields?.duration);
+  const seconds = measured>0 && isFinite(measured) ? +measured : saved>0 && isFinite(saved) ? saved : null;
+  return { src, ts, measured, seconds };
+}
+// Most portraits bill the voice. These rows use their own size, the posted
+// output length, or a bounded music track. Never alter the saved settings.
+function avatarBill(type, fields, voice, track, ctx, pricing){
+  if(type!=="lipsync") return voice;
+  const id = fields.model;
+  if(id==="lightricks/ltx-2.5/fast" || id==="lightricks/ltx-2.5/pro"){
+    if(voice.duration==null || !(pricing?.per_second_by_resolution?.["1080p"]>0)) return null;
+    return { ...voice, resolution:"1080p" };
+  }
+  if(id==="pixverse/music-video/vibemv"){
+    if(!(track>=10 && track<=360)) return null;
+    return { duration:Math.ceil(track) };
+  }
+  if(id!=="davinci-magihuman" && id!=="wan-25" && id!=="pixverse-v7") return voice;
+  const d = ctx.params?.duration;
+  if(!d) return voice;
+  const def = videoSettingDefault(ctx, "duration");
+  let selected = videoSourceOption(ctx, "duration", fields.duration) ?? def;
+  // PixVerse exposes a whole-second list as a numeric range. Invalid saved
+  // choices fall back to the catalog default, just as on the request.
+  if(d.min!=null && d.max!=null && !(+selected>=+d.min && +selected<=+d.max && Number.isInteger(+selected))) selected = def;
+  if(!(selected>0)) return voice;
+  // MagiHuman explicitly bills the chosen clip. For the other two, keep
+  // the higher estimate when the posted length differs from the audio.
+  const duration = id==="davinci-magihuman" ? +selected : Math.max(+selected, voice.duration || 0);
+  return { duration };
+}
+// No measured or inferred voice on a generic model leaves the usual clip
+// estimate in place. An unsupported track on a known route has no price.
+function avatarUnitUsd(type, fields, voice, track, pricing, ctx, refCount, videoWired, modelFilter){
+  const bill = avatarBill(type, fields, voice, track, ctx, pricing);
+  if(!bill) return null;
+  if(bill.duration==null) return undefined;
+  const u = videoUnitUsd(pricing, { ...videoPriceFields(ctx.params, fields), ...bill }, refCount, videoWired, modelFilter, ctx);
+  return u!=null && isFinite(u) ? u : null;
+}
 // Two people: the longer voice when they speak together, both voices when they take turns.
 function avatarVoiceSecs(opts, left, right){
   return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
@@ -12098,15 +12144,17 @@ function nodeUnitUsd(n){
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
     const dubs = n.type==="vedit" && isSoundJob(fields.modelOpts);
     if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "") || dubs){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
-      const voice = (port)=>{
-        const al = graph.links.find(l=> l.to.node===n.id && l.to.port===port), src = al && byId(al.from.node);
-        const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
+      const left = avatarTrack(graph, n.id, "audio", byId), voice = (port)=>{
+        const { src, ts, measured } = port==="audio" ? left : avatarTrack(graph, n.id, port, byId);
         const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
-        return avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(avatarAudioSource(src, al?.from.port)));
+        return avatarAudioEstSeconds(src, txt, measured);
       };
       let secs = avatarVoiceSecs(fields.modelOpts, voice("audio"), videoPorts(n.type, it, fields.modelOpts).audio2 ? voice("audio2") : null);
       if(dubs) secs = shorterSecs(secs, inputVideoFieldsForNode({ unit:"input_video_second" }, fields, n, graph).inputVideoSeconds);
-      if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
+      const voiceBill = { duration: avatarClampSecs(fields.model, secs, it.pricing) };
+      const ctx = { params:it.params, defaults:it.defaults };
+      const usd = avatarUnitUsd(n.type, fields, voiceBill, left.seconds, applyVideoQuotePricing(fields.model, it.pricing), ctx, refCount, videoWired, t.modelFilter);
+      if(usd!==undefined) return usd;
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
     const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n?.type, it, videoPriceFields(it.params, fields), ()=> n && wiredStep(n.id, "multi_prompt")), n, graph, null, it), wiredRefs);

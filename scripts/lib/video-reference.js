@@ -2200,6 +2200,52 @@ function avatarAudioSource(src, port){
   const held = src?.out?.[port];
   return held && typeof currentResult==="function" && currentResult(src) ? held : "";
 }
+// Keep the track length before billable rounding. An estimated Speech
+// script cannot establish whether a track is within an input limit.
+function avatarTrack(g, id, port, find = key=>g.nodes.find(n=> n.id===key)){
+  const al = g.links.find(l=> l.to.node===id && l.to.port===port), src = al && find(al.from.node);
+  const tl = src && g.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && find(tl.from.node);
+  const measured = avatarMeasuredSecs(avatarAudioSource(src, al?.from.port));
+  const saved = src?.type!=="tts" && parseFloat(src?.fields?.duration);
+  const seconds = measured>0 && isFinite(measured) ? +measured : saved>0 && isFinite(saved) ? saved : null;
+  return { src, ts, measured, seconds };
+}
+// Most portraits bill the voice. These rows use their own size, the posted
+// output length, or a bounded music track. Never alter the saved settings.
+function avatarBill(type, fields, voice, track, ctx, pricing){
+  if(type!=="lipsync") return voice;
+  const id = fields.model;
+  if(id==="lightricks/ltx-2.5/fast" || id==="lightricks/ltx-2.5/pro"){
+    if(voice.duration==null || !(pricing?.per_second_by_resolution?.["1080p"]>0)) return null;
+    return { ...voice, resolution:"1080p" };
+  }
+  if(id==="pixverse/music-video/vibemv"){
+    if(!(track>=10 && track<=360)) return null;
+    return { duration:Math.ceil(track) };
+  }
+  if(id!=="davinci-magihuman" && id!=="wan-25" && id!=="pixverse-v7") return voice;
+  const d = ctx.params?.duration;
+  if(!d) return voice;
+  const def = videoSettingDefault(ctx, "duration");
+  let selected = videoSourceOption(ctx, "duration", fields.duration) ?? def;
+  // PixVerse exposes a whole-second list as a numeric range. Invalid saved
+  // choices fall back to the catalog default, just as on the request.
+  if(d.min!=null && d.max!=null && !(+selected>=+d.min && +selected<=+d.max && Number.isInteger(+selected))) selected = def;
+  if(!(selected>0)) return voice;
+  // MagiHuman explicitly bills the chosen clip. For the other two, keep
+  // the higher estimate when the posted length differs from the audio.
+  const duration = id==="davinci-magihuman" ? +selected : Math.max(+selected, voice.duration || 0);
+  return { duration };
+}
+// No measured or inferred voice on a generic model leaves the usual clip
+// estimate in place. An unsupported track on a known route has no price.
+function avatarUnitUsd(type, fields, voice, track, pricing, ctx, refCount, videoWired, modelFilter){
+  const bill = avatarBill(type, fields, voice, track, ctx, pricing);
+  if(!bill) return null;
+  if(bill.duration==null) return undefined;
+  const u = videoUnitUsd(pricing, { ...videoPriceFields(ctx.params, fields), ...bill }, refCount, videoWired, modelFilter, ctx);
+  return u!=null && isFinite(u) ? u : null;
+}
 // Two people: the longer voice when they speak together, both voices when they take turns.
 function avatarVoiceSecs(opts, left, right){
   return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);

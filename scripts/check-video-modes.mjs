@@ -232,6 +232,43 @@ same(shown("vedit", "upscale", LAYOUT.modelOpts), { mode: "upscale reframe layou
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" })), 7 * 0.2, "its own rate, for every started second");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "4k" })), 6.5 * 0.3, "the first mode costs what it did");
 near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "1080p", modelOpts: { mode: "reframe" } })), 6.5 * 0.2, "every other mode has its own price too");
+// Some Avatar models also generate ordinary clips. Their audio job can bill
+// the selected clip, a different size, or a bounded, rounded-up track.
+const ltxFast = "lightricks/ltx-2.5/fast", ltxPro = "lightricks/ltx-2.5/pro", vibe = "pixverse/music-video/vibemv";
+const addAvatar = (id, duration, rates) => {
+  const parameters = { resolution: pick(["720p", "1080p"]), ...(duration && { duration }) };
+  const m = { id, name: id, architecture: { modality: "image+audio->video" }, capabilities: { audio_input: true, image_to_video: true },
+    supported_parameters: { parameters }, pricing: { per_second_by_resolution: { "720p": rates[0], "1080p": rates[1] } } };
+  catalog.video.push(m);
+  catalogs.video.push(E.normVideo(m));
+};
+addAvatar("pixverse-v7", { type: "number", min: 3, max: 60, step: 1, default: 5 }, [0.08, 0.16]);
+addAvatar("wan-25", pick(["5", "10"]), [0.12, 0.18]);
+addAvatar("davinci-magihuman", pick(["5", "6", "7", "8", "9", "10"]), [0.04, 0.06]);
+addAvatar(ltxFast, pick(["6", "8", "10"]), [0.10, 0.14]);
+addAvatar(ltxPro, pick(["6", "8", "10"]), [0.12, 0.17]);
+addAvatar(vibe, null, [0.06, 0.09]);
+const trackCases = [
+  ["pixverse-v7", 3, "5", 0.40], ["pixverse-v7", 5.15, "5", 0.48], ["pixverse-v7", 3, "6.5", 0.40],
+  ["wan-25", 3, "10", 1.20], ["wan-25", 8.15, "5", 1.08], ["wan-25", 3, "9", 0.60],
+  ["davinci-magihuman", 3, undefined, 0.20], ["davinci-magihuman", 18.02, "9", 0.36],
+  [ltxFast, 3, "10", 0.42], [ltxPro, 3.1, "6", 0.68], [ltxFast, undefined, "6", null],
+  [vibe, 9.99, undefined, null], [vibe, 10, undefined, 0.60], [vibe, 10.01, undefined, 0.99, "1080p"],
+  [vibe, 360, undefined, 21.60], [vibe, 360.01, undefined, null], [vibe, undefined, undefined, null],
+].map(([model, seconds, duration, want, resolution = "720p"], i) => {
+  const file = "track" + i;
+  FILES[file] = ["aupload", "audio", { ...FILES.song[2], duration: seconds }];
+  const args = ["lipsync", model, ["face > image", file + " > audio"], { duration, resolution }];
+  const check = (got) => {
+    const label = model + " with " + seconds + "s track and " + duration + "s selected";
+    if (want === null) assert.equal(got, null, label);
+    else near(got, want, label);
+  };
+  const n = on(...args);
+  check(E.nodeUnitUsd(n));
+  assert.equal(E.livePrice("video", n.fields, "avatar", n), want == null ? "Video price unavailable" : "~$" + want.toFixed(2) + "/clip");
+  return { args, check };
+});
 console.log("ok the editor offers the job, its settings and its price");
 
 /* ---- an app, with its own senders and with the library ---- */
@@ -293,6 +330,7 @@ for (const library of [false, true]) {
   const sends = async (what, args, want) => { const r = await run(...args); same(r.body && Object.fromEntries(Object.entries(r.body).sort()), Object.fromEntries(Object.entries(want).sort()), by + " " + what + ": " + r.said); };
   const stops = async (what, args, words) => { const r = await run(...args); assert.ok(!r.body && r.said.includes(words), by + " " + what + ": " + JSON.stringify(r)); };
   const usd = (...a) => app.usd(app.materialize(graphOf(...a)));
+  for (const { args, check } of trackCases) check(await usd(...args));
 
   same(catalog.video.filter((m) => app.modelSuits("lipsync", m)).map((m) => m.id), listed("avatar"), "an app offers the same models");
   await sends("sound switched off in an older download", ["tvideo", "seedance-2.6", [], { duration: "5", resolution: "720p", modelOpts: { generateAudio: false } }],
