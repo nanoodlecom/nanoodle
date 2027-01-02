@@ -183,6 +183,11 @@ export function checkSnapshot(setup, report) {
   const baseline = read(new URL("./executors/baseline.json", import.meta.url));
   assert.deepEqual(report.basicCases, baseline.basicCases, "Missing or changed basic cases");
   checkAudioCoverage(baseline, report.counts);
+  for (const field of ["makerModules", "makerExports", "browserModules", "browserExports"]) {
+    const count = baseline.bundles?.[field];
+    assert(Number.isSafeInteger(count) && count > 0, "Missing reviewed " + field);
+    assert.equal(report.counts[field], count, "Incomplete check of " + field);
+  }
   for (const name of Object.keys(registries)) {
     const { installed, commit, version } = report.revisions[name];
     assert.equal(version, setup.releases[name], "Source version differs for " + name);

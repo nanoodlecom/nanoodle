@@ -197,7 +197,7 @@ const speechCounts = {
   speechRequests: speech.reduce((n, c) => n + c.graph.nodes.filter(node => node.type === "tts").length, 0),
   speechRequestCases: speech.length,
 };
-report.counts = { batches, inspections, ...speechCounts };
+report.counts = { batches, inspections, ...speechCounts, ...baseline.bundles };
 report.basicCases = structuredClone(baseline.basicCases);
 assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", ...(Object.keys(gaps).length ? ["gaps"] : []), "inputs", "mock", "overrides", "replay", "workflow"]);
 for (const [group, field] of Object.entries(basicGroups)) {
@@ -262,7 +262,7 @@ for (const [name, surface] of Object.entries(surfaces)) {
     assert.throws(() => checkSnapshot(setup, { ...report, estimates }), new RegExp("price checks for " + name));
   }
 }
-for (const [field, total] of Object.entries(speechCounts)) {
+for (const [field, total] of Object.entries({ ...speechCounts, ...baseline.bundles })) {
   for (const count of [undefined, null, 0, total - 1, total + 1, total - 0.5, String(total)]) {
     const counts = { ...report.counts, [field]: count };
     if (count === undefined) delete counts[field];

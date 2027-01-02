@@ -47,7 +47,7 @@ function area(path) {
     engine: "Browser engine", graphFormat: "Saved workflows", workflowFile: "Saved workflows",
     report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
-    sharedAssets: "Shared runtime assets", basicCases: "Basic cases",
+    sharedAssets: "Shared runtime assets", bundles: "Bundled modules and exports", basicCases: "Basic cases",
     sync: "Generated and shared files", freshness: "Revisions",
     deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",

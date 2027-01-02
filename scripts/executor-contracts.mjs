@@ -104,6 +104,8 @@ function print() {
   }
   if (state.provider) console.log("NanoGPT video catalog  " + Object.keys(state.provider).join(", "));
   if (c.overlayPlans) console.log(c.overlayPlans + " video placements compared between the editor and JavaScript");
+  if (c.makerModules) console.log("Verified " + c.makerExports + " exports in " + c.makerModules +
+    " maker modules and " + c.browserExports + " exports in " + c.browserModules + " browser modules");
   if (c.starterSteps) console.log("Starter workflow inspected with " + c.starterSteps + " steps");
   if (state.workflowFile) console.log("Editor download " + state.workflowFile.extension + " (" + state.workflowFile.type + ")");
   if (c.apps) console.log(c.apps + " directory apps inspected, " + c.localApps + " classified as local");
@@ -308,7 +310,7 @@ async function verify(options, temp) {
   }
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
-  const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, fixtures, provider: priceInventory(video) };
+  const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, bundles, fixtures, provider: priceInventory(video) };
   if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +

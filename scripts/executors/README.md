@@ -543,7 +543,16 @@ correct number of audio quotes on each surface.
   Loads the engine in the editor and checks its actual runner functions,
   public exports, client methods, model limits and image roles against the SDK.
   Regenerates the shared maker page in memory to catch stale copies even
-  when all three SDKs still agree on the file. The editor and player must
+  when all three SDKs still agree on the file. A separate check uses Node's
+  module linker to read the source exports without evaluating the code.
+  It compares each module with its export table in the maker page and
+  browser bundle. This catches a dropped name even if regeneration would
+  repeat the mistake. For example, dropping `TRAINED_MAX` disabled the
+  four-network limit for Game. The report gives the module and export
+  totals as `counts.makerModules`, `counts.makerExports`,
+  `counts.browserModules` and `counts.browserExports`. The published
+  release check requires all four totals to match the reviewed baseline.
+  The editor and player must
   also match the shared source for wiring, images, audio and video. After
   editing the shared helpers in `scripts/lib`, run
   `node scripts/sync-video-reference.mjs` to update both pages.
