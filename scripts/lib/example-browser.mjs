@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { root, json, articles, alternates, cards, briefs, displayedSamples, galleryStarters } from './workflow-catalog.mjs';
+import { root, json, articles, alternates, archiveBySlug, cards, briefs, displayedSamples, galleryStarters } from './workflow-catalog.mjs';
 import { tutorialWorkflows } from './workflow-tutorial.mjs';
 import { playerSlugs } from '../sync-recipe-players.mjs';
 import { tasks } from './gallery-tasks.mjs';
@@ -163,9 +163,9 @@ const terms = {
 // Products and Motion, independent of what type of input it happens to use.
 const subjects = {
   product: 'candle-light one-photo-whole-campaign product-spin-360 creator-ad product-shot-to-3d idea-to-3d-model toast-flip film-the-flip product-shot-toys grinder mug seed3d-kettle room-point edit-with-references try-it-on subject-anywhere adetailer-finisher bar-chart-audit barcode-check menu-to-plate material-maps',
-  design: 'candle-light night-ferry-title sewn-name link-in-hedges qr-in-your-colors pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
-  motion: 'night-ferry-title last-train-home pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
-  sound: 'starport-radio pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
+  design: 'image-model-arena mix-the-references candle-light night-ferry-title sewn-name link-in-hedges qr-in-your-colors pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
+  motion: 'grok-heygen-minimax-video-arena song-to-music-video neon-shrine-duel talking-avatar night-ferry-title last-train-home pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
+  sound: 'song-to-music-video talking-avatar starport-radio pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
   game: 'tidal-glow starport-radio glimmer-reef goblin-moves pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
   writing: 'humanize-comment five-writers custom-endpoint caption-the-clip bar-chart-audit barcode-check say-it-back greeting choose-a-writer',
 };
@@ -205,6 +205,9 @@ const films = {
   'join-two-shots':'examples/gallery/local-edits/train.mp4',
   'score-three-scenes':'examples/gallery/local-edits/seasons.mp4',
   'loop-a-soundtrack':'examples/gallery/local-edits/rain.mp4',
+  'song-to-music-video':'examples/gallery/song-to-music-video/music-video.mp4',
+  'talking-avatar':'examples/gallery/talking-avatar/Avatar___lipsync.mp4',
+  'grok-heygen-minimax-video-arena':'examples/gallery/grok-heygen-minimax-video-arena/2026-12-26/minimax.mp4',
 };
 // A design reference illustrates a brief. The gallery keeps the actual
 // captured run, including its inputs and limitations, in a separate section.
@@ -338,6 +341,14 @@ export const workshop = Object.entries(json('workshop.json')).map(([slug, { file
 export const starters = galleryStarters.map(e => ({
   ...e, file:'examples/' + e.file, full:e.slug, slug:e.slug + '-starter',
 }));
+// The gallery retired these, but Updates announced them. Keep them in Examples
+// with their saved workflow and guide, after every current example so that a
+// search never leads with a retired one.
+export const announced = ['image-model-arena', 'song-to-music-video', 'mix-the-references', 'talking-avatar',
+  'grok-heygen-minimax-video-arena', 'neon-shrine-duel'].map(slug => {
+  const { sample, card } = archiveBySlug.get(slug);
+  return { kind:'archive', slug, file:'examples/gallery/' + sample.workflow, graph:json('gallery/' + sample.workflow), copy:card };
+});
 export const tutorials = tutorialWorkflows().map(e => ({
   ...e, kind:'tutorial', file:e.file.startsWith('../guide/') ? e.file.slice(3) : 'examples/' + e.file,
 }));
@@ -395,7 +406,7 @@ export function buildExampleBrowser(entries, previews, updates) {
     assert(update || !video?.startsWith('updates-media/'), slug + ' clip is no longer in Updates');
     const movie = video || update?.src;
     if (movie) {
-      assert(thumb && /^(?:examples\/(?:previews|motion|gallery(?:\/[a-z0-9-]+)+)|updates-media)\/[a-z0-9-]+\.mp4$/.test(movie), slug + ' invalid clip');
+      assert(thumb && /^(?:examples\/(?:previews|motion|gallery(?:\/[a-z0-9-]+)+)|updates-media)\/[\w-]+\.mp4$/.test(movie), slug + ' invalid clip');
       const gallery = movie.startsWith('examples/gallery/');
       assert(statSync(join(root, '..', movie)).size <= (gallery ? 4 : 1.5) * 1024**2, slug + ' preview too large');
     }

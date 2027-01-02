@@ -56,7 +56,8 @@ the editor recognizes both workflows when you import their JSON files.
 The editor builds [Examples](https://nanoodle.com/#examples) from the current
 catalogs. The first six picks are followed by the three most recent other
 field workflows. A post about an existing example links from that card.
-Archived downloads keep their guides but stay out of the list. A gallery
+Archived downloads keep their guides but stay out of the list, except those
+that Updates announced (`announced` in `scripts/lib/example-browser.mjs`). A gallery
 starter has its own link, such as `#example=sketch-to-svg-starter`, because
 its inputs differ from the full workflow. Run `node scripts/sync-examples.mjs`
 after changing any of these sources, including an article video in
