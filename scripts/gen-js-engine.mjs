@@ -245,7 +245,6 @@ const bundle = classicScript(modules, ENTRY, `nanoodle-js browser engine — gen
   }
   window.NanoodleEngine = ${entry};
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
-  window.NanoodleEngine.checkCircuitInput = __req("requirements.mjs").checkCircuitInput;
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
   window.NanoodleEngine.version = ${JSON.stringify(version)};`);
 // Patchling for the Game step in an app: a sandboxed or downloaded page cannot import modules. The builder packs this file into it. A downloaded app has no
