@@ -264,6 +264,40 @@ function* pixverse(model) {
       const units = Math.round(perSecond * 100000);
       if (!Number.isSafeInteger(units) || units <= 0 || units / 100000 !== perSecond ||
           (provider === "auto" && units !== 10 * cost)) throw new Error("Invalid PixVerse rate at " + resolution);
+      if (provider === "fal") {
+        const limit = "é".repeat(1024);
+        // UTF-8 bytes, including a known prompt delivered by Text in place
+        // of the saved value. A whole options wire replaces stale settings.
+        const fields = { resolution, duration: "5", modelOpts: { provider } };
+        for (const [tag, saved, port, text, amount] of [
+          ["2048-bytes", { prompt: limit }, null, null, units * 5],
+          ["2049-bytes", { prompt: limit + "x" }, null, null, null],
+          ["wired-2048", { prompt: limit + "x" }, "prompt", limit, units * 5],
+          ["wired-2049", {}, "prompt", limit + "x", null],
+          ["wired-fal", { modelOpts: { provider: "auto", images: ["https://example.invalid/old.png"] } },
+            "modelOpts", '{"provider":"fal"}', units * 5],
+          ["wired-auto", {}, "modelOpts", "{}", cost * 50],
+        ]) {
+          const row = example(model, { ...fields, ...saved }, null, amount,
+            { type: "tvideo", tag: "fal/" + tag, divisor: 10, guess: port === "modelOpts" });
+          if (port) {
+            row.graph.nodes.unshift({ id: "value", type: "text", fields: { text } });
+            row.graph.links.push({ id: "wire", from: { node: "value", port: "text" }, to: { node: "v", port } });
+          }
+          yield row;
+        }
+      }
+      // An Avatar has no video source. A longer submitted duration is
+      // a conservative comparison against the voice, never an extra clip.
+      for (const duration of ["5", 10]) for (const seconds of [3, 5, 6, 12]) {
+        const amount = provider === "fal" ? null : Math.max(seconds, Number(duration)) * cost;
+        const row = example(model, { resolution, duration, modelOpts: { provider } }, null, amount,
+          { type: "lipsync", image: true, tag: provider + "/voice-" + seconds, guess: seconds < Number(duration) });
+        const audio = "https://example.invalid/voice.wav";
+        row.graph.nodes.unshift({ id: "voice", type: "aupload", fields: { audio, duration: seconds } });
+        row.graph.links.push({ id: "sound", from: { node: "voice", port: "audio" }, to: { node: "v", port: "audio" } });
+        yield { ...row, audioSeconds: seconds };
+      }
       for (const type of ["tvideo", "ivideo"]) for (const n of range(3, 60)) {
         const mode = type === "ivideo" ? "image-to-video" : "text-to-video";
         yield example(model, { resolution, duration: String(n), modelOpts: { provider, mode } }, null, n * units,
@@ -323,7 +357,54 @@ function* h3Extension(model) {
   }
 }
 
+// LTX bills exact source time for four modes. Compositing, layout and
+// shot edit start a new whole second even when only a fraction is used.
+function* ltx(model) {
+  const shot = model.id.endsWith("/shot-edit");
+  const cover = "https://example.invalid/look.png";
+  const sources = [null, 0, 0.25, 1, 1.01, 3.1, 5, 19.99, 20, 20.01, 60, 60.01];
+  for (const mode of shot ? ["shot-edit"] : options(model, "mode")) {
+    const p = shot ? model.pricing : model.pricing.modes[mode];
+    const opts = shot ? { keyframes: [{ time: 0, image_url: cover }] } :
+      mode === "layout-to-render" ? { mode, reference_image_url: cover } : { mode };
+    const whole = ["shot-edit", "compositing", "layout-to-render"].includes(mode);
+    if (whole !== (p.minimum_billable_seconds === 1)) throw new Error("Review LTX rounding for " + mode);
+    function* tier(cost, { resolution, dimensions, guess = false, tag } = {}) {
+      for (const source of sources) {
+        const valid = source && cost && (!p.maximum_seconds || source <= p.maximum_seconds);
+        const units = whole ? Math.ceil(source) : Math.round(source * 100);
+        yield sample(model, source, valid ? rate(cost) * units : null, { modelOpts: opts, resolution },
+          { dimensions, guess, tag, divisor: whole ? 1 : 100 });
+      }
+    }
+    if (mode === "upscale" || mode === "reframe") {
+      // The menu combines two lists. Only some items belong to each mode.
+      for (const resolution of options(model, "resolution")) yield* tier(p.per_second_by_output_resolution[resolution], { resolution });
+      continue;
+    }
+    const layout = mode === "layout-to-render", area = mode === "hdr";
+    const table = layout ? p.per_second_by_output_short_side : area ? p.per_second_by_input_pixel_count : p.per_second_by_input_short_side;
+    const tiers = Object.entries(table).map(([key, cost]) => [Number(key.slice("up_to_".length)), cost]).sort(([a], [b]) => a - b);
+    const maximum = Math.max(...Object.values(table));
+    // Layout prices the rendered size, which an input measurement cannot supply.
+    yield* tier(maximum, { guess: true, tag: "unknown" });
+    const sizes = area ? [[1920, 1080], [1921, 1080], [2560, 1440], [2561, 1440], [3840, 2160], [3841, 2160]]
+      : shot ? [[1280, 720], [1280, 721], [1920, 1080], [1920, 1081], [1921, 720]]
+      : [[1280, 720], [3840, 720], [1280, 721], [1920, 1080], [1920, 1081], [2560, 1440], [2560, 1441],
+         [3840, 2160], [3840, 2161], [4096, 2176], [4096, 2177]];
+    for (const [long, short] of sizes) {
+      const size = area ? long * short : short;
+      const cost = layout ? maximum : shot && long > 1920 ? null : tiers.find(([limit]) => size <= limit)?.[1];
+      for (const [width, height] of [[long, short], [short, long]]) {
+        yield* tier(cost, { dimensions: { width, height }, guess: layout, tag: width + "x" + height });
+      }
+    }
+  }
+}
+
 export const sourceJobs = new Map([
+  ["lightricks/ltx-2.5/shot-edit", ltx],
+  ["lightricks/ltx-2.5/upscale", ltx],
   ["grok-imagine-video-edit", tiered],
   ["pruna-ai/p-video/edit", flat],
   ["video-music-remover", flat],

@@ -3486,5 +3486,194 @@
       },
       "defaults": {"mode":"auto","resolution":"720p","duration":5,"aspect_ratio":"auto","generateAudio":true,"seed":0}
     }
+  },
+  "lightricks/ltx-2.5/upscale": {
+    "id": "lightricks/ltx-2.5/upscale",
+    "architecture": {"modality":"video->video","input_modalities":["video"],"output_modalities":["video"]},
+    "pricing": {
+      "currency": "USD",
+      "unit": "input_video_second",
+      "per_second_by_output_resolution": {"1080p":0.08,"4k":0.3,"8k":1.2},
+      "frame_limits": {"1080p":2401,"4k":601,"8k":241},
+      "billing": "Fractional input-video seconds, verified before charging. Final price follows the processing meter; unused funds are refunded before delivery.",
+      "max_input_bytes": 200000000,
+      "source_metadata_required": true,
+      "modes": {
+        "upscale": {
+          "currency": "USD",
+          "unit": "input_video_second",
+          "per_second_by_output_resolution": {"1080p":0.08,"4k":0.3,"8k":1.2},
+          "frame_limits": {"1080p":2401,"4k":601,"8k":241},
+          "billing": "Fractional input-video seconds, verified before charging. Final price follows the processing meter; unused funds are refunded before delivery.",
+          "max_input_bytes": 200000000,
+          "source_metadata_required": true
+        },
+        "compositing": {
+          "currency": "USD",
+          "unit": "input_video_second",
+          "per_second_by_input_short_side": {"up_to_720":0.2,"up_to_1080":0.4,"up_to_1440":0.8,"up_to_2176":1.6},
+          "maximum_seconds": 20,
+          "frame_limits": {"up_to_720":1689,"up_to_1080":761,"up_to_1440":417,"up_to_2176":185},
+          "frame_limits_by_pixel_area": {"up_to_921600":1689,"up_to_2073600":761,"up_to_3686400":417,"above_3686400":185},
+          "frame_limit_rule": "The lower of the short-side and pixel-area frame limits applies. The price tier follows the short side only.",
+          "billing": "Started input-video seconds, rounded up to whole seconds with a 1-second minimum, verified before charging. The quoted price is final.",
+          "minimum_billable_seconds": 1,
+          "max_input_bytes": 100000000,
+          "source_metadata_required": true
+        },
+        "reframe": {
+          "currency": "USD",
+          "unit": "input_video_second",
+          "per_second_by_output_resolution": {"720p":0.1,"1080p":0.2},
+          "maximum_seconds": 60,
+          "maximum_frames": 1800,
+          "billing": "Fractional input-video seconds, verified before charging. Final price follows the processing meter; unused funds are refunded before delivery.",
+          "max_input_bytes": 200000000,
+          "source_metadata_required": true
+        },
+        "hdr": {
+          "currency": "USD",
+          "unit": "input_video_second",
+          "per_second_by_input_pixel_count": {"up_to_2073600":0.2,"up_to_3686400":0.4,"up_to_8294400":0.8},
+          "frame_limits": {"up_to_2073600":273,"up_to_3686400":193,"up_to_8294400":65},
+          "billing": "Fractional input-video seconds, verified before charging. Final price follows the processing meter; unused funds are refunded before delivery.",
+          "max_input_bytes": 200000000,
+          "source_metadata_required": true
+        },
+        "alpha-gen": {
+          "currency": "USD",
+          "unit": "input_video_second",
+          "per_second_by_input_short_side": {"up_to_1080":0.1,"up_to_1440":0.25,"up_to_2160":1},
+          "billing": "Fractional input-video seconds, verified before charging. Final price follows the processing meter; unused funds are refunded before delivery.",
+          "max_input_bytes": 200000000,
+          "source_metadata_required": true
+        },
+        "layout-to-render": {
+          "currency": "USD",
+          "unit": "output_video_second",
+          "per_second_by_output_short_side": {"up_to_720":0.15,"up_to_1080":0.2,"up_to_1920":0.3},
+          "maximum_frames": 385,
+          "minimum_billable_seconds": 1,
+          "max_input_bytes": 200000000,
+          "source_metadata_required": true,
+          "billing": "Started output-video seconds, rounded up with a 1-second minimum. The quote uses the input video to predict the output timing and size. The output must match the priced result before delivery."
+        }
+      }
+    },
+    "capabilities": {
+      "video_generation": true,
+      "text_to_video": false,
+      "image_to_video": false,
+      "video_to_video": true,
+      "audio_input": false,
+      "audio_generation": false,
+      "nsfw": false
+    },
+    "supported_tasks": [],
+    "supported_parameters": {
+      "max_prompt_characters": 5000,
+      "prompt_length": {
+        "status": "known",
+        "unit": "utf16_code_units",
+        "trim_whitespace": true,
+        "notes": "A prompt is required only in layout-to-render mode. Upscale, Compositing, Reframe, HDR and Alpha Gen take a source video without a prompt.",
+        "max_prompt_characters_by_mode": {"layout-to-render":5000}
+      },
+      "parameters": {
+        "mode": {
+          "type": "select",
+          "default": "upscale",
+          "options": [
+            {"value":"upscale"},
+            {"value":"compositing"},
+            {"value":"reframe"},
+            {"value":"hdr"},
+            {"value":"alpha-gen"},
+            {"value":"layout-to-render"}
+          ]
+        },
+        "resolution": {
+          "type": "select",
+          "default": "1080p",
+          "options": [
+            {"value":"720p","showWhen":{"mode":"reframe"}},
+            {"value":"1080p"},
+            {"value":"4k","showWhen":{"mode":"upscale"}},
+            {"value":"8k","showWhen":{"mode":"upscale"}}
+          ],
+          "showWhen": {"mode":["upscale","reframe"]}
+        },
+        "reference_image_url": {"type":"string","required_when":{"mode":"layout-to-render"}},
+        "keyframes": {"type":"array","max_items":3},
+        "output_colorspace": {
+          "type": "select",
+          "default": "acescg",
+          "options": [{"value":"acescg"},{"value":"acescct"},{"value":"srgb_linear"},{"value":"aces2065-1"}],
+          "showWhen": {"mode":["hdr"]}
+        },
+        "aspect_ratio": {
+          "type": "select",
+          "default": "16:9",
+          "options": [{"value":"1:1"},{"value":"4:5"},{"value":"5:4"},{"value":"9:16"},{"value":"16:9"}],
+          "showWhen": {"mode":["reframe"]}
+        },
+        "anchor": {
+          "type": "select",
+          "default": "center",
+          "options": [
+            {"value":"center"},
+            {"value":"top"},
+            {"value":"bottom"},
+            {"value":"left"},
+            {"value":"right"},
+            {"value":"top_left"},
+            {"value":"top_right"},
+            {"value":"bottom_left"},
+            {"value":"bottom_right"}
+          ],
+          "showWhen": {"mode":["reframe"]}
+        },
+        "placement": {"type":"object"},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]},
+        "prompt": {"type":"string","required_when":{"mode":"layout-to-render"},"min":1,"max":5000}
+      },
+      "defaults": {"mode":"upscale","resolution":"1080p","output_colorspace":"acescg","aspect_ratio":"16:9","anchor":"center","placement":""}
+    }
+  },
+  "lightricks/ltx-2.5/shot-edit": {
+    "id": "lightricks/ltx-2.5/shot-edit",
+    "architecture": {"modality":"video->video","input_modalities":["video"],"output_modalities":["video"]},
+    "pricing": {
+      "currency": "USD",
+      "unit": "input_video_second",
+      "per_second_by_input_short_side": {"up_to_720":0.12,"up_to_1080":0.17},
+      "maximum_frames": 241,
+      "billing": "Started input-video seconds, rounded up to whole seconds with a 1-second minimum, verified before charging. The quoted price is final.",
+      "minimum_billable_seconds": 1,
+      "max_input_bytes": 200000000,
+      "source_metadata_required": true
+    },
+    "capabilities": {
+      "video_generation": true,
+      "text_to_video": false,
+      "image_to_video": false,
+      "video_to_video": true,
+      "audio_input": false,
+      "audio_generation": false,
+      "nsfw": false
+    },
+    "supported_tasks": ["generate"],
+    "supported_parameters": {
+      "max_prompt_characters": 5000,
+      "prompt_length": {"status":"known","unit":"utf16_code_units","trim_whitespace":true},
+      "parameters": {
+        "keyframes": {"type":"array","required":true,"max_items":10},
+        "effect_strength": {"type":"number","default":1,"min":0.5,"max":1.5,"step":0.05},
+        "videoUrl": {"type":"string","required":true,"aliases":["video","video_url","videoDataUrl"]},
+        "prompt": {"type":"string","required":true},
+        "task": {"type":"string","enum":["generate"],"options":[{"value":"generate"}],"required":false}
+      },
+      "defaults": {"effect_strength":1}
+    }
   }
 }

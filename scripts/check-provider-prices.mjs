@@ -25,7 +25,7 @@ const catalog = data => async (url, options) => {
   return Response.json({ data, meta: { count: data.length } });
 };
 assert.equal(new URL(catalogUrl).protocol, "https:");
-assert.equal(rows.length, 52);
+assert.equal(rows.length, 54);
 const translated = structuredClone(rows.reverse());
 translated.find(m => m.id === standard).supported_parameters.parameters.resolution.options[0].label = "HD";
 translated.push({ id: "unrelated", pricing: { currency: "USD", unit: "clip" } });
@@ -139,6 +139,9 @@ changed[standard].supported_qualities = ["draft"];
 changed[standard].supported_parameters.parameters.label = { type: "text", label: "Label" };
 changed[standard].supported_parameters.defaults.description = "clip";
 const subtitle = "veed/subtitles", pix = "pixverse-v7";
+const ltx = "lightricks/ltx-2.5/upscale", shot = "lightricks/ltx-2.5/shot-edit";
+changed[ltx].pricing.modes.compositing.per_second_by_input_short_side.up_to_720 = 0.4;
+changed[shot].pricing.minimum_billable_seconds = 2;
 const glass = changed[subtitle].supported_parameters.parameters.preset.options[21];
 assert.equal(glass.value, "glass");
 glass.label = "glass";
@@ -158,6 +161,7 @@ for (const suffix of ["pricing.video_edit.per_second_by_resolution.720p", "prici
 assert(failures.some(f => f.path === "provider.video." + flash && f.change === "removed"));
 assert(failures.some(f => f.path === "provider.video." + added && f.change === "added"));
 for (const key of [subtitle + ".supported_parameters.parameters.preset.options[21].label",
+  ltx + ".pricing.modes.compositing.per_second_by_input_short_side.up_to_720", shot + ".pricing.minimum_billable_seconds",
   pix + ".supported_parameters.parameters.reference_videos.description", pix + ".pricing.providers.fal.per_second.720p",
   "topaz/video/bit-depth.pricing.note"]) assert(failures.some(f => f.path === "provider.video." + key), key);
 
@@ -172,7 +176,7 @@ for (const id of Object.keys(legacy)) {
 const allPrices = current => videoPrices({ ...legacy, ...current });
 const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 58191);
+assert.equal(byId.size, 59491);
 assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -279,13 +283,35 @@ quote(pix + "/text-to-video/720p/new-5/source-null/auto", 0.40);
 quote(pix + "/text-to-video/720p/new-5/source-null/fal", 0.3552);
 quote(pix + "/image-to-video/720p/new-3/source-null/fal", 0.21312);
 quote(pix + "/720p/new-5/source-null/fal/saved-image", null);
+for (const kind of ["2048-bytes", "wired-2048"]) quote(pix + "/720p/new-5/source-null/fal/" + kind, 0.3552);
+for (const kind of ["2049-bytes", "wired-2049", "voice-6"]) quote(pix + "/720p/new-5/source-null/fal/" + kind, null);
+quote(pix + "/720p/new-5/source-null/fal/wired-fal", 0.3552, "guess");
+quote(pix + "/720p/new-5/source-null/fal/wired-auto", 0.4, "guess");
+quote(pix + "/720p/new-5/source-null/auto/voice-3", 0.4, "guess");
+quote(pix + "/720p/new-5/source-null/auto/voice-6", 0.48);
+quote(ltx + "/upscale/8k/new-3/source-3.1", 3.72);
+quote(ltx + "/reframe/720p/new-3/source-3.1", 0.31);
+quote(ltx + "/reframe/8k/new-3/source-3.1", null);
+quote(ltx + "/reframe/1080p/new-3/source-60.01", null);
+quote(ltx + "/compositing/new-3/source-3.1/3840x720", 0.80);
+quote(ltx + "/compositing/new-3/source-3.1/1440x2560", 3.20);
+quote(ltx + "/compositing/new-3/source-3.1/unknown", 6.40, "guess");
+quote(ltx + "/compositing/new-3/source-20.01/1280x720", null);
+quote(ltx + "/hdr/new-3/source-3.1/2560x1440", 1.24);
+quote(ltx + "/hdr/new-3/source-3.1/3841x2160", null);
+quote(ltx + "/alpha-gen/new-3/source-3.1/1440x2560", 0.775);
+quote(ltx + "/layout-to-render/new-3/source-3.1/1280x720", 1.20, "guess");
+const smallShot = quote(shot + "/new-3/source-3.1/1280x720", 0.48);
+quote(shot + "/new-3/source-3.1/1920x1080", 0.68);
+quote(shot + "/new-3/source-3.1/1921x720", null);
+quote(shot + "/new-3/source-null/1280x720", null);
 
 // Four implementations agreeing on exactly the same wrong quote must fail
 // independently, including the previous $1.90 result for this extension.
 const surfaces = {};
 for (const name of ["js", "py", "editor", "player"]) {
   const check = compare("estimates");
-  for (const [row, usd] of [[depth, 0.30], [five, 0.88]]) {
+  for (const [row, usd] of [[depth, 0.30], [five, 0.88], [smallShot, 0.68]]) {
     assert.equal(checkPrices(name, [row], [{ usd, basis: "catalog" }], check).fail, 1);
   }
   if (name === "js" || name === "py") {

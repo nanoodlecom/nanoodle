@@ -1,6 +1,6 @@
 // Translate the reviewed public terms independently of the production
 // selectors and duration helpers. Rates use integer ten-thousandths of a
-// dollar (including Mini's $0.1875). Only the final result is in dollars.
+// dollar with explicit divisors for finer rates, minutes and fractional time.
 import { createHash } from "node:crypto";
 
 import { clips, example, options, range, rate } from "./video-case.mjs";
@@ -319,7 +319,7 @@ export function* videoPrices(models) {
 // still pass. The live and retired models have separate reviewed tables.
 export function priceInventory(cases) {
   const seen = new Set(), groups = new Map();
-  for (const { id, model, graph, expected, measured } of cases) {
+  for (const { id, model, graph, expected, measured, audioSeconds } of cases) {
     if (seen.has(id)) throw new Error("Duplicate price test " + id);
     seen.add(id);
     if (!groups.has(model.id)) groups.set(model.id, { count: 0, hash: createHash("sha256").update(JSON.stringify(model)) });
@@ -327,6 +327,7 @@ export function priceInventory(cases) {
     group.count++;
     group.hash.update(JSON.stringify([id, graph, expected]));
     if (measured) group.hash.update(JSON.stringify(measured));
+    if (audioSeconds !== undefined) group.hash.update(JSON.stringify({ audioSeconds }));
   }
   return Object.fromEntries([...groups].map(([id, row]) => [id, { cases: row.count, digest: row.hash.digest("base64url") }]));
 }

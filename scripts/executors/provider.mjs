@@ -17,7 +17,7 @@ export const legacyVideo = () => JSON.parse(readFileSync(new URL("./video-legacy
 function sourcePricing({ id, pricing: p, architecture }) {
   return id.startsWith("bytedance/seedance-2.6") || id.startsWith("topaz/video/") ||
     /^minimax\/h3-max(?:-turbo)?\/extend-video$/.test(id) ||
-    p?.type === "seedance25-flash" ||
+    p?.type === "seedance25-flash" || p?.unit === "input_video_second" ||
     p?.frame_limits_by_resolution != null || p?.unit === "per_verified_source_second_plus_image" ||
     p?.unit === "USD/video_clip" || p?.duration_basis === "max_source_output" ||
     (p?.unit === "USD/video_second" && p.per_second_by_mode_and_resolution) ||

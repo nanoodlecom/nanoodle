@@ -146,6 +146,7 @@ export async function pagePrices(root, page, cases) {
     // reference images and clips. No fetch or media element is available here.
     rules.match(/^( *)function publicLink\(value\)\{[\s\S]*?^\1\}/m)?.[0],
     rules.match(/^ *const portIdx = .+$/m)?.[0],
+    app ? rules.match(/^  function optNode\(n\).+$/m)?.[0] : rules.match(/^const optNode = .+$/m)?.[0],
     app ? rules.match(/^  function videoEntry\(m\)\{[\s\S]*?^  \}/m)?.[0]
       : rules.match(/^function normVideo\(m\)\{[\s\S]*?^\}/m)?.[0],
     rules.match(/^( *)function avatarAudioMax\(m\)\{[\s\S]*?^\1\}/m)?.[0],
