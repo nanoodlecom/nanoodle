@@ -58,22 +58,34 @@ for (const packed of [false, true]) {
   const current = packed ? host.NoodlePatchling : api;
   assert.equal(typeof current.applyPartial, 'function');
   const older = { ...current, applyPartial: undefined };
-  for (const legacy of [false, true]) {
+  const editGame = async (source, prompt, reply, legacy = false) => {
     if (legacy && !packed) host.NoodlePatchling = older; // the site can have an old cached pack too
     let calls = 0;
     const result = await host.NanoodleEngine.RUNNERS.game({
-      fields: { model: 'offline', prompt: 'Move only the flag to 800.', rounds: 1 },
-    }, { game: '<!doctype html>\n<canvas id="game"></canvas>\n' + code }, {
+      fields: { model: 'offline', prompt, rounds: 1 },
+    }, { game: '<!doctype html>\n<canvas id="game"></canvas>\n' + source }, {
       // An older editor may supply a loader without applyPartial. The packed
       // app has no location or sibling modules it could fall back to.
       ...(legacy && { patchling: async () => older }),
       catalog: { chat: [{ id: 'offline', capabilities: { vision: false } }] },
-      chat: async () => { calls++; return diff; },
+      chat: async () => { calls++; return reply; },
       playGame: async () => ({ plays: [], colors: 12, idle: 1, moved: 1, ok: true }),
     });
-    const page = Buffer.from(result.game.split(',')[1], 'base64').toString();
+    assert.equal(calls, 1, `no repair request for ${prompt}`);
+    return Buffer.from(result.game.split(',')[1], 'base64').toString();
+  };
+  // Only the blank context beyond the page can be dropped. Keep the empty line inside the script.
+  const source = '<script>\nlet speed = 1;\n\nlet lives = 3;\n</script>\n';
+  const rows = ' <script>\n let speed = 1;\n+let gold = 0;\n \n let lives = 3;\n+let level = 1;\n </script>';
+  const want = '<script>\nlet speed = 1;\nlet gold = 0;\n\nlet lives = 3;\nlet level = 1;\n</script>\n';
+  for (const [head, extra] of [['@@ -1,6 +1,8 @@', 1], ['@@ -1,7 +1,9 @@', 2], ['@@', 1]]) {
+    const reply = ['```diff', header + head, rows + '\n '.repeat(extra), '```'].join('\n');
+    const page = await editGame(source, 'Add gold and a level.', reply);
+    assert(page.endsWith(want), `${packed ? 'packed' : 'vendored'} Patchling preserves the page ending for ${head}`);
+  }
+  for (const legacy of [false, true]) {
+    const page = await editGame(code, 'Move only the flag to 800.', diff, legacy);
     assert(page.includes(moved), 'the repeated edit left the tree alone');
-    assert.equal(calls, 1, 'no repair request for a repeated edit');
   }
 }
 
