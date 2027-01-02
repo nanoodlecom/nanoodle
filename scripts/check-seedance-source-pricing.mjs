@@ -69,10 +69,11 @@ for (const file of ['index.html','play.html']) {
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
     for (const port of options.extraPorts || []) {
-      const image = port==='image' || /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
+      const media = port.includes('video') ? 'video' : port.includes('audio') ? 'audio' : 'image', id = 'extra'+graph.links.length;
       const duration = options.references && port in options.references ? options.references[port] : 4;
-      graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration}});
-      graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
+      const upload = {image:'upload',video:'vupload',audio:'aupload'}[media];
+      graph.nodes.push({id,type:upload,fields:media==='image' ? {} : {duration}});
+      graph.links.push({from:{node:id,port:media},to:{node:node.id,port}});
     }
     for (const [i, [duration,measured]] of (options.clips || []).entries()) {
       const id = 'video'+i, video = 'blob:'+id;
@@ -469,7 +470,8 @@ for (const file of ['index.html','play.html']) {
 
   const refs = {type:'tvideo',extraPorts:['refvideo2','refvideo1'],references:{refvideo1:6.1,refvideo2:4.2}};
   const list = {type:'array',max_items:5};
-  use('pixverse-v7',{duration:seconds(3,60),resolution,reference_videos:{...list,aliases:['videoUrl']}});
+  use('pixverse-v7',{duration:seconds(3,60),resolution,reference_videos:{...list,aliases:['videoUrl']},
+    reference_images:list,reference_audios:list});
   await check('reference-to-video',10,5,1.2);
   await check('reference-to-video',null,5,1.28,refs);
   await check('reference-to-video',30,60,7.2);
@@ -477,6 +479,30 @@ for (const file of ['index.html','play.html']) {
   await check(undefined,10,5,null,{...unavailable,modelOpts:{mode:'reference-to-video',provider:'fal'}});
   await check(undefined,null,5,null,{type:'tvideo',modelOpts:{mode:'reference-to-video',videoUrl:'https://example.invalid/saved.mp4'}});
   await check('text-to-video',null,5,0.4,{type:'tvideo'});
+  const fal = {provider:'fal'};
+  for (const type of ['tvideo','ivideo']) {
+    const image = type==='ivideo', extraPorts = image ? ['image'] : [], mode = image ? 'image-to-video' : 'text-to-video';
+    await check(undefined,null,5,0.4,{type,extraPorts,modelOpts:{provider:'auto'}});
+    await check(undefined,null,5,0.3552,{type,extraPorts,modelOpts:fal,label:/0\.3552\/clip/});
+    await check(undefined,null,3,0.21312,{type,extraPorts,modelOpts:{...fal,mode},label:/0\.21312\/clip/});
+  }
+  for (const port of ['ref1','refaudio1','refvideo1']) {
+    await check(undefined,null,5,null,{...unavailable,type:'tvideo',extraPorts:[port],modelOpts:fal});
+  }
+  await check(undefined,null,5,null,{...unavailable,type:'ivideo',extraPorts:['image','endframe'],modelOpts:fal});
+  const start = 'https://example.invalid/pic.png';
+  await check(undefined,null,5,0.3552,{type:'ivideo',extraPorts:['image'],modelOpts:{...fal,imageUrl:start}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,imageUrl:start,image_url:start}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,last_image:start}});
+  await check(undefined,null,5,0.3552,{type:'tvideo',modelOpts:{provider:' FAL ',mode:' Text-to-Video ',task:' Generate '}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{provider:['fal']}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,mode:'edit'}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,mode:'reference-to-video'}});
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:{...fal,images:['https://example.invalid/ref.png']}});
+  model.pricing.providers.fal.modes = ['text-to-video'];
+  await check(undefined,null,5,null,{...unavailable,type:'ivideo',extraPorts:['image'],modelOpts:fal});
+  delete model.pricing.providers.fal.per_second['720p'];
+  await check(undefined,null,5,null,{...unavailable,type:'tvideo',modelOpts:fal});
   use('kling-4.0',{duration:select('5',['auto','5','10']),resolution,reference_videos:list});
   await check('video-edit',12,5,1.7578);
   await check('video-edit',12,'auto',2.4816);

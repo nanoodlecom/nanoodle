@@ -7243,7 +7243,7 @@ function livePrice(kind, fields, nodeFilter, n){
     const sourceJob = (nodeFilter==="v2v" || magixxPrice(pricing, quoteFields)) ? videoSourceJob(pricing, quoteFields, it) : videoReferenceJob(pricing, quoteFields);
     if(u!=null) return `~$${sourceJob ? videoSourceAmount(u) : u.toFixed(2)}/clip`;
     if(sourceJob){
-      if(nodeFilter!=="v2v" && sourceJob!=="magixx") return t(quoteFields.referenceVideoSeconds>0 ? "Video price unavailable" : "Video duration needed");
+      if(nodeFilter!=="v2v" && sourceJob!=="magixx") return videoReferenceNotice(sourceJob, quoteFields);
       const floor = quoteFields.inputVideoSeconds>0 ? null : videoSourceFloor(pricing, quoteFields, sourceJob, it);
       return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip · "+t("Video duration needed");
     }
@@ -7776,7 +7776,7 @@ function videoQuoteApplicable(id, p){
 /** Jobs with their own rules for the main video and/or a list of reference clips.
  * An unsupported selection must not fall through to the generation rate. */
 function videoInputJob(p, opts, clip, refs, sp){
-  if(!p || (!clip && !refs)) return null;
+  if(!p) return null;
   if(clip && p.video_edit_billing==="verified source-video seconds, rounded up and clamped to 3-16"
       && p.video_reference_billing==="generated seconds, clamped to 3-15"){
     const mode = opts?.source_video_mode ?? sp?.defaults?.source_video_mode ?? sp?.params?.source_video_mode?.default ?? "video-edit";
@@ -7785,10 +7785,13 @@ function videoInputJob(p, opts, clip, refs, sp){
   const mode = opts?.mode, job = mode == null || mode==="" || mode==="auto" ? opts?.task ?? "" : mode;
   if(p.formula==="(requested duration in seconds + ceil(sum of reference video durations in seconds)) * resolution rate"
       && typeof p.billing==="string" && p.billing.includes("Reference videos add ceil(total reference video seconds) up to 30s total.")){
-    // PixVerse's fal route accepts text or a single starting frame only.
-    return (opts?.provider ?? "auto")==="auto" && ["", "auto", "generate", "reference-to-video"].includes(job)
+    // A direct route has its own rate even when there are no video inputs.
+    if(!clip && !refs && typeof opts?.provider==="string" && opts.provider.trim().toLowerCase()==="fal") return "direct_generation";
+    const generated = !clip && !refs && ["text-to-video", "image-to-video"].includes(job);
+    return (opts?.provider ?? "auto")==="auto" && (generated || ["", "auto", "generate", "reference-to-video"].includes(job))
       ? "summed_reference" : "unsupported";
   }
+  if(!clip && !refs) return null;
   if(clip && p.video_edit_billing==="verified source-video seconds, rounded up and clamped to 3-10, and at least the requested duration"){
     if(job==="reference-to-video") return "reference_output";
     if(job==="" || job==="auto") return "auto_edit";
@@ -7815,6 +7818,11 @@ const outputSecondsOnly = job => job==="new_seconds" || job==="clamped_reference
 
 function videoInputUsd(p, f, job, at, seconds, refs, dur, clip, within){
   if(job==="unsupported") return null;
+  if(job==="direct_generation"){
+    const route = p.providers?.fal, mode = f.providerMode, rate = at(route?.per_second);
+    if(!mode || !Array.isArray(route?.modes) || !route.modes.includes(mode) || !rate) return null;
+    return within(dur, p.minimum_billable_duration, p.maximum_billable_duration) ? rate*dur : null;
+  }
   if(job==="summed_reference"){
     const rate = at(p.per_second), automatic = p.providers?.auto, input = Math.ceil(seconds + refs);
     if(!(rate>0) || (automatic && at(automatic.per_second)!==rate) || input>30) return null;
@@ -8115,23 +8123,28 @@ function videoSourceFloor(p, fields, key, model){
   const f = videoDefaultFields(videoClipFields(p, fields), ctx);
   return videoSourceUsd(p, f, key, pickDur(p, {}, f), ctx, true);
 }
+function videoReferenceNotice(job, fields){
+  const unsupported = job==="direct_generation" || job==="unsupported" || fields.referenceVideoSeconds>0
+    || (job==="summed_reference" && fields.referenceVideoSeconds===0 && !savedVideoInputs(fields));
+  return t(unsupported ? "Video price unavailable" : "Video duration needed");
+}
 // Once we have a length, a missing price means an unsupported length or tier.
 function videoPriceNotice(model, fields, job, n, g){
   const p = model?.pricing;
   if(job){
     const entry = model.params || typeof videoEntry!=="function" ? model : videoEntry(model);
     const f = inputVideoFieldsForNode(p, fields, n, g, null, entry);
-    if(n.type!=="vedit" && job!=="magixx") return t(f.referenceVideoSeconds>0 ? "Video price unavailable" : "Video duration needed");
+    if(n.type!=="vedit" && job!=="magixx") return videoReferenceNotice(job, f);
     if(f.inputVideoSeconds>0 || videoSourceFloor(p, f, job, model)==null) return t("Video price unavailable");
   }
   return job || p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality ? t("Video duration needed") : "";
 }
-// Preserve fractional cents, including Mini's $0.1875 rate.
+// Preserve fractional cents, including PixVerse's five-decimal provider rates.
 function videoPartialCent(usd){
   return Math.abs(usd*100 - Math.round(usd*100))>1e-8;
 }
 function videoSourceAmount(usd){
-  return usd.toFixed(4).replace(/(\.\d\d[1-9]?)0+$/, "$1");
+  return usd.toFixed(5).replace(/(\.\d\d\d*?)0+$/, "$1");
 }
 
 // A wired list replaces a saved list under that key only. Other saved
@@ -8139,20 +8152,33 @@ function videoSourceAmount(usd){
 function savedVideoInputs(f, edit=false){
   const names = [...VIDEO_REF_KEYS.refvideo, "videos", "video_urls"];
   if(!edit) names.push("videoUrl", "videoDataUrl", "video_url");
-  return names.some(k=>{
-    const v = f.modelOpts?.[k];
-    return k!==f.referenceVideoKey && v!=null && !(Array.isArray(v) && !v.length)
-      && !(typeof v==="string" && /^(?:\[\s*\])?$/.test(v.trim()));
-  });
+  return names.some(k=> k!==f.referenceVideoKey && savedVideoMedia(f.modelOpts?.[k]));
+}
+function savedVideoMedia(value){
+  return value!=null && !(Array.isArray(value) && !value.length)
+    && !(typeof value==="string" && /^(?:\[\s*\])?$/.test(value.trim()));
+}
+// PixVerse's direct route takes text or one starting frame, without image or sound references.
+function directVideoMode(nodeFilter, opts, refOn){
+  const selected = value=> typeof value==="string" ? value.trim().toLowerCase() : value;
+  if((nodeFilter && !["t2v","i2v"].includes(nodeFilter)) || ![undefined, null, "", "generate"].includes(selected(opts?.task))) return null;
+  const has = k=> savedVideoMedia(opts?.[k]);
+  const extras = [...VIDEO_REF_KEYS.ref, ...VIDEO_REF_KEYS.refaudio, "images", "image_urls", "audios", "audio_urls", "audioUrl", "audioDataUrl", "last_image"];
+  if(refOn || extras.some(has)) return null;
+  const saved = nodeFilter==="i2v" ? [] : ["imageUrl", "imageDataUrl", "image", "image_url"].filter(has);
+  if(saved.length>1 || saved.some(k=> typeof opts[k]!=="string")) return null;
+  const mode = nodeFilter==="i2v" || saved.length ? "image-to-video" : "text-to-video";
+  return [undefined, null, "", "auto", mode].includes(selected(opts?.mode)) ? mode : null;
 }
 function videoReferenceJob(p, fields){
   return videoInputJob(p, fields.modelOpts, false, fields.refVideos>0 || savedVideoInputs(fields));
 }
 // Undefined leaves the other pricing rules in charge. Null means a job
 // has a known formula but a rate or a length is missing.
-function videoSourceQuote(p, f, dur, videoOn, nodeFilter, ctx){
+function videoSourceQuote(p, f, dur, videoOn, nodeFilter, ctx, refOn){
   const clip = nodeFilter==="v2v" || (!nodeFilter && videoOn);
   const job = clip ? videoSourceJob(p, f, ctx) : videoReferenceJob(p, f);
+  if(job==="direct_generation") f = { ...f, providerMode:directVideoMode(nodeFilter, f.modelOpts, refOn || f.extraVideoInput) };
   if(job) return videoSourceUsd(p, f, job, dur, ctx, false, clip);
 }
 function videoNoticeJob(p, fields, n, g){
@@ -8192,6 +8218,8 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings, entry){
   if(!pricing || outputSecondsOnly(timed)
       || (!timed && pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !job)) return fields;
   const links = n && g?.links?.filter(l=> l.to.node===n.id) || [];
+  if(timed==="unsupported" && !edit && videoInputJob(pricing, fields.modelOpts, false, false)==="direct_generation")
+    return { ...fields, extraVideoInput:links.some(l=> /^(?:ref(?:audio|video)?\d*|endframe)$/.test(l.to.port)) };
   const main = links.filter(l=> l.to.port==="video");
   if(job==="with_video_reference" && links.some(l=> l!==main[0] && /^(video|refvideo\d*)$/.test(l.to.port)))
     return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
@@ -11450,7 +11478,7 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter, ctx)
     return seconds>0 && (max==null || seconds<=max) && rate!=null ? (p.minimum_billable_seconds ? Math.max(p.minimum_billable_seconds, Math.ceil(seconds)) : seconds)*rate : null;
   }
   const dur = pickDur(p, raw, f);
-  const sourceQuote = videoSourceQuote(p, f, dur, videoOn, nodeFilter, ctx);
+  const sourceQuote = videoSourceQuote(p, f, dur, videoOn, nodeFilter, ctx, refOn);
   if(sourceQuote!==undefined) return sourceQuote;
   if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
   const rp = (m)=> pickByRes(m, res, defRes);
