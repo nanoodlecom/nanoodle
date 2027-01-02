@@ -1,5 +1,5 @@
-/* data-hash=380650228d985d9e */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-9155d76039a5 (262 modules)
+/* data-hash=ca266918217be2c1 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-1445a8f43623 (262 modules)
 
 # Face animation model credits
 
@@ -16767,7 +16767,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.43.2";
+const VERSION = "0.43.3";
 
 __x.VERSION = VERSION;
 });
@@ -47413,5 +47413,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-9155d76039a5";
+  window.NanoodleEngine.version = "src-1445a8f43623";
 })();
