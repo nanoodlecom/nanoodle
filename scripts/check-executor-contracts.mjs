@@ -907,8 +907,14 @@ for (const item of [endpoint({}), endpoint({ url: destination }), endpoint({ ...
 }
 // The circuit kit is a program. Only the stand-in of the conformance kit may take its place.
 const board = (env, assets) => ({ id: "media/hardware#circuit-repair", case: { env, assets, graph: { nodes: [{ id: "c", type: "circuit" }], links: [] } } });
-const standIn = { kit: { fixture: "fixtures/circuit-kit.mjs" } };
-assert.equal(basicCases([board({ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, standIn)]).length, 1);
+const standIn = { kit: { fixture: "fixtures/circuit-kit.mjs", ext: "mjs" } };
+const kitEnvironment = { NANOODLE_CIRCUIT_KIT: "{{file:kit}}" };
+assert.equal(basicCases([board(kitEnvironment, standIn)]).length, 1);
+assert.throws(() => basicCases([board({}, standIn)]), /mock environment/);
+assert.throws(() => basicCases([{ ...board(kitEnvironment, standIn), id: "media/hardware#case-new" }]), /mock environment/);
+for (const change of [{ ext: "js" }, { ext: undefined }, { text: "unreviewed" }, { swap: "other" }]) {
+  assert.throws(() => basicCases([board(kitEnvironment, { kit: { ...standIn.kit, ...change } })]), /mock environment/);
+}
 for (const [env, assets] of [[{ NANOODLE_CIRCUIT_KIT: "/usr/bin/true" }, standIn], [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, { kit: { fixture: "fixtures/other.mjs" } }],
   [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, undefined], [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}", PATH: "/tmp" }, standIn]]) {
   assert.throws(() => basicCases([board(env, assets)]), /mock environment/);
@@ -1868,6 +1874,14 @@ try {
     return stageCases([r], kit, target, reviewed);
   };
   const first = stage(row, "first");
+  for (const directory of ["media", "other"]) {
+    const folder = join(kit, directory);
+    mkdirSync(join(folder, "fixtures"), { recursive: true });
+    writeFileSync(join(folder, "fixtures", "circuit-kit.mjs"), "stand-in");
+    const item = { ...board(kitEnvironment, standIn), path: join(folder, "hardware.json") };
+    if (directory === "media") assert.ok(stage(item, "board").files["cases/media/fixtures/circuit-kit.mjs"]);
+    else assert.throws(() => stage(item, "other-board"), /Unexpected circuit kit path/);
+  }
   assert.deepEqual(first.pending, [row.id]);
   assert.match(first.files["picture.png"], /^[0-9a-f]{64}$/);
   review.files = first.files;

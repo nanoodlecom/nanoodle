@@ -158,8 +158,12 @@ const fileErrors = new Map([
 
 // Circuit and Case start the program that NANOODLE_CIRCUIT_KIT names. In basic
 // mode that is only the stand-in of the conformance kit, which runs no code of a model.
-const standInKit = (fixture, key, value) => key === "NANOODLE_CIRCUIT_KIT" && value === "{{file:kit}}" &&
-  fixture.assets?.kit?.fixture === "fixtures/circuit-kit.mjs";
+const kitCases = new Set(["media/hardware#circuit-repair", "media/hardware#case", "media/hardware#case-wrong-file"]);
+function standInKit(id, fixture) {
+  const asset = fixture.assets?.kit;
+  return kitCases.has(id) && fixture.env?.NANOODLE_CIRCUIT_KIT === "{{file:kit}}" &&
+    asset?.fixture === "fixtures/circuit-kit.mjs" && asset.ext === "mjs" && Object.keys(asset).length === 2;
+}
 
 // A mock reply or redirect can trigger a second download. Literal links in
 // basic fixtures serve as example inputs. Use kit tokens for real transfers.
@@ -221,8 +225,16 @@ export function basicCases(entries) {
     }
     // The kit merges fixture variables after installing its proxy. Keep only
     // the known values and forbid executables that shadow the normal PATH.
-    if ("programs" in fixture || Object.entries(fixture.env ?? {}).some(([key, value]) =>
-        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || standInKit(fixture, key, value) || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
+    const usesKit = fixture.command !== "inspect" && fixture.graph.nodes.some(n => n.type === "circuit" || n.type === "case");
+    // The wrong-wire case must stop at graph validation, before a kit or model can run.
+    const badWire = id === "media/hardware#case-wrong-wire" && fixture.expect?.exit === 1 &&
+      fixture.expect.runError === "invalid-target-port" && fixture.expect.requests?.length === 0 &&
+      !fixture.graph.nodes.some(n => n.type === "circuit");
+    if ("programs" in fixture || (usesKit && !badWire && !standInKit(id, fixture)) ||
+        Object.entries(fixture.env ?? {}).some(([key, value]) =>
+          !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" ||
+            key === "NANOODLE_CIRCUIT_KIT" && usesKit && standInKit(id, fixture) ||
+            path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
       throw new Error("Review the mock environment for " + id + " before running it in basic mode.");
     }
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
@@ -349,6 +361,10 @@ export function stageCases(entries, kit, temp, reviewed) {
       const file = realpathSync(resolve(dirname(path), asset.fixture));
       if (isAbsolute(asset.fixture) || !file.startsWith(root)) throw new Error("Fixture outside conformance in " + id);
       const key = file.slice(root.length).split(sep).join("/");
+      if (asset === fixture.assets.kit && fixture.env?.NANOODLE_CIRCUIT_KIT === "{{file:kit}}" &&
+          key !== "cases/media/fixtures/circuit-kit.mjs") {
+        throw new Error("Unexpected circuit kit path in " + id);
+      }
       if (!copies.has(key)) {
         const bytes = readFileSync(file);
         files[key] = digest(bytes);
