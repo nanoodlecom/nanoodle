@@ -1876,6 +1876,15 @@ try {
   liveFiles["vendor/patchling/partial.js"] = files["vendor/patchling/partial.js"];
   delete liveFiles["vendor/future/model.json"];
   await assert.rejects(compareLive, /vendor\/future\/model.json .*404/);
+  // What .assetsignore keeps off the site is not asked for, and nothing else is left out.
+  delete liveFiles["vendor/future/model.json"];
+  writeFileSync(join(scratch, ".assetsignore"), "# notes\ndocs/**\nvendor/futur\nvendor/*.json\n");
+  await assert.rejects(compareLive, /vendor\/future\/model.json .*404/);
+  for (const line of ["vendor/future", "vendor/future/**", "vendor/future/model.json"]) {
+    writeFileSync(join(scratch, ".assetsignore"), `# notes\n${line}\n`);
+    assert.deepEqual(await compareLive(), ["apps/index.html", "apps/apps.mjs"], line);
+  }
+  rmSync(join(scratch, ".assetsignore"));
   liveFiles["vendor/future/model.json"] = files["vendor/future/model.json"];
   if (process.platform !== "win32") {
     const link = join(scratch, "vendor", "unexpected");
