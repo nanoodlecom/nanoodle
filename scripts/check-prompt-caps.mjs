@@ -23,6 +23,7 @@ import vm from "node:vm";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
 const PLAY = readFileSync(join(ROOT, "play.html"), "utf8");
+const magixx = JSON.parse(readFileSync(join(ROOT, "scripts/executors/video-models.json"),"utf8"))["wavespeed-ai/magixx"];
 
 let failed = 0;
 const fail = (m) => { console.error("✗ " + m); failed++; };
@@ -82,6 +83,7 @@ const ctx = {
   graph: { nodes: [], links: [] },
 };
 ctx.byId = (id) => ctx.graph.nodes.find((n) => n.id === id);
+ctx.catalogs.video = [{ id:magixx.id, textLimit:{ max:15000, unit:"utf16_code_units", trim:true } }];
 vm.createContext(ctx);
 vm.runInContext([
   line(IDX, "const catItem = (kind,id)=>").replace("const catItem", "var catItem"),
@@ -89,6 +91,8 @@ vm.runInContext([
   line(IDX, 'const LEARNED_CAPS_KEY = "nn_prompt_caps"').replace("const ", "var "),
   line(IDX, "let learnedCaps =").replace("let ", "var "),
   block(IDX, "function learnPromptCap(kind, id, cap){"),
+  line(IDX, "const MAGIXX_VIDEO ="),
+  block(IDX, "function magixxTextLimit(row){"),
   block(IDX, "function promptCap(n){"),
   block(IDX, "function speechCap(n){"),
   block(IDX, "function weightedSpeech(params){"),
@@ -212,11 +216,14 @@ vm.runInContext([
 {
   const app = { console, learnedCaps: {}, t: (s) => s, loadCatalogRaw: async () => [{ id: "tts-1", supported_parameters: { max_chars: 4096 } }, { id: "x/voice-design", supported_parameters: { max_chars: 500 } }, { id: "song", supported_parameters: { max_chars: 500 } }] };
   vm.createContext(app);
+  app.rawCatItem = async (kind,id)=> kind==="video" && id===magixx.id ? magixx : null;
   // The embedded SDK has its own speaksInParts and fitPromptText. Lift the
   // player's helpers together from its prompt-cap section, after the bundle.
   const player = PLAY.slice(PLAY.indexOf("PROMPT LENGTH CAPS"));
   vm.runInContext([
     block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "),
+    line(PLAY, "const MAGIXX_VIDEO ="),
+    block(PLAY, "function magixxTextLimit(row){"),
     block(player, "async function promptCapFor(n){"),
     line(player, "const speechCaps ="),
     block(PLAY, "function weightedSpeech(params){"),
@@ -231,6 +238,14 @@ vm.runInContext([
     block(player, "async function withFittedPrompt(rn, n){"),
     block(player, "function noteShortened(n, trimmed){"),
   ].join("\n"), app);
+  for(const [name,api] of [["editor",ctx],["player",app]]){
+    const prompt = "x".repeat(14999)+"🦊";
+    const n = {type:"tvideo",fields:{model:magixx.id,prompt:"  "+prompt}};
+    const cut = await api.withFittedPrompt(n,n);
+    check(cut.trimmed?.cap===15000 && cut.rn.fields.prompt==="x".repeat(14999),name+" respects MAGIXX's UTF-16 limit without half a character");
+    n.fields.prompt = "  "+"🦊".repeat(7500)+"  ";
+    check((await api.withFittedPrompt(n,n)).trimmed===null,name+" ignores surrounding whitespace at the exact MAGIXX limit");
+  }
   const fit = (type, model) => { const n = { type, fields: { model, prompt: "One more word. ".repeat(400) } }; return app.withFittedPrompt(n, n); };
   for (const [type, model] of [["image", "qwen-image"], ["tvideo", "minimax-hailuo-02"], ["music", "song"], ["llm", "any"]]) check(!(await fit(type, model)).trimmed, `an app sends the prompt of ${type} as it is`);
   check((await fit("tts", "tts-1")).parts === true, "a long text for Speech goes in parts");

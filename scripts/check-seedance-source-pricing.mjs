@@ -8,6 +8,7 @@ import { videoBlock } from './sync-video-reference.mjs';
 import { videoRuleConstants } from './lib/editor-vm.mjs';
 
 const tiers = JSON.parse(readFileSync(new URL('./pricing-fixtures.json',import.meta.url))).videoTiers;
+const magixx = JSON.parse(readFileSync(new URL('./executors/video-models.json',import.meta.url)))['wavespeed-ai/magixx'];
 const pricing = id => tiers.find(m=>m.id===id).pricing;
 const defaults = { mode:'auto', duration:'5', resolution:'720p' };
 const params = { mode:{default:'auto'}, duration:{default:'5'}, resolution:{default:'720p'} };
@@ -37,18 +38,19 @@ for (const file of ['index.html','play.html']) {
   assert.equal(kind.modelFilter,'v2v',file+' Video edit');
   const lengths = ['5','15','8'].map(v=>[v,v]);
   const ctx = {
-    graph, STATE:{graph}, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
+    graph, STATE:{graph}, URL, COST:{}, RUNS_N:1, EMBEDDED:false, injectPreflightStyles(){}, picker:{kind:'video',filter:'v2v'},
     byId:id=>graph.nodes.find(n=>n.id===id), $:()=>display, ensureRunCostEl:()=>display,
     graphHasGifImageNodes:()=>false, graphHasGifImageNodesPlay:()=>false,
     inDemoRun:()=>false, refreshDemoGhosts(){}, fmtUsd:v=>'$'+v.toFixed(2), esc:s=>s,
-    NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'}},
-    SETTING_MODEL_KIND:{vedit:'video',tvideo:'video'},
+    NODE_TYPES:{vedit:kind,tvideo:{...kind,modelFilter:'t2v'},ivideo:{...kind,modelFilter:'i2v'}},
+    SETTING_MODEL_KIND:{vedit:'video',tvideo:'video',ivideo:'video'},
     selOpts:()=>[], DIM_NODES:{tvideo:true}, dimDefs:()=>[{f:'duration',known:true,options:lengths}],
     settingKitPlay:()=>({known:true,base:()=>[{port:'duration',time:true,options:lengths}]}),
     catItem:k=>k==='video' ? model : null, rawCatItem:()=>model, videoEntry:()=>model, t:s=>s,
   };
   graph.byId = ctx.byId;
-  const api = runInNewContext(videoRuleConstants + block + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
+  const publicLink = src.slice(src.indexOf('function publicLink('), src.indexOf('const linkFileError', src.indexOf('function publicLink(')));
+  const api = runInNewContext(videoRuleConstants + block + publicLink + chip + controls + surfaces + (app ? '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsdPlay, refresh:refreshRunCost, showRunPreflight, paintRunCost})'
     : '\n;({INPUT_VIDEO_SECS, videoSourceJob, usd:nodeUnitUsd, livePrice, workflowCost, refresh:refreshRunEstimate, pickerRowPrice, pruneModelOpts})'), ctx);
   for (const modelOpts of [{mode:['video-extend']}, {mode:'auto',task:['edit']}, {mode:{toString:'video-edit'}},
       {mode:['reference-to-video']}, {task:'reference-to-video'}]) {
@@ -68,6 +70,12 @@ for (const file of ['index.html','play.html']) {
       const image = /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
       graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
       graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
+    }
+    for (const [i, [duration,measured]] of (options.clips || []).entries()) {
+      const id = 'video'+i, video = 'blob:'+id;
+      api.INPUT_VIDEO_SECS.set(video, measured ?? null);
+      graph.nodes.push({id,type:'vupload',fields:{video,duration}});
+      graph.links.push({from:{node:id,port:'video'},to:{node:node.id,port:'refvideo'+(i+1)}});
     }
     api.INPUT_VIDEO_SECS.set(url, measured ?? null);
     const message = [file,model.id,JSON.stringify(modelOpts),source,measured,duration,resolution].join(' ');
@@ -308,5 +316,51 @@ for (const file of ['index.html','play.html']) {
   await check('video-extend',1.99,5,null,unavailable);
   await check('video-extend',2,3,null,unavailable);
   for (const mode of ['video-edit','video-extend']) await check(mode,null,5,null);
+
+  // MAGIXX bills reference pictures separately from sound and first/last
+  // frames. The first picture changes role in reference-to-video.
+  const sp = magixx.supported_parameters;
+  model = {...structuredClone(magixx),params:sp.parameters,defaults:sp.defaults,t2v:true,mods:magixx.architecture.input_modalities};
+  const text = {type:'tvideo'}, image = {type:'ivideo'};
+  if (!app) {
+    assert.equal(api.pickerRowPrice(model),'≥$0.56/clip');
+    const saved = {mode:'video-edit',task:'extend',images:['https://example.org/ref.jpg']};
+    api.pruneModelOpts(saved,'vedit',model.id);
+    assert.deepEqual(saved,{mode:'video-edit',task:'extend',images:['https://example.org/ref.jpg']},'do not quietly change the job');
+  }
+  for (const [resolution,rate] of Object.entries({'360p':0.03,'480p':0.04,'540p':0.05,'720p':0.07,'1080p':0.08,'2k':0.11,'4k':0.15})) {
+    await check('text-to-video',null,5,5*rate,{...text,resolution});
+    await check('video-edit',5.1,19,12*rate,{resolution});
+    await check('video-extend',110,30,33*rate,{resolution});
+  }
+  await check('auto',null,5,0.35,{...image,extraPorts:['endframe']});
+  await check('reference-to-video',null,5,0.365,{...image,label:/0\.365/});
+  await check('auto',null,5,0.38,{...image,extraPorts:['ref1','refaudio1']});
+  await check('auto',null,5,0.365,{...text,extraPorts:['ref1','refaudio1'],label:/0\.365/});
+  await check('auto',null,5,0.365,{...text,modelOpts:{referenceImages:['https://example.org/ref.jpg'],generate_audio:false}});
+  await check('auto',null,5,0.365,{...text,extraPorts:['ref1'],modelOpts:{reference_images:['a','b']}});
+  await check('auto',null,5,0.855,{...text,extraPorts:['ref1'],clips:[[0.4],[9,2.2],[2.3]]});
+  await check('auto',null,5,2.45,{...text,clips:[[17],[16]]});
+  await check('auto',null,5,2.45,{...text,clips:[[28],[null]]});
+  await check('auto',null,5,null,{...text,clips:[[2.1],[null]],label:/0\.70.*Video duration needed/});
+  await check('auto',null,5,null,{...text,modelOpts:{reference_videos:['https://example.org/unopened.mp4']}});
+  await check('auto',null,5,null,{...text,...unavailable,modelOpts:{reference_videos:[{}]}});
+  await check('video-extend',null,5,null,unavailable);
+  await check('auto',0.1,30,0.56);
+  await check('video-edit',31,5,4.2);
+  await check('auto',7,5,0.855,{task:'edit',extraPorts:['ref1'],measured:5.1});
+  await check('auto',undefined,10,0.925,{task:'extend',extraPorts:['ref1','refaudio1']});
+  await check('video-edit',undefined,10,null,{extraPorts:['ref1'],label:/0\.575.*Video duration needed/});
+  await check('video-edit',3,5,null,{...unavailable,clips:[[2]]});
+  await check('video-edit',3,5,null,{...unavailable,task:'extend'});
+  await check('video-edit',3,5,null,{...unavailable,extraPorts:['refaudio1']});
+  await check('video-extend',3,31,null,unavailable);
+  await check('auto',null,3,null,{...text,...unavailable});
+  delete model.pricing.video_edit_per_second_by_resolution['720p'];
+  await check('video-edit',5,5,null,unavailable);
+  delete model.pricing.video_extend_read_surcharge_seconds;
+  await check('video-extend',5,5,null,unavailable);
+  delete model.pricing.reference_image_usd;
+  await check('auto',null,5,null,{...text,...unavailable,extraPorts:['ref1']});
 }
 console.log('✓ Source and output prices, unavailable clips and fractional cents in both pages.');

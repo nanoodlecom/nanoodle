@@ -48632,6 +48632,140 @@ window.NoodleApp = (function () {
     return fields===n.fields ? n : { ...n, fields };
   }
 
+  // MAGIXX keeps the source video separate from the references. The first
+  // picture is free as a frame but becomes image 1 in reference mode. Resolve
+  // the operation once, using the same wired-over-saved precedence as the POST.
+  const MAGIXX_VIDEO = "wavespeed-ai/magixx";
+  function magixxTextLimit(row){
+    const p = row?.supported_parameters;
+    const { max, unit, trim } = row?.textLimit || { max:p?.max_prompt_characters, unit:p?.prompt_length?.unit, trim:p?.prompt_length?.trim_whitespace };
+    return unit==="utf16_code_units" && Number.isSafeInteger(max) && max>0 ? { max, trim:trim===true } : null;
+  }
+  const magixxPrice = (p, f)=> f?.model ? f.model===MAGIXX_VIDEO : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
+  const magixxExtend = opts=> opts?.mode==="video-extend" || (!opts?.mode || opts.mode==="auto") && opts?.task==="extend";
+  function magixxMediaOK(file, audio){
+    if(file===true) return true;   // connected but unavailable until Run
+    if(typeof file!=="string") return false;
+    if(!audio && /^(data|blob):/i.test(file)) return true;
+    if(!/^https:\/\//i.test(file)) return false;
+    try{ publicLink(file); return true; }catch{ return false; }
+  }
+  function magixxPlan(type, opts, inp){
+    const extra = { ...opts }, edit = type==="vedit", image = type==="ivideo";
+    const wired = videoFilled(inp);
+    let error = "";
+    for(const [key, ...aliases] of [["imageUrl","image","image_url","imageDataUrl"],["lastImageUrl","last_image","end_image","lastImageDataUrl"],["videoUrl","video","video_url","videoDataUrl"]]){
+      const value = [key,...aliases].map(k=> extra[k]).find(v=> v!=null && v!=="");
+      for(const k of [key,...aliases]) delete extra[k];
+      if(value!=null && !(key==="imageUrl" && image || key==="videoUrl" && edit || key==="lastImageUrl" && inp.endframe)) extra[key] = value;
+    }
+    if(extra.generate_audio==null && extra.generateAudio!=null) extra.generate_audio = extra.generateAudio;
+    delete extra.generateAudio;
+    for(const key of ["seed","generate_audio"]){
+      const value = extra[key], v = typeof value==="string" ? value.trim() : value;
+      if(v==null || v===""){ delete extra[key]; continue; }
+      if(key==="seed"){
+        const seed = typeof v==="string" && /^[+-]?\d+$/.test(v) ? Number(v) : v;
+        if(Number.isInteger(seed) && seed>=-1 && seed<=2147483647) extra.seed = seed;
+        else error = t("Choose a seed from -1 to 2147483647.");
+      }else{
+        const on = typeof v==="boolean" ? v : ["string","number"].includes(typeof v) ? wiredSwitch(v) : null;
+        if(on!=null) extra.generate_audio = on;
+        else error = t("Turn Generate sound on or off.");
+      }
+    }
+    function list(word, key, alias, plural){
+      const files = wired.filter(k=> videoPortWord(k)===word).flatMap(k=> [].concat(inp[k]).filter(Boolean));
+      let saved = [extra[key],extra[alias],extra[plural]].find(v=> v!=null && v!=="");
+      delete extra[key]; delete extra[alias]; delete extra[plural];
+      if(files.length || saved==null) return files;
+      if(typeof saved==="string"){ try{ saved = JSON.parse(saved); }catch{} }
+      if(!Array.isArray(saved) || saved.some(v=> typeof v!=="string" || !v.trim() || /^blob:/i.test(v))){
+        error = t("MAGIXX needs a list of reference files."); return [];
+      }
+      if(saved.length) extra[key] = saved;
+      return saved;
+    }
+    const pictures = list("ref","reference_images","referenceImages","images");
+    const clips = list("refvideo","reference_videos","referenceVideos","videos");
+    const sounds = list("refaudio","reference_audios","referenceAudios","audios");
+    const refs = pictures.length + clips.length + sounds.length;
+    const last = inp.endframe || extra.lastImageUrl;
+    const task = extra.task;
+    let mode = extra.mode ?? "auto";
+    if(mode==="auto" || mode==="") mode = edit ? magixxExtend(extra) ? "video-extend" : "video-edit"
+      : refs ? "reference-to-video" : image ? "image-to-video" : "text-to-video";
+    const editing = mode==="video-edit", extending = mode==="video-extend", reference = mode==="reference-to-video";
+    const images = pictures.length + (reference && image ? 1 : 0);
+    const fits = edit ? editing || extending : (image || type==="tvideo") && (reference || mode===(image ? "image-to-video" : "text-to-video"));
+    if(!fits || task!=null && task!=="" && task!==(editing ? "edit" : extending ? "extend" : "generate"))
+      error = t("Choose a mode and task that match this step.");
+    else if(extra.imageUrl || extra.videoUrl || (!image && (last || inp.image)) || (!edit && inp.video))
+      error = t("Use a matching step for the source video or first frame.");
+    else if(last && reference)
+      error = t("This model takes an end frame or references, not both. Remove one of them.");
+    else if(edit && (clips.length || editing && sounds.length))
+      error = t("This mode does not take those references.");
+    else if(refs && !edit && !reference)
+      error = t("This mode does not take references. Pick reference-to-video or remove the references.");
+    else if(reference && !image && !refs)
+      error = t("Reference-to-video needs a reference image, video or sound.");
+    else if(images>10 || clips.length>3 || sounds.length>3)
+      error = t("MAGIXX takes up to 10 reference images including the first picture, 3 videos and 3 sounds.");
+    else if(sounds.some(v=> !magixxMediaOK(v, true)))
+      error = t("Use a public HTTPS link for each reference sound.");
+    else if([...pictures,...clips].some(v=> !magixxMediaOK(v, false)))
+      error = t("Use public HTTPS links or uploaded files for reference images and videos.");
+    if(edit){
+      delete extra.aspect_ratio;
+      if(editing) delete extra.duration;
+    }
+    if(edit || reference) extra.mode = mode;
+    return { extra, mode, error, images, clips, sounds };
+  }
+
+  // The aggregate is rounded once, after the two-second minimum for each
+  // clip. An unread clip can affect the total only below the 30-second cap.
+  function magixxUsd(p, fields, ctx, minimum, filter, videoOn, refs){
+    if(p?.unit!=="USD/billed_second") return null;
+    let plan = fields.magixx;
+    if(!plan){
+      const type = filter==="v2v" || videoOn || minimum ? "vedit" : filter==="i2v" ? "ivideo" : "tvideo";
+      const count = fields.refImages ?? refs ?? 0;
+      if(!Number.isInteger(count) || count<0 || count>10) return null;
+      plan = magixxPlan(type, fields.modelOpts, { ref:Array(count).fill(true) });
+    }
+    if(plan.error) return null;
+    const { mode, images, clips, sounds } = plan, edit = mode==="video-edit";
+    const res = videoSourceOption(ctx, "resolution", fields.resolution || p.default_resolution);
+    const rates = edit ? p.video_edit_per_second_by_resolution : p.per_second_by_resolution;
+    const rate = typeof res==="string" ? _num(rates?.[res]) : null;
+    const cost = images ? _num(p.reference_image_usd) : 0, sound = sounds.length ? _num(p.reference_audio_usd) : 0;
+    if(!(rate>0) || cost==null || cost<0 || sound==null || sound<0) return null;
+    const lo = _num(p.minimum_duration), hi = _num(p.maximum_duration);
+    if(!Number.isInteger(lo) || !(lo>0) || !Number.isInteger(hi) || hi<lo) return null;
+    let seconds;
+    if(edit){
+      const measured = minimum ? lo : fields.inputVideoSeconds;
+      if(!(measured>0)) return null;
+      seconds = Math.max(lo, Math.min(hi, Math.ceil(measured)));
+    }else{
+      seconds = _num(fields.duration ?? p.default_duration);
+      if(!Number.isInteger(seconds) || seconds<lo || seconds>hi) return null;
+      if(mode==="video-extend"){
+        const read = _num(p.video_extend_read_surcharge_seconds);
+        if(!Number.isInteger(read) || read<0 || plan.source===false) return null;
+        seconds += read;
+      }else if(clips.length){
+        const lengths = clips.map((url,i)=> plan.lengths?.[i] ?? (typeof url==="string" ? INPUT_VIDEO_SECS.get(url) : null));
+        const sum = Math.ceil(lengths.reduce((total,v)=> total+Math.max(2,v || 0),0));
+        if(!minimum && sum<30 && lengths.some(v=> !(v>0))) return null;
+        seconds += Math.min(30,sum);
+      }
+    }
+    return seconds*rate + images*cost + sounds.length*sound;
+  }
+
   // Most callers have already selected the job's prices. The Run notice
   // still sees the original entry with MAGI's rates under its explicit mode.
   function videoSourceTerms(p, fields){
@@ -48643,6 +48777,7 @@ window.NoodleApp = (function () {
   function videoSourceJob(p, fields){
     p = videoSourceTerms(p, fields);
     if(!p) return null;
+    if(magixxPrice(p, fields)) return "magixx";
     if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
     if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
     if(p.unit==="USD/input_video_second" && (p.per_second_by_resolution || p.minimum_billable_duration!=null)) return "measured";
@@ -48681,6 +48816,7 @@ window.NoodleApp = (function () {
   // the source is known. The duration picker sets only the output length.
   function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     p = videoSourceTerms(p, fields);
+    if(key==="magixx") return magixxUsd(p, fields, ctx, minimum, "v2v");
     const positive = v=> (typeof v==="string" || typeof v==="number") && _num(v)>0 ? +v : null;
     const seconds = minimum ? 1 : positive(fields.inputVideoSeconds);
     if(!seconds) return null;
@@ -48783,12 +48919,33 @@ window.NoodleApp = (function () {
   // Only inspect a link after the reader has opened it. Local uploads and
   // finished outputs can supply metadata as soon as the video is wired.
   function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
+    if(n && magixxPrice(pricing, fields)){
+      const wired = {}, lengths = [];
+      let inputVideoSeconds = null;
+      for(const l of g?.links || []){
+        if(l.to.node!==n.id) continue;
+        const src = g.nodes?.find(s=> s.id===l.from.node), port = l.to.port;
+        if(typeof optNode==="function" && leftEmpty(src)) continue;
+        wired[port] = true;
+        if(port==="video" ? !magixxExtend(fields.modelOpts) : videoPortWord(port)==="refvideo"){
+          const settings = sourceSettings?.get?.(l.from.node);
+          const seconds = videoLinkSeconds(l, g, settings);
+          if(port==="video") inputVideoSeconds = seconds;
+          else lengths.push(seconds);
+        }
+      }
+      const plan = magixxPlan(n.type, fields.modelOpts, wired);
+      return { ...fields, inputVideoSeconds, magixx:{ ...plan, lengths, source:!!wired.video } };
+    }
     if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
         && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
     const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
     if(n && videoSourceJob(pricing, fields)==="with_video_reference" &&
         g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
       return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
+    return { ...fields, inputVideoSeconds:videoLinkSeconds(link, g, sourceSettings) };
+  }
+  function videoLinkSeconds(link, g, sourceSettings){
     const source = link && g.nodes?.find(s=> s.id===link.from.node);
     // An editor can still show the previous result after a setting changed.
     // Its measured duration applies only when Run can reuse that result.
@@ -48799,17 +48956,29 @@ window.NoodleApp = (function () {
     // was saved. Use the same fitted settings as the source's own quote.
     const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
       && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
-    return inputVideoPriceFields(pricing, fields, { fields:hint }, inputVideoMeasuredSecs(url));
+    return videoPriceSeconds(hint?.duration, inputVideoMeasuredSecs(url));
   }
 
   // Source-video billing is distinct from a requested output duration. Never use
   // maximum_seconds (an input limit) or the node's legacy five-second default as money.
   function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
     if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !videoSourceJob(pricing, fields))) return fields;
-    const duration = source?.fields?.duration;
+    return { ...fields, inputVideoSeconds:videoPriceSeconds(source?.fields?.duration, measuredSeconds) };
+  }
+  function videoPriceSeconds(duration, measuredSeconds){
     const measured = _num(measuredSeconds), hint = typeof duration==="number" || typeof duration==="string" ? _num(duration) : null;
-    const seconds = measured>0 ? measured : (hint>0 ? hint : null);
-    return Object.assign({}, fields || {}, { inputVideoSeconds:seconds });
+    return measured>0 ? measured : (hint>0 ? hint : null);
+  }
+
+  // The declared mode can select a reference or extension price without a
+  // wire. MAGIXX counts each input separately, including references saved in options.
+  function videoRequestUsd(p, fields, audioOn, refCount, videoWired, nodeFilter, ctx){
+    const f = videoDefaultFields(fields, ctx);
+    if(magixxPrice(p, f)) return magixxUsd(p, f, ctx, false, nodeFilter, videoWired, refCount);
+    const mode = String(f.modelOpts?.mode || "");
+    const refOn = refCount>0 || f.refVideos>0 || /reference/i.test(mode);
+    const videoOn = !!videoWired || /extend/i.test(mode);
+    return videoBaseUsd(p, f, audioOn, refOn, videoOn, nodeFilter, ctx);
   }
 
   // FLUX 3.1 has separate rates for generation, reference media and
@@ -49032,6 +49201,7 @@ window.NoodleApp = (function () {
   // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
   function videoModeOK(type, it, key, value){
     const v = String(value), edit = type==="vedit";
+    if(it.id===MAGIXX_VIDEO && key==="task" && edit) return v==="edit" || v==="extend";
     if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
     if(key==="task") return edit || !/^(edit|extend)$/.test(v);
     if(!/^(mode|generation_mode|people)$/.test(key)) return true;
@@ -49082,6 +49252,12 @@ window.NoodleApp = (function () {
   // so there is no length, shape or sound to choose, and only the sizes that have a price.
   function videoJobEntry(type, it, opts){
     if(it && it.params && type==="vedit"){
+      if(it.id===MAGIXX_VIDEO){
+        const params = { ...it.params };
+        delete params.aspect_ratio;
+        if(!magixxExtend(opts)) delete params.duration;
+        return { ...it, params };
+      }
       if(!pageOnlyJob(opts)) return modePricing(it, opts)===it.pricing ? it : { ...it, pricing:modePricing(it, opts) };
       return { ...it, pricing:isSoundJob(opts) ? (it.pricing || {}).lipsync || it.pricing : modePricing(it, opts), params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
     }
@@ -49111,7 +49287,7 @@ window.NoodleApp = (function () {
   // The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
   const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
   // Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
-  const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && pageOnlyJob(f.modelOpts) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+  const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || f.model===MAGIXX_VIDEO) || type==="lipsync" && TALK_MODELS.test(f.model || "");
   const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
   // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
   function soundJobOpts(it, opts){
@@ -49124,6 +49300,7 @@ window.NoodleApp = (function () {
   // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
   // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
   function videoTakesRefs(type, it){
+    if(it.id===MAGIXX_VIDEO) return type==="ivideo" || type==="tvideo" || type==="vedit";
     const p = it.params, keys = Object.keys(VIDEO_REF_KEYS).map(w=> videoListKey(it, w)).filter(Boolean);
     const billed = VIDEO_REF_PRICE_KEYS.some(k=> (it.pricing || {})[k]!=null) || videoRefsModePriced(it.pricing);
     // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
@@ -49148,6 +49325,17 @@ window.NoodleApp = (function () {
   function videoPorts(type, it, opts){
     const out = {}, edit = type==="vedit";
     if(!it || !it.params) return out;
+    if(it.id===MAGIXX_VIDEO && videoTakesRefs(type, it)){
+      const image = type==="ivideo";
+      if(image && opts?.mode!=="reference-to-video") out.endframe = { key:"last_image" };
+      if(opts?.mode==="text-to-video" || opts?.mode==="image-to-video") return out;
+      for(const word of ["ref","refvideo","refaudio"]){
+        if(edit && (word==="refvideo" || word==="refaudio" && !magixxExtend(opts))) continue;
+        const key = videoListKey(it, word);
+        if(key) out[word] = { key, cap:(videoListMax(it, key) || (word==="ref" ? 10 : 3)) - (image && word==="ref" ? 1 : 0) };
+      }
+      return out;
+    }
     const p = it.params, mods = it.mods || [], job = videoMode(type, it, opts);
     const shown = (key)=> showWhenOK((p[key] || {}).showWhen, opts, it);
     // "Reference/edit mode", "in image or extend mode": an input for some jobs only.
@@ -49280,6 +49468,10 @@ window.NoodleApp = (function () {
       if(opts[audio.key]==null) opts[audio.key] = opts[audio.alias];
       delete opts[audio.alias];
     }
+    if(it?.id===MAGIXX_VIDEO){
+      const plan = magixxPlan(type, opts, inp);
+      return plan.error ? opts : plan.extra;
+    }
     if(type==="vedit" && it && it.mods && videoTakesPicture(it) && typeof inp.image==="string" && inp.image)   // a picture that came by wire takes the place of a saved one
       for(const key of SAVED_PICTURE_KEYS) if(opts && key in opts){ opts = Object.assign({}, opts); delete opts[key]; }
     if(it && it.params && opts && opts.task && !videoModeOK(type, it, "task", opts.task)){ opts = Object.assign({}, opts); delete opts.task; }   // saved on another step: this one makes a new clip
@@ -49339,6 +49531,12 @@ window.NoodleApp = (function () {
   function videoInputError(type, it, opts, inp, node, model, fields){
     const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
     if(quote) return named(quote);
+    if(it?.id===MAGIXX_VIDEO || fields?.model===MAGIXX_VIDEO){
+      if(!it?.params) return named(t(NO_VIDEO_LIST));
+      const problem = magixxPlan(type, opts, inp).error;
+      if(problem) return named(problem);
+      if(!String(inp.prompt ?? fields?.prompt ?? "").trim()) return named(t("This mode needs a prompt. Describe the result you want."));
+    }
     if(!bad) return "";
     if(bad.why==="mode") return named(lostModeText(bad.lost));
     const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them.", prompt:"This mode needs a prompt. Describe the result you want." }[bad.why];
@@ -49349,6 +49547,7 @@ window.NoodleApp = (function () {
   }
   // The provider fetches some sounds and clips itself. Their entry asks for a public link, and mentions no data in the request.
   const videoLinkOnly = (it, key)=>{
+    if(it?.id===MAGIXX_VIDEO) return key==="reference_audios";
     const d = it && it.params && it.params[key] || {}, says = (d.label || "") + " " + (d.description || "");
     return /\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says);
   };
@@ -49936,6 +50135,11 @@ window.NoodleApp = (function () {
   // The request options with the extra wires added, each under the name the model lists. link(url, kind, word) gives the
   // address to send: a public link where there is one, else the file. note(msg) reports what is left out. fields: the step's, for the times of its keyframes.
   async function withVideoWires(type, it, opts, inp, link, note, fields){
+    if(it?.id===MAGIXX_VIDEO){
+      const plan = magixxPlan(type, opts.extra, inp);
+      if(plan.error) throw new Error(plan.error);
+      opts = { ...opts, extra:plan.extra };
+    }
     const wired = videoFilled(inp).filter(k=> isVideoExtraPort(type, k)).sort((a,b)=> portIdx(a)-portIdx(b));
     if(!wired.length) return opts;
     const ports = videoRunPorts(type, it, opts.extra);
@@ -51902,13 +52106,10 @@ window.NoodleApp = (function () {
   function videoUnitUsd(pricing, fields, refWired, videoWired, nodeFilter, audioCtx){
     const p = pricing || {};
     const f = safeVideoFields(fields)||{};
-    const opts = (f.modelOpts && typeof f.modelOpts==="object") ? f.modelOpts : {};
     const audioOn = videoAudioOn(f, audioCtx);   // untouched switch bills the catalog default; explicit false stays silent
     // refWired may be a boolean (legacy fixtures / "any refs?") or a count of wired refN ports.
     const refCount = typeof refWired==="number" ? Math.max(0, refWired|0) : (refWired ? 1 : 0);
-    const refOn = refCount>0 || f.refVideos>0 || /reference/i.test(String(opts.mode||""));
-    const videoOn = !!videoWired || /extend/i.test(String(opts.mode||""));
-    let usd = videoBaseUsd(p, videoDefaultFields(f, audioCtx), audioOn, refOn, videoOn, nodeFilter, audioCtx);
+    let usd = videoRequestUsd(p, f, audioOn, refCount, videoWired, nodeFilter, audioCtx);
     if(usd!=null && isFinite(usd) && audioOn && p.audio_multiplier!=null) usd *= (_num(p.audio_multiplier) ?? 1);
     // H3 LoRA: catalog pricing.lora.reference_image_or_audio ($0.02) times each wired ref.
     if(usd!=null && isFinite(usd) && refCount>0 && videoLoraOn(f)){
@@ -52316,11 +52517,18 @@ window.NoodleApp = (function () {
         if(dubs) secs = shorterSecs(secs, inputVideoFieldsForNode({ unit:"input_video_second" }, vf, n, g).inputVideoSeconds);
         if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, vf), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
       }
-      const g = STATE && STATE.graph, clip = wires.find(l=> l.to.port==="video")?.from.node;
+      const g = STATE && STATE.graph, job = videoSourceJob(pricing, vf);
       let sourceSettings;
-      if(clip && videoSourceJob(pricing, vf) && g.links.some(l=> l.to.node===clip && l.to.port==="duration")){
+      if(job) for(const wire of wires){
+        if(wire.to.port!=="video" && !(job==="magixx" && videoPortWord(wire.to.port)==="refvideo")) continue;
+        const clip = wire.from.node;
+        if(!g.links.some(l=> l.to.node===clip && l.to.port==="duration")) continue;
         const source = g.nodes.find(x=> x.id===clip);
-        if(source) sourceSettings = await withKnownSettingsPlay(source, effectiveModelFieldsPlay(source));
+        if(source){
+          const settings = await withKnownSettingsPlay(source, effectiveModelFieldsPlay(source));
+          if(job==="magixx") (sourceSettings ??= new Map()).set(clip, settings);
+          else sourceSettings = settings;
+        }
       }
       const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, withShotSecs(n.type, entry, videoPriceFields(pp, vf), ()=> wires.length && wiredStepPlay(n.id, "multi_prompt")), n, g, sourceSettings), wiredRefs);
       const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
@@ -52396,10 +52604,10 @@ window.NoodleApp = (function () {
       const u = await nodeUnitUsdPlay(n);
       if(typeof sendsInPartsPlay==="function"){ const plan = await sendsInPartsPlay(n); more += (plan?.count || 1) - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }
       if(token !== _runCostToken) return;   // a newer refresh started → drop this stale pass
-      if(SETTING_MODEL_KIND[n.type]==="video" && (u==null || (n.type==="vedit" && videoPartialCent(u)))){
+      if(SETTING_MODEL_KIND[n.type]==="video" && (u==null || videoPartialCent(u))){
         const f = await withKnownSettingsPlay(n, effectiveModelFieldsPlay(n)), m = await rawCatItem("video", f.model);
         if(token !== _runCostToken) return;
-        const p = m?.pricing, job = n.type==="vedit" && videoSourceJob(p, f);
+        const p = m?.pricing, job = (n.type==="vedit" || magixxPrice(p, f)) && videoSourceJob(p, f);
         const graph = STATE.graph;
         if(u==null) videoNotice ||= videoPriceNotice(m, f, job, n, graph);
         if(u!=null && job) preciseVideo=true;
@@ -56769,6 +56977,7 @@ const PROMPT_CAPS = {
     const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
     if(!kind || !id) return null;
     const learned = learnedCaps[kind+":"+id];
+    if(kind==="video" && id===MAGIXX_VIDEO) return learned || magixxTextLimit(await rawCatItem(kind, id))?.max || null;
     // Only Speech splits. Other prompts are cut after a provider refusal.
     if(n.type!=="tts") return learned || null;
     let row;
@@ -56784,7 +56993,7 @@ const PROMPT_CAPS = {
   // 70% of the cap (where honouring a boundary throws away more than the overflow did).
   function fitPromptText(s, cap){
     if(s.length<=cap) return s;
-    const head = s.slice(0, cap), floor = Math.floor(cap*0.7);
+    const head = s.slice(0, /[\uD800-\uDBFF]/.test(s[cap-1]) ? cap-1 : cap), floor = Math.floor(cap*0.7);
     const sent = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "), head.lastIndexOf("\n"));
     if(sent>=floor) return head.slice(0, sent+1).trim();
     const word = head.lastIndexOf(" ");
@@ -56794,7 +57003,9 @@ const PROMPT_CAPS = {
     const cap = await promptCapFor(rn), p = rn.fields && rn.fields.prompt;
     if(localSpeech(rn, p, cap)) return { rn, trimmed:null, parts:true };
     if(!cap || typeof p!=="string" || p.length<=cap) return { rn, trimmed:null };
-    const cut = fitPromptText(p, cap);
+    const counted = rn.fields.model===MAGIXX_VIDEO && magixxTextLimit(await rawCatItem("video", MAGIXX_VIDEO))?.trim ? p.trim() : p;
+    if(counted.length<=cap) return { rn, trimmed:null };
+    const cut = fitPromptText(counted, cap);
     return { rn: Object.assign({}, rn, { fields: Object.assign({}, rn.fields, { prompt: cut }) }),
              trimmed: { from: p.length, to: cut.length, cap: cap } };
   }

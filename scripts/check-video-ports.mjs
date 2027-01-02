@@ -17,7 +17,14 @@ const mode = (first, ...rest) => ({ type: "select", default: first, options: [fi
 const list = (max, aliases = []) => ({ type: "array", maxItems: max, aliases });
 
 // Entries as NanoGPT lists them, cut down to what decides an input. [what it reads, parameters, more]
+const magixx = "wavespeed-ai/magixx";
+const row = JSON.parse(readFileSync(new URL("./executors/video-models.json",import.meta.url)))[magixx];
+// Descriptions aren't copied to the pricing fixture. This wording used to
+// trip the link-only check even when an uploaded video was accepted.
+row.supported_parameters.parameters.reference_videos.description = "Up to 3 HTTPS video URLs or uploaded videos";
+row.supported_parameters.parameters.reference_audios.description = "Up to 3 HTTPS audio URLs";
 const LISTED = {
+  [magixx]: ["text+image+video+audio", row.supported_parameters.parameters, row],
   "kling-4.0": ["text+image+video+audio", { mode: mode("image-to-video", "text-to-video", "reference-to-video", "video-edit", "video-extend"),
     task: { type: "string", options: ["generate", "edit", "extend"].map((value) => ({ value })) },
     videoUrl: text("Source video for editing or extending."), lastImageUrl: text("End frame in image or extend mode."), reference_images: { ...list(10), description: "Reference/edit mode. Up to 10 images including the optional start frame." }, reference_videos: list(3), reference_audios: list(5) }],
@@ -48,6 +55,10 @@ const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];
 return { videoPorts, videoPortCap, videoMode, videoModeOK, videoJobOpts, withVideoWires };`)((s) => s, String, Number);
 const names = (type, id, opts) => Object.fromEntries(Object.entries(R.videoPorts(type, entry(id), opts)).map(([k, p]) => [k, (p.key || "sound") + (p.cap ? " " + p.cap : "") + (p.required ? " !" : "")]));
 
+same(names("tvideo", magixx), { ref:"reference_images 10", refvideo:"reference_videos 3", refaudio:"reference_audios 3" });
+same(names("ivideo", magixx), { endframe:"last_image", ref:"reference_images 9", refvideo:"reference_videos 3", refaudio:"reference_audios 3" });
+same(names("vedit", magixx), { ref:"reference_images 10" });
+same(names("vedit", magixx, { task:"extend" }), { ref:"reference_images 10", refaudio:"reference_audios 3" });
 same(names("tvideo", "kling-4.0"), { ref: "reference_images 10", refvideo: "reference_videos 3", refaudio: "reference_audios 5" }, "references of all three kinds");
 same(names("ivideo", "kling-4.0"), { endframe: "lastImageUrl", ref: "reference_images 9", refvideo: "reference_videos 3", refaudio: "reference_audios 5" }, "the end frame has the name the entry gives it");
 same(names("vedit", "kling-4.0", { mode: "video-edit" }).endframe, null, "an edit has no end frame here");
@@ -102,6 +113,9 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   }, "const portIdx = (k)=> +(/\\d+$/.exec(k) || [1])[0];\nconst REF_PORT_RE = /^ref\\d*$/, IMG_PORT_RE = /^img\\d*$/, EDIT_IMG_RE = /^image\\d*$/;\n" + videoRules);
   const step = (type, model, wired, modelOpts) => { const n = { id: "v", type, fields: { model, modelOpts } }; graph.nodes = [n];
     graph.links = wired.map((port, i) => ({ id: "l" + i, from: { node: "s" + i, port: "x" }, to: { node: "v", port } })); return n; };
+  assert.match(E.missingVideoInput(step("vedit", magixx, ["video"])), /needs a prompt/);
+  assert.match(E.missingVideoInput(step("vedit", magixx, ["video","prompt"], {mode:"video-edit",task:"extend"})), /mode and task/);
+  assert.equal(E.missingVideoInput(step("ivideo", magixx, ["prompt","image","ref1","refvideo1"])), "");
   assert.equal(E.missingVideoInput(step("vedit", "latentsync", ["video"])), "Step: latentsync needs “audio”. Connect it or pick another model.");
   assert.equal(E.missingVideoInput(step("vedit", "latentsync", ["video", "audio"])), "");
   assert.equal(E.missingVideoInput(step("lipsync", "couple", ["image", "audio"], { people: "two" })), "Step: couple needs “right voice”. Connect it or pick another model.");
@@ -145,6 +159,7 @@ if (bundle) new Function("window", bundle[1])(win);
 catalog.video = Object.entries(LISTED).map(([id, [reads, parameters, more = {}]]) => ({ id, name: id, supported_parameters: { parameters }, pricing: more.pricing || {},
   architecture: { modality: reads + "->video" }, capabilities: { text_to_video: more.t2v !== false && !more.avatar, image_to_video: reads.includes("image"), video_to_video: reads.includes("video"), audio_input: reads.includes("audio") }, ...(more.avatar ? { tags: ["avatar"] } : {}) }));
 
+catalog.video[catalog.video.findIndex(m=> m.id===magixx)] = row;
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const CLIP = "https://media.example.test/a.mp4", SONG = "https://media.example.test/a.mp3", WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 const FILES = { shots: ["text", '\x60\x60\x60json\n[{"prompt":"a cat"}, {"prompt":"a dog"}]\n\x60\x60\x60'], words: ["text", "a cat, then a dog"], image: ["upload", PNG], video: ["vupload", CLIP], audio: ["aupload", SONG], wav: ["aupload", WAV], blank: ["upload", ""] };
@@ -156,8 +171,8 @@ for (const library of bundle ? [false, true] : [false]) {
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.add(k); return fn(...a); }])) };
   });
   // wires: "file > port". Returns what was sent, and why nothing was.
-  const send = async (type, model, wires, modelOpts) => {
-    const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...(modelOpts ? { modelOpts } : {}) } }], links = [], notes = [];
+  const send = async (type, model, wires, modelOpts, fields = {}) => {
+    const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...fields, ...(modelOpts ? { modelOpts } : {}) } }], links = [], notes = [];
     wires.forEach((w, i) => { const [file, port] = w.split(" > "), [kind, value] = FILES[file], out = kind === "text" ? kind : file === "wav" ? "audio" : file === "blank" ? "image" : file;
       nodes.push({ id: "s" + i, type: kind, fields: { [out]: value, ...(value ? {} : { optional: true }) } }); links.push({ id: "l" + i, from: { node: "s" + i, port: out }, to: { node: "v", port } }); });
     calls.length = 0;
@@ -224,6 +239,51 @@ for (const library of bundle ? [false, true] : [false]) {
   assert.ok(!r.body && /needs “right voice”/.test(r.said), by + " pays nothing without the second voice: " + r.said);
   r = await send("tvideo", "plain", ["audio > refaudio1", "image > ref1"]);
   assert.ok(!r.body && /can’t send “ref audio 1” to plain\. Remove that wire or pick another model\./.test(r.said), by + " pays nothing for what the model doesn't list: " + r.said);
+  const uploaded = "data:video/mp4;base64,QUJD";
+  FILES.video[1] = uploaded;
+  try {
+    r = await send("tvideo", magixx, ["video > refvideo1"], {seed:"2147483647",generateAudio:"OFF"});
+    same(r.has("mode","reference_videos","seed","generate_audio","generateAudio"),{
+      mode:"reference-to-video",reference_videos:[uploaded],seed:2147483647,generate_audio:false,generateAudio:null
+    },by+" MAGIXX takes uploaded clips: "+r.said);
+  } finally { FILES.video[1] = CLIP; }
+  r = await send("tvideo", magixx, [], {images:JSON.stringify([PNG]),audios:[SONG]});
+  same(r.has("mode","reference_images","reference_audios","images","audios"),{
+    mode:"reference-to-video",reference_images:[PNG],reference_audios:[SONG],images:null,audios:null
+  },by+" MAGIXX sends saved references exactly once: "+r.said);
+  r = await send("tvideo", magixx, [], {}, {prompt:"x".repeat(14999)+"🦊"});
+  assert.equal(r.body?.prompt?.length,14999,by+" MAGIXX fits UTF-16 prompt before sending: "+r.said);
+  const dims = { duration:"8", aspect:"9:16", resolution:"1080p" };
+  r = await send("vedit", magixx, ["video > video","image > ref1"], {mode:"auto",generate_audio:false}, dims);
+  same(r.has("mode","videoUrl","duration","aspect_ratio","resolution","reference_images","generate_audio"),
+    {mode:"video-edit",videoUrl:CLIP,duration:null,aspect_ratio:null,resolution:"1080p",reference_images:[PNG],generate_audio:false},
+    by+" MAGIXX edit uses only source length: "+r.said);
+  r = await send("vedit", magixx, ["video > video","audio > refaudio1"], {task:"extend"}, dims);
+  same(r.has("mode","task","aspect_ratio","reference_audios"),{mode:"video-extend",task:"extend",aspect_ratio:null,reference_audios:[SONG]},by+" MAGIXX extend: "+r.said);
+  assert.equal(Number(r.body.duration),8);
+  r = await send("ivideo", magixx, ["image > image","image > ref1","video > refvideo1"], {mode:"auto"});
+  same(r.has("mode","imageDataUrl","reference_images","reference_videos"),
+    {mode:"reference-to-video",imageDataUrl:PNG,reference_images:[PNG],reference_videos:[CLIP]},by+" MAGIXX first frame plus references: "+r.said);
+  r = await send("ivideo", magixx, ["image > image","image > endframe"]);
+  same(r.has("imageDataUrl","last_image","reference_images"),{imageDataUrl:PNG,last_image:PNG,reference_images:null},by+" MAGIXX frames: "+r.said);
+  for(const [type,wires,opts] of [
+    ["vedit", ["video > video","audio > refaudio1"], {mode:"video-edit"}],
+    ["vedit", ["video > video","video > refvideo1"], {mode:"video-extend"}],
+    ["vedit", ["video > video"], {mode:"video-edit",task:"extend"}],
+    ["ivideo", ["image > image","image > endframe","image > ref1"]],
+    ["ivideo", ["image > image",...Array.from({length:10},(_,i)=>"image > ref"+(i+1))]],
+    ["tvideo", ["wav > refaudio1"]],
+    ["tvideo", [], {mode:"reference-to-video"}],
+    ["tvideo", [], {reference_images:["http://media.example.test/ref.png"]}],
+    ["tvideo", [], {audios:[WAV]}],
+    ["tvideo", [], {reference_videos:[1]}],
+    ["tvideo", [], {generate_audio:"sometimes"}],
+    ["tvideo", [], {seed:2147483648}],
+    ["tvideo", [], {seed:1.5}],
+  ]){
+    r = await send(type,magixx,wires,opts);
+    assert.ok(!r.body && /references?|prompt|mode|task|takes|seed|sound|public|limit|can’t send/i.test(r.said),by+" MAGIXX prevents incompatible inputs before payment: "+wires+" "+JSON.stringify(opts)+" "+r.said);
+  }
   if (library) assert.ok(used.has("tvideo") && used.has("ivideo") && used.has("vedit"), "the library engine ran these steps");
   console.log("ok app player (" + by + ") sends every wired input under the listed name");
 }
