@@ -498,8 +498,8 @@
       "parameters": {"task":{"type":"string","enum":["generate"],"options":[{"value":"generate"}],"required":false}}
     }
   },
-  "wavespeed-ai/magixx": {
-    "id": "wavespeed-ai/magixx",
+  "magixx": {
+    "id": "magixx",
     "architecture": {
       "modality": "text+image+video+audio->video",
       "input_modalities": [

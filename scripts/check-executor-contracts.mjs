@@ -966,7 +966,7 @@ assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
     assert.throws(() => check({ expect: { ...expect, ...change } }), /before any provider request/);
   }
   assert.throws(() => basicCases([{ ...sample, id: "jobs/video-magixx#new-route" }]), /new video job/);
-  const request = { path: "/api/generate-video", method: "POST", bodyExact: { model: "wavespeed-ai/magixx" } };
+  const request = { path: "/api/generate-video", method: "POST", bodyExact: { model: "magixx" } };
   const submit = requests => basicCases([{ id: "jobs/video-magixx#first-frame-plus-nine-references",
     case: { graph: { nodes: [movie], links: [] }, expect: { requests } } }]);
   assert.equal(submit([request]).length, 1);
