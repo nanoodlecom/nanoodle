@@ -1,0 +1,41 @@
+{
+  "name": "nanoodle-circuit-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks circuit boards and printable cases that a model wrote as code, and makes the files to order them",
+  "type": "module",
+  "exports": {
+    ".": "./kit.mjs",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.23.5"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "test:wires": "node test/wires.mjs",
+    "test:web": "node test/web.mjs",
+    "test:parity": "node test/parity.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "files": [
+    "kit.mjs",
+    "CONTRACT-circuit.md",
+    "CONTRACT-case.md",
+    "README.md",
+    "engine",
+    "node",
+    "vendor",
+    "web"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "manifold-3d": "4.0.0",
+    "playwright-core": "1.66.0"
+  },
+  "devDependencies": {
+    "@babel/parser": "8.1.9",
+    "@resvg/resvg-wasm": "2.6.2",
+    "esbuild": "0.28.2"
+  }
+}

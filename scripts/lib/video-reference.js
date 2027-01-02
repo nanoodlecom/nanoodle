@@ -786,7 +786,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|circuit|case|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Keep the selector, text wires and both senders on the same catalog rules.
 function speechFormat(params){
@@ -1107,6 +1107,9 @@ function characterSelection(text,take,picks=new Map()){
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
+  circuit:[[/^prompt$/, 1, "Describe what the circuit should do, or what to change.", "prompt"]],
+  case:[[/^circuit$/, 1, "Connect the circuit output of a Circuit step."], [/^prompt$/, 1, "Describe the case.", "prompt"]],
+  program:[[/^circuit$/, 1, "Connect the circuit output of a Circuit step."], [/^prompt$/, 1, "Describe what the finished thing should do.", "prompt"]],
   lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
@@ -1203,6 +1206,11 @@ function missingInput(n, links, byId){
     if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
     if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
   }
+  if(/^(circuit|case|program)$/.test(n.type)){
+    const missing = hardwareProblem(n.type), wire = links.find(l=> l.to.node===n.id && l.to.port==="rounds"), rounds = String((wire ? sureText(wire, links, byId) : n.fields.rounds) ?? "").trim();
+    if(missing) return missing;
+    if(rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=HARDWARE_ROUNDS_MAX)) return t("Choose 0 to 8 repairs.");
+  }
   if(n.type==="skeleton" || n.type==="localskeleton" || n.type==="moveset"){
     const known = key=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
@@ -1276,7 +1284,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", case:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -1536,11 +1544,13 @@ function invalidWireMessage(links, byId, ids){
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
       }
     }
+    const notFor = (/^(circuit|case|program)$/.test(target.type) || from.port==="files") && hardwareWire(source, from.port, target, to.port);
+    if(notFor) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+notFor;
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|circuit|case|program|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = /^(animated|circuit|case|program)$/.test(target.type) && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
         (source.type==="model3d" && /^model\d+$/.test(from.port) ? "model3d"
@@ -1552,6 +1562,7 @@ function invalidWireMessage(links, byId, ids){
         if(kind!==wanted) return "Connect text to this design setting.";
       }
       if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(target.type)) return t("Connect text to this network setting.");
+      if(kind!==wanted && /^(circuit|case|program)$/.test(target.type)) return t(wanted==="model3d" ? "Connect the model output of a Circuit step." : wanted==="image" ? "Connect a picture to this image input." : "Connect text to this setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";

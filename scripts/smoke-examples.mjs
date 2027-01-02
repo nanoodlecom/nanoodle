@@ -33,7 +33,7 @@ const cards = parseExamples(read('../index.html')).map(copy => ({
 }));
 const browserCards = JSON.parse(read('../index.html').match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
 const lessons = workshop.map(x => ({ ...x, href: '/#example=' + x.slug, file: '../' + x.file,
-  local: !['direct-a-sprite', 'animate-a-knight', 'echo-steps'].includes(x.slug) }));
+  local: !['direct-a-sprite', 'animate-a-knight', 'echo-steps', 'candle-light'].includes(x.slug) }));
 // Keep the full edit and preview checks on the old downloads as well.
 const unlisted = archivedGallery.map(({ sample, card }) => ({
   slug: sample.slug, file: 'gallery/' + sample.workflow, graph: json('gallery/' + sample.workflow),

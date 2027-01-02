@@ -1497,6 +1497,11 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .node[data-status=done] .dot{ background:var(--good) }
   .node[data-status=done][data-previous]{ border-color:var(--warn) }
   .node[data-status=done][data-previous] .dot{ background:var(--warn) }
+  /* Circuit, Case and Program can end without being finished. That shows from afar too. */
+  .node[data-status=done]:is([data-verdict=missing],[data-verdict=open]){ border-color:var(--warn) }
+  .node[data-status=done]:is([data-verdict=missing],[data-verdict=open]) .dot{ background:var(--warn) }
+  .node[data-status=done][data-verdict=failed]{ border-color:#ff7b7b }
+  .node[data-status=done][data-verdict=failed] .dot{ background:#ff7b7b }
   .node[data-status=error] .dot{ background:var(--bad) }
   .node[data-status=skip] .dot{ background:var(--dim) }
   @keyframes pulse{50%{opacity:.3}}
@@ -1945,7 +1950,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .acts:has([data-design-save]) button{ flex:none; max-width:100% }
   /* The resize handle keeps a full screen-sized hit area as the graph zooms out.
      Give the corner some room and keep the controls above its invisible edges. */
-  .result:has(.gamestage,[data-network-save]) .acts{ flex-wrap:wrap; padding-inline-end:1rem }
+  .result:has(.gamestage,.hw,[data-network-save]) .acts{ flex-wrap:wrap; padding-inline-end:1rem }
   .result:has(.gamestage,[data-network-save]) .acts button{ position:relative; z-index:7; max-width:100% }
   .result .acts button{ padding:.25rem .5rem; font-size:.74rem }
   .result .acts .sndbadge{ font-size:.85rem; line-height:1; cursor:default }
@@ -2666,6 +2671,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-spellforge" data-kind="image" d="M15 2L17 7L22 9L17 11L15 16L13 11L8 9L13 7ZM10 13L3 20L5 22L12 15M4 3V7M2 5H6M18 19H22M20 17V21"/>
   <path id="step-drawing-livingworlds" data-kind="model3d" d="M2 14L9 4L14 11L17 7L22 14L12 19ZM6 9L9 10L11 8M2 17L12 22L22 17"/>
   <path id="step-drawing-artdirector" data-kind="text" d="M21 10Q20 3 12 3Q3 3 3 12Q3 20 11 21Q15 21 13 17Q12 14 16 14Q21 15 21 10ZM7 12V13M9 8V9M14 7V8M17 10V11"/>
+  <path id="step-drawing-circuit" data-kind="image" d="M4 4H20V20H4ZM9 9H15V15H9ZM12 4V9M4 12H9M15 12H18V16M12 15V20"/>
+  <path id="step-drawing-case" data-kind="model3d" d="M12 3L21 7V16L12 21L3 16V7ZM3 7L12 11L21 7M12 11V21M15.5 15.5L18 14.2"/>
+  <path id="step-drawing-program" data-kind="text" d="M4 4H20V20H4ZM8 9L11 12L8 15M13 15H16"/>
   <path id="step-drawing-facerig" data-kind="model3d" d="M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14"/>
   <path id="step-drawing-voicenet" data-kind="network" d="M3 10V14M7 6V18M11 3V21M15 7V17M19 9V15M23 11V13"/>
   <path id="step-drawing-lipsync3d" data-kind="model3d" d="M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17"/>
@@ -4245,6 +4253,7 @@ const RECOMMENDED_DEFAULTS = {
   skeleton:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   facerig:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  circuit:["google/gemini-4-helium"], case:["google/gemini-4-helium"], program:["google/gemini-4-helium"],   // the one model that was tried with a whole circuit
   animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   game:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],   // both finished our two test games for well under a dollar each
 };
@@ -4590,7 +4599,7 @@ function imgSpec(n, snapshot){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated|circuit|case|program)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -6670,7 +6679,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
-  if(/^(game|draw2d|build3d|animated|facerig)$/.test(n.type)) return refreshGameOpts(n);
+  if(/^(game|draw2d|build3d|animated|facerig|circuit|case|program)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -8255,7 +8264,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|circuit|case|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Keep the selector, text wires and both senders on the same catalog rules.
 function speechFormat(params){
@@ -8576,6 +8585,9 @@ function characterSelection(text,take,picks=new Map()){
 const STEP_NEEDS = {
   artdirector:[[/^prompt$/, 1, "Describe the design change for Art Director.", "prompt"]],
   facerig:[[/^mesh$/, 1, "Connect a GLB model to Face Rig."]],
+  circuit:[[/^prompt$/, 1, "Describe what the circuit should do, or what to change.", "prompt"]],
+  case:[[/^circuit$/, 1, "Connect the circuit output of a Circuit step."], [/^prompt$/, 1, "Describe the case.", "prompt"]],
+  program:[[/^circuit$/, 1, "Connect the circuit output of a Circuit step."], [/^prompt$/, 1, "Describe what the finished thing should do.", "prompt"]],
   lipsync3d:[[/^mesh$/, 1, "Connect a face rig to Lip Sync 3D."]],
   animated:[[/^mesh$/, 1, "Connect a GLB model to Animated."], [/^prompt$/, 1, "Describe how the 3D model should move.", "prompt"]],
   localskeleton:[[/^mesh$/, 1, "Connect a standing character GLB to Skeleton."]],
@@ -8672,6 +8684,11 @@ function missingInput(n, links, byId){
     if(badNumber("rounds") || rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=6)) return t("Animated takes 0 to 6 repairs.");
     if(["prompt","model","clip"].some(key=> /data:[^:,\s]*,|blob:/i.test(value(key)))) return t("Animated takes text here. Connect the GLB to the mesh input.");
   }
+  if(/^(circuit|case|program)$/.test(n.type)){
+    const missing = hardwareProblem(n.type), wire = links.find(l=> l.to.node===n.id && l.to.port==="rounds"), rounds = String((wire ? sureText(wire, links, byId) : n.fields.rounds) ?? "").trim();
+    if(missing) return missing;
+    if(rounds && !(Number.isInteger(+rounds) && +rounds>=0 && +rounds<=HARDWARE_ROUNDS_MAX)) return t("Choose 0 to 8 repairs.");
+  }
   if(n.type==="skeleton" || n.type==="localskeleton" || n.type==="moveset"){
     const known = key=>{
       const wire = links.find(l=> l.to.node===n.id && l.to.port===key);
@@ -8745,7 +8762,7 @@ const OBJ_COLORS = "The colors of this OBJ are in another file, so they get lost
 function meshLosesColors(n){ return meshHeld(n)==="obj" && /^[ \t]*mtllib\s/m.test(new TextDecoder().decode(meshStart(n, 20000)?.bytes || new Uint8Array())); }
 // The files each step opens. A 3D model step goes by the text of its model in NanoGPT's list. One that says nothing is sent any file.
 const MESH_TAKES = [[/^tripo3d\/smart-segment\/model$/,"glb"], [/^tripo3d\/smart-uv$/,"glb gltf obj stl"], [/^(tripo3d\/(texture|convert|rig)$|meshy\/)/,"glb gltf fbx obj stl"], [/^hyper3d\/(lowpoly|rigging)$/,"glb fbx obj stl usdz"]];
-const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
+const meshTakes = (n)=> ({ render3d:"glb gltf", "slice-3d":"glb gltf ply", skeleton:"glb", localskeleton:"glb", moveset:"glb", build3d:"glb", animated:"glb", facerig:"glb", lipsync3d:"glb", case:"glb", game:"glb" }[n.type] || n.type==="model3d" && MESH_TAKES.find(([id])=> id.test(n.fields.model))?.[1] || "").split(" ").filter(Boolean);
 // Why a step can't open the file of the 3D input wired to it, or "". Said before anything is paid.
 function meshProblem(n, links, byId){
   const takes = meshTakes(n);
@@ -9005,11 +9022,13 @@ function invalidWireMessage(links, byId, ids){
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
       }
     }
+    const notFor = (/^(circuit|case|program)$/.test(target.type) || from.port==="files") && hardwareWire(source, from.port, target, to.port);
+    if(notFor) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+notFor;
     // Imported graphs can bypass the colored sockets. A director must never send
     // a file as chat text, or use it as a model name. Picture wires stay local.
     const design = /^(spellforge|livingworlds|artdirector)$/.test(target.type);
-    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
-      const wanted = target.type==="animated" && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
+    if((design || /^(collisionnet|effectsnet|steeringnet|skeleton|localskeleton|moveset|motiondirector|animate2d|animated|circuit|case|program|facerig|lipsync3d|voicenet|particles|transitionimage|transitionvideo)$/.test(target.type)) && to.port!=="runIf" && Object.hasOwn(NODE_TYPES, source.type)){
+      const wanted = /^(animated|circuit|case|program)$/.test(target.type) && /^image\d*$/.test(to.port) ? "image" : NODE_TYPES[target.type].inputs?.find(p=>p.name===to.port)?.type || "text";
       const def = NODE_TYPES[source.type].outputs, ports = typeof def==="function" ? def(source) : def;
       const kind = (ports || []).find(p=>p.name===from.port)?.type ||
         (source.type==="model3d" && /^model\d+$/.test(from.port) ? "model3d"
@@ -9021,6 +9040,7 @@ function invalidWireMessage(links, byId, ids){
         if(kind!==wanted) return "Connect text to this design setting.";
       }
       if(kind!==wanted && /^(collisionnet|effectsnet|steeringnet|voicenet)$/.test(target.type)) return t("Connect text to this network setting.");
+      if(kind!==wanted && /^(circuit|case|program)$/.test(target.type)) return t(wanted==="model3d" ? "Connect the model output of a Circuit step." : wanted==="image" ? "Connect a picture to this image input." : "Connect text to this setting.");
       if(kind!==wanted && wanted==="model3d") return target.type==="lipsync3d" ? "Connect a face rig to Lip Sync 3D." : target.type==="facerig" ? "Connect a GLB model to Face Rig." : target.type==="animated" ? "Connect a GLB model to Animated." : "Connect a GLB model to this character input.";
       if(kind!==wanted && wanted==="audio") return "Connect a voice to Lip Sync 3D.";
       if(kind!==wanted && target.type==="transitionvideo") return wanted==="video" ? "Connect a video to this clip input." : "Connect text to this transition setting.";
@@ -9172,6 +9192,7 @@ const WIRE_INPUT_FIELDS = {
   animate2d:"plan layout clip effect",
   collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  circuit:"model prompt rounds reasoningEffort", case:"model prompt rounds reasoningEffort", program:"model prompt rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
   moveset:"moves take speed",
@@ -10527,6 +10548,181 @@ function networkPreview(button, type, recipe, animate=false){
   paint(still);
   if(animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) play();
 }
+
+// ---------- Circuit, Case and Program ----------
+// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t() and esc().
+// A result that is not finished has to be as easy to see as one that is, and each says that nobody has built it.
+const HARDWARE_STEP = /^(circuit|case|program)$/;
+const HARDWARE_ROUNDS = 4, HARDWARE_ROUNDS_MAX = 8;
+// What the first run of a step loads, in MB, as the kit counts it. scripts/check-circuit.mjs compares them with vendor/circuit-kit.
+const HARDWARE_DOWNLOAD = { circuit:7.5, case:1.4, both:7.7 };
+// Why this browser can't check a circuit or a case, or "". The kit asks the same before it starts. Here it is asked before anything is paid.
+function hardwareProblem(type){
+  if(type!=="circuit" && type!=="case") return "";
+  const away = typeof kitAway==="function" ? kitAway() : "";
+  if(away) return away;
+  if(typeof Worker==="undefined" || typeof WebAssembly==="undefined") return t("This browser can’t check a circuit. Try a current version of Chrome, Edge, Firefox or Safari.");
+  if(type==="case" && hardwareProblem.webgl===undefined){
+    const gl = document.createElement("canvas").getContext("webgl2");
+    hardwareProblem.webgl = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return type==="case" && !hardwareProblem.webgl ? t("This browser can’t draw in 3D (no WebGL 2), and a case is checked in 3D.") : "";
+}
+// Why a wire of these steps can't bring what its input needs, or "". The files are for the person, and only a Circuit writes the
+// text with the board in it: what another paid step answers would be paid for and then refused. Twin of the library's rule.
+function hardwareWire(source, output, target, input){
+  if(/^(circuit|case)$/.test(source?.type) && output==="files") return t("These files are for you to save. No step takes them.");
+  const wrong = HARDWARE_STEP.test(target?.type) && input==="circuit" && source && (source.type==="circuit" ? output!=="circuit" : isPaidNanoType(source.type));
+  return wrong ? t("Connect the circuit output of a Circuit step.") : "";
+}
+// What a Case or a Program says when the board it got has failed its checks, or "". The library stops them before their first paid
+// request and words it in English. The names of the checks stay as they are.
+function hardwareError(type, message){
+  const [found, checks] = /^(case|program)$/.test(type) && /^the board is not finished: its checks failed(?: \((.*?)\))?\. /.exec(message) || [];
+  return !found ? "" : t(type==="case" ? "The board is not finished, so no case was made around it and nothing was paid for one. Run the Circuit step again first."
+    : "The board is not finished, so no program was written for it and nothing was paid for one. Run the Circuit step again first.") + (checks ? " " + t("Failed checks: {checks}.").replace("{checks}", ()=> checks) : "");
+}
+// A failed step with these words in its error.
+function hardwareStop(type, err){
+  const says = hardwareError(type, err?.message);
+  if(says) err.message = says;
+  return err;
+}
+// The tokens of a run, [in, out]: a list of what is asked for, the code, a repair and a look at the result. Twin of the library's estimate.
+// pictures: how many are wired in. changing: a circuit that is there already is wired in. most: with every repair that the step allows.
+function hardwareTokens(type, fields, pictures, changing, most){
+  const extra = Math.max(0, pictures-1), effort = fields.reasoningEffort || "low";
+  const asked = String(fields.rounds ?? "").trim()==="" ? HARDWARE_ROUNDS : Number(fields.rounds), rounds = Math.min(HARDWARE_ROUNDS_MAX, Math.max(0, Math.trunc(asked) || 0));
+  if(type==="program"){
+    const repairs = most ? rounds : 0;
+    return [3400 + extra*1100 + repairs*(8400 + extra*1100), (/^(none|minimal|low|medium)$/.test(effort) ? 1 : 3)*(5000 + repairs*3000)];
+  }
+  const design = changing ? 0 : 1, all = Math.max(changing ? 1 : 0, rounds), usual = Math.min(all, 2-design), every = most && all>usual;
+  const repairs = every ? all : usual, looks = every ? Math.min(4, all+design) : usual+design>1 ? 2 : 1;
+  return [1800 + design*9000 + repairs*14000 + looks*8500 + extra*(1+design+looks)*1100, (effort==="low" ? 1 : 6)*(1000 + design*6500 + repairs*3000 + looks*1500)];
+}
+// How a result went: the first line of its report, in short and in full, and what nobody has tried.
+function hardwareVerdict(type, report){
+  const line = String(report || "").trim().split("\n")[0], says = line.replace(/^[^:]*:\s*/, "");
+  const [, state, title] = [[/^finished\b/, "done", type==="program" ? "Finished, but nobody has run it" : "Finished in simulation"], [/^NOT AS ASKED\b/, "missing", "Not as asked"],
+    [/^NOT FULLY CHECKED\b/, "open", "Not fully checked"], [/^NOT COMPARED\b/, "open", "Not compared with your request"], [/^/, "failed", "Not finished"]].find(([start])=> start.test(line));
+  return { state, title:t(title), says:says && says[0].toUpperCase() + says.slice(1),
+    limit:t(type==="program" ? "Checked by reading only. Nobody has run it on a board." : type==="case" ? "Checked in simulation only. Nothing was printed or built." : "Checked in simulation only. No board was built.") };
+}
+// The list of parts as a table, or as it came when it has another shape.
+function hardwareParts(text){
+  const groups = [], price = /about (\$[\d.]+) a board/.exec(text)?.[1], title = (line)=> /^PLACED BY THE FACTORY/.test(line) ? t("Placed by the factory") : /^BOUGHT AND FITTED BY HAND/.test(line) ? t("Bought and fitted by hand") : line;
+  for(const line of String(text || "").trim().split("\n")){
+    const [, count, rest] = /^(\d+) x (.+)$/.exec(line) || [], cells = rest?.split(" | ") || [];
+    if(!count){ if(line.trim()) groups.push({ title:title(line), rows:[] }); continue; }
+    if(!groups.length || cells.length<2) return '<pre data-no-i18n>' + esc(text) + '</pre>';
+    const each = /^(\$[\d.]+) each$/.exec(cells.at(-1))?.[1] || "", more = cells.slice(2, each ? -1 : undefined).map(cell=> cell.replace(/^JLCPCB part /, "JLCPCB "));
+    groups.at(-1).rows.push('<tr><td>' + esc(count) + ' ×</td><td><b>' + esc(cells[0]) + '</b><small>' + esc([cells[1], ...more].join(" · ")) + '</small></td><td>' + esc(each) + '</td></tr>');
+  }
+  return (price ? '<p>' + esc(t("The parts cost about {price} a board. The board itself, assembly and shipping come on top.").replace("{price}", price)) + '</p>' : "")
+    + groups.map(group=> '<h4>' + esc(group.title) + '</h4><table data-no-i18n>' + group.rows.join("") + '</table>').join("");
+}
+// What can be saved of a result: [label, address, name of the file]. The files to order or print from come first. Without them a check failed.
+function hardwareFiles(type, out){
+  const text = (s)=> "data:text/plain;charset=utf-8," + encodeURIComponent(s);
+  const all = type==="program" ? [["Save code.py", out.program && text(out.program), "code.py"]]
+    : type==="case" ? [["Save files to print (ZIP)", out.files, "case-files.zip"], ["Save 3D model", out.model, "case.glb"], ["Save picture", out.image, "case.png"]]
+    : [["Save files for the factory (ZIP)", out.files, "circuit-files.zip"], ["Save board", out.board, "board.png"], ["Save schematic", out.schematic, "schematic.png"], ["Save 3D model", out.model, "board.glb"]];
+  return [...all, ["Save report", out.report && text(out.report), type + "-report.txt"]].filter(([, url])=> url);
+}
+// What to do with the files. Whoever has never ordered a board or printed a case learns it here, and again in the ZIP.
+function hardwareNext(type, out, open){
+  if(type==="program" || !out.files) return "";
+  const link = (url, name)=> '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + name + '</a>', item = (text)=> '<li>' + esc(t(text)).replace("{shop}", link("https://jlcpcb.com", "JLCPCB")) + '</li>';
+  const head = (title)=> '<details class="hw-next"' + (open ? " open" : "") + '><summary>' + esc(t(title)) + '</summary>';
+  if(type==="circuit") return head("How to order it") + '<ol>' + ["Save the files for the factory. The part numbers in them are those of {shop}, which makes the board and places the parts.",
+    "Start a quote there and upload gerbers.zip as it is. Then turn on PCB Assembly for the top side.", "Upload bom.csv and cpl.csv when it asks for the parts. Compare its preview with report.txt before you pay.",
+    "Buy the parts that are fitted by hand yourself. Nothing is ordered for you."].map(item).join("") + '</ol></details>';
+  const buy = String(out.report || "").split("\n").map(line=> /^- (.+?: [\d.]+ x [\d.]+ x [\d.]+ mm) in place .*, bought, not printed$/.exec(line)?.[1] || /^- (screws for the board: .+)$/.exec(line)?.[1]).filter(Boolean);
+  return head("How to print it") + '<p>' + esc(t("Print the STL files in the ZIP. Its READ ME.txt names the parts that light has to shine through: print those in white or clear plastic.")) + '</p>'
+    + (buy.length ? '<p>' + esc(t("You also need:")) + '</p><ul data-no-i18n lang="en">' + buy.map(what=> '<li>' + esc(what) + '</li>').join("") + '</ul>' : "") + '</details>';
+}
+// Phones have little memory, and a page that takes too much of it is closed without a word.
+function hardwareMemory(type){
+  return type!=="program" && typeof matchMedia==="function" && matchMedia("(pointer:coarse)").matches ? t("Checking a board takes about 1.4 GB of memory for a moment. On a phone, close other apps first, or use a computer.") : "";
+}
+function ensureHardwareStyle(){
+  if(document.getElementById("hardware-style")) return;
+  const style = document.createElement("style");
+  style.id = "hardware-style";
+  style.textContent = [
+    ".hw{ display:grid; gap:.5rem; min-width:0; text-align:left }",
+    ".hw [role=status]{ border:1px solid; border-left-width:.35rem; border-radius:.45rem; padding:.5rem .65rem; font-size:.84rem; line-height:1.45; overflow-wrap:anywhere }",
+    ".hw [role=status] b{ display:block; font-size:1.02rem; line-height:1.3 }",
+    ".hw [role=status] small{ display:block; margin-top:.3rem; font-size:.8rem; font-weight:600 }",
+    ".hw[data-state=done] [role=status]{ border-color:#3ddc97 } .hw[data-state=done] [role=status] b{ color:#3ddc97 }",
+    ".hw:is([data-state=missing],[data-state=open]) [role=status]{ border-color:#ffb454; background:rgba(255,180,84,.12) } .hw:is([data-state=missing],[data-state=open]) [role=status] b{ color:#ffb454 }",
+    ".hw[data-state=failed] [role=status]{ border-color:#ff7b7b; background:rgba(255,123,123,.12) } .hw[data-state=failed] [role=status] b{ color:#ff7b7b }",
+    ".hw-views{ display:flex; flex-wrap:wrap; gap:.35rem }",
+    ".hw-views button{ font:inherit; font-size:.8rem; min-height:2.1rem; padding:.3rem .8rem; border-radius:99px; border:1px solid #4a5570; background:none; color:inherit; cursor:pointer }",
+    ".hw-views button[aria-pressed=true]{ background:#dfe6f7; border-color:#dfe6f7; color:#10131a }",
+    ".hw-stage{ position:relative; aspect-ratio:4/3; background:#10131a; border-radius:.45rem; overflow:auto }",
+    ".result .hw-stage img, .hw-stage img{ display:block; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; margin:0; border:0; border-radius:0; cursor:zoom-in }",
+    ".hw-stage[data-large] img{ width:300%; height:300%; cursor:zoom-out }",
+    ".hw-stage .hw-3d{ position:absolute; inset:0 }",
+    ".hw details > summary{ cursor:pointer; font-size:.86rem; font-weight:600; padding:.2rem 0 }",
+    ".hw ol, .hw ul{ margin:.25rem 0; padding-inline-start:1.3rem; font-size:.82rem; line-height:1.45 } .hw li{ margin:.2rem 0; overflow-wrap:anywhere } .hw a{ color:inherit; text-decoration:underline } .hw .hw-source{ opacity:.8; font-size:.76rem }",
+    ".hw p{ margin:.25rem 0; font-size:.82rem } .hw h4{ margin:.5rem 0 .2rem; font-size:.8rem }",
+    ".hw table{ width:100%; border-collapse:collapse; font-size:.8rem } .hw td{ padding:.25rem .3rem .25rem 0; vertical-align:top; border-top:1px solid rgba(128,140,170,.3); overflow-wrap:anywhere }",
+    ".hw td:first-child, .hw td:last-child{ white-space:nowrap } .hw td:last-child{ text-align:right; padding-right:0 } .hw td small{ display:block; opacity:.75 }",
+    ".hw pre{ white-space:pre-wrap; overflow-wrap:anywhere; font-size:.74rem; line-height:1.5; max-height:18rem; overflow:auto; margin:.3rem 0 0 }",
+    // In an app: the buttons below the result, and the short form in the shelf of earlier results, where the verdict stays.
+    ".card .hw ~ .dlrow, #app-output .card.nd-earlier.nd-open .hw ~ .dlrow{ display:flex; flex-wrap:wrap; gap:.45rem }",
+    ".card.nd-earlier:not(.nd-open) .hw{ order:2; flex:1 1 100% } .card.nd-earlier:not(.nd-open) .hw > :not([role=status]){ display:none }"
+  ].join("\n");
+  document.head.append(style);
+}
+function hardwareHTML(type, out){
+  ensureHardwareStyle();
+  const { state, title, says, limit } = hardwareVerdict(type, out.report);
+  const views = type==="case" ? [["3D", "model"], ["Picture", "image"]] : type==="circuit" ? [["Board", "board"], ["Schematic", "schematic"], ["3D", "model"]] : [], shown = views.filter(([, port])=> out[port]);
+  return '<div class="hw" data-state="' + state + '"><div role="status"><b>' + esc(title) + '</b><span data-no-i18n lang="en">' + esc(says) + '</span><small>' + esc(limit) + '</small></div>'
+    + (shown.length ? '<div class="hw-views" role="group">' + shown.map(([label, port], i)=> '<button type="button" data-hwview="' + port + '" aria-pressed="' + !i + '">' + esc(t(label)) + '</button>').join("") + '</div><div class="hw-stage" tabindex="0"></div>' : "")
+    + (out.program ? '<details open><summary>' + esc(t("The program")) + '</summary><pre data-no-i18n>' + esc(out.program || "") + '</pre></details>' : "")
+    + (out.parts ? '<details class="hw-parts"' + (state==="done" ? " open" : "") + '><summary>' + esc(t("Parts and prices")) + '</summary>' + hardwareParts(out.parts) + '</details>' : "")
+    + hardwareNext(type, out, state==="done")
+    + (type==="program" || out.files ? "" : '<p>' + esc(t(type==="case" ? "There are no files to print, because the checks found a fault. Read the report, then run again." : "There are no files for the factory, because the checks found a fault. Read the report, then run again.")) + '</p>')
+    + '<details class="hw-report"' + (state==="done" ? "" : " open") + '><summary>' + esc(t("Report")) + '</summary><pre data-no-i18n lang="en">' + esc(out.report || "") + '</pre></details>' + (type==="circuit" ? '<p class="hw-source">' + esc(t("The drawings of the parts are our own, made from the makers’ datasheets.")) + '</p>' : "") + '</div>';
+}
+// The pictures and the 3D model share one place. stage(element, model): shows a model that can be turned.
+function mountHardware(host, type, out, stage){
+  const place = host.querySelector(".hw-stage"), buttons = [...host.querySelectorAll("[data-hwview]")];
+  if(!place) return;
+  host.querySelector(".hw-views").setAttribute("aria-label", t("Views"));
+  const show = (port)=>{
+    buttons.forEach(b=> b.setAttribute("aria-pressed", String(b.dataset.hwview===port)));
+    delete place.dataset.large;
+    const label = buttons.find(b=> b.dataset.hwview===port).textContent;
+    if(port==="model"){
+      const box = document.createElement("div"), still = new Image();
+      box.className = "hw-3d"; still.src = out.image || out.board || ""; still.alt = "";
+      box.append(still); place.replaceChildren(box);
+      // Only once it is in view: a page can hold many earlier results, and each 3D view takes memory of the graphics card.
+      new IntersectionObserver((seen, watch)=>{
+        if(!seen.some(s=> s.isIntersecting)) return;
+        watch.disconnect();
+        Promise.resolve().then(()=> stage(box, out.model)).catch(()=>{});   // the picture stays
+      }).observe(box);
+      return;
+    }
+    const img = new Image(); img.src = out[port]; img.alt = label;
+    img.onclick = (e)=>{   // closer, at the place that was touched
+      const at = img.getBoundingClientRect(), x = (e.clientX-at.left)/at.width, y = (e.clientY-at.top)/at.height;
+      if(place.toggleAttribute("data-large")) place.scrollTo(img.offsetWidth*x - place.clientWidth/2, img.offsetHeight*y - place.clientHeight/2);
+    };
+    place.replaceChildren(img);
+  };
+  buttons.forEach(b=> b.onclick = ()=> show(b.dataset.hwview));
+  show(buttons[0].dataset.hwview);
+}
+// What a run says while the tools are on their way. bytes: what this browser still has to load, 0 once they are there.
+const hardwareLoading = (bytes)=> bytes>0 ? t("Loading the circuit tools, {size} MB. Your browser keeps them for later runs.").replace("{size}", (bytes/1e6).toFixed(1)) + (hardwareMemory() && " " + hardwareMemory()) : "";
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
   const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -11047,6 +11243,7 @@ function nodeUnitUsd(n){
   if(n.type==="game"){   // one build and about one repair, as measured. With a game wired in there is no build. Twin of the library's estimate.
     const change = graph.links.some(l=> l.to.node===n.id && l.to.port==="game"), only = String((fields||{}).rounds ?? "").trim()!=="" && +fields.rounds===0;
     return chatUnitUsd(it, (change?0:EST.gameIn)+(only?0:EST.gameRepairIn), (change?0:EST.gameOut)+(only?0:EST.gameRepairOut)); }
+  if(/^(circuit|case|program)$/.test(n.type)) return chatUnitUsd(it, ...hardwareTokens(n.type, fields||{}, graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).length, n.type==="circuit" && graph.links.some(l=> l.to.node===n.id && l.to.port==="circuit"), n.most));   // n.most: with every repair
   if(n.type==="skeleton") return chatUnitUsd(it, 1000+Math.round(String(fields?.prompt??"").length/4), 150);
   if(n.type==="facerig") return chatUnitUsd(it, EST.craftLookIn, EST.craftLookOut);
   if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
@@ -11104,7 +11301,7 @@ function noteParts(n){
 }
 // Cost for the supplied steps, or the entire workflow for Rerun all.
 function workflowCost(nodes = graph.nodes){
-  let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoNotice="", preciseVideo=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
+  let usd=0, priced=0, unpriced=0, more=0, perhaps=0, repairs=0, exact=true, videoNotice="", preciseVideo=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded. repairs: what all repairs of a circuit would add
   let estimate=false, range3d=false, off3d=false, lo=0, hi=0;
   for(let n of nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
@@ -11118,6 +11315,7 @@ function workflowCost(nodes = graph.nodes){
       if(u!=null && job) preciseVideo=true;
     }
     if(u==null){ unpriced++; continue; }
+    if(/^(circuit|case|program)$/.test(n.type)) repairs += nodeUnitUsd({ ...n, most:true }) - u;
     usd += u; priced++;
     if(t.modelKind==="model3d"){
       const fields = effectiveModelFields(n);
@@ -11135,7 +11333,7 @@ function workflowCost(nodes = graph.nodes){
       if(!it || it.priceFrom || matchFloor(fields)!=null || costsMore(it, fields, n)){ estimate = true; exact = false; }
     }
   }
-  return { usd, priced, unpriced, more, perhaps, exact, estimate, range3d, off3d, lo, hi, videoNotice, preciseVideo };
+  return { usd, priced, unpriced, more, perhaps, repairs, exact, estimate, range3d, off3d, lo, hi, videoNotice, preciseVideo };
 }
 const fmtUsd = (v)=> v>=0.01 ? `$${v.toFixed(2)}` : v>0 ? `<$0.01` : `$0.00`;
 // True while a signed-out visitor can still free-sample Run (pristine starter, same topology with
@@ -11287,7 +11485,7 @@ function refreshRunEstimate(){
   const buy = plan?.buy;
   if(!whole.priced && !whole.videoNotice && !whole.unpriced && !plan?.hasResults){ el.hidden = true; return; }
   const cost = buy ? workflowCost(buy) : whole;
-  const { priced, unpriced, more, perhaps, estimate, range3d, videoNotice } = cost;
+  const { priced, unpriced, more, perhaps, repairs, estimate, range3d, videoNotice } = cost, most = repairs>0 ? fmtUsd(cost.usd + repairs) : "";
   el.hidden = false;
   const gifUnknown = graphHasGifImageNodes(buy || graph.nodes);   // GIF is token-settled; never paint the LLM/still subtotal as a complete total
   const branching = (!buy || buy.length>0) && !plan?.skipped && canPassOver(graph.links, byId);
@@ -11303,6 +11501,7 @@ function refreshRunEstimate(){
   else if(!label) label = !buy ? t("to run") : !steps ? t("no paid steps")
     : steps===1 ? t("1 paid step") : t("{n} paid steps").replace("{n}",()=>steps);
   if(more+perhaps) label += " · " + t(perhaps ? "up to {n} requests" : "{n} requests").replace("{n}",()=>steps+more+perhaps);
+  if(most) label += " · " + t("up to {price} with repairs").replace("{price}",()=>"~"+most);
   el.innerHTML = amt + esc(label);
   el.title = (demo
       ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
@@ -11312,6 +11511,7 @@ function refreshRunEstimate(){
         + ".")
     + (steps && again>0 ? "\n" + t("Finished paid steps that are used again: {n}.").replace("{n}",()=>again) : "")
     + (more+perhaps ? "\n" + t(perhaps ? "A long recording or text goes in parts. This run sends up to {n} paid requests." : "A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}",()=>steps+more+perhaps) : "")
+    + (most ? "\n" + t("A failed check is repaired, and each repair is paid. With every repair this costs about {price}.").replace("{price}",()=>most) : "")
     + (gifUnknown ? "\n" + t("GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill") : "")
     + (waits ? "\n" + priceWaitsNote() : "")
     + (branching ? "\n" + t("The estimate includes all branches. You pay for the steps that run.") : "")
@@ -13648,7 +13848,9 @@ async function runGameNode(n, inp, ctx){
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the game player. Check your connection and run again.");
   const card = byId(n.id) || n, own = njsCtx(engine, card);
   own.catalog = await njsCatalogs();
-  const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own));
+  delete card._wrote; delete card._kitLoad;
+  const out = await own.runNode(()=> engine.RUNNERS[n.type](n, inp, own)).finally(()=> delete card._kitLoad);
+  delete card._wrote;   // it is in the result
   delete card.fields.sample;   // the paid result replaces the saved one
   return out;
 }
@@ -13842,14 +14044,15 @@ function refreshSpeechCard(n){
   if(stage && stage.dataset.network!==JSON.stringify(attachedVoice(n) || null)) showResult(n);
 }
 function refreshGameOpts(n){
-  if(!/^(game|draw2d|build3d|animated|facerig)$/.test(n.type) || !n.el) return;
-  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh" }[n.type];
+  if(!/^(game|draw2d|build3d|animated|facerig|circuit|case|program)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh", circuit:"circuit" }[n.type];
   const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
   const move = n.el.querySelector("[data-animatedhint]");
   if(move) move.textContent = changing ? t("Moves joints or parts when available. Keeps existing clips.") : t("Connect a GLB from Build 3D or a 3D input.");
   if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
     : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
-  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build" }[n.type]);
+  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build", circuit:"what should it do?", case:"what should the case be like?", program:"what should it do?" }[n.type]);
+  const untried = n.el.querySelector("[data-hwmodel]"); if(untried) untried.hidden = !n.fields.model || n.fields.model===RECOMMENDED_DEFAULTS[n.type][0];
   const box = n.el.querySelector("[data-gameeffort]"); if(!box) return;
   const it = catItem("chat", n.fields.model);
   if(it && !it.reasoning) delete n.fields.reasoningEffort;
@@ -13858,6 +14061,37 @@ function refreshGameOpts(n){
   const pick = box.querySelector("select"); if(!pick) return;
   pick.addEventListener("pointerdown", e=>e.stopPropagation());
   pick.addEventListener("change", ()=>{ n.fields.reasoningEffort = pick.value; save(); });
+}
+// Circuit, Case and Program have the same card: what it should be, and how many repairs it may cost.
+function hardwareBody(n, label, example, hint){
+  return `
+      ${modelFieldHTML(n)}
+      <div class="fhint" data-hwmodel hidden>We have not tried this model with this step. Only Gemini 4 Helium has finished one.</div>
+      <div><label data-gamelabel>${label}</label><textarea data-f="prompt" style="min-height:90px" placeholder="${example}">${esc(n.fields.prompt||"")}</textarea></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>repairs at most</label><select data-f="rounds">${optsHTML(Array.from({ length:HARDWARE_ROUNDS_MAX+1 }, (_, v)=> [String(v),String(v)]),String(n.fields.rounds ?? HARDWARE_ROUNDS))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">A repair costs another model call. It runs only if a check fails or something is missing.</div></details>
+      <div class="fhint">${esc(hint)}</div>`;
+}
+function mountHardwareCard(n){ refreshGameOpts(n); if(n.out?.report) showResult(n); }
+// The circuit kit for a step on the canvas. Its first run says what it loads, also beside the panel of the running step.
+async function editorCircuitKit(n, job, signal, pause){
+  const { circuitKit } = await import("./vendor/hardware/kit-host.mjs");
+  return circuitKit(job, { signal, pause, onLoad:bytes=>{
+    n._kitLoad = bytes;
+    const says = hardwareLoading(bytes);
+    if(says) setNodeProgress(n, says);
+    showKitLoad(n);
+  } });
+}
+function showKitLoad(n){
+  const host = n._live?.host, says = hardwareLoading(n._kitLoad);
+  if(!host?.isConnected) return;
+  let line = host.parentNode.querySelector("[data-kitload]");
+  if(!says){ line?.remove(); return; }
+  if(!line){ line = document.createElement("div"); line.className = "fhint"; line.dataset.kitload = ""; host.after(line); }
+  line.textContent = says;
 }
 // A model wrote the game. It only ever runs in a frame without this page's origin, so it cannot reach the
 // key or the saved work. Never open it in a tab of its own: a page made here would have both.
@@ -14364,6 +14598,39 @@ const NODE_TYPES = {
       <div class="fhint">The model looks at its own work and improves it. Each improvement costs another model call.</div></details>`,
     mount(n){ refreshGameOpts(n); if(n.fields.sample || n.out?.model) showResult(n); },
     run:runGameNode
+  },
+  circuit: {
+    em:"🔌", title:"Circuit", desc:"A chat model designs a small circuit board and checks it in simulation", group:"Hardware",
+    kw:"circuit board pcb electronics schematic wiring diagram led microcontroller arduino sensor motor button battery usb gerber bom parts jlcpcb tscircuit kicad solder maker hardware llm code",
+    modelKind:"chat",
+    inputs:[{name:"circuit",type:"text",label:"circuit to change"}],
+    imageInputs:{multi:true},   // a sketch, a schematic or a photo: image, image2, …
+    outputs:[{name:"board",type:"image",label:"board picture"},{name:"schematic",type:"image"},{name:"model",type:"model3d",label:"3D board"},{name:"files",type:"document",save:true},{name:"parts",type:"text",label:"parts list"},{name:"netlist",type:"text"},{name:"circuit",type:"text"},{name:"report",type:"text"}], preview:"hardware",
+    body:n=> hardwareBody(n, "what should it do?", "Six warm lights that flicker like a fire. A button turns them on and off. It runs from USB-C and needs no soldering.",
+      t("Checked in simulation in this browser. Nobody has built a board from this step yet.") + " " + t("The first run loads {size} MB of tools. Part names go to the parts search of tscircuit.com.").replace("{size}", HARDWARE_DOWNLOAD.circuit) + (hardwareMemory() && " " + hardwareMemory())),
+    mount:n=> mountHardwareCard(n), run:runGameNode
+  },
+  case: {
+    em:"🧰", title:"Case", desc:"A chat model designs the 3D printed parts around a circuit board", group:"Hardware",
+    kw:"case enclosure housing box shell 3d print printer printed stl snap fit holder lamp candle maker hardware electronics board pcb llm code",
+    modelKind:"chat",
+    inputs:[{name:"circuit",type:"text"},{name:"mesh",type:"model3d",label:"3D board"}],
+    imageInputs:{multi:true},   // how it should look: image, image2, …
+    outputs:[{name:"model",type:"model3d",label:"3D case"},{name:"image",type:"image"},{name:"files",type:"document",save:true},{name:"report",type:"text"}], preview:"hardware",
+    body:n=> hardwareBody(n, "what should the case be like?", "A round campfire of stacked logs. The light glows out between them, and the button can be pressed from above.",
+      t("Checked in 3D in this browser. Nobody has printed a case from this step yet.") + " " + t("The first run loads {size} MB of tools.").replace("{size}", HARDWARE_DOWNLOAD.case)),
+    mount:n=> mountHardwareCard(n), run:runGameNode
+  },
+  program: {
+    em:"📟", title:"Program", desc:"A chat model writes the program for the controller on a circuit board", group:"Hardware",
+    kw:"program firmware circuitpython python code microcontroller arduino rp2040 xiao pico board electronics hardware maker script llm",
+    modelKind:"chat",
+    inputs:[{name:"circuit",type:"text"}],
+    imageInputs:{multi:true},
+    outputs:[{name:"program",type:"text"},{name:"report",type:"text"}], preview:"hardware",
+    body:n=> hardwareBody(n, "what should it do?", "The lights flicker like a fire. One press turns them off, and the next press turns them on again.",
+      t("Writes CircuitPython and compares it with the wires of the board. Nobody runs it, so try it on the board before you close the case.")),
+    mount:n=> mountHardwareCard(n), run:runGameNode
   },
   spellforge: {
     em:"✨", title:"Spell Forge", desc:"Mix two spells into an animated sprite sheet", group:"Game assets",
@@ -15712,7 +15979,7 @@ function addNode(type, x, y, fields){
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
   // A card placed left of the origin must keep the width used to find its slot.
   if(/^(collision|effects|steering)net$/.test(type)) n.w = 300;
-  if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds"].includes(type) && !(n.w>0)) n.w = 400;
+  if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds","circuit","case","program"].includes(type) && !(n.w>0)) n.w = 400;
   if((type==="voicenet" || type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -15803,7 +16070,7 @@ const outRowsHTML = (n, ports)=> ports.map(p=> portRowHTML(n.id, p, "out")).join
 // A Network socket carries a JSON text recipe. Keep its canvas identity separate from its wire format.
 const portRowHTML = (nodeId, p, dir)=>{
   const socket = esc(p.socket || p.type);
-  return `<div class="prow${p.over ? " over" : ""}"${p.folded ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${socket}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${socket}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+  return `<div class="prow${p.over ? " over" : ""}"${p.folded || p.save ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${socket}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${socket}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
 };
 
 // Show one slot per connected behavior in wiring order and one open slot until all are used.
@@ -18884,7 +19151,7 @@ const localMeshSteps = n=> graph.links.flatMap(({from, to})=>{
   if(from.node!==n.id || from.port!=="model") return [];
   const next = byId(to.node);
   const reads = next?.type==="game" ? /^mesh\d*$/.test(to.port)
-    : next?.type==="build3d" || next?.type==="animated" || next?.type==="facerig" || next?.type==="lipsync3d" ? to.port==="mesh"
+    : next?.type==="build3d" || next?.type==="animated" || next?.type==="facerig" || next?.type==="lipsync3d" || next?.type==="case" ? to.port==="mesh"
     : (next?.type==="render3d" || next?.type==="slice-3d") && to.port==="model";
   return reads ? [next] : [];
 });
@@ -19122,7 +19389,7 @@ function mountGlbStage(n, host, source, which, opts){
 // Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
 function meshLinkProblem(n, links, byId){
   if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
-  const local = (src)=> ["build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","livingworlds"].includes(src?.type) || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  const local = (src)=> ["build3d","animated","circuit","case","skeleton","localskeleton","moveset","facerig","lipsync3d","livingworlds"].includes(src?.type) || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
   return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
 }
 function modelFileMime(name){
@@ -19944,6 +20211,12 @@ function setStatus(n, status, msg){
   if(status==="error"){
     const r = runNotice(n);
     r.classList.add("show"); r.innerHTML = `<div class="err">⚠ ${esc(t(msg||"error"))}</div>`;   // translate user-facing run errors at the display site
+    if(n._wrote){   // it is paid for, so it is not lost with the error
+      const save = document.createElement("button"), wrote = n._wrote;
+      save.className = "ubtn"; save.textContent = "⬇ " + t("Save what the model wrote");
+      save.onclick = ()=> downloadUrl("data:text/plain;charset=utf-8,"+encodeURIComponent(wrote), `noodle-${n.id}-${n.type}.txt`);
+      r.append(save);
+    }
   }
   queueRunLive();
 }
@@ -19992,6 +20265,7 @@ function setNodeLive(n, info, E){
     const r = runNotice(n), host = document.createElement("div");
     r.classList.add("show"); r.replaceChildren(host);
     n._live = { host, panel:E.livePanel(host, { type:n.type, t, since:n._runT0 }) };
+    if(n._kitLoad) showKitLoad(n);
   }
   n._live.panel.update(info);
   n._runMsg = E.liveLine(info, n.type, t);
@@ -20241,6 +20515,26 @@ function showResult(n){
       if(n.type==="lipsync3d") stage.dataset.network=JSON.stringify(voiceNetwork || null);
       try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words, audio:n.out?.audio, voiceNetwork }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
     }).catch(()=>{});
+  } else if(preview==="hardware"){
+    if(!n.out?.report){ delete n.el.dataset.verdict; r.classList.remove("show"); r.innerHTML=""; return; }
+    n.el.dataset.verdict = hardwareVerdict(n.type, n.out.report).state;
+    r.innerHTML = hardwareHTML(n.type, n.out) + `<div class="acts">${n.type==="program" ? `<button data-copy>⧉ ${esc(t("copy"))}</button>` : ""}</div>`;
+    mountHardware(r, n.type, n.out, async (box, model)=>{
+      const E = await loadNjsEngine();
+      if(box.isConnected) E.modelStage(box, model, { label:t("3D model"), words:{ clip:t("animation"), play:t("Play"), pause:t("pause") } });
+    });
+    for(const [label, url, file] of hardwareFiles(n.type, n.out)){
+      const button = document.createElement("button");
+      button.textContent = "⬇ " + t(label);
+      button.onclick = ()=> downloadUrl(url, file==="code.py" ? file : `noodle-${n.id}-${file}`);
+      r.querySelector(".acts").append(button);
+    }
+    const copy = r.querySelector("[data-copy]");
+    if(copy) copy.onclick = async ()=>{
+      const said = copy.textContent;
+      copy.textContent = await copyText(n.out.program) ? t("✓ copied") : t("copy failed");
+      setTimeout(()=> copy.textContent = said, 1200);
+    };
   } else if(preview==="game"){
     const sample = !n.out?.game && GAME_SAMPLE_RE.test(n.fields.sample||"") ? n.fields.sample : "";
     if(!n.out?.game && !sample){ r.classList.remove("show"); r.innerHTML=""; return; }
@@ -21108,6 +21402,8 @@ function connect(fromNode, fromPort, toNode, toPort){
     const issue = gameNetworkWire(byId(fromNode), fromPort, into, toPort);
     if(issue){ toast(issue, "warn"); return false; }
   }
+  const notFor = into && (/^(circuit|case|program)$/.test(into.type) || fromPort==="files") && hardwareWire(byId(fromNode), fromPort, into, toPort);
+  if(notFor){ toast(notFor, "warn"); return false; }
   const wrong = fields && answerAtSwitch({ from:{ node:fromNode, port:fromPort }, to:{ node:toNode, port:toPort } }, settingKit(into.type, fields.model), fields, byId);
   if(wrong){ toast(wrong, "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
@@ -21173,7 +21469,7 @@ function nodeOutputs(k){
   try{ return (typeof o === "function" ? o({ type:k, fields:{} }) : o) || []; }
   catch{ return []; }
 }
-const nodeProducesType = (k, type)=> nodeOutputs(k).some(o=> o.type===type);
+const nodeProducesType = (k, type)=> nodeOutputs(k).some(o=> o.type===type && !o.save);
 // Does a node accept this type as input? Static input ports, the LLM's dynamic image ports,
 // and — for text — any wirable text field (every textarea gets an inline text port via addFieldPorts).
 function nodeAcceptsType(k, type){
@@ -21224,7 +21520,7 @@ function socketsForDrop(k, dir, ptype){
     }
     return names;
   }
-  return nodeOutputs(k).filter(p=> p.type===ptype).map(p=> p.name);
+  return nodeOutputs(k).filter(p=> p.type===ptype && !p.save).map(p=> p.name);
 }
 function wireDropHintMap(originPort, cands){
   const na = window.__nextAction;
@@ -21650,8 +21946,9 @@ function branchReady(id){
   if(type==="join") return wired("a") || wired("b");
   if(type==="skeleton" || type==="localskeleton" || type==="moveset") return wired("mesh");
   if(type==="lipsync3d" && fields.mode!=="game" && !wired("mode") && !wired("audio")) return false;
+  if((type==="case" || type==="program") && !wired("circuit")) return false;
   if(["animated","facerig","lipsync3d"].includes(type) && !wired("mesh")) return false;   // not in the branch training set
-  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
+  if(/^(llm|image|edit|inpaint|tvideo|tts|music|remix|animated|circuit|case|program)$/.test(type) && !(graph.links.some(l=> l.to.node===id && l.to.port==="prompt") ? wired("prompt") : typed("prompt"))) return false;
   return BRANCH_NEEDS.split(" ").every(need=> !need.startsWith(type+".") || wired(need.slice(type.length+1)));
 }
 // The canvas as the branch engine reads it: types, wires, and the sockets that are open right now.
@@ -22824,7 +23121,7 @@ function refreshNodeAction(n, seen){
   if(b.title===label) return;
   b.disabled = stopping;
   b.classList.toggle("current", current);
-  b.textContent = live ? "■" : current ? "✓" : action==="wait" ? "…" : "▶";
+  b.textContent = live ? "■" : current ? /^(failed|missing|open)$/.test(n.el.dataset.verdict) ? "!" : "✓" : action==="wait" ? "…" : "▶";
   b.title = label;
   b.setAttribute("aria-label", label);
 }
@@ -23461,7 +23758,7 @@ function refreshRerun(plan, price, demo){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { skeleton:1, llm:1, game:1, artdirector:1, draw2d:1, build3d:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { skeleton:1, llm:1, game:1, artdirector:1, draw2d:1, build3d:1, circuit:1, case:1, program:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -23570,7 +23867,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
         // The SDK classifies platform challenges separately. Polls and downloads
         // can reject access to an accepted job without invalidating the key.
         if(submitStatus && error?.code==="auth" && error.status===submitStatus) flagAuth({status:submitStatus}, key);
-        throw error;
+        throw /^(case|program)$/.test(n?.type) ? hardwareStop(n.type, error) : error;
       }
     },
     // built-in genChat twin: inject the "respond in <UI language>" directive (the library is
@@ -23581,7 +23878,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     chat: async (messages, model, opts, onText)=>{
       const show = !!(opts && opts.showThinking);
       if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
-      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, onText ? { ...io, onText } : io);
+      const text = await client.chat((opts && opts.response_format) || /^(circuit|case|program)$/.test(n.type) ? messages : withLocale(messages), model, opts, onText ? { ...io, onText } : io);
       if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
       return text;
     },
@@ -23626,6 +23923,8 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     progress: (msg)=> setNodeProgress(n, msg),
     live: (info)=> setNodeLive(n, info, E),
     patchling: ()=> import("./vendor/patchling/index.js"),   // the diffs of Game, Draw 2D, Build 3D and Animated
+    circuitKit: (job, { signal, pause })=> editorCircuitKit(n, job, signal, pause),
+    wrote: (text)=>{ n._wrote = text; },   // what Circuit, Case and Program have been paid for so far
   };
 }
 // The delegated run for this node, or null → the built-in runner runs. Takes the resolved
@@ -23919,7 +24218,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(skeleton|llm|game|draw2d|build3d|animated|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(skeleton|llm|game|draw2d|build3d|animated|circuit|case|program|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -27695,7 +27994,7 @@ addEventListener("keydown", (e)=>{
 /* ======================================================================
    ADD-NODE MENU
    ====================================================================== */
-const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Motion","Game assets","Game","Logic","Notes"];   // section order in the Add-node menu
+const ADD_GROUPS = ["Inputs","Text","Image","Video","Audio","3D","Hardware","Motion","Game assets","Game","Logic","Notes"];   // section order in the Add-node menu
 // A short starting set until the first few choices have been made.
 const ADD_STARTERS = ["text","llm","image","tvideo","upload","edit"];
 // Recently-added node types, most-recent first. On-device only (localStorage) — never sent anywhere (no-analytics promise).
@@ -28066,7 +28365,7 @@ function filterAddMenu(){
 function buildAddMenu(){
   const pop = $("addpop");
   const symbols = { Text:"text", Image:"image", Video:"vupload", Audio:"aupload",
-    "3D":"mupload", Motion:"particles", "Game assets":"spellforge", Game:"game", Logic:"compare", Notes:"comment" };
+    "3D":"mupload", Hardware:"circuit", Motion:"particles", "Game assets":"spellforge", Game:"game", Logic:"compare", Notes:"comment" };
   const grid = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
   const input = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg>`;
   const choices = ["",...ADD_GROUPS].map(g=>`<label><input class="vh" type="radio" name="addgroup" value="${esc(g)}"${g?"":" checked"}>${g==="Inputs" ? input : g ? stepSymbol(symbols[g]) : grid}<span>${esc(g || "All nodes")}</span><small></small></label>`).join("");
@@ -32968,6 +33267,9 @@ const EXAMPLE_STEP_TIPS = {
   "localskeleton": "Check the fitted joints on both sides of the character.",
   "moveset": "Preview the clips, then use their names in Game.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
+  "circuit": "Read the first line of the report. Compare the schematic and the parts with what you asked for before you order anything.",
+  "case": "Turn the case around. Look for the openings for the plug, the button and the light.",
+  "program": "Read the program. It has only been compared with the wires, so try it on the board before you close the case.",
   "facerig": "Check the closed mouth, blinks and rig poses before wiring a voice.",
   "lipsync3d": "For a speaking face, connect its model and a Voice Network to Game. For a recording, check mouth closure on M, B and P.",
   "voicenet": "Try an English line. Connect to Network on Game, then describe when to speak.",
@@ -34796,6 +35098,7 @@ const EXAMPLE_LINKS = {
   "eaa2ae1d75ffa454af67a8d93c39aa6f0c8d4c95ab204578d93fc5b0ab97859d":{"title":"Loop a backdrop for a stage screen","task":"Try fireflies at dusk or rain over a city. Add your own photo to keep the setting and change just the atmosphere.","first":"scene","edit":"Pick Neon rain and run. Leave Your picture empty for the entire scene or add a photo for the drops and splashes.","check":"Play the loop twice. Watch for a jump in the rain where the film starts again.","thumb":"examples/previews/particle-backdrop.webp","slug":"particle-backdrop","exampleFile":"examples/motion/particle-backdrop.noodle-graph.json"},
   "f44ab91930c36705c0bcb72bf9977e26680fb4c696f42894b6407d7d06511a87":{"title":"Make a looping portal effect","task":"Blend lightning into a portal, then send its frames and layout straight into a two-second animation.","first":"portal","edit":"Increase the lightning mix on Thunder Gate and keep the same seed.","check":"Check the opening stays clear and the lightning flows across the loop seam.","thumb":"examples/atelier/samples/thunder-gate.webp","demo":"examples/atelier/","slug":"thunder-loop","exampleFile":"examples/atelier/thunder-loop-local.json"},
   "0a78e836e7619237d7ffc602e27e54bfa38524ab3e6143f281b1c76145308981":{"title":"Choreograph a sprite from a written cue","task":"Draw a paper moth, give it a figure-eight flight path through fireflies and render the wingbeats as a short film.","first":"director","edit":"Ask for a slow orbit instead of a figure eight. Keep the same paper moth.","check":"Look for clipped wings during the turn and a jump between the last and first frames.","slug":"direct-a-sprite","exampleFile":"examples/motion/direct-a-sprite.noodle-graph.json"},
+  "18e4367fed31b7e9217af7b51d7f9070d963ceaeb3e4ab3f979c7c041e0d0a3f":{"title":"Design a candle light from a sketch","task":"Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.","first":"request","edit":"In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.","check":"Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.","thumb":"examples/previews/candle-light/sketch.webp","slug":"candle-light","exampleFile":"examples/hardware/candle-light.json"},
   "1fd57cc0d804c1de80c4560a41256e7b4d49044f1321d355875a0272cc4179d8":{"slug":"idea-to-3d-model"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night","em":"🌗","title":"Move from daylight to night","task":"Draw two views of the same place and animate the change in light.","first":"p-day","also":["p-night","p-move"],"edit":"Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.","check":"Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.","thumb":"examples/gallery/day-to-night/preview.webp"},
   "5fffc96a6f077ed9ab3858995426bd1b5f6a243ed18dbfd0816719e49f331c37":{"slug":"day-to-night"},
@@ -35093,6 +35396,7 @@ const EXAMPLE_BROWSER = [
   {"slug":"porcelain-koi","kind":"field","topics":["sound","motion"],"title":"Animate a still with its own sound","task":"Stage a porcelain fish leaping from a teacup into a bowl. Direct the camera, then listen for the splash as it lands.","thumb":"articles-media/porcelain-koi.webp","types":["text","image","ivideo"],"search":"Porcelain koi leaps from teacup to fishbowl on 1080p Kling 4.5 Preview Story and motion Start frame prompt Muse Image 2 keyframe meta/muse-image-2 Leap motion prompt Kling 4.5 Preview (1080p) kling/v4.5-preview One still, one leap, in 1080p","movie":"updates-media/porcelain-koi.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"duel-extend","kind":"field","topics":["motion"],"title":"Extend a fight clip into Act 2","task":"Continue a six-second duel from the last move. Choreograph the staff vault and watch the join for a change in costume or light.","thumb":"articles-media/duel-extend.webp","types":["vupload","text","vedit"],"search":"Extend a 6-second courtyard duel into Act 2 with one Seedance 2.6 Flash node ($1.05) Video edits and effects Source clip · 6 s courtyard duel Act 2 choreography Seedance 2.6 Flash · video-extend (+5 s) bytedance/seedance-2.6-flash","movie":"updates-media/duel-extend.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"lyria-song","kind":"field","topics":["sound"],"title":"Write a song from a one-line brief","task":"Describe a track in one sentence. Listen for the shift from the first verse to the chorus in the finished song.","thumb":"articles-media/lyria-song.webp","types":["text","llm","music"],"search":"One sentence in, full 3:15 48 kHz song out, using Google Lyria 4 for $0.11 Sound and writing Song brief Structured lyricist google/gemini-3.5-flash-lite Google Lyria 4 · full song google/lyria-4 One prompt, full 48 kHz song","movie":"updates-media/lyria-song.mp4","captions":["en","es","fr","de","pt","ja"]},
+  {"slug":"candle-light","kind":"workshop","topics":["product","design"],"title":"Design a candle light from a sketch","task":"Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.","thumb":"examples/previews/candle-light/sketch.webp","types":["upload","text","circuit","case","program"],"terms":"electronics hardware PCB circuit board schematic gerber KiCad 3D printing enclosure microcontroller Raspberry Pi RP2040 CircuitPython LED lamp maker","search":"Sketch What it should do Circuit google/gemini-4-helium Case Program","photoset":[["examples/previews/candle-light/sketch.webp","Sketch you start from. No finished result has been recorded yet"]]},
   {"slug":"cast-set-prop","kind":"field","topics":["motion"],"title":"Keep the same cast across three shots","task":"Give the camera three references. Follow the robot, the paper boat and the rainy window from a wide shot to a close-up.","thumb":"articles-media/cast-set-prop.webp","types":["upload","text","tvideo"],"terms":"character consistency reference images cinematography shot list continuity","search":"Three pictures took a tin robot from a wide shot to a close-up Story and motion The cast (tin robot) The set (rainy windowsill) The prop (paper boat) Shot 1 · wide — what happens Shot 1 minimax/h3-hyper Shot 2 · medium — what happens Shot 2 Shot 3 · close-up — what happens Shot 3 Keep a character consistent across three shots","movie":"updates-media/cast-set-prop.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"film-the-flip","kind":"workshop","topics":["product","motion","game"],"title":"Film one product stunt in two styles","task":"Change the camera angle on a toaster stunt. Compare the studio and pixel versions frame by frame as the toast lands.","thumb":"examples/previews/film-the-flip.webp","interactive":"examples/motion/toast-flip/","types":["mupload","render3d","slice-3d","sprite-stack-render"],"search":"The saved flip Studio cam 24 pixel poses Arcade cam","movie":"examples/previews/film-the-flip.mp4","demo":"examples/motion/toast-flip/"},
   {"slug":"day-to-night","kind":"example","topics":["motion"],"related":"paper-village","search":"Take a storefront from day to night first last frame start end interpolate keyframes between two images photos lighting lights dark transition timelapse time lapse dusk sunset animate video paper-village A paper village at noon and midnight, with five seconds in between Watch a paper village turn to night Day exterior Day keyframe · Muse meta/muse-image/text-to-image Night lighting Night keyframe · Muse Edit meta/muse-image/edit Lighting cue Day → night · H3 Max (start + end frame) minimax/h3-max","movie":"examples/gallery/day-to-night/last-wash/last-wash.mp4"},
@@ -35524,8 +35828,9 @@ function openExamples(){
       :sample?(resultLabel==="Play the game" || ex.slug==="foxglove"?"Play the game":"Try sample"):resultLabel;
     const badge=canPreview?`<span class="ex-play${ex.photoset?" ex-photos":""}">${esc(t(ex.brief?"Design reference":ex.audio?"Play audio":"Preview"))}</span>`
       :sample?`<span class="ex-play ex-sample">${esc(t(action))}</span>`:"";
-    const previewWrap=result || ex.movie
-      ? `<a class="ex-preview" href="${sample||result||ex.movie}" target="_blank" rel="noopener" ${canPreview?'aria-haspopup="dialog"':""} aria-label="${esc(t(action)+" · "+title)}">${preview}${badge}</a>`
+    const opens=sample||result||ex.movie||ex.photoset?.[0][0];
+    const previewWrap=opens
+      ? `<a class="ex-preview" href="${opens}" target="_blank" rel="noopener" ${canPreview?'aria-haspopup="dialog"':""} aria-label="${esc(t(action)+" · "+title)}">${preview}${badge}</a>`
       : `<div class="ex-preview">${preview}</div>`;
     if(!thumb) c.classList.add("ex-plain");
     if((!sample || canPreview) && /^examples\/previews\/[^/]+$/.test(thumb)) c.classList.add("ex-wide");
@@ -37152,6 +37457,19 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"Use Build 3D for Draw 3D requests or animated 3D characters. A chat model builds a low-poly GLB with named parts and animations. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    circuit:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.circuit[0]+", the only one that was tried)",
+      prompt:"what the finished thing does: lights, buttons, sensors, motors, how it gets its power, how it is put together. With a circuit wired in, what to change",
+      rounds:"0–8 repairs at most (default 4)", reasoningEffort:"catalog reasoning_efforts; default low",
+    }, note:"Use Circuit for electronics: a small board with its schematic, parts list and the files to order it. A chat model writes it as code and the page checks it in simulation. No board is built. Optional: image, image2, … take a sketch, a schematic or a photo. circuit takes the circuit output of an earlier circuit step to change it. Outputs: board (picture), schematic (picture), model (GLB), parts, netlist, circuit (text for case, program and circuit) and report. Its first line says whether it is finished. The ZIP for the factory is saved on the card, and no step takes it." },
+    case:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.case[0]+", the only one that was tried)",
+      prompt:"what the object looks like and how it goes together", rounds:"0–8 repairs at most (default 4)", reasoningEffort:"catalog reasoning_efforts; default low",
+    }, note:"Use Case for the 3D printed parts around a circuit board. Connect circuit.circuit to circuit, and circuit.model to mesh so that the picture shows the board inside. Optional: image, image2, … show how it should look. Outputs: model (GLB), image and report. The printable files are saved on the card." },
+    program:{ main:"prompt", fields:{
+      model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.program[0]+", the only one that was tried)",
+      prompt:"what the finished thing does", rounds:"0–8 repairs at most (default 4)", reasoningEffort:"catalog reasoning_efforts; default low",
+    }, note:"Use Program for the CircuitPython program of a board. Connect circuit.circuit to circuit. It is compared with the wires of the board and never run. Outputs: program (text) and report." },
     collisionnet:{ fields:{ style:"rubber (default)|stone|gel", strength:"0–100 (default 70)", seed:"0–9999 (default 1)" },
       note:"Local collisions between circles and axis-aligned boxes, including fast impacts. Connect network to game.collision." },
     effectsnet:{ fields:{ style:"sparks (default)|dust|bloom", strength:"0–100 (default 70)", seed:"0–9999 (default 1)" },
@@ -37599,6 +37917,7 @@ $("signout").onclick = ()=> setKey(null);
         const problem = gameNetworkWire(fromN, fp, toN, tp);
         if(problem) errs.push(problem);
       }
+      else if(out && toN && (/^(circuit|case|program)$/.test(toN.type) || fp==="files") && hardwareWire(fromN, fp, toN, tp)) errs.push(hardwareWire(fromN, fp, toN, tp));
       else if(out && toN && (fp==="plan" || /^(artdirector|spellforge|livingworlds)$/.test(toN.type))){
         const problem = globalThis.NanoodleEngine?.checkDesignLink?.(fromN,fp,toN,tp);
         if(problem) errs.push(problem);

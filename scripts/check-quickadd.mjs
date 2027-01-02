@@ -99,7 +99,7 @@ const bundle =
   extractFn(SRC, "nodeAcceptsType") + "\n" +
   extractFn(SRC, "bodyHasTextField") + "\n" +
   "const _qaTextField = {};\n" +
-  "const nodeProducesType = (k, type) => nodeOutputs(k).some(o => o.type===type);\n" +
+  "const nodeProducesType = (k, type) => nodeOutputs(k).some(o => o.type===type && !o.save);\n" +
   extractFn(SRC, "quickAddCandidates") + "\n" +
   ";globalThis.__qa = { NODE_TYPES, quickAddCandidates, nodeAcceptsType, nodeProducesType };";
 new vm.Script(bundle, { filename: "index.html#quickadd" }).runInContext(ctx);
@@ -126,28 +126,30 @@ ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 ok(keys("out", "model3d").includes("animated"), "3D output offers Animated");
 for(const type of ["build3d", "livingworlds"]) ok(keys("in", "model3d").includes(type),type+" provides a 3D model");
 ok(keys("in", "model3d").includes("animated"), "Animated provides a 3D model");
+ok(keys("out", "model3d").includes("case"), "3D output offers Case, which takes the 3D board");
+for(const type of ["circuit", "case"]) ok(keys("in", "model3d").includes(type), type+" provides a 3D model");
 for (const key of ["facerig", "lipsync3d"]) {
   ok(keys("out", "model3d").includes(key), "3D output offers " + key);
   ok(keys("in", "model3d").includes(key), key + " provides a 3D model");
 }
-eq(keys("out", "image"), ["animate2d", "animated", "build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "livingworlds", "llm", "mask", "model3d", "particles", "qr", "resize", "slice-3d", "spellforge", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
+eq(keys("out", "image"), ["animate2d", "animated", "build3d", "case", "circuit", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "livingworlds", "llm", "mask", "model3d", "particles", "program", "qr", "resize", "slice-3d", "spellforge", "sprite-stack-render", "transitionimage", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
 eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "lipsync3d", "llm", "mixaudio", "remix", "soundtrack", "splitsong", "transcribe", "trim", "tts", "vlettering"],
   "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "overlayvideo", "soundtrack", "transitionvideo", "trimvideo", "vedit", "vframes", "videosound", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea
-eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering", "voicenet"],
+eq(keys("out", "text"), ["animate2d", "animated", "artdirector", "build3d", "case", "circuit", "cleanvoice", "collisionnet", "compare", "decide", "draw2d", "edit", "effectsnet", "endpoint", "facerig", "game", "image", "inpaint", "ivideo", "join", "lettering", "lipsync", "lipsync3d", "livingworlds", "llm", "localskeleton", "model3d", "motiondirector", "music", "particles", "program", "qr", "remix", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "transitionimage", "transitionvideo", "tts", "tvideo", "vedit", "videosound", "vision", "vlettering", "voicenet"],
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
-eq(keys("in", "image"), ["animated", "build3d", "composite", "decide", "draw2d", "edit", "facerig", "game", "image", "inpaint", "lettering", "lipsync3d", "livingworlds", "localskeleton", "mask", "moveset", "qr", "render3d", "resize", "skeleton", "slice-3d", "spellforge", "sprite-stack-render", "upload", "vframes"],
+eq(keys("in", "image"), ["animated", "build3d", "case", "circuit", "composite", "decide", "draw2d", "edit", "facerig", "game", "image", "inpaint", "lettering", "lipsync3d", "livingworlds", "localskeleton", "mask", "moveset", "qr", "render3d", "resize", "skeleton", "slice-3d", "spellforge", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "lipsync3d", "mixaudio", "music", "remix", "splitsong", "trim", "tts", "videosound"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["animate2d", "combine", "ivideo", "lipsync", "overlayvideo", "particles", "render3d", "soundtrack", "sprite-stack-render", "transitionimage", "transitionvideo", "trimvideo", "tvideo", "vedit", "videosound", "vlettering", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["animated", "artdirector", "build3d", "choice", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision", "voicenet"],
+eq(keys("in", "text"), ["animated", "artdirector", "build3d", "case", "choice", "circuit", "collisionnet", "compare", "decide", "draw2d", "dupload", "effectsnet", "endpoint", "facerig", "game", "join", "lipsync3d", "livingworlds", "llm", "localskeleton", "motiondirector", "moveset", "program", "skeleton", "slice-3d", "spellforge", "split", "steeringnet", "text", "transcribe", "vision", "voicenet"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it

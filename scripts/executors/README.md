@@ -418,8 +418,9 @@ bytecode caches are excluded. The **published-executors** artifact includes
 checks start. A completed installation has phase `verified`. The package
 versions, deployment and upstream commits must stay current through the last
 check. The job compares the actual case names in `basicCases` with the
-reviewed selection for all six groups. Every CLI must pass that entire
-selection. It also checks the expected number of graph inspections and
+reviewed selection for all seven groups. Every CLI must pass that entire
+selection, except for the steps on the list of [known gaps](#known-gaps).
+A case name that ends in `@js` or `@py+rs` ran only there. It also checks the expected number of graph inspections and
 individual price cases, including groups with several prices. It rebuilds
 the audio price and speech request inventories from the reviewed model
 list, verifies their digests and requires every speech batch in the catalog
@@ -621,7 +622,8 @@ correct number of audio quotes on each surface.
   replay use private copies of the checked JSON and fixture files.
   Even during a refresh, selected runs require known node types, inline graphs
   and the usual CLI arguments. They cannot replace the mock provider address,
-  inject programs or override the proxy environment. Custom endpoints use
+  inject programs or override the proxy environment. Circuit and Case may start
+  only the stand-in for the circuit kit in `conformance/`. Custom endpoints use
   `{{other}}/x` on the second mock server with a plain mode and no route wires.
   The only literal web addresses allowed as inputs or mock responses are
   HTTPS examples on `cdn.example` and `files.example`. Use the kit's
@@ -814,6 +816,7 @@ a timing failure on a busy machine.
    [select it for the basic check](protocols.mjs) for
    any provider or endpoint. Regenerate the site engine with
    `node scripts/gen-js-engine.mjs` against the matching JS checkout.
+   If Python or Rust gets the step later, see [known gaps](#known-gaps).
 3. Run the check with the intended sources **without** refreshing. Investigate
    every failure and review each change. A new option or protocol is visible
    even when all three executors already agree. Before refreshing, review
@@ -839,6 +842,33 @@ original downloads and examples that write code. It compares every named
 input, output port, setting, default, condition and lock. A difference names
 the workflow and field. Inspecting these files never runs their steps.
 The script also runs the free tutorial and checks local edits.
+
+### Known gaps
+
+[gaps.mjs](gaps.mjs) is the only list of steps that Python or Rust does not
+have yet. Each entry names the step, the executors that lack it and one line
+why. At the moment that is `circuit`, `case` and `program` in both. The log,
+the JSON report (`knownGaps`) and the job summary print the list on every run.
+
+An entry leaves out as little as it can:
+
+- The two pages, the table and JavaScript are checked in full, with every step.
+  Nobody can put JavaScript on the list.
+- Python and Rust get the same generated graphs, overrides and inputs, made from
+  the table without the entries. JavaScript runs them too, to compare with.
+- A case of the shared kit or a directory app with such a step runs only in the
+  executors that have it. In `--full`, a skip counts only if the case has such a
+  step and the reason is the feature that the entry names under `needs`.
+- **example replays** opens those examples in all three. Everything except the
+  listed steps has to match.
+- The manifests and the tables of the shared files must be equal as before. An
+  executor without the step still needs a copy of the kit.
+
+It is not a way around a failure. The check asks each named executor to inspect
+and to run every listed step, and fails if it answers anything other than
+`unknown-node-type`, asks for something, or costs something. So it fails when Python or Rust starts to
+know the step: then take the entry out, sync the kit and refresh the baseline.
+A step that is missing without an entry fails as before.
 
 ### Test the comparison itself
 

@@ -52,7 +52,7 @@ function area(path) {
     deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
     overrides: "Setting overrides", inputs: "Input overrides", catalog: "Model catalog",
-    chatRequests: "Chat model requests", mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
+    gaps: "Known gaps", chatRequests: "Chat model requests", mock: "Simulated requests", replay: "CLI replays", full: "Full suite", refusals: "Refusals", pictures: "Pictures",
   };
   return Object.hasOwn(groups, key) ? groups[key] : "Other";
 }
@@ -151,6 +151,12 @@ export function markdown(report) {
       lines.push("| " + [sources[name], ...totals].join(" | ") + " |");
     }
     lines.push("");
+  }
+  if (report.knownGaps?.length) {
+    lines.push("### Known gaps (" + report.knownGaps.length + ")", "",
+      "These steps are left out for these executors only. Each of them has to answer `unknown-node-type` there. The list is `scripts/executors/gaps.mjs`.", "",
+      "| Step | Missing in | Why |", "| --- | --- | --- |",
+      ...report.knownGaps.map(({ type, missing, why }) => "| " + code(type) + " | " + missing.map(name => sources[name]).join(", ") + " | " + String(why).replace(/[|<>@`\p{C}]/gu, " ") + " |"), "");
   }
   if (report.media?.missing?.length) {
     lines.push("FFmpeg needs " + report.media.missing.map(m => code(m.name) + " for " + code(m.case)).join(", ") + ".", "");

@@ -1,0 +1,20 @@
+const free = (...pins) => Object.fromEntries(pins.map((p) => [p, { doNotConnect: true }]))
+const WIRES = { minTraceWidth: "0.25mm", nominalTraceWidth: "0.25mm", minViaHoleDiameter: "0.3mm", minViaPadDiameter: "0.6mm" }
+// the schematic: small parts in a raster, each with room around it
+const raster = (x0, y0, across, dx, dy) => { let n = 0; return () => { const i = n++; return { schX: x0 + (i % across) * dx, schY: y0 - Math.floor(i / across) * dy } } }
+const small = raster(4, 0, 8, 3.2, 3.4)
+const R = (name, resistance, x, y, rot, pin1, pin2, size = "0603") => <resistor name={name} resistance={resistance} footprint={size} pcbX={x} pcbY={y} pcbRotation={rot} {...small()} connections={{ pin1, pin2 }} />
+const C = (name, capacitance, x, y, rot, pin1, pin2, size = "0603", number) => <capacitor name={name} capacitance={capacitance} footprint={size} {...(number ? { supplierPartNumbers: { jlcpcb: [number] } } : {})} pcbX={x} pcbY={y} pcbRotation={rot} {...small()} connections={{ pin1, pin2 }} />
+const Red = (name, x, y, rot, anode, cathode) => <led name={name} color="red" footprint="led0603" supplierPartNumbers={{ jlcpcb: ["C2286"] }} pinLabels={{ pin1: "anode", pin2: "cathode" }} pcbX={x} pcbY={y} pcbRotation={rot} {...small()} connections={{ anode, cathode }} />
+const Fet = (name, x, y, rot, gate, source, drain) => <mosfet name={name} channelType="n" mosfetMode="enhancement" footprint="sot23" supplierPartNumbers={{ jlcpcb: ["C20917"] }} pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }} pcbX={x} pcbY={y} pcbRotation={rot} {...small()} connections={{ gate, source, drain }} />
+const Key = (name, x, y, rot, A1, B1) => <pushbutton name={name} footprint="jlcpcb:C318884" supplierPartNumbers={{ jlcpcb: ["C318884"] }} pinLabels={{ pin1: "A1", pin2: "A2", pin3: "B1", pin4: "B2" }} internallyConnectedPins={[["A1", "A2"], ["B1", "B2"]]} pcbX={x} pcbY={y} pcbRotation={rot} {...small()} connections={{ A1, B1 }} />
+const side = raster(-9, 0, 1, 1, 4.5)
+const Chip = (name, number, pins, x, y, rot, connections, none = [], left) => { const all = Object.values(pins), half = Math.ceil(all.length / 2); return <chip name={name} footprint={"jlcpcb:" + number} supplierPartNumbers={{ jlcpcb: [number] }} pinLabels={pins} pinAttributes={free(...none)} schPinArrangement={{ leftSide: { direction: "top-to-bottom", pins: all.slice(0, half) }, rightSide: { direction: "top-to-bottom", pins: all.slice(half) } }} pcbX={x} pcbY={y} pcbRotation={rot} {...side()} connections={connections} /> }
+const Pins = (name, number, labels, x, y, rot, connections, extra = {}) => <pinheader name={name} pinCount={labels.length} gender="male" footprint={"pinrow" + labels.length} {...(number ? { supplierPartNumbers: { jlcpcb: [number] } } : { doNotPlace: true })} pinLabels={labels} pcbX={x} pcbY={y} pcbRotation={rot} {...side()} connections={connections} {...extra} />
+const Xiao = (x, y, used) => [["J1", -7.62, ["D0", "D1", "D2", "D3", "D4", "D5", "D6"]], ["J2", 7.62, ["V5", "GND", "V3V3", "D10", "D9", "D8", "D7"]]].map(([name, dx, pins]) => <pinheader name={name} pinCount={7} gender="female" footprint="pinrow7_female" supplierPartNumbers={{ jlcpcb: ["C2832270"] }} pinLabels={pins} pinAttributes={free(...pins.filter((p) => !used[p]))} pcbX={x + dx} pcbY={y} pcbRotation={-90} schX={-16} schY={name === "J1" ? 0 : -5} connections={Object.fromEntries(pins.filter((p) => used[p]).map((p) => [p, used[p]]))} />)
+const Nets = (...list) => list.map(([name, w]) => name === "GND" ? <net name="GND" isGroundNet nominalTraceWidth={w} /> : <net name={name} isPowerNet nominalTraceWidth={w} />)
+const Ground = <copperpour layer="bottom" connectsTo="net.GND" boardEdgeMargin="0.5mm" cutoutMargin="0.3mm" />
+const Hole = (name, x, y) => <hole name={name} diameter="3.2mm" pcbX={x} pcbY={y} />
+const XIAO = { ref: "U0", what: "Seeed Studio XIAO RP2040", mfr: "102010428", plugsInto: ["J1", "J2"] }
+const TERMINAL = { pin1: "POS", pin2: "NEG" }
+const WS = { pin1: "VDD", pin2: "DOUT", pin3: "GND", pin4: "DIN" }

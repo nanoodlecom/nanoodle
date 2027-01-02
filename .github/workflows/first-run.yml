@@ -36,6 +36,7 @@ on:
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
       - "scripts/fixtures/rotoscope/**"
+      - "scripts/fixtures/circuit/**"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/ci-companions.*"
       - "scripts/lib/workflow-tutorial.mjs"
@@ -80,6 +81,7 @@ on:
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
       - "scripts/fixtures/rotoscope/**"
+      - "scripts/fixtures/circuit/**"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/ci-companions.*"
       - "scripts/lib/workflow-tutorial.mjs"
@@ -108,6 +110,7 @@ jobs:
           - journey: first-run
             minutes: 35
           - journey: workflow-pages
+          - journey: circuit
           - journey: examples
             group: links
           - journey: examples

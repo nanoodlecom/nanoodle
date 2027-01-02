@@ -13,6 +13,7 @@ import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
 import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp, runtimeAssets } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
+import { checkGapAnswers, checkGaps, deal, fullKit, gapRounds, gaps as knownGaps, inspectedWithout, lacks, merge, plain, ranOn, tables, uses } from "./executors/gaps.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
@@ -875,6 +876,14 @@ for (const item of [endpoint({}), endpoint({ url: destination }), endpoint({ ...
   ...["url", "mode"].map(port => endpoint(mockHost, {}, [{ to: { node: "e", port } }]))]) {
   assert.throws(() => basicCases([item]), /mock/);
 }
+// The circuit kit is a program. Only the stand-in of the conformance kit may take its place.
+const board = (env, assets) => ({ id: "media/hardware#circuit-repair", case: { env, assets, graph: { nodes: [{ id: "c", type: "circuit" }], links: [] } } });
+const standIn = { kit: { fixture: "fixtures/circuit-kit.mjs" } };
+assert.equal(basicCases([board({ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, standIn)]).length, 1);
+for (const [env, assets] of [[{ NANOODLE_CIRCUIT_KIT: "/usr/bin/true" }, standIn], [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, { kit: { fixture: "fixtures/other.mjs" } }],
+  [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}" }, undefined], [{ NANOODLE_CIRCUIT_KIT: "{{file:kit}}", PATH: "/tmp" }, standIn]]) {
+  assert.throws(() => basicCases([board(env, assets)]), /mock environment/);
+}
 assert.throws(() => basicCases([endpoint(mockHost), endpoint(mockHost)]), /Duplicate/);
 assert.throws(() => basicCases([{ ...endpoint(mockHost), problems: ["bad name"] }]), /bad name/);
 const safeEndpoint = replayCases(spec, basicCases([endpoint(mockHost)])).cases[0];
@@ -1600,6 +1609,111 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
   assert.equal(run.status, 2);
   assert.equal(JSON.parse(run.stdout).ok, false);
   assert.equal(readFileSync(path, "utf8"), bytes, "a failed run cannot refresh the baseline");
+}
+// The list of known gaps must not become a hole. Two steps that every executor has stand in for the real entries, so that these
+// tests hold for any list. "remix" is missing in both, "qr" in Python only.
+{
+  const list = { remix: { missing: ["py", "rs"], needs: "mixer", why: "Nobody wrote it yet." }, qr: { missing: ["py"], needs: "codes", why: "Nobody wrote it yet." } };
+  const names = ["js", "py", "rs"], cmds = names.map(name => ({ name, lacks: new Set() }));
+  const all = Object.keys(nodes), canonical = new Map(Object.entries(nodes).flatMap(([type, n]) => n.aliases.map(a => [a.type, type])));
+  const steps = cases => new Set(cases.flatMap(c => c.graph.nodes.map(n => canonical.get(n.type) ?? n.type)).filter(type => type !== "unknown"));
+  const asked = tables(names, spec, site, { ports }, list), rounds = deal(cmds, name => asked[name].cases);
+  // The real entries have a reason and name other executors only. Nobody can excuse JavaScript, a step without a name or a step twice.
+  const entries = (l, s = { nodes: { ...nodes, ...Object.fromEntries(Object.keys(l).filter(type => type !== "typo").map(type => [type, {}])) } }) => issues(check => checkGaps(s, check, l)).map(d => d.path);
+  assert.deepEqual(entries(knownGaps), []); assert.deepEqual(entries(list), []);
+  for (const wrong of [{ missing: ["js"] }, { missing: ["js", "py", "rs"] }, { missing: ["go"] }, { missing: ["py", "py"] }]) assert.ok(entries({ remix: { ...list.remix, ...wrong } }).some(p => p.startsWith("remix.missing")), JSON.stringify(wrong));
+  for (const wrong of [{ missing: [] }, { why: "" }, { why: "two\nlines" }, { needs: undefined }]) assert.deepEqual(entries({ remix: { ...list.remix, ...wrong } }), ["remix.reason"]);
+  assert.deepEqual(entries({ typo: list.remix }), ["typo.declared"]);
+  assert.deepEqual([lacks("js", list), lacks("py", list), lacks("rs", list)], [[], ["remix", "qr"], ["remix"]]);
+
+  // JavaScript answers every graph of the whole table. The two others answer graphs with every step except their own entries.
+  assert.equal(asked.js.spec, spec);
+  const whole = probes(spec, site, ports).cases, given = name => rounds.filter(r => r.cmds.some(c => c.name === name)).flatMap(r => r.cases);
+  for (const c of whole) assert.ok(given("js").includes(c) || given("js").some(g => isDeepStrictEqual(g, c)), c.name);
+  for (const name of names) {
+    const missing = lacks(name, list), got = steps(given(name));
+    assert.deepEqual([...got].sort(), name === "js" ? all.toSorted() : all.filter(type => !missing.includes(type)).sort(), name);
+    assert.deepEqual(Object.keys(asked[name].spec.nodes), all.filter(type => !missing.includes(type)));
+    // Every setting and every input of the steps that are left is still tried through --set and --input.
+    const { spec: own, cases } = asked[name], { valid, invalid } = overrides(own, cases);
+    assert.deepEqual(issues(check => overrideCoverage(own, cases, valid, check)), []);
+    const refusedFor = steps([...valid, ...invalid, ...inputCases(own).cases]); for (const type of missing) assert.ok(!refusedFor.has(type));
+    assert.equal(inputCases(own).count, all.filter(type => !missing.includes(type)).reduce((n, type) => n + nodes[type].inputs.length, 0));
+  }
+  // Nothing else gets lost: each card with its settings and each wire of the whole set, good or bad, is there unless one of its steps is on the list.
+  const facts = (cases, missing) => [...new Set(cases.flatMap(({ name, graph, warnings }) => {
+    const types = new Map(graph.nodes.map(n => [n.id, n.type])), group = name.replace(/-\d+$/, "") + (warnings?.length ? "!" : "");
+    return [...graph.nodes.map(n => [[n.type], group, n.fields]), ...(graph.links ?? []).map(l => [[types.get(l.from.node), types.get(l.to.node)], group, l.from.port, l.to.port])];
+  }).filter(([used]) => !used.some(type => missing.includes(type))).map(row => JSON.stringify(row)))].sort();
+  for (const name of names) assert.deepEqual(facts(asked[name].cases, []), facts(whole, lacks(name, list)), name);
+  assert.deepEqual(rounds.map(r => r.suffix), ["", "@js+py", "@js+rs", "@js"]);
+  const whoRan = rounds.flatMap(r => r.cases.map(c => c.name + r.suffix)); assert.equal(new Set(whoRan).size, whoRan.length);
+  for (const name of names) assert.equal(whoRan.filter(label => ranOn(label, name)).length, given(name).length);
+  // Without a list everybody gets the same cases once, as before. Two equal cases stay two.
+  assert.deepEqual(deal(cmds, name => tables(names, spec, site, { ports }, {})[name].cases).map(r => [r.suffix, r.cases.length]), [["", whole.length]]);
+  assert.equal(deal(cmds, () => [{ name: "twice" }, { name: "twice" }])[0].cases.length, 2);
+
+  // An executor without the step, and one that learned it. What the kit returns of a run is in detail.
+  const warning = { code: "unknown-node-type", nodeId: "step" }, unknownStep = { inspect: { exit: 0, requests: [], report: { contract: 1, nodes: [{ id: "step", type: "remix" }], inputs: [], outputs: [], settings: [], warnings: [warning] } },
+    run: { exit: 1, requests: [], report: { nodes: {}, outputs: {}, costUsd: 0, warnings: [warning], errors: [warning], runError: warning } } };
+  const gone = gapRounds(cmds, list), answered = (change = {}) => merge(cmds, gone, gone.map(r => ({ summary: {}, cases: r.cases.map(c => ({ id: c.name,
+    results: Object.fromEntries(r.cmds.map(({ name }) => [name, { status: "pass", detail: change[name + "." + c.name] ?? unknownStep[c.command ?? "run"] }])) })) })));
+  const wrongAnswers = change => issues(check => checkGapAnswers(answered(change), check)).map(d => d.path);
+  assert.deepEqual(gone.map(r => [r.suffix, r.cases.map(c => c.name)]), [["@py+rs", ["remix-inspect", "remix-run"]], ["@py", ["qr-inspect", "qr-run"]]]);
+  assert.deepEqual(wrongAnswers(), []);
+  const change = (kind, edit) => { const answer = structuredClone(unknownStep[kind]); edit(answer, answer.report); return answer; };
+  // (a) An executor that starts to know the step fails while the step is on the list, also when only one of its commands knows it.
+  const learned = change("inspect", (_, r) => { r.warnings = []; r.inputs = [{ nodeId: "step", field: "prompt" }]; });
+  assert.ok(wrongAnswers({ "rs.remix-inspect": learned }).every(p => p.startsWith("rs.remix-inspect@py+rs")) && wrongAnswers({ "rs.remix-inspect": learned }).length);
+  assert.ok(wrongAnswers({ "py.qr-inspect": change("inspect", (_, r) => { r.warnings = []; }) }).some(p => p.startsWith("py.qr-inspect@py.warnings")));
+  // (b) Any other answer than unknown-node-type fails: a later error of the same step, a run that goes through, a request, a cost.
+  for (const edit of [(a, r) => { r.runError = { code: "no-model", nodeId: "step" }; r.errors = [r.runError]; r.warnings = []; }, (a, r) => { r.runError = { code: "missing-tool", nodeId: "step" }; }, (a, r) => { r.runError = null; },
+    a => { a.exit = 0; }, a => { a.exit = 2; }, a => { a.requests.push({ path: "/chat/completions" }); }, (a, r) => { r.costUsd = 0.1; }, (a, r) => { r.nodes.step = { status: "error" }; }, (a, r) => { r.errors = []; }, (a, r) => { r.warnings[0].nodeId = "other"; }])
+    assert.ok(wrongAnswers({ "py.remix-run": change("run", edit) }).length, String(edit));
+  const silent = answered(); delete silent.cases[0].results.rs; assert.ok(issues(check => checkGapAnswers(silent, check)).length, "no answer is no unknown step");
+  assert.ok(issues(check => checkRuns(silent, false, check)).some(d => d.path === "rs.remix-inspect@py+rs"));
+
+  // (c) Every other step that is missing fails, in each executor: it is in a graph that the executor has to answer.
+  const unknownIn = (name, type) => {
+    for (const { cmds, cases } of rounds) if (cmds.some(c => c.name === name)) for (const { graph, warnings } of cases) {
+      const own = n => canonical.get(n.type) ?? n.type, lost = graph.nodes.filter(n => own(n) === type);
+      if (!lost.length) continue;
+      const seen = { contract: 1, inputs: [], outputs: [], settings: [], nodes: graph.nodes.map(n => ({ id: n.id, type: own(n) })) };
+      const look = more => issues(check => inspectContract(asked[cmds.at(-1).name].spec, site, { name: "sample", graph, warnings }, { ...seen, warnings: [...warnings.map(code => ({ code })), ...more] }, check));
+      assert.deepEqual(look([]), []);
+      return look(lost.map(n => ({ code: "unknown-node-type", nodeId: n.id }))).length;
+    }
+  };
+  for (const name of names) for (const type of all) {
+    if (lacks(name, list).includes(type)) assert.equal(unknownIn(name, type), undefined);
+    else assert.ok(unknownIn(name, type), name + " without " + type + " went unnoticed");
+  }
+  // The shared kit: a case runs everywhere except where one of its steps is on the list.
+  const kitCase = (id, ...types) => ({ id, case: { name: id, graph: { nodes: types.map((type, i) => ({ id: "n" + i, type })) } } });
+  const kit = [kitCase("a", "text", "remix"), kitCase("b", "qr"), kitCase("c", "text", "resize")];
+  assert.deepEqual(deal(cmds, name => kit.filter(c => !uses(c.case.graph, lacks(name, list)))).map(r => [r.suffix, r.cases.map(c => c.id)]), [["", ["c"]], ["@js+rs", ["b"]], ["@js", ["a"]]]);
+  const { cmds: able, known } = fullKit(cmds, kit, list);
+  assert.deepEqual(able.map(c => [...c.lacks]), [[], ["mixer", "codes"], ["mixer"]]);
+  const ran = (id, name, reason) => issues(check => checkRuns({ commands: cmds, coverage: {}, cases: [{ id, results: { js: { status: "pass" }, py: { status: "pass" }, rs: { status: "pass" }, [name]: { status: "skip", reason } } }] }, true, check, known)).length;
+  assert.equal(ran("a", "py", "this command lacks mixer"), 0); assert.equal(ran("a", "rs", "this command lacks mixer"), 0); assert.equal(ran("b", "py", "this command lacks codes"), 0);
+  for (const [id, name, reason] of [["a", "js", "this command lacks mixer"], ["b", "rs", "this command lacks codes"], ["c", "py", "this command lacks mixer"], ["a", "py", "this command lacks codes"], ["a", "py", "ffmpeg is not here"]]) assert.equal(ran(id, name, reason), 1, [id, name, reason].join());
+  const blank = (name, type) => issues(check => checkRuns({ commands: cmds, coverage: { [name]: { [type]: null } }, cases: [{ id: "c", results: Object.fromEntries(names.map(n => [n, { status: "pass" }])) }] }, true, check, known)).length;
+  assert.deepEqual([blank("py", "remix"), blank("rs", "remix"), blank("js", "remix"), blank("rs", "qr"), blank("py", "resize")], [0, 0, 1, 1, 1]);
+  const mock = { commands: cmds, coverage: { js: {}, py: {}, rs: {} }, cases: [{ id: "a", results: {} }] }, network = { nodes: { remix: { runs: "network" } } }, lost = [];
+  await protocols(mock, network, undefined, (k, a, b) => differences(k, a, b, lost), ["a"], name => lacks(name, list));
+  assert.deepEqual(lost.map(d => d.path), ["js.missingMock"], "JavaScript still has to send its request");
+
+  // A saved workflow with such a step: everything else of it still has to match.
+  const saved = { nodes: [{ id: "t", type: "text" }, { id: "m", type: "remix" }] }, full = { inputs: [{ nodeId: "t" }], settings: [{ nodeId: "m" }, { nodeId: "t" }], outputs: [{ nodeId: "m" }], warnings: [] };
+  assert.equal(inspectedWithout("js", saved, full, list), full); assert.equal(inspectedWithout("rs", { nodes: [{ id: "q", type: "qr" }] }, full, list), full);
+  const expected = { inputs: [{ nodeId: "t" }], settings: [{ nodeId: "t" }], outputs: [], warnings: [{ code: "unknown-node-type", nodeId: "m" }] };
+  assert.deepEqual(inspectedWithout("rs", saved, full, list), expected);
+  assert.deepEqual(plain({ ...expected, warnings: [{ code: "unknown-node-type", nodeId: "m", message: "its own words" }] }), expected);
+
+  // The log and the summary name every entry, and the summary never hides a failure of one.
+  const listed = Object.entries(list).map(([type, { missing, why }]) => ({ type, missing, why }));
+  const text = markdown({ ...reviewedRun, ok: false, knownGaps: listed, gaps: { js: { pass: 0, fail: 0, skip: 0 } }, failures: [{ path: "gaps.py.remix-run@py+rs.runError", change: "changed" }] });
+  for (const word of ["Known gaps (2)", "| `remix` | Python, Rust | Nobody wrote it yet. |", "| `qr` | Python |", "| Known gaps | 0 | 0 | 1 |", "compatibility failed"]) assert.ok(text.includes(word), word);
 }
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {

@@ -1,0 +1,4 @@
+(no licence named)
+https://github.com/tscircuit/winding-breakout-point-solver
+
+Its repository names no licence. It comes inside a package of the same authors, which they give out under MIT. The text stands under that name in this list.

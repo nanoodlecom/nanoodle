@@ -72,7 +72,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button, examples and installation snippets use one tested release.
-const version = '0.41.2';
+const version = '0.42.0';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
@@ -80,7 +80,17 @@ const hidesNode = terminalNodeCheck(player);
 const registered = new Set([...Object.keys(nodeKinds(read('../index.html'))), 'depthshift']);
 const faceSteps = ['facerig', 'lipsync3d', 'voicenet'];
 const hostedTypes = 69;
-assert.equal(registered.size, hostedTypes, 'Review the command checks for any new node types');
+// Only the page and the JavaScript runner have the circuit kit.
+const circuitSteps = ['circuit', 'case', 'program'];
+assert.equal(registered.size, hostedTypes + circuitSteps.length, 'Review the command checks for any new node types');
+const circuits = cli.split('id="circuit-kit"')[1]?.split('<h3')[0];
+for (const type of circuitSteps) {
+  assert(registered.has(type) && circuits?.includes('<code>' + type + '</code>'), 'Missing circuit guidance for ' + type);
+}
+for (const term of ['/examples/hardware/candle-light.json', 'JavaScript 0.42.0+', 'NANOODLE_CIRCUIT_KIT', 'sandbox', 'NOT AS ASKED',
+  'NOT FULLY CHECKED', 'NOT COMPARED', 'NOT FINISHED', 'Nobody has built a board', 'jlcsearch.tscircuit.com', 'Python, Rust and hosted MCP do not run these steps']) {
+  assert(circuits.includes(term), 'Missing circuit guidance for ' + term);
+}
 const networks = ['collisionnet','effectsnet','steeringnet','voicenet'];
 const networkGuide = cli.split('id="game-networks"')[1]?.split('<h3')[0];
 for (const type of networks) {
@@ -103,7 +113,7 @@ for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
 }
 for (const term of [runner, 'voice-local.json', 'voice-game.json', 'pip-dialogue.json', 'pip-dialogue-local.json', 'mode=game',
-  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.28.2', 'Rust 0.23.2', 'pip-local.json', 'pip-upload.json', 'Game model'])
+  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.28.3', 'Rust 0.23.3', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
 assert(player.includes('const runner = "' + runner + '"'));
 assert(networkGuide.includes(runner + ' --version'));
@@ -135,13 +145,13 @@ const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.28.2"',
-  'cargo install nanoodle --locked --version 0.23.2',
+  'python -m pip install "nanoodle[render3d]==0.28.3"',
+  'cargo install nanoodle --locked --version 0.23.3',
 ]);
-assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.23.2">Rust 0.23.2</a>'));
+assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.23.3">Rust 0.23.3</a>'));
 assert(cli.includes('<code>.noodle</code>') && cli.includes('<code>.json</code>'));
 assert(cli.includes('npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-file .env'));
-assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.28.2">Python 0.28.2</a>'));
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.28.3">Python 0.28.3</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
 for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
   'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
@@ -168,6 +178,7 @@ for (const test of ['lib/player-guidance', 'lib/transition-smoke', 'face/browser
 assert(player.includes('href="/guide/run-headless#media-runner"'));
 assert(requirements.includes('href="https://github.com/nanoodlecom/nanoodle-js/releases/tag/v' + version + '"'));
 assert(requirements.includes('href="#animated">Animated</a> require the browser sandbox'));
+assert(requirements.includes('href="#circuit-kit">Circuit and Case</a> also need the circuit kit') && player.includes('href="/guide/run-headless#circuit-kit"'));
 for (const term of [runner, 'ffmpeg', 'ffprobe', 'Chromium', 'NANOODLE_CHROME', 'Motion Director', 'example.invalid', 'model3d', 'depthshift']) {
   assert(requirements.includes(term), 'Missing runner requirement ' + term);
 }

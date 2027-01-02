@@ -9,3 +9,7 @@ examples/community/*.json -text
 examples/gallery/**/*.txt -text -whitespace
 # Generated media bundles are hashed and preserve the vendored shader source.
 vendor/rotoscope-player*.js -text -whitespace linguist-generated
+# The circuit kit checks the hash of every file of web/ before it runs one.
+vendor/circuit-kit/web/** -text -whitespace linguist-generated
+vendor/circuit-kit/vendor/** -text -whitespace linguist-generated
+vendor/circuit-kit/** linguist-vendored

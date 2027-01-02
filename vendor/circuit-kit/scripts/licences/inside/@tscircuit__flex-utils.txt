@@ -1,0 +1,4 @@
+(MIT, as its package.json says)
+https://github.com/tscircuit/flex-utils
+
+Its repository has no text of the licence. It comes from the authors of the package around it, whose text stands under that name in this list.

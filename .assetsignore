@@ -23,3 +23,23 @@ scripts
 scripts/**
 shareassets
 shareassets/**
+# The circuit kit: the site serves web/ alone. The rest is its Node edition and its sources, for people who fetch this repository.
+vendor/circuit-kit/.gitignore
+vendor/circuit-kit/CONTRACT-*.md
+vendor/circuit-kit/kit.mjs
+vendor/circuit-kit/package.json
+vendor/circuit-kit/package-lock.json
+vendor/circuit-kit/drawings
+vendor/circuit-kit/drawings/**
+vendor/circuit-kit/engine
+vendor/circuit-kit/engine/**
+vendor/circuit-kit/node
+vendor/circuit-kit/node/**
+vendor/circuit-kit/scripts
+vendor/circuit-kit/scripts/**
+vendor/circuit-kit/test
+vendor/circuit-kit/test/**
+vendor/circuit-kit/vendor
+vendor/circuit-kit/vendor/**
+vendor/circuit-kit/web-src
+vendor/circuit-kit/web-src/**

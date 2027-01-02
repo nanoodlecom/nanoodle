@@ -112,7 +112,8 @@ function scan(file, html, out) {
 
   // CSP-unsafe: eval / new Function / string-argument timers (all blocked by CSP).
   const csp = [
-    { re: /\beval\s*\(/g, what: "eval()" },
+    // A class of the engine has a method of that name, which reads Python and runs nothing. Neither this.eval(…) nor its definition is eval().
+    { re: /(?<!\bthis\.)\beval\s*\((?!\w+(?:,\s*\w+)*\)\s*\{)/g, what: "eval()" },
     { re: /\bnew\s+Function\s*\(/g, what: "new Function()" },
     { re: /\b(?:setTimeout|setInterval)\s*\(\s*["'`]/g, what: "string-argument timer" },
   ];
