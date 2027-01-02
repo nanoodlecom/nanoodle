@@ -303,6 +303,13 @@ function wiredJsonProblem(n, links, find){
   const wired = plannedJsonSettings(n, links, find);
   return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
 }
+// The request builder checks only the adapters the chosen model actually sends.
+// A pending list has no rows yet. Never validate the saved list in its place.
+function wiredLoraProblem(n, fields, links, row){
+  if(!fields?.loras?.length || !jsonSettingPort(n.type, "loras") || !links.some(l=> l.to.node===n.id && l.to.port==="loras")) return "";
+  try{ loraParams({ type:n.type, fields }, row); }catch(e){ return e.message; }
+  return "";
+}
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
 // is, so it is not in the list.
 function sureSettings(type, id, links, find){

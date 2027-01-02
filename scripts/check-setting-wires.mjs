@@ -97,6 +97,7 @@ const STOP = [
   ["an empty required text stops a JSON wire", graph([says(""), other, clip({})], "c.text > v.modelOpts"), ["v","o"], 0, /Fill in the Text step/],
   ["options must be a JSON object", graph([says("[]"), other, clip({})], "c.text > v.modelOpts"), ["v","o"], 0, /modelOpts expects a JSON object/],
   ["a LoRA wire must be a JSON list", graph([says("{}"), other, clip({})], "c.text > v.loras"), ["v","o"], 0, /loras expects a JSON list/],
+  ["a bad adapter URL stops even an earlier paid step", graph([says('[{"url":"bad/url"}]'), other, clip({ model: "t/ltx" })], "c.text > v.loras"), ["v", "o"], 0, /HuggingFace repo id/],
   ["invalid generated options do not reach the video request", graph([asks, clip({})], "m.text > v.modelOpts"), ["v"], 1, /modelOpts expects a JSON object/],
   ["a wrong word from a Choice stops the run before anything is paid", graph([pick("diagonal", "diagonal\nportrait"), other, clip({})], "c.text > v.aspect"), ["v", "o"], 0, /Aspect got “diagonal” from its wire\. Use one of these: 16:9, 9:16\./],
   ["so does a voice nobody has", graph([says("a deep voice"), voice({})], "c.text > v.voice"), ["v"], 0, /Use one of these: alloy, ash, nova/],
@@ -135,6 +136,10 @@ function stub() {
     "/api/v1/decision-models": [{ id: "t/decide", name: "decide", architecture: { input_modalities: ["text"], output_modalities: ["decisions"] }, pricing: { prompt: 0.1, completion: 0 } }],
   };
   const real = window.fetch, json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }), PIC = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  // Only the first of these two members of the same video family lists an adapter slot.
+  const videos = lists["/api/v1/video-models"];
+  videos.push({ ...videos[0], id: "t/ltx", supported_parameters: { parameters: { lora_url_1: { type: "text" } } } },
+    { ...videos[0], id: "t/ltx-plain" });
   window.posts = [];
   window.fetch = async (input, opt = {}) => {
     const u = new URL(String(input.url || input), location.href), path = u.pathname;
@@ -184,6 +189,13 @@ await withPage(stub, async ({ open, run, until }) => {
         const got = await go(graph([source,toggle,target], "z.text > v.modelOpts.sound", "c.text > v.modelOpts"));
         const post = got.posts.find(p=>p.path.endsWith("/generate-video"));
         ok(post?.sound===true && post.guidance===0.4 && !("0" in post), at+source.type+" options and subwire sent as named fields: "+JSON.stringify(got).slice(0, 500));
+      }
+      const url = "https://huggingface.co/a/b/resolve/main/c.safetensors";
+      for (const model of ["t/ltx", "t/ltx-plain"]) {
+        const got = await go(graph([says(JSON.stringify([{ url, strength: 0.5 }])), clip({ model })], "c.text > v.loras"));
+        const [post] = got.posts;
+        ok(got.posts.length === 1 && post.model === model && (model === "t/ltx" ? post.lora_url_1 === url && post.lora_scale_1 === 0.5 :
+          !Object.keys(post).some((k) => k.startsWith("lora"))), at + "only declared adapter slots are sent for " + model + ": " + JSON.stringify(got).slice(0, 500));
       }
       for (const [what, g, ids, paid, message] of STOP) {
         const got = await go(g, ids);

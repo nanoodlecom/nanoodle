@@ -10242,6 +10242,13 @@ function wiredJsonProblem(n, links, find){
   const wired = plannedJsonSettings(n, links, find);
   return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
 }
+// The request builder checks only the adapters the chosen model actually sends.
+// A pending list has no rows yet. Never validate the saved list in its place.
+function wiredLoraProblem(n, fields, links, row){
+  if(!fields?.loras?.length || !jsonSettingPort(n.type, "loras") || !links.some(l=> l.to.node===n.id && l.to.port==="loras")) return "";
+  try{ loraParams({ type:n.type, fields }, row); }catch(e){ return e.message; }
+  return "";
+}
 // The settings of a step whose text is sure before the run. A blank Text clears the setting. An optional one that is blank leaves it as it
 // is, so it is not in the list.
 function sureSettings(type, id, links, find){
@@ -11975,8 +11982,9 @@ function wiredSettings(n){
 }
 // The card's fields with the known ones filled in, for its price and controls. The same object when no wire sets anything.
 function withKnownSettings(n, fields){
+  if(!graph?.links?.length) return fields;
   fields = plannedJsonFields(n, fields, graph.links, byId);
-  if(typeof isSettingPort!=="function" || !graph?.links?.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return fields;
+  if(typeof isSettingPort!=="function" || !graph.links.some(l=> l.to.node===n.id && isSettingPort(n.type, l.to.port))) return fields;
   const { known } = wiredSettings(n);
   if(!Object.keys(known).length) return fields;
   fields = { ...fields };
@@ -12067,8 +12075,9 @@ function nodeUnitUsd(n){
   const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) return null;
   if(t.modelKind==="video") n = quoteVideoNode(n);
   const fields = effectiveModelFields(n);
-  if(n.id && graph.links?.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port)) && wiredJsonProblem(n, graph.links, byId)) return null;
   const kind = t.modelKind, it = kind==="video" ? videoJobEntry(n.type, catItem(kind, fields.model), fields.modelOpts) : catItem(kind, fields.model); if(!it) return null;
+  if(n.id && graph.links?.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port))
+    && (wiredJsonProblem(n, graph.links, byId) || wiredLoraProblem(n, fields, graph.links, it))) return null;
   if(kind==="image"){
     // GIF output has no listed still-equivalent estimate — mark unpriced (workflowCost.unpriced++).
     if(imageOutputIsGif(fields)) return null;
@@ -17835,7 +17844,7 @@ function missingVideoInput(n, all = graph.links){
 // an earlier step still has to name it. links: see cardProblem.
 function stepProblem(n, card, links = graph.links){
   if(links.some(l=> l.to.node===n.id && /^(modelOpts|loras)$/.test(l.to.port))){
-    const bad = wiredJsonProblem(n, links, byId);
+    const bad = wiredJsonProblem(n, links, byId) || wiredLoraProblem(n, card?.fields, links);
     if(bad) return liveNodeLabel(n).name + ": " + bad;
   }
   if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card, links));
@@ -25849,9 +25858,9 @@ function imageTakesLora(id){
 // does the PICKED model actually accept a LoRA we can send? video gates on the catalog's real
 // lora_url params (so the spicy "loras"-override model is correctly excluded); image falls back
 // to the name allow-list. Unknown/offline ids trust the family so a typed lora id still works.
-function modelTakesLora(kind, id){
+function modelTakesLora(kind, id, row){
   if(!id || loraFamily(id)==null) return false;
-  var m = catItem(kind, id);
+  var m = row || catItem(kind, id);
   if(m) return !!m.lora;
   return kind==="video" ? true : imageTakesLora(id);
 }
@@ -25925,8 +25934,8 @@ function imgExtra(n){
   for(const k of Object.keys(kx)) if(!(k in e)) e[k] = kx[k];
   return e;
 }
-function loraParams(n){
-  if(!modelTakesLora(loraKind(n.type), n.fields.model)) return {};
+function loraParams(n, row){
+  if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
   var rows = nodeLoras(n).filter(function(r){ return r && (r.url||"").trim(); });
   if(!rows.length) return {};
   var items = rows.slice(0, loraCap(n.fields.model)).map(function(r){

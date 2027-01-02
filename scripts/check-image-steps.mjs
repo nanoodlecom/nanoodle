@@ -58,6 +58,28 @@ function stub(lists) {
   };
   window.useLibrary = (on) => { localStorage.setItem("njs_engine", "0"); if (!on) return; localStorage.removeItem("njs_engine"); if (window.byLibrary != null) return; window.byLibrary = 0;
     const E = window.NanoodleEngine; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } };
+  window.tryJsonInput = async (player, lib, { port, text, optional, late, model }) => {
+    useLibrary(lib); posts.length = 0;
+    const steps = [
+      { id: "make", type: "image", fields: { model: "nano-banana-2", size: "1k", prompt: "make" } },
+      { id: "use", type: "edit", fields: { model: "gpt-image-2.6-flare", size: "1k", prompt: "use", modelOpts: { quality: "low" } },
+        wires: { image: "step:make:image", [port]: late ? "step:later:text" : "text:" + text } },
+    ];
+    if (model) steps[1].wires.model = "text:" + model;
+    if (late) steps.push({ id: "later", type: "join", fields: {}, wires: { a: "text:" + text } });
+    const input = graphOf(steps);
+    if (optional) input.nodes.find((n) => n.type === "text").fields.optional = true;
+    let error = "", price = null;
+    if (player) {
+      try { await NoodleApp.runGraph(NoodleApp.materialize(input), { onStatus: (id, status, msg) => { if (status === "error") error = msg; } }); }
+      catch (e) { error = e.message; }
+    } else {
+      applyGraphData(input); price = nodeUnitUsd(byId("use"));
+      await runGroup(["use"], undefined, true);
+      error = byId("use").el.querySelector(".err")?.textContent || "";
+    }
+    return { sent: posts.map((p) => p.prompt).join(), quality: posts.at(-1)?.quality ?? null, error, price };
+  };
   // A photo put into a file box, and the width of every picture the requests since then carry.
   window.addPhoto = async (input, w = 3000, h = 2000) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
     const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
@@ -159,6 +181,15 @@ const CASES = [
   { id: "factor, wired", type: "edit", fields: { model: "nano-banana-2", size: "1k" }, wires: { image: "wide", model: "text:topaz-image-upscale", "modelOpts.upscale_factor": "text:4" }, want: { size: "scale", upscale_factor: 4 } },
   { id: "ten layers", type: "edit", fields: { model: "bytedance/seedream-v5.5/layer-decomposition", size: "1k" }, wires: { image: "wide" }, set: [["max_images", "10"], ["output_format", "jpeg"]], want: { max_images: 10, output_format: "jpeg" } },
   { id: "lora", type: "edit", fields: { model: "blackforestlabs/flux-3/klein/edit-image", size: "1024x1024", loras: [{ url: "https://huggingface.co/a/b/resolve/main/c.safetensors", strength: "0.5" }] }, wires: { image: "wide" }, want: { lora_url_1: "https://huggingface.co/a/b/resolve/main/c.safetensors", lora_scale_1: 0.5 } },
+  // Whole JSON wires replace stored settings even when a wire picks the model. An individual setting wins last.
+  { id: "wired object", type: "image", fields: { model: "flux-kontext", size: "1024x1024", modelOpts: { guidance_scale: 4 } },
+    wires: { modelOpts: 'text:{"kontext_max_mode":true}' }, want: { kontext_max_mode: true, guidance_scale: undefined } },
+  { id: "wired object and quality", type: "edit", fields: { model: "nano-banana-2", size: "1k", modelOpts: { background: "opaque" } },
+    wires: { image: "wide", model: "text:gpt-image-2.6-flare", "modelOpts.quality": "text:high", modelOpts: 'text:{"quality":"low","output_format":"jpeg"}' },
+    want: { model: "gpt-image-2.6-flare", quality: "high", output_format: "jpeg", background: undefined } },
+  { id: "wired list", type: "inpaint", fields: { model: "blackforestlabs/flux-3/klein/edit-image", size: "1024x1024" },
+    wires: { image: "wide", mask: "shape", loras: 'text:[{"url":"https://huggingface.co/a/b/resolve/main/c.safetensors","strength":0.75}]' },
+    want: { lora_url_1: "https://huggingface.co/a/b/resolve/main/c.safetensors", lora_scale_1: 0.75 } },
   // Every picture of a run goes on through the second output, the picked one through the first.
   { id: "several", type: "image", fields: { model: "nano-banana-2", size: "1k", variations: "3" }, want: { n: 3 } },
   { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot2", "dot3", "wide"] } },
@@ -279,6 +310,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(priced.length > 20 && priced.every(([id, size, opts], i) => inEditor[i] > 0 && usd(LISTS.image.find((m) => m.id === id), size, opts) === inEditor[i]), "the player prices a setting like the editor");
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}, undefined, true)`);
+  ok(await run('nodeUnitUsd(byId("wired object"))') === 0.08, "editor: the wired settings double the price of Kontext");
   ok(await run(`byId("slow upscale").el.dataset.status`) === "done", "editor: the result of an upscale is shown although the size of its source never came");
   // A shape picked on a card whose model comes from a wire counts as well, though the typed model still says "auto".
   const wired = JSON.parse(await run(`(() => { const n = byId("auto, wired"), pick = (v) => { const x = n.el.querySelector('[data-df="size"]'); x.value = v; x.dispatchEvent(new Event("change")); refreshDims(n); return [n.el.querySelector('[data-df="size"]').selectedOptions[0].text, effectiveModelFields(n).size]; }; return JSON.stringify([pick("720*1280"), pick("match_source")[0]]); })()`));
@@ -300,6 +332,23 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     const first = await run(`JSON.stringify(asked.map((b) => JSON.parse(b).messages?.[0].content.find?.((c) => c.image_url)?.image_url.url === P.dot).filter(Boolean)) + byId("small").el.dataset.status`);
     ok(first === "[true]done", `editor: Vision and Resize take the first picture of the list (library ${lib}): ${first}`);
   }
+  // A known bad JSON input must stop even the upstream generator. A Join can supply it only at run time.
+  const jsonChecks = async (player) => {
+    for (const test of [
+      { port: "modelOpts", text: "{", error: "modelOpts" }, { port: "modelOpts", text: "[]", error: "modelOpts" },
+      { port: "loras", text: "{}", error: "loras" }, { port: "loras", text: "bad", late: true, error: "loras" },
+      { port: "loras", text: '[{"url":"bad/url"}]', model: "blackforestlabs/flux-3/klein/edit-image", error: "HuggingFace" },
+      { port: "loras", text: '[{"url":"bad/url"}]', quality: "low" },   // the saved model takes no adapters
+      { port: "modelOpts", text: "", error: "Text" }, { port: "modelOpts", text: "", optional: true, quality: "low" },
+      { port: "modelOpts", text: " ", quality: null }, { port: "modelOpts", text: '{"quality":"high"}', late: true, quality: "high" },
+    ]) for (const lib of [false, true]) {
+      const result = await run(`tryJsonInput(${player}, ${lib}, ${JSON.stringify(test)})`);
+      ok(test.error ? result.error.includes(test.error) && (test.late ? !result.sent.includes("use") : !result.sent && result.price === null) :
+        !result.error && result.sent === "make,use" && result.quality === test.quality,
+        `${player ? "player" : "editor"}: ${JSON.stringify(test)} (library ${lib}): ${JSON.stringify(result)}`);
+    }
+  };
+  await jsonChecks(false);
   // A wired picture that won't be made stops the run before anything is sent, and a wire stays when the number goes down. One that a run did not bring stops the next step.
   const FEW = { v: 1, nodes: [{ id: "make", type: "image", name: "Foxes", x: 0, y: 0, fields: { model: "nano-banana-2", size: "1k", variations: "3", prompt: "make" } }, { id: "use", type: "edit", name: "Snow", x: 400, y: 0, fields: { model: "nano-banana-3", prompt: "use" } }], links: [{ id: "l", from: { node: "make", port: "picture3" }, to: { node: "use", port: "image" } }] };
   const NEVER = "There will be no picture 3: Foxes is set to make 2. Change that or remove the wire.", MISSED = "There is no picture 3: Foxes made 1. Wire another picture or remove the wire.";
@@ -386,6 +435,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await until(`${boxes} === '["Edit instruction (optional)","Edit instruction (optional)","Edit instruction"]'`, 5000).catch(async () => ok(false, "player: a box that can stay empty says so, not " + await run(boxes)));
   const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
   await rounds("player", pressRun);
+  await jsonChecks(true);
   ok(await run(`[...document.querySelectorAll(".setgroup")].filter((x) => / (edit set|cutout)$/.test(x.querySelector(".setgroup-h").textContent)).map((x) => [...x.querySelectorAll(".field")].filter((f) => !f.hidden && /variations/i.test(f.textContent)).map((f) => f.querySelector("input").value).join()).sort().join("|")`) === "|2", "player: Edit has its variations where the model makes several");
   await open("/play.html", "!!window.NoodleApp?.mount");
   await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify([{ id: "one", type: "edit", fields: { model: "flux-pro/v1/vto", size: "auto", prompt: "one" }, wires: { image: "tall", image2: "wide" } }])}); NoodleApp.mount(); document.querySelector("details.opt").open = true; 0`);
