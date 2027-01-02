@@ -24,7 +24,7 @@ import { checkReleases, installPins, readPublication, readReleases } from "./exe
 import { trackCases, writeReport } from "./executors/report.mjs";
 import { checkEditorLinks, checkSharedApp, directoryLink, playerLink } from "./executors/shares.mjs";
 import { browserContract, checkOverlayPlans, checkPlayerFields } from "./executors/site.mjs";
-import { faceRequest, surveys, surveySignature, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
+import { checkedJpegDecoder, faceRequest, surveys, surveySignature, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { checkLocalFiles, checkWorkflowDownload, localWorkflow, workflowCases } from "./executors/workflow.mjs";
 
@@ -613,6 +613,28 @@ assert.deepEqual(media.missing, [{ name: "libvorbis", case: "webm" }, { name: "l
 const missingCodec = markdown({ ...reviewedRun, ok: false, error: "setup", media });
 assert.match(missingCodec, /compatibility incomplete/);
 assert.match(missingCodec, /FFmpeg needs `libvorbis` for `webm`/);
+{
+  const source = decodeSpriteBytes => async path => {
+    assert.equal(path, "src/sprite-image.mjs");
+    return { decodeSpriteBytes };
+  };
+  const sample = { width: 2, height: 1, data: Uint8ClampedArray.of(128, 128, 128, 255, 128, 128, 128, 255) };
+  const decode = async bytes => {
+    assert.equal(bytes.readUInt16BE(0), 0xffd8);
+    assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9);
+    return sample;
+  };
+  assert.equal(await checkedJpegDecoder(source(decode)), decode);
+  // The module can import successfully while the first JPEG fails.
+  const missing = new Error("Cannot find package 'sharp'");
+  await assert.rejects(checkedJpegDecoder(source(async () => { throw missing; })), {
+    message: /Local JPEG decoder.*npm ci.*nanoodle-js.*--installed.*Cannot find package 'sharp'/, cause: missing,
+  });
+  for (const invalid of [null, { ...sample, width: 1 }, { ...sample, data: sample.data.slice(0, 4) },
+    { ...sample, data: new Uint8Array(8) }]) {
+    await assert.rejects(checkedJpegDecoder(source(async () => invalid)), /Local JPEG decoder.*opaque gray RGBA/);
+  }
+}
 assert.throws(() => markdown({}), /JSON report/);
 assert.deepEqual(differences("body", { a: 1, b: 2 }, { b: 2, a: 1 }), []);
 const digest = "d".repeat(64), original = digest + "  cases/still.json\n";

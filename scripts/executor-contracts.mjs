@@ -25,7 +25,7 @@ import { checkProvider, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
 import { basicGroups, runGroups, trackCases, writeReport } from "./executors/report.mjs";
 import { browserContract, checkOverlayPlans, checkPlayer, readSite } from "./executors/site.mjs";
-import { verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
+import { checkedJpegDecoder, verifyGameRepairs, verifySurveys } from "./executors/surveys.mjs";
 import { reviewInventory } from "./executors/video-inventory.mjs";
 import { checkCatalogs } from "./executors/model-inventory.mjs";
 import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
@@ -310,6 +310,7 @@ async function verify(options, temp) {
       throw new Error("FFmpeg is missing the encoders needed to prepare these fixtures. Install a build with " + needs.join(", ") + ".");
     }
   }
+  const decodeSpriteBytes = batch && await checkedJpegDecoder(source);
   log("Checking library forecasts and independent video, audio, chat and decision quotes in both pages and SDKs");
   checkpoint({ phase: "estimates" });
   state.estimates = await verifyEstimates({ root, dirs, temp, versions, installed: options.installed,
@@ -391,7 +392,6 @@ async function verify(options, temp) {
     if (traces[name] && repeated[name]) compare("replay")("saved." + name, traces[name], repeated[name]);
   }
 
-  const { decodeSpriteBytes } = await source("src/sprite-image.mjs");
   await verifySurveys(result, traces, site.labels, decodeSpriteBytes, compare("mock"));
   await verifyGameRepairs(result, traces, decodeSpriteBytes, compare("mock"));
   current.protocols = traces;

@@ -99,6 +99,11 @@ stops the check with exit 2 and names a fixture that needs it. The JSON
 lists the requested encoders and any missing ones under `media`. The
 optional second H.264 encoder is checked separately during execution.
 
+Before the price and CLI batches, the checker also decodes a small JPEG
+using the selected `nanoodle-js` checkout. That checkout needs its npm
+dependencies even with `--installed`. If decoding fails, the check exits
+with status 2. Run the `npm ci` command above for that checkout.
+
 ### Check an installed release
 
 Put `nanoodle`, `nanoodle-py` and `nanoodle-rs` on PATH. The Python command
