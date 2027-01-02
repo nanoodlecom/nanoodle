@@ -12,7 +12,7 @@ import { checkMessages, replies, portraitReply } from './face/recording.mjs';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
-import { replayRunners, replayUploads } from './lib/replay-runners.mjs';
+import { checkReplayStep, replayRunners, replayUploads } from './lib/replay-runners.mjs';
 import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
@@ -111,7 +111,38 @@ function coder(graph, slug, calls) {
   } : null;
 }
 
-function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, files = media, reference, code) {
+// The tutorial publishes the expected route for each decision. Replay its default phone question here.
+// smoke-workflow-requests.py also tries the two alternate requests from the guide.
+function technicalWriter(graph) {
+  const route = graph.cases.find(c => c.name === 'yes');
+  assert.deepEqual(route.calls, ['n2', 'n3', 'n4']);
+  assert.equal(route.output, 'n4');
+  const fields = Object.fromEntries(graph.nodes.map(n => [n.id, n.fields]));
+  const request = fields.n1.text;
+  return {
+    models: route.calls.map(id => fields[id].model),
+    skipped: new Set(route.skipped),
+    answer: route.output,
+    reply(path, body) {
+      if (path === '/api/v1/decisions') {
+        assert.equal(body.model, fields.n2.model);
+        assert.equal(body.state, request);
+        assert.deepEqual(body.questions, { answer: { type: 'noul', instructions: fields.n2.question } });
+        return ok({ answers: { answer: { type: 'noul', noul: route.answers[0], confidence: 1 } } });
+      }
+      assert.equal(path, '/api/v1/chat/completions');
+      const step = body.model === fields.n3.model ? 'n3' : route.output;
+      assert.equal(body.model, fields[step].model);
+      assert.deepEqual(body.messages, [
+        { role: 'system', content: fields[step].system },
+        { role: 'user', content: step === 'n3' ? request : request + '\n\nPoint to cover\nn3' },
+      ]);
+      return ok({ choices: [{ message: { content: step } }] });
+    },
+  };
+}
+
+function provider(slug, { models, heard, wav, speech, portraits, writer }, checkBrief, files = media, reference, code) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -155,6 +186,7 @@ function provider(slug, { models, heard, wav, speech, portraits }, checkBrief, f
     const body = options.body instanceof FormData ? Object.fromEntries(options.body) : JSON.parse(options.body);
     assert(body.model && body.model !== 'undefined', pathname + ' missing model');
     models.push(body.model);
+    if (writer) return writer.reply(pathname, body);
     switch (pathname) {
       case '/api/v1/chat/completions':
         assert(body.messages?.length);
@@ -269,10 +301,11 @@ function mediaInputs(workflow, uploads = {}) {
   return inputs;
 }
 
-function checkJoin(graph, result, node) {
+function checkJoin(graph, result, node, skipped) {
   const source = port => {
     const wire = graph.links.find(l => l.to.node === node.id && l.to.port === port);
     assert(wire, node.id + ' missing input ' + port);
+    if (skipped?.has(wire.from.node)) return '';
     const value = result.nodes[wire.from.node].out[wire.from.port];
     assert.equal(typeof value, 'string', node.id + ' input ' + port);
     return value;
@@ -313,7 +346,8 @@ function oneSentence(graph) {
 }
 
 async function replay({ slug, graph }) {
-  const calls = { models: [], heard: [] };
+  const writer = slug === 'tutorial/choose-a-writer' ? technicalWriter(graph) : null;
+  const calls = { models: [], heard: [], writer };
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
@@ -331,8 +365,10 @@ async function replay({ slug, graph }) {
   const listeners = graph.links.filter(l => l.to.port === 'audio').map(l =>
     graph.nodes.find(n => n.id === l.to.node)).filter(n => n.type === 'llm');
   const expected = {
-    models: expectedModels(graph, result).sort(),
+    models: (writer?.models ?? expectedModels(graph, result)).sort(),
     heard: listeners.map(n => n.fields.model).sort(),
+    skipped: writer?.skipped,
+    answer: writer?.answer,
   };
   // A step that writes code asks its model again until it is done.
   const asked = list => codes ? [...new Set(list)] : list;
@@ -341,9 +377,14 @@ async function replay({ slug, graph }) {
   const steps = graph.nodes.filter(n => n.type !== 'comment');
   for (const n of steps) {
     const step = result.nodes[n.id];
-    assert.equal(step.status, 'done', n.id);
+    checkReplayStep('JavaScript', n.id, step, expected.skipped);
+    if (expected.skipped?.has(n.id)) continue;
     assert(Object.keys(step.out).length, n.id + ' produced no outputs');
-    if (n.type === 'join') checkJoin(graph, result, n);
+    if (n.type === 'join') checkJoin(graph, result, n, expected.skipped);
+  }
+  if (writer) {
+    assert.equal(result.nodes.n2.out.decision.branch, 'yes');
+    assert.equal(result.get('Answer'), writer.answer);
   }
   if (slug === 'moon-scout') {
     const pilot = rehearsal('pirate');
@@ -381,9 +422,9 @@ async function replay({ slug, graph }) {
   if (compare && !codes) {
     const defaults = referencePictures(slug, graph);
     await replayRunners(graph, inline, expected, (record, files) =>
-      provider(slug, record, null, files, defaults), defaults?.uploads);
+      provider(slug, { ...record, writer }, null, files, defaults), defaults?.uploads);
   }
-  return { steps: steps.length, requests: calls.models.length };
+  return { steps: steps.filter(n => result.nodes[n.id].status === 'done').length, requests: calls.models.length };
 }
 
 if (recipes) {

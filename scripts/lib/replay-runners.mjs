@@ -86,7 +86,13 @@ function prepare(graph, origin, inline, uploads) {
   return copy;
 }
 
-async function check(language, dir, origin, graph) {
+export function checkReplayStep(language, id, step, skipped) {
+  const idle = skipped?.has(id);
+  assert.equal(step?.status, idle ? 'skipped' : 'done', language + ' step ' + id);
+  if (idle) assert.equal(step.skipReason, 'branch', language + ' skip reason ' + id);
+}
+
+async function check(language, dir, origin, graph, expected) {
   const file = resolve(dir, 'workflow.json');
   const catalog = resolve(site, 'scripts/fixtures/example-catalogs.json');
   const env = { PATH: process.env.PATH, HOME: dir, PYTHONPATH: resolve(python, 'src'),
@@ -99,6 +105,9 @@ async function check(language, dir, origin, graph) {
   const command = language === 'Python'
     ? [process.env.PYTHON || 'python3', resolve(site, 'scripts/lib/replay-workflow.py'), file, catalog, origin]
     : [rust, 'run', file, '--base-url', origin, '--catalog', catalog, '--api-key', 'test-only'];
+  // Rust's default report omits the reason a step was skipped.
+  const branchReport = language === 'Rust' && expected.skipped?.size > 0;
+  if (branchReport) command.push('--json');
   let report;
   try {
     const { stdout } = await run(command[0], command.slice(1), {
@@ -113,12 +122,13 @@ async function check(language, dir, origin, graph) {
     }
     throw new Error(language + ': ' + reason.slice(-2000));
   }
-  assert.deepEqual(report.loadWarnings, []);
+  assert.deepEqual(branchReport ? report.warnings : report.loadWarnings, []);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.cost, 0);
+  assert.equal(branchReport ? report.costUsd : report.cost, 0);
   for (const { type, id } of graph.nodes) {
-    if (type !== 'comment') assert.equal(report.nodes[id]?.status, 'done', language + ' step ' + id);
+    if (type !== 'comment') checkReplayStep(language, id, report.nodes[id], expected.skipped);
   }
+  if (expected.answer) assert.equal(report.outputs.Answer, expected.answer, language + ' selected writer');
   assert(Object.keys(report.outputs).length, language + ' produced no results');
   for (const [key, value] of Object.entries(report.outputs)) assert(value, language + ' missing result ' + key);
 }
@@ -158,7 +168,7 @@ export async function replayRunners(graph, inline, expected, provider, uploads =
     for (const language of ['Python', 'Rust']) {
       const calls = { models: [], heard: [] };
       respond(provider(calls, origin));
-      await check(language, dir, origin, graph);
+      await check(language, dir, origin, graph, expected);
       assert.deepEqual(calls.models.sort(), expected.models, language + ' model requests or branch changed');
       assert.deepEqual(calls.heard.sort(), expected.heard, language + ' lost a wired recording');
     }
