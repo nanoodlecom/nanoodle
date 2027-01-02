@@ -396,9 +396,11 @@ async function exercise(browser, width) {
           expect(socket.getAttribute('role') === 'group' && label?.startsWith(direction + ' · ' + name),
             n.id + ' socket name ' + label);
           if (socket.dataset.ptype === 'network' && direction === 'Input') {
-            const roles = socket.dataset.port === 'network' ? ['collision', 'effects', 'steering', 'voice'].filter(role =>
-              !graph.links.some(l => l.to.node === n.id && l.to.port === role)) : [socket.dataset.port];
-            expect(roles.length && roles.every(role => label?.includes(NODE_TYPES[role + 'net'].title)),
+            // Game's open socket takes any kind that is still free. Train Network changes one of its own.
+            const roles = n.type === 'trainnet' ? ['trained'] : socket.dataset.port === 'network' ?
+              NODE_TYPES.game.inputs.filter(p => p.socket === 'network').map(p => p.name).filter(role =>
+                !graph.links.some(l => l.to.node === n.id && l.to.port === role)) : [socket.dataset.port];
+            expect(roles.length && roles.every(role => label?.includes(NODE_TYPES[networkMaker(role)].title)),
               n.id + ' missing network role in ' + label);
           }
           if (socket.matches('.disabled, .filled')) expect(socket.tabIndex < 0, n.id + ' inactive tab stop');
