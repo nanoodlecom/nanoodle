@@ -441,7 +441,7 @@ async function runGraph({ slug, graph }, candle) {
     await replayRunners(graph, inline, expected, (record, files) =>
       provider(slug, { ...record, writer }, null, files, defaults), defaults?.uploads);
   }
-  return { steps: steps.filter(n => result.nodes[n.id].status === 'done').length, requests: calls.models.length };
+  return { steps: steps.filter(n => result.nodes[n.id].status === 'done').length, requests: calls.models.length, codes };
 }
 
 if (recipes) {
@@ -449,13 +449,14 @@ if (recipes) {
   await replayRecipes({ Workflow, js, provider, expectedModels, catalog, slug });
 } else {
   const fixtures = workflowFixtures();
-  let steps = 0, requests = 0;
+  let steps = 0, requests = 0, writers = 0;
   for (const [i, example] of fixtures.entries()) {
     if (i && i % 50 === 0) console.log(`Replayed ${i}/${fixtures.length} workflows`);
     try {
       const counts = await replay(example);
       steps += counts.steps;
       requests += counts.requests;
+      if (counts.codes) writers++;
     } catch (error) {
       const details = error.result?.errors?.map(e => e.nodeId + ': ' + e.message).join(', ');
       // A failed run can carry megabytes of media in its partial result.
@@ -464,6 +465,6 @@ if (recipes) {
     }
   }
   console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
-  if (compare) console.log('Python and Rust matched every model selection and audio connection. Workflows with steps that write code ran in JavaScript only.');
+  if (compare) console.log(`Python and Rust matched model selection and audio wiring in ${fixtures.length - writers} workflows. ${writers} workflows that write code ran in JavaScript only.`);
 }
 assert.deepEqual(unexpected, []);

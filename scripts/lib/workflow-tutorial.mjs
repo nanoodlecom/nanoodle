@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { isDeepStrictEqual } from 'node:util';
-import { read, json, otherWorkflows, samples, cards, openWorkflow } from './workflow-catalog.mjs';
+import { root, read, json, otherWorkflows, samples, cards, openWorkflow } from './workflow-catalog.mjs';
 import { announced, workshop, starters, tutorials } from './example-browser.mjs';
 export { tutorialWorkflows } from './example-browser.mjs';
 
@@ -28,6 +30,36 @@ export function workflowFixtures(greeting = greetingTutorial().greeting) {
     }
   }
   return fixtures;
+}
+
+export function additionalDownloads(current) {
+  // The download beside a recording can describe an earlier run. Check that
+  // people can still open it without treating its model choices as current.
+  const originals = new Set([
+    ...samples.flatMap(s => [
+      'gallery/' + s.slug + '/graph.json',
+      ...(s.alternates || []).flatMap(a => ['gallery/' + a.graph, 'gallery/' + a.sourceGraph]),
+    ]),
+    ...readdirSync(resolve(root, '..', 'proof/graphs')).filter(f => f.endsWith('.json')).map(f => '../proof/graphs/' + f),
+  ]);
+  const archived = [...originals].map(file => ({ slug: 'original/' + file, graph: json(file) }));
+  // Direct downloads can outlive picker listings. Include retired cards and
+  // standalone lessons in inspection without replaying old model settings.
+  for (const dir of ['examples', 'guide', 'grimpack-v2']) {
+    const files = readdirSync(resolve(root, '..', dir), { recursive: true, withFileTypes: true })
+      .filter(f => f.isFile() && f.name.endsWith('.json'))
+      .map(f => relative(root, resolve(f.parentPath, f.name)).split(sep).join('/')).sort();
+    for (const file of files) {
+      if (originals.has(file)) continue;
+      const data = json(file);
+      const graph = data?.graph?.nodes ? data.graph : data;
+      if (!Array.isArray(graph?.nodes) || !Array.isArray(graph.links)) continue;
+      if (!current.some(row => isDeepStrictEqual(row.graph, graph))) {
+        archived.push({ slug: 'original/' + file, graph });
+      }
+    }
+  }
+  return archived;
 }
 
 export function snippets(page) {

@@ -8,12 +8,13 @@ import { tmpdir } from 'node:os';
 import { edits, changes } from './lib/practice.mjs';
 import { differences, preview } from './executors/contract.mjs';
 import { inspectedWithout, lacks, plain, uses } from './executors/gaps.mjs';
-import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, snippets, foxTutorial, workflowFixtures, additionalDownloads } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, read, json, samples } from './lib/workflow-catalog.mjs';
+import { root, read, json } from './lib/workflow-catalog.mjs';
 
-const interfacesOnly = process.argv.includes('--interfaces-only');
+const interfacesOnly = process.argv[2] === '--interfaces-only';
+assert(process.argv.length === (interfacesOnly ? 3 : 2), 'usage: smoke-workflow-cli.mjs [--interfaces-only]');
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
 const py = resolve(process.env.NANOODLE_PY || resolve(site, '../nanoodle-py'));
@@ -28,19 +29,9 @@ const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 const { CONTRACT } = await import(pathToFileURL(resolve(js, 'bin/report.mjs')));
 
 const { greeting, link, cli } = greetingTutorial();
-// The download beside a recording can describe an earlier run. Check that
-// people can still open it without treating its model choices as current.
-const archived = [
-  ...samples.flatMap(s => [
-    'gallery/' + s.slug + '/graph.json',
-    ...(s.alternates || []).flatMap(a => ['gallery/' + a.graph, 'gallery/' + a.sourceGraph]),
-  ]),
-  ...readdirSync(resolve(site, 'proof/graphs')).filter(f => f.endsWith('.json')).map(f => '../proof/graphs/' + f),
-];
-const fixtures = [
-  ...workflowFixtures(greeting),
-  ...archived.map(file => ({ slug: 'original/' + file, graph: json(file) })),
-];
+const current = workflowFixtures(greeting);
+const archived = additionalDownloads(current);
+const fixtures = [...current, ...archived];
 // Opening a graph never runs its steps. Include every example, even when
 // the separate execution tests run its code-writing steps in JavaScript only.
 const interfaces = {};
@@ -139,7 +130,7 @@ for (const [name, slugs] of Object.entries(gaps)) for (const slug of slugs) {
   console.log(`Known gap  ${slug}: ${runner} answers unknown-node-type for ${missing.join(', ')}. See scripts/executors/gaps.mjs.`);
 }
 const runnersChecked = rust ? 'JavaScript, Python and Rust' : 'JavaScript and Python';
-console.log(`${fixtures.length} workflow interfaces match across ${runnersChecked}, including ${archived.length} original files.`);
+console.log(`Checked ${fixtures.length} workflow interfaces across ${runnersChecked} (${current.length} for replay, ${archived.length} additional downloads).`);
 if (interfacesOnly) process.exit(0);
 
 // Copy the two introductory scripts verbatim.
