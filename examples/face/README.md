@@ -126,7 +126,7 @@ node "$NANOODLE_JS/bin/nanoodle.mjs" run examples/face/pip-local.json \
   --set sync.cues=@examples/face/pip-cues.json --out face-runs/reviewed
 ```
 
-Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.27.0"` for the released package. Use the matching versions of the SDKs with these new node types.
+Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.27.1"` for the released package. Use the matching versions of the SDKs with these new node types.
 
 ## Animate it in a game
 
