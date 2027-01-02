@@ -1,5 +1,5 @@
 {
-  "sha256": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
+  "sha256": "747039a1f7f281014a47980f72182ec2a74f47aeb91d82f6fa0c75def0de1f3b",
   "words": 11643,
   "connected": true,
   "reductions": [
@@ -1069,7 +1069,96 @@
         }
       },
       "quantizationMAE": 0.00556902,
-      "storage": "int8-rans12"
+      "storage": "int8-rans12",
+      "direction": {
+        "step": 8400,
+        "config": {
+          "steps": 14000,
+          "every": 700,
+          "tail": 0.055,
+          "ranking": "rank",
+          "physical": true,
+          "batch": 256,
+          "lr": 0.00065,
+          "dlr": 0.004,
+          "plr": 0.025,
+          "critic_width": 64,
+          "anchor": 12.0,
+          "drift": 0.04,
+          "score": 6.0,
+          "stats": 25.0,
+          "seed": 17,
+          "device": "cpu",
+          "hndl": "0.19.2",
+          "spec": "# The same particle and speaker pass through both branches.\ncontext = concat(z, speaker, delivery)\nh = linear(context, 16, name=\"cue\", bias=False)\nrms_norm(h, eps=1e-6, affine=False)\nswiglu(24, name=\"style\")\noffset = linear(80, name=\"input_projection\", bias=False)\ndelta = mul(offset, enabled)\n\n# The acoustic coordinates are in the order of the Studio 4 phrase model.\nbase = concat(z, profile)\npre = linear(base, 80, name=\"reference\", trainable=False)\nadd(pre, delta)\nleaky_relu(0.2)\nlinear(80, name=\"hidden1\", trainable=False)\nleaky_relu(0.2)\nlinear(80, name=\"hidden2\", trainable=False)\nleaky_relu(0.2)\ncurve = linear(20, name=\"readout\", trainable=False)\n",
+          "recipe": "Recipe(name='bispf_optimized', critic_formulation='bispf', model='gan', training_precision='bf16_channels_last', z_dim=16, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=8, conditioning='conditional', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=256, total_steps=14000, continuous_policy=None, lr=0.00065, d_lr_mult=6.153846153846154, prior_lr_mult=38.46153846153847, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=30.0, critic_step_mode='none', prior_reg=0.01, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='sbnp', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='dualnorm', optimizer_momentum=0.0, optimizer_smoothing=0.001, optimizer_convolution='per_offset', optimizer_convolution_rule='quintic', optimizer_svd_backend='batched', optimizer_dense_profile='default', constraint_geometry_mode='none', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=2.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='hollow', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.0, rhbi_gamma_gauge=0.0, rhbi_rapidity_screening=True, rhbi_scale_log_odds=False, rhbi_conditional_fibre='joint', rhbi_akt_horizon=False, rhbi_akt_mode='sqrt', rhbi_slack_gain=0.0, rhbi_chord_weight=0.0, rhbi_thermal_tau=0.0, rhbi_thermal_shock_mu=0.15, rhbi_settle_beta=0.0, rhbi_settle_mode='residual', rhbi_fibre_rel_blend=0.0, rhbi_step_damp=0.0, rhbi_cond_ot_weight=0.0, rhbi_cond_ot_mode='kernel_ed', rhbi_simplex_weight=0.0, rhbi_cvx_mu_gain=0.4, rhbi_simplex_chart_weight=0.0, rhbi_tail_spill_gain=0.0, rhbi_simplex_macro_settle=False, rhbi_simplex_curve_settle=False, rhbi_cond_step_damp=0.0, rhbi_ae_coord_whiten=False, rhbi_support_completion=False, t1_pullback_weight=0.0, t1_iso_weight=0.6, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=0.0, t1c_chart_capacity=256, t1c_chart_weight=0.0, t1c_halo_mult=2.1, t1c_multiscale_horizon=False, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=False, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=0.0, rgdt_fiber_residual_weight=0.0, rgdt_manifold_chart_weight=0.0)",
+          "pg": "0.20.1",
+          "torch": "2.13.0+cpu",
+          "labels": [
+            "natural",
+            "upbeat",
+            "gentle"
+          ],
+          "base": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
+          "source": "42b3614d1dea235be4872629ca3fd5eb66c286c4b735a99c15d0a90fe32633f5",
+          "training": [
+            [
+              0.2709771714922049,
+              0.7196547884187083,
+              50,
+              50
+            ],
+            [
+              0.276304469273743,
+              0.7075837988826815,
+              50,
+              50
+            ],
+            [
+              0.2594654788418708,
+              0.7322731069042315,
+              50,
+              51
+            ],
+            [
+              0.23979537861915365,
+              0.7450737750556791,
+              50,
+              50
+            ]
+          ],
+          "validation": [
+            [
+              0.2709771714922049,
+              0.7196547884187083,
+              7,
+              2
+            ],
+            [
+              0.276304469273743,
+              0.7075837988826815,
+              9,
+              6
+            ],
+            [
+              0.2594654788418708,
+              0.7322731069042315,
+              5,
+              5
+            ],
+            [
+              0.23979537861915365,
+              0.7450737750556791,
+              7,
+              11
+            ]
+          ],
+          "locked": 798
+        },
+        "priorMAE": 0.10808233916759491,
+        "parameters": 2800,
+        "normalizedMAE": 0.0055869584903120995
+      }
     },
     "accents": {
       "group": "accents",
@@ -1880,12 +1969,12 @@
     },
     "phones": {
       "group": "phones",
-      "step": 27500,
+      "step": 90000,
       "config": {
         "group": "phones",
         "extra": null,
-        "steps": 27500,
-        "every": 2500,
+        "steps": 105000,
+        "every": 5000,
         "paired": 75.0,
         "anchor": 5.0,
         "lr": 0.00064,
@@ -1901,38 +1990,38 @@
         "seed": 29,
         "pg": "0.20.1",
         "torch": "2.13.0+cpu",
-        "recipe": "Recipe(name='bispf_optimized', critic_formulation='bispf', model='gan', training_precision='bf16_channels_last', z_dim=8, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=83, conditioning='conditional', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=128, total_steps=27500, continuous_policy=None, lr=0.00064, d_lr_mult=6.25, prior_lr_mult=218.75, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=30.0, critic_step_mode='none', prior_reg=0.01, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='sbnp', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='dualnorm', optimizer_momentum=0.0, optimizer_smoothing=0.001, optimizer_convolution='per_offset', optimizer_convolution_rule='quintic', optimizer_svd_backend='batched', optimizer_dense_profile='default', constraint_geometry_mode='none', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=2.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='hollow', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.0, rhbi_gamma_gauge=0.0, rhbi_rapidity_screening=True, rhbi_scale_log_odds=False, rhbi_conditional_fibre='joint', rhbi_akt_horizon=False, rhbi_akt_mode='sqrt', rhbi_slack_gain=0.0, rhbi_chord_weight=0.0, rhbi_thermal_tau=0.0, rhbi_thermal_shock_mu=0.15, rhbi_settle_beta=0.0, rhbi_settle_mode='residual', rhbi_fibre_rel_blend=0.0, rhbi_step_damp=0.0, rhbi_cond_ot_weight=0.0, rhbi_cond_ot_mode='kernel_ed', rhbi_simplex_weight=0.0, rhbi_cvx_mu_gain=0.4, rhbi_simplex_chart_weight=0.0, rhbi_tail_spill_gain=0.0, rhbi_simplex_macro_settle=False, rhbi_simplex_curve_settle=False, rhbi_cond_step_damp=0.0, rhbi_ae_coord_whiten=False, rhbi_support_completion=False, t1_pullback_weight=0.0, t1_iso_weight=0.6, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=0.0, t1c_chart_capacity=256, t1c_chart_weight=0.0, t1c_halo_mult=2.1, t1c_multiscale_horizon=False, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=False, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=0.0, rgdt_fiber_residual_weight=0.0, rgdt_manifold_chart_weight=0.0)",
+        "recipe": "Recipe(name='bispf_optimized', critic_formulation='bispf', model='gan', training_precision='bf16_channels_last', z_dim=8, num_particles=20000, prior_kind='particles', sigma_rel=0.0, standardize=True, num_classes=83, conditioning='conditional', ucd_target='class', ucd_weight=0.02, alpha_bar=(1.0, 0.9, 0.5, 0.05, 0.0001), batch_size=128, total_steps=105000, continuous_policy=None, lr=0.00064, d_lr_mult=6.25, prior_lr_mult=218.75, betas=(0.0, 0.999), prior_betas=None, reg_arm=None, reg_coeff=1.0, reg_real_weight=1.0, reg_fake_weight=1.0, reg_kappa=1.0, reg_every=1, ebi_beta=30.0, critic_step_mode='none', prior_reg=0.01, joint_reconstruction_weight=0.0, prior_update='learned', prior_regularizer='sbnp', prior_reg_target_std=1.0, prior_reg_eps=0.0001, prior_l2=0.0, prior_proximal_strength=0.0, prior_coulomb_softening=0.1, prior_coulomb_confinement=0.35, prior_coulomb_neighbors=8, prior_sigreg_projections=32, prior_sigreg_knots=17, ema_decay=0.0, lr_anneal_start=0.6, lr_floor=1.0, network_lr_floor=1.0, network_lr_horizon_cap=None, reg_anchor_min_decay=0.9, reg_anchor_weight=0.0, direct_particle_gain=False, d_guard_ratio=0.0, d_guard_min_steps=200, latent_damping_max_rate=0.0, direct_particle_betas=(0.0, 0.9), input_noise_std=0.0, input_noise_anneal_end=0.1, output_noise_std=0.0, output_noise_warmup=0.0, encoder_mode='none', routing_temperature=0.25, distance_reduction='sum', observation_sigma=0.03, reconstruction_weight=1.0, conditional_energy_weight=0.0, conditional_energy_samples=8, masked_mixture_weight=0.0, masked_transport_weight=0.0, imputer_component_weight=0.0, kinetic_transport_weight=0.0, generator_gradient_response='none', kinetic_transport_local_weight=0.0, kinetic_transport_projections=32, amsgrad=False, critic_r1_real=True, critic_payoff_damping=True, output_noise_mode='fixed', lr_control='mobility', particle_birth_death=False, row_evidence_gate=False, table_release_rule='any', row_evidence_hot=True, row_evidence_exclude=True, row_evidence_hold=True, birth_death_space='data', serve_average=0.0, reopen_signal='data', reopen_anchor='hold', reopen_guard=None, row_evidence_null='theory', birth_death_isolation=False, birth_death_feature_scale='none', birth_death_backend='knn', birth_death_cells=64, birth_death_metric_rank=8, birth_death_chunk=256, birth_death_parent_policy='real_anchor', row_policy='independent', optimizer_family='dualnorm', optimizer_momentum=0.0, optimizer_smoothing=0.001, optimizer_convolution='per_offset', optimizer_convolution_rule='quintic', optimizer_svd_backend='batched', optimizer_dense_profile='default', constraint_geometry_mode='none', optimizer_adam_lr=None, eps=1e-08, beta2_end=None, beta2_anneal_end=0.2, reg_coeff_end=None, reg_coeff_anneal_end=0.2, loss='non_saturating', d_betas=None, d_eps=None, prior_eps=None, loss_labels=(0.0, 1.0, 1.0), adam_variant='pytorch', lr_schedule='cosine', lr_decay_rate=0.96, lr_decay_steps=50000, lr_decay_staircase=False, bispf_shape_gates=True, bispf_gate_overrides=(), prior_code_law='table', kappa_radial=1.0, rhbi_weight=0.0, rhbi_rho=2.0, rhbi_tau=2.0, rhbi_eps=0.1, rhbi_iters=8, rhbi_c_max=20.0, rhbi_beta_ell=0.1, rhbi_nn_quantile=0.25, rhbi_critic_weight=0.0, rhbi_self_coupling='hollow', rhbi_relativistic_weight=0.0, rhbi_lambda_floor=0.0, rhbi_gamma_gauge=0.0, rhbi_rapidity_screening=True, rhbi_scale_log_odds=False, rhbi_conditional_fibre='joint', rhbi_akt_horizon=False, rhbi_akt_mode='sqrt', rhbi_slack_gain=0.0, rhbi_chord_weight=0.0, rhbi_thermal_tau=0.0, rhbi_thermal_shock_mu=0.15, rhbi_settle_beta=0.0, rhbi_settle_mode='residual', rhbi_fibre_rel_blend=0.0, rhbi_step_damp=0.0, rhbi_cond_ot_weight=0.0, rhbi_cond_ot_mode='kernel_ed', rhbi_simplex_weight=0.0, rhbi_cvx_mu_gain=0.4, rhbi_simplex_chart_weight=0.0, rhbi_tail_spill_gain=0.0, rhbi_simplex_macro_settle=False, rhbi_simplex_curve_settle=False, rhbi_cond_step_damp=0.0, rhbi_ae_coord_whiten=False, rhbi_support_completion=False, t1_pullback_weight=0.0, t1_iso_weight=0.6, t1_laguerre_lr=0.015, t1_prior_row_lr=0.06, t1_max_prototypes=256, t1c_weight=0.0, t1c_chart_capacity=256, t1c_chart_weight=0.0, t1c_halo_mult=2.1, t1c_multiscale_horizon=False, t1c_grad_deconflict=0.0, t1c_cond_drift_deconflict=False, rgdt_conformal_horizon=True, rgdt_macro_slack_weight=0.0, rgdt_fiber_residual_weight=0.0, rgdt_manifold_chart_weight=0.0)",
         "init": "7ba91da28a9c750dd4878750b89c888b897ed7b2b7056c1a8f72976b87275dd3",
         "data": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
         "observation": 40,
         "condition": 83
       },
       "fit": {
-        "step": 27500,
+        "step": 90000,
         "train": [
-          0.8551145792007446,
-          1.3730905055999756,
-          0.24625441431999207,
-          0.02377973310649395
+          0.887559175491333,
+          1.3399041891098022,
+          0.22945326566696167,
+          0.05182487890124321
         ],
         "dev": [
-          0.2830449640750885,
+          0.28558698296546936,
           0.30170106887817383,
-          0.024770446121692657,
-          0.003057617461308837
+          0.05265922471880913,
+          0.003818952012807131
         ],
-        "priorRms": 0.5042568445205688,
+        "priorRms": 1.4005367755889893,
         "changedRows": 20000,
         "layerRms": [
-          0.03919122368097305,
-          0.031497884541749954,
-          0.033724237233400345,
-          0.056896526366472244,
-          0.16269904375076294
+          0.08219178766012192,
+          0.05782834812998772,
+          0.06597939133644104,
+          0.1292734444141388,
+          0.33691754937171936
         ],
-        "projectionRms": 0.008513927459716797
+        "projectionRms": 0.007913491688668728
       },
-      "shift": 0.5042568445205688,
+      "shift": 1.4005367755889893,
       "rows": [
         0,
         312,
@@ -2000,8 +2089,14 @@
         19687
       ],
       "changedInt8Rows": 64,
-      "projectionMAE": 0.00011281551996944472,
-      "projectionSpread": 0.01338039617985487
+      "projectionMAE": 0.0001287844352191314,
+      "projectionSpread": 0.010616269893944263,
+      "calibration": {
+        "sha256": "9f79fb9258840d33033c63d0862ede125aa53d43648d25056a11766acb8cc090",
+        "samples": 1024,
+        "rows": 64,
+        "limit": 127
+      }
     },
     "filter": {
       "group": "filter",

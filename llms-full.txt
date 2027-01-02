@@ -667,6 +667,10 @@ audio, 3D and decision models [work too](https://github.com/nanoodlecom/nanoodle
 Most settings of pictures and sound, such as `aspect` and the language of speech, need the
 image and the audio list in the same way.
 
+For a Speech step named `Narrator`, use `--set Narrator.response_format=mp3` to request MP3
+when the model supports it. The audio list also gives the model's speed range and any limit
+on voice instructions.
+
 With the list, a model that cannot work with what you wired is also refused before anything
 is paid: one that takes no reference, fewer pictures, or only a public link, or one that
 [needs a sound or a picture](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#what-a-model-needs)
@@ -747,9 +751,10 @@ Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main
 
 #### Long recordings and texts
 
-`transcribe` takes a recording of an hour and more, and `tts` a text of any length up to 40 times the
-limit of its model. What a model does not take whole goes out in parts, one paid request each, and
-you get one result. A recording that is no WAV needs `ffmpeg` for that.
+`transcribe` and `tts` can split long recordings and texts into up to 40 paid requests and
+return one result. For recordings in formats other than WAV, splitting requires `ffmpeg`.
+The number of Speech requests depends on the [model's limit and the split points](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#a-long-text-to-speak).
+Qwen Audio 4 TTS counts Han characters twice. Kotoba TTS measures the text in UTF-8 bytes.
 
 When a part fails or you stop the run, nothing that you paid for is lost: run the same command again,
 with the same `--out`. It sends only what is missing. The parts wait in `unfinished-parts` in that folder.

@@ -9,6 +9,7 @@ const { values: options } = parseArgs({ options: {
   out: { type: "string" },
   lines: { type: "string", default: fileURLToPath(new URL("./development.json", import.meta.url)) },
   model: { type: "string", default: fileURLToPath(new URL("../../vendor/face/voice.mjs", import.meta.url)) },
+  phones: { type: "string", default: fileURLToPath(new URL("../../vendor/face/phones.mjs", import.meta.url)) },
   speaker: { type: "string" },
   delivery: { type: "string" },
   vary: { type: "string", default: "all" },
@@ -24,7 +25,7 @@ const { voicePlanner } = await load("plan.mjs");
 const { vocalFilter } = await load("wave.mjs");
 const { voiceSettings } = await load("settings.mjs");
 const { VOICE } = await import(pathToFileURL(resolve(options.model)));
-const { PHONES } = await import("../../vendor/face/phones.mjs");
+const { PHONES } = await import(pathToFileURL(resolve(options.phones)));
 
 // PCM in a conventional little-endian, mono RIFF file.
 function wav(samples, hz) {
@@ -80,6 +81,7 @@ const items = lines.map((text, i) => {
   const rows = segments.map(s => s.row);
   return { text, spoken, file, samples: y.length, rows };
 });
-const manifest = { model, settings, vary, take: Number(options.take), hz: VOICE.hz, items };
+const spelling = createHash("sha256").update(readFileSync(options.phones)).digest("hex");
+const manifest = { model, spelling, settings, vary, take: Number(options.take), hz: VOICE.hz, items };
 writeFileSync(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(settings.speaker, items.length, "lines", out);

@@ -318,7 +318,11 @@
     if (!dictionary.hidden) readings.focus();
   };
   readings.oninput=update;
-  find("pace").oninput=find("delivery").onchange=update;
+  find("pace").oninput=update;
+  find("delivery").onchange=()=>{
+    update();
+    if (connected && !talk.disabled && line.value.trim()) say(line.value);
+  };
   toggle.onclick=()=>{connected=!connected;update();};
   find("solo").onclick=()=>{solo=true;update();};
   find("pip").onclick=()=>{solo=false;update();};

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { inlineWordmark, syncConnector } from "./lib/brand-icons.mjs";
 import { GENERATORS } from "../vendor/face/gestures.mjs";
 import { PHONES } from "../vendor/face/phones.mjs";
 import { VOICE } from "../vendor/face/voice.mjs";
@@ -61,12 +62,82 @@ const sequences = {
 const temporal = JSON.parse(text("scripts/voice/sequence-report.json"));
 assert.equal(temporal.model, voice.sha256);
 assert.equal(temporal.spelling, pronunciation.sha256);
-const release = JSON.parse(text("scripts/voice/studio4.json"));
-assert.equal(release.models.studio4.voice, voice.sha256);
-assert.equal(release.models.studio4.phones, pronunciation.sha256);
-assert.equal(release.models.studio4.bytes, voiceBytes);
-assert.deepEqual(release.models.studio4.testWords, temporal.int8Test);
+const previous = JSON.parse(text("scripts/voice/studio4.json"));
+const release = JSON.parse(text("scripts/voice/studio5.json"));
+assert.deepEqual(release.models.studio4, previous.models.studio4);
+assert.equal(release.models.studio5.voice, voice.sha256);
+assert.equal(release.models.studio5.phones, pronunciation.sha256);
+assert.equal(release.models.studio5.bytes, voiceBytes);
+assert.deepEqual(release.models.studio5.testWords, temporal.int8Test);
 assert.equal(release.game.lines, createHash("sha256").update(read("scripts/voice/watch.json")).digest("hex"));
+assert.equal(release.selection.lines, createHash("sha256").update(read("scripts/voice/delivery-dev.json")).digest("hex"));
+const cue = VOICE.delivery.direction;
+assert.deepEqual(cue.labels, ["natural", "upbeat", "gentle"]);
+const direction = voice.particlegan.delivery.direction;
+checkRecipe(direction);
+assert.equal(direction.config.pg, "0.20.1");
+assert.equal(direction.config.hndl, "0.19.2");
+assert.equal(direction.config.spec, read("scripts/voice/delivery.hndl").toString("utf8"));
+assert.equal(direction.config.base, previous.models.studio4.voice);
+assert.equal(direction.config.source, voice.particlegan.delivery.config.hash);
+assert.equal(direction.config.locked, new Set(voice.particlegan.delivery.priorIds.flat()).size);
+assert.deepEqual(direction.config.labels, cue.labels);
+assert(direction.priorMAE > 0 && direction.normalizedMAE < 0.02);
+assert.equal(cue.width, 16);
+const shape = { input: 16 * (VOICE.delivery.z + VOICE.profiles.length + cue.labels.length),
+  gate: 16 * 24, up: 16 * 24, down: 24 * 16, out: 80 * 16 };
+for (const [part, count] of Object.entries(shape)) {
+  const [step, packed] = cue[part];
+  assert(Number.isFinite(step) && step > 0);
+  const data = Buffer.from(packed, "base64");
+  assert.equal(data.length, count);
+  assert(data.some(v => v !== 0));
+}
+assert.equal(direction.parameters, Object.values(shape).reduce((n, v) => n + v, 0));
+const measurements = release.delivery;
+assert.equal(measurements.model, voice.sha256);
+assert.equal(measurements.spec, createHash("sha256").update(read("scripts/voice/delivery.hndl")).digest("hex"));
+assert.equal(measurements.split, "test");
+assert.equal(measurements.step, direction.step);
+assert.equal(measurements.rows, VOICE.delivery.gain.length * 2);
+assert(measurements.naturalParity.max < 1e-4 && measurements.styleParity.max < 1e-4);
+assert(measurements.quantiles.mean.conditioned < measurements.quantiles.mean.natural);
+const selected = release.selection.trials.find(t => t.id === release.selection.selected);
+assert.equal(selected.digest, voice.sha256);
+assert.equal(selected.recipe.seed, direction.config.seed);
+assert.equal(selected.recipe.steps, direction.config.steps);
+assert.equal(selected.matched, selected.clips);
+assert.equal(release.game.voice, voice.sha256);
+assert.equal(release.game.phones, pronunciation.sha256);
+assert.equal(release.game.reference, previous.models.studio4.voice);
+assert.equal(release.game.identicalNatural, release.game.natural.clips);
+assert.equal(release.fourTakes.voice, voice.sha256);
+assert.equal(release.fourTakes.phones, pronunciation.sha256);
+assert.equal(release.fourTakes.lines, release.game.lines);
+assert.equal(release.fourTakes.pairs, 4 * release.game.natural.clips);
+assert.equal(release.fourTakes.distinct, release.fourTakes.pairs);
+for (const label of cue.labels.slice(1)) {
+  const { current, previous } = release.game[label];
+  assert.equal(current.words, previous.words);
+  assert.equal(current.clips, release.game.natural.clips);
+  assert.equal(current.matched, current.clips);
+}
+const comparison = release.spelling;
+assert.equal(comparison.previous, previous.models.studio4.phones);
+assert.equal(comparison.current, pronunciation.sha256);
+for (const [part, count] of [[comparison.dev, temporal.int8Dev], [comparison.test, temporal.int8Test]]) {
+  assert.equal(part.words, count.words);
+  assert.equal(part.currentExact - part.previousExact, part.fixed - part.lost);
+  assert.equal(part.currentExact, Math.round(count.exact * count.words));
+}
+const bestWordFit = comparison.developmentTrials[0];
+assert.equal(bestWordFit.step, pronunciation.particlegan.step);
+assert.equal(bestWordFit.seed, pronunciation.particlegan.config.seed);
+assert.equal(bestWordFit.samples, pronunciation.particlegan.calibration.samples);
+assert.equal(bestWordFit.exact, comparison.dev.currentExact);
+assert.equal(bestWordFit.phoneEdits, comparison.dev.currentEdits);
+assert(comparison.developmentTrials.every(t => t.exact < bestWordFit.exact ||
+  (t.exact === bestWordFit.exact && t.phoneEdits >= bestWordFit.phoneEdits)));
 assert.deepEqual(pronunciation.particlegan, voice.particlegan.phones);
 assert.deepEqual(Object.keys(voice.particlegan).sort(), [...Object.keys(voiceGroups), ...Object.keys(sequences)].sort());
 function checkRecipe(info) {
@@ -259,7 +330,43 @@ assert.deepEqual(interactive.links.map(l => l.from.node + "." + l.from.port + ">
   ["rig.model>sync.mesh", "sync.model>game.mesh", "voice.network>game.voice"]);
 assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(voicePreview[1], "base64url"))), { v: 1, ...example("voice-local") });
 assert(intro.includes('href="/examples/face/starport-radio/"'));
-assert(text("examples/face/starport-radio/index.html").includes('sandbox="allow-scripts"'));
+const radioSite = "examples/face/starport-radio/";
+const comparisonPage = text(radioSite + "compare/index.html");
+const radioHome = text(radioSite + "index.html");
+assert(radioHome.includes('sandbox="allow-scripts"'));
+assert(radioHome.includes('href="compare/"') && radioHome.includes('href="compare/delivery.mp4"'));
+assert(radioHome.includes("<strong>Studio 5 videos</strong>"));
+assert(comparisonPage.includes('<link rel="canonical" href="https://nanoodle.com/' + radioSite + 'compare/">'));
+assert(!/%%(?:CORE|CLIENT|CREDITS)%%|<script[^>]+src=|speechSynthesis|<iframe/i.test(comparisonPage));
+assert(Buffer.byteLength(comparisonPage) <= 1650 * 1024, "Share one copy of the common voice weights");
+const packed = value => JSON.stringify(value).replaceAll("<", "\\u003c");
+assert(comparisonPage.includes("const voice5 = " + packed(VOICE) + ";"));
+assert(comparisonPage.includes("const phones5 = " + packed(PHONES) + ";"));
+assert(comparisonPage.includes(text("vendor/face/NOTICE.md")));
+assert(comparisonPage.includes(text("scripts/face/compare.js")));
+assert(comparisonPage.includes(syncConnector('<svg data-nano-connector="26"></svg>') + inlineWordmark()));
+assert(!comparisonPage.includes('rel="stylesheet"'), "The saved comparison must work without a server");
+const film = read(radioSite + "compare/delivery.mp4");
+assert(film.length <= 1_500_000 && film.toString("ascii", 4, 8) === "ftyp");
+assert(film.indexOf("moov") > 0 && film.indexOf("moov") < film.indexOf("mdat"));
+assert(film.includes("avc1") && film.includes("mp4a"));
+assert(read(radioSite + "compare/delivery.webp").length <= 100_000);
+const card = read(radioSite + "compare/crew.png");
+assert.equal(card.readUInt32BE(16), 1200);
+assert.equal(card.readUInt32BE(20), 630);
+for (const language of ["en", "es", "fr", "de", "pt", "ja"]) {
+  const [head, ...cues] = text(radioSite + "compare/delivery." + language + ".vtt").split("\n\n");
+  assert.equal(head, "WEBVTT");
+  // Keep native subtitles above the portrait, clear of the spoken words at the bottom.
+  assert.deepEqual(cues.map(cue => cue.split("\n")[0]), [
+    "00:00:00.400 --> 00:00:03.295 line:0",
+    "00:00:03.760 --> 00:00:06.430 line:0",
+    "00:00:06.880 --> 00:00:10.020 line:0",
+  ]);
+  assert.equal(new Set(cues.map(cue => cue.split("\n")[1])).size, 3);
+  assert.equal(new Set(cues.map(cue => cue.split("\n")[2])).size, 1);
+  assert(cues.every(cue => cue.split("\n")[2]?.trim()));
+}
 const radio = example("starport-radio");
 assert.deepEqual(radio.nodes.map(n => n.type), ["voicenet", "game"]);
 assert.deepEqual(radio.nodes[0].fields.cast.split("\n"), ["Pip = bright", "Sol = warm", "Lux = clear", "Moss = deep"]);

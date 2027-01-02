@@ -2,6 +2,12 @@
 
 [Play the game](https://nanoodle.com/examples/face/starport-radio/) · [Voice interface](README.md) · [Training notes](TRAINING.md) · [Studio 4 measurements](studio4.json) · [Earlier measurements](measurements.json)
 
+## Studio 5
+
+[Inspect the HNDL architecture, search and held-out results](DELIVERY.md) · [Measurements](studio5.json)
+
+The delivery label changes the input to the phrase ParticleGAN. In 384 styled speech samples, every character matched its reference voice. Whisper counted 11 edits, down from 12. Wav2Vec2 counted 74, up from 66. Mean predicted quality fell by 0.021 points. The new pronunciation network got 175 more held-out words exactly right. In the game test it produced the same readings as the previous spelling network, so the changes in these clips come from the new delivery path.
+
 ## Studio 4
 
 Studio 4 keeps all four characters and uses [conditional ParticleGAN for all eleven generators](SEQUENCES.md). The spelling generator got 344 more held-out words exactly right. On complete lines, the outcome depended on the material. The automatic quality estimates were close. These tests cannot tell us which voice people prefer.
