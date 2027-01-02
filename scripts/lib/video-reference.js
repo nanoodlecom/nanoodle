@@ -1098,6 +1098,53 @@ function videoMode(type, it, opts, refs){
   if(refs && type!=="vedit" && !/^(auto|reference)/.test(value)) value = kept.find(v=> /^reference/.test(v)) || value;
   return { key:key, value:value, def:def };
 }
+// Fabric's general resolution list is the union of both versions. A stale
+// size outside that list resets to the chosen version's default. A listed
+// choice from the other version must stop before an unrelated step runs.
+function fabricJob(id, pricing, params, fields){
+  const versions = pricing?.versions;
+  if(id!=="veed-fabric-1.0" || !versions || typeof versions!=="object" || Array.isArray(versions) || !Object.keys(versions).length) return null;
+  const opts = fields?.modelOpts || {};
+  const version = Object.hasOwn(opts, "version") ? opts.version : pricing.default_version ?? params?.version?.default ?? "1.0";
+  const row = typeof version==="string" && Object.hasOwn(versions, version) && versions[version], rates = row?.per_second_by_resolution;
+  if(!row) return { error:t("Choose a listed Fabric version.") };
+  if(!rates || !Object.keys(rates).length) return { row };
+  const choices = params?.resolution?.options;
+  let resolution = fields?.resolution;
+  if(resolution==null || resolution==="") resolution = opts.resolution ?? row.default_resolution;
+  else if(Array.isArray(choices) && choices.length && !choices.some(o=> (o?.value ?? o)===resolution)) resolution = row.default_resolution;
+  if(resolution!=null && (typeof resolution!=="string" || !Object.hasOwn(rates, resolution)))
+    return { row, error:t("Choose a resolution supported by this Fabric version.") };
+  return { row, resolution, rate:rates[resolution] };
+}
+// The allowed track length changes with the version too.
+function avatarSoundLimit(it, fields, pendingVersion){
+  const fabric = fabricJob(it?.id, it?.pricing, it?.params, fields);
+  if(fabric){
+    let maximum = 0;
+    for(const row of pendingVersion ? Object.values(it.pricing.versions) : [fabric.row]){
+      const limit = row?.maximum_duration;
+      if(!Number.isFinite(limit) || limit<=0) return null;
+      maximum = Math.max(maximum, limit);
+    }
+    return maximum;
+  }
+  if(it?.audioMax || !AVATAR_TRACK_MODELS.has(it?.id)) return it?.audioMax;
+  return avatarAudioMax({ ...it, supported_parameters:it.params });
+}
+const AVATAR_PLAN = Symbol("Avatar input metadata");
+// The two senders share the effective setting. An option from an advanced
+// workflow supplies a missing dimension, never overriding a dimension wire.
+function fabricFields(type, it, fields){
+  const job = type==="lipsync" && fabricJob(it?.id, it?.pricing, it?.params, fields);
+  if(!job?.resolution) return fields;
+  const fixed = { ...fields, resolution:job.resolution };
+  if(fields.modelOpts && Object.hasOwn(fields.modelOpts, "resolution")){
+    fixed.modelOpts = { ...fields.modelOpts };
+    delete fixed.modelOpts.resolution;
+  }
+  return fixed;
+}
 // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
@@ -1457,6 +1504,16 @@ const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(o
 // A prompt that is already known can replace, or clear, the saved prompt.
 function plannedVideoInputs(n, it, ports, links, find){
   const inputs = Object.fromEntries(ports.map(port=> [port, true]));
+  if(n.type==="lipsync" && AVATAR_TRACK_MODELS.has(it.id)){
+    const pending = port=>{
+      const wire = it.id==="veed-fabric-1.0" && inputs[port] && links.find(l=> l.to.node===n.id && l.to.port===port);
+      return wire && sureText(wire, links, find)===undefined;
+    };
+    const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
+    const measured = wire && AVATAR_AUDIO_SECS.get(avatarAudioSource(find(wire.from.node), wire.from.port, links));
+    inputs[AVATAR_PLAN] = { measured, sizePending:pending("resolution"),
+      versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
+  }
   if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
     const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
     const value = sureText(wire, links, find);
@@ -1470,6 +1527,14 @@ function plannedVideoInputs(n, it, ports, links, find){
 function videoInputError(type, it, opts, inp, node, model, fields){
   const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
+  if(type==="lipsync" && AVATAR_TRACK_MODELS.has(it?.id)){
+    const plan = inp[AVATAR_PLAN], fabric = fabricJob(it.id, it.pricing, it.params, fields);
+    if(fabric?.error && !(fabric.row && (plan?.sizePending || plan?.versionPending))) return named(fabric.error);
+    if(plan?.measured){
+      const problem = avatarLengthProblem(plan.measured, avatarSoundLimit(it, fields, plan.versionPending));
+      if(problem) return named(problem);
+    }
+  }
   if(pixverseFal(it?.id ?? fields?.model, opts)){
     const problem = pixverseFalProblem(type, opts, inp, fields);
     if(problem) return named(problem);
@@ -2168,7 +2233,7 @@ function pruneAvatarAudio(graph){
   // each time a previous measurement repaints a large workflow.
   for(const { from, to } of graph.links){
     if(to.port!=="audio" && to.port!=="audio2") continue;
-    unused.delete(avatarAudioSource(sources.get(from.node), from.port));
+    unused.delete(avatarAudioSource(sources.get(from.node), from.port, graph.links));
     if(!unused.size) return;
   }
   for(const url of unused){
@@ -2176,22 +2241,38 @@ function pruneAvatarAudio(graph){
     AVATAR_AUDIO_SECS.delete(url);
   }
 }
+// Browsers reject valid PCM at very low sample rates. The app already
+// bundles the recording reader. Use it only on a local WAV, never a URL.
+const INLINE_WAV = /^data:audio\/(?:x-)?wave?;base64,/i;
+async function avatarPcmSeconds(url){
+  if(!INLINE_WAV.test(url) || typeof loadMediaTools!=="function") return null;
+  try{
+    const media = await loadMediaTools();
+    const bytes = typeof dataUrlToBytes==="function" ? dataUrlToBytes(url) : await window.NanoodleEngine.mediaArrayBuffer(url);
+    return media.pcmWavSeconds(bytes);
+  }catch{ return null; }
+}
 function cachedAvatarSeconds(url, refresh){
   if(AVATAR_AUDIO_SECS.has(url)) return AVATAR_AUDIO_SECS.get(url);
   if(AVATAR_AUDIO_READS.has(url)) return null;   // pending or unreadable
-  const token = Symbol();
-  AVATAR_AUDIO_READS.set(url, token);
-  cleanVoiceMediaSeconds(url, false).then(seconds=>{
+  const reading = cleanVoiceMediaSeconds(url, false).then(async seconds=>{
     // A removed recording may even have been reconnected in the meantime.
-    if(AVATAR_AUDIO_READS.get(url)!==token || !(seconds>0)) return;
+    if(AVATAR_AUDIO_READS.get(url)!==reading) return;
+    if(!(seconds>0)) seconds = await avatarPcmSeconds(url);
+    if(AVATAR_AUDIO_READS.get(url)!==reading || !(seconds>0)) return;
     AVATAR_AUDIO_SECS.set(url, seconds);
     refresh();
   });
+  AVATAR_AUDIO_READS.set(url, reading);
   return null;
 }
 // An upload already has a file before its first run. Do not open a link
 // from a shared workflow for a price, or measure a replaced recording.
-function avatarAudioSource(src, port){
+function avatarAudioSource(src, port, links){
+  if(links && port==="text" && /^(text|choice)$/.test(src?.type) && !links.some(l=> l.to.node===src.id)){
+    const value = writtenText(src).trim();
+    return INLINE_WAV.test(value) ? value : "";
+  }
   if(src?.type==="aupload"){
     const { audio, url } = src.fields || {};
     if(typeof audio==="string" && /^(data:|blob:|examples\/)/i.test(audio)) return audio;
@@ -2200,12 +2281,32 @@ function avatarAudioSource(src, port){
   const held = src?.out?.[port];
   return held && typeof currentResult==="function" && currentResult(src) ? held : "";
 }
+const AVATAR_TRACK_MODELS = new Set(["pixverse/music-video/vibemv", "lightricks/ltx-2.5/fast", "lightricks/ltx-2.5/pro",
+  "davinci-magihuman", "veed-fabric-1.0", "heygen/avatar-6", "heygen/avatar-6/turbo", "pruna-ai/p-video-2-pro/text-to-video"]);
+function avatarLengthProblem(secs, max){
+  return max>0 && secs>+max+0.2
+    ? t("This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.").replace("{secs}", Math.ceil(secs)).replace("{max}", max) : "";
+}
+async function avatarRunSeconds(url, model){
+  if(!AVATAR_TRACK_MODELS.has(model)) return cleanVoiceMediaSeconds(url, false);
+  return AVATAR_AUDIO_SECS.get(url) ?? await cleanVoiceMediaSeconds(url, false) ?? await avatarPcmSeconds(url);
+}
+// Finish reading an available local recording before a version with a
+// length limit can start an unrelated paid step. A pending wire must wait.
+async function readAvatarInput(n, links, find){
+  if(!AVATAR_TRACK_MODELS.has(n?.fields.model)) return;
+  const wire = links.find(l=> l.to.node===n.id && l.to.port==="audio");
+  const url = wire && avatarAudioSource(find(wire.from.node), wire.from.port, links);
+  if(!url || !/^(data:|blob:|examples\/)/i.test(url)) return;
+  avatarMeasuredSecs(url);
+  await AVATAR_AUDIO_READS.get(url);
+}
 // Keep the track length before billable rounding. An estimated Speech
 // script cannot establish whether a track is within an input limit.
-function avatarTrack(g, id, port, find = key=>g.nodes.find(n=> n.id===key)){
+function avatarTrack(g, id, port, find = key=>g.nodes.find(n=> n.id===key), model){
   const al = g.links.find(l=> l.to.node===id && l.to.port===port), src = al && find(al.from.node);
   const tl = src && g.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && find(tl.from.node);
-  const measured = avatarMeasuredSecs(avatarAudioSource(src, al?.from.port));
+  const measured = avatarMeasuredSecs(avatarAudioSource(src, al?.from.port, AVATAR_TRACK_MODELS.has(model) && g.links));
   const saved = src?.type!=="tts" && parseFloat(src?.fields?.duration);
   const seconds = measured>0 && isFinite(measured) ? +measured : saved>0 && isFinite(saved) ? saved : null;
   return { src, ts, measured, seconds };
@@ -2216,12 +2317,20 @@ function avatarBill(type, fields, voice, track, ctx, pricing){
   if(type!=="lipsync") return voice;
   const id = fields.model;
   if(id==="lightricks/ltx-2.5/fast" || id==="lightricks/ltx-2.5/pro"){
-    if(voice.duration==null || !(pricing?.per_second_by_resolution?.["1080p"]>0)) return null;
-    return { ...voice, resolution:"1080p" };
+    if(voice.duration==null || pricing?.currency!=="USD" || !(pricing.per_second_by_resolution?.["1080p"]>0)) return null;
+    return { duration:Math.ceil(track ?? voice.duration), resolution:"1080p" };
   }
   if(id==="pixverse/music-video/vibemv"){
-    if(!(track>=10 && track<=360)) return null;
-    return { duration:Math.ceil(track) };
+    // The reviewed rates are in the tier labels. Do not reuse the site's
+    // fallback table if the catalog changes its minimum, rates or job.
+    const pp = ctx.params, p = pricing || {}, rates = p.per_second_by_resolution;
+    const resolution = videoSourceOption(ctx, "resolution", fields.resolution || videoSettingDefault(ctx, "resolution"));
+    const tiers = pp?.resolution?.options, tier = Array.isArray(tiers) && tiers.find(o=> o?.value===resolution), rate = rates?.[resolution];
+    if(!(track>=10 && track<=360) || p.currency!=="USD" || p.minimum!==0.6 || !tier || pp.audio_url?.required!==true
+      || rates?.["720p"]!==0.06 || rates?.["1080p"]!==0.09 || !/^(720p|1080p)$/.test(resolution)
+      || tier.label!=null && tier.label!==resolution+" ($"+rate+"/second)"
+      || Object.keys(p).some(k=> !["currency","minimum","note","default_resolution","default_duration","per_second_by_resolution"].includes(k))) return null;
+    return { duration:Math.ceil(track), resolution };
   }
   if(id!=="davinci-magihuman" && id!=="wan-25" && id!=="pixverse-v7") return voice;
   const d = ctx.params?.duration;
@@ -2240,6 +2349,28 @@ function avatarBill(type, fields, voice, track, ctx, pricing){
 // No measured or inferred voice on a generic model leaves the usual clip
 // estimate in place. An unsupported track on a known route has no price.
 function avatarUnitUsd(type, fields, voice, track, pricing, ctx, refCount, videoWired, modelFilter){
+  if(type==="lipsync"){
+    if(videoLostMode(type, ctx, fields.modelOpts)) return null;
+    const fabric = fabricJob(fields.model, pricing, ctx.params, fields);
+    if(fabric){
+      if(fabric.error || pricing.unit!=="USD/input_audio_second" || !(fabric.rate>0)) return null;
+      const raw = track ?? voice.duration, min = +fabric.row.minimum_billable_duration, max = +fabric.row.maximum_duration;
+      if(!(raw>0 && raw<=max && min>0 && min<=max)) return null;
+      // Some rows repeat the default version's rates at the top level.
+      // A disagreement leaves two prices for the same job.
+      const base = pricing.per_second_by_resolution, def = pricing.versions[pricing.default_version]?.per_second_by_resolution;
+      if(base && def && Object.keys(def).length && (Object.keys(base).length!==Object.keys(def).length
+        || Object.entries(def).some(([k, rate])=> base[k]!==rate))) return null;
+      return Math.max(Math.ceil(raw), min) * fabric.rate;
+    }
+    if((fields.model==="heygen/avatar-6" || fields.model==="heygen/avatar-6/turbo") && pricing?.unit==="generated_video_second" && pricing.maximum_input_audio_seconds>0){
+      if(voice.duration==null || (track ?? voice.duration)>pricing.maximum_input_audio_seconds) return null;
+    }
+    if(fields.model==="pruna-ai/p-video-2-pro/text-to-video" && fields.modelOpts?.generation_mode==="talking-avatar"){
+      const raw = track ?? voice.duration;
+      if(!(raw>=1 && raw<=180)) return null;
+    }
+  }
   const bill = avatarBill(type, fields, voice, track, ctx, pricing);
   if(!bill) return null;
   if(bill.duration==null) return undefined;
