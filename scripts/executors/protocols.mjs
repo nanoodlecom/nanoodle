@@ -50,8 +50,12 @@ const compatibility = "jobs/video-compatibility#";
 const pixverse = "jobs/pixverse-provider#";
 const fabric = "jobs/video-fabric#";
 const fabricDefaults = fabric + "version-defaults";
-const videoCase = id => [magixx, compatibility, pixverse, fabric].some(prefix => id.startsWith(prefix));
+const speakers = "jobs/video-speakers#";
+const videoCase = id => [magixx, compatibility, pixverse, fabric, speakers].some(prefix => id.startsWith(prefix));
 const videoRefusals = new Map([
+  ...["pair-needs-right", "pair-needs-primary", "pair-needs-both-settings", "mode-needs-right", "people-needs-right"]
+    .map(name => [speakers + name, ["missing-input", "LLM", "Avatar / lipsync"]]),
+  ...["mode-single", "people-single"].map(name => [speakers + name, ["unsupported-model-input", "LLM", "Avatar / lipsync"]]),
   [fabric + "version-audio-ceiling", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
   // The writer feeds the version port here. Only the avatar is a graph output.
   [fabric + "beyond-every-version", ["unsupported-model-input", "Avatar / lipsync"]],
@@ -88,6 +92,7 @@ const videoRefusals = new Map([
 ]);
 const videoSubmissions = new Map([
   [fabricDefaults, 5],
+  [speakers + "speaker-inputs", 6], [speakers + "speaker-overrides", 4],
   [compatibility + "compatible-jobs-and-wired-replacements", 4],
   [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
   [magixx + "first-frame-plus-nine-references", 1], [magixx + "source-edit-and-extension", 3],
@@ -216,6 +221,27 @@ function checkDestinations(value, id) {
   }
 }
 
+// Each speaker job identifies its exact request by the prompt. The fixed
+// pair can also carry the primary recording alongside two saved URLs.
+function speakerRequests(jobs, requests) {
+  const sound = value => typeof value === "string" && /^https:\/\/(?:files|cdn)\.example\/[^/]+\.wav$/.test(value);
+  return jobs.every(({ id, type, fields }) => {
+    const body = requests.find(r => r?.bodyExact?.prompt === id)?.bodyExact;
+    if (type !== "lipsync" || !body || body.model !== fields?.model) return false;
+    const pair = sound(body.left_audio) && sound(body.right_audio) && body.left_audio !== body.right_audio;
+    if (body.model === "longcat-avatar-1.5/multi") {
+      const saved = fields.modelOpts;
+      return pair && (saved?.left_audio ? sound(body.audioUrl) && body.left_audio === saved.left_audio &&
+        body.right_audio === saved.right_audio : !("audioUrl" in body));
+    }
+    const longcat = body.model === "longcat-avatar-1.6";
+    if (!longcat && body.model !== "infinitetalk") return false;
+    const mode = longcat ? body.generation_mode : body.people;
+    if (mode === "single") return sound(body.audioUrl) && !("left_audio" in body || "right_audio" in body);
+    return mode === (longcat ? "multi" : "two") && pair && !("audioUrl" in body);
+  });
+}
+
 export function basicCases(entries) {
   const selected = entries.filter(c => videoCase(c.id) || samples.some(s => c.id.includes(s)));
   const seen = new Set();
@@ -256,6 +282,8 @@ export function basicCases(entries) {
       const { exit, refused, runError } = fixture.expect ?? {};
       if ((fixture.command ?? "run") !== "run" || exit !== 1 || typeof refused !== "string" ||
           (videoRefusals.has(id) && (refused !== "movie" || fixture.expect.requestCount || fixture.expect.requests?.length)) ||
+          (id.startsWith(speakers) && (!fixture.graph.nodes.some(n => n.id === "writer" && n.type === "llm") ||
+            fixture.graph.links?.some(l => l.from.node === "writer" || l.to.node === "writer"))) ||
           !fixture.graph.nodes.some(n => n.id === refused) || (runError?.code ?? runError) !== code) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
       }
@@ -263,15 +291,17 @@ export function basicCases(entries) {
     if (videoSubmissions.has(id)) {
       const { exit = 0, requests, requestCount } = fixture.expect ?? {};
       const jobs = fixture.graph.nodes.filter(n => ["ivideo", "tvideo", "lipsync", "vedit"].includes(n.type));
-      const count = videoSubmissions.get(id), poll = id === fabricDefaults;
+      const count = videoSubmissions.get(id), poll = id === fabricDefaults || id.startsWith(speakers);
       const last = Array.isArray(requests) && requests.at(-1);
       if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
           fixture.expect.ordered || jobs.length !== count ||
           fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
           requests.length !== count + Number(poll) || (requestCount !== undefined && requestCount !== count * (poll ? 2 : 1)) ||
           (poll && (last?.method !== "GET" || last.path !== "/api/video/status?requestId=run-1" || last.auth !== true || last.times !== count)) ||
+          (id.startsWith(speakers) && !speakerRequests(jobs, requests.slice(0, count))) ||
           requests.slice(0, count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
-            (r.times ?? 1) !== 1 || !r.bodyExact?.model || (poll && (r.bodyExact.model !== "veed-fabric-1.0" || r.auth !== true)))) {
+            (r.times ?? 1) !== 1 || !r.bodyExact?.model || (poll && r.auth !== true) ||
+            (id === fabricDefaults && r.bodyExact.model !== "veed-fabric-1.0"))) {
         throw new Error("Keep every exact video request in " + id + ".");
       }
     }

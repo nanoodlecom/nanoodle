@@ -900,6 +900,39 @@ assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
     assert.throws(() => testVersions(changes), /exact video request/);
   }
 }
+{
+  const speakers = "jobs/video-speakers#";
+  const left = "https://files.example/left.wav", right = "https://files.example/right.wav";
+  const both = { left_audio: left, right_audio: right };
+  const mode = "longcat-avatar-1.6", people = "infinitetalk";
+  const bodies = [
+    { model: mode, generation_mode: "single", audioUrl: left }, { model: mode, generation_mode: "multi", ...both },
+    { model: people, people: "single", audioUrl: left }, { model: people, people: "two", ...both },
+  ];
+  const nodes = bodies.map(({ model }, i) => ({ id: "av" + i, type: "lipsync", fields: { model } }));
+  const requests = bodies.map((b, i) => ({ method: "POST", path: "/api/generate-video", auth: true, bodyExact: { prompt: nodes[i].id, ...b } }));
+  requests.push({ method: "GET", path: "/api/video/status?requestId=run-1", auth: true, times: 4 });
+  const submit = requests => basicCases([{ id: speakers + "speaker-overrides", case: { graph: { nodes, links: [] }, expect: { requests } } }]);
+  assert.equal(submit(requests).length, 1);
+  for (const alter of [
+    r => { delete r[1].bodyExact.right_audio; }, r => { r[3].bodyExact.left_audio = right; },
+    r => { r[0].bodyExact.left_audio = left; }, r => { r[2].bodyExact.people = "two"; },
+    r => { r[0] = r[2]; }, r => { r[0].auth = false; }, r => { r.pop(); },
+  ]) {
+    const changed = structuredClone(requests);
+    alter(changed);
+    assert.throws(() => submit(changed), /exact video request/);
+  }
+  const writer = { id: "writer", type: "llm", fields: { model: "chat", prompt: "Write" } };
+  const movie = { ...nodes[0], id: "movie" };
+  const expect = { exit: 1, refused: "movie", runError: "missing-input", requestCount: 0 };
+  const refuse = (name, nodes, change) => basicCases([{ id: speakers + name, case: { graph: { nodes, links: [] }, expect: { ...expect, ...change } } }]);
+  assert.equal(refuse("mode-needs-right", [writer, movie]).length, 1);
+  assert.throws(() => refuse("mode-needs-right", [movie]), /before any provider request/);
+  assert.throws(() => refuse("mode-needs-right", [writer, movie], { requestCount: 1 }), /before any provider request/);
+  assert.throws(() => refuse("mode-single", [writer, movie]), /before any provider request/);
+  assert.throws(() => refuse("new-mode", [writer, movie]), /new video job/);
+}
 const destination = "http://127.0.0.1:8787/v1/chat/completions";
 const endpoint = (fields, extra = {}, links = []) => ({ id: "endpoint/requests#chat-with-system-next",
   case: { graph: { nodes: [{ id: "e", type: "endpoint", fields }], links }, ...extra } });
