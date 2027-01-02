@@ -550,3 +550,21 @@ export function replayCases(spec, entries) {
   }
   return { cases, inputs, settings };
 }
+
+// Removing a flag but leaving the value in the file can reproduce the exact
+// same request. Record which addresses are actually supplied as arguments.
+export function replayFields(cases) {
+  return Object.fromEntries(cases.map(({ name, graph, inputs, settings }) => {
+    const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+    const keys = { inputs: Object.keys(inputs ?? {}).sort(), settings: Object.keys(settings ?? {}).sort() };
+    for (const key of [...keys.inputs, ...keys.settings]) {
+      const dot = key.indexOf("."), node = nodes.get(key.slice(0, dot)), field = key.slice(dot + 1);
+      if (dot < 1 || !node) throw new Error("Unknown replay target " + name + " " + key);
+      if (!Object.hasOwn(node.fields ?? {}, field)) continue;
+      if (node.type === "endpoint" && field === "url" && node.fields.url === "{{base}}/unexpected" &&
+          settings?.[key] !== node.fields.url) continue;
+      throw new Error("Replay would reuse the saved value in " + name + " " + key);
+    }
+    return [name, keys];
+  }));
+}

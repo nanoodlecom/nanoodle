@@ -17,7 +17,7 @@ import { checkGapAnswers, checkGapFixtures, checkGaps, deal, fullKit, gapRounds,
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
-import { badNetwork, candidates, guardProbes, inputCases, noExamples, overrideCoverage, overrides, probes, replayCases, settingRefusals, trainedGame } from "./executors/probes.mjs";
+import { badNetwork, candidates, guardProbes, inputCases, noExamples, overrideCoverage, overrides, probes, replayCases, replayFields, settingRefusals, trainedGame } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
 import { basicCases, caseId, checkBasicCoverage, checkRuns, checkTraceIds, comparableTraces, mockCoverage, networkMetadata, payload, protocols, restoreCaseIds, resultShape, stageCases, traceEvidence } from "./executors/protocols.mjs";
@@ -544,6 +544,16 @@ const reviewedRun = {
   full: { js: { pass: 7, fail: 0, skip: 1 } },
 };
 const passed = markdown(reviewedRun);
+const traceSummary = markdown({ ...reviewedRun, ok: false, counts: {
+  incoming: 90, outgoing: 35, refused: 12, choices: 28, bounds: 9, inputFields: 7, replayInputs: 5, replaySettings: 3,
+}, protocolEvidence: { mock: { a: {}, b: { sha256: "private" } }, replay: { a: {}, b: {} } }, changes: [
+  { path: "contract.replayFields.movie.settings", change: "removed", before: "movie.quality" },
+] });
+assert.match(traceSummary, /90 input wires · 35 output wires · 12 rejected wires/);
+assert.match(traceSummary, /28 choices · 9 numeric bounds · 7 CLI input fields/);
+assert.match(traceSummary, /2 saved traces · 2 replays with 5 inputs and 3 settings/);
+assert.match(traceSummary, /CLI replays/);
+assert.doesNotMatch(traceSummary, /private/);
 const chatSummary = markdown({ ...reviewedRun, ok: false,
   counts: { chatModels: 17, chatRequestCases: 10, chatRequests: 85 },
   chatRequests: { js: { pass: 9, fail: 1, skip: 0 } },
@@ -1230,6 +1240,10 @@ assert.deepEqual(transformed.settings, { "r.mode": "fill", "r.focusX": "0" });
 assert.equal(transformed.assets.picture.fixture, fromHere("./executors/sample.png"));
 assert.deepEqual(transformed.graph.nodes.map(n => n.fields), [{}, {}, { width: 20 }, { text: "locked", locked: true }]);
 assert.equal(flagSource.graph.nodes[2].fields.focusX, 0);
+assert.deepEqual(replayFields(replay.cases), { one: { inputs: ["p.image", "t.text"], settings: ["r.focusX", "r.mode"] } });
+assert.throws(() => replayFields([{ ...transformed, graph: flagSource.graph }]), /saved value/);
+assert.throws(() => replayFields([{ ...transformed, inputs: { "absent.text": "hello" } }]), /Unknown replay target/);
+assert.throws(() => replayFields([{ ...safeEndpoint, settings: { "e.url": "{{base}}/unexpected" } }]), /saved value/);
 const layers = { nodes: [{ id: "out", type: "composite", fields: { layout: "layer", scale2: 25, x2: 0, z7: "1" } }],
   links: ["image", "image2", "image7"].map(port => ({ to: { node: "out", port } })) };
 const replayLayers = graph => replayCases(spec, [{ id: "layers", case: { graph } }]).cases[0];

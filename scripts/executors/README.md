@@ -490,8 +490,19 @@ versions, deployment and upstream commits must stay current through the last
 check. The job compares the actual case names in `basicCases` with the
 reviewed selection for all seven groups. Every CLI must pass that entire
 selection, except for the steps on the list of [known gaps](#known-gaps).
-A case name that ends in `@js` or `@py+rs` ran only there. It also checks the expected number of graph inspections and
-individual price cases, including groups with several prices. It rebuilds
+A case name that ends in `@js` or `@py+rs` ran only there.
+
+The job reconstructs the graph inspections from the reviewed nodes and
+checks the reported input and output wires, rejected links, settings,
+choices, numeric bounds and CLI overrides. An incomplete report fails
+even if the CLI returned success. The job checks each claim in
+`mockCoverage` against the node types in `fixtures.mockNodes` and the
+recorded result for that case. A Train Network refusal cannot count as
+completed training. Face Rig's specific HTTP error counts only as a
+request check.
+
+The job also checks individual price cases, including groups with
+several prices. It rebuilds
 the audio price and speech request inventories from the reviewed model
 list, verifies their digests and requires every speech batch in the catalog
 checks. The report must include all speech models and requests and the
@@ -795,6 +806,16 @@ correct number of audio quotes on each surface.
   endpoint again. Endpoint replays keep a different mock URL in the graph so
   a missed `--set` fails on the mock instead of reaching a local service.
   A case already using CLI overrides keeps its original test.
+  The report lists each replay's input and setting addresses in
+  `replayFields`. Removing an override fails the check even when the
+  saved value would produce an identical request.
+- Records one entry per scenario under `protocolEvidence.mock` and
+  `protocolEvidence.replay`. Each entry gives the number of requests and
+  a SHA-256 digest of the normalized requests, exit status and result.
+  The CLIs are compared before recording the shared trace. A refusal
+  with zero requests needs its own entry. The production job recomputes
+  both sets from the reviewed traces and rejects an omitted case or a
+  changed request or response.
 - The full run sends five [local chat requests](chat-requests.mjs) per CLI
   for all 609 [indexed](model-index.json) and two [unlisted](chat-legacy.json)
   chat models. It tries

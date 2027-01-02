@@ -34,6 +34,7 @@ function area(path) {
   }
   if (/^contract\.fixtures\.(?:estimates|estimateCases|chat|decision)(?:\.|$)/.test(path)) return "Price fixtures";
   if (/^contract\.fixtures\.http\./.test(path)) return "HTTP fields and routes";
+  if (/^contract\.fixtures\.mockNodes\b/.test(path)) return "Simulated requests";
   if (/^contract\.protocols\./.test(path)) {
     return /\.requests\b/.test(path) ? "Recorded requests" : "Recorded results and traces";
   }
@@ -48,6 +49,7 @@ function area(path) {
     report: "Report schema", cli: "CLI interface",
     imageOptions: "Image options", videoOptions: "Video options", fixtures: "Shared cases",
     sharedAssets: "Shared runtime assets", bundles: "Bundled modules and exports", basicCases: "Basic cases",
+    replayFields: "CLI replays",
     sync: "Generated and shared files", freshness: "Revisions",
     deployment: "Deployed files", releases: "Published versions",
     site: "Editor and engine", apps: "Directory apps", inspect: "CLI inspections", workflow: "Workflow runs",
@@ -112,6 +114,13 @@ export function markdown(report) {
     " · Python " + code(report.guide.py || "missing") + " · Rust " + code(report.guide.rs || "missing"), "");
   if (counts.types && counts.kitCases) lines.push(counts.types + " node types · " + counts.settings + " settings · " +
     counts.inspections + " CLI inspections · " + counts.kitCases + " cases in the inventory", "");
+  if (counts.incoming && counts.outgoing) lines.push(counts.incoming + " input wires · " + counts.outgoing +
+    " output wires · " + counts.refused + " rejected wires", "");
+  if (counts.choices && counts.bounds) lines.push(counts.choices + " choices · " + counts.bounds + " numeric bounds · " +
+    counts.inputFields + " CLI input fields", "");
+  if (report.protocolEvidence?.mock && report.protocolEvidence.replay) lines.push(Object.keys(report.protocolEvidence.mock).length +
+    " saved traces · " + Object.keys(report.protocolEvidence.replay).length + " replays with " +
+    counts.replayInputs + " inputs and " + counts.replaySettings + " settings supplied through CLI flags", "");
   if (report.estimates) {
     const { shared, sourceVideo, audio, chat, decision, surfaces } = report.estimates;
     lines.push(shared + " shared price cases per SDK and " + sourceVideo +

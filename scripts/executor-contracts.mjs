@@ -20,7 +20,7 @@ import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
-import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
+import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, replayFields, settingRefusals } from "./executors/probes.mjs";
 import { basicCases, caseId, checkBasicCoverage, checkRuns, checkTraceIds, comparableTraces, mockCoverage, protocols, restoreCaseIds, stageCases, traceEvidence } from "./executors/protocols.mjs";
 import { checkProvider, legacyVideo, reviewedVideo } from "./executors/provider.mjs";
 import { checkReleases, installPins, readPublication } from "./executors/releases.mjs";
@@ -304,6 +304,10 @@ async function verify(options, temp) {
   try {
     batch = stageCases(basicCases(entries), kit, temp, baseline?.fixtures);
     fixtures.files = batch.files;
+    // The released packages don't include the kit. Keep just the node declarations
+    // so CI can check which step actually finished in each recorded response.
+    fixtures.mockNodes = Object.fromEntries(batch.selected.map(({ id, case: fixture }) =>
+      [id, Object.fromEntries(fixture.graph.nodes.map(n => [n.id, n.type]))]));
   } catch (error) {
     // Still report independent browser, inspect and input compatibility.
     state.error = error.message;
@@ -311,7 +315,7 @@ async function verify(options, temp) {
   // Surface changed declarations as soon as they are available. Retain them
   // in the report even if a later CLI or provider fixture fails to start.
   const current = { ...snapshot(spec, site, schema), cli, imageOptions, sharedAssets, bundles, fixtures, provider: priceInventory(video) };
-  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined }, current, state.changes);
+  if (baseline) differences("contract", { ...baseline, protocols: undefined, basicCases: undefined, replayFields: undefined }, current, state.changes);
   else state.changes.push({ path: "contract", change: "added", after: "no reviewed baseline" });
   if (state.changes.length) log(state.changes.length + " changes before execution, including " +
     preview(state.changes, 6).map(c => c.path).join(", "));
@@ -421,6 +425,8 @@ async function verify(options, temp) {
   state.mockCoverage = mockCoverage(result);
   const traces = await protocols(result, spec, decodePng, compare("mock"), undefined, name => lacks(name));
   const replay = replayCases(spec, selected);
+  state.replayFields = current.replayFields = replayFields(replay.cases);
+  if (baseline) differences("contract.replayFields", baseline.replayFields, current.replayFields, state.changes);
   Object.assign(state.counts, { replayInputs: replay.inputs, replaySettings: replay.settings });
   log("Replaying saved values through --input and --set and comparing requests and results");
   const runs = await checkCases("replay", name => replay.cases.filter(c => has(name, c)), { capture: true, coverage: true });

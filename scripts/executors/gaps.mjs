@@ -65,9 +65,12 @@ export function deal(cmds, casesOf) {
   }
   return [...rounds.values()].sort((a, b) => b.cmds.length - a.cmds.length || (a.suffix < b.suffix ? -1 : 1));
 }
+const roundSuffix = /@((?:js|py|rs)(?:\+(?:js|py|rs))*)$/;
+export const scenarioId = label => label.replace(roundSuffix, "");
+
 /** Whether an executor ran the case with this name in the report. */
 export function ranOn(label, name) {
-  const only = /@((?:js|py|rs)(?:\+(?:js|py|rs))*)$/.exec(label)?.[1];
+  const only = roundSuffix.exec(label)?.[1];
   return !only || only.split("+").includes(name);
 }
 
