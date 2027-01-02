@@ -105,7 +105,7 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
 /* ---- the editor stops a run before anything is paid ---- */
 {
   const graph = { nodes: [], links: [] };
-  const E = editorVM(["missingVideoInput", "refusedWire", "modelVideoPort", "videoExtraPorts", "withVideoJob"], {
+  const E = editorVM(["writtenText", "sureText", "missingVideoInput", "refusedWire", "modelVideoPort", "videoExtraPorts", "withVideoJob"], {
     graph, t: (s) => s, NODE_TYPES: { vedit: { modelKind: "video" }, lipsync: { modelKind: "video" }, tvideo: { modelKind: "video" }, ivideo: { modelKind: "video" } },
     catalogs: { video: Object.keys(LISTED).map(entry) }, catItem: (kind, id) => LISTED[id] ? entry(id) : null, byId: (id) => graph.nodes.find((n) => n.id === id),
     optNode: (n) => n.fields.optional === true,
@@ -116,6 +116,18 @@ console.log("ok ports, names, limits and jobs come from the model's entry");
   assert.match(E.missingVideoInput(step("vedit", magixx, ["video"])), /needs a prompt/);
   assert.match(E.missingVideoInput(step("vedit", magixx, ["video","prompt"], {mode:"video-edit",task:"extend"})), /mode and task/);
   assert.equal(E.missingVideoInput(step("ivideo", magixx, ["prompt","image","ref1","refvideo1"])), "");
+  for (const [type, source] of [["ivideo", "image"], ["vedit", "video"]]) {
+    const n = step(type, magixx, [source, "prompt", "modelOpts"]);
+    n.fields.prompt = "saved";
+    const prompt = { id:"s1", type:"text", fields:{ text:"   " } };
+    graph.nodes.push(prompt, { id:"s2", type:"llm", fields:{} });
+    assert.match(E.missingVideoInput(n), /needs a prompt/, "a blank Text replaces the saved prompt");
+    prompt.fields.optional = true;
+    assert.equal(E.missingVideoInput(n), "", "an empty optional Text keeps the saved prompt");
+    prompt.type = "llm";
+    n.fields.prompt = "";
+    assert.equal(E.missingVideoInput(n), "", "a generated prompt is checked when it arrives");
+  }
   assert.equal(E.missingVideoInput(step("vedit", "latentsync", ["video"])), "Step: latentsync needs “audio”. Connect it or pick another model.");
   assert.equal(E.missingVideoInput(step("vedit", "latentsync", ["video", "audio"])), "");
   assert.equal(E.missingVideoInput(step("lipsync", "couple", ["image", "audio"], { people: "two" })), "Step: couple needs “right voice”. Connect it or pick another model.");
@@ -169,7 +181,25 @@ for (const library of bundle ? [false, true] : [false]) {
     ctx.URLSearchParams = URLSearchParams;
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = { ...win.NanoodleEngine, RUNNERS: Object.fromEntries(Object.entries(win.NanoodleEngine.RUNNERS).map(([k, fn]) => [k, (...a) => { used.add(k); return fn(...a); }])) };
-  });
+  }, { prepareRuntime: code => code.replace("return { mount, runGraph,",
+    "return { mount, runGraph, quote(graph){STATE={graph};return nodeUnitUsdPlay(graph.byId('v'));},") });
+  const voice = { id:"voice", type:"aupload", fields:{ audio:SONG, duration:4 } };
+  const wire = (node, port, out) => ({ id:port, from:{ node, port:out }, to:{ node:"v", port } });
+  const avatar = { id:"v", type:"lipsync", fields:{ model:magixx, prompt:"Rain" } };
+  assert.equal(await app.quote(app.materialize({ nodes:[avatar,voice], links:[wire("voice","audio","audio")] })), null, by+" no Avatar mode on MAGIXX");
+  for (const [type, source] of [["ivideo","image"], ["vedit","video"]]) {
+    const [kind, value] = FILES[source];
+    const model = { id:"v", type, fields:{ model:magixx, prompt:"saved" } };
+    const file = { id:"file", type:kind, fields:{ [source]:value } };
+    const words = { id:"words", type:"text", fields:{ text:"   " } };
+    const writer = { id:"writer", type:"llm", fields:{ model:"writer", prompt:"options" } };
+    const links = [wire("file",source,source), wire("words","prompt","text"), wire("writer","modelOpts","text")];
+    const notes = [];
+    calls.length = 0;
+    await app.runGraph(app.materialize({ nodes:[writer,words,model,file], links }), { onStatus: (_id, _status, msg) => { if (msg) notes.push(msg); } }).catch(e => notes.push(e.message));
+    assert.match(notes.join(" | "), /needs a prompt/, by+" no prompt on "+type);
+    assert.equal(calls.some(c => c.body), false, by+" no paid writer before rejecting "+type);
+  }
   // wires: "file > port". Returns what was sent, and why nothing was.
   const send = async (type, model, wires, modelOpts, fields = {}) => {
     const nodes = [{ id: "v", type, fields: { model, prompt: "walk", ...fields, ...(modelOpts ? { modelOpts } : {}) } }], links = [], notes = [];

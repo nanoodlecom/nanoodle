@@ -7625,7 +7625,7 @@ function magixxPlan(type, opts, inp){
 // The aggregate is rounded once, after the two-second minimum for each
 // clip. An unread clip can affect the total only below the 30-second cap.
 function magixxUsd(p, fields, ctx, minimum, filter, videoOn, refs){
-  if(p?.unit!=="USD/billed_second") return null;
+  if(p?.unit!=="USD/billed_second" || filter==="avatar") return null;
   let plan = fields.magixx;
   if(!plan){
     const type = filter==="v2v" || videoOn || minimum ? "vedit" : filter==="i2v" ? "ivideo" : "tvideo";
@@ -8828,6 +8828,17 @@ function withShotSecs(type, it, f, from){
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
   ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
+// Most video preflight checks only need to know whether a port has a wire.
+// A prompt that is already known can replace, or clear, the saved prompt.
+function plannedVideoInputs(n, it, ports, links, find){
+  const inputs = Object.fromEntries(ports.map(port=> [port, true]));
+  if(inputs.prompt && it.id===MAGIXX_VIDEO){
+    const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
+    const value = sureText(wire, links, find);
+    if(value!==undefined) inputs.prompt = value;
+  }
+  return inputs;
+}
 // Why this step can't run with what arrived, or "": an input the model can't do without is empty, two rule each other out, or the
 // saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
 // step and its model, and again when the step runs.
@@ -17632,7 +17643,7 @@ function missingVideoInput(n, all = graph.links){
     const src = VIDEO_JSON_PORT_RE.test(l.to.port) && videoExtraPorts(n)[l.to.port] && byId(l.from.node);
     if(src && src.type==="text" && !all.some(x=> x.to.node===src.id)) try{ videoJsonList(it, l.to.port, src.fields.text); }catch(e){ return liveNodeLabel(n).name + ": " + e.message; }
   }
-  return videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(links.map(l=> [l.to.port, true])), liveNodeLabel(n).name, modelLabel(n), n.fields);
+  return videoInputError(n.type, it, n.fields.modelOpts, plannedVideoInputs(n, it, links.map(l=> l.to.port), all, byId), liveNodeLabel(n).name, modelLabel(n), n.fields);
 }
 // What stops this step before the run pays for anything, or "". card: the step with the model it will use (plannedModel), or null while
 // an earlier step still has to name it. links: see cardProblem.

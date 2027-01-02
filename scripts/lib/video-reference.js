@@ -135,7 +135,7 @@ function magixxPlan(type, opts, inp){
 // The aggregate is rounded once, after the two-second minimum for each
 // clip. An unread clip can affect the total only below the 30-second cap.
 function magixxUsd(p, fields, ctx, minimum, filter, videoOn, refs){
-  if(p?.unit!=="USD/billed_second") return null;
+  if(p?.unit!=="USD/billed_second" || filter==="avatar") return null;
   let plan = fields.magixx;
   if(!plan){
     const type = filter==="v2v" || videoOn || minimum ? "vedit" : filter==="i2v" ? "ivideo" : "tvideo";
@@ -1338,6 +1338,17 @@ function withShotSecs(type, it, f, from){
 // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
 const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
   ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
+// Most video preflight checks only need to know whether a port has a wire.
+// A prompt that is already known can replace, or clear, the saved prompt.
+function plannedVideoInputs(n, it, ports, links, find){
+  const inputs = Object.fromEntries(ports.map(port=> [port, true]));
+  if(inputs.prompt && it.id===MAGIXX_VIDEO){
+    const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
+    const value = sureText(wire, links, find);
+    if(value!==undefined) inputs.prompt = value;
+  }
+  return inputs;
+}
 // Why this step can't run with what arrived, or "": an input the model can't do without is empty, two rule each other out, or the
 // saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
 // step and its model, and again when the step runs.

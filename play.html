@@ -48728,7 +48728,7 @@ window.NoodleApp = (function () {
   // The aggregate is rounded once, after the two-second minimum for each
   // clip. An unread clip can affect the total only below the 30-second cap.
   function magixxUsd(p, fields, ctx, minimum, filter, videoOn, refs){
-    if(p?.unit!=="USD/billed_second") return null;
+    if(p?.unit!=="USD/billed_second" || filter==="avatar") return null;
     let plan = fields.magixx;
     if(!plan){
       const type = filter==="v2v" || videoOn || minimum ? "vedit" : filter==="i2v" ? "ivideo" : "tvideo";
@@ -49931,6 +49931,17 @@ window.NoodleApp = (function () {
   // NanoGPT refuses such a model without the token of a price quote. A saved one that has a token still goes out.
   const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(opts?.quote_token || "").trim()
     ? t("This model needs a price quote, which nanoodle can’t ask for yet. Pick another model.") : "";
+  // Most video preflight checks only need to know whether a port has a wire.
+  // A prompt that is already known can replace, or clear, the saved prompt.
+  function plannedVideoInputs(n, it, ports, links, find){
+    const inputs = Object.fromEntries(ports.map(port=> [port, true]));
+    if(inputs.prompt && it.id===MAGIXX_VIDEO){
+      const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
+      const value = sureText(wire, links, find);
+      if(value!==undefined) inputs.prompt = value;
+    }
+    return inputs;
+  }
   // Why this step can't run with what arrived, or "": an input the model can't do without is empty, two rule each other out, or the
   // saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
   // step and its model, and again when the step runs.
@@ -57075,7 +57086,7 @@ const STEP_SYMBOLS = {
       }
     },
     lipsync: {
-      em:"🎭", title:"Avatar / lipsync",
+      em:"🎭", title:"Avatar / lipsync", modelFilter:"avatar",
       inputs:[{name:"image", type:"image"},{name:"audio", type:"audio"}], outputs:[{name:"video", type:"video"}],
       async run(n, inp, ctx, onProgress){
         // Portrait required only for image_to_video avatars; preset-only (audio→video) skips it.
@@ -59139,7 +59150,7 @@ const PROMPT_CAPS = {
     const roles = n.type==="edit" && IMG_INPUT_ROLES[m.id];
     if(roles && roles.some((_,i)=> !wired.includes(i ? "image"+(i+1) : "image")))
       return named(t("needs {n} images ({roles})").replace("{n}", roles.length).replace("{roles}", ()=>roles.map(r=> t(r)).join(", ")));
-    return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, Object.fromEntries(wired.map(port=> [port, true])), name, label, n.fields) : "")
+    return either(n=> (video ? videoInputError(n.type, it, n.fields.modelOpts, plannedVideoInputs(n, it, wired, links, byId), name, label, n.fields) : "")
       || named(linkProblem(n, it, links, byId)) || voiceSampleProblem(n, it, links, byId) || named(lyricsProblem(n, links, byId) || editWordsProblem(n, takesNoPrompt(m), links, byId)));
   }
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note, n.fields);
