@@ -150,7 +150,7 @@ if (!gallery.includes('<script src="gallery.js" defer></script>') ||
 
 // A reader who meets an example in Updates looks for it in Examples as well. Match each
 // link to a card: by name, by the page the card opens, or by the steps of a shared graph.
-// Only a gallery example that was archived on purpose may be missing.
+// An archived gallery example needs a place in `announced` in lib/example-browser.mjs.
 const browser = JSON.parse(editor.match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
 const shelf = new Set(browser.map(card => card.slug));
 const pages = browser.flatMap(card => [card.demo, card.interactive]).filter(Boolean).map(page => page.split('#')[0]);
@@ -158,7 +158,7 @@ const steps = graph => JSON.stringify(graph.nodes.filter(n => n.type !== 'commen
 const graphs = new Map(workshop.map(row => [steps(row.graph), row.slug]));
 // One shared workflow that became two cards.
 const split = new Map([['Two new video steps turn one picture into another.', ['particle-morph', 'ink-transition']]]);
-const onShelf = id => shelf.has(id.split('--')[0]) || targets.get(id)?.kind === 'archive';
+const onShelf = id => shelf.has(id.split('--')[0]);
 function inExamples(link) {
   const url = new URL(link), [kind, value] = url.hash.slice(1).split(/=(.*)/s), path = url.pathname.slice(1);
   if (kind === 'g') return shelf.has(graphs.get(steps(JSON.parse(gunzipSync(Buffer.from(value, 'base64url'))))));

@@ -14,7 +14,7 @@ import { allSamples, archivedGallery, archiveBySlug, beforeRunning, briefs, disp
   galleryStarters, openWorkflow, recordedCards } from "./lib/workflow-catalog.mjs";
 import { previousGallery, previousLibrary as previous } from "./lib/earlier-guides.mjs";
 import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
-import { buildExampleBrowser, workshop, starters, tutorials, libraryInputPhotos } from "./lib/example-browser.mjs";
+import { announced, buildExampleBrowser, workshop, starters, tutorials, libraryInputPhotos } from "./lib/example-browser.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -571,7 +571,7 @@ for (const { slug, graph, copy } of mcpWorkflows) {
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });
-const browser = buildExampleBrowser([...editorCards, ...notes, ...workshop, ...starters, ...library.values(), ...tutorials],
+const browser = buildExampleBrowser([...editorCards, ...notes, ...workshop, ...starters, ...library.values(), ...tutorials, ...announced],
   previews, json(join(ROOT, 'updates.json')));
 const browserSource = /const EXAMPLE_BROWSER = \[[\s\S]*?\n\];/;
 assert(browserSource.test(src), "Missing EXAMPLE_BROWSER declaration");
