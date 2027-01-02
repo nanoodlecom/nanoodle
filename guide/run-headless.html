@@ -540,6 +540,9 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       To give each character a voice in Cast, use JavaScript 0.38.0+, Python 0.25.0+ or Rust 0.20.0+.
       For Take 1–4, use JavaScript 0.39.0+, Python 0.26.0+ or Rust 0.21.0+.
       For the Studio 4 voice, use JavaScript 0.40.0+, Python 0.27.0+ or Rust 0.22.0+.
+      For <a href="/examples/face/starport-radio/compare/">Studio 5 delivery controls</a>, use JavaScript 0.41.0+, Python 0.28.0+ or Rust 0.23.0+.
+      Set a default on Voice Network. To direct one line, call <code>pilot.say("We did it!", { delivery: "upbeat" })</code>.
+      The voice predicts timing and pitch for the line. The speaker and take stay the same.
       The Agent command uses the JavaScript runner. Check it with <code>npx nanoodle@0.41.1 --version</code>.</p>
       <p><a href="/examples/game-networks/">Play Glimmer Reef</a>,
       <a href="/examples/game-networks/lab/">compare styles and save an offline copy</a> or
@@ -731,8 +734,8 @@ npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-fi
       <h3 id="hosted-steps">Check a score without calling a model</h3>
       <p>On <strong>nanoodle-mcp 0.23.0 or later</strong>, custom workflows can use the 69 executor
       node types, including the <a href="#game-networks">Collision, Effects, Steering and Voice</a> networks.
-      Version 0.23.1 supports 68, including the first three networks.
-      Version 0.23.1 supports 65, including <a href="#humanoid">Local Skeleton, Skeleton and Moveset</a>.
+      Version 0.22.0 supports 68, including the first three networks.
+      Version 0.21.2 supports 65, including <a href="#humanoid">Local Skeleton, Skeleton and Moveset</a>.
       Version 0.20.0 supports 62 and 0.18.0 supports 59, including Animated, Face Rig and Lip Sync 3D.
       Version 0.17.0 supports 57 types and 0.16.0 supports 56.
       A workflow that returns only Text, Choice or Join needs 0.16.1 or later.

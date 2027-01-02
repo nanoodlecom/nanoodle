@@ -87,7 +87,7 @@ for (const type of networks) {
   assert(registered.has(type) && networkGuide?.includes('<code>' + type + '</code>'), 'Missing game network guidance for ' + type);
   assert(networkGuide.includes('kitNetwork.' + type.slice(0,-3) + '('));
 }
-for (const term of ['JavaScript 0.36.1+', 'Python 0.23.1+', 'Rust 0.17.1+', 'JavaScript 0.37.0+', 'Python 0.24.0+', 'Rust 0.18.0+', 'JavaScript 0.38.0+', 'Python 0.25.0+', 'Rust 0.20.0+', 'JavaScript 0.39.0+', 'Python 0.26.0+', 'Rust 0.21.0+', 'window.kitNetwork', 'axis-aligned box', 'dt - hit.time', 'model credit'])
+for (const term of ['JavaScript 0.36.1+', 'Python 0.23.1+', 'Rust 0.17.1+', 'JavaScript 0.37.0+', 'Python 0.24.0+', 'Rust 0.18.0+', 'JavaScript 0.38.0+', 'Python 0.25.0+', 'Rust 0.20.0+', 'JavaScript 0.39.0+', 'Python 0.26.0+', 'Rust 0.21.0+', 'JavaScript 0.41.0+', 'Python 0.28.0+', 'Rust 0.23.0+', 'starport-radio/compare/', 'window.kitNetwork', 'axis-aligned box', 'dt - hit.time', 'model credit'])
   assert(networkGuide?.includes(term), 'Missing game network requirement ' + term);
 const makers = cli.split('id="asset-makers"')[1]?.split('<h3')[0];
 // The deploy excludes README files. Link to the published guide from the workshop.

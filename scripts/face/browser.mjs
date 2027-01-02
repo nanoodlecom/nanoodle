@@ -27,6 +27,8 @@ const mime = {
   ".png": "image/png",
   ".glb": "model/gltf-binary",
   ".wav": "audio/wav",
+  ".mp4": "video/mp4",
+  ".vtt": "text/vtt",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
 };
@@ -40,7 +42,10 @@ const policy = (path) =>
 const server = createServer((req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
-    const file = resolve(root, "." + ({ "/": "/index.html", "/play": "/play.html" }[path] || path));
+    const file = resolve(root, "." + ({
+      "/": "/index.html", "/play": "/play.html",
+      "/examples/face/starport-radio/compare/": "/examples/face/starport-radio/compare/index.html",
+    }[path] || path));
     if (!file.startsWith(root + sep) || !statSync(file).isFile() || path === "/sw.js") throw Error("missing");
     res
       .writeHead(200, {
@@ -337,6 +342,7 @@ function observeSpeech() {
     let hash = 2166136261;
     for (const value of new Uint32Array(samples.buffer, samples.byteOffset, samples.length)) hash = Math.imul(hash ^ value, 16777619);
     document.documentElement.dataset.audioHash = String(hash >>> 0);
+    document.documentElement.dataset.audioLength = String(samples.length);
     return start.apply(this, args);
   };
 }
@@ -859,6 +865,70 @@ async function voiceNetwork() {
   }
 }
 
+async function compare() {
+  const ctx = await setup(false);
+  await ctx.addInitScript(observeSpeech);
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copied = text; } },
+    });
+  });
+  const page = await ctx.newPage();
+  const errors = [], traffic = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", r => { if (/^https?:/.test(r.url())) traffic.push(r.url()); });
+  const route = "/examples/face/starport-radio/compare/";
+  const play = async delivery => {
+    await page.locator("html").evaluate(root => delete root.dataset.voiced);
+    await page.locator(`[data-delivery="${delivery}"]`).click();
+    const active = page.locator('html[data-voiced="true"]');
+    await active.waitFor({ state: "attached" });
+    const hash = await active.getAttribute("data-audio-hash");
+    // A short line may have ended before a busy browser can click Stop.
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#stop").isDisabled());
+    return hash;
+  };
+  try {
+    await page.goto(origin + route);
+    for (const width of [320, 390, 1200]) {
+      await page.setViewportSize({ width, height: 840 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    const modes = ["natural", "upbeat", "gentle"];
+    const samples = [];
+    for (const mode of modes) samples.push(await play(mode));
+    assert.equal(new Set(samples).size, 3);
+    await page.click('[data-model="4"]');
+    assert.equal(await play("natural"), samples[0]);
+    assert.notEqual(await play("upbeat"), samples[1]);
+    await page.click('[data-model="5"]');
+    await page.locator("summary").first().click();
+    await page.check("#disable");
+    for (const mode of modes) assert.equal(await play(mode), samples[0]);
+    await page.fill("#input", "My personal draft.");
+    await page.click("#copy");
+    assert.equal(await page.evaluate(() => window.copied), "https://nanoodle.com" + route);
+    assert.deepEqual(traffic, [origin + route]);
+    const [item] = await Promise.all([page.waitForEvent("download"), page.click("#offline")]);
+    const copy = input("starport-compare.html");
+    await item.saveAs(copy);
+    assert.equal(readFileSync(copy, "utf8") === read("examples/face/starport-radio/compare/index.html"), true);
+    await page.click("#watch");
+    assert.equal(await page.locator("dialog[open] video track").count(), 6);
+    await page.click("#close");
+    offline = true;
+    await page.goto(pathToFileURL(copy).href);
+    assert.equal(await page.locator("#offline").isVisible(), false);
+    assert.equal(await play("gentle"), samples[2]);
+    assert.deepEqual(errors, []);
+    console.log("Comparison uses the three learned deliveries and shares a clean link and offline page.");
+  } finally {
+    offline = false;
+    await ctx.close();
+  }
+}
+
 async function starport() {
   const ctx = await setup(false), before = requests.length;
   await ctx.addInitScript(observeSpeech);
@@ -878,17 +948,40 @@ async function starport() {
     await p.keyboard.press("Escape");
     return hash;
   };
+  async function deliveries(host, natural) {
+    const play = async style => {
+      await host.locator("html").evaluate(node => delete node.dataset.voiced);
+      const button = host.locator(`[data-style="${style}"]`);
+      await button.click();
+      const active = host.locator('html[data-voiced="true"]');
+      await active.waitFor({ state: "attached" });
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      return [await active.getAttribute("data-audio-hash"), Number(await active.getAttribute("data-audio-length"))];
+    };
+    const [upbeat, quick] = await play("upbeat");
+    const [gentle, slow] = await play("gentle");
+    const [again, regular] = await play("natural");
+    assert.equal(again, natural, "Delivery should preserve the selected actor, line and take");
+    assert.equal(new Set([again, gentle, upbeat]).size, 3);
+    assert.ok(quick < regular && regular < slow, "Compare the duration of the three real audio buffers");
+    await p.keyboard.press("Escape");
+  }
   async function download(id) {
     const [file] = await Promise.all([p.waitForEvent("download"), p.locator(id).click()]);
     return readFileSync(await file.path(), "utf8");
   }
   try {
     await p.goto(origin + "/examples/face/starport-radio/index.html");
+    const wiring = p.locator(".mouths summary");
+    await wiring.click();
+    assert(await p.getByRole("link", { name: "See the 3D wiring" }).isVisible());
+    await wiring.click();
     await app.locator("#line").waitFor();
     await p.waitForFunction(() => !!document.querySelector("#play").style.height);
     await p.screenshot({ path: input("radio-desktop.png"), fullPage: true });
     const pip = await hear(app, "Digit1"), moss = await hear(app, "Digit4");
     assert.notEqual(pip, moss);
+    await deliveries(app, moss);
     const takes = new Set([pip]);
     for (const value of ["2", "3", "4"]) {
       await app.locator("#take").selectOption(value);
@@ -926,6 +1019,7 @@ async function starport() {
     assert.equal(await hear(p, "Digit4"), pip);
     await p.locator("#take").selectOption("3");
     assert.equal(await hear(p, "Digit4"), [...takes][2], "Saved games keep the selected character's takes");
+    await deliveries(p, [...takes][2]);
     assert.equal(requests.length, before);
     assert.deepEqual(errors, []);
     console.log("Starport Radio swaps voices across reload, saves the new cast and disconnects to captions.");
@@ -1028,7 +1122,7 @@ async function player(live = false) {
   }
 }
 try {
-  const checks = { lesson, editor, narrator, starport, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
+  const checks = { lesson, editor, narrator, starport, compare, "voice-network": voiceNetwork, dialogue, "star-catcher": starCatcher, complete, crew, player, "dialogue-player": () => player(true) };
   const selected = Object.keys(checks).filter((name) => process.argv.includes("--" + name));
   for (const name of selected.length ? selected : Object.keys(checks)) await checks[name]();
   assert.deepEqual(problems, []);
