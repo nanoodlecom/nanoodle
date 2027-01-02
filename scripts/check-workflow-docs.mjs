@@ -94,7 +94,8 @@ for (const term of ['/examples/hardware/candle-light.json', 'JavaScript 0.42.0+'
   assert(circuits.includes(term), 'Missing circuit guidance for ' + term);
 }
 const training = cli.split('id="train-network"')[1]?.split('<h3')[0];
-for (const term of ['<code>trainnet</code>', 'JavaScript 0.43.0+', 'Python 0.29.1+', 'Rust 0.24.1+', 'Hosted MCP', 'kitNetwork.trained.make', '32 × 32']) {
+for (const term of ['<code>trainnet</code>', 'JavaScript 0.43.0+', 'Python 0.29.1+', 'Rust 0.24.1+', 'Hosted MCP', 'kitNetwork.trained.make', '32 × 32',
+  '/#example=tidal-glow', '/examples/tidal-glow/tidal-glow.json']) {
   assert(training?.includes(term), 'Missing Train Network guidance for ' + term);
 }
 const networks = ['collisionnet','effectsnet','steeringnet','voicenet'];
