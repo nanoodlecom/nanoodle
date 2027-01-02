@@ -226,8 +226,8 @@ async function verify(options, temp) {
   compare("cli")("py.flags", cli.js.flags, cli.py.flags);
   compare("cli")("rs.flags", cli.js.flags.filter(flag => !["--pay", "--timeout"].includes(flag)), cli.rs.flags);
   log("Checking the bundled engine, shared files and browser request parity");
-  const { sharedFiles, sharedAssets } = await synchronized(dirs, compare("sync"), root);
-  state.counts.sharedFiles = sharedFiles;
+  const { sharedFiles, sharedAssets, bundles } = await synchronized(dirs, compare("sync"), root);
+  Object.assign(state.counts, { sharedFiles }, bundles);
   const spec = json(join(dirs.js, "conformance/nodes.json"));
   const schema = json(join(dirs.js, "docs/report.schema.json"));
   const { settings: imageOptions } = json(join(dirs.js, "src/page-assets/image-settings.json"));

@@ -5,13 +5,13 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { graphSurface, inspectApp } from "./executors/apps.mjs";
 import { differences, format, preview, verifySite } from "./executors/contract.mjs";
-import { checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp, runtimeAssets } from "./executors/commands.mjs";
+import { checkBundleExports, checkHeads, checkLocal, commands, fixtureMedia, manifestIndex, parseHelp, runtimeAssets } from "./executors/commands.mjs";
 import { deployment, readDirectory, verifyDeployment } from "./executors/deployment.mjs";
 import { checkGapAnswers, checkGapFixtures, checkGaps, deal, fullKit, gapRounds, gaps as knownGaps, inspectedWithout, lacks, merge, plain, ranOn, tables, uses } from "./executors/gaps.mjs";
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
@@ -1989,8 +1989,40 @@ for (const args of [["--jobs", "0"], ["--pinned", "--latest"], ["--basic", "--fu
   const text = markdown({ ...reviewedRun, ok: false, knownGaps: listed, gaps: { js: { pass: 0, fail: 0, skip: 0 } }, failures: [{ path: "gaps.py.remix-run@py+rs.runError", change: "changed" }] });
   for (const word of ["Known gaps (2)", "| `remix` | Python, Rust | Nobody wrote it yet. |", "| `qr` | Python |", "| Known gaps | 0 | 0 | 1 |", "compatibility failed"]) assert.ok(text.includes(word), word);
 }
+async function testBundleExports(scratch) {
+  // An ESM declaration can export multiple names. Rebuilding with the same
+  // faulty translator would not catch the missing second binding.
+  const modules = join(scratch, "src"), page = join(modules, "page-assets/makers/page.html");
+  const browser = join(scratch, "vendor/njs-engine.js");
+  mkdirSync(dirname(page), { recursive: true });
+  mkdirSync(dirname(browser), { recursive: true });
+  writeFileSync(join(modules, "makers-page.mjs"), 'export const key = "trained", max = 4;\nthrow Error("do not execute");');
+  writeFileSync(join(modules, "browser.mjs"), 'export { max as cap } from "./makers-page.mjs";\nexport default 1;');
+  const makerCode = ['modules["makers-page.mjs"] = (() => {', 'const other = { get max() { return 7; } };',
+    'return { get key() { return key; }, get max() { return max; } };', '})();'].join("\n");
+  const appCode = ['__def("browser.mjs", function (__x, __req) {',
+    '__x.cap = __req("makers-page.mjs").max; __x.default = 1;', '});',
+    '__def("makers-page.mjs", function (__x, __req) {', '__x.key = key; __x.max = max;', '});'].join("\n");
+  const changed = [], audit = () => checkBundleExports(scratch, scratch, (...args) => changed.push(args));
+  writeFileSync(page, makerCode);
+  writeFileSync(browser, appCode);
+  assert.deepEqual(await audit(), { makerModules: 1, makerExports: 2, browserModules: 2, browserExports: 4 });
+  assert.deepEqual(changed, []);
+  writeFileSync(page, makerCode.replace(", get max() { return max; }", ""));
+  writeFileSync(browser, appCode.replace("__x.cap =", "__x.cap ==="));
+  await audit();
+  assert.deepEqual(changed, [["maker.makers-page.mjs", ["key", "max"], ["key"]],
+    ["browser.browser.mjs", ["cap", "default"], ["default"]]]);
+  writeFileSync(browser, appCode.split('__def("makers-page.mjs"')[0]);
+  await audit();
+  assert.deepEqual(changed.at(-1), ["browser.makers-page.mjs", ["key", "max"], null]);
+  writeFileSync(page, "<script></script>");
+  await assert.rejects(audit, /Missing bundled entry/);
+}
+
 const scratch = mkdtempSync(join(tmpdir(), "check-executors-"));
 try {
+  await testBundleExports(scratch);
   // Snapshot local assets for both runs without allowing out-of-tree reads.
   const kit = join(scratch, "conformance", "cases"), source = join(kit, "item.json");
   mkdirSync(kit, { recursive: true });
