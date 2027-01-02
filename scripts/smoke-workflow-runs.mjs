@@ -12,7 +12,7 @@ import { checkMessages, replies, portraitReply } from './face/recording.mjs';
 import { root, json, read, codeStep } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS } from './check-example-models.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
-import { checkReplayStep, replayRunners, replayUploads } from './lib/replay-runners.mjs';
+import { checkReplayStep, localInputs, needsReplayInput, replayRunners, replayUploads } from './lib/replay-runners.mjs';
 import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
@@ -155,7 +155,9 @@ function provider(slug, { models, heard, wav, speech, portraits, writer }, check
       return asset(samples[pathname.slice(1)], knight);
     }
     if (method === 'GET' && origin === media && pathname === '/voice.wav') return asset(voice);
-    if (method === 'GET' && url === 'https://nanoodle.com/demo-sample.jpg') return asset('../demo-sample.jpg');
+    if (method === 'GET' && url === 'https://nanoodle.com' + pathname && localInputs.has(pathname.slice(1))) {
+      return asset('..' + pathname);
+    }
     if (slug === 'workshop/animate-a-knight' && method === 'GET' &&
         url === 'https://nanoodle.com/examples/gallery/build-a-3d-game/knight.glb') {
       return asset('gallery/build-a-3d-game/knight.glb');
@@ -303,7 +305,7 @@ function mediaInputs(workflow, uploads = {}) {
   for (const { key, kind, nodeId, field } of workflow.inputs) {
     if (!Object.hasOwn(samples, kind)) continue;
     const { fields } = workflow.graph.nodes.find(n => n.id === nodeId);
-    if (!fields[field] && !fields.url) inputs[key] = uploads[nodeId] ?? inline[kind];
+    if (!fields.url && needsReplayInput(fields, field, uploads[nodeId])) inputs[key] = uploads[nodeId] ?? inline[kind];
   }
   return inputs;
 }
