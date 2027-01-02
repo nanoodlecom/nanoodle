@@ -72,7 +72,7 @@ for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My 
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 // The Agent button, examples and installation snippets use one tested release.
-const version = '0.43.0';
+const version = '0.43.2';
 const runner = 'npx nanoodle@' + version;
 const player = read('../play.html');
 // The CLI also accepts Depth Shift, which is absent from the editor palette.
@@ -94,7 +94,7 @@ for (const term of ['/examples/hardware/candle-light.json', 'JavaScript 0.42.0+'
   assert(circuits.includes(term), 'Missing circuit guidance for ' + term);
 }
 const training = cli.split('id="train-network"')[1]?.split('<h3')[0];
-for (const term of ['<code>trainnet</code>', 'JavaScript 0.43.0+', 'Python 0.29.0+', 'Rust 0.24.0+', 'Hosted MCP', 'kitNetwork.trained.make', '32 × 32']) {
+for (const term of ['<code>trainnet</code>', 'JavaScript 0.43.0+', 'Python 0.29.1+', 'Rust 0.24.1+', 'Hosted MCP', 'kitNetwork.trained.make', '32 × 32']) {
   assert(training?.includes(term), 'Missing Train Network guidance for ' + term);
 }
 const networks = ['collisionnet','effectsnet','steeringnet','voicenet'];
@@ -119,7 +119,7 @@ for (const type of faceSteps) {
   assert(registered.has(type) && faceGuide?.includes('<code>' + type + '</code>'), 'Missing face step ' + type);
 }
 for (const term of [runner, 'voice-local.json', 'voice-game.json', 'pip-dialogue.json', 'pip-dialogue-local.json', 'mode=game',
-  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.29.0', 'Rust 0.24.0', 'pip-local.json', 'pip-upload.json', 'Game model'])
+  'moon-scout/workflow/', 'starport-radio/', 'starport-radio.json', 'Python 0.29.1', 'Rust 0.24.1', 'pip-local.json', 'pip-upload.json', 'Game model'])
   assert(faceGuide?.includes(term), 'Missing face guidance for ' + term);
 assert(player.includes('const runner = "' + runner + '"'));
 assert(networkGuide.includes(runner + ' --version'));
@@ -151,13 +151,13 @@ const app = cli.split('id="app-command"')[1].split('</section>')[0];
 const requirements = cli.split('id="media-runner"')[1].split('<h2')[0];
 assert.deepEqual(snippets(setup), [
   'npm install --no-save nanoodle@' + version,
-  'python -m pip install "nanoodle[render3d]==0.29.0"',
-  'cargo install nanoodle --locked --version 0.24.0',
+  'python -m pip install "nanoodle[render3d]==0.29.1"',
+  'cargo install nanoodle --locked --version 0.24.1',
 ]);
-assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.24.0">Rust 0.24.0</a>'));
+assert(setup.includes('href="https://docs.rs/crate/nanoodle/0.24.1">Rust 0.24.1</a>'));
 assert(cli.includes('<code>.noodle</code>') && cli.includes('<code>.json</code>'));
 assert(cli.includes('npx nanoodle -- run posters.json --input "Shared test brief=@brief.txt" --env-file .env'));
-assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.29.0">Python 0.29.0</a>'));
+assert(setup.includes('href="https://github.com/nanoodlecom/nanoodle-py/releases/tag/v0.29.1">Python 0.29.1</a>'));
 const gameAssets = cli.split('id="game-assets"')[1]?.split('<h3')[0];
 for (const term of ['window.artInfo', 'kitSprite', 'artInfo.image.animation.durations', 'kit3d.bounds',
   'artInfo.model.clips', 'artInfo.audio.cues', 'artInfo.video.changes', 'sheet']) {
