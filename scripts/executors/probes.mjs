@@ -188,6 +188,13 @@ export function probes(spec, site, ports) {
       }
     }
     for (const p of [...ports.inputs[type], ...Object.keys(t.portAliases)]) {
+      // A trained network can also be pasted into a Text step. Other
+      // outputs, even another text output of Train Network, cannot supply it.
+      if (nodes.trainnet && ((type === "game" && /^trained\d*$/.test(p)) || (type === "trainnet" && p === "network"))) {
+        incoming.push(["text", "text", type, p], ["trainnet", "network", type, p]);
+        refused.push(["llm", "text", type, p, "invalid-target-port"], ["trainnet", "guide", type, p, "invalid-target-port"]);
+        continue;
+      }
       // Network recipes serialize as text, but Game requires the matching producer.
       if (type === "game" && gameNetworks.includes(p)) {
         incoming.push([p + "net", "network", type, p]);
@@ -213,6 +220,10 @@ export function probes(spec, site, ports) {
       }
       const target = p === "document" ? ["llm", "document"] : ["join", "a"];
       outgoing.push([type, p, ...target]);
+    }
+    if (type === "game" && nodes.trainnet) {
+      refused.push(["trainnet", "preview", type, "game", "invalid-target-port"],
+        ["trainnet", "network", type, "audio", "invalid-target-port"]);
     }
     // A board comes from the circuit output of a Circuit, or from a text where somebody pasted one.
     if (["circuit", "case", "program"].includes(type)) refused.push(["circuit", "report", type, "circuit", "invalid-target-port"], ["llm", "text", type, "circuit", "invalid-target-port"]);
@@ -467,6 +478,10 @@ export function inputCases(spec) {
 }
 
 export const motionEdits = "provider/motion-answers#answers-with-small-mistakes";
+export const noExamples = "media/craft#trainnet-no-code";
+export const badNetwork = "media/craft#trainnet-not-a-network";
+export const trainedGame = "media/game-trained#request-only";
+const replayFailures = new Set([faceRequest, motionEdits, noExamples, badNetwork, trainedGame]);
 
 // Remove saved values and give them back through the command line. The original
 // expectations and exact traces must still hold. A case with existing overrides
@@ -481,8 +496,9 @@ export function replayCases(spec, entries) {
     // Face Rig still needs its real upload and settings replay. Both requests
     // stop at the same mock HTTP error, before the local gesture model.
     // The Motion director batch mixes valid edits with deliberately bad diffs.
-    // Replay the whole graph so the same steps must succeed and fail.
-    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && id !== faceRequest && id !== motionEdits) ||
+    // Train Network stops at an invalid input or a reply without examples.
+    // The Game request stops before it can run either saved network.
+    if (!c?.graph?.nodes || c.command && c.command !== "run" || (c.expect?.exit && !replayFailures.has(id)) ||
         c.inputs || (c.settings && !namedCast) || c.args || c.argv) continue;
     const test = structuredClone(c);
     for (const { id, type, fields } of test.graph.nodes) {

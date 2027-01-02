@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { caseDigest } from "./inventory.mjs";
-import { checkUploads, motionEdits } from "./probes.mjs";
+import { badNetwork, checkUploads, motionEdits, noExamples, trainedGame } from "./probes.mjs";
 import { faceRequest } from "./surveys.mjs";
 
 // These workflows only serialize settings. Never let the basic run turn a
@@ -145,7 +146,7 @@ export const samples = [
   "media/game#ambiguous-part", "media/game#repeated-part", "media/game#repeated-file-section",
   "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
-  faceRequest, ...speechRefusals,
+  faceRequest, noExamples, badNetwork, trainedGame, ...speechRefusals,
   "media/hardware#circuit-repair", "media/hardware#case", "media/hardware#program-repair",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/voice-network#cannot-grant-speech-with-text", "run/voice-network#voice-object", "run/voice-network#voice-array",
@@ -242,6 +243,39 @@ function speakerRequests(jobs, requests) {
   });
 }
 
+// Train Network runs a trainer after it has code for making examples. Even
+// during --refresh accept only the two inputs that stop before that point.
+// A Game with saved networks must stop before it can play either of them.
+const chatPath = "/api/v1/chat/completions";
+function safeNetworkCase(id, { command = "run", graph: { nodes, links }, inputs, settings, then, routes, expect }) {
+  if (command !== "run" || inputs || settings || then || expect?.exit !== 1) return false;
+  const oneError = (nodeId, code) => isDeepStrictEqual(expect.errors, [{ nodeId, code }]);
+  if (id === trainedGame) {
+    const [water, sand, game] = nodes, request = expect.requests?.[0];
+    return nodes.length === 3 && water.type === "text" && sand.type === "text" && game.type === "game" && game.id === "g" &&
+      links?.length === 2 && links.every(({ from, to }, i) => from.node === nodes[i].id && from.port === "text" &&
+        to.node === "g" && to.port === (i ? "trained2" : "trained")) &&
+      isDeepStrictEqual(routes, [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400,
+        json: { error: { message: "Stop before playing the game." } } }]) &&
+      oneError("g", "http") && expect.requestCount === 1 && expect.requests?.length === 1 &&
+      request.method === "POST" && request.path === chatPath && request.auth === true &&
+      request.bodyExact?.model === "m" && request.bodyExact.messages?.length === 2 && !!request.bodyText?.$not?.$re;
+  }
+  const t = nodes.at(-1);
+  if (t?.id !== "t" || t.type !== "trainnet" || t.name !== "Floor" || t.fields?.model !== "m") return false;
+  if (id === badNetwork) {
+    const w = nodes[0];
+    return nodes.length === 2 && w.type === "text" && w.fields?.text === "hello" &&
+      links?.length === 1 && links[0].from.node === w.id && links[0].from.port === "text" &&
+      links[0].to.node === "t" && links[0].to.port === "network" &&
+      isDeepStrictEqual(routes, []) && oneError("t", "invalid-input") && isDeepStrictEqual(expect.requests, []);
+  }
+  return nodes.length === 1 && !links?.length && t.fields.prompt === "stone floors" &&
+    isDeepStrictEqual(routes, [{ method: "POST", path: "/chat/completions$",
+      json: { choices: [{ message: { content: "I would rather not." } }], cost: 0.01 } }]) &&
+    oneError("t", "empty-result") && expect.requestCount === 1 && expect.costUsd === 0.01 && expect.costExact === true;
+}
+
 export function basicCases(entries) {
   const selected = entries.filter(c => videoCase(c.id) || samples.some(s => c.id.includes(s)));
   const seen = new Set();
@@ -336,9 +370,17 @@ export function basicCases(entries) {
         throw new Error("Keep independent Motion director edits with both accepted and rejected replies.");
       }
     }
-    if (fixture.command === "inspect") continue;
+    const networkCase = id === noExamples || id === badNetwork || id === trainedGame;
+    if (fixture.command === "inspect" && !networkCase) continue;
     const { note, expect, ...execution } = fixture;
     checkDestinations(checkedExecution(execution, id), id);
+    if (networkCase) {
+      if (!safeNetworkCase(id, fixture)) throw new Error("Keep " + id + " free of local training and playback.");
+      continue;
+    }
+    if (fixture.graph.links?.some(l => /^trained\d*$/.test(l.to?.port))) {
+      throw new Error("Keep trained network playback out of basic mode in " + id + ".");
+    }
     for (const node of fixture.graph.nodes) {
       if (node.type !== "endpoint") continue;
       if (node.fields?.url !== "{{other}}/x" || !["chat", "image", "video", "audio", "json"].includes(node.fields.mode ?? "chat") ||
@@ -624,13 +666,29 @@ function videoSequence(requests, expected) {
   return downloaded === expected ? "complete" : "completed " + downloaded + " of " + expected;
 }
 
+// The only basic Train Network request has a paid mock reply without
+// examples. Verify the request separately. Never credit an executed network
+// for it. The full suite still requires a successful training run.
+function trainingRequest(run) {
+  const { exit, requests, report } = run?.detail ?? {};
+  const request = requests?.[0], system = request?.body?.messages?.[0]?.content;
+  return run?.status === "pass" && exit === 1 && report?.runError?.code === "empty-result" &&
+    report.nodes?.t?.status === "error" && report.outputs?.Floor === null && report.costUsd === 0.01 && report.costExact === true &&
+    requests?.length === 1 && request.method === "POST" && request.path === chatPath && !request.origin && request.auth === true &&
+    typeof system === "string" && system.includes("small neural network") &&
+    isDeepStrictEqual(request.body, { model: "m", temperature: 0.8, stream: true, stream_options: { include_usage: true },
+      reasoning_effort: "low", messages: [{ role: "system", content: system }, { role: "user", content: "BRIEF\nstone floors" }] });
+}
+
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
 export async function protocols(result, spec, decodePng, check, selected = samples, missing = () => []) {
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
   const required = Object.keys(spec.nodes).filter(t => ["network", "endpoint"].includes(spec.nodes[t].runs));
   const coverage = mockCoverage(result);
+  const request = result.cases.find(c => c.id === noExamples);
   for (const { name } of result.commands) {
-    check(name + ".missingMock", [], required.filter(t => !coverage[name][t] && !missing(name).includes(t)));
+    if (required.includes("trainnet")) check(name + ".trainnetRequest", true, trainingRequest(request?.results[name]));
+    check(name + ".missingMock", [], required.filter(t => t !== "trainnet" && !coverage[name][t] && !missing(name).includes(t)));
   }
   const traces = {}, missingHeaders = new Set();
   for (const { id, results } of result.cases) {
@@ -639,7 +697,15 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
       const detail = results[name].detail;
       const where = name + "." + id;
       const requests = await payload(detail.requests.map(multipartTrace), decodePng);
-      if (videoRefusals.has(id)) check(where + ".requests", [], requests);
+      if (videoRefusals.has(id) || id === badNetwork) check(where + ".requests", [], requests);
+      if (id === trainedGame) {
+        const text = JSON.stringify(detail.requests);
+        // Even the shortest all-zero table starts with six base64 A's.
+        check(where + ".networkData", false, /A{6}|private-(?:lift|slope)-recipe|trained-network|nanoodle-files-networks/.test(text));
+        const notes = detail.requests[0]?.body?.messages?.[1]?.content;
+        check(where + ".trainedPorts", true, typeof notes === "string" &&
+          notes.includes('kitNetwork.trained: "Tide"') && notes.includes('kitNetwork.trained2: "Dune"'));
+      }
       if (videoSubmissions.has(id)) check(where + ".sequence", "complete", videoSequence(requests, videoSubmissions.get(id)));
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and

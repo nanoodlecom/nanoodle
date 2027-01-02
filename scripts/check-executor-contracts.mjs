@@ -17,7 +17,7 @@ import { checkGapAnswers, checkGapFixtures, checkGaps, deal, fullKit, gapRounds,
 import { editableControls, inspectContract, wireEffects } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
-import { candidates, guardProbes, inputCases, overrideCoverage, overrides, probes, replayCases, settingRefusals } from "./executors/probes.mjs";
+import { badNetwork, candidates, guardProbes, inputCases, noExamples, overrideCoverage, overrides, probes, replayCases, settingRefusals, trainedGame } from "./executors/probes.mjs";
 import { catalogCases, video } from "./executors/catalog.mjs";
 import { chatRequests, labelChatFailures } from "./executors/chat-requests.mjs";
 import { basicCases, caseId, checkBasicCoverage, checkRuns, comparableTraces, mockCoverage, payload, protocols, restoreCaseIds, resultShape, stageCases } from "./executors/protocols.mjs";
@@ -812,6 +812,55 @@ for (const type of ["localskeleton", "moveset"]) {
   const graph = { nodes: [{ id: "fit", type: "skeleton" }, { id: "local", type }] };
   assert.throws(() => basicCases([{ id: "media/humanoid#fit-below-the-collar", case: { graph } }]), /embedded model/);
 }
+// The network and a pasted record can feed either a change or a Game.
+{
+  const table = { ...spec, nodes: { ...nodes, trainnet: nodes.trainnet ?? { ...nodes.draw2d, inputPorts: ["network"] },
+    game: { ...nodes.game, inputPortFamilies: [...nodes.game.inputPortFamilies, "^trained\\d*$"] } } };
+  const { cases } = probes(table, site, candidates(table));
+  const wires = group => cases.filter(c => c.name.startsWith(group + "-")).flatMap(({ graph }) => {
+    const types = new Map(graph.nodes.map(n => [n.id, n.type]));
+    return graph.links.map(({ from, to }) => [types.get(from.node), from.port, types.get(to.node), to.port].join("."));
+  });
+  const valid = wires("incoming"), invalid = wires("refused");
+  for (const end of ["game.trained", "game.trained2", "game.trained123", "trainnet.network"]) {
+    for (const src of ["trainnet.network", "text.text"]) assert.ok(valid.includes(src + "." + end));
+    for (const src of ["llm.text", "trainnet.guide"]) assert.ok(invalid.includes(src + "." + end));
+  }
+  assert.ok(invalid.includes("trainnet.preview.game.game") && invalid.includes("trainnet.network.game.audio"));
+
+  const t = { id: "t", type: "trainnet", name: "Floor", fields: { model: "m", prompt: "stone floors" } };
+  const empty = { id: noExamples, case: { graph: { nodes: [t], links: [] },
+    routes: [{ method: "POST", path: "/chat/completions$", json: { choices: [{ message: { content: "I would rather not." } }], cost: 0.01 } }],
+    expect: { exit: 1, errors: [{ nodeId: "t", code: "empty-result" }], costUsd: 0.01, costExact: true, requestCount: 1 } } };
+  const bad = { id: badNetwork, case: { graph: { nodes: [{ id: "w", type: "text", fields: { text: "hello" } }, t],
+    links: [{ from: { node: "w", port: "text" }, to: { node: "t", port: "network" } }] },
+    routes: [], expect: { exit: 1, errors: [{ nodeId: "t", code: "invalid-input" }], requests: [] } } };
+  const game = { id: trainedGame, case: { graph: {
+    nodes: [{ id: "a", type: "text" }, { id: "b", type: "text" }, { id: "g", type: "game", fields: { model: "m" } }],
+    links: ["a", "b"].map((node, i) => ({ from: { node, port: "text" }, to: { node: "g", port: i ? "trained2" : "trained" } })) },
+    routes: [{ method: "POST", path: "^/api/v1/chat/completions$", times: 1, status: 400, json: { error: { message: "Stop before playing the game." } } }],
+    expect: { exit: 1, errors: [{ nodeId: "g", code: "http" }], requestCount: 1, requests: [{ method: "POST", path: "/api/v1/chat/completions",
+      auth: true, bodyExact: { model: "m", messages: [{}, {}] }, bodyText: { $not: { $re: "A{6}" } } }] } } };
+  const selected = basicCases([empty, bad, game, { ...empty, id: "media/craft#trainnet" }]);
+  assert.deepEqual(selected, [empty, bad, game]);
+  const replay = replayCases(table, selected).cases;
+  assert.deepEqual(replay.map(c => c.name), [noExamples, badNetwork, trainedGame]);
+  assert.equal(replay[0].inputs["t.prompt"], "stone floors");
+  assert.equal(replay[0].settings["t.model"], "m");
+  for (const [entry, alter] of [
+    [empty, f => { f.routes[0].json.choices[0].message.content = "example code"; }],
+    [empty, f => { f.routes[0].turns = [{ status: 200 }]; }], [empty, f => { f.inputs = { "t.network": "other" }; }],
+    [bad, f => { f.graph.nodes[0].fields.text = "other"; }], [bad, f => { f.routes = empty.case.routes; }],
+    [game, f => { f.routes[0].status = 200; }], [game, f => { delete f.expect.requests[0].bodyText; }],
+    [game, f => { f.graph.links[1].to.port = "game"; }],
+  ]) {
+    const changed = structuredClone(entry);
+    alter(changed.case);
+    assert.throws(() => basicCases([changed]), /training and playback/);
+  }
+  assert.throws(() => basicCases([{ ...game, id: "media/game#blind-model" }]), /network playback/);
+  assert.throws(() => basicCases([{ ...empty, id: "media/game#blind-model" }]), /embedded model/);
+}
 // A successful Face Rig generates local gestures even without a speech clip.
 // Keep the upload and the provider failure on both saved and flag passes.
 const fit = { id: faceRequest, case: {
@@ -1443,6 +1492,44 @@ const exampleCase = results => ({
   const onlyJS = { ...round, suffix: "@js", cmds: [run.commands[0]] };
   assert.ok(verify(run, onlyJS).includes("coverage.commands@js"));
   assert.deepEqual(verify({ ...run, coverage: { js: run.coverage.js } }, onlyJS), []);
+}
+// A verified request can fail before training. It earns no execution credit.
+{
+  const chat = sampleRun("/api/v1/chat/completions");
+  const { detail } = chat;
+  detail.exit = 1;
+  Object.assign(detail.report, { nodes: { t: { status: "error" } }, outputs: { Floor: null }, costUsd: 0.01,
+    costExact: true, runError: { code: "empty-result" } });
+  Object.assign(detail.requests[0], { auth: true, body: { model: "m", temperature: 0.8, stream: true,
+    stream_options: { include_usage: true }, reasoning_effort: "low",
+    messages: [{ role: "system", content: "a small neural network" }, { role: "user", content: "BRIEF\nstone floors" }] } });
+  async function checkTrace(id, cli) {
+    const run = exampleCase({ js: cli, py: cli, rs: cli }), changes = [];
+    run.cases[0].id = id;
+    const nodes = id === noExamples ? { trainnet: { runs: "network" } } : {};
+    await protocols(run, { nodes }, undefined, (k, a, b) => differences(k, a, b, changes), [id]);
+    assert.deepEqual(mockCoverage(run), { js: {}, py: {}, rs: {} });
+    return changes.map(c => c.path);
+  }
+  assert.deepEqual(await checkTrace(noExamples, chat), []);
+  for (const alter of [
+    d => { d.requests.length = 0; }, d => { d.requests[0].auth = false; }, d => { d.requests[0].body.reasoning_effort = "high"; },
+    d => { d.requests[0].body.messages[1].content = "other"; }, d => { d.report.nodes.t.status = "done"; },
+    d => { d.report.runError.code = "http"; }, d => { d.report.outputs.Floor = "weights"; },
+  ]) {
+    const changed = structuredClone(chat);
+    alter(changed.detail);
+    assert.deepEqual(await checkTrace(noExamples, changed), ["js.trainnetRequest", "py.trainnetRequest", "rs.trainnetRequest"]);
+  }
+  assert.ok((await checkTrace(badNetwork, chat)).some(k => k.includes(".requests")));
+  const game = structuredClone(chat);
+  const messages = game.detail.requests[0].body.messages;
+  messages[1].content = 'kitNetwork.trained: "Tide" and kitNetwork.trained2: "Dune"';
+  assert.deepEqual(await checkTrace(trainedGame, game), []);
+  for (const content of ["AAAAAAAA", "private-slope-recipe"]) {
+    messages[0].content = content;
+    assert.ok((await checkTrace(trainedGame, game)).some(k => k.endsWith(".networkData")));
+  }
 }
 {
   const failedFit = sampleRun("/api/v1/chat/completions");
