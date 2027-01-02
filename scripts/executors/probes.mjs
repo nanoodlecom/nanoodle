@@ -206,9 +206,16 @@ export function probes(spec, site, ports) {
       for (const field of t.wireableFields) refused.push(["upload", "image", type, field, "invalid-target-port"]);
     }
     for (const p of ports.outputs[type]) {
+      // The ZIP of a Circuit or a Case is for the visitor to save. No step takes it.
+      if (p === "files" && ["circuit", "case"].includes(type)) {
+        refused.push([type, p, "join", "a", "invalid-target-port"], [type, p, "llm", "document", "invalid-target-port"]);
+        continue;
+      }
       const target = p === "document" ? ["llm", "document"] : ["join", "a"];
       outgoing.push([type, p, ...target]);
     }
+    // A board comes from the circuit output of a Circuit, or from a text where somebody pasted one.
+    if (["circuit", "case", "program"].includes(type)) refused.push(["circuit", "report", type, "circuit", "invalid-target-port"], ["llm", "text", type, "circuit", "invalid-target-port"]);
     refused.push(["text", "text", type, "unknownPort", "invalid-target-port"],
       [type, "unknownPort", "join", "a", "invalid-source-port"]);
     if (t.wireableFieldFamilies) for (const p of ["modelOpts.", "modelOpts.-bad", "modelOpts.a.b"]) {

@@ -13,7 +13,7 @@ import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
-import { candidates, probes } from "./executors/probes.mjs";
+import { deal, gapRounds, ranOn, tables } from "./executors/gaps.mjs";
 import { basicGroups } from "./executors/report.mjs";
 import { audioPrices } from "./executors/audio-prices.mjs";
 import { speechRequests } from "./executors/speech-requests.mjs";
@@ -134,10 +134,17 @@ export function installedFiles(root, version) {
 }
 
 // Rebuild the probe list from the reviewed declarations. The starter and
-// each directory app are inspected as separate graphs by every CLI.
+// each directory app are inspected as separate graphs by every CLI that has
+// their steps. gaps.mjs names the few that one does not have.
 export function inspectionBatches(baseline) {
-  const { cases } = probes(baseline, { editor: { registry: baseline.editor } }, candidates(baseline));
-  return cases.length + Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0);
+  const names = Object.keys(registries), { apps, starter } = baseline.player;
+  const saved = [...Object.entries(apps), ...(starter ? [["starter", starter]] : [])].map(([name, { steps }]) =>
+    ({ name: "saved-" + name, graph: { nodes: Object.entries(steps).map(([id, type]) => ({ id, type })) } }));
+  // The editor saves one of each card, so its file differs too where a step is left out.
+  const graph = { nodes: Object.keys(baseline.editor).map(type => ({ id: type, type })), links: [] };
+  const asked = tables(names, baseline, { editor: { registry: baseline.editor, graph } }, { extra: saved });
+  const rounds = deal(names.map(name => ({ name })), name => asked[name].cases);
+  return { batches: rounds.reduce((n, r) => n + r.cases.length, 0), inspections: rounds.reduce((n, r) => n + r.cases.length * r.cmds.length, 0) };
 }
 
 // Rebuild the reviewed inventories once from the local model index. Keep
@@ -180,16 +187,19 @@ export function checkSnapshot(setup, report) {
     const { installed, commit, version } = report.revisions[name];
     assert.equal(version, setup.releases[name], "Source version differs for " + name);
     for (const [group, count] of Object.entries(basicGroups)) {
-      const result = report[group]?.[name], expected = baseline.basicCases[group].length;
-      assert(expected > 0 && report.counts?.[count] === expected && result?.pass === expected && result.fail === 0 && result.skip === 0,
+      // Without a known gap there is nothing to ask about. Then the group is absent in both.
+      if (group === "gaps" && !gapRounds(Object.keys(registries).map(name => ({ name }))).length) continue;
+      const result = report[group]?.[name], ids = baseline.basicCases[group], expected = ids?.filter(id => ranOn(id, name)).length;
+      assert(ids?.length > 0 && report.counts?.[count] === ids.length && result?.pass === expected && result.fail === 0 && result.skip === 0,
         "Incomplete " + group + " checks for " + name);
+      assert(expected > 0 || group === "gaps" && name === "js", "No " + group + " checks for " + name);
     }
     assert.equal(installed?.version, setup.releases[name], "Missing installed release for " + name);
     assert(commit && end[name] === commit, "Missing final upstream check for " + name);
   }
-  const batches = inspectionBatches(baseline);
+  const { batches, inspections } = inspectionBatches(baseline);
   assert.equal(report.counts.batches, batches, "Incomplete inspection batches");
-  assert.equal(report.counts.inspections, batches * Object.keys(registries).length, "Incomplete CLI inspections");
+  assert.equal(report.counts.inspections, inspections, "Incomplete CLI inspections");
   assert.deepEqual(report.workflowFile, baseline.workflowFile, "Missing or changed editor download");
   assert.deepEqual(report.provider, reviewedVideo(), "Missing or changed public terms");
   assert.deepEqual(end.provider, report.provider);

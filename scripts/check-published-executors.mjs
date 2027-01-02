@@ -7,6 +7,7 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
+import { gaps, lacks, ranOn } from "./executors/gaps.mjs";
 import { basicGroups } from "./executors/report.mjs";
 import { audioPrices } from "./executors/audio-prices.mjs";
 import { speechRequests } from "./executors/speech-requests.mjs";
@@ -179,11 +180,16 @@ const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {}
 report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [], scheduled: [], staleSchedules: [] };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
-const batches = inspectionBatches(baseline);
+const { batches, inspections } = inspectionBatches(baseline);
 const onlyNodes = inspectionBatches({ ...baseline, player: { apps: {} } });
-assert(onlyNodes > 0);
-assert.equal(batches - onlyNodes, Object.keys(baseline.player.apps).length + (baseline.player.starter ? 1 : 0));
-const inspections = batches * 3;
+assert(onlyNodes.batches > 0);
+const saved = [...Object.values(baseline.player.apps), ...(baseline.player.starter ? [baseline.player.starter] : [])];
+assert.equal(batches - onlyNodes.batches, saved.length);
+// Every CLI inspects everything, except that one without a step skips the graphs made for it.
+const skipped = name => saved.filter(({ steps }) => Object.values(steps).some(type => lacks(name).includes(type))).length;
+assert.equal(inspections - onlyNodes.inspections, 3 * saved.length - skipped("py") - skipped("rs"));
+assert.equal(skipped("js"), 0);
+if (!Object.keys(baseline.nodes).some(type => Object.hasOwn(gaps, type))) assert.equal(inspections, 3 * batches);
 // Count actual Speech nodes independently of the generator's request total.
 const speech = speechRequests().cases;
 const speechCounts = {
@@ -193,14 +199,17 @@ const speechCounts = {
 };
 report.counts = { batches, inspections, ...speechCounts };
 report.basicCases = structuredClone(baseline.basicCases);
-assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", "inputs", "mock", "overrides", "replay", "workflow"]);
+assert.deepEqual(Object.keys(report.basicCases).sort(), ["catalog", ...(Object.keys(gaps).length ? ["gaps"] : []), "inputs", "mock", "overrides", "replay", "workflow"]);
 for (const [group, field] of Object.entries(basicGroups)) {
   const ids = report.basicCases[group];
+  if (!ids) continue;
   assert(ids.length && ids.every(id => typeof id === "string" && id.length));
   assert.equal(ids.length, new Set(ids).size);
-  const ok = { pass: ids.length, fail: 0, skip: 0 };
   report.counts[field] = ids.length;
-  report[group] = { js: ok, py: ok, rs: ok };
+  report[group] = Object.fromEntries(["js", "py", "rs"].map(name => [name, { pass: ids.filter(id => ranOn(id, name)).length, fail: 0, skip: 0 }]));
+  // Only the steps on the list may run in fewer than three CLIs, and JavaScript runs all there is.
+  if (group === "gaps") assert.equal(report.gaps.js.pass, 0);
+  else assert.equal(report[group].js.pass, ids.length);
 }
 checkSnapshot(setup, report);
 // The report and baseline could agree even if a speech batch was dropped
@@ -270,9 +279,12 @@ for (const kind of catalogKinds) {
   assert.throws(() => checkSnapshot(setup, { ...report, modelCatalogs: incomplete }), /model comparison/);
 }
 for (const [group, field] of Object.entries(basicGroups)) {
+  if (!report[group]) continue;
   const partial = { pass: report.counts[field] - 1, fail: 0, skip: 0 };
-  const truncated = { ...report[group], js: partial };
-  assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  for (const name of ["js", "py", "rs"]) {
+    const truncated = { ...report[group], [name]: { ...report[group][name], pass: report[group][name].pass - 1 } };
+    assert.throws(() => checkSnapshot(setup, { ...report, [group]: truncated }), /Incomplete/);
+  }
   // A shorter selection shared by all three executors can agree internally.
   const counts = { ...report.counts, [field]: partial.pass };
   const each = { js: partial, py: partial, rs: partial };

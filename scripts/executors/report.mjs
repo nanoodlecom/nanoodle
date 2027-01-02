@@ -2,9 +2,10 @@ import { ftruncateSync, writeSync } from "node:fs";
 
 // Each published CLI must run the entire reviewed selection. Preserve the
 // individual names so replacing one case with a duplicate cannot pass.
+// A name that ends in @js or @py+rs ran only there. See gaps.mjs.
 export const basicGroups = {
   workflow: "workflowCases", overrides: "overrideCases", inputs: "inputCases",
-  catalog: "catalogCases", mock: "mockCases", replay: "replayCases",
+  catalog: "catalogCases", mock: "mockCases", replay: "replayCases", gaps: "gapCases",
 };
 
 // Keep the CLI and Actions totals in step as full-only checks are added.

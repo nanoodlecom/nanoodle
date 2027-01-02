@@ -89,6 +89,7 @@ export const samples = [
   "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
   faceRequest, ...speechRefusals,
+  "media/hardware#circuit-repair", "media/hardware#case", "media/hardware#program-repair",
   "provider/audio-catalog#format-key", "provider/audio-catalog#remix-format", "jobs/video-edit#listed-dimensions",
   "run/voice-network#cannot-grant-speech-with-text", "run/voice-network#voice-object", "run/voice-network#voice-array",
   "run/setting-wires#speech", "run/setting-wires#shape-under-another-name", "run/setting-wires#quiet-text",
@@ -98,9 +99,9 @@ export const samples = [
 // new embedded model. Require review before executing a new type in basic
 // mode, even if it has not yet appeared in the published node table.
 const basicTypes = new Set([
-  "animated", "artdirector", "aupload", "build3d", "choice", "cleanvoice", "composite", "decide", "draw2d",
+  "animated", "artdirector", "aupload", "build3d", "case", "choice", "circuit", "cleanvoice", "composite", "decide", "draw2d",
   "edit", "endpoint", "game", "image", "inpaint", "ivideo", "join", "lipsync", "llm", "model3d",
-  "motiondirector", "mupload", "music", "overlayvideo", "remix", "resize", "skeleton", "splitsong", "text", "transcribe",
+  "motiondirector", "mupload", "music", "overlayvideo", "program", "remix", "resize", "skeleton", "splitsong", "text", "transcribe",
   "tts", "tvideo", "upload", "vedit", "videosound", "vision", "vupload",
 ]);
 
@@ -110,6 +111,11 @@ const fileErrors = new Map([
   ["interface/api-key#file-missing", "{{files}}/gone.env"],
   ["interface/api-key#file-is-a-folder", "{{files}}"],
 ]);
+
+// Circuit and Case start the program that NANOODLE_CIRCUIT_KIT names. In basic
+// mode that is only the stand-in of the conformance kit, which runs no code of a model.
+const standInKit = (fixture, key, value) => key === "NANOODLE_CIRCUIT_KIT" && value === "{{file:kit}}" &&
+  fixture.assets?.kit?.fixture === "fixtures/circuit-kit.mjs";
 
 // A mock reply or redirect can trigger a second download. Literal links in
 // basic fixtures serve as example inputs. Use kit tokens for real transfers.
@@ -143,9 +149,9 @@ export function basicCases(entries) {
       throw new Error("Review the graph and arguments for " + id + " before running it in basic mode.");
     }
     // The kit merges fixture variables after installing its proxy. Keep only
-    // the two known values and forbid executables that shadow the normal PATH.
+    // the known values and forbid executables that shadow the normal PATH.
     if ("programs" in fixture || Object.entries(fixture.env ?? {}).some(([key, value]) =>
-        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
+        !(key === "NANOODLE_CHROME_NO_SANDBOX" && value === "1" || standInKit(fixture, key, value) || path && key === "NANOGPT_API_KEY" && value === "env-key"))) {
       throw new Error("Review the mock environment for " + id + " before running it in basic mode.");
     }
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
@@ -382,21 +388,23 @@ export function resultShape({ report, exit }, command, id, check) {
   return { exit, report };
 }
 
-export function checkRuns(result, full, check) {
+// label and names come from merge() in gaps.mjs. known says which skips and blanks are on the list there.
+export function checkRuns(result, full, check, known) {
   check("commands", ["js", "py", "rs"], result.commands.map(c => c.name));
-  for (const { id, results } of result.cases) {
-    for (const { name } of result.commands) {
+  for (const { id, label = id, results, names = result.commands.map(c => c.name) } of result.cases) {
+    for (const name of names) {
       const r = results[name];
       if (r?.status === "pass") continue;
       if (full && r?.status === "skip") {
         if (name === "rs" && /^this command lacks (x402|estimate)$/.test(r.reason)) continue;
         if (id === "media/encoder#another-encoder" && r.reason === "no working H.264 encoder besides libx264") continue;
+        if (known?.skips(id, name, r.reason)) continue;
       }
-      check(name + "." + id, "pass", r?.reason || r?.failures || "missing result");
+      check(name + "." + label, "pass", r?.reason || r?.failures || "missing result");
     }
   }
   if (full) for (const [name, covered] of Object.entries(result.coverage || {})) {
-    check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type]));
+    check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type] && !known?.types(name).includes(type)));
   }
   check("cases.present", true, result.cases.length > 0);
 }
@@ -426,12 +434,12 @@ export function mockCoverage(result) {
 }
 
 // Compare what each real CLI actually sent, in addition to the kit's field assertions.
-export async function protocols(result, spec, decodePng, check, selected = samples) {
+export async function protocols(result, spec, decodePng, check, selected = samples, missing = () => []) {
   for (const sample of selected) check("cases." + sample, true, result.cases.some(c => c.id === sample || c.id.startsWith(sample + "#")));
   const required = Object.keys(spec.nodes).filter(t => ["network", "endpoint"].includes(spec.nodes[t].runs));
   const coverage = mockCoverage(result);
   for (const { name } of result.commands) {
-    check(name + ".missingMock", [], required.filter(t => !coverage[name][t]));
+    check(name + ".missingMock", [], required.filter(t => !coverage[name][t] && !missing(name).includes(t)));
   }
   const traces = {}, missingHeaders = new Set();
   for (const { id, results } of result.cases) {
