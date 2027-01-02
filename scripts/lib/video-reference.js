@@ -1369,9 +1369,12 @@ function keyframeTime(fields, port){
 }
 // What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" }, { why:"prompt" } or { port, other, why:"sametime" | "apart" }.
 // wired: the names of the wired ports. fields: the step's, for the times of its keyframes.
-function videoWireProblem(type, it, opts, wired, fields){
+function videoWireProblem(type, it, opts, wired, fields, plan){
   const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
-  const ports = videoPorts(type, it, opts), missing = Object.keys(ports).find(k=> ports[k].required && !(opts && opts[ports[k].key]) && !wired.some(w=> videoPortWord(w)===k));
+  const ports = videoPorts(type, it, opts), voices = speakerModel(type, it);
+  if(voices && !wired.includes("audio")) return { port:"audio", why:"missing" };
+  const supplied = k=> voices && k==="audio2" ? plan?.pending || savedVoices(opts) : opts?.[ports[k].key];
+  const missing = Object.keys(ports).find(k=> ports[k].required && !supplied(k) && !wired.some(w=> videoPortWord(w)===k));
   if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
   if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
   const frames = ports.keyframe ? wired.filter(w=> videoPortWord(w)==="keyframe").sort((a,b)=> portIdx(a)-portIdx(b)) : [], times = frames.map(w=> keyframeTime(fields, w));
@@ -1443,6 +1446,11 @@ function videoJobOpts(type, it, opts, inp){
     delete opts[audio.alias];
   }
   if(pixverseFal(it?.id, opts)) return pixverseFalOptions(type, opts);
+  if(speakerModel(type, it) && savedVoices(opts) && !showWhenOK(it.params.right_audio.showWhen, opts, it)){
+    opts = { ...opts };
+    delete opts.left_audio;
+    delete opts.right_audio;
+  }
   if(it?.id===MAGIXX_VIDEO){
     const plan = magixxPlan(type, opts, inp);
     return plan.error ? opts : plan.extra;
@@ -1504,6 +1512,12 @@ const quoteProblem = (it, opts)=> it?.params?.quote_token?.required && !String(o
 // A prompt that is already known can replace, or clear, the saved prompt.
 function plannedVideoInputs(n, it, ports, links, find){
   const inputs = Object.fromEntries(ports.map(port=> [port, true]));
+  if(speakerModel(n.type, it)){
+    const voices = speakerInputs(n, it, links, find);
+    if(!voices.audio) delete inputs.audio;
+    if(!voices.audio2) delete inputs.audio2;
+    inputs[AVATAR_PLAN] = voices;
+  }
   if(n.type==="lipsync" && AVATAR_TRACK_MODELS.has(it.id)){
     const pending = port=>{
       const wire = it.id==="veed-fabric-1.0" && inputs[port] && links.find(l=> l.to.node===n.id && l.to.port===port);
@@ -1525,7 +1539,7 @@ function plannedVideoInputs(n, it, ports, links, find){
 // saved mode is not for this step. opts: the saved options, before videoJobOpts. Asked before anything is paid for, with the names of the
 // step and its model, and again when the step runs.
 function videoInputError(type, it, opts, inp, node, model, fields){
-  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
+  const bad = it && it.params && videoWireProblem(type, it, opts, videoFilled(inp), fields, inp[AVATAR_PLAN]), quote = quoteProblem(it, opts), named = (text)=> node ? node + ": " + text : text;
   if(quote) return named(quote);
   if(type==="lipsync" && AVATAR_TRACK_MODELS.has(it?.id)){
     const plan = inp[AVATAR_PLAN], fabric = fabricJob(it.id, it.pricing, it.params, fields);
@@ -2398,7 +2412,14 @@ function speakerInputs(n, it, links, find){
   const pending = !!whole && sureText(whole, links, find)===undefined;
   const selected = sub ? sureText(sub, links, find) : null;
   return { audio:present("audio"), audio2:present("audio2"), pending,
-    modePending:!!key && (selected===undefined || selected===null && pending) };
+    modePending:selected===undefined || selected===null && pending ? key : "" };
+}
+// A writer may select two people in the JSON or supply both URLs. Try
+// both modes before the run unless an individual setting decides it.
+function pendingSpeakerStep(n, it, links, find){
+  if(!speakerModel(n.type, it)) return n;
+  const key = speakerInputs(n, it, links, find).modePending;
+  return key && !n.waits?.includes(key) ? { ...n, waits:[...(n.waits || []), key] } : n;
 }
 function speakerMismatch(n, it, opts, graph, find = id=>graph.nodes.find(src=>src.id===id)){
   if(!speakerModel(n.type, it)) return false;

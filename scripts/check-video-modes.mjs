@@ -309,6 +309,19 @@ for (const [id, key, multi] of speakers) {
   avatarRow(id, { left_audio: voice, right_audio: voice, resolution: pick(["480p", "720p"]),
     ...(key && { [key]: pick(["single", multi]) }) }, id === "infinitetalk" ? { minimum: .09 } : { per_second_by_resolution: { "480p": .04, "720p": .08 } });
   const pair = key ? { [key]: multi } : {}, price = seconds => id === "infinitetalk" ? .09 : seconds * .08;
+  const imported = { ...pair, ...savedPair };
+  E.pruneModelOpts(imported, "lipsync", id);
+  same(imported, { ...pair, ...savedPair }, "import keeps a saved voice pair");
+  const check = (opts, ...wires) => {
+    const n = on(...speakerJob(id, opts, ...wires)), it = globals.catItem("video", id);
+    const inp = globals.R.plannedVideoInputs(n, it, graph.links.map(l => l.to.port), graph.links, globals.byId);
+    return globals.R.videoInputError(n.type, it, opts, inp, "", id, n.fields);
+  };
+  assert.match(check(pair, second), /needs “audio”/);
+  assert.match(check(pair, first, "blankVoice > audio2"), /right voice/);
+  assert.match(check({ ...pair, right_audio: right }, first), /right voice/);
+  assert.equal(check(imported, first), "");
+  assert.equal(check(pair, first, second), "");
   const quote = (want, opts, ...wires) => {
     const args = speakerJob(id, opts, ...wires);
     const check = got => want == null ? assert.equal(got, null, JSON.stringify(args)) : near(got, price(want), JSON.stringify(args));
@@ -416,7 +429,18 @@ assert.ok(hidden({ type: "future-video-job" }), "an unknown video job has no ter
 
 for (const library of [false, true]) {
   const by = library ? "library" : "built-in";
+  let speakerReply;
   const start = () => loadEngine((ctx) => {
+    const record = ctx.fetch;
+    ctx.fetch = async (url, options) => {
+      const response = await record(url, options);
+      if (speakerReply && /chat\/completions/.test(url)) {
+        const answer = { choices: [{ message: { content: JSON.stringify(speakerReply) } }] };
+        response.json = async () => answer;
+        response.text = async () => JSON.stringify(answer);
+      }
+      return response;
+    };
     ctx.localStorage = ctx.sessionStorage = { getItem: (k) => k === "ngpt_key" ? "test-api-key" : k === "njs_engine" ? (library ? "1" : "0") : null, setItem() {}, removeItem() {} };
     if (library) ctx.NanoodleEngine = win.NanoodleEngine;
   }, { site, prepareRuntime: (code) => code.replace("return { mount, runGraph,", `return {
@@ -458,6 +482,39 @@ for (const library of [false, true]) {
         assert.equal(await usd(...(value === "single" ? two : args)), null, by + " withholds a mismatched speaker quote");
       }
     }
+  }
+  const beforeWriter = async args => {
+    const graph = graphOf(...args), errors = [];
+    graph.nodes.unshift({ id: "writer", type: "llm", fields: { model: "writer", prompt: "Write about a street." } });
+    calls.length = 0;
+    await app.runGraph(app.materialize(graph), { onStatus: (_id, state, note) => { if (state === "error") errors.push(note); } }).catch(e => errors.push(e.message));
+    assert.match(errors.join(" "), /right voice|needs “audio”/, by + " checks both voices " + JSON.stringify(args));
+    assert.equal(calls.some(c => c.body), false, by + " no paid step before checking both voices");
+  };
+  for (const [model, key, two] of speakers) {
+    const pair = key ? { [key]: two } : {}, job = (opts, ...wires) => speakerJob(model, opts, ...wires);
+    const body = { model, prompt: "walk", resolution: "720p", imageDataUrl: PNG, ...pair, ...savedPair };
+    await sends("both voices", job(pair, first, second), body);
+    await sends("a saved pair and primary", job({ ...pair, ...savedPair }, "song > audio"), { ...body, audioUrl: SITE + "a.mp3" });
+    await beforeWriter(job(pair, second));
+    await beforeWriter(job(pair, first, "blankVoice > audio2"));
+    await beforeWriter(job(pair, "blankWords > audio", second));
+    await beforeWriter(job({ ...pair, right_audio: right }, first));
+    if (!key) continue;
+    const single = { [key]: "single" }, selector = "selector > modelOpts." + key;
+    FILES.selector = ["text", "text", { text: "single" }];
+    await beforeWriter(job(pair, first, second, "writer > modelOpts", selector));
+    FILES.selector[2].text = two;
+    FILES.whole = ["text", "text", { text: JSON.stringify(single) }];
+    await beforeWriter(job(single, first, "whole > modelOpts", selector));
+    await sends("individual selection overrides JSON", job(single, first, second, "whole > modelOpts", selector), body);
+    speakerReply = pair;
+    await sends("the writer chooses both voices", job(single, first, second, "writer > modelOpts"), body);
+    await stops("a required second voice after the writer", job(single, first, "writer > modelOpts"), "right voice");
+    speakerReply = savedPair;
+    await sends("the writer supplies a saved pair", job(single, "song > audio", "writer > modelOpts", selector),
+      { ...body, audioUrl: SITE + "a.mp3" });
+    speakerReply = null;
   }
   const modePrice = (saved, wire) => usd("lipsync", "seedance-2.6", ["face > image", "short > audio", wire + " > modelOpts"], { modelOpts: { mode: saved } });
   near(await modePrice("video-edit", "talk"), 4 * .46, by + " a known whole wire can fix an incompatible job");
