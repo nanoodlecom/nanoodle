@@ -795,7 +795,15 @@ correct number of audio quotes on each surface.
   most the number of polls, and the number of polls at most the number of
   submissions. Every job in these fixtures must complete all three before
   traces can be compared without regard to parallel order. Invalid inputs
-  must stop before any provider request, including a paid predecessor.
+  known in advance must stop before any provider request, including a paid predecessor.
+  A saved `wavespeed-ai/magixx` job and a current `magixx` job both submit
+  `magixx`. The public inventory still checks exact IDs so another rename
+  shows up as a removal and an addition. An unrelated ID with the same
+  suffix keeps its own route. The discovery cases check the unauthenticated
+  catalog GET before any submissions. If a known MAGIXX model has no
+  listing, that GET must be the only request, even when a writer supplies
+  the video options. When the writer chooses the model itself, the trace
+  must show the GET, writer, video submission, poll and download in that order.
   A coverage claim in the mock run or replay must identify a passing case
   in which that executor reports the named step as `done`.
 - Repeats successful examples, the Face Rig, Train Network and Game

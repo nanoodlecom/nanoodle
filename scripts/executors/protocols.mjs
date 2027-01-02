@@ -47,6 +47,13 @@ const audioRefusals = new Map([
   ...["too-wide", "too-many"].map(name => ["provider/speech-bytes#" + name, ["unsupported-model-input", "Title", "Voice"]]),
 ]);
 const magixx = "jobs/video-magixx#";
+const discoverVideo = magixx + "discover-canonical";
+const writerVideo = magixx + "writer-selects-model";
+const missingVideos = new Map([
+  [magixx + "missing-listing", "magixx"],
+  [magixx + "missing-before-options", "wavespeed-ai/magixx"],
+]);
+const similarVideo = magixx + "similar-id";
 const compatibility = "jobs/video-compatibility#";
 const pixverse = "jobs/pixverse-provider#";
 const fabric = "jobs/video-fabric#";
@@ -102,6 +109,7 @@ const videoRefusals = new Map([
 ]);
 const videoSubmissions = new Map([
   [fabricDefaults, 5],
+  [discoverVideo, 2], [similarVideo, 1], [writerVideo, 1],
   [speakers + "speaker-inputs", 6], [speakers + "speaker-overrides", 4],
   [compatibility + "compatible-jobs-and-wired-replacements", 4],
   [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
@@ -141,7 +149,7 @@ export const samples = [
   "interface/atelier", "provider/atelier",
   "interface/game-networks", ...localRecipeSamples, ...castRefusals,
   "jobs/image-to-video#start-image", "jobs/video-edit#hosted-source", "jobs/lipsync#hosted-audio",
-  ...videoSubmissions.keys(), ...videoRefusals.keys(),
+  ...videoSubmissions.keys(), ...videoRefusals.keys(), ...missingVideos.keys(),
   "jobs/model3d#default-model", "provider/cleanvoice#pasted-link", "provider/audio-request#music-all-settings",
   "provider/audio-request#cover-hosted", "provider/audio-request#speech-settings",
   "provider/qwen-speech", "provider/speech-options", "provider/speech-bytes", "provider/speech-limits", "provider/qwen-preflight",
@@ -313,6 +321,50 @@ function safeNetworkCase(id, { command = "run", graph: { nodes, links }, assets,
     oneError("t", "empty-result") && expect.requestCount === 1 && expect.costUsd === 0.01 && expect.costExact === true;
 }
 
+function videoLookup(request) {
+  return request?.method === "GET" && request.path === "/api/v1/video-models" && request.auth === false &&
+    !request.origin && (request.times ?? 1) === 1;
+}
+
+// This job has a dependency. Keep the catalog read, writer, video, poll
+// and download in order, even when all three executors agree on a trace.
+function writerSelectsVideo({ graph: { nodes, links }, routes, expect }) {
+  const wire = links?.[0];
+  const requests = expect.requests;
+  return nodes.length === 2 && nodes.some(n => n.id === "movie" && n.type === "tvideo" && n.fields?.model === "other") &&
+    nodes.some(n => n.id === "writer" && n.type === "llm") && links?.length === 1 &&
+    wire.from?.node === "writer" && wire.from.port === "text" && wire.to?.node === "movie" && wire.to.port === "model" &&
+    routes?.some(r => r.method === "POST" && r.path === "^/api/v1/chat/completions$" &&
+      r.json?.choices?.[0]?.message?.content === "wavespeed-ai/magixx") &&
+    (expect.exit ?? 0) === 0 && expect.ordered === true && expect.requestCount === 5 && requests.length === 5 &&
+    expect.statuses?.movie === "done" && expect.statuses?.writer === "done" && expect.costExact === true && expect.costUsd === 0.51 &&
+    requests.every(r => (r.times ?? 1) === 1) &&
+    videoSequence(writerVideo, requests.map(r => ({ ...r, body: r.bodyExact }))) === "complete";
+}
+
+// A missing model needs one public read and no generation. This is a
+// separate guard from the refusals which must use zero HTTP requests.
+function missingVideoRefusal(id, fixture) {
+  const { expect, graph: { nodes, links = [] } } = fixture;
+  const wired = id === magixx + "missing-before-options";
+  return expect.exit === 1 && expect.requests.length === 1 &&
+    expect.runError?.code === "unsupported-model-input" && expect.nodes?.$len === 0 &&
+    isDeepStrictEqual(expect.errors, [{ nodeId: "movie", code: "unsupported-model-input" }]) &&
+    expect.costUsd === 0 && expect.costExact === true && nodes.length === 2 &&
+    nodes.some(n => n.id === "movie" && n.type === "tvideo" && n.fields?.model === missingVideos.get(id)) &&
+    nodes.some(n => n.id === "writer" && n.type === "llm") &&
+    (wired ? links.length === 1 && links[0].from?.node === "writer" && links[0].from.port === "text" && links[0].to?.node === "movie" &&
+      links[0].to.port === "modelOpts" : links.length === 0);
+}
+
+// Check the ID independently of both the fixture and the three executors.
+// A saved wavespeed-ai/magixx job must still reach the current model.
+function videoModelMatches(id, model) {
+  if (id === similarVideo) return model === "other/magixx";
+  if (id.startsWith(magixx)) return model === "magixx";
+  return id !== fabricDefaults || model === "veed-fabric-1.0";
+}
+
 export function basicCases(entries) {
   const selected = entries.filter(c => videoCase(c.id) || samples.some(s => c.id.includes(s)));
   const seen = new Set();
@@ -345,8 +397,21 @@ export function basicCases(entries) {
     // Loopback bypasses the kit's trap proxy. An endpoint with no URL
     // uses port 8787, and a route can also come from mode, a wire or --set.
     if ("baseUrl" in fixture) throw new Error("Review " + id + " before changing the mock provider address.");
-    if (videoCase(id) && !videoRefusals.has(id) && !videoSubmissions.has(id)) {
+    if (videoCase(id) && !videoRefusals.has(id) && !videoSubmissions.has(id) && !missingVideos.has(id)) {
       throw new Error("Review the new video job " + id + " before running it in basic mode.");
+    }
+    if (missingVideos.has(id) || id === discoverVideo || id === writerVideo) {
+      const { expect } = fixture;
+      if ((fixture.command ?? "run") !== "run" || fixture.catalog || !Array.isArray(expect?.requests) || !videoLookup(expect.requests[0]) ||
+          (id !== writerVideo && expect.requestCount !== 1 + (videoSubmissions.get(id) ?? 0))) {
+        throw new Error("Keep the public video catalog lookup in " + id + ".");
+      }
+      if (id === writerVideo && !writerSelectsVideo(fixture)) {
+        throw new Error("Keep the writer selecting the video model after the public lookup in " + id + ".");
+      }
+      if (missingVideos.has(id) && !missingVideoRefusal(id, fixture)) {
+        throw new Error("Keep the missing video listing refusal before both paid requests in " + id + ".");
+      }
     }
     if (mediaRefusals.has(id) || preflightRefusals.has(id)) {
       const code = preflightRefusals.get(id)?.[0] ?? "unsupported-model-input";
@@ -359,20 +424,22 @@ export function basicCases(entries) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
       }
     }
-    if (videoSubmissions.has(id)) {
+    if (videoSubmissions.has(id) && id !== writerVideo) {
       const { exit = 0, requests, requestCount } = fixture.expect ?? {};
       const jobs = fixture.graph.nodes.filter(n => ["ivideo", "tvideo", "lipsync", "vedit"].includes(n.type));
       const count = videoSubmissions.get(id), poll = id === fabricDefaults || id.startsWith(speakers);
+      const lookup = Number(id === discoverVideo);
       const last = Array.isArray(requests) && requests.at(-1);
       if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
           fixture.expect.ordered || jobs.length !== count ||
           fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
-          requests.length !== count + Number(poll) || (requestCount !== undefined && requestCount !== count * (poll ? 2 : 1)) ||
+          requests.length !== lookup + count + Number(poll) ||
+          (requestCount !== undefined && requestCount !== lookup + count * (poll ? 2 : 1)) ||
           (poll && (last?.method !== "GET" || last.path !== "/api/video/status?requestId=run-1" || last.auth !== true || last.times !== count)) ||
           (id.startsWith(speakers) && !speakerRequests(jobs, requests.slice(0, count))) ||
-          requests.slice(0, count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
-            (r.times ?? 1) !== 1 || !r.bodyExact?.model || (poll && r.auth !== true) ||
-            (id === fabricDefaults && r.bodyExact.model !== "veed-fabric-1.0"))) {
+          requests.slice(lookup, lookup + count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
+            (r.times ?? 1) !== 1 || !r.bodyExact?.model || ((poll || id.startsWith(magixx)) && r.auth !== true) ||
+            !videoModelMatches(id, r.bodyExact.model))) {
         throw new Error("Keep every exact video request in " + id + ".");
       }
     }
@@ -510,12 +577,14 @@ export function restoreCaseIds(result) {
 }
 
 const independent = new Set([
-  ...videoSubmissions.keys(),
+  ...[...videoSubmissions.keys()].filter(id => id !== writerVideo),
   ...parallelSpeech, motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
   "provider/llm-temperature#defaults", "provider/llm-temperature#incomplete", "provider/llm-temperature#locked",
 ]);
 const refusedOutputs = new Map([
   ["smoke/no-key", { LLM: null }],
+  [magixx + "missing-listing", { LLM: null, "Text→Video": null }],
+  [magixx + "missing-before-options", { "Text→Video": null }],
   ...["cannot-grant-speech-with-text", "voice-object", "voice-array"].map(name => ["run/voice-network#" + name, { Game: null }]),
   ["run/voice-network#delivery-array", { "Voice Network": null }],
   ...Array.from(castRefusals, id => [id, { LLM: null, Pilot: null }]),
@@ -711,10 +780,22 @@ export function mockCoverage(result) {
 // All video jobs in a fixture receive the same mock ID and download URL.
 // Jobs may overlap. Every poll still needs a prior submission and every
 // download a completed poll. Check before sorting parallel requests.
-function videoSequence(requests, expected) {
+function videoSequence(id, requests) {
+  const expected = videoSubmissions.get(id) ?? 0;
+  if (id === discoverVideo || id === writerVideo || missingVideos.has(id)) {
+    if (!videoLookup(requests[0])) return "expected an unauthenticated catalog lookup first";
+    requests = requests.slice(1);
+  }
+  if (id === writerVideo) {
+    const writer = requests[0];
+    if (writer?.method !== "POST" || writer.path !== chatPath || writer.auth !== true || writer.origin ||
+        writer.body?.model !== "chat") return "expected the writer after the catalog lookup";
+    requests = requests.slice(1);
+  }
   let sent = 0, polled = 0, downloaded = 0;
   for (const [i, r] of requests.entries()) {
-    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin) sent++;
+    if (r.method === "POST" && r.path === "/api/generate-video" && r.auth === true && !r.origin &&
+        videoModelMatches(id, r.body?.model)) sent++;
     else if (r.method === "GET" && r.path === "/api/video/status?requestId=run-1" && r.auth === true && !r.origin) polled++;
     else if (r.method === "GET" && r.path === "/v.mp4" && r.auth === false && r.origin === "other") downloaded++;
     else return "unexpected request " + (i + 1);
@@ -764,7 +845,7 @@ export async function protocols(result, spec, decodePng, check, selected = sampl
           ([, port, title]) => [port, title]) : [];
         check(where + ".trainedPorts", [["trained", "Tide"], ["trained2", "Dune"], ["trained3", "Reef"], ["trained4", "Gale"]], headers);
       }
-      if (videoSubmissions.has(id)) check(where + ".sequence", "complete", videoSequence(requests, videoSubmissions.get(id)));
+      if (videoSubmissions.has(id) || missingVideos.has(id)) check(where + ".sequence", "complete", videoSequence(id, requests));
       if (!requests.every(r => r.headers && typeof r.headers === "object")) missingHeaders.add(name);
       // These cases make independent calls. Preserve duplicate requests and
       // retain exact order for all other traces, including submit and poll.

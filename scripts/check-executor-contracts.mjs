@@ -966,13 +966,62 @@ assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
     assert.throws(() => check({ expect: { ...expect, ...change } }), /before any provider request/);
   }
   assert.throws(() => basicCases([{ ...sample, id: "jobs/video-magixx#new-route" }]), /new video job/);
-  const request = { path: "/api/generate-video", method: "POST", bodyExact: { model: "magixx" } };
+  const request = { path: "/api/generate-video", method: "POST", auth: true, bodyExact: { model: "magixx" } };
   const submit = requests => basicCases([{ id: "jobs/video-magixx#first-frame-plus-nine-references",
     case: { graph: { nodes: [movie], links: [] }, expect: { requests } } }]);
   assert.equal(submit([request]).length, 1);
-  for (const changes of [[], [request, request], [{ ...request, bodyExact: null }], [{ ...request, path: "/other" }]]) {
+  for (const changes of [[], [request, request], [{ ...request, bodyExact: null }], [{ ...request, path: "/other" }],
+    [{ ...request, auth: false }], [{ ...request, bodyExact: { model: "wavespeed-ai/magixx" } }]]) {
     assert.throws(() => submit(changes), /exact video request/);
   }
+  const lookup = { path: "/api/v1/video-models", method: "GET", auth: false };
+  const discover = requests => basicCases([{ id: "jobs/video-magixx#discover-canonical", case: {
+    graph: { nodes: [movie, { ...movie, id: "second" }] }, expect: { requests, requestCount: 3 },
+  } }]);
+  assert.equal(discover([lookup, request, request]).length, 1);
+  for (const first of [request, { ...lookup, times: 2 }, { ...lookup, auth: true }, { ...lookup, path: "/api/v1/models" }]) {
+    assert.throws(() => discover([first, request, request]), /video catalog lookup/);
+  }
+  const missing = { exit: 1, requests: [lookup], requestCount: 1, runError: { code: "unsupported-model-input" },
+    errors: [{ nodeId: "movie", code: "unsupported-model-input" }],
+    costUsd: 0, costExact: true, nodes: { $len: 0 } };
+  const refuse = (change, wired = false, links = []) => basicCases([{
+    id: "jobs/video-magixx#" + (wired ? "missing-before-options" : "missing-listing"),
+    case: { graph: { nodes: [{ id: "writer", type: "llm" },
+      { ...movie, fields: { model: wired ? "wavespeed-ai/magixx" : "magixx" } }], links },
+    expect: { ...missing, ...change } },
+  }]);
+  const wire = { from: { node: "writer", port: "text" }, to: { node: "movie", port: "modelOpts" } };
+  assert.equal(refuse({}).length, 1);
+  assert.equal(refuse({}, true, [wire]).length, 1);
+  for (const change of [{ costUsd: 1 }, { costExact: false }, { requests: [lookup, request] }, { exit: 0 }, { nodes: {} }, { errors: [] }]) {
+    assert.throws(() => refuse(change), /missing video listing/);
+  }
+  assert.throws(() => refuse({}, true), /missing video listing/);
+  assert.throws(() => refuse({}, false, [wire]), /missing video listing/);
+  assert.throws(() => refuse({}, true, [{ ...wire, to: { node: "movie", port: "model" } }]), /missing video listing/);
+  const modelWire = { ...wire, to: { node: "movie", port: "model" } };
+  const writer = { method: "POST", path: "/api/v1/chat/completions", auth: true, bodyExact: { model: "chat" } };
+  const poll = { method: "GET", path: "/api/video/status?requestId=run-1", auth: true };
+  const download = { method: "GET", path: "/v.mp4", origin: "other", auth: false };
+  const stages = [lookup, writer, request, poll, download];
+  const select = (change = {}, links = [modelWire], reply = "wavespeed-ai/magixx") => basicCases([{
+    id: "jobs/video-magixx#writer-selects-model", case: {
+      graph: { nodes: [{ id: "writer", type: "llm" }, { ...movie, fields: { model: "other" } }], links },
+      routes: [{ method: "POST", path: "^/api/v1/chat/completions$", json: { choices: [{ message: { content: reply } }] } }],
+      expect: { requestCount: 5, ordered: true, requests: stages, statuses: { writer: "done", movie: "done" },
+        costUsd: 0.51, costExact: true, ...change },
+    },
+  }]);
+  assert.equal(select().length, 1);
+  for (const change of [{ ordered: false }, { requestCount: 4 }, { statuses: {} }, { costExact: false },
+    { requests: [lookup, request, writer, poll, download] }, { requests: [lookup, writer, request, download, poll] },
+    { requests: [lookup, { ...writer, auth: false }, request, poll, download] }]) {
+    assert.throws(() => select(change), /writer selecting/);
+  }
+  assert.throws(() => select({}, [wire]), /writer selecting/);
+  assert.throws(() => select({}, [], "magixx"), /writer selecting/);
+  assert.throws(() => select({}, [modelWire], "magixx"), /writer selecting/);
   const polls = { path: "/api/video/status?requestId=run-1", method: "GET", times: 5, auth: true };
   const fabric = { ...request, auth: true, bodyExact: { model: "veed-fabric-1.0" } };
   const posts = Array(5).fill(fabric);
@@ -1402,7 +1451,7 @@ const exampleCase = results => ({
   cases: [{ id: "example", results }],
 });
 {
-  const sent = { method: "POST", path: "/api/generate-video", auth: true, headers: {} };
+  const sent = { method: "POST", path: "/api/generate-video", auth: true, headers: {}, body: { model: "magixx" } };
   const poll = { method: "GET", path: "/api/video/status?requestId=run-1", auth: true, headers: {} };
   const download = { method: "GET", path: "/v.mp4", auth: false, origin: "other", headers: {} };
   const id = "jobs/video-magixx#mixed-reference-request";
@@ -1412,14 +1461,44 @@ const exampleCase = results => ({
     return cli;
   };
   const serial = [sent, poll, download, sent, poll, download];
-  async function compare(requests) {
-    const run = exampleCase({ js: job(serial), py: job(requests), rs: job(serial) }), changes = [];
-    run.cases[0].id = id;
-    await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, changes), [id]);
+  async function compare(requests, name = id, reference = serial) {
+    const run = exampleCase({ js: job(reference), py: job(requests), rs: job(reference) }), changes = [];
+    run.cases[0].id = name;
+    await protocols(run, { nodes: {} }, undefined, (k, a, b) => differences(k, a, b, changes), [name]);
     return changes.map(c => c.path);
   }
   assert.deepEqual(await compare([sent, sent, poll, poll, download, download]), []);
   assert.deepEqual(await compare([sent, poll, sent, download, poll, download]), []);
+  const lookup = { method: "GET", path: "/api/v1/video-models", auth: false, headers: {} };
+  const discovery = "jobs/video-magixx#discover-canonical";
+  const fetched = [lookup, ...serial];
+  assert.deepEqual(await compare(fetched, discovery, fetched), []);
+  // Compare three equally bad traces. Neither agreement nor sorting may hide a wrong ID or a late lookup.
+  for (const requests of [serial, [sent, lookup, ...serial.slice(1)], [lookup, ...fetched],
+    [{ ...lookup, auth: true }, ...serial], [lookup, { ...sent, body: { model: "wavespeed-ai/magixx" } }, ...serial.slice(1)]]) {
+    const errors = await compare(requests, discovery, requests);
+    for (const cmd of ["js", "py", "rs"]) assert(errors.includes(cmd + "." + discovery + ".sequence"));
+  }
+  const similar = "jobs/video-magixx#similar-id";
+  const own = [{ ...sent, body: { model: "other/magixx" } }, poll, download];
+  assert.deepEqual(await compare(own, similar, own), []);
+  assert((await compare([sent, poll, download], similar, own)).includes("py." + similar + ".sequence"));
+  const writerCase = "jobs/video-magixx#writer-selects-model";
+  const writer = { ...sent, path: "/api/v1/chat/completions", body: { model: "chat" } };
+  const ordered = [lookup, writer, sent, poll, download];
+  assert.deepEqual(await compare(ordered, writerCase, ordered), []);
+  for (const requests of [[writer, lookup, sent, poll, download], [lookup, sent, writer, poll, download],
+    [lookup, writer, writer, sent, poll, download], [lookup, writer, sent, download, poll],
+    [lookup, { ...writer, auth: false }, sent, poll, download], [lookup, writer, ...own]]) {
+    const errors = await compare(requests, writerCase, requests);
+    for (const cmd of ["js", "py", "rs"]) assert(errors.includes(cmd + "." + writerCase + ".sequence"));
+  }
+  for (const suffix of ["missing-listing", "missing-before-options"]) {
+    const name = "jobs/video-magixx#" + suffix;
+    for (const bad of [[], [lookup, lookup], [lookup, ...serial], [{ ...lookup, auth: true }]]) {
+      assert((await compare(bad, name, bad)).includes("js." + name + ".sequence"));
+    }
+  }
   for (const invalid of [[poll, sent, download], [sent, download, poll], [sent, poll], [sent, poll, download, download],
     [sent, poll, { ...download, auth: true }], [sent, { ...poll, path: "/api/video/status?requestId=other" }, download]]) {
     assert((await compare([...invalid, sent, poll, download])).includes("py." + id + ".sequence"));
