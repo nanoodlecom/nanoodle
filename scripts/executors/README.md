@@ -700,6 +700,11 @@ correct number of audio quotes on each surface.
   without sending their weights or source code. Its mock reply stops the
   game before playback. These refusals cannot count as completed training
   in `mockCoverage`. The full suite requires a successful local training run.
+  The editor, player and CLIs also check the four-network limit across
+  existing games and new inputs. Replacing a network keeps the slot.
+  A fifth network, malformed data or an edit without source must stop
+  the workflow before a writer receives a request. The imported port
+  number may exceed four when the game still has at most four networks.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values. For each multipart upload,
   the trace records the field name, filename, MIME type, byte length and

@@ -297,6 +297,7 @@ export function siteChecks(site) {
     [ROOT, "scripts/check-patchling-vendor.mjs", "--site", site],
     [ROOT, "scripts/check-motion-director.mjs", "--site", site],
     [ROOT, "scripts/check-hardware-contract.mjs", "--site", site],
+    [ROOT, "scripts/check-trained-inputs.mjs", "--site", site],
     [ROOT, "scripts/check-video-modes.mjs", "--site", site],
     [ROOT, "scripts/check-video-modalities.mjs", "--site", site],
     [ROOT, "scripts/check-h3-lora-server-estimate.mjs", "--site", site],
