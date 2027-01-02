@@ -101,8 +101,10 @@ function terms(row, kind) {
   const model = Object.fromEntries(Object.entries(row).filter(([key]) => !metadata.has(key)));
   const avatar = kind === "video" && avatarPricing(row);
   if (avatar) Object.assign(model, textFields(row, ["tags", "category"]));
-  // HeyGen publishes its rounding rule only in the model description.
-  if (avatar && row.pricing?.unit === "generated_video_second" && Object.hasOwn(row, "description")) {
+  // HeyGen gives its rounding rule here. For models with a billing cap,
+  // keep the distinction between rejecting long recordings and trimming them.
+  if (avatar && (row.pricing?.unit === "generated_video_second" || row.pricing?.maximum_billable_duration != null)
+      && Object.hasOwn(row, "description")) {
     model.description = row.description;
   }
   if (kind === "image") Object.assign(model, textFields(row, ["tags", "description"]));

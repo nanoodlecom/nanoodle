@@ -133,7 +133,9 @@ export async function pagePrices(root, page, cases) {
       tts: { modelKind: "audio", modelFilter: "tts" }, transcribe: { modelKind: "audio", modelFilter: "stt" },
       llm: { modelKind: "chat" }, decide: { modelKind: "decision" } },
     SETTING_MODEL_KIND: { tts: "audio", transcribe: "audio", vedit: "video", tvideo: "video", ivideo: "video",
-      lipsync: "video", llm: "chat", decide: "decision" }, selOpts: () => [],
+      lipsync: "video", llm: "chat", decide: "decision" },
+    catalogs: { get video() { return [lookup("video", entry?.id)]; } },
+    loadCatalogRaw: family => [lookup(family, entry?.id)],
     catItem: lookup, rawCatItem: lookup, openedLink: () => "",
   };
   const name = app ? "nodeUnitUsdPlay" : "nodeUnitUsd";
@@ -142,6 +144,17 @@ export async function pagePrices(root, page, cases) {
   const rules = app ? text.slice(end) : text;
   const withAudio = cases.some(row => row.catalogs?.audio);
   const helpers = [
+    // A wire on modelOpts.<name> takes precedence over a whole JSON
+    // settings wire. Use the real controls to resolve the active value.
+    ...(app ? [
+      rules.match(/^  var DIM_TIER_PX = [\s\S]*?^  function sizeInShape\([^\n]*\{[\s\S]*?^  \}/m)?.[0],
+      rules.match(/^  function rangeDurOpts\([\s\S]*?^  function shapeChoices\([^\n]*\{[\s\S]*?^  \}/m)?.[0],
+      rules.match(/^  function dimOptionsFromItem\([\s\S]*?^  \}/m)?.[0],
+      rules.match(/^  async function settingKitPlay\([\s\S]*?^  \}/m)?.[0],
+    ] : [
+      rules.match(/^const SIZES = .+$/m)?.[0],
+      rules.match(/^const SIZE_FALLBACK += [\s\S]*?^function dimDefs\([^\n]*\{[\s\S]*?^\}/m)?.[0],
+    ]),
     // The actual URL check is part of the charge calculation for saved
     // reference images and clips. No fetch or media element is available here.
     rules.match(/^( *)function publicLink\(value\)\{[\s\S]*?^\1\}/m)?.[0],

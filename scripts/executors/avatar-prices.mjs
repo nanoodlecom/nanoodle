@@ -11,9 +11,45 @@ function voice(model, seconds, amount, fields = {}, { guess, right, tag } = {}) 
     row.graph.nodes.unshift({ id, type: "aupload", fields: { audio, duration } });
     row.graph.links.push({ id: "link-" + id, from: { node: id, port: "audio" }, to: { node: "v", port } });
   }
-  sound("voice", "audio", seconds);
+  if (seconds != null) sound("voice", "audio", seconds);
   if (right != null) sound("other", "audio2", right);
   return { ...row, audioSeconds: seconds, audio2Seconds: right };
+}
+
+// A portrait with two speakers needs two recordings. Compare the same
+// inputs with the mode saved, wired as JSON, and overridden on its own port.
+function* speakers(model, resolution, amount, key, pair) {
+  const settings = value => ({ resolution, modelOpts: key ? { [key]: value } : {} });
+  for (const left of [null, 6]) for (const right of [null, 8]) {
+    yield voice(model, left, left && right ? amount(8) : null, settings(pair),
+      { right, guess: true, tag: "two-speakers" });
+  }
+  if (!key) return;
+  // A writer may still select a different number of speakers. Do not
+  // charge the duration of one voice while that choice is unresolved.
+  for (const port of ["modelOpts", "modelOpts." + key]) for (const right of [null, 8]) {
+    const row = voice(model, 6, null, settings("single"), { right, tag: "pending-" + port });
+    row.graph.nodes.unshift({ id: "writer", type: "llm", fields: { model: "chat", prompt: "Choose the speakers" } });
+    row.graph.links.push({ id: "writer-mode", from: { node: "writer", port: "text" }, to: { node: "v", port } });
+    yield row;
+  }
+  for (const mode of ["single", pair]) {
+    if (!options(model, key).includes(mode)) throw new Error("Missing speaker mode " + model.id + "/" + mode);
+    const opposite = mode === "single" ? pair : "single";
+    for (const right of [null, 8]) for (const individual of [false, true]) {
+      const matches = mode === "single" ? !right : !!right;
+      const tag = (individual ? "port-" : "json-") + mode;
+      const row = voice(model, 6, matches ? amount(right ?? 6) : null, settings(opposite), { right, guess: true, tag });
+      wire(row.graph, "opts", "modelOpts", JSON.stringify({ [key]: individual ? opposite : mode }));
+      if (individual) wire(row.graph, "mode", "modelOpts." + key, mode);
+      yield row;
+    }
+  }
+}
+
+function wire(graph, id, port, text) {
+  graph.nodes.unshift({ id, type: "text", fields: { text } });
+  graph.links.push({ id: "wire-" + id, from: { node: id, port: "text" }, to: { node: "v", port } });
 }
 
 // A public minimum alone is a lower bound. No duration can make it exact.
@@ -22,6 +58,9 @@ function* minimum(model) {
   const tiers = model.supported_parameters?.parameters?.resolution?.options?.map(o => o.value);
   for (const resolution of tiers ?? [undefined]) for (const seconds of [5, 7.25, 10]) {
     yield voice(model, seconds, lower, { resolution }, { guess: true });
+  }
+  if (model.id === "infinitetalk") {
+    for (const resolution of tiers) yield* speakers(model, resolution, () => lower, "people", "two");
   }
 }
 
@@ -43,6 +82,7 @@ function* clamped(model) {
       }
     }
     if (both || choice) {
+      yield* speakers(model, resolution, n => n * cost, choice ? "generation_mode" : null, "multi");
       for (const order of options(model, "order")) for (const [left, right] of [[0.5, 0.5], [3.1, 5.2], [10.8, 4], [32.5, 32.5], [65, 4]]) {
         const a = Math.ceil(left), b = Math.ceil(right);
         const seconds = order === "meanwhile" ? Math.max(a, b) : a + b;
@@ -124,9 +164,7 @@ function* modeChoice(model, key, clip, resolution, cost) {
   yield voice(model, 5, null, fields(clip), { tag: "needs-clip" });
   for (const [saved, wired] of [[clip, "talking-avatar"], ["talking-avatar", clip]]) {
     const row = voice(model, 5, wired === clip ? null : 5 * cost, fields(saved), { guess: true, tag: "wired-" + wired });
-    const text = JSON.stringify({ [key]: wired });
-    row.graph.nodes.unshift({ id: "opts", type: "text", fields: { text } });
-    row.graph.links.push({ id: "wire", from: { node: "opts", port: "text" }, to: { node: "v", port: "modelOpts" } });
+    wire(row.graph, "opts", "modelOpts", JSON.stringify({ [key]: wired }));
     yield row;
   }
 }

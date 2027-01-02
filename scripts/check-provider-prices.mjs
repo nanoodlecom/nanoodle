@@ -148,6 +148,7 @@ changed[fabric].pricing.versions["2.0"].default_resolution = "480p";
 changed[vibe].supported_parameters.parameters.resolution.options[1].label = "1080p ($0.10/second)";
 changed[vibe].supported_parameters.parameters.audio_url.description = "At most twenty seconds.";
 changed[hey].description += " Fractional seconds are prorated.";
+changed["longcat-avatar-1.6"].description = "Longer recordings are refused.";
 changed["kling-v2-avatar-standard"].tags[0] = "image";
 changed[ltx].pricing.modes.compositing.per_second_by_input_short_side.up_to_720 = 0.4;
 changed[shot].pricing.minimum_billable_seconds = 2;
@@ -171,7 +172,8 @@ assert(failures.some(f => f.path === "provider.video." + flash && f.change === "
 assert(failures.some(f => f.path === "provider.video." + added && f.change === "added"));
 for (const key of [subtitle + ".supported_parameters.parameters.preset.options[21].label",
   fabric + ".pricing.versions.2.0.default_resolution", vibe + ".supported_parameters.parameters.resolution.options[1].label",
-  vibe + ".supported_parameters.parameters.audio_url.description", hey + ".description", "kling-v2-avatar-standard.tags",
+  vibe + ".supported_parameters.parameters.audio_url.description", hey + ".description", "longcat-avatar-1.6.description",
+  "kling-v2-avatar-standard.tags",
   ltx + ".pricing.modes.compositing.per_second_by_input_short_side.up_to_720", shot + ".pricing.minimum_billable_seconds",
   pix + ".supported_parameters.parameters.reference_videos.description", pix + ".pricing.providers.fal.per_second.720p",
   "topaz/video/bit-depth.pricing.note"]) assert(failures.some(f => f.path === "provider.video." + key), key);
@@ -187,7 +189,7 @@ for (const id of Object.keys(legacy)) {
 const allPrices = current => videoPrices({ ...legacy, ...current });
 const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 60463);
+assert.equal(byId.size, 60535);
 assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -334,6 +336,17 @@ quote("wan-25/720p/new-5/source-null/voice-3", 0.6, "guess");
 quote("davinci-magihuman/720p/new-5/source-null/voice-5.1", 0.2);
 quote("longcat-avatar-1.6/multi/720p/source-null/voice-3.1/right-5.2/meanwhile", 0.48, "guess");
 quote("longcat-avatar-1.6/multi/720p/source-null/voice-3.1/right-5.2/left_right", 0.80, "guess");
+quote("longcat-avatar-1.5/multi/720p/source-null/voice-6/two-speakers", null);
+quote("longcat-avatar-1.6/multi/720p/source-null/voice-null/right-8/two-speakers", null);
+quote("infinitetalk/720p/source-null/voice-6/port-two", null);
+quote("infinitetalk/720p/source-null/voice-6/right-8/json-two", 0.09, "guess");
+quote("longcat-avatar-1.6/single/720p/source-null/voice-6/right-8/json-multi", 0.64, "guess");
+const paired = quote("longcat-avatar-1.6/single/720p/source-null/voice-6/right-8/port-multi", 0.64, "guess");
+assert.deepEqual(paired.graph.links.slice(-2).map(link => link.to.port), ["modelOpts", "modelOpts.generation_mode"]);
+quote("longcat-avatar-1.6/multi/720p/source-null/voice-6/right-8/port-single", null);
+quote("longcat-avatar-1.6/multi/720p/source-null/voice-6/port-single", 0.48, "guess");
+quote("longcat-avatar-1.6/single/720p/source-null/voice-6/pending-modelOpts.generation_mode", null);
+quote("infinitetalk/720p/source-null/voice-6/right-8/pending-modelOpts", null);
 quote("pruna-ai/p-video-2-pro/text-to-video/talking-avatar/480p/source-null/voice-181", null);
 quote("pruna-ai/p-video-2-pro/text-to-video/talking-avatar/480p/source-null/voice-5/wired-lipsync", null);
 quote("alibaba/happy-wan/edit/720p/source-null/voice-5/wired-talking-avatar", 0.5, "guess");

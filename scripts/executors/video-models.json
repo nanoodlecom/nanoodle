@@ -8572,6 +8572,7 @@
   },
   "longcat-avatar": {
     "id": "longcat-avatar",
+    "description": "Requires an image and an audio file. Audio duration determines cost.",
     "architecture": {"modality":"image+audio->video","input_modalities":["image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -8607,6 +8608,7 @@
   },
   "longcat-avatar-1.5": {
     "id": "longcat-avatar-1.5",
+    "description": "Requires an image and an audio file. Supports up to 30 seconds; audio duration determines cost.",
     "architecture": {"modality":"image+audio->video","input_modalities":["image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -8642,6 +8644,7 @@
   },
   "longcat-avatar-1.5/multi": {
     "id": "longcat-avatar-1.5/multi",
+    "description": "Requires an image plus left and right audio URLs. Supports up to 30 billable seconds; audio duration and order determine cost.",
     "architecture": {"modality":"image+audio->video","input_modalities":["image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -8690,6 +8693,7 @@
   },
   "longcat-avatar-1.6": {
     "id": "longcat-avatar-1.6",
+    "description": "Animate one person or two people from an image and speech or singing audio. Supports lip-synced talking and singing, optional expression prompts, simultaneous or sequential two-person dialogue, and 480p or 720p output. Clips are limited to 64 seconds; longer audio is trimmed.",
     "architecture": {"modality":"image+audio->video","input_modalities":["image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -8783,6 +8787,7 @@
   },
   "music-video-generator": {
     "id": "music-video-generator",
+    "description": "Requires an audio file. Optionally add 1-3 reference images to keep a consistent performer identity across scenes. Price: $0.03 per input audio second at 480p or $0.06 at 720p, rounded up, with a 3-second minimum and 600-second billing cap.",
     "architecture": {"modality":"text+image+audio->video","input_modalities":["text","image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -8918,6 +8923,7 @@
   },
   "pruna-ai/p-video-2-pro/text-to-video": {
     "id": "pruna-ai/p-video-2-pro/text-to-video",
+    "description": "Generate from text, a starting image, or visual references with optional video and audio guidance; animate a portrait in talking-avatar mode (1–180s audio); or dub an existing single-speaker video in lipsync mode (up to 60s). Reference images and opening/ending keyframes share a 9-image limit; up to 3 video clips and 3 audio clips, at most 15 seconds combined per modality.",
     "architecture": {"modality":"text+image+video+audio->video","input_modalities":["text","image","video","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -9087,6 +9093,7 @@
   },
   "pruna-ai/p-video/avatar": {
     "id": "pruna-ai/p-video/avatar",
+    "description": "Image-and-audio avatar video generation for speech-driven talking-head clips, with 720p and 1080p output.",
     "architecture": {"modality":"image->video","input_modalities":["image"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
@@ -9208,6 +9215,7 @@
   },
   "wan-s2v": {
     "id": "wan-s2v",
+    "description": "Generate a video from a static image and an audio track with realistic lip/body sync.",
     "architecture": {"modality":"image+audio->video","input_modalities":["image","audio"],"output_modalities":["video"]},
     "pricing": {
       "currency": "USD",
