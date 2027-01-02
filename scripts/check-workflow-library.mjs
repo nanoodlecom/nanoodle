@@ -10,7 +10,7 @@ import { runInNewContext } from 'node:vm';
 import { root, read, json, allAlternates, alternates, samples, cards, briefs, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { inAllLanguages } from './lib/editor-i18n.mjs';
-import { workshop, starters, tutorials, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
+import { announced, workshop, starters, tutorials, handsOn, libraryInputPhotos } from './lib/example-browser.mjs';
 import { playerSlugs } from './sync-recipe-players.mjs';
 import { loadEngine } from './play-engine.mjs';
 
@@ -303,7 +303,7 @@ const gallery = read('gallery/index.html');
 // The picker must list the union of active examples exactly once, even
 // though a gallery result can also have an Awesome Noodles recipe.
 const browser = JSON.parse(html.match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
-const active = [...examples, ...articles.filter(a => a.file), ...workshop, ...starters, ...libraryWorkflows, ...tutorials];
+const active = [...examples, ...articles.filter(a => a.file), ...workshop, ...starters, ...libraryWorkflows, ...tutorials, ...announced];
 assert.deepEqual(browser.map(x => x.slug).sort(), [...new Set(active.map(x => x.slug))].sort());
 assert.deepEqual(browser.slice(0, 3).map(e => e.slug),
   ['one-photo-whole-campaign', 'pdf-to-particle-title', 'pip-radio'], 'review the leading projects together');
@@ -371,6 +371,10 @@ for (const card of browser) {
       assert.equal(record.exampleFile, row.file);
       if (kind !== 'starter') assert.equal(record.check, row.copy.check);
       else assert.equal(record.kind, 'starter');
+    } else if (kind === 'archive') {
+      checkGraph(row);
+      assert.equal('examples/gallery/' + record.unlisted, row.file);
+      assert.equal(record.check, row.copy.check);
     } else assert.equal(record.kind, kind);
   }
   if (movie) {
