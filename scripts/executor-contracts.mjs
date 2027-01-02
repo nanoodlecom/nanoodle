@@ -15,7 +15,7 @@ import { deployment, readDirectory, verifyDeployment } from "./executors/deploym
 import { audioPrices, checkAudioTerms } from "./executors/audio-prices.mjs";
 import { speechRequests, verifySpeechMenus } from "./executors/speech-requests.mjs";
 import { estimateCases, verifyEstimates } from "./executors/estimates.mjs";
-import { checkGapAnswers, checkGaps, deal, fullKit, gapRounds, gaps, lacks, merge, tables, uses } from "./executors/gaps.mjs";
+import { checkGapAnswers, checkGapFixtures, checkGaps, deal, fullKit, gapRounds, gaps, lacks, merge, tables, uses } from "./executors/gaps.mjs";
 import { comparable, inspectContract } from "./executors/inspect.mjs";
 import { inventory } from "./executors/inventory.mjs";
 import { beforePreview, checkObserved, observed, pictureProbe } from "./executors/observed.mjs";
@@ -283,6 +283,7 @@ async function verify(options, temp) {
   const { runAll, loadCases, reportViolations } = await source("conformance/run.mjs");
   const kit = join(dirs.js, "conformance/cases"), entries = loadCases(kit);
   const fixtures = inventory(entries, compare("fixtures"));
+  checkGapFixtures(entries, compare("gaps.fixtures"));
   const estimates = estimateCases(dirs.js);
   fixtures.estimates = estimates.groups;
   fixtures.estimateCases = estimates.cases.length;
@@ -466,8 +467,8 @@ async function verify(options, temp) {
     compare("full")("cases", entries.map(c => c.id), full.cases.map(c => c.id));
     const runnable = Object.keys(spec.nodes).filter(type => spec.nodes[type].runs !== "never").sort();
     for (const { name } of cmds) compare("full")(name + ".types", runnable, Object.keys(full.coverage?.[name] || {}).sort());
-    // ok of the kit also asks for a passing case of every step in every executor. checkRuns compared that with the list.
-    if (names.every(name => !lacks(name).length)) compare("full")("complete", true, full.ok);
+    // The kit itself requires coverage of all runnable types, including the ones missing by design.
+    compare("full")("complete", names.every(name => !left.types(name).some(type => runnable.includes(type))), full.ok);
   }
   checkpoint({ phase: "freshness" });
   const check = compare("freshness");

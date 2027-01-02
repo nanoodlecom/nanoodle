@@ -22,7 +22,8 @@ export function checkGaps(spec, check, list = gaps) {
   for (const [type, { missing, needs, why }] of Object.entries(list)) {
     check(type + ".declared", true, Object.hasOwn(spec.nodes, type));
     check(type + ".missing", [], missing.filter((name, i) => !["py", "rs"].includes(name) || missing.indexOf(name) !== i));
-    check(type + ".reason", true, missing.length > 0 && typeof needs === "string" && /^\S.*\S$/.test(why));
+    check(type + ".reason", true, missing.length > 0 && typeof needs === "string" && /^\S+$/.test(needs) &&
+      typeof why === "string" && /^\S(?:.*\S)?$/.test(why));
   }
 }
 
@@ -100,14 +101,32 @@ export function gapRounds(cmds, list = gaps) {
  * any request. Anything else fails: it learned the step, or it fails in another way than an unknown step should.
  */
 export function checkGapAnswers({ cases }, check) {
-  const codes = list => (Array.isArray(list) ? list : [list]).map(e => [e?.code, e?.nodeId]), unknown = [["unknown-node-type", "step"]];
+  const code = "unknown-node-type", warnings = [{ code, nodeId: "step" }];
+  // As in ordinary protocol traces, only wording and Python's matching node_id alias may vary.
+  const withoutMessage = value => {
+    const entry = { ...value };
+    delete entry.message;
+    return entry;
+  };
   for (const { id, label, names, results } of cases) for (const name of names) {
     const { exit, report, requests } = results[name]?.detail ?? {};
-    const said = { exit, requests: requests?.length, warnings: codes(report?.warnings) };
-    if (id.endsWith("-inspect")) check(name + "." + label, { exit: 0, requests: 0, warnings: unknown, inputs: [], outputs: [], settings: [] },
-      { ...said, inputs: report?.inputs, outputs: report?.outputs, settings: report?.settings });
-    else check(name + "." + label, { exit: 1, requests: 0, warnings: unknown, errors: unknown, runError: "unknown-node-type", costUsd: 0, started: [] },
-      { ...said, errors: codes(report?.errors), runError: report?.runError?.code, costUsd: report?.costUsd, started: Object.keys(report?.nodes ?? {}) });
+    if (!report || typeof report !== "object" || Array.isArray(report)) {
+      check(name + "." + label, "JSON report", "missing or malformed");
+      continue;
+    }
+    const type = id.replace(/-(inspect|run)$/, ""), said = { ...report, exit, requests: Array.isArray(requests) ? requests.length : undefined };
+    if (Array.isArray(said.warnings)) said.warnings = said.warnings.map(withoutMessage);
+    if (Array.isArray(said.errors)) said.errors = said.errors.map(error => {
+      const entry = withoutMessage(error);
+      if (name === "py" && entry.node_id === entry.nodeId) delete entry.node_id;
+      return entry;
+    });
+    if (said.runError) said.runError = withoutMessage(said.runError);
+    const expected = id.endsWith("-inspect")
+      ? { exit: 0, nodes: [{ id: "step", type, name: null }], inputs: [], outputs: [], settings: [] }
+      : { exit: 1, nodes: {}, outputs: {}, costUsd: 0, costExact: true, remainingBalance: null, gated: [], payments: [], promptTrims: [],
+        errors: [{ code, nodeId: "step", name: type }], runError: { code } };
+    check(name + "." + label, { contract: 1, requests: 0, warnings, ...expected }, said);
   }
 }
 
@@ -124,14 +143,52 @@ export function inspectedWithout(name, graph, report, list = gaps) {
 }
 export const plain = report => ({ ...report, warnings: report.warnings.map(({ message, ...rest }) => rest) });
 
+// The kit skips by feature, whereas the basic protocol check selects by graph. Keep the two in
+// sync, including cases outside the basic selection. A replacement graph can hide the actual step.
+export function checkGapFixtures(entries, check, list = gaps) {
+  const tags = new Set(Object.values(list).map(g => g.needs));
+  for (const { id, case: fixture } of entries) {
+    const required = Array.isArray(fixture?.requires) ? fixture.requires.filter(tag => tags.has(tag)) : [];
+    const types = Object.keys(list).filter(type => uses(fixture?.graph, [type]));
+    if (!types.length && !required.length) continue;
+    check(id + ".requires", [...new Set(types.map(type => list[type].needs))].sort(), required.sort());
+    check(id + ".graph", [], ["argv", "graphArg", "graphText", "graphFile"].filter(k => k in fixture));
+    // Several types can share a tag until one CLI learns just one of them. Then the tag
+    // would also suppress a case that CLI can run, even though its graph has no missing type.
+    for (const name of ["py", "rs"]) {
+      const missing = lacks(name, list);
+      check(id + "." + name + ".skip", missing.some(type => types.includes(type)), missing.some(type => required.includes(list[type].needs)));
+    }
+  }
+}
+
 /** The whole shared kit: an executor skips the cases of the steps it lacks. known tells checkRuns which skips and blanks are on the list. */
 export function fullKit(cmds, entries, list = gaps) {
-  const graphs = new Map(entries.map(c => [c.id, c.case?.graph]));
+  const fixtures = new Map(entries.map(c => [c.id, c.case]));
+  const missing = (id, name) => lacks(name, list).filter(type => uses(fixtures.get(id)?.graph, [type]));
+  const rust = cmds.find(c => c.name === "rs")?.lacks;
   return {
     cmds: cmds.map(c => lacks(c.name, list).length ? { ...c, lacks: new Set([...c.lacks ?? [], ...lacks(c.name, list).map(type => list[type].needs)]) } : c),
     known: {
       types: name => lacks(name, list),
-      skips: (id, name, reason) => lacks(name, list).some(type => uses(graphs.get(id), [type]) && reason === "this command lacks " + list[type].needs),
+      blocked: (id, name) => missing(id, name).length > 0,
+      covered(id, type, observed) {
+        const nodes = fixtures.get(id)?.graph?.nodes;
+        return observed?.exit === 0 && Array.isArray(nodes) && nodes.some(n => n?.type === type && observed.nodes?.[n.id] === "done");
+      },
+      skips(id, name, reason) {
+        const fixture = fixtures.get(id), needs = fixture?.requires;
+        if (!Array.isArray(needs)) return false;
+        const matches = tag => needs.includes(tag) && reason === "this command lacks " + tag;
+        const types = missing(id, name);
+        if (types.length) return types.some(type => matches(list[type].needs));
+        if (name === "rs") {
+          const command = fixture.argv?.[0] ?? fixture.command ?? "run", args = fixture.argv ?? fixture.args;
+          if (matches("x402") && rust?.has("x402") && command === "run" && Array.isArray(args) && args.includes("--pay")) return true;
+          if (matches("estimate") && rust?.has("estimate") && command === "estimate") return true;
+        }
+        return id === "media/encoder#another-encoder" && needs.includes("h264-fallback") && reason === "no working H.264 encoder besides libx264";
+      },
     },
   };
 }

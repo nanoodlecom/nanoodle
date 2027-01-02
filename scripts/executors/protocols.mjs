@@ -390,21 +390,34 @@ export function resultShape({ report, exit }, command, id, check) {
 
 // label and names come from merge() in gaps.mjs. known says which skips and blanks are on the list there.
 export function checkRuns(result, full, check, known) {
-  check("commands", ["js", "py", "rs"], result.commands.map(c => c.name));
-  for (const { id, label = id, results, names = result.commands.map(c => c.name) } of result.cases) {
-    for (const name of names) {
+  const commands = result.commands.map(c => c.name);
+  check("commands", ["js", "py", "rs"], commands);
+  const totals = Object.fromEntries(commands.map(name => [name, { pass: 0, fail: 0, skip: 0 }]));
+  for (const { id, label = id, results, names = commands } of result.cases) {
+    // Only the basic rounds have a subset of commands. Full results must account for every CLI.
+    for (const name of full ? commands : names) {
       const r = results[name];
-      if (r?.status === "pass") continue;
-      if (full && r?.status === "skip") {
-        if (name === "rs" && /^this command lacks (x402|estimate)$/.test(r.reason)) continue;
-        if (id === "media/encoder#another-encoder" && r.reason === "no working H.264 encoder besides libx264") continue;
-        if (known?.skips(id, name, r.reason)) continue;
-      }
-      check(name + "." + label, "pass", r?.reason || r?.failures || "missing result");
+      if (r && Object.hasOwn(totals[name], r.status)) totals[name][r.status]++;
+      const blocked = full && known?.blocked(id, name);
+      if (!blocked && r?.status === "pass") continue;
+      if (full && r?.status === "skip" && known?.skips(id, name, r.reason)) continue;
+      const actual = r?.failures?.length ? r.failures : r ? { status: r.status, reason: r.reason } : "missing result";
+      check(name + "." + label, blocked ? "skip for the missing step" : "pass", actual);
     }
   }
-  if (full) for (const [name, covered] of Object.entries(result.coverage || {})) {
-    check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type] && !known?.types(name).includes(type)));
+  if (result.summary) check("summary", totals, result.summary);
+  if (full) {
+    const byId = new Map(result.cases.map(c => [c.id, c.results]));
+    for (const [name, covered] of Object.entries(result.coverage || {})) {
+      const missing = known?.types(name) ?? [];
+      check(name + ".untested", [], Object.keys(covered).filter(type => !covered[type] && !missing.includes(type)));
+      // A coverage entry must identify a passing case in which this CLI finished that step.
+      check(name + ".unexpectedCoverage", [], Object.entries(covered).filter(([type, id]) => {
+        if (!id) return false;
+        const r = byId.get(id)?.[name];
+        return missing.includes(type) || r?.status !== "pass" || (known && !known.covered(id, type, r.observed));
+      }).map(([type]) => type));
+    }
   }
   check("cases.present", true, result.cases.length > 0);
 }
