@@ -1256,7 +1256,11 @@ for (const type of video.types) for (const source of ["saved", "wired", "overrid
 // last batch when the catalog size is not a multiple of the batch size.
 {
   const all = chatRequests();
-  const ids = Object.keys(JSON.parse(readFileSync(fromHere("./executors/model-index.json"))).chat);
+  const ids = [
+    ...Object.keys(JSON.parse(readFileSync(fromHere("./executors/model-index.json"))).chat),
+    ...Object.keys(JSON.parse(readFileSync(fromHere("./executors/chat-legacy.json")))),
+  ].sort();
+  assert.equal(new Set(ids).size, ids.length);
   assert.equal(all.models, ids.length);
   assert.equal(all.requests, ids.length * 5);
   for (const mode of ["saved", "override", "temperature-wire", "model-wire", "default"]) {

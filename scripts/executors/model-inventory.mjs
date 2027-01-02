@@ -10,6 +10,21 @@ import { formatIndex } from "./video-inventory.mjs";
 export const catalogKinds = Object.keys(ENDPOINTS).filter(kind => kind !== "video");
 const reviewed = () => JSON.parse(readFileSync(new URL("./model-index.json", import.meta.url)));
 
+// Keep testing saved workflows when a model disappears. Only the active
+// index belongs in checkCatalogs so a returning model appears as an addition.
+export function reviewedChat(active = reviewed().chat, legacy = JSON.parse(
+  readFileSync(new URL("./chat-legacy.json", import.meta.url)))) {
+  for (const group of [active, legacy]) {
+    if (!group || typeof group !== "object" || Array.isArray(group)) throw new Error("Invalid chat model index");
+  }
+  for (const id of Object.keys(legacy)) {
+    if (Object.hasOwn(active, id)) throw new Error("Chat model in both active and legacy lists: " + id);
+  }
+  // Preserve price case order and mock batch boundaries across moves.
+  const all = { ...active, ...legacy };
+  return Object.fromEntries(Object.keys(all).sort().map(id => [id, all[id]]));
+}
+
 // Preserve parameter and option names, defaults, constraints, rates and
 // modalities. Only object keys are sorted. Arrays can specify precedence.
 function ordered(value) {

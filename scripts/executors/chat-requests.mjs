@@ -1,8 +1,7 @@
 // Exercise the reviewed chat list with local replies. Only the ID and
 // sampling declaration enter a fixture. No provider URLs or live rows.
-import { readFileSync } from "node:fs";
+import { reviewedChat } from "./model-inventory.mjs";
 
-const reviewed = () => JSON.parse(readFileSync(new URL("./model-index.json", import.meta.url)));
 const modes = ["saved", "override", "temperature-wire", "model-wire", "default"];
 const batchSize = 16;
 
@@ -79,7 +78,7 @@ function batch(chat, mode, offset) {
   };
 }
 
-export function chatRequests(chat = reviewed().chat) {
+export function chatRequests(chat = reviewedChat()) {
   if (!chat || typeof chat !== "object" || Array.isArray(chat)) throw new Error("Expected a reviewed chat model index");
   const rows = Object.entries(chat).map(catalogRow), cases = [];
   if (!rows.length) throw new Error("No reviewed chat models");

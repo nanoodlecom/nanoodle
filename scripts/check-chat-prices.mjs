@@ -12,14 +12,16 @@ import { markdown } from "./executors/summary.mjs";
 const read = name => JSON.parse(readFileSync(new URL("./executors/" + name + ".json", import.meta.url)));
 const root = fileURLToPath(new URL("../", import.meta.url));
 const reviewed = read("model-index"), { fixtures } = read("baseline");
-const chat = chatPrices(reviewed.chat), decision = decisionPrices(reviewed.decision);
+const chat = chatPrices(), decision = decisionPrices(reviewed.decision);
 const cases = chat.cases.concat(decision.cases);
 const byId = new Map(cases.map(row => [row.id, row]));
 assert.equal(byId.size, cases.length);
 for (const [kind, group] of Object.entries({ chat, decision })) {
   assert.deepEqual(group.inventory, fixtures[kind]);
   const ids = new Set(group.cases.map(row => row.graph.nodes[0].fields.model));
-  assert.deepEqual(ids, new Set(Object.keys(reviewed[kind])));
+  const expected = Object.keys(reviewed[kind]);
+  if (kind === "chat") expected.push(...Object.keys(read("chat-legacy")));
+  assert.deepEqual(ids, new Set(expected));
 }
 
 function check(id, usd, basis = "catalog") {
@@ -46,6 +48,10 @@ check("chat/fastgpt#short", 0.015);
 // fractional input rate until the final amount, even for a short prompt.
 check("chat/daily-co/phonellm-mini-alpha-2#standard", 0.000180005);
 check("chat/daily-co/phonellm-mini-alpha-2#short", 0.000016141005);
+check("chat/TEE/hy4.1-flash#standard", 0.0018);
+check("chat/TEE/hy4.1-flash#short", 0.0001614);
+check("chat/openuncensored/inkling-2-mini-uncensored#standard", 0.000675);
+check("chat/openuncensored/inkling-2-small-uncensored#standard", 0.0027);
 check("chat/openai/gpt-oss-safeguard-20b#standard", 0.00017);
 check("chat/google/gemma-4-26b-a4b-it:thinking#standard", 0.000140625);
 check("chat/google/gemma-4-26b-a4b-it:thinking#short", 0.000014175);

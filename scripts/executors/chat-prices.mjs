@@ -3,6 +3,7 @@
 // or model IDs to the executors. Keep prompts compact until a probe needs one.
 import { readFileSync } from "node:fs";
 import { caseDigest } from "./inventory.mjs";
+import { reviewedChat } from "./model-inventory.mjs";
 import { scheduledRates } from "./scheduled-prices.mjs";
 
 const reviewed = () => JSON.parse(readFileSync(new URL("./model-index.json", import.meta.url)));
@@ -49,7 +50,7 @@ function terms(id, pricing) {
   return { bands, limit, quote };
 }
 
-export function chatPrices(chat = reviewed().chat) {
+export function chatPrices(chat = reviewedChat()) {
   const cases = [], ids = new Set();
   let thresholds = 0, capped = 0, scheduled = 0;
   for (const [model, row] of Object.entries(chat)) {

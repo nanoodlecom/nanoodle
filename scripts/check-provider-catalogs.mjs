@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "./lib/model-endpoints.mjs";
 import { readModels } from "./executors/provider.mjs";
-import { catalogKinds, checkCatalogs, formatCatalogs, reviewedIndex } from "./executors/model-inventory.mjs";
+import { catalogKinds, checkCatalogs, formatCatalogs, reviewedChat, reviewedIndex } from "./executors/model-inventory.mjs";
+import { formatIndex } from "./executors/video-inventory.mjs";
 import { markdown } from "./executors/summary.mjs";
 
 const indexText = readFileSync(new URL("./executors/model-index.json", import.meta.url), "utf8");
@@ -12,6 +13,14 @@ const index = JSON.parse(indexText);
 assert.deepEqual(catalogKinds, ["chat", "image", "audio", "model3d", "decision"]);
 assert.deepEqual(Object.keys(index), catalogKinds);
 assert.equal(formatCatalogs(index), indexText);
+const legacyText = readFileSync(new URL("./executors/chat-legacy.json", import.meta.url), "utf8");
+const legacy = JSON.parse(legacyText);
+assert.equal(formatIndex(legacy), legacyText);
+assert.deepEqual(reviewedChat(), { ...index.chat, ...legacy });
+assert.deepEqual(Object.keys(reviewedChat({ z: {}, a: {} }, { b: {} })), ["a", "b", "z"]);
+assert.throws(() => reviewedChat({ z: {} }, { z: {} }), /both active and legacy lists: z/);
+assert.throws(() => reviewedChat({}, []), /Invalid chat model index/);
+assert.throws(() => reviewedChat(null, {}), /Invalid chat model index/);
 for (const [kind, rows] of Object.entries(index)) {
   assert(Object.keys(rows).length > 0);
   for (const [id, entry] of Object.entries(rows)) {
@@ -66,6 +75,15 @@ const first = await checkCatalogs(reject, null, request(same), snapshot);
 assert.deepEqual(first.changes, []);
 assert.deepEqual(first.snapshot, snapshot);
 assert.deepEqual(JSON.parse(formatCatalogs(snapshot)), snapshot);
+
+// A relisting must be visible even if its saved price is unchanged.
+const relisted = structuredClone(base);
+for (const [id, { pricing }] of Object.entries(legacy)) relisted.chat.push({ id, pricing });
+const returned = await checkCatalogs(reject, null, request(relisted));
+for (const id of Object.keys(legacy)) {
+  const path = "modelCatalogs.chat." + id;
+  assert.equal(returned.changes.find(d => d.path === path)?.change, "added", id);
+}
 
 // These fields look like display text. They can require a picture, select
 // sound-effect settings, name an output or reorder the reference pictures.

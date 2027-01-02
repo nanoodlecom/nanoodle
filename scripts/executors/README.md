@@ -195,13 +195,19 @@ The number in `estimates.py.batch[8192]` is the first graph's zero-based
 position across the shared, video, chat, decision and audio cases.
 
 The [text price checks](chat-prices.mjs) read the reviewed [model index](model-index.json)
-offline. They run **1,406 chat and 91 decision cases** on each SDK and on the
+and [unlisted chat models](chat-legacy.json) offline. They run
+**1,406 chat and 91 decision cases** on each SDK and on the
 editor and player quote functions. Each of the 611 chat models gets a short
 prompt with an explicit output limit and a longer prompt with the default
 output estimate. The 26 decision models cover labels, scores and yes/no
 answers. The ten image-capable models also get two pictures in Pick mode,
 which estimates two calls. These are synthetic forecasts. No media or
 prompts go to a provider.
+
+The reviewed HY4.1 Flash rates are $0.60 per million input tokens and
+$2.40 per million output tokens. A 1,000-token input and a 500-token output
+should cost **$0.0018** at these rates. The short case costs **$0.0001614**
+for 201 input tokens and 17 output tokens.
 
 The checker verifies both sides of 60 context thresholds, including the
 half-token rounding boundary in chat. The full prompt selects the rate.
@@ -387,6 +393,10 @@ policies are excluded.
 Use `modelCatalogs.changes` for differences against the index and
 `modelCatalogs.duringRun` for changes between requests. A route added to
 a chat model appears by name. The checker reports these changes for review.
+Keep unlisted chat models used by saved workflows in [chat-legacy.json](chat-legacy.json).
+This keeps their pricing and request tests while allowing a relisting to
+appear as an addition. Review any returning model and remove its legacy
+entry when adding it back to the index. Duplicate membership fails the check.
 For the 60 audio rows exercised above, `--check-provider` also fails if
 a reviewed row changes or disappears. It flags any new declaration
 of character weighting, transcription rounding, billing increments or
@@ -760,7 +770,8 @@ correct number of audio quotes on each surface.
   a missed `--set` fails on the mock instead of reaching a local service.
   A case already using CLI overrides keeps its original test.
 - The full run sends five [local chat requests](chat-requests.mjs) per CLI
-  for every chat model in the [reviewed index](model-index.json). It tries
+  for all 609 [indexed](model-index.json) and two [unlisted](chat-legacy.json)
+  chat models. It tries
   the default, a saved temperature, a `--set` override, a temperature wire
   and a model wire. It checks the exact request body, authorization, replies
   and total cost against a loopback server. Batches hold up to 16 models.
