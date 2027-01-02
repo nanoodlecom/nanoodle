@@ -1266,13 +1266,25 @@ function wavParts(u8) {
     const size = dv.getUint32(at + 4, true), name = textAt(u8, at);
     if (name === "fmt ") head = u8.slice(at, at + 8 + size);
     if (name === "data") {
-      if (!head) return null;
+      if (!head || head.length < 24) return null;
       const fmt = new DataView(head.buffer), bytes = fmt.getUint32(16, true), block = fmt.getUint16(20, true);
       return bytes && block ? { head, bytes, block, channels: fmt.getUint16(10, true), rate: fmt.getUint32(12, true), data: u8.subarray(at + 8, Math.min(u8.length, size && size < 0xffffffff - 64 ? at + 8 + size : u8.length)) } : null;
     }
     at += 8 + size + (size & 1);
   }
   return null;
+}
+// Only integer PCM is safe to send unchanged to a PCM-only transcription model.
+// Count complete sample frames in the actual data chunk, not seconds inferred from file size or MIME type.
+function pcmWavSeconds(buffer) {
+  const raw = new Uint8Array(buffer), wav = wavParts(raw);
+  if (!wav) return null;
+  const { head, rate, channels, block, bytes, data } = wav, fmt = new DataView(head.buffer), bits = fmt.getUint16(22, true);
+  const header = new DataView(raw.buffer);
+  if (header.getUint32(4, true) !== raw.length - 8 || header.getUint32(data.byteOffset - 4, true) !== data.length) return null;
+  if (fmt.getUint16(8, true) !== 1 || ![8, 16, 24, 32].includes(bits) || !rate || !channels ||
+      block !== channels * bits / 8 || bytes !== rate * block || data.length % block) return null;
+  return data.length / block / rate;
 }
 function wavFile(head, data) {
   const size = data.reduce((sum, d) => sum + (d.size ?? d.length), 0), top = new Uint8Array(20 + head.length), dv = new DataView(top.buffer);
@@ -1335,10 +1347,20 @@ export async function openSound(buffer, { mp4, seconds, signal } = {}) {
 // `seconds` of it from `start` on, at this rate and with so many channels.
 async function readPart(from, start, seconds, rate, channels, signal) {
   const small = from.sound ? { offset: start } : from.part(start, seconds);
+  // Web Audio rejects very low sample rates. A PCM piece from wavFile has its fmt chunk first.
+  // Decode at the output rate and slow playback by the same factor, preserving pitch and timing.
+  let speed = 1;
+  if (from.rate < 3000 && small.bytes && pcmWavSeconds(small.bytes) != null) {
+    const fmt = new DataView(small.bytes);
+    fmt.setUint32(24, rate, true);
+    fmt.setUint32(28, rate * fmt.getUint16(32, true), true);
+    speed = from.rate / rate;
+  }
   const sound = from.sound || await offlineAudio(1, 1, rate).decodeAudioData(small.bytes).catch(() => { throw new Error(UNREAD); });
   signal?.throwIfAborted();
   const context = offlineAudio(channels, Math.max(1, Math.round(seconds * rate)), rate), source = context.createBufferSource();
-  source.buffer = sound; source.connect(context.destination); source.start(0, Math.max(0, small.offset));
+  if (speed !== 1) source.playbackRate.value = speed;
+  source.buffer = sound; source.connect(context.destination); source.start(0, Math.max(0, small.offset) * speed);
   return context.startRendering();
 }
 const wavHead = (rate, channels) => { const dv = new DataView(new ArrayBuffer(24)); [102, 109, 116, 32].forEach((c, i) => dv.setUint8(i, c)); dv.setUint32(4, 16, true); dv.setUint16(8, 1, true); dv.setUint16(10, channels, true);
@@ -1414,6 +1436,7 @@ async function encodeSpeech(samples, signal) {
 export async function speechPart(sound, plan, nth, signal) {
   const rate = 16000, cut = async (i) => {
     if (i <= 0) return 0; if (i >= plan.count) return sound.seconds;
+    if (!plan.give) return i * plan.length;
     const from = i * plan.length - plan.give / 2, near = await readPart(sound, from, plan.give, rate, 1, signal);
     return from + quietPlace(near.getChannelData(0), rate) / rate;
   };

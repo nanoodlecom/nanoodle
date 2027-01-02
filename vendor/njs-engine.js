@@ -1,5 +1,5 @@
-/* data-hash=bc1f73a717f69229 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-96881eda6637 (243 modules)
+/* data-hash=5fadc11c49251eb0 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-eb87c6b21230 (243 modules)
 
 # Face animation model credits
 
@@ -279,7 +279,7 @@ const { PaidParts } = __req("paid-parts.mjs");
 const { SHORTEST_SPEECH } = __req("prompt-caps.mjs");
 const { takesList } = __req("picture-lists.mjs");
 const { checkPicturesPlanned, countsPictures, listAskedFor, pictureNumber, plannedList } = __req("picture-sets.mjs");
-const { textsToSpeak } = __req("speech-parts.mjs");
+const { plannedSpeech, speechOverride } = __req("speech-parts.mjs");
 const { checkRequirements, meshSource, REQUIRED_MEDIA_FIELD, soundTooLong } = __req("requirements.mjs");
 const { broughtTo, lacksList, plannedModel, plannedSettings, refuseAnswers, refuseUnread, sureText } = __req("planned-settings.mjs");
 const { orPlain, ownSides } = __req("qr-code.mjs");
@@ -759,9 +759,15 @@ class Workflow {
     });
     // A long text or recording goes out in parts, and the list says how long they are.
     const spokenBy = (n) => (n.type === "tts" ? broughtTo("prompt", fieldWires(n), textOf) : undefined);
-    const spokenText = (n) => { const brought = spokenBy(n); return String((brought === null ? fields.get(n.id).prompt : brought) ?? ""); };
+    const speechAt = (n) => {
+      const extra = broughtTo("extraJson", fieldWires(n), textOf);
+      if (extra === undefined) return; // a wire may replace the text
+      const step = { type: n.type, fields: { model: modelOf(n), extraJson: extra ?? fields.get(n.id).extraJson } };
+      const brought = spokenBy(n), override = speechOverride(step);
+      return { step, override, text: override ?? String((brought === null ? fields.get(n.id).prompt : brought) ?? "") };
+    };
     const isLong = (n) => {
-      if (n.type === "tts") return spokenText(n).length > SHORTEST_SPEECH;
+      if (n.type === "tts") return speechAt(n)?.text.length > SHORTEST_SPEECH;
       const heard = n.type === "transcribe" && inbound.get(n.id).filter((l) => l.to.port === "audio").map((l) => heldMedia(l, byId, fields, pending)).find(isDataUrl);
       return !!heard && limitsMatter(modelOf(n) ?? "", heard.length * 3 / 4);
     };
@@ -775,14 +781,19 @@ class Workflow {
     // what they cannot do is certain. So is a blank text for every step.
     const bringsEarly = (n) => {
       const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, ...DESIGN_STEPS, ...GAME_NETWORK_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
-      const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port) || broughtTo(port, wires, textOf)?.trim() === "");
+      const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port)
+        || (n.type === "tts" && port === "instructions") || (n.type === "transcribe" && port === "output")
+        || broughtTo(port, wires, textOf)?.trim() === "");
       const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
       return Object.hasOwn(brought, "frames") ? withWiredFrames(n, brought, outbound.get(n.id)) : brought; // a "0" beside a wire from frame5 is 5
     };
     const plannedFields = (n) => { try { return { ...fields.get(n.id), ...bringsEarly(n) }; } catch { return fields.get(n.id); } }; // settle says what is wrong
     const isUnlisted = (n) => lacksList(n.type, modelOf(n), inbound.get(n.id).filter(brings), catalog, countsPictures({ ...n, fields: fields.get(n.id) }, outbound.get(n.id)) || isLong(n) || isListedJob(n)
       || needsEntry({ type: n.type, fields: plannedFields(n) }, modelOf(n), fieldWires(n), textOf));
-    const isJoined = (n) => n.type === "tts" && textsToSpeak({ type: n.type, fields: { model: modelOf(n) } }, spokenText(n), { catalog }).length > 1;
+    const isJoined = (n) => {
+      const source = n.type === "tts" && speechAt(n);
+      return !!source && plannedSpeech(source.step, source.text, catalog, this._promptCaps, source.override)?.length > 1;
+    };
     // A game can lack each of its pictures.
     const isSure = ({ from: { node, port } }) => { const source = byId.get(node); return isCertain(source) && source.type !== "game" && !canOmitOutput(source, port); };
     // A wire to a picture port can be present without a picture. An optional
@@ -847,7 +858,7 @@ class Workflow {
       const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: (port) => linkAt(n.id, port),
         hostPort: this._hostMedia ? () => {} : null, // check only, never host a file before its step runs
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
-        spoken: spokenBy(n), taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
+        spoken: spokenBy(n), promptCaps: this._promptCaps, taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
         surePicture: (port) => wires.some((link) => link.to.port === port && surePicture(link)),
         sources: (port) => sourcesOf(inbound.get(n.id), port, (id) => byId.get(id), (id) => settled.get(id).node.fields, isCertain) };
       try {
@@ -1568,7 +1579,7 @@ const { stringifyInOrder } = __req("ordered-json.mjs");
 const { nameMask, ownMask } = __req("own-mask.mjs");
 const { inParts, withPart } = __req("paid-parts.mjs");
 const { firstLink, replyText } = __req("reply.mjs");
-const { transcriptJob, transcriptText } = __req("transcript.mjs");
+const { QWEN_ASR, transcriptJob, transcriptLanguage, transcriptText } = __req("transcript.mjs");
 const { isUnset } = __req("unset.mjs");
 const { jsNumber } = __req("values.mjs");
 const { VERSION } = __req("version.mjs");
@@ -2306,17 +2317,27 @@ class NanoClient {
    */
   async transcription(model, source, fields = {}, { link = true, row, run = inParts, onProgress, ...io } = {}) {
     if (io.resume) return this._pollTranscription(io.resume, io);
+    // Direct library calls have no node preflight. Keep this upload to the fixed fields
+    // that fit beside the WAV, even when a caller supplies raw transcription options.
+    if (model === QWEN_ASR) {
+      link = false;
+      if (Object.keys(fields).some((key) => key !== "language" && key !== "response_format")
+          || (fields.response_format != null && fields.response_format !== "json")) {
+        throw new NanoodleError("Qwen Audio 4 ASR returns JSON without timestamps or speakers.", { code: "invalid-setting" });
+      }
+      fields = { language: transcriptLanguage(model, fields.language), ...(fields.response_format ? { response_format: "json" } : {}) };
+    }
     const body = { model, ...fields };
     // An answer that names a job has the transcript later.
     const whole = async (sent, own) => { const { answer, job } = await sent; return job ? this._pollTranscription(job, own) : answer; };
     const ask = (bytes, type, own) => whole(this._sendSound((read) => this._submit(TRANSCRIPTIONS, { body: soundForm(body, bytes, type) }, own, read, { startsJob: true }), fields, own), own);
     const upload = async ({ bytes, type, url }) => {
-      const listed = limitsMatter(model, bytes.length) ? await row?.() : null;
+      const listed = limitsMatter(model, bytes.length) ? await row?.() : model === QWEN_ASR ? await row?.({ cached: true }) : null;
       const parts = await transcribeInParts({ bytes, type, url }, {
         model, fields, row: listed, run, signal: io.signal, progress: onProgress,
         ask: (part, hooks) => (hooks.resume ? this._pollTranscription(hooks.resume, withPart(io, hooks)) : ask(part.bytes, part.type, withPart(io, hooks))),
       });
-      return parts ?? ask(bytes, type, io);
+      return parts ?? ask(bytes, model === QWEN_ASR ? "audio/wav" : type, io);
     };
     if (!link || !/^https:/i.test(source)) return upload(await this._soundFile(source, io));
     let sent;
@@ -3231,7 +3252,7 @@ const { imageModelOpts } = __req("image-options.mjs");
 const { isUnset } = __req("unset.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { airParams } = __req("air.mjs");
-const { audioParams, filledText, remixTrack } = __req("audio-params.mjs");
+const { audioParams, checkSpeechInstructions, filledText, needsSpeechOptions, remixTrack } = __req("audio-params.mjs");
 const { catItem, chatModelCan, modelId: mdl, modelOpts, model3dInputMods, model3dReturns, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { loraParams } = __req("lora.mjs");
 const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, settingsInUse, unopenedMesh } = __req("model3d-request.mjs");
@@ -3258,7 +3279,7 @@ const { SONG_SPLITTER, splitSong, videoSound, VIDEO_SOUND_MODEL } = __req("linke
 const { withFittedSounds } = __req("fitted-sound.mjs");
 const { checkSoundLength } = __req("sound-limit.mjs");
 const { SHORTEST_SPEECH } = __req("prompt-caps.mjs");
-const { speakInParts, textsToSpeak } = __req("speech-parts.mjs");
+const { speakInParts, speechOverride, textsToSpeak } = __req("speech-parts.mjs");
 const { runEndpoint } = __req("endpoint.mjs");
 const { checkDocumentFits, documentText, documentTooMuch, withDocument } = __req("documents.mjs");
 const { splitText } = __req("split-text.mjs");
@@ -3271,7 +3292,7 @@ const { orPlain, ownSides, plainQr } = __req("qr-code.mjs");
 const { takesList } = __req("picture-lists.mjs");
 const { firstOfEach, picturesAsked } = __req("picture-sets.mjs");
 const { textureRecipe } = __req("texture-recipe.mjs");
-const { transcriptFields, transcriptSource, transcriptText } = __req("transcript.mjs");
+const { QWEN_ASR, transcriptFields, transcriptLanguage, transcriptSource, transcriptText } = __req("transcript.mjs");
 const { jobOptions, soundJobOpts, videoJobRow } = __req("video-jobs.mjs");
 const { portName, shotsForPrompt, soundKey, videoEntry, videoFilled, videoJobOpts, videoWires, withShotSecs, withVideoWires } = __req("video-reference.mjs");
 const { withVoiceSample } = __req("voice-sample.mjs");
@@ -4056,17 +4077,21 @@ const STEPS = {
   },
 
   async tts(n, inp, ctx) {
-    const text = promptOf(n, inp);
-    const params = await withVoiceSample(n, inp.audio, soundParams(n, ctx), {
-      ...mediaOpts(ctx), catalog: ctx?.catalog, trim: ctx.trimAudio,
+    const override = speechOverride(n), text = override ?? promptOf(n, inp);
+    const held = catItem(ctx.catalog, "audio", mdl(n));
+    const row = !held && ctx.findRow && (text.length > SHORTEST_SPEECH || needsSpeechOptions(n)) ? await ctx.findRow() : held;
+    if (row && !held) checkSpeechInstructions(n.fields, row);
+    const catalog = { audio: row ? [row] : [] };
+    const params = await withVoiceSample(n, inp.audio, ownSettings(n, ctx, audioParams(n, row)), {
+      ...mediaOpts(ctx), catalog, trim: ctx.trimAudio,
       onCut: () => noteChanged(ctx, "audio-trimmed", "only the first 30 s of the voice sample were used: that is enough to copy a voice"),
     });
+    if (override) delete params.input; // otherwise the full override replaces every part
     const speak = (part, hooks) => ctx.audio(mdl(n), part, params, hooks);
-    const row = ctx.findRow && text.length > SHORTEST_SPEECH ? await ctx.findRow() : catItem(ctx.catalog, "audio", mdl(n));
-    const texts = textsToSpeak(n, text, { catalog: { audio: row ? [row] : [] }, learned: ctx.promptCaps });
-    if (texts.length < 2) return { audio: await speak(text) };
+    const texts = textsToSpeak(n, text, { catalog, learned: ctx.promptCaps }, override);
+    if (texts && texts.length < 2) return { audio: await speak(texts[0] ?? text) };
     return { audio: await speakInParts(texts, {
-      name: [mdl(n), params], speak, run: ctx.inParts, signal: ctx.signal,
+      name: [mdl(n), params], row, speak, run: ctx.inParts, signal: ctx.signal,
       open: ctx.openFile ?? ((link) => ctx.fetchMedia(link).catch(() => null)),
       progress: (message) => ctx.progress?.(message), note: (message) => noteChanged(ctx, "text-cut", message),
     }) };
@@ -4082,9 +4107,9 @@ const STEPS = {
 
   async transcribe(n, inp, ctx) {
     const { url, language, output } = n.fields;
-    const model = catItem(ctx?.catalog, "audio", mdl(n));
-    const answer = await ctx.transcribe(mdl(n), transcriptSource(inp.audio, url), String(language ?? "").trim() || "auto",
-      { fields: transcriptFields(output, model), link: model?.supported_parameters?.supports_remote_url !== false });
+    const id = mdl(n), model = catItem(ctx?.catalog, "audio", id);
+    const answer = await ctx.transcribe(id, transcriptSource(inp.audio, url), transcriptLanguage(id, language),
+      { fields: transcriptFields(output, model, id), link: id !== QWEN_ASR && model?.supported_parameters?.supports_remote_url !== false });
     const { text, missing } = transcriptText(answer, output);
     if (missing) noteChanged(ctx, "output-missing", `the model sent no ${missing}, so this is the plain text`);
     return { text };
@@ -4173,7 +4198,7 @@ const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [t
   // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
   if (type === "model3d" && ctx?.resume) return run(n, inp, ctx);
   const hosted = ctx?.hostMedia ? new Set() : null;
-  checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link: (port) => linkKind(inp[port]), meshes: ctx?.heldMeshes, catalog: ctx?.catalog, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
+  checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link: (port) => linkKind(inp[port]), meshes: ctx?.heldMeshes, catalog: ctx?.catalog, promptCaps: ctx?.promptCaps, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
   if (hosted?.size) {
     // Other consumers and the result keep the original media. A link may be valid for this one call only.
     inp = { ...inp };
@@ -10159,7 +10184,8 @@ class GraphRun {
       audio: (model, input, extra, part) => client.audio(model, input, extra, withPart(io, part)),
       audioFiles: (model, input, extra) => client.audio(model, input, extra, { ...io, wantAssets: true }),
       transcribe: (model, source, language, { fields, link } = {}) =>
-        client.transcription(model, source, { language, ...fields }, { ...io, link, run: sendParts, row: () => this.findRow(step), onProgress: progress }),
+        client.transcription(model, source, { language, ...fields }, { ...io, link, run: sendParts, onProgress: progress,
+          row: ({ cached } = {}) => cached ? catItem(this.catalog, "audio", model) : this.findRow(step) }),
       inParts: sendParts,
       findRow: () => this.findRow(step),
       promptCaps: this.promptCaps,
@@ -10528,6 +10554,26 @@ function missingProgram(name) {
 // Temporary folders have a new name every time and mean nothing to a reader.
 const TEMP_PATH = new RegExp(`[^\\s'"\\[]*${TEMP_PREFIX}[^/\\\\\\s'"]+[/\\\\]`, "g");
 
+// A long output path can push this diagnostic out of the 400-character
+// excerpt. Only an actual map failure means a silent clip. A filename can
+// contain the same words, so callers use the error's identity, not its text.
+const missingAudio = new WeakSet();
+const isMissingAudioStream = error => missingAudio.has(error);
+
+function missingAudioMap(diagnostic) {
+  const lines = diagnostic.split(/\r?\n/).map(line => line.replace(/^(?:\[[^\]\r\n]+\][ \t]*)+/, ""));
+  for (let i = 0; i < lines.length; i++) {
+    const missing = /^Stream map '([01]:a:0)?' matches no streams\.?$/i.exec(lines[i]);
+    if (!missing) continue;
+    if (missing[1]) return missing[1].toLowerCase();
+    // ffmpeg 8 may print empty quotes, then the selector in the option
+    // error. Only its standard advice can come between the two lines.
+    const advice = /^To ignore this, add a trailing '\?' to the map\.?$/i.test(lines[i + 1]);
+    const failed = /^Failed to set value '([01]:a:0)' for option 'map': Invalid argument\.?$/i.exec(lines[i + (advice ? 2 : 1)]);
+    if (failed) return failed[1].toLowerCase();
+  }
+}
+
 /**
  * Run a program to its end and return what it printed. When the signal aborts or the time is up it
  * is killed, and the promise settles once it is gone, so its folder can be removed.
@@ -10572,8 +10618,11 @@ async function runProgram(name, args, { signal, timeoutMs = PROGRAM_TIMEOUT_MS, 
     child.on("close", (status, killedBy) => settle(() => {
       if (stopped) return reject(stopped);
       if (status === 0) return resolve(Buffer.concat(out).toString("utf8"));
-      const said = err.toString("utf8").replace(TEMP_PATH, "").trim().slice(-400);
-      reject(new NanoodleError(`${name} failed (exit ${status ?? killedBy}): ${said || "no message"}`, { code: "media-failed" }));
+      const diagnostic = err.toString("utf8"), missing = name === "ffmpeg" && missingAudioMap(diagnostic);
+      const said = missing ? `Stream map '${missing}' matches no streams.` : diagnostic.replace(TEMP_PATH, "").trim().slice(-400);
+      const failure = new NanoodleError(`${name} failed (exit ${status ?? killedBy}): ${said || "no message"}`, { code: "media-failed" });
+      if (missing) missingAudio.add(failure);
+      reject(failure);
     }));
   });
 }
@@ -10700,7 +10749,7 @@ async function h264Args(want = {}, { signal } = {}) {
   }
 }
 
-__x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.writeList = writeList; __x.readOutput = readOutput; __x.fileSize = fileSize; __x.openOutput = openOutput; __x.headless = headless; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
+__x.withTemp = withTemp; __x.seekTo = seekTo; __x.writeInput = writeInput; __x.writeList = writeList; __x.readOutput = readOutput; __x.fileSize = fileSize; __x.openOutput = openOutput; __x.headless = headless; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.isMissingAudioStream = isMissingAudioStream; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
 });
 __def("io-specs.mjs", function (__x, __req) {
 const { MOVE_LIST, MOVE_PACKS, TAKES } = __req("humanoid/catalog.mjs");
@@ -10977,6 +11026,7 @@ const SETTING_SPECS = {
     { f: "language", label: "Language", kind: "text" },
     { f: "speed", label: "Speed", kind: "number", def: "1" },
     { f: "instructions", label: "Voice instructions", kind: "textarea" },
+    { f: "response_format", label: "Format", kind: "select", open: true },
   ],
   transcribe: [
     { f: "model", label: "Model", kind: "model" },
@@ -11424,6 +11474,7 @@ const { checkHeldRecording } = __req("long-recording.mjs");
 const { dataUrlBytes, isDataUrl, MEDIA_INLINE_MAX, requestTooLarge, sniffMime, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
 const { fitsAlone, leastSound, LONGEST_SOUND } = __req("sound-files.mjs");
 const { parseWav } = __req("sound-length.mjs");
+const { QWEN_ASR } = __req("transcript.mjs");
 const { videoEntry, videoFilled, videoJobOpts, videoWires } = __req("video-reference.mjs");
 
 const HEARS_SPEECH = /^(?:transcribe|llm|lipsync)$/, SENDS_SOUND = /^(?:remix|tvideo|ivideo|vedit|endpoint)$/;
@@ -11462,6 +11513,11 @@ function heldTooLarge(n, media, catalog) {
   const held = Object.fromEntries([...media ?? []].filter(([, url]) => isDataUrl(url))), hears = n.type === "transcribe";
   if (!hears && (n.type === "endpoint" || !SENDS_SOUND.test(n.type))) return null;
   const files = hears ? { sounds: ["audio"], others: 0 } : filesOf(n, held, { catalog }), sounds = files.sounds.map((port) => held[port]).filter(Boolean);
+  if (hears && modelId(n) === QWEN_ASR && sounds.length) {
+    // A compressed WAV needs a decoder too. Check for one before any earlier paid step.
+    const { bytes } = dataUrlBytes(sounds[0]);
+    return sniffMime(bytes) === "audio/wav" && parseWav(bytes) ? null : { sounds, others: 0 };
+  }
   if (sum(sounds.map(inline)) + files.others <= (hears ? TRANSCRIBE_MAX_BYTES * 4 / 3 : MEDIA_INLINE_MAX)) return null;
   const isWav = (url) => sniffMime(dataUrlBytes(url.slice(0, url.indexOf(",") + 89)).bytes) === "audio/wav";
   return sounds.every(isWav) ? null : { sounds, others: files.others };
@@ -11558,12 +11614,13 @@ const { isNode } = __req("http.mjs");
 const { dataUrlBytes, isDataUrl, sniffMime, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
 const { mark, MOST_PARTS } = __req("paid-parts.mjs");
 const { parseWav, statedSeconds } = __req("sound-length.mjs");
+const { QWEN_ASR } = __req("transcript.mjs");
 
 /** Models that were tried with Opus in an OGG file and read it. */
 const READS_OGG = /^(?:nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$|Whisper-Large-V3$|whisper-1$|microsoft\/mai-transcribe-2\.5$)/;
 /** These refuse a kind of file that their catalog row does not list. */
 const ONLY_LISTED = /^(?:meta\/muse-voice-transcribe|qwen\/qwen3-asr-|voxtral-)/;
-/** A smaller file plays for less time than any model's limit. */
+/** The usual threshold for probing duration. Qwen Audio 4 ASR checks even short files. */
 const MEASURED_BYTES = 400000;
 const OGG_SECONDS = 15 * 60, WAV_SECONDS = 110;
 /** The most time that a cut may move to where it is quiet, half of it to either side. */
@@ -11587,16 +11644,51 @@ function soundType(bytes, type = "") {
 
 const longest = (row) => +row?.supported_parameters?.max_duration_seconds || Infinity;
 
+// The ASR upload has a fixed model, language, file name and optional JSON format.
+// 1 KiB covers those fields and the multipart boundaries. The normal 3.5 MiB
+// file limit also leaves room below the provider's 4 MiB request limit.
+function qwenLimits(row) {
+  const sp = row?.supported_parameters ?? {};
+  const mib = (value) => value > 0 ? Math.floor(value * 1024 * 1024) : Infinity;
+  const bytes = Math.min(TRANSCRIBE_MAX_BYTES, mib(sp.max_file_size_mb), mib(sp.max_request_body_mb) - 1024);
+  const min = Math.max(1, +sp.min_duration_seconds || 0), max = Math.min(300, longest(row));
+  const part = Math.min(max, WAV_SECONDS, Math.floor((bytes - 44) / 2) / SPEECH_RATE);
+  return { min, max, bytes, part };
+}
+
+/** Check both a planned split and the actual WAV made by the decoder. */
+function checkQwenDuration(row, seconds, partSeconds) {
+  const { min, part } = qwenLimits(row);
+  if (seconds < min) {
+    const message = `Qwen Audio 4 ASR needs at least ${min} second${min === 1 ? "" : "s"} of audio.`;
+    throw new NanoodleError(message, { code: "unsupported-model-input" });
+  }
+  if (partSeconds != null && (partSeconds < min || partSeconds > part)) {
+    throw new NanoodleError("Qwen Audio 4 ASR cannot fit this recording into its upload limits. Trim the audio or choose another model.", { code: "unsupported-model-input" });
+  }
+}
+
 /** How a recording of so many seconds goes out: { count, length of each, give, ogg }. */
 function partsOf(seconds, { model, row, ogg }) {
   ogg &&= READS_OGG.test(model);
-  const most = Math.min(ogg ? OGG_SECONDS : WAV_SECONDS, longest(row)), give = seconds > most ? Math.min(GIVE_SECONDS, most / 10) : 0;
-  const count = give ? Math.ceil(seconds / (most - give) - 1e-9) : 1;
-  return { count, length: seconds / count, give, ogg };
+  const limits = model === QWEN_ASR && qwenLimits(row);
+  const most = limits ? limits.part : Math.min(ogg ? OGG_SECONDS : WAV_SECONDS, longest(row));
+  let give = seconds > most && most > 0 ? Math.min(GIVE_SECONDS, most / 10) : 0;
+  let count = give ? Math.ceil(seconds / (most - give) - 1e-9) : 1;
+  // A short final part would be refused. Keep both sides of each cut in range.
+  if (limits) count = Math.max(1, Math.min(count, Math.floor(seconds / limits.min)));
+  const length = seconds / count;
+  if (limits) give = Math.max(0, Math.min(give, most - length, length - limits.min));
+  return { count, length, give, ogg };
 }
 
 /** Can this file not go out as it is? `seconds` is null when nobody knows it. */
-function goesInParts({ model, row, type, bytes, seconds }) {
+function goesInParts({ model, row, type, bytes, seconds, data }) {
+  if (model === QWEN_ASR) {
+    const limits = qwenLimits(row);
+    // Even a small file can be long. Trust the WAV codec in the bytes over a file name or MIME type.
+    return bytes > limits.bytes || seconds > limits.max || (!!data && !(sniffMime(data) === "audio/wav" && parseWav(data, { pcmOnly: true })));
+  }
   const kind = kindOf(type), listed = row?.supported_parameters?.supported_formats;
   const unread = kind && ONLY_LISTED.test(model) && listed?.length > 0 && !listed.includes(kind);
   return bytes > TRANSCRIBE_MAX_BYTES || seconds > longest(row) || !!unread;
@@ -11612,12 +11704,22 @@ function checkCount({ count }, seconds) {
     { code: "unsupported-model-input" });
 }
 
-/** The same for a file that the graph holds. Without `seconds`, as far as its bytes tell how long it plays. */
+/** How the held sound goes out, also used to estimate the number of requests. */
+function recordingPlan(file) {
+  const { seconds, model, row } = file;
+  const plan = goesInParts(file) ? partsOf(seconds, { model, row, ogg: true }) : null;
+  if (model === QWEN_ASR) checkQwenDuration(row, seconds, plan?.length);
+  return plan;
+}
+
+/** Refuse an impossible split before the first paid step. */
 function checkHeldRecording(url, { model, row, seconds }) {
-  if (!isDataUrl(url) || url.length <= TRANSCRIBE_MAX_BYTES) return;
+  if (!isDataUrl(url) || (model !== QWEN_ASR && url.length <= TRANSCRIBE_MAX_BYTES)) return;
   const { bytes } = dataUrlBytes(url);
-  seconds ||= statedSeconds(bytes) ?? 0;
-  if (goesInParts({ model, row, bytes: bytes.length, seconds })) checkCount(partsOf(seconds, { model, row, ogg: true }), seconds);
+  seconds ||= statedSeconds(bytes);
+  if (seconds == null) return; // the decoder checks before the first request
+  const plan = recordingPlan({ model, row, bytes: bytes.length, seconds, data: bytes });
+  if (plan) checkCount(plan, seconds);
 }
 
 /** The middle of the quietest third of a second. Of several that are as quiet, the one nearest to the middle of the samples. */
@@ -11713,22 +11815,29 @@ const withFolder = (work) => (isNode() ? withTemp(work) : work(null));
  */
 async function transcribeInParts({ bytes, type, url = "" }, { model, row, fields, ask, run, progress, signal }) {
   const measured = bytes.length > TRANSCRIBE_MAX_BYTES || (bytes.length > MEASURED_BYTES && longest(row) < Infinity);
-  const seconds = measured ? await soundSeconds(bytes, url, signal) : null;
-  if (!goesInParts({ model, row, type, bytes: bytes.length, seconds })) return null;
+  const seconds = model === QWEN_ASR ? statedSeconds(bytes) : measured ? await soundSeconds(bytes, url, signal) : null;
+  if (model === QWEN_ASR && seconds != null) checkQwenDuration(row, seconds);
+  if (!goesInParts({ model, row, type, bytes: bytes.length, seconds, data: bytes })) return null;
   return withFolder(async (dir) => {
     const sound = await openRecording(bytes, url, dir, signal);
     try {
       const plan = partsOf(sound.seconds, { model, row, ogg: READS_OGG.test(model) && await writesOgg(dir, signal) });
+      if (model === QWEN_ASR) checkQwenDuration(row, sound.seconds, plan.length);
       checkCount(plan, sound.seconds);
       const all = Math.round(sound.seconds * SPEECH_RATE);
       // Always the same place, so a part can be made again.
       const cut = async (i) => {
         if (i <= 0 || i >= plan.count) return i <= 0 ? 0 : all;
         const from = Math.round((i * plan.length - plan.give / 2) * SPEECH_RATE);
+        if (!plan.give) return from;
         return from + quietPlace(await sound.read(from, Math.round(plan.give * SPEECH_RATE)), SPEECH_RATE);
       };
       const make = async (i, start, end) => {
         const samples = await sound.read(start, end - start), wav = emptyWav(samples.length, 1, SPEECH_RATE);
+        if (model === QWEN_ASR) {
+          const length = samples.length / SPEECH_RATE;
+          checkQwenDuration(row, length, length);
+        }
         wav.samples.set(samples);
         if (!plan.ogg) return { bytes: wav.bytes, type: "audio/wav" };
         const part = await writeInput(dir, `part${i + 1}`, wav.bytes), out = `${part}.ogg`;
@@ -11749,7 +11858,7 @@ async function transcribeInParts({ bytes, type, url = "" }, { model, row, fields
   });
 }
 
-__x.soundType = soundType; __x.partsOf = partsOf; __x.goesInParts = goesInParts; __x.limitsMatter = limitsMatter; __x.checkCount = checkCount; __x.checkHeldRecording = checkHeldRecording; __x.transcribeInParts = transcribeInParts;
+__x.soundType = soundType; __x.partsOf = partsOf; __x.goesInParts = goesInParts; __x.limitsMatter = limitsMatter; __x.checkCount = checkCount; __x.recordingPlan = recordingPlan; __x.checkHeldRecording = checkHeldRecording; __x.transcribeInParts = transcribeInParts;
 });
 __def("missing-outputs.mjs", function (__x, __req) {
 /**
@@ -12150,7 +12259,7 @@ __def("prompt-caps.mjs", function (__x, __req) {
  * under N characters" directive on their behalf would silently change what their workflow produces.
  *
  * The image/video catalogs advertise no prompt limit at all (checked live 2026-07-26), hence the
- * probed table below. Audio's caps ARE catalog metadata (supported_parameters.max_chars) and are
+ * probed table below. Audio's caps ARE catalog metadata (max_chars or an explicit UTF-8 byte limit) and are
  * read from the opt-in catalog instead — never listed here. Absent id = no cap found, or never
  * probed: unknown stays unconstrained, matching this library's permissive-gate rule everywhere else.
  *
@@ -12159,6 +12268,7 @@ __def("prompt-caps.mjs", function (__x, __req) {
  */
 const { catItem, modelId } = __req("catalog.mjs");
 const { ruleFor } = __req("model-rules.mjs");
+const { jsNumber } = __req("values.mjs");
 
 const PROMPT_CAPS = {
   generated: "2026-07-26",
@@ -12225,8 +12335,18 @@ const CAP_KIND = {
   music: "audio", remix: "audio", tts: "audio",
 };
 
+const hanWeighted = (row) => row?.supported_parameters?.character_weighting === "Han characters count twice. Other Unicode code points count once.";
+
+/** max_input_bytes can be an upload limit. Use it for text only when the
+ * model explicitly prices UTF-8 bytes and has no character rule of its own. */
+function utf8Speech(row) {
+  const sp = row?.supported_parameters, cap = jsNumber(sp?.max_input_bytes);
+  if (!Number.isSafeInteger(cap) || cap <= 0 || jsNumber(sp.max_chars) > 0 || hanWeighted(row) || /voice-design/i.test(row.id)) return false;
+  return jsNumber(row.pricing?.per_thousand_utf8_bytes) > 0;
+}
+
 /**
- * The prompt character cap for a node, or null when the model has none / we don't know one.
+ * The prompt cap for a node, or null when the model has none / we don't know one.
  * `learned` (a Map of "kind:id" → cap) wins over the table: it came from this account hitting this
  * model today, and the table is a snapshot.
  */
@@ -12238,6 +12358,7 @@ function promptCap(node, { catalog, learned } = {}) {
   if (hit) return hit;
   if (kind === "audio") {
     const m = catItem(catalog, "audio", id);
+    if (speaksInParts(node) && utf8Speech(m)) return jsNumber(m.supported_parameters.max_input_bytes);
     return (m && m.supported_parameters && m.supported_parameters.max_chars) || null;
   }
   return ruleFor(PROMPT_CAPS[kind], id) || null;
@@ -12305,7 +12426,7 @@ function learnPromptCap(learned, node, msg) {
   return true;
 }
 
-__x.PROMPT_CAPS = PROMPT_CAPS; __x.promptCap = promptCap; __x.fitPromptText = fitPromptText; __x.SHORTEST_SPEECH = SHORTEST_SPEECH; __x.speaksInParts = speaksInParts; __x.withFittedPrompt = withFittedPrompt; __x.isPromptTooLong = isPromptTooLong; __x.promptCapFromError = promptCapFromError; __x.learnPromptCap = learnPromptCap;
+__x.PROMPT_CAPS = PROMPT_CAPS; __x.hanWeighted = hanWeighted; __x.utf8Speech = utf8Speech; __x.promptCap = promptCap; __x.fitPromptText = fitPromptText; __x.SHORTEST_SPEECH = SHORTEST_SPEECH; __x.speaksInParts = speaksInParts; __x.withFittedPrompt = withFittedPrompt; __x.isPromptTooLong = isPromptTooLong; __x.promptCapFromError = promptCapFromError; __x.learnPromptCap = learnPromptCap;
 });
 __def("picture-lists.mjs", function (__x, __req) {
 /**
@@ -12438,25 +12559,87 @@ __x.MAX_PICTURES = MAX_PICTURES; __x.pictureNumber = pictureNumber; __x.pictures
 });
 __def("speech-parts.mjs", function (__x, __req) {
 /** A text that is longer than a Speech model takes: it is spoken in parts, one paid request each, and the sounds become one. */
+const { extraParams } = __req("audio-params.mjs");
+const { catItem, modelId } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { bytesToDataUrl, dataUrlBytes, isDataUrl } = __req("media.mjs");
+const { AUDIO_PROMPT_MODEL_RE, AUDIO_STYLE_MODEL_RE } = __req("model-rules.mjs");
 const { inParts, mark, MOST_PARTS } = __req("paid-parts.mjs");
-const { promptCap, speaksInParts } = __req("prompt-caps.mjs");
+const { fitPromptText, hanWeighted, promptCap, speaksInParts, utf8Speech } = __req("prompt-caps.mjs");
 const { joinSounds } = __req("sound-files.mjs");
+__x.hanWeighted = hanWeighted; __x.utf8Speech = utf8Speech;
 
 /** Where a text can be cut, best first: after a sentence or a line, after a comma or a dash, and between words. */
 const ENDS = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g];
 /** A part is not shorter than this share of the limit because of a better place for the cut. */
 const LEAST = 0.4;
 
-/** The texts to speak one after another, each with at most `cap` characters. Without a cap it is one. */
-function speechTexts(text, cap) {
+const HAN_TOO_WIDE = "A Han character needs two units, but this model allows only one. Choose another model.";
+const BYTE_TOO_WIDE = "A character needs more UTF-8 bytes than this model allows. Choose another model.";
+const BAD_SPEECH_INPUT = "The extraJson.input setting for Speech must be a nonempty string.";
+const hanUnits = (point) => /\p{Script=Han}/u.test(point) ? 2 : 1;
+// Count like TextEncoder, including three bytes for an isolated surrogate,
+// without allocating a byte array for every point in a long recording.
+function utf8Bytes(point) {
+  const value = point.codePointAt(0);
+  return value < 0x80 ? 1 : value < 0x800 ? 2 : value < 0x10000 ? 3 : 4;
+}
+const weightOf = row => hanWeighted(row) ? hanUnits : utf8Speech(row) ? utf8Bytes : null;
+const unitName = row => utf8Speech(row) ? "UTF-8 bytes" : "characters";
+
+// The client discards input on song models that take a prompt or style instead.
+const takesSpeechInput = node => speaksInParts(node) && !AUDIO_PROMPT_MODEL_RE.test(modelId(node)) && !AUDIO_STYLE_MODEL_RE.test(modelId(node));
+
+// undefined keeps the prompt. null is an invalid override.
+function speechOverride(node) {
+  if (!takesSpeechInput(node)) return;
+  let extra;
+  try { extra = extraParams(node.fields ?? {}); } catch { return; } // extraParams gives its own error at preflight
+  if (!Object.hasOwn(extra, "input")) return;
+  return typeof extra.input === "string" && extra.input.trim() ? extra.input : null;
+}
+
+function speechLength(text, row) {
+  const weight = weightOf(row);
+  if (!weight) return text.length;
+  let units = 0;
+  for (const point of text) units += weight(point);
+  return units;
+}
+
+// The split regexes and String.slice use UTF-16 positions. Stop before
+// the first whole code point that would exceed the weighted limit.
+function weightedEnd(text, cap, weight) {
+  let units = 0, end = 0;
+  for (const point of text) {
+    units += weight(point);
+    if (units > cap) break;
+    end += point.length;
+  }
+  return end;
+}
+
+/** The hosted single-request path trims a prompt instead of buying more
+ * parts. Convert only the cap to the string offset fitPromptText expects. */
+function fitSpeechText(text, cap, row) {
+  if (!(cap > 0)) return "";
+  const weight = weightOf(row);
+  return fitPromptText(text, weight ? weightedEnd(text, cap, weight) : cap);
+}
+
+/** The texts to speak one after another. null if a single character cannot fit in any request. */
+function speechTexts(text, cap, row) {
   const parts = [];
+  const weight = weightOf(row);
   let rest = text.trim();
-  while (cap > 0 && rest.length > cap) {
-    const head = rest.slice(0, cap + 1);
-    const at = ENDS.map((re) => [...head.matchAll(re)].map((m) => m.index + m[0].length).filter((end) => end <= cap).pop()).find((end) => end >= cap * LEAST)
-      ?? (/[\ud800-\udbff]/.test(rest[cap - 1]) ? cap - 1 || 2 : cap); // not between the two halves of an emoji
+  while (cap > 0 && rest) {
+    const limit = weight ? weightedEnd(rest, cap, weight) : cap;
+    if (rest.length <= limit) break;
+    if (!limit) return null;
+    const head = rest.slice(0, limit + 1);
+    const at = ENDS.map((re) => [...head.matchAll(re)].map((m) => m.index + m[0].length).filter((end) => end <= limit).pop())
+      .find((end) => end && (weight ? speechLength(head.slice(0, end), row) : end) >= cap * LEAST)
+      ?? (!weight && /[\ud800-\udbff]/.test(rest[limit - 1]) ? limit - 1 || 2 : limit);
     parts.push(rest.slice(0, at).trim());
     rest = rest.slice(at).trim();
   }
@@ -12465,12 +12648,29 @@ function speechTexts(text, cap) {
 }
 
 /** The texts that a step makes of this one, each of them a paid request. `known`: see promptCap. */
-const textsToSpeak = (node, text, known) => (speaksInParts(node) ? speechTexts(text, promptCap(node, known)) : [text]);
+function textsToSpeak(node, text, known, override = speechOverride(node)) {
+  if (!speaksInParts(node)) return [text];
+  const cap = promptCap(node, known), row = catItem(known?.catalog, "audio", modelId(node));
+  // Keep the exact input of an existing single request, including spaces.
+  if (override && (!cap || speechLength(override, row) <= cap)) return [override];
+  return speechTexts(override ?? text, cap, row);
+}
+
+// Check the effective limit for weighted text and explicit overrides even
+// before an earlier paid step. Keep the catalog-only preflight for other rows.
+function plannedSpeech(node, text, catalog, promptCaps, override = speechOverride(node)) {
+  const row = catItem(catalog, "audio", modelId(node));
+  return textsToSpeak(node, text, { catalog, learned: override || weightOf(row) ? promptCaps : undefined }, override);
+}
+
+const countText = (texts, row) => weightOf(row)
+  ? texts.reduce((total, text) => total + speechLength(text, row), 0) : texts.join(" ").length;
 
 /** Refuse a text that would take too many requests. */
-function checkSpeechTexts(texts) {
+function checkSpeechTexts(texts, row) {
+  if (texts === null) throw new NanoodleError(utf8Speech(row) ? BYTE_TOO_WIDE : HAN_TOO_WIDE, { code: "unsupported-model-input" });
   if (texts.length <= MOST_PARTS) return;
-  throw new NanoodleError(`This text is too long for this model: ${texts.join(" ").length} characters, and at most about ${texts.slice(0, MOST_PARTS).join(" ").length} go in one run. Shorten it, or choose another model.`,
+  throw new NanoodleError(`This text is too long for this model: ${countText(texts, row)} ${unitName(row)}, and at most about ${countText(texts.slice(0, MOST_PARTS), row)} go in one run. Shorten it, or choose another model.`,
     { code: "unsupported-model-input" });
 }
 
@@ -12478,13 +12678,14 @@ function checkSpeechTexts(texts) {
  * One sound for all the texts.
  * @param {string[]} texts
  * @param {object} job
+ * @param {object} [job.row] the catalog entry that declares how characters count
  * @param {any[]} job.name what else makes the sound what it is: the step, its model and its settings
  * @param {(text: string, part: object) => Promise<string>} job.speak buys the sound of one text and gives its link
  * @param {(link: string) => Promise<string|null>} job.open the file behind such a link as a data: URL, null when it cannot be read
  * @param {(said: string) => void} job.progress @param {(message: string) => void} job.note told when some of the text is not spoken
  */
-async function speakInParts(texts, { name, speak, open, progress, note, run = inParts, signal }) {
-  checkSpeechTexts(texts);
+async function speakInParts(texts, { name, row, speak, open, progress, note, run = inParts, signal }) {
+  checkSpeechTexts(texts, row);
   return run({
     name: `speech ${mark(JSON.stringify([...name, texts]))}`, count: texts.length, signal,
     step: (i) => progress(`speaking part ${i + 1}/${texts.length}…`),
@@ -12499,7 +12700,7 @@ async function speakInParts(texts, { name, speak, open, progress, note, run = in
     async finish(links) {
       const files = links.filter(isDataUrl), spoken = texts.slice(0, files.length || 1);
       if (files.length < texts.length) {
-        note(`The parts can’t be joined here, so only the first ${spoken.join(" ").length} of ${texts.join(" ").length} characters are read out.`);
+        note(`The parts can’t be joined here, so only the first ${countText(spoken, row)} of ${countText(texts, row)} ${unitName(row)} are read out.`);
       }
       if (files.length < 2) return files[0] ?? links[0];
       const { bytes, type } = await joinSounds(files.map((file) => { const { bytes, mime } = dataUrlBytes(file); return { bytes, type: mime }; }), { signal });
@@ -12508,7 +12709,7 @@ async function speakInParts(texts, { name, speak, open, progress, note, run = in
   });
 }
 
-__x.textsToSpeak = textsToSpeak; __x.checkSpeechTexts = checkSpeechTexts; __x.speakInParts = speakInParts;
+__x.HAN_TOO_WIDE = HAN_TOO_WIDE; __x.BYTE_TOO_WIDE = BYTE_TOO_WIDE; __x.BAD_SPEECH_INPUT = BAD_SPEECH_INPUT; __x.takesSpeechInput = takesSpeechInput; __x.speechOverride = speechOverride; __x.speechLength = speechLength; __x.fitSpeechText = fitSpeechText; __x.textsToSpeak = textsToSpeak; __x.plannedSpeech = plannedSpeech; __x.checkSpeechTexts = checkSpeechTexts; __x.speakInParts = speakInParts;
 });
 __def("requirements.mjs", function (__x, __req) {
 /**
@@ -12519,7 +12720,7 @@ const { checkGameWires, faceSettings, lipSettings } = __req("face/settings.mjs")
 const { animationSettings } = __req("animation-settings.mjs");
 const { airParams } = __req("air.mjs");
 const { LONGEST_MIX, MIX_TOO_LONG, NO_SOUND, startOf } = __req("audio-mix.mjs");
-const { extraParams, remixTrack } = __req("audio-params.mjs");
+const { checkSpeechInstructions, extraParams, remixTrack } = __req("audio-params.mjs");
 const { catItem, chatModelCan, model3dInputMods, modelId, modelOpts, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { cleanVoiceSource } = __req("cleanvoice.mjs");
 const { checkCompareValue, compareText } = __req("compare.mjs");
@@ -12556,10 +12757,10 @@ const { GAME_NETWORK_STEPS, MOTION_FILMS, MOTION_STEPS, SETTING_SPECS } = __req(
 const { checkHeldLength } = __req("sound-limit.mjs");
 const { render3dPlan, RENDER3D_CHECKED } = __req("render3d-plan.mjs");
 const { leastSound } = __req("sound-files.mjs");
-const { checkSpeechTexts, textsToSpeak } = __req("speech-parts.mjs");
+const { BAD_SPEECH_INPUT, checkSpeechTexts, plannedSpeech, speechOverride } = __req("speech-parts.mjs");
 const { checkNames, splitText } = __req("split-text.mjs");
 const { flag, slicePlan, startYaw, turntablePlan, viewSettings } = __req("sprite-projection.mjs");
-const { transcriptFields, transcriptSource } = __req("transcript.mjs");
+const { transcriptFields, transcriptLanguage, transcriptSource } = __req("transcript.mjs");
 const { savedDrawing } = __req("saved-drawing.mjs");
 const { choiceOptions, jsNumber } = __req("values.mjs");
 const { depthShiftPlan, frameRequest } = __req("video-ops.mjs");
@@ -12712,7 +12913,7 @@ function deliveredLists(inp) {
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
  * @param {object} node its `fields` as they will run
- * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, pending?: Set<string>, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
+ * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, promptCaps?: Map<string, number>, pending?: Set<string>, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
  *   media: what a port will carry, where the graph already holds it.
  *   link: whether a port brings a "file", a "drawn" picture, an "http" or an "https" link or "words", where that is known (link-only.mjs).
  *   hostPort: note which wires the caller must give a public link before this step sends its request.
@@ -12726,7 +12927,7 @@ function deliveredLists(inp) {
  *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
  *   about them is known yet.
  */
-function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, pending = new Set(), catalog = null, textWired = false, taken, sources = () => [] }) {
+function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, promptCaps, pending = new Set(), catalog = null, textWired = false, taken, sources = () => [] }) {
   const f = node.fields || {};
   const known = (...fields) => fields.every((field) => !pending.has(field));
   const has = (port) => ports.get(port) === true;
@@ -12804,9 +13005,15 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   if (type === "music" && known("model")) checkMusicFiles(node, { has, known, link: (port) => requiredLink(port) ?? textKind(media.get(port)), catalog });
   if (type !== "model3d" || known("model")) checkMeshes({ type, name: node.name }, modelId({ type, fields: f }), { ports: ports.keys(), meshes, link: requiredLink, catalog });
   if (type === "tts" && known("model")) {
-    const text = spoken ?? (known("prompt") ? f.prompt : null);
-    checkSpeechTexts(textsToSpeak({ ...node, type }, String(text ?? ""), { catalog }));
-    const model = modelId(node), hosted = hostPort && has("audio") && sampleKey(model, catItem(catalog, "audio", model))?.link;
+    const model = modelId(node), row = catItem(catalog, "audio", model);
+    if (known("extraJson")) {
+      const text = spoken ?? (known("prompt") ? f.prompt : null), override = speechOverride({ ...node, type });
+      if (override === null) throw new NanoodleError(BAD_SPEECH_INPUT, { code: "invalid-setting" });
+      const texts = plannedSpeech({ ...node, type }, String(text ?? ""), catalog, promptCaps, override);
+      checkSpeechTexts(texts, row);
+      checkSpeechInstructions(known("instructions") ? f : { extraJson: f.extraJson }, row);
+    }
+    const hosted = hostPort && has("audio") && sampleKey(model, row)?.link;
     checkVoiceSample(model, { wired: has("audio"), link: hosted ? requiredLink("audio") : link("audio"), fields: known("extraJson") ? f : undefined, catalog });
   }
   if (type === "composite" && countPictures(count(EDIT_IMG_RE), lists).likely < 2) throw missing("Connect at least two pictures.");
@@ -12832,7 +13039,8 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   if (type === "cleanvoice" && !has("audio") && !has("video") && known("url")) cleanVoiceSource({}, f);
   if (type === "transcribe") {
     if (!has("audio") && known("url")) transcriptSource(null, f.url);
-    if (known("model", "output")) transcriptFields(f.output, catItem(catalog, "audio", f.model));
+    if (known("model", "output")) transcriptFields(f.output, catItem(catalog, "audio", f.model), modelId(node));
+    if (known("model", "language")) transcriptLanguage(modelId(node), f.language);
   }
   checkHeldMedia(type, f, { media, ports, known, catalog });
   if (type === "mask" && known("from")) checkMaskSource(picture(), f.from);
@@ -13010,6 +13218,7 @@ const { isMeshLink } = __req("model3d-request.mjs");
 const { isQuietText } = __req("quiet-wires.mjs");
 const { settingKit } = __req("setting-kit.mjs");
 const { isSettingPort, optionKey } = __req("setting-ports.mjs");
+const { QWEN_ASR } = __req("transcript.mjs");
 const { chosenOption, scalarText, storedFieldValue } = __req("values.mjs");
 const { checkOptionWire, checkSwitchWire, fillWiredSettings, unread } = __req("wired-settings.mjs");
 const { fitWiredModel } = __req("wired-model.mjs");
@@ -13063,6 +13272,8 @@ const settingWires = (type, wires) => wires.filter(({ to }) => isSettingPort(typ
  */
 function lacksList(type, model, wires, catalog, counts) {
   const kind = MODEL_KINDS[type], hasSample = type === "tts" && wires.some(({ to }) => to.port === "audio");
+  // Its only language and output are known. The upload still checks the list for large recordings.
+  if (type === "transcribe" && model === QWEN_ASR) return false;
   if (!kind || type === "llm" || !(counts || settingWires(type, wires).length || (hasSample && isUnknownSampler(model, catalog)) || bringsMusicFile(type, wires))) return false;
   if (model === undefined) return !catalog?.[kind]?.length;
   const id = model || (type === "model3d" ? MODEL3D_IMAGE_DEFAULT : "");
@@ -13427,7 +13638,7 @@ __def("saved-settings.mjs", function (__x, __req) {
  * which name. Without the entry they are left out, or go out under a name that the model may not read. The provider then
  * uses its own default, often a larger picture that costs more. So a run asks for the list first (planned-settings.mjs).
  */
-const { audioParams, extraParams, opensTrack } = __req("audio-params.mjs");
+const { audioParams, extraParams, needsSpeechOptions, opensTrack } = __req("audio-params.mjs");
 const { MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
 const { imageSettings, nothingSays, videoSettings } = __req("model-settings.mjs");
@@ -13438,7 +13649,7 @@ const { isUnset } = __req("unset.mjs");
 const { NAMED_JOB_MODELS, SOUND_SWITCHES } = __req("video-jobs.mjs");
 
 /** What stands for a text that an earlier step still has to write. */
-const ANY_TEXT = { steps: "1", guidance: "1", negativePrompt: "any", promptExpansion: "true", output: "times" };
+const ANY_TEXT = { steps: "1", guidance: "1", negativePrompt: "any", promptExpansion: "true", output: "times", instructions: "any" };
 
 const UNPLACED = {
   // A shape in modelOpts gives way to the one of the step where the entry lists shapes.
@@ -13452,6 +13663,7 @@ const UNPLACED = {
     || SOUND_SWITCHES.some((key) => modelOpts(node)[key] != null),
   audio(node) {
     if (node.type === "transcribe") return TRANSCRIPT_OUTPUTS.slice(1).includes(String(node.fields.output ?? "").trim());
+    if (needsSpeechOptions(node)) return true;
     if (node.type === "remix" && !opensTrack(node)) return true; // its track goes out as `audio` or as `audio_url`
     const { send, notSent } = audioParams(node);
     return notSent.some(nothingSays) || (Object.hasOwn(send, "response_format") && !Object.hasOwn(extraParams(node.fields), "response_format"));
@@ -15665,9 +15877,18 @@ const { isDeep } = __req("json-depth.mjs");
 const { wiredText } = __req("values.mjs");
 
 const TRANSCRIPT_OUTPUTS = ["text", "times", "srt", "speakers"];
+const QWEN_ASR = "qwen-audio-4-asr";
 /** Its list says only JSON, yet its finished job has the times of each word. It needs no key for them. */
 const JOB_TIMES = "Elevenlabs-STT";
 const outputOf = (value) => String(value ?? "").trim() || "text";
+
+/** This model always detects the language, including when the catalog is unavailable. */
+function transcriptLanguage(model, value) {
+  const language = String(value ?? "").trim() || "auto";
+  if (model !== QWEN_ASR) return language;
+  if (language.toLowerCase() === "auto") return "auto";
+  throw new NanoodleError("Qwen Audio 4 ASR detects the language automatically. Set language to auto.", { code: "invalid-setting" });
+}
 
 /** The sound to transcribe: the wired one, else the step's public link. */
 function transcriptSource(audio, url) {
@@ -15679,10 +15900,10 @@ function transcriptSource(audio, url) {
 }
 
 /**
- * The request keys that an output needs. `model` is its catalog row. Without one everything is asked for. An output
+ * The request keys that an output needs. `model` is its catalog row. Without one, allow any output unless the ID rules it out. An output
  * that the row does not list is refused, because the paid answer could not be turned into it.
  */
-function transcriptFields(output, model) {
+function transcriptFields(output, model, id = model?.id) {
   const wanted = outputOf(output);
   if (!TRANSCRIPT_OUTPUTS.includes(wanted)) {
     throw new NanoodleError(`output must be one of ${TRANSCRIPT_OUTPUTS.join(", ")} — got ${JSON.stringify(wanted.slice(0, 40))}`, { code: "invalid-setting" });
@@ -15690,7 +15911,7 @@ function transcriptFields(output, model) {
   if (wanted === "text") return {};
   const sp = model?.supported_parameters, bySpeaker = wanted === "speakers";
   const timed = !sp || !!sp.response_formats?.includes("verbose_json");
-  if (bySpeaker ? model?.capabilities && !model.capabilities.diarization : !timed && model.id !== JOB_TIMES) {
+  if (id === QWEN_ASR || (bySpeaker ? model?.capabilities && !model.capabilities.diarization : !timed && model.id !== JOB_TIMES)) {
     const lacking = bySpeaker ? "who speaks" : "times";
     throw new NanoodleError(`this model cannot return ${lacking} — set the output to text, or pick another model`, { code: "invalid-setting" });
   }
@@ -15840,7 +16061,7 @@ function subtitles(lines) {
     `${i + 1}\n${stamp(start)} --> ${stamp(Number.isFinite(end) ? end : lines[i + 1]?.start ?? start + 3)}\n${text}`).join("\n\n") + "\n";
 }
 
-__x.TRANSCRIPT_OUTPUTS = TRANSCRIPT_OUTPUTS; __x.transcriptSource = transcriptSource; __x.transcriptFields = transcriptFields; __x.transcriptJob = transcriptJob; __x.transcriptText = transcriptText;
+__x.TRANSCRIPT_OUTPUTS = TRANSCRIPT_OUTPUTS; __x.QWEN_ASR = QWEN_ASR; __x.transcriptLanguage = transcriptLanguage; __x.transcriptSource = transcriptSource; __x.transcriptFields = transcriptFields; __x.transcriptJob = transcriptJob; __x.transcriptText = transcriptText;
 });
 __def("unset.mjs", function (__x, __req) {
 // Whether a node setting counts as left empty. The runner (nodes.mjs,
@@ -15871,7 +16092,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.41.0";
+const VERSION = "0.41.1";
 
 __x.VERSION = VERSION;
 });
@@ -16401,7 +16622,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { safeJson } = __req("json-depth.mjs");
 const { MEDIA_INLINE_MAX } = __req("media.mjs");
 const { AUDIO_FORMAT_MODELS, AUDIO_LANGUAGE_RE, AUDIO_URL_MODELS, FILLED_IN_LANGUAGES, SONG_COUNT_RE, SOUND_EFFECT_RE } = __req("model-rules.mjs");
-const { clamp, isSame, samplesOf } = __req("model-settings.mjs");
+const { clamp, isSame, rangeOf, samplesOf } = __req("model-settings.mjs");
 const { isUnset } = __req("unset.mjs");
 const { jsNumber } = __req("values.mjs");
 
@@ -16427,7 +16648,7 @@ function extraParams(f) {
 const wordList = (values) => (Array.isArray(values) && values.length && values.every((v) => typeof v === "string") ? values : null);
 
 /** The file types a catalog row lists, and the request key they go out under. */
-function catalogFormat(sp) {
+function catalogFormat(sp, type) {
   const upload = sp.upload_audio_format?.options;
   const values = Array.isArray(upload) ? upload.map((o) => o?.value ?? o).filter((v) => v && typeof v === "string") : [];
   if (values.length) {
@@ -16436,7 +16657,49 @@ function catalogFormat(sp) {
   }
   // Yue2 lists the file type as output_format and ignores the usual response_format, so a wav or flac choice came back as mp3.
   const listed = wordList(sp.output_format?.values);
-  return listed && { key: "output_format", values: listed, def: sp.output_format.default ?? "mp3" };
+  if (listed) return { key: "output_format", values: listed, def: sp.output_format.default ?? "mp3" };
+  const formats = type === "tts" && wordList(sp.response_format?.values);
+  if (!formats || !formats.every(v => v.trim())) return null;
+  const def = sp.response_format.default;
+  return { key: "response_format", values: formats, def: formats.includes(def) ? def : undefined };
+}
+
+/** A complete speed range replaces the editor's fallback for a wire. */
+function speechSpeed(sp) {
+  const range = rangeOf(sp?.speed);
+  return range?.min > 0 ? range : null;
+}
+
+/** A saved mp3, speed or instruction used to need no lookup. Only ask for
+ * an otherwise absent row on models known to constrain these fields. */
+const SPEECH_OPTIONS = new Set(["qwen-audio-4-tts", "qwen-audio-3.1-tts-flash", "qwen-audio-3.1-tts-plus", "heygen/heygen-voice", "heygen/heygen-voice/turbo"]);
+function needsSpeechOptions(node) {
+  if (node.type !== "tts" || !SPEECH_OPTIONS.has(modelId(node))) return false;
+  const f = node.fields, extra = extraParams(f), speed = jsNumber(f.speed);
+  const supplied = (key) => typeof extra[key] === "string" && extra[key].length > 0;
+  return (f.response_format === "mp3" && !Object.hasOwn(extra, "response_format"))
+    || (speed != null && speed !== 1 && !Object.hasOwn(extra, "speed"))
+    || (Object.hasOwn(extra, "instructions") ? supplied("instructions") : filledText(f.instructions)) || supplied("instruction");
+}
+
+/** Check the instructions actually sent. A max_length counts code points, independently of the spoken text's units. */
+function checkSpeechInstructions(fields, row) {
+  const rule = row?.supported_parameters?.instructions, cap = jsNumber(rule?.max_length);
+  if (!Number.isSafeInteger(cap) || cap <= 0) return;
+  const extra = extraParams(fields);
+  const check = (value) => {
+    if (typeof value !== "string" || value.length <= cap) return;
+    let count = 0;
+    for (const point of value) {
+      if (++count > cap) {
+        const message = `Voice instructions can be at most ${cap} character${cap === 1 ? "" : "s"}. Shorten them or choose another model.`;
+        throw new NanoodleError(message, { code: "invalid-setting" });
+      }
+    }
+  };
+  if (Object.hasOwn(extra, "instructions")) check(extra.instructions);
+  else if (filledText(fields.instructions)) check(fields.instructions);
+  if (rule.alias === "instruction") check(extra.instruction);
 }
 
 const isAuto = (language) => /^\s*auto\s*$/i.test(language);
@@ -16455,7 +16718,7 @@ function audioSettings(n, row) {
   const hasRange = !sp || (sp.min_duration != null && sp.max_duration != null);       // cat:duration
   const pricedBySecond = !sp || +(row.pricing || {}).per_second > 0;                    // cat:secduration
   const hasVoices = !sp || (Array.isArray(sp.voices) && sp.voices.length > 0);         // cat:voices
-  const format = sp ? catalogFormat(sp) : AUDIO_FORMAT_MODELS.find(([re]) => re.test(model))?.[1];
+  const format = sp ? catalogFormat(sp, n.type) : AUDIO_FORMAT_MODELS.find(([re]) => re.test(model))?.[1];
 
   // One of a list. What the model does without the key is not sent, and a value that is not in the list is left out.
   const putListed = (field, { key = field, values, def }, isDefault) => {
@@ -16526,8 +16789,13 @@ function audioSettings(n, row) {
   } else if (n.type === "tts") {
     if (hasVoices) putText("voice");
     putLanguage();
-    const speed = jsNumber(f.speed);
-    if (speed !== 1) put("speed", speed);
+    const asked = jsNumber(f.speed), range = speechSpeed(sp);
+    if (asked != null) {
+      const speed = range ? clamp(asked, range) : asked;
+      const def = range && jsNumber(sp.speed.default);
+      if (speed !== (def != null && clamp(def, range) === def ? def : 1)) put("speed", speed);
+      if (speed !== asked) notSent.push({ field: "speed", value: asked, used: speed });
+    }
     putText("instructions");
     putFormat();
   } else if (n.type === "remix") {
@@ -16574,7 +16842,7 @@ function remixTrack(n, source, row) {
   return { audio: source };
 }
 
-__x.filledText = filledText; __x.extraParams = extraParams; __x.wordList = wordList; __x.catalogFormat = catalogFormat; __x.trackModes = trackModes; __x.audioSettings = audioSettings; __x.audioParams = audioParams; __x.opensTrack = opensTrack; __x.trackLink = trackLink; __x.remixTrack = remixTrack;
+__x.filledText = filledText; __x.extraParams = extraParams; __x.wordList = wordList; __x.catalogFormat = catalogFormat; __x.speechSpeed = speechSpeed; __x.needsSpeechOptions = needsSpeechOptions; __x.checkSpeechInstructions = checkSpeechInstructions; __x.trackModes = trackModes; __x.audioSettings = audioSettings; __x.audioParams = audioParams; __x.opensTrack = opensTrack; __x.trackLink = trackLink; __x.remixTrack = remixTrack;
 });
 __def("lora.mjs", function (__x, __req) {
 /**
@@ -17385,7 +17653,7 @@ __def("audio-mix.mjs", function (__x, __req) {
 const { emptyWav } = __req("audio-ops.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, isFinal, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, isFinal, isMissingAudioStream, openOutput, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
 const { MP4CAT } = __req("mp4cat.mjs");
 const { statedSeconds } = __req("sound-length.mjs");
@@ -17535,7 +17803,6 @@ async function mixSounds(sounds, sequence, { fetch, onProgress, signal } = {}) {
 async function mixSoundtrack(video, audio, { seconds, loop, volumes }, dir, signal) {
   if (seconds > LONGEST_MIX) throw failed("This video is longer than 20 minutes. Use a shorter one to keep its own sound.");
   return withSounds(async (opened) => {
-    const silent = (e) => /matches no streams/i.test(e.message);
     const parts = [];
     try {
       const own = await decode(video, { rate: VIDEO_RATE, seconds, clock: WITH_PICTURES }, opened, signal);
@@ -17543,11 +17810,11 @@ async function mixSoundtrack(video, audio, { seconds, loop, volumes }, dir, sign
       parts.push({ sound: own, from: 0, volume: volumes.video });
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (!silent(e)) throw failed("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.", e);
+      if (!isMissingAudioStream(e)) throw failed("Couldn’t read the video’s own sound. Turn off “keep the video’s own sound”, or use an MP4 file.", e);
     }
     const frames = Math.max(1, Math.round(seconds * VIDEO_RATE)), noSound = (cause) => failed("the audio input has no sound in it", cause);
     const added = await decode(audio, { rate: VIDEO_RATE, seconds: Math.min(seconds, heardSeconds(await readOutput(audio))) }, opened, signal).catch((e) => {
-      throw !isFinal(e) && silent(e) ? noSound(e) : e;
+      throw isMissingAudioStream(e) ? noSound(e) : e;
     });
     if (!added.frames) throw noSound();
     parts.push({ sound: loop ? await repeated(added, frames) : added, from: 0, volume: volumes.audio });
@@ -17584,7 +17851,7 @@ __def("video-ops.mjs", function (__x, __req) {
 const { mixSoundtrack } = __req("audio-mix.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, ffprobe, h264Args, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, ffprobe, h264Args, isFinal, isMissingAudioStream, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { CLIP_PORT_RE, MAX_FRAMES, VID_PORT_RE, portIdx } = __req("graph.mjs");
 const { decodePng, encodePngRgba, loadPixels, seeThrough, WITH_ALPHA } = __req("image-ops.mjs");
 const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
@@ -18110,7 +18377,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop = false, { volumes, fetch,
       await mux(["-c:v", "copy"]);
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (/matches no streams/i.test(e.message)) throw failed("the audio input has no sound in it");
+      if (isMissingAudioStream(e)) throw failed("the audio input has no sound in it");
       // MP4 cannot hold this picture format, so encode it.
       const { width, height, frame } = await probeClip(video, signal);
       const encoder = await h264Args({ ...FAST_H264, width, height, fps: 1 / frame }, { signal });
@@ -27552,7 +27819,7 @@ __def("audio-ops.mjs", function (__x, __req) {
 const { cleanVoiceMediaSeconds } = __req("cleanvoice.mjs");
 const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { ffmpeg, ffprobe, fileSize, isFinal, openOutput, readOutput, seekTo, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { ffmpeg, ffprobe, fileSize, isFinal, isMissingAudioStream, openOutput, readOutput, seekTo, withTemp, writeInput } = __req("ffmpeg.mjs");
 const { isNode } = __req("http.mjs");
 const { INLINE_IMAGE_BUDGET } = __req("image-fit.mjs");
 const { bytesToDataUrl, dataUrlBytes, mediaBytes, sniffMime } = __req("media.mjs");
@@ -27718,7 +27985,7 @@ async function cutWithFfmpeg(bytes, url, start, length, sound, fallback, { signa
       }
     } catch (e) {
       if (isFinal(e)) throw e;
-      if (/does not contain any stream|no audio|matches no streams/i.test(e.message)) {
+      if (isMissingAudioStream(e) || /does not contain any stream|no audio/i.test(e.message)) {
         throw failed("this clip has no sound in it — pick one that has, or turn on audio in the step that makes the video", e);
       }
       if (/Invalid data|could not find codec/i.test(e.message)) {
@@ -28976,13 +29243,14 @@ __def("setting-kit.mjs", function (__x, __req) {
  * What a step can take on a wire into a setting: the choices and ranges of the controls that the editor shows for its
  * model, read from the catalog row. wired-settings.mjs fits the text of a wire to them.
  */
-const { catalogFormat, trackModes, wordList } = __req("audio-params.mjs");
+const { catalogFormat, speechSpeed, trackModes, wordList } = __req("audio-params.mjs");
 const { catItem, MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
 const { rowOptions } = __req("image-options.mjs");
 const { SOUND_EFFECT_RE, TEMPERATURE_LOCKED_RE } = __req("model-rules.mjs");
 const { choicesOf, imageLists, imageSettings, rangeOf, rangeValues, sampleRule, temperatureRange, videoSettings } = __req("model-settings.mjs");
 const { videoLoraOn } = __req("price-tables.mjs");
 const { sourceShape } = __req("source-shape.mjs");
+const { QWEN_ASR } = __req("transcript.mjs");
 const { paramsOf, showWhenOK, videoJobRow } = __req("video-jobs.mjs");
 const { videoEntry, videoMode } = __req("video-reference.mjs");
 
@@ -29048,7 +29316,7 @@ function soundSettings(node, row, catalog) {
     return out;
   }
   const hasLength = sp.min_duration != null && sp.max_duration != null, length = { min: sp.min_duration, max: sp.max_duration, time: true };
-  const format = catalogFormat(sp), types = list(format?.values ?? SOUND_TYPES);
+  const format = catalogFormat(sp, node.type), types = list(format?.values ?? SOUND_TYPES);
   if (node.type === "music") {
     if (hasLength) add("duration", "Duration (sec)", length);
     const rule = sampleRule(node, row), most = Number.isFinite(rule?.max) ? rule.max : rule?.def;
@@ -29063,7 +29331,7 @@ function soundSettings(node, row, catalog) {
       const def = String(sp.language.default ?? languages.find((v) => /^auto$/i.test(v)) ?? "");
       add("language", "Language", { options: (languages.includes(def) ? languages : [def, ...languages]).map((v) => [v, v || "Auto"]) });
     }
-    add("speed", "Speed", { min: 0.25, max: 2 });
+    add("speed", "Speed", speechSpeed(sp) ?? { min: 0.25, max: 2 });
     add("response_format", "Format", types);
   } else {
     if (hasLength && row.pricing?.per_second > 0) add("duration", "Duration (sec)", length);
@@ -29109,6 +29377,7 @@ function settingKit({ type, fields }, catalog) {
   if (!kind) return { settings: () => LOCAL[type] ?? PIECE, entry: null };
   const model = modelId({ fields }), row = catItem(catalog, kind, model);
   if (type === "llm") return { settings: () => chatControls(model, row), entry: null };
+  if (type === "transcribe" && model === QWEN_ASR) return { settings: () => [{ port: "language", label: "language", ...list(["auto"]) }], entry: null };
   if (!row) return null;
   if (kind === "audio") return { settings: (own) => soundSettings({ type, fields: own }, row, catalog), entry: null };
   const video = kind === "video", entry = video ? videoEntry(catalog, model) : { params: rowOptions(row), defaults: {}, pricing: row.pricing || {} };
@@ -29761,13 +30030,14 @@ const SAMPLES = {
  * Find the sound in a WAV → { sampleRate, channels, count, sample(i, c): sample i of channel c }, or null
  * when ffmpeg must read it. Samples are read when they are asked for, so a long file costs nothing extra.
  */
-function parseWav(u8) {
+function parseWav(u8, { pcmOnly = false } = {}) {
   const dv = viewOf(u8);
   let sampleRate = 0, channels = 0, format = null;
   for (let p = 12; p + 8 <= u8.length;) {
     const id = dv.getUint32(p), size = dv.getUint32(p + 4, true), body = p + 8;
     if (id === FMT) {
       if (size < 16 || body + 16 > u8.length) return null;
+      if (pcmOnly && dv.getUint16(body, true) !== 1) return null;
       channels = dv.getUint16(body + 2, true);
       sampleRate = dv.getUint32(body + 4, true);
       format = SAMPLES[`${dv.getUint16(body, true)}/${dv.getUint16(body + 14, true)}`];
@@ -43520,5 +43790,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-96881eda6637";
+  window.NanoodleEngine.version = "src-eb87c6b21230";
 })();
