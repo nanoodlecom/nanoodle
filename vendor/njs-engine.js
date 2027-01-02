@@ -1,5 +1,5 @@
-/* data-hash=1ccb14563b5846cc */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-a3a9d4d34d47 (251 modules)
+/* data-hash=a79a04c2ade939da */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-10640272fa11 (252 modules)
 
 # Face animation model credits
 
@@ -277,6 +277,7 @@ const { SVG_MODELS } = __req("model-rules.mjs");
 const { isMeshLink, moveViews, needsModel3dEntry, wiredMeshes } = __req("model3d-request.mjs");
 const { checkWrittenLink, LINKED_SOUND_STEPS } = __req("own-links.mjs");
 const { PaidParts } = __req("paid-parts.mjs");
+const { PIXVERSE_V7 } = __req("pixverse.mjs");
 const { SHORTEST_SPEECH } = __req("prompt-caps.mjs");
 const { takesList } = __req("picture-lists.mjs");
 const { checkPicturesPlanned, countsPictures, listAskedFor, pictureNumber, plannedList } = __req("picture-sets.mjs");
@@ -785,6 +786,7 @@ class Workflow {
     const bringsEarly = (n) => {
       const wires = fieldWires(n), looksAhead = ["vlettering", "transitionvideo", ...MOTION_STEPS, ...DESIGN_STEPS, ...GAME_NETWORK_STEPS, "upload", "aupload", "vupload", "dupload", "split", "compare"].includes(n.type);
       const early = wires.filter(({ to: { port } }) => looksAhead || mayMisread(n.type, port)
+        || (port === "prompt" && MODEL_KINDS[n.type] === "video" && modelOf(n) === PIXVERSE_V7)
         || (n.type === "tts" && port === "instructions") || (n.type === "transcribe" && port === "output")
         || broughtTo(port, wires, textOf)?.trim() === "");
       const brought = forNode(n.id, () => broughtFields(n, early, textOf, fields.get(n.id), defaults));
@@ -832,7 +834,13 @@ class Workflow {
       if (model !== undefined && !isWaiting) set = forNode(n.id, () => plannedSettings(n, stored, model, fieldWires(n), settingText, catalog));
       const later = new Set([...pending.get(n.id)].filter((port) => !Object.hasOwn(brought, port) && !set.known.has(port) && broughtTo(port, fieldWires(n), textOf) !== null));
       if (isWaiting) later.add("model"); // its list is asked for next, and then all this is checked again
-      settled.set(n.id, { node: { ...n, fields: { ...set.fields, ...brought } }, pending: later });
+      // The provider wire wins over JSON model options. Its choice can be known even before a writer supplies the JSON.
+      let wiredProvider;
+      if (model === PIXVERSE_V7 && set.known.has("modelOpts.provider") && broughtTo("modelOpts.provider", fieldWires(n), settingText) != null) {
+        wiredProvider = set.fields.modelOpts?.provider;
+        brought.modelOpts = set.fields.modelOpts;
+      }
+      settled.set(n.id, { node: { ...n, fields: { ...set.fields, ...brought } }, pending: later, wiredProvider });
     };
     // The settings of all steps first: what one step needs can depend on what another one makes. What is wrong with a
     // step that may never run is said at its turn.
@@ -844,7 +852,7 @@ class Workflow {
     const tools = [], films = [], sounds = [];
     const stillOf = (id) => (isStillRender(id, planned) ? byId.get(id).type : undefined);
     for (const n of certain) {
-      const { node, pending: later } = settled.get(n.id), own = node.fields;
+      const { node, pending: later, wiredProvider } = settled.get(n.id), own = node.fields;
       const wires = inbound.get(n.id).filter((l) => !isField(n, l));
       const asFile = (l) => (TEXT_PORT.test(l.to.port) ? undefined : textOf(l)?.trim()); // a text where a file belongs
       const ports = new Map(wires.map((l) => [l.to.port, brings(l) && asFile(l) !== ""]));
@@ -859,7 +867,7 @@ class Workflow {
       // The ports of a 3D step show the sides of the saved model.
       const sides = n.type === "model3d" && forNode(n.id, () => moveViews(Object.fromEntries(ports), fields.get(n.id).model, own.model, catalog));
       const knownLink = (port) => (own.model === MAGIXX ? magixxLink(media.get(port) ?? writtenTo(port, wires)) : undefined) ?? linkAt(n.id, port);
-      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink,
+      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink, wiredProvider,
         hostPort: this._hostMedia ? () => {} : null, // check only, never host a file before its step runs
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
         spoken: spokenBy(n), promptCaps: this._promptCaps, taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
@@ -3280,6 +3288,7 @@ const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, set
 const { withKinds } = __req("model3d-result.mjs");
 const { chatSettings, imageSettings, notSentMessage, videoSettings } = __req("model-settings.mjs");
 const { MAGIXX, magixxLink } = __req("magixx.mjs");
+const { PIXVERSE_V7 } = __req("pixverse.mjs");
 const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, portIdx, soundPorts } = __req("graph.mjs");
 const { linkKind } = __req("link-only.mjs");
 const { checkedLink } = __req("public-link.mjs");
@@ -4248,6 +4257,10 @@ const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [t
   // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
   if (type === "model3d" && ctx?.resume) return run(n, inp, ctx);
   const hosted = ctx?.hostMedia ? new Set() : null;
+  // Direct callers can give a prompt separately from the fields. Validate the text that promptOf sends.
+  if (inp.prompt != null && (type === "tvideo" || type === "ivideo") && mdl(n) === PIXVERSE_V7) {
+    n = { ...n, fields: { ...n.fields, prompt: inp.prompt } };
+  }
   const link = (port) => n.fields?.model === MAGIXX ? magixxLink(inp[port]) : linkKind(inp[port]);
   checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link, meshes: ctx?.heldMeshes, catalog: ctx?.catalog, promptCaps: ctx?.promptCaps, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
   if (hosted?.size) {
@@ -12478,6 +12491,52 @@ function checkWrittenLink(link, steps) {
 
 __x.LINKED_SOUND_STEPS = LINKED_SOUND_STEPS; __x.closedLink = closedLink; __x.writtenLink = writtenLink; __x.isUsersLink = isUsersLink; __x.checkWrittenLink = checkWrittenLink;
 });
+__def("pixverse.mjs", function (__x, __req) {
+/** PixVerse V7 lists one provider with a smaller set of inputs than the model as a whole. */
+const PIXVERSE_V7 = "pixverse-v7";
+const word = (value) => typeof value === "string" ? value.trim().toLowerCase() : value;
+const pixverseFal = (id, opts) => id === PIXVERSE_V7 && word(opts?.provider) === "fal";
+
+const starts = ["imageUrl", "image", "image_url", "imageDataUrl"];
+const extras = [
+  "reference_images", "images", "referenceImages", "image_urls",
+  "reference_videos", "videos", "referenceVideos", "video_urls", "videoUrl", "videoDataUrl",
+  "reference_audios", "audios", "referenceAudios", "audio_urls", "audioUrl", "audioDataUrl", "last_image",
+];
+const present = (v) => v != null && v !== "" && !(Array.isArray(v) && !v.length);
+
+/** The wire replaces every name of the start frame. A saved copy of the model or prompt cannot bypass the checks. */
+function falOptions(type, opts) {
+  const { model, prompt, ...out } = opts;
+  out.provider = "fal";
+  for (const key of ["task", "mode"]) {
+    const value = word(opts[key]);
+    if (value == null || value === "") delete out[key];
+    else out[key] = value;
+  }
+  for (const key of starts) if (type === "ivideo" || !present(out[key]) || (typeof out[key] === "string" && !out[key].trim())) delete out[key];
+  return out;
+}
+
+/** Validate the job before generic video routing could drop an incompatible task or replace its mode. */
+function falProblem(type, opts, extraPort, prompt) {
+  const sent = falOptions(type, opts), saved = starts.filter((key) => present(sent[key]));
+  const image = type === "ivideo" || saved.length === 1, mode = image ? "image-to-video" : "text-to-video";
+  if ((type !== "tvideo" && type !== "ivideo") || (sent.task != null && sent.task !== "generate")
+      || (sent.mode != null && sent.mode !== "auto" && sent.mode !== mode)
+      || saved.length > 1 || saved.some((key) => typeof sent[key] !== "string")
+      || extraPort || extras.some((key) => present(sent[key]))) {
+    return "PixVerse V7 on fal takes text or one starting image. Choose auto for references.";
+  }
+  const text = String(prompt ?? "").trim();
+  if (text.length > 2048 || new TextEncoder().encode(text).length > 2048) {
+    return "PixVerse V7 on fal takes prompts up to 2048 UTF-8 bytes. Shorten the prompt or choose auto.";
+  }
+  return null;
+}
+
+__x.PIXVERSE_V7 = PIXVERSE_V7; __x.pixverseFal = pixverseFal; __x.falOptions = falOptions; __x.falProblem = falProblem;
+});
 __def("prompt-caps.mjs", function (__x, __req) {
 /**
  * Prompt length caps — the wired prompt nobody can shorten.
@@ -13185,7 +13244,7 @@ function checkCircuitInput(type, text) {
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
  * @param {object} node its `fields` as they will run
- * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, promptCaps?: Map<string, number>, pending?: Set<string>, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
+ * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, promptCaps?: Map<string, number>, pending?: Set<string>, wiredProvider?: string, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
  *   media: what a port will carry, where the graph already holds it.
  *   link: whether a port brings a "file", a "drawn" picture, an "http" or an "https" link or "words", where that is known (link-only.mjs).
  *   hostPort: note which wires the caller must give a public link before this step sends its request.
@@ -13199,7 +13258,7 @@ function checkCircuitInput(type, text) {
  *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
  *   about them is known yet.
  */
-function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, promptCaps, pending = new Set(), catalog = null, textWired = false, taken, sources = () => [] }) {
+function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, promptCaps, pending = new Set(), wiredProvider, catalog = null, textWired = false, taken, sources = () => [] }) {
   const f = node.fields || {};
   const known = (...fields) => fields.every((field) => !pending.has(field));
   const has = (port) => ports.get(port) === true;
@@ -13262,7 +13321,10 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   for (const [port, message] of Object.entries(REQUIRED_PORTS[type] || {})) if (!has(port)) throw missing(message);
   let shots = type === "tvideo" && has("multi_prompt"); // some models take them in place of the prompt
   const entry = VIDEO_STEPS.has(type) && known("model") ? videoEntry(catalog, modelId(node)) : null, wired = entry ? [...ports.keys()].filter(has) : [];
-  if (entry) checkFixedVideoInputs(type, entry, hasPortOrField("prompt"));
+  if (entry) checkFixedVideoInputs(type, entry, wired, {
+    hasPrompt: hasPortOrField("prompt"), prompt: known("prompt") ? f.prompt : undefined,
+    opts: known("modelOpts", "modelOpts.provider") ? modelOpts(node) : { provider: wiredProvider },
+  });
   if (entry && !known("modelOpts")) {
     checkEachJob(entry, (opts) => checkVideoPorts(type, entry, opts, wired));
     if (row) checkNeeds(type, row); // no setting can supply a port that the step lacks
@@ -14606,6 +14668,7 @@ const { keyframeSetting } = __req("io-specs.mjs");
 const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem } = __req("magixx.mjs");
 const { isDataUrl, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
 const { checkPortCap } = __req("model-needs.mjs");
+const { falOptions, falProblem, pixverseFal } = __req("pixverse.mjs");
 const { checkShots, insteadOfPrompt, jsonList, makesClip, shotsSecs } = __req("shot-list.mjs");
 const { leastSound } = __req("sound-files.mjs");
 const { isAlias, isLayoutJob, isOtherTalk, isSet, isSoundJob, modeOf, optionValues, paramsOf, showWhenOK, soundJobOpts, talkKey, withNamedSwitch } = __req("video-jobs.mjs");
@@ -14881,6 +14944,7 @@ function videoPortCap(type, it, opts, port) {
  */
 function videoJobOpts(type, it, opts, wired) {
   opts = withNamedSwitch(it, opts);
+  if (pixverseFal(it.id, opts)) return falOptions(type, opts);
   if (it.id === MAGIXX && it.params) return magixxOptions(type, it, opts, wired);
   if (it.params && opts?.task && !videoModeOK(type, it, "task", opts.task)) {
     const { task, ...rest } = opts;
@@ -14984,10 +15048,14 @@ const PROBLEMS = {
   both: () => ["This model takes an end frame or references, not both. Remove one of them.", "unsupported-model-input"],
 };
 
-/** No choice of model options can turn MAGIXX into an Avatar job or supply its prompt. */
-function checkFixedVideoInputs(type, it, hasPrompt) {
-  if (it.id !== MAGIXX || !it.params) return;
-  if (type === "lipsync") throw new NanoodleError(MAGIXX_BAD_JOB, { code: "invalid-setting" });
+/** Check known job and provider restrictions even while unrelated options are still pending. */
+function checkFixedVideoInputs(type, it, wired, { hasPrompt, prompt, opts }) {
+  if (it.id === MAGIXX && it.params) {
+    if (type === "lipsync") throw new NanoodleError(MAGIXX_BAD_JOB, { code: "invalid-setting" });
+  } else if (pixverseFal(it.id, opts)) {
+    const issue = falProblem(type, opts, wired.some((port) => isVideoExtraPort(type, port)), prompt);
+    if (issue) throw new NanoodleError(issue, { code: "unsupported-model-input" });
+  } else return;
   if (!hasPrompt) {
     const [message, code] = PROBLEMS.prompt();
     throw new NanoodleError(message, { code });
@@ -45834,5 +45902,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.checkCircuitInput = __req("requirements.mjs").checkCircuitInput;
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-a3a9d4d34d47";
+  window.NanoodleEngine.version = "src-10640272fa11";
 })();
