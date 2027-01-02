@@ -17294,7 +17294,9 @@ const outRowsHTML = (n, ports)=> ports.map(p=> portRowHTML(n.id, p, "out")).join
 // A Network socket carries a JSON text recipe. Keep its canvas identity separate from its wire format.
 const portRowHTML = (nodeId, p, dir)=>{
   const socket = esc(p.socket || p.type);
-  return `<div class="prow${p.over ? " over" : ""}"${p.folded || p.save ? " hidden" : ""}${p.over ? ` title="${esc(pictureNotPlanned({ from:{ node:nodeId, port:p.name } }))}"` : ""}><i class="port ${socket}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${socket}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
+  // Train Network changes a network of its own kind. Say which step makes one, as the sockets of Game do.
+  const tip = p.over ? pictureNotPlanned({ from:{ node:nodeId, port:p.name } }) : dir==="in" && p.socket==="network" ? t(NODE_TYPES.trainnet.title) : "";
+  return `<div class="prow${p.over ? " over" : ""}"${p.folded || p.save ? " hidden" : ""}${tip ? ` title="${esc(tip)}"` : ""}><i class="port ${socket}" data-node="${esc(nodeId)}" data-port="${esc(p.name)}" data-dir="${esc(dir)}" data-ptype="${socket}"></i><span${p.own ? ` data-no-i18n title="${esc(p.name)}"` : ""}>${esc(p.label || p.name)}</span></div>`;
 };
 
 // Show one slot per connected behavior in wiring order and one open slot until all are used.
