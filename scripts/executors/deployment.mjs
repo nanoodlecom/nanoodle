@@ -30,7 +30,14 @@ export async function deployment(request = fetch) {
 
 // The engine also loads code and model data on demand. A separately cached
 // module can change the result of a node even when both HTML files match.
-function vendorFiles(root, dir = "vendor") {
+// Folders and files that .assetsignore keeps off the site are left out: the
+// circuit kit serves web/ alone.
+function keptOffSite(root) {
+  const file = join(root, ".assetsignore");
+  if (!existsSync(file)) return new Set();
+  return new Set(readFileSync(file, "utf8").split("\n").map(line => line.trim().replace(/\/(?:\*\*)?$/, "")).filter(line => /^vendor\/[\w./-]+$/.test(line)));
+}
+function vendorFiles(root, dir = "vendor", kept = keptOffSite(root)) {
   const folder = join(root, dir);
   if (!existsSync(folder)) return [];
   if (lstatSync(folder).isSymbolicLink()) throw new Error("Unexpected link in " + dir);
@@ -38,8 +45,9 @@ function vendorFiles(root, dir = "vendor") {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
     if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
     const path = dir + "/" + entry.name;
+    if (kept.has(path)) continue;
     if (entry.isSymbolicLink()) throw new Error("Unexpected link in " + path);
-    if (entry.isDirectory()) files.push(...vendorFiles(root, path));
+    if (entry.isDirectory()) files.push(...vendorFiles(root, path, kept));
     else if (entry.isFile() && /\.(?:m?js|json|wasm|woff2)$/i.test(path) && path !== "vendor/njs-engine.js") files.push(path);
   }
   return files;

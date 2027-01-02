@@ -1,0 +1,79 @@
+{
+  "name": "candle-light",
+  "entry": "Design a small circuit board and its case from a sketch.",
+  "source": "candle-light-raw.mp4",
+  "sourceNote": "The candle light from Examples on nanoodle.com, opened and run. The answers of google/gemini-4-helium are those of one real run of this workflow on 2027-01-02, played back in their order, so the page checked and drew the real board, case and program again. The wait is shortened. The run stopped at its spending limit before the case was repaired, which is why the page says \"Not finished\" there.",
+  "width": 960,
+  "fps": 20,
+  "crf": 30,
+  "title": "Circuit, Case, Program",
+  "subtitle": "From a sketch to a board, its case and its code",
+  "titleFrameAt": 17.4,
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "Sarah"
+  },
+  "cues": [
+    {
+      "at": 0.5,
+      "text": "Open the candle light in Examples and press Run.",
+      "i18n": {
+        "es": "Abre la vela de luz en Ejemplos y pulsa Ejecutar.",
+        "fr": "Ouvrez la bougie lumineuse dans Exemples et appuyez sur Exécuter.",
+        "de": "Öffne das Kerzenlicht in den Beispielen und klicke auf Ausführen.",
+        "pt": "Abra a vela de luz em Exemplos e clique em Executar.",
+        "ja": "「サンプル」でキャンドルライトを開き、「実行」を押します。"
+      }
+    },
+    {
+      "at": 7.1,
+      "text": "Circuit turns the sketch into a board, with its wiring and parts.",
+      "i18n": {
+        "es": "Circuito convierte el boceto en una placa, con sus conexiones y piezas.",
+        "fr": "Circuit transforme le croquis en carte, avec son câblage et ses composants.",
+        "de": "„Schaltung“ macht aus der Skizze eine Platine mit Leitungen und Bauteilen.",
+        "pt": "Circuito transforma o esboço em uma placa, com as ligações e as peças.",
+        "ja": "「回路」がスケッチから配線と部品のそろった基板を作ります。"
+      }
+    },
+    {
+      "at": 15.3,
+      "text": "Case shapes a candle around it.",
+      "i18n": {
+        "es": "Carcasa le da forma de vela.",
+        "fr": "Boîtier lui donne la forme d’une bougie.",
+        "de": "„Gehäuse“ formt eine Kerze darum.",
+        "pt": "Gabinete dá a forma de vela.",
+        "ja": "「ケース」がキャンドルの形に包みます。"
+      }
+    },
+    {
+      "at": 20.1,
+      "text": "Program writes the code for the flicker.",
+      "i18n": {
+        "es": "Programa escribe el código del parpadeo.",
+        "fr": "Programme écrit le code du vacillement.",
+        "de": "„Programm“ schreibt den Code für das Flackern.",
+        "pt": "Programa escreve o código do tremular da chama.",
+        "ja": "「プログラム」がゆらめきのコードを書きます。"
+      }
+    },
+    {
+      "at": 23.3,
+      "text": "Each report says what passed and what to fix. This case isn't finished yet.",
+      "i18n": {
+        "es": "Cada informe dice qué está bien y qué hay que corregir. Esta carcasa aún está sin terminar.",
+        "fr": "Chaque rapport indique ce qui est bon et ce qu’il faut corriger. Ce boîtier n’est pas encore terminé.",
+        "de": "Jeder Bericht sagt, was bestanden ist und was noch fehlt. Dieses Gehäuse ist noch nicht fertig.",
+        "pt": "Cada relatório diz o que passou e o que corrigir. Este gabinete ainda não foi concluído.",
+        "ja": "レポートで合格した点と直す点がわかります。このケースはまだ未完成です。"
+      }
+    }
+  ],
+  "titleZoom": {
+    "cx": 655,
+    "cy": 540,
+    "scale": 1.1
+  },
+  "extend": "freeze"
+}
