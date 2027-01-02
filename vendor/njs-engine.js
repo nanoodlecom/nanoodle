@@ -1,5 +1,5 @@
-/* data-hash=ca266918217be2c1 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-1445a8f43623 (262 modules)
+/* data-hash=bb8c8435bfe96546 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-1f40843df3f0 (262 modules)
 
 # Face animation model credits
 
@@ -259,7 +259,7 @@ const { NODE_TYPES, assertNodeRecord, displayName, isFieldWire, lockedNode, mate
 const { absoluteLink } = __req("content-url.mjs");
 const { canOmitOutput, COMPETING_INPUT_WIRES, conditionalNodes, linksBy } = __req("input-wires.mjs");
 const { deriveInputs, deriveOutputs, deriveSettings, inputLookup, mainPort, resolveInputKey, resolveSettingKey, settingLookup } = __req("io.mjs");
-const { catItem, MODEL_KINDS, modelOpts } = __req("catalog.mjs");
+const { catItem, MODEL_KINDS, modelId, modelOpts } = __req("catalog.mjs");
 const { NanoClient } = __req("client.mjs");
 const { DEFAULT_MAX_CONCURRENCY, executeGraph, isMediaValue, noFile, TEXT_PORT, withWiredFrames } = __req("engine.mjs");
 const { inBrowserPage } = __req("browser-host.mjs");
@@ -898,7 +898,8 @@ class Workflow {
       }
       // The ports of a 3D step show the sides of the saved model.
       const sides = n.type === "model3d" && forNode(n.id, () => moveViews(Object.fromEntries(ports), fields.get(n.id).model, own.model, catalog));
-      const knownLink = (port) => (own.model === MAGIXX ? magixxLink(media.get(port) ?? writtenTo(port, wires)) : undefined) ?? linkAt(n.id, port);
+      const magixx = !later.has("model") && MODEL_KINDS[node.type] === "video" && modelId(node) === MAGIXX;
+      const knownLink = (port) => (magixx ? magixxLink(media.get(port) ?? writtenTo(port, wires)) : undefined) ?? linkAt(n.id, port);
       const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink, wiredOptions,
         hostPort: this._hostMedia ? () => {} : null, // check only, never host a file before its step runs
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
@@ -1617,6 +1618,7 @@ const { isChatStream, readChatStream } = __req("chat-stream.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { answerError, discard, fetchAtHome, isNode, isPassingStatus, networkError, patientOptions, sleep, submitRefused, SUBMIT_TIMEOUT_MS, Trip, withinLimit } = __req("http.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
+const { MAGIXX, videoModelId } = __req("magixx.mjs");
 const { limitsMatter, soundType, transcribeInParts } = __req("long-recording.mjs");
 const { askedPause, failureReason, jobStage, parseStatusAssets, statusOf } = __req("job-status.mjs");
 const { model3dResult } = __req("model3d-result.mjs");
@@ -2241,6 +2243,8 @@ class NanoClient {
     if (opts.frames_per_second) body.frames_per_second = opts.frames_per_second;
     if (opts.refImages && opts.refImages.length) body[opts.refKey || "reference_images"] = opts.refImages; // wired refs win last
     if (opts.keyframes && opts.keyframes.length) body.keyframes = opts.keyframes; // wired keyframes win last (over any stored modelOpts copy)
+    // Direct video callers also use the current ID. A stale extra.model must not override MAGIXX.
+    if (!is3d && (videoModelId(model) === MAGIXX || videoModelId(body.model) === MAGIXX)) body.model = MAGIXX;
     let runId = resume || null;
     if (!runId) {
       runId = await this._postJson("/api/generate-video", body, io, async (r, call) => {
@@ -3322,7 +3326,7 @@ const { isUnset } = __req("unset.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { airParams } = __req("air.mjs");
 const { audioParams, checkSpeechInstructions, filledText, needsSpeechOptions, remixTrack } = __req("audio-params.mjs");
-const { catItem, chatModelCan, modelId: mdl, modelOpts, model3dInputMods, model3dReturns, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
+const { catItem, chatModelCan, modelId: mdl, modelOpts, model3dInputMods, model3dReturns, MODEL_KINDS, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { loraParams } = __req("lora.mjs");
 const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, settingsInUse, unopenedMesh } = __req("model3d-request.mjs");
 const { withKinds } = __req("model3d-result.mjs");
@@ -4305,7 +4309,7 @@ const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [t
   if (inp.prompt != null && (type === "tvideo" || type === "ivideo") && mdl(n) === PIXVERSE_V7) {
     n = { ...n, fields: { ...n.fields, prompt: inp.prompt } };
   }
-  const link = (port) => n.fields?.model === MAGIXX ? magixxLink(inp[port]) : linkKind(inp[port]);
+  const link = (port) => MODEL_KINDS[type] === "video" && mdl(n) === MAGIXX ? magixxLink(inp[port]) : linkKind(inp[port]);
   checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link, meshes: ctx?.heldMeshes, catalog: ctx?.catalog, promptCaps: ctx?.promptCaps, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
   if (hosted?.size) {
     // Other consumers and the result keep the original media. A link may be valid for this one call only.
@@ -5244,6 +5248,7 @@ const { checkFilmWords, checkFinish, checkWords } = __req("lettering.mjs");
 const { NO_CLIP, NO_SONG, NO_WISH } = __req("linked-sound.mjs");
 const { checkHeldRecording } = __req("long-recording.mjs");
 const { loraParams } = __req("lora.mjs");
+const { MAGIXX } = __req("magixx.mjs");
 const { INLINE_IMAGE_BUDGET, smallestInline } = __req("image-fit.mjs");
 const { checkLinks, checkVideoLinks, textKind } = __req("link-only.mjs");
 const { checkInlineClip, isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
@@ -5521,6 +5526,8 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   for (const [port, message] of Object.entries(REQUIRED_PORTS[type] || {})) if (!has(port)) throw missing(message);
   let shots = type === "tvideo" && has("multi_prompt"); // some models take them in place of the prompt
   const entry = VIDEO_STEPS.has(type) && known("model") ? videoEntry(catalog, modelId(node)) : null, wired = entry ? [...ports.keys()].filter(has) : [];
+  // No writer of modelOpts can make a missing MAGIXX catalog entry usable.
+  if (entry?.id === MAGIXX && !row) throw noEntry("video", catalog?.video, MAGIXX);
   if (entry) checkFixedVideoInputs(type, entry, wired, {
     hasPrompt: hasPortOrField("prompt"), prompt: known("prompt") ? f.prompt : undefined,
     opts: known("modelOpts", "modelOpts.provider") ? modelOpts(node) : wiredOptions ?? {},
@@ -7480,12 +7487,17 @@ __def("catalog.mjs", function (__x, __req) {
  */
 
 const { NO_PROMPT_MODELS, RETIRED_DECIDE_MODELS, ruleFor } = __req("model-rules.mjs");
+const { LEGACY_MAGIXX, MAGIXX, videoModelId } = __req("magixx.mjs");
 
 function catItem(catalog, kind, id) {
   const wanted = String(id ?? "").trim();
   if (!catalog || !wanted) return null;
   const raw = catalog[kind];
-  return (Array.isArray(raw) && raw.find((m) => m && m.id === wanted)) || null;
+  if (!Array.isArray(raw)) return null;
+  if (kind === "video" && videoModelId(wanted) === MAGIXX) {
+    return raw.find((m) => m?.id === MAGIXX) ?? raw.find((m) => m?.id === LEGACY_MAGIXX) ?? null;
+  }
+  return raw.find((m) => m?.id === wanted) ?? null;
 }
 
 /**
@@ -7500,9 +7512,10 @@ const MODEL_KINDS = {
   model3d: "model3d",
 };
 
-/** A node's model id, trimmed and otherwise verbatim. A Decide step's retired model is its successor. */
+/** The ID sent by this step, including the current names for retired Decide and video IDs. */
 function modelId(node) {
   const id = String(node.fields?.model ?? "").trim();
+  if (MODEL_KINDS[node.type] === "video") return videoModelId(id);
   const decides = node.type === "decide" || node.type === "decide-branch";
   return (decides && ruleFor(RETIRED_DECIDE_MODELS, id)) || id;
 }
@@ -12342,7 +12355,10 @@ __def("magixx.mjs", function (__x, __req) {
 const { isLocalLink } = __req("local-link.mjs");
 const { _num } = __req("price-tables.mjs");
 
-const MAGIXX = "wavespeed-ai/magixx";
+// Both saved graphs and offline catalogs can still carry the original video ID.
+const MAGIXX = "magixx";
+const LEGACY_MAGIXX = "wavespeed-ai/magixx";
+const videoModelId = (id) => id === LEGACY_MAGIXX ? MAGIXX : id;
 const MAGIXX_BAD_JOB = "Choose a mode and task that match this step.";
 const MAGIXX_SOUND_LINK = "Use a public HTTPS link for each reference sound.";
 const MAGIXX_MEDIA_LINK = "Use public HTTPS links or uploaded files for reference images and videos.";
@@ -12494,7 +12510,7 @@ function magixxUsd(pricing, type, opts, wired, secondsOf) {
   return rate * billed + pictures * (picture ?? 0) + sounds * (sound ?? 0);
 }
 
-__x.MAGIXX = MAGIXX; __x.MAGIXX_BAD_JOB = MAGIXX_BAD_JOB; __x.MAGIXX_SOUND_LINK = MAGIXX_SOUND_LINK; __x.MAGIXX_MEDIA_LINK = MAGIXX_MEDIA_LINK; __x.magixxLink = magixxLink; __x.magixxMode = magixxMode; __x.magixxOptions = magixxOptions; __x.magixxProblem = magixxProblem; __x.magixxUsd = magixxUsd;
+__x.MAGIXX = MAGIXX; __x.LEGACY_MAGIXX = LEGACY_MAGIXX; __x.videoModelId = videoModelId; __x.MAGIXX_BAD_JOB = MAGIXX_BAD_JOB; __x.MAGIXX_SOUND_LINK = MAGIXX_SOUND_LINK; __x.MAGIXX_MEDIA_LINK = MAGIXX_MEDIA_LINK; __x.magixxLink = magixxLink; __x.magixxMode = magixxMode; __x.magixxOptions = magixxOptions; __x.magixxProblem = magixxProblem; __x.magixxUsd = magixxUsd;
 });
 __def("fitted-sound.mjs", function (__x, __req) {
 /**
@@ -13353,7 +13369,7 @@ __def("prompt-caps.mjs", function (__x, __req) {
  * nanoodle's index.html / play.html.
  */
 const { catItem, modelId } = __req("catalog.mjs");
-const { MAGIXX } = __req("magixx.mjs");
+const { LEGACY_MAGIXX, MAGIXX } = __req("magixx.mjs");
 const { ruleFor } = __req("model-rules.mjs");
 const { jsNumber } = __req("values.mjs");
 
@@ -13444,6 +13460,8 @@ function promptCap(node, { catalog, learned } = {}) {
   const hit = learned && learned.get(kind + ":" + id);
   if (hit) return hit;
   if (kind === "video" && id === MAGIXX) {
+    const previous = learned?.get("video:" + LEGACY_MAGIXX);
+    if (previous) return previous;
     const sp = catItem(catalog, kind, id)?.supported_parameters, cap = sp?.max_prompt_characters;
     const length = sp?.prompt_length;
     if (length?.unit === "utf16_code_units" && (length.status ?? "known") === "known" && Number.isSafeInteger(cap) && cap > 0) return cap;
@@ -13486,7 +13504,8 @@ function withFittedPrompt(node, fields, opts = {}) {
   const cap = promptCap({ ...node, fields }, opts);
   const p = fields && fields.prompt;
   if (!cap || typeof p !== "string" || p.length <= cap || speaksInParts({ ...node, fields })) return { fields, trimmed: null };
-  const trim = modelId({ fields }) === MAGIXX && catItem(opts.catalog, "video", MAGIXX)?.supported_parameters?.prompt_length?.trim_whitespace === true;
+  const trim = CAP_KIND[node.type] === "video" && modelId({ type: node.type, fields }) === MAGIXX
+    && catItem(opts.catalog, "video", MAGIXX)?.supported_parameters?.prompt_length?.trim_whitespace === true;
   const counted = trim ? p.trim() : p;
   if (counted.length <= cap) return { fields, trimmed: null };
   const prompt = fitPromptText(counted, cap);
@@ -14795,7 +14814,7 @@ __def("video-jobs.mjs", function (__x, __req) {
  *
  * Twin of the website's scripts/lib/video-reference.js, as video-reference.mjs is: the functions keep its names.
  */
-const { MAGIXX, magixxMode } = __req("magixx.mjs");
+const { MAGIXX, magixxMode, videoModelId } = __req("magixx.mjs");
 const { fabricVersions } = __req("fabric.mjs");
 
 const isSet = (value) => value != null && value !== "";
@@ -14870,9 +14889,10 @@ const savedVoices = opts => isSet(opts?.left_audio) && isSet(opts?.right_audio);
 /** These make a clip from a picture unless another job is named, and their entry says how. */
 const NAMED_JOB_MODELS = /^(?:kling-4\.0|vidu-q4)$/;
 
-/** Can only the entry of the model tell how to ask for what this step wants? `model`: undefined as long as a wire still has to name it. */
+/** An unresolved model wire can still select MAGIXX. Ask for the list before the writer runs. */
 const needsVideoList = (type, model, opts) => /^(?:tvideo|ivideo|vedit|lipsync)$/.test(type)
-  && (model === MAGIXX || isSoundJob(opts) || isLayoutJob(opts) || (type === "lipsync" && (model === undefined || TALK_MODELS.test(model))));
+  && (model === undefined || videoModelId(model) === MAGIXX || isSoundJob(opts) || isLayoutJob(opts)
+    || (type === "lipsync" && TALK_MODELS.test(model)));
 
 /* ---- the entry for one job ---- */
 
@@ -14910,7 +14930,7 @@ function modePricing(it, all, opts) {
  */
 function videoJobRow(type, row, opts) {
   const all = row?.pricing || {}, it = { params: paramsOf(row), defaults: row?.supported_parameters?.defaults || {} };
-  if (type === "vedit" && row?.id === MAGIXX) {
+  if (type === "vedit" && videoModelId(row?.id) === MAGIXX) {
     const { aspect_ratio, ...params } = it.params;
     if (magixxMode(type, opts) !== "video-extend") delete params.duration;
     return { ...row, supported_parameters: { ...row.supported_parameters, parameters: params } };
@@ -14965,7 +14985,7 @@ const { catItem, inputMods, pricingAdvertisesRefs } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { KEYFRAME_PORT_RE, MIDDLE_PORT_RE, REF_AUDIO_PORT_RE, REF_PORT_RE, REF_VIDEO_PORT_RE, NODE_TYPES, isInputPort, portIdx } = __req("graph.mjs");
 const { keyframeSetting } = __req("io-specs.mjs");
-const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem } = __req("magixx.mjs");
+const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem, videoModelId } = __req("magixx.mjs");
 const { isDataUrl, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
 const { checkPortCap } = __req("model-needs.mjs");
 const { falOptions, falProblem, pixverseFal } = __req("pixverse.mjs");
@@ -15018,10 +15038,10 @@ function portName(port) {
  */
 function videoEntry(catalog, model) {
   const row = catItem(catalog, "video", model);
-  if (!row) return { id: model };
+  if (!row) return { id: videoModelId(model) };
   const can = row.capabilities || {}, mods = inputMods(row);
   return {
-    id: row.id, name: row.name || row.id, params: paramsOf(row), defaults: row.supported_parameters?.defaults || {}, pricing: row.pricing || {}, mods,
+    id: videoModelId(row.id), name: row.name || row.id, params: paramsOf(row), defaults: row.supported_parameters?.defaults || {}, pricing: row.pricing || {}, mods,
     description: row.description || "", startEndFrames: !!can.start_end_frames,
     t2v: !!can.text_to_video && !(mods.includes("video") && !mods.includes("image")),
   };
@@ -16767,7 +16787,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.43.3";
+const VERSION = "0.43.4";
 
 __x.VERSION = VERSION;
 });
@@ -32839,8 +32859,9 @@ const { videoEntry, videoLostMode, videoModeOK } = __req("video-reference.mjs");
  * @param {Set<string>} wired the ports that a wire brought something to
  */
 function fitWiredModel({ type }, fields, { catalog, saved, wired }) {
-  const kind = MODEL_KINDS[type], rowOf = (own) => catItem(catalog, kind, modelId({ fields: own })), row = rowOf(fields);
-  if (!row || modelId({ fields }) === modelId({ fields: saved })) return { fields, notSent: [] };
+  const kind = MODEL_KINDS[type], idOf = (own) => modelId({ type, fields: own });
+  const rowOf = (own) => catItem(catalog, kind, idOf(own)), row = rowOf(fields);
+  if (!row || idOf(fields) === idOf(saved)) return { fields, notSent: [] };
   if (type === "llm") return forChat(fields, row);
   if (kind === "image") return { fields: forPictures(type, fields, row, { savedRow: rowOf(saved), wired }), notSent: [] };
   const entry = kind === "video" ? videoEntry(catalog, row.id) : kind === "model3d" ? { params: paramsOf(row), defaults: row.supported_parameters?.defaults ?? {} } : null;
@@ -47413,5 +47434,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-1445a8f43623";
+  window.NanoodleEngine.version = "src-1f40843df3f0";
 })();
