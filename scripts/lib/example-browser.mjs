@@ -28,7 +28,6 @@ const picks = [
   'second-angle', 'direct-a-sprite', 'material-maps', 'dub-the-clip', 'foley-the-clip',
   'red-pen-edit', 'clean-voice-rescue', 'caption-the-clip', 'barcode-check',
   'five-writers', 'metro-map-audit', 'scale-check', 'anamorphosis-check', 'rewrite-check', 'constellation-check',
-  'image-model-arena', 'song-to-music-video', 'mix-the-references', 'talking-avatar', 'grok-heygen-minimax-video-arena', 'neon-shrine-duel',
 ];
 
 // The short picker descriptions explain the edit the visitor controls.
@@ -340,7 +339,8 @@ export const starters = galleryStarters.map(e => ({
   ...e, file:'examples/' + e.file, full:e.slug, slug:e.slug + '-starter',
 }));
 // The gallery retired these, but Updates announced them. Keep them in Examples
-// with their saved workflow and guide.
+// with their saved workflow and guide, after every current example so that a
+// search never leads with a retired one.
 export const announced = ['image-model-arena', 'song-to-music-video', 'mix-the-references', 'talking-avatar',
   'grok-heygen-minimax-video-arena', 'neon-shrine-duel'].map(slug => {
   const { sample, card } = archiveBySlug.get(slug);
