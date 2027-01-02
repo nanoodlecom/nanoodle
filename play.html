@@ -50524,13 +50524,31 @@ window.NoodleApp = (function () {
   // MAGIXX keeps the source video separate from the references. The first
   // picture is free as a frame but becomes image 1 in reference mode. Resolve
   // the operation once, using the same wired-over-saved precedence as the POST.
-  const MAGIXX_VIDEO = "wavespeed-ai/magixx";
+  // Resolve saved graphs and older lists at lookup time. Keep one selectable
+  // entry and prefer today's terms even if a cache returns both names.
+  const MAGIXX_VIDEO = "magixx", LEGACY_MAGIXX = "wavespeed-ai/magixx";
+  const videoModelId = id=> id===LEGACY_MAGIXX ? MAGIXX_VIDEO : id;
+  const isMagixx = id=> videoModelId(id)===MAGIXX_VIDEO;
+  function videoCatalogRows(rows){
+    if(!rows.some(m=> m?.id===LEGACY_MAGIXX)) return rows;
+    if(rows.some(m=> m?.id===MAGIXX_VIDEO)) return rows.filter(m=> m?.id!==LEGACY_MAGIXX);
+    return rows.map(m=> m?.id===LEGACY_MAGIXX ? { ...m, id:MAGIXX_VIDEO } : m);
+  }
+  function videoCatalogItem(rows, id){
+    const current = videoModelId(id);
+    return rows?.find(m=> m && m.id===current) || (current===MAGIXX_VIDEO ? rows?.find(m=> m?.id===LEGACY_MAGIXX) : undefined);
+  }
+  // Like the SDK, finalize the model after per-job options. The editor's
+  // 3D sender also uses this endpoint, but has a separate model catalog.
+  function setVideoModel(body, model, opts){
+    if(opts.mediaKind!=="model3d" && (isMagixx(model) || isMagixx(body.model))) body.model = MAGIXX_VIDEO;
+  }
   function magixxTextLimit(row){
     const p = row?.supported_parameters;
     const { max, unit, trim } = row?.textLimit || { max:p?.max_prompt_characters, unit:p?.prompt_length?.unit, trim:p?.prompt_length?.trim_whitespace };
     return unit==="utf16_code_units" && Number.isSafeInteger(max) && max>0 ? { max, trim:trim===true } : null;
   }
-  const magixxPrice = (p, f)=> f?.model ? f.model===MAGIXX_VIDEO : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
+  const magixxPrice = (p, f)=> f?.model ? isMagixx(f.model) : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
   const magixxExtend = opts=> opts?.mode==="video-extend" || (!opts?.mode || opts.mode==="auto") && opts?.task==="extend";
   function magixxMediaOK(file, audio){
     if(file===true) return true;   // connected but unavailable until Run
@@ -50541,6 +50559,9 @@ window.NoodleApp = (function () {
   }
   function magixxPlan(type, opts, inp){
     const extra = { ...opts }, edit = type==="vedit", image = type==="ivideo";
+    // A stored option cannot replace the selected model or the fitted prompt.
+    delete extra.model;
+    delete extra.prompt;
     const wired = videoFilled(inp);
     let error = "";
     for(const [key, ...aliases] of [["imageUrl","image","image_url","imageDataUrl"],["lastImageUrl","last_image","end_image","lastImageDataUrl"],["videoUrl","video","video_url","videoDataUrl"]]){
@@ -51534,7 +51555,7 @@ window.NoodleApp = (function () {
   // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
   function videoModeOK(type, it, key, value){
     const v = String(value), edit = type==="vedit";
-    if(it.id===MAGIXX_VIDEO && key==="task" && edit) return v==="edit" || v==="extend";
+    if(isMagixx(it.id) && key==="task" && edit) return v==="edit" || v==="extend";
     if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
     if(key==="task") return edit || !/^(edit|extend)$/.test(v);
     if(!/^(mode|generation_mode|people)$/.test(key)) return true;
@@ -51632,7 +51653,7 @@ window.NoodleApp = (function () {
   // so there is no length, shape or sound to choose, and only the sizes that have a price.
   function videoJobEntry(type, it, opts){
     if(it && it.params && type==="vedit"){
-      if(it.id===MAGIXX_VIDEO){
+      if(isMagixx(it.id)){
         const params = { ...it.params };
         delete params.aspect_ratio;
         if(!magixxExtend(opts)) delete params.duration;
@@ -51702,7 +51723,7 @@ window.NoodleApp = (function () {
   // The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
   const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
   // Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
-  const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || f.model===MAGIXX_VIDEO) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+  const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || isMagixx(f.model)) || type==="lipsync" && TALK_MODELS.test(f.model || "");
   const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
   // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
   function soundJobOpts(it, opts){
@@ -51715,7 +51736,7 @@ window.NoodleApp = (function () {
   // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
   // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
   function videoTakesRefs(type, it){
-    if(it.id===MAGIXX_VIDEO) return type==="ivideo" || type==="tvideo" || type==="vedit";
+    if(isMagixx(it.id)) return type==="ivideo" || type==="tvideo" || type==="vedit";
     const p = it.params, keys = Object.keys(VIDEO_REF_KEYS).map(w=> videoListKey(it, w)).filter(Boolean);
     const billed = VIDEO_REF_PRICE_KEYS.some(k=> (it.pricing || {})[k]!=null) || videoRefsModePriced(it.pricing);
     // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
@@ -51740,7 +51761,7 @@ window.NoodleApp = (function () {
   function videoPorts(type, it, opts){
     const out = {}, edit = type==="vedit";
     if(!it || !it.params) return out;
-    if(it.id===MAGIXX_VIDEO && videoTakesRefs(type, it)){
+    if(isMagixx(it.id) && videoTakesRefs(type, it)){
       const image = type==="ivideo";
       if(image && opts?.mode!=="reference-to-video") out.endframe = { key:"last_image" };
       if(opts?.mode==="text-to-video" || opts?.mode==="image-to-video") return out;
@@ -51934,7 +51955,7 @@ window.NoodleApp = (function () {
       delete opts.left_audio;
       delete opts.right_audio;
     }
-    if(it?.id===MAGIXX_VIDEO){
+    if(isMagixx(it?.id)){
       const plan = magixxPlan(type, opts, inp);
       return plan.error ? opts : plan.extra;
     }
@@ -52010,7 +52031,7 @@ window.NoodleApp = (function () {
       inputs[AVATAR_PLAN] = { ...inputs[AVATAR_PLAN], measured, sizePending:pending("resolution"),
         versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
     }
-    if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
+    if(inputs.prompt && (isMagixx(it.id) || pixverseFal(it.id, n.fields.modelOpts))){
       const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
       const value = sureText(wire, links, find);
       if(value!==undefined) inputs.prompt = value;
@@ -52035,7 +52056,7 @@ window.NoodleApp = (function () {
       const problem = pixverseFalProblem(type, opts, inp, fields);
       if(problem) return named(problem);
     }
-    if(it?.id===MAGIXX_VIDEO || fields?.model===MAGIXX_VIDEO){
+    if(isMagixx(it?.id) || isMagixx(fields?.model)){
       if(!it?.params) return named(t(NO_VIDEO_LIST));
       const problem = magixxPlan(type, opts, inp).error;
       if(problem) return named(problem);
@@ -52051,7 +52072,7 @@ window.NoodleApp = (function () {
   }
   // The provider fetches some sounds and clips itself. Their entry asks for a public link, and mentions no data in the request.
   const videoLinkOnly = (it, key)=>{
-    if(it?.id===MAGIXX_VIDEO) return key==="reference_audios";
+    if(isMagixx(it?.id)) return key==="reference_audios";
     const d = it && it.params && it.params[key] || {}, says = (d.label || "") + " " + (d.description || "");
     return /\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says);
   };
@@ -52644,7 +52665,7 @@ window.NoodleApp = (function () {
       if(problem) throw new Error(problem);
       opts = { ...opts, extra:pixverseFalOptions(type, opts.extra) };
     }
-    if(it?.id===MAGIXX_VIDEO){
+    if(isMagixx(it?.id)){
       const plan = magixxPlan(type, opts.extra, inp);
       if(plan.error) throw new Error(plan.error);
       opts = { ...opts, extra:plan.extra };
@@ -55786,6 +55807,7 @@ function imgExtra(n){
       if(opts.audioDataUrl) body.audioDataUrl = opts.audioDataUrl;
       if(opts.lora) Object.assign(body, opts.lora);        // LoRA params (lora_url_1.. for LTX video)
       if(opts.extra) Object.assign(body, opts.extra);      // per-model catalog options (preset/style/effect/…)
+      setVideoModel(body, model, opts);
       // What this step sends by itself wins over a copy saved in modelOpts, which no card shows. A link and a file are two names for one thing.
       for(const names of [["imageDataUrl"], ["last_image"], ["videoUrl","videoDataUrl"], ["audioUrl","audioDataUrl"]]){
         const own = names.map(k=> ({ ...opts, imageDataUrl })[k]);
@@ -59768,7 +59790,7 @@ const PROMPT_CAPS = {
     const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
     if(!kind || !id) return null;
     const learned = learnedCaps[kind+":"+id];
-    if(kind==="video" && id===MAGIXX_VIDEO) return learned || magixxTextLimit(await rawCatItem(kind, id))?.max || null;
+    if(kind==="video" && isMagixx(id)) return learnedCaps["video:"+MAGIXX_VIDEO] || learnedCaps["video:"+LEGACY_MAGIXX] || magixxTextLimit(await rawCatItem(kind, id))?.max || null;
     // Only Speech splits. Other prompts are cut after a provider refusal.
     if(n.type!=="tts") return learned || null;
     let row;
@@ -59794,7 +59816,7 @@ const PROMPT_CAPS = {
     const cap = await promptCapFor(rn), p = rn.fields && rn.fields.prompt;
     if(localSpeech(rn, p, cap)) return { rn, trimmed:null, parts:true };
     if(!cap || typeof p!=="string" || p.length<=cap) return { rn, trimmed:null };
-    const counted = rn.fields.model===MAGIXX_VIDEO && magixxTextLimit(await rawCatItem("video", MAGIXX_VIDEO))?.trim ? p.trim() : p;
+    const counted = SETTING_MODEL_KIND[rn.type]==="video" && isMagixx(rn.fields.model) && magixxTextLimit(await rawCatItem("video", MAGIXX_VIDEO))?.trim ? p.trim() : p;
     if(counted.length<=cap) return { rn, trimmed:null };
     const cut = fitPromptText(counted, cap);
     return { rn: Object.assign({}, rn, { fields: Object.assign({}, rn.fields, { prompt: cut }) }),
@@ -60565,6 +60587,7 @@ const PROMPT_CAPS = {
             if(problem) throw new Error(problem);
           }
           if(VIDEO_EXTRA_PORTS[n.type]){
+            rn.fields.model = videoModelId(rn.fields.model);
             const it = await videoItem(rn.fields.model), bad = videoInputError(n.type, it, rn.fields.modelOpts, inp, "", "", rn.fields);
             if(bad) throw new Error(bad);
             rn.fields = fabricFields(n.type, it, rn.fields);
@@ -61282,15 +61305,15 @@ const PROMPT_CAPS = {
   // Reuse the list already read for the dimensions, including an offline miss.
   async function videoLoraParams(n){
     const list = await _catCache.video;
-    return loraParams(n, list?.find(m=> m?.id===n.fields.model));
+    return loraParams(n, videoCatalogItem(list, n.fields.model));
   }
   // Dimension and wire lookups can recover a list that was empty during
   // preflight. Check that last result too, without another catalog request.
   function checkedVideoSender(type, send){
     return async function(model, ...args){
       const list = await _catCache.video;
-      checkVideoSource(type, list?.find(m=> m?.id===model));
-      return send.call(this, model, ...args);
+      checkVideoSource(type, videoCatalogItem(list, model));
+      return send.call(this, videoModelId(model), ...args);
     };
   }
   function loadCatalogRaw(kind){
@@ -61304,6 +61327,7 @@ const PROMPT_CAPS = {
         if(r.ok===false) throw new Error("catalog unavailable");
         const rows = (await r.json()).data;
         let data = Array.isArray(rows) ? rows : [];
+        if(kind==="video") data = videoCatalogRows(data);
         if(kind==="decision") data = data.filter(m=> m && m.id && isDecisionRaw(m) && m.decision_input?.available!==false);
         if(!data.length) delete _catCache[kind];   // empty (blocked/transient/pre-auth) → allow a later retry
         return data;
@@ -61324,7 +61348,7 @@ const PROMPT_CAPS = {
     if(!kind || !id) return;                       // not a model-bearing node, or empty (mdl() reports that)
     let raw; try{ raw = await loadCatalogRaw(kind); }catch(e){ return; }
     if(!raw || !raw.length) return;                // catalog unavailable → honor the authored id
-    const m = raw.find(m=> m && m.id===id);
+    const m = kind==="video" ? videoCatalogItem(raw, id) : raw.find(m=> m && m.id===id);
     if(!m)
       throw new Error('This app uses a model that’s no longer available ("'+id+'") — the app needs updating by its creator.');
     if(kind==="video") checkVideoSource(n.type, m);
@@ -61475,7 +61499,7 @@ const PROMPT_CAPS = {
   async function modelTakesCharacter(model){
     try{
       const raw = await loadCatalogRaw("video");
-      const m = raw.find(x=> x && x.id===model);
+      const m = videoCatalogItem(raw, model);
       if(!m) return true;
       const a = m.architecture||{};
       const mods = Array.isArray(a.input_modalities) ? a.input_modalities : String(a.modality||"").split("->")[0].split("+");
@@ -61572,7 +61596,7 @@ const PROMPT_CAPS = {
   const sendVideoWires = async (n, opts, inp, ctx, note)=> withVideoWires(n.type, await videoItem(mdl(n)), opts, inp, videoLink(n, ctx.resolveMedia), note, n.fields);
   async function modelAllowsBackground(model){
     try{
-      const m = (await loadCatalogRaw("video")).find(x=> x && x.id===model);
+      const m = videoCatalogItem(await loadCatalogRaw("video"), model);
       if(!m) return true;
       const sp = m.supported_parameters||{};
       return !!(sp.parameters||sp).background_image;
@@ -61732,7 +61756,7 @@ const PROMPT_CAPS = {
   async function rawCatItem(kind, id){
     if(!id) return null;
     const raw = await loadCatalogRaw(kind);
-    return raw.find(m=> m && m.id===id) || null;
+    return (kind==="video" ? videoCatalogItem(raw, id) : raw.find(m=> m && m.id===id)) || null;
   }
   // v1 image-models lists aspect_ratio as a string array beside resolutions (Qwen Image 2.1,
   // Anima, Qwen Image 3, FIBO Generate 1.5, …). When those ratios are NOT already the size
@@ -62173,7 +62197,7 @@ const PROMPT_CAPS = {
   }
   // What the app knows of a model's settings, for a wire that fills one (twin of the editor's settingKit, see fillWiredSettings).
   async function settingKitPlay(type, model){
-    const kind = SETTING_MODEL_KIND[type], raw = kind ? await loadCatalogRaw(kind) : [], m = raw.find(m=> m?.id===model) || null;
+    const kind = SETTING_MODEL_KIND[type], raw = kind ? await loadCatalogRaw(kind) : [], m = kind==="video" ? videoCatalogItem(raw, model) : raw.find(m=> m?.id===model) || null;
     const sp = m?.supported_parameters || {}, pr = m?.pricing || {}, known = !kind || !!m;
     const listed = !kind || raw.length>0, elsewhere = (key)=> raw.some(m=>{ const sp = m?.supported_parameters || {}; return Object.hasOwn(kind==="video" ? sp.parameters || sp : imageParams(sp, m?.id), key); });
     const list = (values)=> values?.length ? { options:[...new Set(values)].map(v=> [String(v), String(v) || "Auto"]) } : null;
@@ -63584,7 +63608,7 @@ const PROMPT_CAPS = {
       modelOptionsFor(it.node.type, it.node).then(ids=>{
         const input = document.getElementById("set_"+i);
         if(!input || !ids.length) return;
-        const cur = it.node.fields[it.field];
+        const value = it.node.fields[it.field], cur = SETTING_MODEL_KIND[it.node.type]==="video" ? videoModelId(value) : value;
         const all = ids.slice();
         if(it.node.type!=="decide" && cur && !all.some(r=> r.id===cur)) all.unshift({ id:cur, name:"" });   // keep the current id even if filtered out
         MODEL_OPTS.set(input, all.slice(0,300));

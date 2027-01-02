@@ -43,13 +43,31 @@ function quoteVideoNode(n){
 // MAGIXX keeps the source video separate from the references. The first
 // picture is free as a frame but becomes image 1 in reference mode. Resolve
 // the operation once, using the same wired-over-saved precedence as the POST.
-const MAGIXX_VIDEO = "wavespeed-ai/magixx";
+// Resolve saved graphs and older lists at lookup time. Keep one selectable
+// entry and prefer today's terms even if a cache returns both names.
+const MAGIXX_VIDEO = "magixx", LEGACY_MAGIXX = "wavespeed-ai/magixx";
+const videoModelId = id=> id===LEGACY_MAGIXX ? MAGIXX_VIDEO : id;
+const isMagixx = id=> videoModelId(id)===MAGIXX_VIDEO;
+function videoCatalogRows(rows){
+  if(!rows.some(m=> m?.id===LEGACY_MAGIXX)) return rows;
+  if(rows.some(m=> m?.id===MAGIXX_VIDEO)) return rows.filter(m=> m?.id!==LEGACY_MAGIXX);
+  return rows.map(m=> m?.id===LEGACY_MAGIXX ? { ...m, id:MAGIXX_VIDEO } : m);
+}
+function videoCatalogItem(rows, id){
+  const current = videoModelId(id);
+  return rows?.find(m=> m && m.id===current) || (current===MAGIXX_VIDEO ? rows?.find(m=> m?.id===LEGACY_MAGIXX) : undefined);
+}
+// Like the SDK, finalize the model after per-job options. The editor's
+// 3D sender also uses this endpoint, but has a separate model catalog.
+function setVideoModel(body, model, opts){
+  if(opts.mediaKind!=="model3d" && (isMagixx(model) || isMagixx(body.model))) body.model = MAGIXX_VIDEO;
+}
 function magixxTextLimit(row){
   const p = row?.supported_parameters;
   const { max, unit, trim } = row?.textLimit || { max:p?.max_prompt_characters, unit:p?.prompt_length?.unit, trim:p?.prompt_length?.trim_whitespace };
   return unit==="utf16_code_units" && Number.isSafeInteger(max) && max>0 ? { max, trim:trim===true } : null;
 }
-const magixxPrice = (p, f)=> f?.model ? f.model===MAGIXX_VIDEO : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
+const magixxPrice = (p, f)=> f?.model ? isMagixx(f.model) : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
 const magixxExtend = opts=> opts?.mode==="video-extend" || (!opts?.mode || opts.mode==="auto") && opts?.task==="extend";
 function magixxMediaOK(file, audio){
   if(file===true) return true;   // connected but unavailable until Run
@@ -60,6 +78,9 @@ function magixxMediaOK(file, audio){
 }
 function magixxPlan(type, opts, inp){
   const extra = { ...opts }, edit = type==="vedit", image = type==="ivideo";
+  // A stored option cannot replace the selected model or the fitted prompt.
+  delete extra.model;
+  delete extra.prompt;
   const wired = videoFilled(inp);
   let error = "";
   for(const [key, ...aliases] of [["imageUrl","image","image_url","imageDataUrl"],["lastImageUrl","last_image","end_image","lastImageDataUrl"],["videoUrl","video","video_url","videoDataUrl"]]){
@@ -1053,7 +1074,7 @@ const talkKey = (it)=> ["generation_mode", "mode"].find(k=> ((it && it.params &&
 // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
 function videoModeOK(type, it, key, value){
   const v = String(value), edit = type==="vedit";
-  if(it.id===MAGIXX_VIDEO && key==="task" && edit) return v==="edit" || v==="extend";
+  if(isMagixx(it.id) && key==="task" && edit) return v==="edit" || v==="extend";
   if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
   if(key==="task") return edit || !/^(edit|extend)$/.test(v);
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
@@ -1151,7 +1172,7 @@ function fabricFields(type, it, fields){
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
   if(it && it.params && type==="vedit"){
-    if(it.id===MAGIXX_VIDEO){
+    if(isMagixx(it.id)){
       const params = { ...it.params };
       delete params.aspect_ratio;
       if(!magixxExtend(opts)) delete params.duration;
@@ -1221,7 +1242,7 @@ const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
 // The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
 const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
 // Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
-const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || f.model===MAGIXX_VIDEO) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || isMagixx(f.model)) || type==="lipsync" && TALK_MODELS.test(f.model || "");
 const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
 // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
 function soundJobOpts(it, opts){
@@ -1234,7 +1255,7 @@ function soundJobOpts(it, opts){
 // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
 // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
 function videoTakesRefs(type, it){
-  if(it.id===MAGIXX_VIDEO) return type==="ivideo" || type==="tvideo" || type==="vedit";
+  if(isMagixx(it.id)) return type==="ivideo" || type==="tvideo" || type==="vedit";
   const p = it.params, keys = Object.keys(VIDEO_REF_KEYS).map(w=> videoListKey(it, w)).filter(Boolean);
   const billed = VIDEO_REF_PRICE_KEYS.some(k=> (it.pricing || {})[k]!=null) || videoRefsModePriced(it.pricing);
   // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
@@ -1259,7 +1280,7 @@ function videoListMax(it, key){
 function videoPorts(type, it, opts){
   const out = {}, edit = type==="vedit";
   if(!it || !it.params) return out;
-  if(it.id===MAGIXX_VIDEO && videoTakesRefs(type, it)){
+  if(isMagixx(it.id) && videoTakesRefs(type, it)){
     const image = type==="ivideo";
     if(image && opts?.mode!=="reference-to-video") out.endframe = { key:"last_image" };
     if(opts?.mode==="text-to-video" || opts?.mode==="image-to-video") return out;
@@ -1453,7 +1474,7 @@ function videoJobOpts(type, it, opts, inp){
     delete opts.left_audio;
     delete opts.right_audio;
   }
-  if(it?.id===MAGIXX_VIDEO){
+  if(isMagixx(it?.id)){
     const plan = magixxPlan(type, opts, inp);
     return plan.error ? opts : plan.extra;
   }
@@ -1529,7 +1550,7 @@ function plannedVideoInputs(n, it, ports, links, find){
     inputs[AVATAR_PLAN] = { ...inputs[AVATAR_PLAN], measured, sizePending:pending("resolution"),
       versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
   }
-  if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
+  if(inputs.prompt && (isMagixx(it.id) || pixverseFal(it.id, n.fields.modelOpts))){
     const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
     const value = sureText(wire, links, find);
     if(value!==undefined) inputs.prompt = value;
@@ -1554,7 +1575,7 @@ function videoInputError(type, it, opts, inp, node, model, fields){
     const problem = pixverseFalProblem(type, opts, inp, fields);
     if(problem) return named(problem);
   }
-  if(it?.id===MAGIXX_VIDEO || fields?.model===MAGIXX_VIDEO){
+  if(isMagixx(it?.id) || isMagixx(fields?.model)){
     if(!it?.params) return named(t(NO_VIDEO_LIST));
     const problem = magixxPlan(type, opts, inp).error;
     if(problem) return named(problem);
@@ -1570,7 +1591,7 @@ function videoInputError(type, it, opts, inp, node, model, fields){
 }
 // The provider fetches some sounds and clips itself. Their entry asks for a public link, and mentions no data in the request.
 const videoLinkOnly = (it, key)=>{
-  if(it?.id===MAGIXX_VIDEO) return key==="reference_audios";
+  if(isMagixx(it?.id)) return key==="reference_audios";
   const d = it && it.params && it.params[key] || {}, says = (d.label || "") + " " + (d.description || "");
   return /\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says);
 };
@@ -2163,7 +2184,7 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     if(problem) throw new Error(problem);
     opts = { ...opts, extra:pixverseFalOptions(type, opts.extra) };
   }
-  if(it?.id===MAGIXX_VIDEO){
+  if(isMagixx(it?.id)){
     const plan = magixxPlan(type, opts.extra, inp);
     if(plan.error) throw new Error(plan.error);
     opts = { ...opts, extra:plan.extra };

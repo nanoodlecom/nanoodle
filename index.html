@@ -4039,7 +4039,7 @@ function primeCatalogsFromCache(){
   for(const kind of Object.keys(catalogs)){
     if(catalogs[kind]) continue;
     const list = readCatCache(kind);
-    if(list) catalogs[kind] = list;
+    if(list) catalogs[kind] = kind==="video" ? videoCatalogRows(list) : list;
   }
 }
 // Version-family tiebreak for tied "created" stamps. The audio catalog carries NO recency
@@ -4094,6 +4094,7 @@ async function fetchCatalog(kind){
     raw = (await response.json()).data;
   }catch{ return null; }        // offline / error — caller keeps whatever it already had (cache or empty)
   if(!Array.isArray(raw)) return null;
+  if(kind==="video") raw = videoCatalogRows(raw);
   const list = raw.filter(m=>m && typeof m.id==="string").map(m=>catalogEntry(kind,m)).filter(m=>m.id);
   // A 200 whose body lacks a usable model array (malformed / half-deployed proxy) normalizes to
   // []. Treat that exactly like the offline path (return null) so the caller keeps whatever it had
@@ -4193,7 +4194,7 @@ function startCatalogStaleWatch(){
   setInterval(()=>{ if(document.visibilityState === "visible") refreshCatalogsIfStale(); },
               Math.min(CATALOG_STALE_MS, 15 * 60 * 1000));
 }
-const catItem = (kind,id)=> (catalogs[kind]||[]).find(m=>m.id===(kind==="decision" ? decideModelId(id) : id));
+const catItem = (kind,id)=> kind==="video" ? videoCatalogItem(catalogs.video, id) : (catalogs[kind]||[]).find(m=>m.id===(kind==="decision" ? decideModelId(id) : id));
 const KIND_LABEL = { chat:"Chat", decision:"Decision", image:"Image", video:"Video", audio:"Audio", model3d:"3D" };
 // capability filter shared by the picker and the default-model resolver — metadata only, no model names
 // A saved card can hold a model its picker no longer offers. It keeps it; the card says what is missing and which step has it.
@@ -4431,7 +4432,7 @@ function promptCap(n){
   if(!ty || !ty.modelKind || !id) return null;
   const kind = ty.modelKind;
   if(kind==="audio") return speaksInParts(n) ? speechCap(n).cap : catItem("audio", id)?.params?.max_chars || null;   // catalog metadata, always current
-  if(kind==="video" && id===MAGIXX_VIDEO) return learnedCaps[kind+":"+id] || magixxTextLimit(catItem(kind, id))?.max || null;
+  if(kind==="video" && isMagixx(id)) return learnedCaps["video:"+MAGIXX_VIDEO] || learnedCaps["video:"+LEGACY_MAGIXX] || magixxTextLimit(catItem(kind, id))?.max || null;
   return learnedCaps[kind+":"+id] || (PROMPT_CAPS[kind] && PROMPT_CAPS[kind][id]) || null;
 }
 const modelLabel = (n)=>{ const ty = NODE_TYPES[n?.type]; return (ty && catItem(ty.modelKind, n.fields.model)?.name) || n?.fields?.model || ""; };
@@ -4456,7 +4457,7 @@ function withFittedPrompt(rn, n){
   const cap = promptCap(rn), p = rn.fields && rn.fields.prompt;
   if(localSpeech(rn, p, cap)) return { rn, trimmed:null, parts:true };
   if(!cap || typeof p!=="string" || p.length<=cap) return { rn, trimmed:null };
-  const counted = rn.fields.model===MAGIXX_VIDEO && magixxTextLimit(catItem("video", MAGIXX_VIDEO))?.trim ? p.trim() : p;
+  const counted = NODE_TYPES[rn.type]?.modelKind==="video" && isMagixx(rn.fields.model) && magixxTextLimit(catItem("video", MAGIXX_VIDEO))?.trim ? p.trim() : p;
   if(counted.length<=cap) return { rn, trimmed:null };
   const cut = fitPromptText(counted, cap);
   return { rn: { ...rn, fields:{ ...rn.fields, prompt:cut } },
@@ -6483,7 +6484,7 @@ function pruneModelOpts(cur, type, model, keep = []){
     if((k==="left_audio" || k==="right_audio") && speakerModel(type, item) && savedVoices(cur)) continue;
     // Match the player: validate a saved MAGIXX job before discarding
     // aliases or changing an incompatible task into a different purchase.
-    if(model===MAGIXX_VIDEO && (k==="task" || Object.values(declared).some(d=> d?.aliases?.includes(k)))) continue;
+    if(NODE_TYPES[type]?.modelKind==="video" && isMagixx(model) && (k==="task" || Object.values(declared).some(d=> d?.aliases?.includes(k)))) continue;
     if(audio && k===audio.alias && cur[audio.key]==null && allDefs.some(d=>d.key===audio.key)) continue;
     if(cur[k]==="talking-avatar" ? k===talkKey(item) : allDefs.some(d=>d.key===k)) continue;   // that mode never stands for another model's setting of the same name
     const dp = declared[k];
@@ -6491,7 +6492,7 @@ function pruneModelOpts(cur, type, model, keep = []){
     delete cur[k];
   }
   for(const d of allDefs){            // quality / mode / similar selects: same clamp as duration/size
-    if(model===MAGIXX_VIDEO && (d.key==="mode" || d.key==="task")) continue;
+    if(NODE_TYPES[type]?.modelKind==="video" && isMagixx(model) && (d.key==="mode" || d.key==="task")) continue;
     if(pixverseJobKey(model, cur, d.key)) continue;
     if(model==="veed-fabric-1.0" && item.pricing?.versions && d.key==="version") continue;
     const v = cur[d.key];
@@ -7560,13 +7561,31 @@ function quoteVideoNode(n){
 // MAGIXX keeps the source video separate from the references. The first
 // picture is free as a frame but becomes image 1 in reference mode. Resolve
 // the operation once, using the same wired-over-saved precedence as the POST.
-const MAGIXX_VIDEO = "wavespeed-ai/magixx";
+// Resolve saved graphs and older lists at lookup time. Keep one selectable
+// entry and prefer today's terms even if a cache returns both names.
+const MAGIXX_VIDEO = "magixx", LEGACY_MAGIXX = "wavespeed-ai/magixx";
+const videoModelId = id=> id===LEGACY_MAGIXX ? MAGIXX_VIDEO : id;
+const isMagixx = id=> videoModelId(id)===MAGIXX_VIDEO;
+function videoCatalogRows(rows){
+  if(!rows.some(m=> m?.id===LEGACY_MAGIXX)) return rows;
+  if(rows.some(m=> m?.id===MAGIXX_VIDEO)) return rows.filter(m=> m?.id!==LEGACY_MAGIXX);
+  return rows.map(m=> m?.id===LEGACY_MAGIXX ? { ...m, id:MAGIXX_VIDEO } : m);
+}
+function videoCatalogItem(rows, id){
+  const current = videoModelId(id);
+  return rows?.find(m=> m && m.id===current) || (current===MAGIXX_VIDEO ? rows?.find(m=> m?.id===LEGACY_MAGIXX) : undefined);
+}
+// Like the SDK, finalize the model after per-job options. The editor's
+// 3D sender also uses this endpoint, but has a separate model catalog.
+function setVideoModel(body, model, opts){
+  if(opts.mediaKind!=="model3d" && (isMagixx(model) || isMagixx(body.model))) body.model = MAGIXX_VIDEO;
+}
 function magixxTextLimit(row){
   const p = row?.supported_parameters;
   const { max, unit, trim } = row?.textLimit || { max:p?.max_prompt_characters, unit:p?.prompt_length?.unit, trim:p?.prompt_length?.trim_whitespace };
   return unit==="utf16_code_units" && Number.isSafeInteger(max) && max>0 ? { max, trim:trim===true } : null;
 }
-const magixxPrice = (p, f)=> f?.model ? f.model===MAGIXX_VIDEO : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
+const magixxPrice = (p, f)=> f?.model ? isMagixx(f.model) : p?.unit==="USD/billed_second" && p.video_extend_read_surcharge_seconds!=null;
 const magixxExtend = opts=> opts?.mode==="video-extend" || (!opts?.mode || opts.mode==="auto") && opts?.task==="extend";
 function magixxMediaOK(file, audio){
   if(file===true) return true;   // connected but unavailable until Run
@@ -7577,6 +7596,9 @@ function magixxMediaOK(file, audio){
 }
 function magixxPlan(type, opts, inp){
   const extra = { ...opts }, edit = type==="vedit", image = type==="ivideo";
+  // A stored option cannot replace the selected model or the fitted prompt.
+  delete extra.model;
+  delete extra.prompt;
   const wired = videoFilled(inp);
   let error = "";
   for(const [key, ...aliases] of [["imageUrl","image","image_url","imageDataUrl"],["lastImageUrl","last_image","end_image","lastImageDataUrl"],["videoUrl","video","video_url","videoDataUrl"]]){
@@ -8570,7 +8592,7 @@ const talkKey = (it)=> ["generation_mode", "mode"].find(k=> ((it && it.params &&
 // Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people?
 function videoModeOK(type, it, key, value){
   const v = String(value), edit = type==="vedit";
-  if(it.id===MAGIXX_VIDEO && key==="task" && edit) return v==="edit" || v==="extend";
+  if(isMagixx(it.id) && key==="task" && edit) return v==="edit" || v==="extend";
   if(type==="lipsync" && key===talkKey(it)) return v==="talking-avatar";
   if(key==="task") return edit || !/^(edit|extend)$/.test(v);
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
@@ -8668,7 +8690,7 @@ function fabricFields(type, it, fields){
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
   if(it && it.params && type==="vedit"){
-    if(it.id===MAGIXX_VIDEO){
+    if(isMagixx(it.id)){
       const params = { ...it.params };
       delete params.aspect_ratio;
       if(!magixxExtend(opts)) delete params.duration;
@@ -8738,7 +8760,7 @@ const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
 // The models that make plain clips too and can make a portrait talk. A step saved without the mode is known by these while there is no list.
 const TALK_MODELS = /^(bytedance\/seedance-2\.6(-flash)?|alibaba\/happy-wan(\/prime)?|pruna-ai\/p-video-2-pro(\/text-to-video)?)$/;
 // Only the entry of the model tells how to ask for these jobs. Asked for wrongly, they make another clip, at full price.
-const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || f.model===MAGIXX_VIDEO) || type==="lipsync" && TALK_MODELS.test(f.model || "");
+const needsVideoList = (type, f)=> !!VIDEO_EXTRA_PORTS[type] && (pageOnlyJob(f.modelOpts) || isMagixx(f.model)) || type==="lipsync" && TALK_MODELS.test(f.model || "");
 const NO_VIDEO_LIST = "The video model list is unavailable. Check your connection and try again once it loads.";
 // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
 function soundJobOpts(it, opts){
@@ -8751,7 +8773,7 @@ function soundJobOpts(it, opts){
 // Does this step have ports for the model's reference media? Image→Video only where the entry says what becomes of the
 // start image then, or where no other step lists the model. (Others get a hint that points at Text→Video.)
 function videoTakesRefs(type, it){
-  if(it.id===MAGIXX_VIDEO) return type==="ivideo" || type==="tvideo" || type==="vedit";
+  if(isMagixx(it.id)) return type==="ivideo" || type==="tvideo" || type==="vedit";
   const p = it.params, keys = Object.keys(VIDEO_REF_KEYS).map(w=> videoListKey(it, w)).filter(Boolean);
   const billed = VIDEO_REF_PRICE_KEYS.some(k=> (it.pricing || {})[k]!=null) || videoRefsModePriced(it.pricing);
   // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
@@ -8776,7 +8798,7 @@ function videoListMax(it, key){
 function videoPorts(type, it, opts){
   const out = {}, edit = type==="vedit";
   if(!it || !it.params) return out;
-  if(it.id===MAGIXX_VIDEO && videoTakesRefs(type, it)){
+  if(isMagixx(it.id) && videoTakesRefs(type, it)){
     const image = type==="ivideo";
     if(image && opts?.mode!=="reference-to-video") out.endframe = { key:"last_image" };
     if(opts?.mode==="text-to-video" || opts?.mode==="image-to-video") return out;
@@ -8970,7 +8992,7 @@ function videoJobOpts(type, it, opts, inp){
     delete opts.left_audio;
     delete opts.right_audio;
   }
-  if(it?.id===MAGIXX_VIDEO){
+  if(isMagixx(it?.id)){
     const plan = magixxPlan(type, opts, inp);
     return plan.error ? opts : plan.extra;
   }
@@ -9046,7 +9068,7 @@ function plannedVideoInputs(n, it, ports, links, find){
     inputs[AVATAR_PLAN] = { ...inputs[AVATAR_PLAN], measured, sizePending:pending("resolution"),
       versionPending:pending("modelOpts.version") || pending("modelOpts") && !n.fields.modelOpts?.version };
   }
-  if(inputs.prompt && (it.id===MAGIXX_VIDEO || pixverseFal(it.id, n.fields.modelOpts))){
+  if(inputs.prompt && (isMagixx(it.id) || pixverseFal(it.id, n.fields.modelOpts))){
     const wire = links.find(l=> l.to.node===n.id && l.to.port==="prompt");
     const value = sureText(wire, links, find);
     if(value!==undefined) inputs.prompt = value;
@@ -9071,7 +9093,7 @@ function videoInputError(type, it, opts, inp, node, model, fields){
     const problem = pixverseFalProblem(type, opts, inp, fields);
     if(problem) return named(problem);
   }
-  if(it?.id===MAGIXX_VIDEO || fields?.model===MAGIXX_VIDEO){
+  if(isMagixx(it?.id) || isMagixx(fields?.model)){
     if(!it?.params) return named(t(NO_VIDEO_LIST));
     const problem = magixxPlan(type, opts, inp).error;
     if(problem) return named(problem);
@@ -9087,7 +9109,7 @@ function videoInputError(type, it, opts, inp, node, model, fields){
 }
 // The provider fetches some sounds and clips itself. Their entry asks for a public link, and mentions no data in the request.
 const videoLinkOnly = (it, key)=>{
-  if(it?.id===MAGIXX_VIDEO) return key==="reference_audios";
+  if(isMagixx(it?.id)) return key==="reference_audios";
   const d = it && it.params && it.params[key] || {}, says = (d.label || "") + " " + (d.description || "");
   return /\b(https|public)\b/i.test(says) && !/data[ -]ur[il]/i.test(says);
 };
@@ -9680,7 +9702,7 @@ async function withVideoWires(type, it, opts, inp, link, note, fields){
     if(problem) throw new Error(problem);
     opts = { ...opts, extra:pixverseFalOptions(type, opts.extra) };
   }
-  if(it?.id===MAGIXX_VIDEO){
+  if(isMagixx(it?.id)){
     const plan = magixxPlan(type, opts.extra, inp);
     if(plan.error) throw new Error(plan.error);
     opts = { ...opts, extra:plan.extra };
@@ -13350,7 +13372,7 @@ function openPicker(kind, opts){
   // NanoGPT models show up without requiring a hard reload. Non-blocking.
   if(kind==="model3d"){ try{ ensureModel3dCatalog(); }catch(_){} }
   else { try{ refreshCatalogsIfStale(); }catch(_){} }
-  picker = { kind, filter:opts.filter, current:opts.current, onPick:opts.onPick, nodeType:opts.nodeType||"", toCurrent:true };
+  picker = { kind, filter:opts.filter, current:kind==="video" ? videoModelId(opts.current) : opts.current, onPick:opts.onPick, nodeType:opts.nodeType||"", toCurrent:true };
   // whole-phrase key so non-English can reorder ("Modelo de imagen", not the word-salad "Imagen modelo")
   $("mpicktitle").textContent = t(KIND_LABEL[kind] ? `${KIND_LABEL[kind]} model` : "Model") + (opts.filter==="decision-vision" ? ` · ${t("vision")}` : opts.filter && kind!=="decision" ? ` · ${t(opts.filter)}` : "");
   $("mpicksort").value = pickerSort;
@@ -25051,7 +25073,7 @@ function njsCatalogRaw(kind){
       const headers = {}; const k = getKey(); if(k) headers.Authorization = `Bearer ${k}`;
       const data = (await (await fetch(`${NANOGPT}${CATALOG[kind].url}`, {headers})).json()).data || [];
       if(!data.length) delete _njsRaw[kind];   // empty (blocked / transient) → allow a later retry
-      return data;
+      return kind==="video" ? videoCatalogRows(data) : data;
     }catch(e){ delete _njsRaw[kind]; return []; }
   })());
 }
@@ -25258,7 +25280,7 @@ function njsRunFor(type, rn, inp, n){
     const ctx = njsCtx(E, n, key, jobs);
     if(inp2?.circuitSource) ctx.wiredType = port=> port==="circuit" ? inp2.circuitSource : undefined;
     ctx.catalog = await njsCatalogs();
-    if(VIDEO_EXTRA_PORTS[type]) checkVideoSource(type, ctx.catalog.video?.find(m=> m?.id===rn.fields.model));
+    if(VIDEO_EXTRA_PORTS[type]) checkVideoSource(type, videoCatalogItem(ctx.catalog.video, rn.fields.model));
     // An older cached library may not enforce these limits itself. Prefer
     // its fresh model row, falling back to the card if that lookup failed.
     if(type==="llm"){
@@ -25895,6 +25917,7 @@ async function runGroup(seedIds, ctx, fresh = false){
           if(wrong){ failed.add(id); setStatus(n, "error", wrong); return; }
         }
         if(t.modelKind==="video"){
+          if(rn0.fields.model===LEGACY_MAGIXX) rn0 = { ...rn0, fields:{ ...rn0.fields, model:MAGIXX_VIDEO } };
           const it = catItem("video", rn0.fields.model), bad = !it && !catalogFetchedAt.video && needsVideoList(n.type, rn0.fields) ? NO_VIDEO_LIST : videoInputError(n.type, it, rn0.fields.modelOpts, inp, "", "", rn0.fields);
           if(bad){ failed.add(id); setStatus(n, "error", bad); return; }
           rn0 = { ...rn0, fields:withVideoJob(n, fabricFields(n.type, it, rn0.fields), inp) };   // the job these wires need, before the signature and both engines
@@ -26436,6 +26459,7 @@ const CTX = {
     if(opts.audioDataUrl) body.audioDataUrl = opts.audioDataUrl;
     if(opts.lora) Object.assign(body, opts.lora);        // LoRA params (lora_url_1.. for LTX video)
     if(opts.extra) Object.assign(body, opts.extra);      // per-model catalog options (preset/style/effect/…)
+    setVideoModel(body, model, opts);
     // What this step sends by itself wins over a copy saved in modelOpts, which no card shows. A link and a file are two names for one thing.
     for(const names of [["imageDataUrl"], ["last_image"], ["videoUrl","videoDataUrl"], ["audioUrl","audioDataUrl"]]){
       const own = names.map(k=> ({ ...opts, imageDataUrl })[k]);

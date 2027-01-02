@@ -43,6 +43,8 @@ const line = (src, needle) => {
   return src.slice(i, src.indexOf("\n", i));
 };
 
+const videoAliases = (src) => src.slice(src.indexOf("const MAGIXX_VIDEO ="), src.indexOf("function magixxTextLimit(row){"));
+
 // ---- EDITOR: mdl() + modelDrifted() + catItem() ---------------------------
 {
   const mdlSrc = block(IDX, "const mdl = (n, ctx)=>{");
@@ -58,7 +60,7 @@ const line = (src, needle) => {
   vm.createContext(ctx);
   // top-level const/let don't bind onto a vm context — only var/function do; rewrite so the
   // extracted helpers are reachable as ctx.mdl / ctx.catItem (verbatim bodies, only the keyword changes).
-  vm.runInContext(catItemSrc.replace("const catItem", "var catItem") + "\n" + driftSrc + "\n" + mdlSrc.replace("const mdl", "var mdl"), ctx);
+  vm.runInContext(videoAliases(IDX) + catItemSrc.replace("const catItem", "var catItem") + "\n" + driftSrc + "\n" + mdlSrc.replace("const mdl", "var mdl"), ctx);
 
   const node = (model) => ({ type: "llm", fields: { model } });
   const throws = (fn) => { try { fn(); return false; } catch (e) { return true; } };
@@ -144,16 +146,23 @@ const line = (src, needle) => {
   // The fn must still resolve inpaint's kind ("image") via its explicit fallback, or a drifted inpaint
   // model would slip past the play preflight while the editor's mdl() still blocks it (parity gap).
   const ctx = {
-    SETTING_MODEL_KIND: { llm: "chat" },
+    SETTING_MODEL_KIND: { llm: "chat", tvideo: "video" },
+    checkVideoSource() {},
     loadCatalogRaw: async () => RAW,
     console,
   };
   vm.createContext(ctx);
-  vm.runInContext(src, ctx);
+  vm.runInContext(videoAliases(PLAY) + src, ctx);
 
   const node = (model) => ({ type: "llm", fields: { model } });
   const rejects = async (n) => { try { await ctx.assertModelAvailable(n); return false; } catch (e) { return e.message || true; } };
 
+  for(const [listed, model] of [["magixx", "wavespeed-ai/magixx"], ["wavespeed-ai/magixx", "magixx"]]){
+    RAW = [{ id:listed }];
+    const clip = { type:"tvideo", fields:{ model } };
+    if(await rejects(clip) || clip.fields.model!==model) fail("play: a MAGIXX alias was blocked or rewrote the graph");
+    if(!await rejects(node(model))) fail("play: a video alias unblocked a drifted chat model");
+  }
   RAW = [{ id: "good-model" }];
   if (await rejects(node("good-model"))) fail("play: live model id was blocked");
   else ok("play: live model id passes preflight");
