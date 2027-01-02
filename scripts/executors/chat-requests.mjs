@@ -2,7 +2,8 @@
 // sampling declaration enter a fixture. No provider URLs or live rows.
 import { reviewedChat } from "./model-inventory.mjs";
 
-const modes = ["saved", "override", "temperature-wire", "model-wire", "default"];
+const modes = ["saved", "override", "temperature-wire", "model-wire", "default",
+  "tokens-saved", "tokens-override", "tokens-wire", "tokens-zero"];
 const batchSize = 16;
 
 // From SPEC-engine.md, "Settings that only some models take" and "Text".
@@ -54,25 +55,37 @@ function batch(chat, mode, offset) {
     const id = "ask" + i, prompt = mode + " " + (offset + i), fields = { model, prompt, system: " " };
     if (mode === "saved" || mode === "model-wire") fields.temperature = "2";
     if (mode === "override") settings[id + ".temperature"] = "2";
+    // The chat endpoint uses max_tokens even for models that also list
+    // max_completion_tokens or max_output_tokens. A zero cap means omission.
+    const budget = mode.startsWith("tokens-");
+    if (budget) fields.maxTokens = mode === "tokens-zero" ? "0" : "33.75";
+    if (mode === "tokens-override") settings[id + ".maxTokens"] = "41";
     if (mode.endsWith("-wire")) {
-      const port = mode === "model-wire" ? "model" : "temperature";
+      const [port, text] = {
+        "model-wire": ["model", model],
+        "temperature-wire": ["temperature", "2"],
+        "tokens-wire": ["maxTokens", "47"],
+      }[mode];
       if (port === "model") fields.model = model === "wide" ? "other" : "wide";
-      const source = port + i, text = port === "model" ? model : "2";
+      const source = port + i;
       graph.nodes.push({ id: source, type: "text", fields: { text } });
       graph.links.push({ id: "l" + source, from: { node: source, port: "text" }, to: { node: id, port } });
     }
     graph.nodes.push({ id, type: "llm", name: id, fields });
     outputs[id] = "ok";
     const bodyExact = { model, messages: [{ role: "user", content: prompt }] };
-    const value = temperature(model, sampling_parameters, mode);
+    const value = temperature(model, sampling_parameters, budget ? "default" : mode);
     if (value !== undefined) bodyExact.temperature = value;
+    if (mode === "tokens-saved") bodyExact.max_tokens = 33;
+    if (mode === "tokens-override") bodyExact.max_tokens = 41;
+    if (mode === "tokens-wire") bodyExact.max_tokens = 47;
     if (value !== undefined && value < 2 && !fixed.test(model) && (fields.temperature || mode === "override")) {
       warnings.push({ nodeId: id, code: "setting-dropped" });
     }
     requests.push({ method: "POST", path: "/api/v1/chat/completions", auth: true, bodyExact });
   }
   return {
-    name: mode + "-" + offset, graph, catalog: { chat }, ...(mode === "override" && { settings }),
+    name: mode + "-" + offset, graph, catalog: { chat }, ...(Object.keys(settings).length && { settings }),
     routes: [{ method: "POST", path: "^/api/v1/chat/completions$", json: { choices: [{ message: { content: "ok" } }], cost: 0.01 } }],
     expect: { outputs, requests, warnings, costUsd: chat.length / 100, costExact: true },
   };

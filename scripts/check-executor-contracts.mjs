@@ -1336,12 +1336,28 @@ for (const type of video.types) for (const source of ["saved", "wired", "overrid
   ].sort();
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(all.models, ids.length);
-  assert.equal(all.requests, ids.length * 5);
-  for (const mode of ["saved", "override", "temperature-wire", "model-wire", "default"]) {
+  assert.equal(all.requests, ids.length * 9);
+  for (const mode of ["saved", "override", "temperature-wire", "model-wire", "default",
+    "tokens-saved", "tokens-override", "tokens-wire", "tokens-zero"]) {
     const batches = all.cases.filter(c => c.name.startsWith(mode + "-"));
     assert.equal(batches.length, Math.ceil(ids.length / 16));
     assert.deepEqual(batches.flatMap(c => c.expect.requests.map(r => r.bodyExact.model)), ids);
-    for (const { expect } of batches) assert.equal(expect.costUsd, expect.requests.length / 100);
+    for (const { expect, graph, settings } of batches) {
+      assert.equal(expect.costUsd, expect.requests.length / 100);
+      for (const [i, { bodyExact }] of expect.requests.entries()) {
+        const id = "ask" + i, node = graph.nodes.find(n => n.id === id);
+        const cap = { "tokens-saved": 33, "tokens-override": 41, "tokens-wire": 47 }[mode];
+        assert.deepEqual(Object.keys(bodyExact).filter(k => /token/i.test(k)), cap ? ["max_tokens"] : []);
+        assert.equal(bodyExact.max_tokens, cap);
+        if (mode.startsWith("tokens-")) {
+          assert.equal(node.fields.maxTokens, mode === "tokens-zero" ? "0" : "33.75");
+          assert.equal(settings?.[id + ".maxTokens"], mode === "tokens-override" ? "41" : undefined);
+          const edge = graph.links.find(l => l.to.node === id && l.to.port === "maxTokens");
+          assert.equal(!!edge, mode === "tokens-wire");
+          if (edge) assert.equal(graph.nodes.find(n => n.id === edge.from.node).fields.text, "47");
+        }
+      }
+    }
   }
   const declared = temperature => ({ sampling_parameters: { status: "declared", scope: "automatic_routes",
     supported_parameters: ["temperature"], constraints: { temperature } } });
@@ -1349,7 +1365,11 @@ for (const type of video.types) for (const source of ["saved", "wired", "overrid
   const provider = { sampling_parameters: { status: "partial", providers: { blue: cap.sampling_parameters } } };
   const rows = { limited: cap, floor: declared({ minimum: 1.1 }), exact: declared({ minimum: 0, maximum: 0 }),
     provider, "openai/gpt-5-mini": cap, "openai/gpt-5.2-chat": cap, "google/gemini-4-carbon": cap };
-  const { cases: [saved, override, wired, switched, defaults] } = chatRequests(rows);
+  const { cases: [saved, override, wired, switched, defaults, ...budgets] } = chatRequests(rows);
+  for (const c of budgets) {
+    assert.deepEqual(c.expect.requests.map(r => r.bodyExact.temperature), defaults.expect.requests.map(r => r.bodyExact.temperature));
+    assert.deepEqual(c.expect.warnings, []);
+  }
   assert.equal(saved.graph.nodes[0].fields.temperature, "2");
   assert.equal(override.settings["ask0.temperature"], "2");
   assert.equal(wired.graph.links[0].to.port, "temperature");

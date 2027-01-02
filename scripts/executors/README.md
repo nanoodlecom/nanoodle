@@ -827,13 +827,17 @@ correct number of audio quotes on each surface.
   with zero requests needs its own entry. The production job recomputes
   both sets from the reviewed traces and rejects an omitted case or a
   changed request or response.
-- The full run sends five [local chat requests](chat-requests.mjs) per CLI
+- The full run sends nine [local chat requests](chat-requests.mjs) per CLI
   for all 609 [indexed](model-index.json) and two [unlisted](chat-legacy.json)
   chat models. It tries
   the default, a saved temperature, a `--set` override, a temperature wire
-  and a model wire. It checks the exact request body, authorization, replies
-  and total cost against a loopback server. Batches hold up to 16 models.
-  With 611 entries this gives 3,055 requests in 195 cases per CLI.
+  and a model wire. Four more requests check the output token limit.
+  A saved fraction is truncated, an override or wire replaces the saved
+  limit, and zero leaves it out. Only `max_tokens` may carry the limit,
+  even when a catalog row lists other names. The check compares the exact
+  request body, authorization, replies and total cost against a loopback
+  server. Batches hold up to 16 models.
+  With 611 entries this gives 5,499 requests in 351 cases per CLI.
   If a request or output differs, the report identifies the model at the
   expected position even when responses arrived in another order.
   The public catalog check reports new and changed models separately.
