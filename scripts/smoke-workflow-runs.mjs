@@ -345,16 +345,22 @@ function oneSentence(graph) {
   };
 }
 
-async function replay({ slug, graph }) {
+async function replay(example) {
+  if (example.slug !== 'workshop/candle-light') return runGraph(example);
+  const { replayCandle } = await import('./lib/replay-candle.mjs');
+  return replayCandle(js, example.graph, candle => runGraph(example, candle));
+}
+
+async function runGraph({ slug, graph }, candle) {
   const writer = slug === 'tutorial/choose-a-writer' ? technicalWriter(graph) : null;
   const calls = { models: [], heard: [], writer };
   const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
     slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const pictures = referencePictures(slug, graph, edit.inputs);
   if (slug === 'moon-scout') Object.assign(calls, { chats: [], speech: [], portraits: [] });
-  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
+  const fetch = provider(slug, calls, edit.checkBrief, media, pictures, candle?.answer ?? coder(graph, slug, calls)), codes = graph.nodes.some(codeStep);
   const workflow = Workflow.fromJSON(graph, {
-    apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
+    apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true, circuitKit: candle?.kit,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
@@ -362,6 +368,7 @@ async function replay({ slug, graph }) {
   const result = await workflow.run(inputs, { timeoutMs: slug === 'moon-scout' ? 360000 : 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
+  candle?.check(result);
   const listeners = graph.links.filter(l => l.to.port === 'audio').map(l =>
     graph.nodes.find(n => n.id === l.to.node)).filter(n => n.type === 'llm');
   const expected = {
