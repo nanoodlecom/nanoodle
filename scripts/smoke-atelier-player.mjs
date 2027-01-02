@@ -143,9 +143,23 @@ async function localNetworks(ui){
   const card = ui.locator('#app-output [data-node="net"]').last();
   await card.waitFor();
   const preview = card.getByRole("button",{name:"Play preview"});
+  // The short preview can finish before Playwright's next round trip. Observe
+  // the same button from before Enter until it returns to its resting state.
+  const playback = await preview.evaluateHandle(button=>{
+    const playing = ()=>button.hasAttribute("data-playing");
+    const states = [playing()];
+    const observer = new MutationObserver(()=>states.push(playing()));
+    observer.observe(button,{attributes:true,attributeFilter:["data-playing"]});
+    return { button, states, observer };
+  });
   await preview.press("Enter");
-  assert(await preview.evaluate(b=>b.hasAttribute("data-playing")));
   await card.locator("[data-network-preview]:not([data-playing])").waitFor();
+  const states = await preview.evaluate((button,record)=>{
+    record.observer.disconnect();
+    return record.button === button ? record.states : [];
+  },playback);
+  await playback.dispose();
+  assert.deepEqual(states,[false,true,false],"Enter must start the preview and it must finish");
   const recipe = {version:1,kind:"effects",style:"dust",strength:91,seed:25};
   const details = card.locator("details[data-network-recipe] summary");
   assert.equal(await details.innerText(),"Dust · 91% · Seed 25");
