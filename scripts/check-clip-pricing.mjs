@@ -23,8 +23,8 @@ for (const file of ["index.html", "play.html"]) {
     SETTING_MODEL_KIND: { vedit: "video" }, DIM_NODES: {},
   };
   const api = runInNewContext(videoRuleConstants + block + card
-    + (app ? "\n;({INPUT_VIDEO_SECS, usd:nodeUnitUsdPlay, videoPriceNotice, videoSourceJob, videoSourceFloor})"
-      : "\n;({INPUT_VIDEO_SECS, usd:nodeUnitUsd, videoPriceNotice, videoSourceJob, videoSourceFloor, livePrice, workflowCost})"), ctx);
+    + (app ? "\n;({INPUT_VIDEO_SECS, usd:nodeUnitUsdPlay, videoPriceNotice, videoNoticeJob, videoSourceJob, videoSourceFloor})"
+      : "\n;({INPUT_VIDEO_SECS, usd:nodeUnitUsd, videoPriceNotice, videoNoticeJob, videoSourceJob, videoSourceFloor, livePrice, workflowCost})"), ctx);
   function use(id, pricing, params = {}) {
     const defaults = Object.fromEntries(Object.entries(params).map(([k, d]) => [k, d.default]));
     row = { id, pricing, params, defaults, supported_parameters: { parameters: params, defaults } };
@@ -52,6 +52,26 @@ for (const file of ["index.html", "play.html"]) {
       if (notice) assert.ok(text.includes(notice), note + " " + text);
       else assert.ok(Math.abs(Number(/\$([.0-9]+)/.exec(text)?.[1]) - expected) <= 0.000050001, note + " " + text);
     }
+  }
+  // A fresh example can paint before the catalog. LTX identifies a job by
+  // model ID alone, even on this first pass without a row or any rates.
+  for (const model of ["lightricks/ltx-2.5/shot-edit", "lightricks/ltx-2.5/upscale"]) {
+    const fields = { model }, edit = { id: "v", type: "vedit", fields };
+    graph.nodes = [edit];
+    const job = api.videoNoticeJob(undefined, fields, edit, graph);
+    assert.equal(job, model);
+    for (const missing of [undefined, null]) {
+      row = missing;
+      assert.equal(await api.usd(edit), null);
+      assert.equal(api.videoPriceNotice(row, fields, job, edit, graph), "");
+      if (!app) {
+        const total = api.workflowCost();
+        assert.equal(total.unpriced, 1);
+        assert.equal(total.videoNotice, "");
+      }
+    }
+    use(model, { unit: "input_video_second" });
+    assert.equal(api.videoPriceNotice(row, fields, job, edit, graph), "Video duration needed");
   }
   use("pixverse/swap", { unit: "USD/video_clip", maximum_duration_seconds: 10, minimum: 0.15,
     up_to_5s_by_resolution: { "360p": 0.15, "540p": 0.15, "720p": 0.20 },

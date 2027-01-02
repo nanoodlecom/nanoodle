@@ -8157,7 +8157,9 @@ function videoReferenceNotice(job, fields){
 }
 // Once we have a length, a missing price means an unsupported length or tier.
 function videoPriceNotice(model, fields, job, n, g){
-  const p = model?.pricing;
+  // LTX jobs can be identified by ID before the model list arrives.
+  if(!model) return "";
+  const p = model.pricing;
   if(job){
     const entry = model.params || typeof videoEntry!=="function" ? model : videoEntry(model);
     const f = inputVideoFieldsForNode(p, fields, n, g, null, entry);
