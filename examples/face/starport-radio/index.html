@@ -34,7 +34,8 @@
         <span>Game</span>
       </div>
       <h2>Choose the cast</h2>
-      <p>Choose Take 2 and tap the same portrait again to hear another reading. Swap two voices to recast the crew.</p>
+      <p>Tap a portrait, then tap Natural, Upbeat or Gentle to hear the same line again. Change the take for a different reading. Swap two voices to recast the crew.</p>
+      <a class="compare" href="compare/">Compare all three deliveries →</a>
       <fieldset id="cast" disabled>
         <legend>Character voices</legend>
         <label>Pip<select id="pip"></select></label>
@@ -53,10 +54,16 @@
       </div>
       <p class="note">English speech runs on this device. The saved game works offline. Opening the graph is free. Building a new game in the editor uses credits.</p>
       <nav class="clips" aria-label="Starport Radio videos">
-        <strong>Studio 4</strong>
+        <strong>Studio 5 videos</strong>
+        <a href="compare/delivery.mp4" target="_blank" rel="noopener" aria-label="Watch Three deliveries, 11 seconds">Three deliveries</a>
         <a href="/updates-media/starport-radio.mp4" target="_blank" rel="noopener" aria-label="Watch Meet the cast, 22 seconds">Meet the cast</a>
         <a href="/updates-media/starport-takes.mp4" target="_blank" rel="noopener" aria-label="Watch Four takes, 17 seconds">Four takes</a>
       </nav>
+      <details class="mouths">
+        <summary>How do the mouths move?</summary>
+        <p>Voice Network gives Game the sound and a timed sequence of mouth shapes. The portraits draw those shapes as the line plays.</p>
+        <p>For a 3D character, set Lip Sync 3D to <strong>Game dialogue</strong>. Connect its model and the Voice Network to Game. The face follows each new line without a recording. <a href="https://github.com/nanoodlecom/nanoodle/tree/main/examples/face#speak-during-play">See the 3D wiring</a></p>
+      </details>
     </aside>
   </main>
 </body>

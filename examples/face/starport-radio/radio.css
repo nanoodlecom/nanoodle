@@ -37,7 +37,12 @@ select { width: 59%; padding: 6px 12px; margin-left: auto; font-size: .98rem; }
 #save { color: #131929; background: #dcff82; border-color: #dcff82; }
 #save:hover { background: #eeffbe; }
 .note { font-size: .87rem; margin-top: 12px; }
+.compare { display: inline-flex; align-items: center; min-height: 42px; font-size: .94rem; font-weight: 650; }
 .clips { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 6px; font-size: .87rem; }
+.clips strong { flex-basis: 100%; margin-top: 10px; }
+.mouths { margin-top: 12px; font-size: .9rem; }
+.mouths summary { cursor: pointer; font-weight: 650; padding-block: 10px; }
+.mouths p { margin-bottom: 10px; font-size: .9rem; }
 .clips a { padding-block: 12px; }
 @media(max-width:1140px) {
   main { display: block; max-width: 1020px; margin-top: 8px; }

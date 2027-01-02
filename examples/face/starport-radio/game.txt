@@ -43,8 +43,8 @@ textarea:focus-visible{outline:2px solid #a4c8f5;outline-offset:1px}
 .modes{flex-wrap:wrap;gap:14px}
 .mode{gap:3px;background:#11152a;border:1px solid #303751;border-radius:12px;padding:4px}
 .mode button{color:#b7c2de;border:0;background:none;border-radius:9px;font-size:.94rem;min-height:36px;padding:6px 14px}
-.mode button[aria-pressed="true"]{background:#35415c;color:#fff}
 .mode button:hover{color:white}
+.mode button[aria-pressed="true"]{background:var(--lime);color:#1c2226}
 .strip{gap:10px}
 #stop{padding-inline:14px}
 #stop.ready{color:#ffb4a0}
@@ -69,7 +69,7 @@ header .tools{gap:7px}.stage{margin:0 -4px}.keys{grid-template-columns:repeat(2,
 .console{padding:16px;margin-top:13px;border-radius:16px}
 textarea{font-size:1rem;line-height:1.35;margin:9px 0 12px;min-height:3rem;padding:10px 11px}
 #captions{min-height:2rem;margin-top:10px;font-size:.93rem}
-.mode{flex:1}.mode button{flex:1;font-size:.89rem;padding:5px 7px;min-height:33px}
+.mode{flex:1}.mode button{flex:1;font-size:.89rem;padding:5px 7px;min-height:38px}
 .modes{gap:10px}.modes .strip{gap:8px;flex:1}.strip button{flex:auto;white-space:nowrap}
 footer{margin-top:14px;letter-spacing:.02em;font-size:.67rem}
 }
@@ -154,9 +154,9 @@ $("quiz").disabled=!fullCast;
 const mobile = matchMedia("(max-width:760px)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let cols=4, selected=0, hover=-1, clock=0, focus=-1, frame, last, paintTime=-1;
-let mode="free", delivery="natural", scene="title", sequence=[], playing=-1, due=0;
+let mode="free", delivery=window.kitNetwork?.settings?.voice?.delivery||"natural", scene="title", sequence=[], playing=-1, due=0;
 let messages=[], history=[], count=0, answer=-1, correct=0, turn=0, response, visible=true;
-const line=$("line"), reading=$("take");
+const line=$("line"), reading=$("take"), styles=document.querySelectorAll("[data-style]");
 reading.disabled=!actors.some(Boolean);
 function takeForLine(){return mode==="free"||mode==="compare"?Number(reading.value):1}
 const ink="#17162b", white="#fff6dd", mint="#dcff82";
@@ -333,7 +333,7 @@ function portrait(i,shape,motion){
 }
 function drawCard(p,i,pose){
   const active=mode!=="quiz" && p.speaking;
-  const choose=focus===i||hover===i;
+  const choose=focus===i||hover===i||(mode==="free"&&focus<0&&hover<0&&i===selected);
   const x=240*(i%cols)+5,y=294*Math.floor(i/cols)+6;
   ctx.save();ctx.translate(x,y);
   rect(0,0,230,280,20,"#20273e",null);
@@ -374,6 +374,7 @@ function resize(){
   line.style.height="auto";line.style.height=Math.min(176,line.scrollHeight+3)+"px";
   $("counter").textContent=line.value.length+" / 240";
   $("all").disabled=!/[a-z0-9]/i.test(line.value.normalize("NFKD"));
+  for(const b of styles)b.disabled=reading.disabled||$("all").disabled;
 }
 const story=[
   [0,"Come in, Starport. Do you read me?"],
@@ -418,7 +419,7 @@ function update(){
   }
   if(!active.length){
     const hint=document.createElement("div");hint.id="hint";
-    hint.textContent=mode==="free"?(fullCast?"Tap a portrait to speak. Tap two for overlap.":"Connect a Voice Network with Pip, Sol, Lux and Moss to hear the whole crew."):"Tuning in…";
+    hint.textContent=mode==="free"?(fullCast?"Tap a portrait to speak. Tap a delivery to replay the selected voice.":"Connect a Voice Network with Pip, Sol, Lux and Moss to hear the whole crew."):"Tuning in…";
     caption.append(hint);
   }
   for(const member of active){
@@ -438,7 +439,7 @@ function reset(){
 function speak(i,text,style){
   const p=crew[i];
   p.text=text;
-  actors[i]?.say(text,{delivery:style||"natural",take:takeForLine()});
+  actors[i]?.say(text,{delivery:style,take:takeForLine()});
   p.until=clock+Math.max(1.3,text.length*.064);
   p.speaking=alive(i);
   scene="play";count++;
@@ -535,10 +536,17 @@ $("scene").onclick=()=>run("scene");
 $("stop").onclick=reset;
 $("all").onclick=()=>run("compare");
 $("repeat").onclick=repeat;
-for(const b of document.querySelectorAll("[data-style]"))b.onclick=()=>{
+function showDelivery(){
+  for(const b of styles)b.setAttribute("aria-pressed",b.dataset.style===delivery);
+}
+showDelivery();
+for(const b of styles)b.onclick=()=>{
   delivery=b.dataset.style;
-  for(const d of document.querySelectorAll("[data-style]"))d.setAttribute("aria-pressed",d===b);
-  if(mode==="compare")reset();
+  showDelivery();
+  // Compare the same speaker, text and take with one tap. Stop any
+  // overlapping voices or scripted scene before starting this reading.
+  if(mode!=="free")reset();else silence();
+  select(actors[selected]?selected:actors.findIndex(Boolean));
   prepare();
 };
 reading.onchange=()=>{

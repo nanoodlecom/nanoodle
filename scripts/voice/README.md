@@ -19,6 +19,30 @@ For a faster response to a predictable event, call `announcer.prepare("You win!"
 
 A 2D game can read `announcer.word` and `announcer.viseme` each frame, even with `say(line, { muted: true })`. Each word carries `text`, a zero-based `index` in the spoken line and `start` and `end` in seconds. For “You won 3 stars!” the third word is “three”. `word` is `null` between words. `viseme` names the mouth shape for a sprite, such as `mbp` for closed lips, `aa` for an open mouth or `rest` in a pause. [Echo Steps](https://nanoodle.com/examples/face/echo-steps/) highlights each number as the narrator reads it.
 
+## Direct a line
+
+**Studio 5.** Choose a delivery in Voice Network to set the default for every cast member. In [Starport Radio](https://nanoodle.com/examples/face/starport-radio/), tap a portrait and then tap each delivery. Every tap plays the same text and take. The [delivery ParticleGAN](DELIVERY.md) receives the setting alongside the speaker and the same learned particle. It predicts timing, pitch and energy together. The game applies the same playback processing to all three readings.
+
+| Delivery | Sound |
+| --- | --- |
+| `natural` | The character’s original reading |
+| `upbeat` | Usually faster, with more pitch movement |
+| `gentle` | Usually slower, with less pitch movement |
+
+In a game you can change just one line. These calls use the same speaker and take. Use the same options to prepare and play a likely reply.
+
+```js
+const captain = kitNetwork.voice()
+const reply = "I’m right here."
+const options = { delivery: "gentle", take: 2 }
+captain.prepare(reply, options)
+
+// In the player's tap handler
+captain.say(reply, options)
+```
+
+The next `say` without a delivery returns to the node default. To explicitly request the original reading, pass `{ delivery: "natural" }`. Word and mouth timing change with the performance.
+
 ## Four characters on one wire
 
 [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to hear the cast and try the voice quiz. To reuse the [graph](../../examples/face/starport-radio.json), open **Cast** in Voice Network and enter the four assignments below. Use **Try voice** to hear the same line from different cast members.
@@ -103,28 +127,28 @@ For example, when the score changes, a game can say “Only two left!” and the
 | --- | ---: | --- | ---: | ---: |
 | Vocal pulse | 273,401 | 48 samples of a pitch-aligned residual | 128 | 5,000 |
 | Unvoiced air | 54,925 | 64 samples | 512 | 20,000 |
-| Delivery | 3,589 | Pitch, duration, energy and vocal register for a phrase | 204 per speaker | 10,000 |
+| Delivery | 3,589 | Pitch, duration, energy and vocal register for a phrase | 204 per speaker | 10,000 plus 8,400 for the delivery input |
 | Accent | 42,365 | 15 values describing a syllable | 32 per context | 4,000 |
 | Phonation | 156,545 | Small fluctuations over 12 vocal cycles | 128 | 7,500 |
 
 The [other six generators](SEQUENCES.md) each keep 64 learned rows. On development examples we compared each exported generator with the model we initialized it from. Each row uses a different loss. Compare the two numbers within a row. Smaller is better.
 
-| Generator | Job | Previous loss | Studio 4 loss |
+| Generator | Job | Initial loss | Studio 5 loss |
 | --- | --- | ---: | ---: |
-| Spelling | Turns unfamiliar words into speech sounds | 0.29808 | 0.28434 |
+| Spelling | Turns unfamiliar words into speech sounds | 0.29808 | 0.28918 |
 | Acoustic filter | Predicts the length and resonances of each speech sound | 0.63301 | 0.62767 |
 | Accent selection | Scores which generated accent fits a syllable in context | 2.84097 | 2.58824 |
 | Stability | Controls variation from one vocal cycle to the next | 0.48196 | 0.48158 |
 | Waveform detail | Refines harmonics and breath | 0.53186 | 0.53111 |
 | Frequency bands | Corrects energy and phase across the spectrum | 0.54468 | 0.54288 |
 
-The [component checks](sequence-report.json) measure each task separately. For intelligibility, character identity and quality, see [complete lines from both versions](METRICS.md#studio-4).
+The [component checks](sequence-report.json) measure each task separately. See [recognition, character identity and quality on complete lines](DELIVERY.md#held-out-measurements) and [exact pronunciation by word](DELIVERY.md#pronunciation).
 
 These six started from the previous supervised weights. We trained every convolution together with its particle projection and learned prior, using an adversarial loss and paired examples. The 144-channel acoustic generator inherits its earlier training from aligned speech and two teachers. Games only need the exported generators, word lists, calibration and player.
 
 A word’s spelling selects its particle consistently across characters. A line’s text and take select the other temporal particles. Try changing the take on a line with a new character name to vary phrasing while keeping its pronunciation.
 
-The [voice module](../../vendor/face/voice.mjs) takes 1,184,436 bytes. The [English pronunciation model](../../vendor/face/phones.mjs) adds 78,469 bytes. Together the eleven generators have 819,258 weights and biases and 61,184 stored latent values, shared across all four speakers. This count excludes calibration and dictionary entries. The player synthesizes mono audio at 16 kHz. Neither training recordings nor the speech evaluators are part of an exported game. The [model record](../../vendor/face/voice.json) gives the steps, settings, hashes and particle selection. The [training notes](TRAINING.md) map each part to its source.
+The [voice module](../../vendor/face/voice.mjs) takes 1,188,401 bytes. The [English pronunciation model](../../vendor/face/phones.mjs) adds 78,637 bytes. Together the eleven generators have 822,058 weights and biases and 61,184 stored latent values, shared across all four speakers. This count excludes calibration and dictionary entries. The player synthesizes mono audio at 16 kHz. Neither training recordings nor the speech evaluators are part of an exported game. The [model record](../../vendor/face/voice.json) gives the steps, settings, hashes and particle selection. The [training notes](TRAINING.md) map each part to its source.
 
 ## How closely the generators match the data
 
@@ -142,14 +166,14 @@ Keeping fewer rows costs some coverage in all five banks. These numbers measure 
 
 ## Listen and measure
 
-With a sibling [JavaScript SDK 0.40.0](https://github.com/nanoodlecom/nanoodle-js/tree/v0.40.0), Node 24 and Python 3.12, run these commands from the website root. You can also set `NANOODLE_JS` to an absolute checkout path. Each command writes to a fresh destination.
+With the matching Studio 5 `nanoodle-js` checkout as a sibling folder, Node 24 and Python 3.12, run these commands from the website root. You can also set `NANOODLE_JS` to an absolute checkout path. Each command writes to a fresh destination.
 
 ```sh
 python scripts/voice/voice_lab.py audition "Can you hear me up here?" --take 2 --out face-runs/radio
 node scripts/voice/audition.mjs --speaker deep --out face-runs/deep
 ```
 
-The first command saves four WAVs and `timings.json` with words, phones, mouth cues and the selected rows. The second renders a list with one voice. Use `--lines lines.json` for your own JSON array of English strings. For a browser measurement install Playwright and its browsers, then run `node scripts/voice/benchmark.mjs --browser chromium --rounds 5`. Firefox is supported too.
+The first command saves four WAVs and `timings.json` with words, phones, mouth cues and the selected rows. The second renders a list with one voice. Use `--lines lines.json` for your own JSON array of English strings. For a browser measurement install Playwright and its browsers, then run `node scripts/voice/benchmark.mjs --browser chromium --rounds 5`. Firefox is supported too. Use `--delivery upbeat` or `--delivery gentle` to measure those readings.
 
 To run a small search against speech measurements with the exported weights fixed, follow [Score and tune a voice](METRICS.md#score-and-tune-a-voice). Use short, repeatable lines and listen to both versions, especially names, numbers and final consonants.
 

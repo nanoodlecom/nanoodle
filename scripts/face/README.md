@@ -21,7 +21,28 @@ node scripts/face/make-preview.mjs face-runs
 
 The builders supply authored game code in place of paid generation. The games speak on player input, with live captions, and need no connection after export. Use the preview to change one graph setting at a time or disconnect the voice wire.
 
-[phones.py](phones.py) keeps consonants such as M, B and P distinct for sound. It trains with the same CMUdict splits as the recorded-line speller. The quantized model alone matched the complete reference phone sequence for 56.76% of 12,633 [held-out words](../../vendor/face/phones.json). This measures exact dictionary matches. The player also looks up common words and uses nearby words to distinguish phrases such as “two lives left” and “Pip lives here”. Uncommon names can sound wrong. See the [voice training and evaluation notes](../voice/README.md) for the separate ParticleGAN generators and speech filter.
+The [spelling ParticleGAN](../voice/DELIVERY.md#pronunciation) keeps consonants such as M, B and P distinct for sound. It trains with the same CMUdict splits as the recorded-line speller. The quantized model alone matched the complete reference phone sequence for 7,689 of 12,633 [held-out words](../../vendor/face/phones.json). This measures exact dictionary matches. The player also looks up common words and uses nearby words to distinguish phrases such as “two lives left” and “Pip lives here”. Uncommon names can sound wrong. See the [voice training and evaluation notes](../voice/README.md) for the separate ParticleGAN generators and speech filter.
+
+### Share a Starport Radio comparison
+
+[Open the comparison](https://nanoodle.com/examples/face/starport-radio/compare/) and choose **Play all three**. **Copy link** always shares the clean page. **Save offline** downloads a single HTML file containing Studio 4 and Studio 5. The link and file omit the text you type. The optional [short film](https://nanoodle.com/examples/face/starport-radio/compare/delivery.mp4) needs a connection. Use **Save WAV** to send a specific reading.
+
+Starport Radio draws 2D mouths with the speaker’s `viseme`. The [Star Catcher graph](../../examples/face/pip-dialogue.json) adds **Lip Sync 3D** in **Game dialogue** mode. Its model enters Game through the mesh input. **Voice Network** enters through the Network input. The game calls `kitNetwork.voice(hero)` once and draws the hero with that speaker as `speech`. Both paths use the live timing of each line. Neither needs a recording.
+
+To reproduce the comparison, use Node 24 with the Studio 5 SDK (JavaScript 0.41.0) in `../nanoodle-js` and the earlier release in a second checkout. The builder pins both sets of weights and shares identical parameters. Run these from the website root. The card, recording and browser checks also require Playwright and Chromium. The recording needs FFmpeg with x264 and AAC.
+
+```sh
+git -C ../nanoodle-js fetch origin tag v0.40.0
+git -C ../nanoodle-js worktree add --detach ../nanoodle-studio4 v0.40.0
+export NANOODLE_STUDIO4_JS="$PWD/../nanoodle-studio4"
+node scripts/face/make-comparison.mjs --check
+node scripts/face/compare-card.mjs
+node scripts/face/make-cast.mjs face-runs
+node scripts/face/record-delivery.mjs face-runs
+node scripts/face/browser.mjs face-runs --starport --compare
+```
+
+Omit `--check` to regenerate `examples/face/starport-radio/compare/index.html`. The recorder captures the saved game at 25 fps and verifies all three readings against the SDK. It writes the video, poster and timing data into `face-runs/three-deliveries`. Check the six subtitle tracks against `cuts.json` before replacing the film.
 
 ## What the experiment demonstrates
 

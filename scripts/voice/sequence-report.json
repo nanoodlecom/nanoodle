@@ -1,19 +1,19 @@
 {
-  "model": "97491c79f1d6844143103d309eaa84ed824df9f5d47e9ccad2df02babf63269e",
-  "spelling": "5afc2a1b85728cbf51c17ee312ca9799a87e5aeb91c8c96442ae871f648a34da",
+  "model": "747039a1f7f281014a47980f72182ec2a74f47aeb91d82f6fa0c75def0de1f3b",
+  "spelling": "3146543ec0b9ae4027092493055f3ccc5e06f30558360b41536583c5659fcd7e",
   "split": "dev",
   "phones": {
-    "jsMAE": 3.38e-07,
-    "jsMax": 4.768e-06,
-    "jsParticleMAE": 0.048399065,
-    "step": 27500,
+    "jsMAE": 3.78e-07,
+    "jsMax": 7.629e-06,
+    "jsParticleMAE": 0.091671221,
+    "step": 90000,
     "exported": 64,
     "prior": 20000,
     "examples": 8192,
     "baselineLoss": 0.298084676,
-    "pairedLoss": 0.284341961,
-    "particleMAE": 0.000692296,
-    "quantizationMAE": 0.001302668
+    "pairedLoss": 0.28917563,
+    "particleMAE": 0.000809363,
+    "quantizationMAE": 0.000666064
   },
   "filter": {
     "jsMAE": 2.32e-07,
@@ -82,12 +82,12 @@
   },
   "int8Dev": {
     "words": 12489,
-    "exact": 0.594203,
+    "exact": 0.603651,
     "empty": 0
   },
   "int8Test": {
     "words": 12633,
-    "exact": 0.594791,
+    "exact": 0.608644,
     "empty": 0
   }
 }

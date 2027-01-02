@@ -126,15 +126,19 @@ node "$NANOODLE_JS/bin/nanoodle.mjs" run examples/face/pip-local.json \
   --set sync.cues=@examples/face/pip-cues.json --out face-runs/reviewed
 ```
 
-Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.27.0"` for the released package. Use the matching versions of the SDKs with these new node types.
+Use `python -m nanoodle` or `nanoodle-rs` in place of `node "$NANOODLE_JS/bin/nanoodle.mjs"` for the other runners. Install the Python package with its browser extra, for example `python -m pip install '../nanoodle-py[render3d]'` from this website checkout, or `python -m pip install "nanoodle[render3d]==0.28.0"` for the released package. Use the matching versions of the SDKs with these new node types.
 
 ## Animate it in a game
 
 ### Speak during play
 
-**Studio 4.** The game runs [eleven conditional ParticleGANs](../../scripts/voice/README.md#what-is-generated) locally. For this voice use JavaScript 0.40.0+, Python 0.27.0+ or Rust 0.22.0+. You can [compare its speech measurements with Studio 3](../../scripts/voice/METRICS.md#studio-4).
+**Studio 5.** [Compare all three deliveries](https://nanoodle.com/examples/face/starport-radio/compare/) or [watch Pip](https://nanoodle.com/examples/face/starport-radio/compare/delivery.mp4). In Starport Radio, choose a speaker, text and take. Tap **Natural**, **Upbeat** and **Gentle** to hear the line change. Each tap sends the new label into the [delivery ParticleGAN](../../scripts/voice/DELIVERY.md). Set a delivery for a line with `pip.say("I can see you!", { delivery: "upbeat", take: 2 })`. Use JavaScript 0.41.0+, Python 0.28.0+ or Rust 0.23.0+. A saved HTML game keeps its own voices. A graph opened in another version of the editor uses that editor’s voice.
+
+**Studio 4.** The game runs [eleven conditional ParticleGANs](../../scripts/voice/README.md#what-is-generated) locally. The previous weights shipped in JavaScript 0.40.0, Python 0.27.0 and Rust 0.22.0. You can [compare its speech measurements with Studio 3](../../scripts/voice/METRICS.md#studio-4).
 
 **Four characters on one Network.** Cast works in JavaScript 0.38.0+, Python 0.25.0+ and Rust 0.20.0+. [Play Starport Radio](https://nanoodle.com/examples/face/starport-radio/) to give a character a line, swap two voices or guess who spoke. Save the game to play it offline. The [editable graph](starport-radio.json) connects Voice Network to Game. Open **Cast** to see Pip, Sol, Lux and Moss. Choose a member next to **Try voice** to audition a line without saving it. Each name keeps its assigned voice even when you change the order of the dialogue.
+
+**Mouth shapes.** In [Starport Radio](starport-radio/game.txt), Game reads `pip.viseme` while the line plays. This is the current mouth shape, such as closed lips for “P”. The 2D portraits draw it directly. The [comparison](../../scripts/face/make-comparison.mjs) uses the same voice code from both SDK releases and draws the timed shapes itself. For [a 3D face](pip-dialogue.json), connect Lip Sync 3D and Voice Network separately to Game as shown under **Talking character** below.
 
 **Four takes of a line.** In Starport Radio, tap Pip, choose **Take 2** and tap Pip again. The timing and pitch can change while the voice stays the same. The number keys 1–4 select characters. The Take menu selects a reading for your own line, including **Hear all four**. The scene and quiz always use Take 1.
 
