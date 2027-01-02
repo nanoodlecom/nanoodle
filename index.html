@@ -9988,6 +9988,34 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
 // Game takes up to four networks of Train Network: trained, trained2, trained3 and trained4.
 const TRAINED_PORT_RE = /^trained\d*$/;
 const networkMaker = role=> TRAINED_PORT_RE.test(role) ? "trainnet" : role+"net";   // the card that fills a Network slot of Game
+// The editor draws four sockets. Imported games may use other trainedN names.
+// Count by name so a replacement does not add a slot, even across gaps.
+function plannedTrainedInputs(n, links, find, sure){
+  if(n.fields?.onError==="skip") return;
+  const networks = new Map();
+  const certain = wire=> sure.has(wire.from.node) && find(wire.from.node)?.fields?.onError!=="skip";
+  for(const wire of links){
+    const {from,to} = wire;
+    if(to.node!==n.id || !(n.type==="game" ? TRAINED_PORT_RE.test(to.port) : to.port==="network") || !certain(wire)) continue;
+    const src = find(from.node);
+    if(src.type==="trainnet") networks.set(to.port, null);   // guaranteed future result
+    else if(src.type==="text" && src.fields?.text && !links.some(l=>l.to.node===src.id && l.to.port==="text")) networks.set(to.port, src.fields.text);
+  }
+  if(!networks.size) return;
+  let start;
+  if(n.type==="game"){
+    const source = links.find(l=>l.to.node===n.id && l.to.port==="game");
+    const input = !source ? null : certain(source) ? sureText(source, links, find) : undefined;
+    if(input!==undefined) start = input?.trim() || n.fields?.game;   // blank keeps the saved page
+  }
+  return {type:n.type, start, networks};
+}
+function trainedInputProblem(plan, engine){
+  if(!engine?.checkTrainedInputs) return t("Could not load the design tools. Check your connection and run again.");
+  try{ engine.checkTrainedInputs(plan.type, plan.start, plan.networks); }
+  catch(error){ return error.message; }
+  return "";
+}
 // The live preview of Train Network: our own page, in a frame that gets nothing of this one.
 function networkFrame(page){
   const frame = Object.assign(document.createElement("iframe"), { title:t("Live preview of the network"), srcdoc:page });
@@ -25339,6 +25367,7 @@ function declaresWireInput(n, port){
   if(typeof port!=="string" || !port) return false;
   const t = NODE_TYPES[n.type];
   if(t.inputs?.some(p=>p.name===port)) return true;
+  if(n.type==="game" && TRAINED_PORT_RE.test(port)) return true;
   if(t.imageInputs && (typeof t.imageInputs==="object" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
   if(n.type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
@@ -25585,6 +25614,14 @@ async function runGroup(seedIds, ctx, fresh = false){
   }
   updateRunButtons();
   try{
+    for(const n of graph.nodes || []) if(sure.has(n.id) && /^(game|trainnet)$/.test(n.type)){
+      const plan = plannedTrainedInputs(n, graph.links, byId, sure);
+      if(!plan) continue;
+      const engine = await loadNjsEngine();
+      if(ctl.signal.aborted){ seedSet.forEach(id=>setStopped(byId(id))); return; }
+      const problem = trainedInputProblem(plan, engine);
+      if(problem){ new Set([...seedSet,n.id]).forEach(id=>setStatus(byId(id), "error", problem)); return; }
+    }
     const hardware = graph.nodes?.filter(n=> /^(circuit|case|program)$/.test(n.type) && sure.has(n.id));
     if(hardware?.length){
       const engine = await loadNjsEngine();
@@ -25830,6 +25867,7 @@ async function runGroup(seedIds, ctx, fresh = false){
             continue;
           }
           if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = [].concat(v)[0]; continue; }   // one picture, also from a list
+          if(n.type==="game" && TRAINED_PORT_RE.test(l.to.port)){ inp[l.to.port] = v; continue; }
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
             inp[l.to.port] = v;
             continue;

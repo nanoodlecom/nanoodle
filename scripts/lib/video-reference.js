@@ -2471,6 +2471,34 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
 // Game takes up to four networks of Train Network: trained, trained2, trained3 and trained4.
 const TRAINED_PORT_RE = /^trained\d*$/;
 const networkMaker = role=> TRAINED_PORT_RE.test(role) ? "trainnet" : role+"net";   // the card that fills a Network slot of Game
+// The editor draws four sockets. Imported games may use other trainedN names.
+// Count by name so a replacement does not add a slot, even across gaps.
+function plannedTrainedInputs(n, links, find, sure){
+  if(n.fields?.onError==="skip") return;
+  const networks = new Map();
+  const certain = wire=> sure.has(wire.from.node) && find(wire.from.node)?.fields?.onError!=="skip";
+  for(const wire of links){
+    const {from,to} = wire;
+    if(to.node!==n.id || !(n.type==="game" ? TRAINED_PORT_RE.test(to.port) : to.port==="network") || !certain(wire)) continue;
+    const src = find(from.node);
+    if(src.type==="trainnet") networks.set(to.port, null);   // guaranteed future result
+    else if(src.type==="text" && src.fields?.text && !links.some(l=>l.to.node===src.id && l.to.port==="text")) networks.set(to.port, src.fields.text);
+  }
+  if(!networks.size) return;
+  let start;
+  if(n.type==="game"){
+    const source = links.find(l=>l.to.node===n.id && l.to.port==="game");
+    const input = !source ? null : certain(source) ? sureText(source, links, find) : undefined;
+    if(input!==undefined) start = input?.trim() || n.fields?.game;   // blank keeps the saved page
+  }
+  return {type:n.type, start, networks};
+}
+function trainedInputProblem(plan, engine){
+  if(!engine?.checkTrainedInputs) return t("Could not load the design tools. Check your connection and run again.");
+  try{ engine.checkTrainedInputs(plan.type, plan.start, plan.networks); }
+  catch(error){ return error.message; }
+  return "";
+}
 // The live preview of Train Network: our own page, in a frame that gets nothing of this one.
 function networkFrame(page){
   const frame = Object.assign(document.createElement("iframe"), { title:t("Live preview of the network"), srcdoc:page });
