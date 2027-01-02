@@ -1339,7 +1339,7 @@ Do not pass a stranger's text to `Workflow.load`: it also opens files.
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), dupload (PDF or text file), choice, join, split, compare, comment, collisionnet, effectsnet, steeringnet, voicenet, composite, mask, qr, lettering, vlettering†, slice-3d, sprite-stack-render, render3d, lipsync3d, spellforge, livingworlds, endpoint (POST to a URL in the graph; no NanoGPT key) |
 | local media† | localskeleton, moveset, resize, particles, animate2d, transitionimage, transitionvideo, vframes, combine, soundtrack, trim, trimvideo, overlayvideo, extractaudio, mixaudio |
-| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
+| NanoGPT | llm (incl. picture, sound, video and document input), image, edit, inpaint* (all three also make several pictures at once), vision, decide, tvideo, ivideo (both also from a list of shots), model3d‡, vedit (also new lips for a clip and films from a 3D layout), lipsync, music (also from a picture or a video by public link), remix, tts (also in the voice of a recording), transcribe, cleanvoice§, splitsong§, videosound§, game¶, draw2d¶, build3d¶, trainnet¶, animated¶, skeleton, facerig¶, motiondirector, artdirector¶ |
 
 Python also runs **depthshift**, a local step that makes a video out of a picture and
 its depth map with FFmpeg.
@@ -1373,7 +1373,8 @@ its depth map with FFmpeg.
   For a **build3d** input, ask for a standing character with separate feet, hands clear
   of the waist, no ground and `clips: {}`. Pass the model to **localskeleton**, then **moveset**.
   Connect the resulting GLB to Game. All three steps use Chromium. See the [catalog](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#skeleton-and-moveset).
-- ¶ **game, draw2d, build3d:** a chat model writes a browser game, a drawing or a 3D model as code.
+- ¶ **game, draw2d, build3d, trainnet:** a chat model writes a browser game, a drawing, a 3D model or
+  the examples for a network as code.
   The step runs it in Chromium and lets the model improve it. [See below](#build-a-game).
 - ¶ **animated** adds a motion clip to a GLB. A chat model edits keyframes with Patchling.
   Chromium previews and checks the result locally.
@@ -1475,6 +1476,25 @@ page runs the selected networks locally through `window.kitNetwork`.
 The game is code that a model wrote, so it runs in Chromium's own sandbox and reaches no
 network. Where that sandbox cannot start, as in most containers, the step says so. Set
 `NANOODLE_CHROME_NO_SANDBOX=1` only inside a container that you would throw away.
+
+#### Train a network for a game
+
+`trainnet` trains a small neural network for one thing that your game needs: waves, flames,
+dungeon floors, creatures, a height map. In the game it makes new ones while you play.
+
+```sh
+nanoodle-py run ocean.json --input "What should it learn?=The sea from above, from calm to a storm" --out ./ocean
+```
+
+A chat model writes a program that makes examples, and the step checks and improves it. Then the
+network learns from 512 of them on your computer, in Chromium, which takes one to five minutes and
+costs nothing. The `network` output goes into `trained` on a Game step, which tells its model how
+to use it. `preview` is a small page that runs the network, `guide` explains it, and `report` says
+how close it came to real examples. To change it, wire `network` into another `trainnet` step.
+
+It draws 32 × 32 pixels, as a still or as a clip of 8 frames, which the game scales up smoothly.
+Large, soft shapes come out best. See
+[A network trained for a game](https://github.com/nanoodlecom/nanoodle-py/blob/main/docs/SPEC-engine.md#a-network-trained-for-a-game).
 
 #### Draw a sprite sheet or build a 3D model
 
