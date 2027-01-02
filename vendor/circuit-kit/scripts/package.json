@@ -1,0 +1,21 @@
+{
+  "name": "nanoodle-circuit-kit-vendor",
+  "private": true,
+  "description": "The packages that vendor.mjs bundles into ../vendor. Not needed to use the kit.",
+  "type": "module",
+  "scripts": {
+    "vendor": "node vendor.mjs"
+  },
+  "dependencies": {
+    "@tscircuit/checks": "0.0.288",
+    "@tscircuit/eval": "0.0.1907",
+    "@tscircuit/footprinter": "0.0.452",
+    "circuit-json-to-gerber": "0.0.133",
+    "circuit-json-to-gltf": "0.0.169",
+    "circuit-to-svg": "0.0.481",
+    "fflate": "0.8.4",
+    "schematic-symbols": "0.0.252",
+    "tscircuit": "0.0.3397",
+    "esbuild": "0.28.2"
+  }
+}
