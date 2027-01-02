@@ -7680,6 +7680,7 @@ function videoSourceJob(p, fields){
   if(p.unit==="USD/rounded_source_second" && o.mode==="video-edit") return "rounded";
   if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
   if(p.video_edit==null && p.video_edit_billing==="input plus output seconds") return "input_output";
+  if(VIDEO_CLIP_PRICING.has(fields?.model)) return fields.model;
   if(typeof mode!=="string") return null;
   if(o.mode==="reference-to-video"){
     const rule = p.with_video_reference?.billing;
@@ -7694,6 +7695,60 @@ function videoSourceJob(p, fields){
   if(typeof rule!=="string") return null;
   const expected = key==="video_extend" ? "new+max(ceil(2*new/3),min(30,ceil(source)))" : "max(4,ceil(source))";
   return rule.replace(/\s/g,"")===expected ? key : null;
+}
+// These edits have no output duration setting. Other models with similarly
+// named rates charge for generated seconds, so opt in by model.
+const VIDEO_CLIP_PRICING = new Map([
+  ["grok-imagine-video-edit", "multiplier"], ["pruna-ai/p-video/edit", "draft"],
+  ["video-music-remover", "flat"], ["seedvr2-video-upscaler", "resolution"],
+  ["pruna-ai/p-video/animate", "resolution"], ["pixverse/motion-control/mimic", "motion"],
+  ["openjutsu", "images"], ["black-forest-labs/flux-3/video-upscale", "upscale"],
+]);
+function openJutsuCount(opts){
+  const names = ["image","imageUrl","image_url","imageDataUrl","images"];
+  const keys = names.filter(k=> opts[k]!=null && opts[k]!=="" && !(Array.isArray(opts[k]) && !opts[k].length));
+  if(!keys.length) return 0;
+  if(keys.length!==1) return null;
+  const pictures = keys[0]==="images" ? opts.images : [opts[keys[0]]];
+  return Array.isArray(pictures) && pictures.every(s=> typeof s==="string" && s.trim()) ? pictures.length : null;
+}
+function videoClipUsd(rule, p, fields, seconds, tier, ctx, minimum){
+  const low = _num(p.minimum_billable_duration), high = _num(p.maximum_billable_duration);
+  if(!(low>0 && high>=low)) return null;
+  if((rule==="motion" && seconds<low) || (seconds>high && ["motion","upscale","draft"].includes(rule))) return null;
+  const opts = fields.modelOpts || {};
+  const setting = key=> opts[key] ?? ctx?.params?.[key]?.default ?? ctx?.defaults?.[key];
+  let rate, extra = 0;
+  if(rule==="multiplier"){
+    const base = _num(p.base_price_per_second), factor = tier(p.resolution_multipliers);
+    if(!(base>0 && factor>0)) return null;
+    rate = base*factor;
+  }else if(rule==="draft"){
+    const draft = setting("draft") ?? false;
+    if(![false,true,"false","true"].includes(draft)) return null;
+    rate = _num(draft===true || draft==="true" ? p.draft_per_second : p.full_per_second);
+  }else if(rule==="flat"){
+    rate = _num(p.per_second);
+  }else if(rule==="upscale"){
+    const mode = setting("creativity");
+    if(![0,1,"0","1"].includes(mode)) return null;
+    const table = p.per_second_by_mode_and_resolution?.[+mode ? "creative" : "precise"];
+    // The provider picks the output tier from the scaled clip. Quote the
+    // highest rate in this mode, except for the card's minimum price.
+    const rates = ["1080p","2k","4k"].map(key=> _num(table?.[key]));
+    if(!rates.every(v=> v>0)) return null;
+    rate = minimum ? Math.min(...rates) : Math.max(...rates);
+  }else{
+    rate = tier(p.per_second_by_resolution);
+    if(rule==="images"){
+      const fee = _num(p.per_image);
+      const count = fields.sourceImage ? 1 : openJutsuCount(opts);
+      const limit = _num((opts.swap_type==="object" ? p.object_images : p.character_images)?.max);
+      if(!(fee>0) || count==null || (limit!=null && count>limit)) return null;
+      extra = count*fee;
+    }
+  }
+  return rate>0 ? rate*Math.max(low, Math.min(high, Math.ceil(seconds))) + extra : null;
 }
 // The app fits a saved setting to the current list when it sends the
 // request. A listed option with no rate must never borrow a different rate.
@@ -7756,6 +7811,7 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     if(extra || fields.extraVideoInput || fields.refVideos>0 || !rate || !max || seconds>max || !within(output, p.min_duration, p.max_duration)) return null;
     return rate*(output + Math.max(Math.ceil(2*output/3), 2, source));
   }
+  if(VIDEO_CLIP_PRICING.has(key)) return videoClipUsd(VIDEO_CLIP_PRICING.get(key), p, fields, seconds, at, ctx, minimum);
   dur = positive(videoSourceOption(ctx, "duration", fields.duration || dur));
   if(key==="added"){
     const rate = positive(p.per_second), min = positive(p.min_source_seconds);
@@ -7836,6 +7892,9 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
     const plan = magixxPlan(n.type, fields.modelOpts, wired);
     return { ...fields, inputVideoSeconds, magixx:{ ...plan, lengths, source:!!wired.video } };
   }
+  // An unset resolution on the node leaves the saved request option in place.
+  if(VIDEO_CLIP_PRICING.has(fields?.model) && !fields.resolution && fields.modelOpts?.resolution)
+    fields = { ...fields, resolution:fields.modelOpts.resolution };
   if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality
       && !(n?.type==="vedit" && videoSourceJob(pricing, fields)))) return fields;
   const link = n && g?.links?.find(l=> l.to.node===n.id && l.to.port==="video");
@@ -8294,7 +8353,10 @@ function videoPorts(type, it, opts){
 function videoRefCounts(type, it, opts, ports){
   const takes = videoPorts(type, it, opts), used = ports.filter(p=> VIDEO_LIST_PORT_RE.test(p) && takes[videoPortWord(p)]);
   const count = (kind)=> used.filter(p=> videoPortType(p)===kind).length, clips = count("video");
-  return { refs:used.length-clips, refImages:count("image"), refVideos:clips };
+  const counts = { refs:used.length-clips, refImages:count("image"), refVideos:clips };
+  // OpenJutsu's primary picture replaces its saved pictures.
+  if(it?.id==="openjutsu") counts.sourceImage = ports.includes("image");
+  return counts;
 }
 // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
 function videoRunPorts(type, it, opts){
@@ -12133,7 +12195,7 @@ let picker = null; // { kind, filter, current, onPick }
 function pickerRowPrice(m){
   // The Video edit picker has no clip length. Its default operation can
   // still have a minimum price of its own, separate from text generation.
-  const sourceJob = picker?.filter==="v2v" && videoSourceJob(m.pricing, {});
+  const sourceJob = picker?.filter==="v2v" && videoSourceJob(m.pricing, {model:m.id});
   if(sourceJob){
     const floor = videoSourceFloor(m.pricing, {}, sourceJob, m);
     return floor==null ? t("Video price unavailable") : "≥$"+videoSourceAmount(floor)+"/clip";

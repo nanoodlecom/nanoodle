@@ -67,7 +67,7 @@ for (const file of ['index.html','play.html']) {
     graph.nodes = source===null ? [node] : [clip,node];
     graph.links = source===null ? [] : [{from:{node:clip.id,port:'video'},to:{node:node.id,port:'video'}}];
     for (const port of options.extraPorts || []) {
-      const image = /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
+      const image = port==='image' || /^ref\d+$/.test(port), id = 'extra'+graph.links.length;
       graph.nodes.push({id,type:image ? 'upload' : 'vupload',fields:image ? {} : {duration:4}});
       graph.links.push({from:{node:id,port:image ? 'image' : 'video'},to:{node:node.id,port}});
     }
@@ -178,9 +178,9 @@ for (const file of ['index.html','play.html']) {
   const malformed = [object,[object],[[object]]];
   const select = (def, values)=>({ default:def, options:values.map(value=>({value:String(value)})) });
   const seconds = (min,max)=>select('5',Array.from({length:max-min+1},(_,i)=>min+i));
-  function use(id, params={}) {
+  function use(id, params={}, terms) {
     const defaults = Object.fromEntries(Object.entries(params).map(([k,v])=>[k,v.default]));
-    model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(pricing(id))};
+    model = {id, params, defaults, supported_parameters:{parameters:params,defaults}, pricing:structuredClone(terms ?? pricing(id))};
   }
   const resolution = select('720p',['720p','1080p']);
   // The ordinary video port supplies one reference clip. The catalog
@@ -294,6 +294,57 @@ for (const file of ['index.html','play.html']) {
     await check(mode,null,10,null);
     if (mode!=='video-extend') await check(mode,3,10,null,unavailable);
   }
+  // These rows bill the measured source and ignore an output length left
+  // over from a previous model. A real measurement supersedes the hint.
+  const bounds = (minimum_billable_duration, maximum_billable_duration)=>({minimum_billable_duration,maximum_billable_duration});
+  use('grok-imagine-video-edit',{resolution:select('480p',['480p','720p'])},{
+    ...bounds(1,8),base_price_per_second:0.065,resolution_multipliers:{'480p':1,'720p':1}
+  });
+  await check(undefined,5,3,0.455,{measured:6.25,label:/0\.455/});
+  await check(undefined,30,3,0.52);
+  await check(undefined,null,3,null);
+  delete model.pricing.resolution_multipliers['720p'];
+  await check(undefined,5,3,null,unavailable);
+
+  use('pruna-ai/p-video/edit',{draft:{type:'boolean',default:false}},{...bounds(1,15),draft_per_second:0.025,full_per_second:0.045});
+  await check(undefined,5,3,0.315,{measured:6.25});
+  await check(undefined,5,3,0.175,{measured:6.25,modelOpts:{draft:true}});
+  await check(undefined,15.1,3,null,unavailable);
+  use('video-music-remover',{}, {...bounds(3,600),per_second:0.002});
+  await check(undefined,6,3,0.014,{measured:6.25});
+  await check(undefined,601,3,1.2);
+  for (const [id,lo,hi,rate] of [
+    ['seedvr2-video-upscaler',3,600,0.02], ['pruna-ai/p-video/animate',1,20,0.03], ['pixverse/motion-control/mimic',1,30,0.12]
+  ]) {
+    use(id,{resolution:select('720p',['720p'])},{...bounds(lo,hi),per_second_by_resolution:{'720p':rate}});
+    if (!app) assert.equal(api.pickerRowPrice(model),'≥$'+(lo*rate).toFixed(2)+'/clip');
+    await check(undefined,5,3,7*rate,{measured:6.25});
+    await check(undefined,null,3,null);
+    if (id.endsWith('/mimic')) {
+      await check(undefined,0.9,3,null,unavailable);
+      await check(undefined,30.1,3,null,unavailable);
+    } else await check(undefined,hi+1,3,hi*rate);
+  }
+  use('openjutsu',{resolution:select('768p',['480p','768p'])},{
+    ...bounds(3,15),unit:'per_verified_source_second_plus_image',per_image:0.01,per_second_by_resolution:{'480p':0.075,'768p':0.1}
+  });
+  const images = ['https://example.invalid/a.png','https://example.invalid/b.png'];
+  await check(undefined,5,3,0.92,{measured:8.1,modelOpts:{images}});
+  await check(undefined,5,3,0.91,{measured:8.1,modelOpts:{images},extraPorts:['image']});
+  await check(undefined,5,3,0.695,{measured:8.1,resolution:'',modelOpts:{images,resolution:'480p'}});
+  await check(undefined,5,3,null,{...unavailable,modelOpts:{images:[{}]}});
+  await check(undefined,5,3,0.675,{measured:8.1,resolution:'480p',modelOpts:{swap_type:'object'}});
+  use('black-forest-labs/flux-3/video-upscale',{creativity:select('1',['1','0'])},{
+    ...bounds(1,20),per_second_by_mode_and_resolution:{
+      precise:{'1080p':0.084,'2k':0.15,'4k':0.33},creative:{'1080p':0.12,'2k':0.21,'4k':0.474}
+    }
+  });
+  await check(undefined,5,3,4.266,{measured:8.1,resolution:'1080p'});
+  await check(undefined,5,3,2.97,{measured:8.1,modelOpts:{creativity:'0'}});
+  await check(undefined,20.1,3,null,unavailable);
+  delete model.pricing.per_second_by_mode_and_resolution.creative['4k'];
+  await check(undefined,5,3,null,unavailable);
+
   for (const [id,rate] of [['3d-to-video',0.04],['video-background-remover-pro',0.04],['depth-pro-2/video',0.01],['kandinsky/video-sr-2.0',0.02]]) {
     use(id);
     await check(undefined,0.6,9,3*rate);
