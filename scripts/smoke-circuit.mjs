@@ -23,8 +23,9 @@ const site = await serveSite(), browser = await type.launch({ executablePath:pro
 
 /** A visitor with a key that is none. asked: what the model was asked. outside: every other address a page tried. */
 async function visit(path, { answer = candleAnswer, viewport = { width:1440, height:1000 }, locale = "en-US", wait = 0, ...options } = {}) {
-  const context = await browser.newContext({ viewport, locale, serviceWorkers:"block", acceptDownloads:true, ...options }), asked = [], outside = [], errors = [];
+  const context = await browser.newContext({ viewport, locale, acceptDownloads:true, ...options }), asked = [], outside = [], errors = [];
   await context.addInitScript((key) => { try { if (window.top === window) localStorage.ngpt_key = key; } catch { /* a page without storage */ } }, KEY);
+  await context.route(site.origin + "/sw.js", (route) => route.abort());   // not serviceWorkers:"block": in some versions its script fails inside the sandbox of the kit
   await context.route((url) => /^https?:$/.test(url.protocol) && url.origin !== site.origin, async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === "jlcsearch.tscircuit.com") { const found = PARTS[url.pathname + url.search]; outside.push(url.href); return route.fulfill(found ? { json:found, headers:CORS } : { status:404, headers:CORS, body:"" }); }
