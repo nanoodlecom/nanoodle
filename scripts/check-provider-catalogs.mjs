@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "./lib/model-endpoints.mjs";
 import { readModels } from "./executors/provider.mjs";
+import { catalogDifferences, differences, preview } from "./executors/contract.mjs";
+import { catalogArea } from "./executors/report.mjs";
 import { catalogKinds, checkCatalogs, formatCatalogs, reviewedChat, reviewedIndex } from "./executors/model-inventory.mjs";
 import { formatIndex } from "./executors/video-inventory.mjs";
 import { markdown } from "./executors/summary.mjs";
@@ -147,6 +149,36 @@ assert.throws(() => reviewedIndex({ ...report, modelCatalogs: { ...latest, initi
 const summary = markdown({ ...report, modelCatalogs: latest });
 assert.match(summary, /Other model changes for review/);
 assert.match(summary, /Other model changes during verification/);
+for (const category of ["Model listings", "Model rates", "Model options", "Routes and availability",
+  "Model inputs and outputs", "Model features"]) assert(summary.includes("| " + category + " |"), category);
+assert(summary.includes("removed modelCatalogs.image.retired"));
+assert(summary.includes("added modelCatalogs.audio.new-voice"));
+assert(summary.includes("modelCatalogs.audio.speech.pricing.per_second` `0.02` → `0`"));
+
+// A model name and a nested field can create the same dotted path. Preserve
+// both records, even after many provider changes push them off the first page.
+const a = { x: { pricing: { prompt: 0.15 } }, "x.pricing.prompt": { providers: ["r"] } };
+const b = { x: { pricing: { prompt: 0.6 } } };
+for (let i = 0; i < 90; i++) {
+  a["a." + i] = { providers: ["route"] };
+  b["a." + i] = { providers: [] };
+  b["b." + i] = { pricing: { prompt: 0.1 } };
+}
+for (const path of ["modelCatalogs.chat", "videoCatalog"]) {
+  const rows = catalogDifferences(path, a, b);
+  assert.deepEqual(rows.map(({ model, field, ...rest }) => rest), differences(path, a, b));
+  const colliding = rows.filter(d => d.path === path + ".x.pricing.prompt");
+  assert.deepEqual(colliding.map(d => [d.model, d.field, catalogArea(d)]), [
+    ["x", "pricing.prompt", "Model rates"], ["x.pricing.prompt", "", "Model listings"],
+  ]);
+  assert(colliding.every(d => preview(rows).includes(d)));
+  const catalogs = { changes: rows, models: path === "videoCatalog" ? 181 : { chat: 181 }, duringRun: [] };
+  const rendered = markdown({ ...report, [path.split(".")[0]]: catalogs });
+  assert(rendered.includes("removed " + path + ".x.pricing.prompt"));
+  assert(rendered.includes("`0.15` → `0.6`"));
+  assert(rendered.includes("| Model listings | 90 | 1 | 0 |"));
+  assert(rendered.includes("| Routes and availability | 0 | 90 | 0 |"));
+}
 const outage = markdown({ ...report, ok: false, failures: [
   { path: "freshness.provider.catalogs.chat", change: "changed" },
   { path: "freshness.provider.video", change: "changed" },

@@ -2,7 +2,7 @@
 // A new option is worth reporting even if no example workflow uses it.
 import { readFileSync } from "node:fs";
 import { ENDPOINTS } from "../lib/model-endpoints.mjs";
-import { differences } from "./contract.mjs";
+import { catalogDifferences, differences } from "./contract.mjs";
 import { readModels } from "./provider.mjs";
 import { scheduledTransition, staleSchedule } from "./scheduled-prices.mjs";
 import { formatIndex } from "./video-inventory.mjs";
@@ -84,8 +84,8 @@ export async function checkCatalogs(check, previous, request, baseline = reviewe
     snapshot[kind] = current;
     models[kind] = Object.keys(current).length;
     const path = "modelCatalogs." + kind;
-    differences(path, baseline[kind], current, changes);
-    if (previous?.[kind]) differences(path, previous[kind], current, duringRun);
+    catalogDifferences(path, baseline[kind], current, changes);
+    if (previous?.[kind]) catalogDifferences(path, previous[kind], current, duringRun);
     if (kind === "chat") {
       scheduled = scheduledPaths(baseline.chat, current, observedAt, changes);
       for (const [id, row] of Object.entries(current)) if (staleSchedule(row, observedAt)) staleSchedules.push(id);

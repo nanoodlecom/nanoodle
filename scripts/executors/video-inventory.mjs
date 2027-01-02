@@ -2,7 +2,7 @@
 // oracle. Surface those changes for review separately from verified failures.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { differences } from "./contract.mjs";
+import { catalogDifferences } from "./contract.mjs";
 
 const ordered = value => value && typeof value === "object" && !Array.isArray(value)
   ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value;
@@ -41,8 +41,8 @@ export function videoInventory(models, text) {
 
 export function reviewInventory(snapshot, previous, reviewed = JSON.parse(
   readFileSync(new URL("./video-index.json", import.meta.url)))) {
-  const changes = differences("videoCatalog", reviewed, snapshot);
-  const duringRun = previous ? differences("videoCatalog", previous.snapshot, snapshot) : [];
+  const changes = catalogDifferences("videoCatalog", reviewed, snapshot);
+  const duringRun = previous ? catalogDifferences("videoCatalog", previous.snapshot, snapshot) : [];
   return { models: Object.keys(snapshot).length, changes, duringRun, snapshot };
 }
 

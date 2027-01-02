@@ -393,6 +393,12 @@ policies are excluded.
 Use `modelCatalogs.changes` for differences against the index and
 `modelCatalogs.duringRun` for changes between requests. A route added to
 a chat model appears by name. The checker reports these changes for review.
+The terminal preview and job summary separate listings, rates, options,
+features, inputs and outputs, and route availability. The JSON keeps the
+exact `model` ID and relative `field` on each catalog change, including
+video. An empty field means a change to the whole listing. Read these two
+keys directly because model IDs and field names can both contain dots.
+
 Keep unlisted chat models used by saved workflows in [chat-legacy.json](chat-legacy.json).
 This keeps their pricing and request tests while allowing a relisting to
 appear as an addition. Review any returning model and remove its legacy

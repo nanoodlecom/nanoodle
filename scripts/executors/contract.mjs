@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { gameNetworks, trainedNetworks } from "./probes.mjs";
+import { catalogArea } from "./report.mjs";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const sequence = xs => xs.every(plain) && xs.length > 0;
@@ -43,12 +44,31 @@ export function differences(path, before, after, out = []) {
   return out;
 }
 
+// A model ID can include dots, digits and words like "pricing". Keep the
+// exact ID while we have it. An empty field means the whole model changed.
+export function catalogDifferences(path, before, after, out = []) {
+  if (!plain(before) || !plain(after)) return differences(path, before, after, out);
+  for (const model of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+    const prefix = path + "." + model;
+    const start = out.length;
+    differences(prefix, Object.hasOwn(before, model) ? before[model] : undefined,
+      Object.hasOwn(after, model) ? after[model] : undefined, out);
+    for (let i = start; i < out.length; i++) {
+      out[i].model = model;
+      out[i].field = out[i].path.slice(prefix.length + 1);
+    }
+  }
+  return out;
+}
+
 // A single player lock or shared-file change can produce hundreds of rows.
 // Show a sample of each area before filling the terminal with more of one kind.
 // Keep every entry in its original order in the machine-readable report.
 export function preview(rows, limit = 50) {
   if (rows.length <= limit) return rows;
-  const groups = Map.groupBy(rows, ({ path }) => {
+  const groups = Map.groupBy(rows, row => {
+    const { path, change } = row, category = catalogArea(row);
+    if (category) return category + "." + change;
     const depth = /^(contract\.fixtures|player\.(dynamic-)?locked)\./.test(path) ? 3 : 2;
     return path.split(".", depth).join(".");
   });

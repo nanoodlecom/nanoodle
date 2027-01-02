@@ -11,6 +11,24 @@ export const basicGroups = {
 // Keep the CLI and Actions totals in step as full-only checks are added.
 export const runGroups = [...Object.keys(basicGroups), "chatRequests", "refusals", "pictures", "full"];
 
+// Use the same categories in the terminal preview and GitHub summary. Keep
+// additions, removals and rates visible even when many routes have changed.
+export function catalogArea({ path, model, field }) {
+  if (typeof model !== "string" || typeof field !== "string" || !/^(videoCatalog|modelCatalogs)\./.test(path)) return;
+  if (field === "") return "Model listings";
+  const name = field.split(".", 1)[0];
+  if (["pricing", "cost_estimate", "effective_pricing", "pricing_adjustments"].includes(name)) return "Model rates";
+  if (["architecture", "context_length", "max_input_tokens", "max_output_tokens", "max_output_length",
+    "output_count", "output_formats", "decision_input"].includes(name)) return "Model inputs and outputs";
+  if (["parameters", "supported_parameters", "defaults", "limits", "sampling_parameters",
+    "reasoning_efforts", "supported_service_tiers"].includes(name)) return "Model options";
+  if (["providers", "available", "status", "unavailable_reason", "retirement_date", "expiration_date",
+    "successor", "replacement_models", "deprecation_reason"].includes(name)) return "Routes and availability";
+  if (["tasks", "capabilities", "supported_endpoints", "supported_batch_endpoints", "reasoning",
+    "persistent_reasoning"].includes(name)) return "Model features";
+  return "Other model fields";
+}
+
 // A passing check still leaves the listed steps unavailable in some executors.
 export function verified(knownGaps) {
   const n = knownGaps?.length;

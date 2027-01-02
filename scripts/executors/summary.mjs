@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runGroups, verified } from "./report.mjs";
+import { catalogArea, runGroups, verified } from "./report.mjs";
 
 const sources = { site: "Nanoodle", js: "JavaScript", py: "Python", rs: "Rust" };
 const code = s => "`" + String(s).replace(/[^\p{L}\p{N} _+./$#:[\]{}!?=,-]/gu, " ").slice(0, 100) + "`";
@@ -61,10 +61,13 @@ function table(rows, title) {
   if (!rows.length) return [];
   const lines = ["### " + title + " (" + rows.length + ")", "",
     "| Area | Added | Removed | Changed | Examples |", "| --- | ---: | ---: | ---: | --- |"];
-  for (const [group, items] of Map.groupBy(rows, row => area(row.path))) {
+  for (const [group, items] of Map.groupBy(rows, row => catalogArea(row) ?? area(row.path))) {
     const counts = ["added", "removed", "changed"].map(kind => items.filter(i => i.change === kind).length);
     const examples = new Set();
-    for (const { path, change, before, after } of items) {
+    // Show each kind of listing change even when the first page is all additions.
+    const sample = group === "Model listings" ? [...Map.groupBy(items, row => row.change).values()]
+      .map(list => list[0]).concat(items) : items;
+    for (const { path, change, before, after } of sample) {
       // Show both kinds of catalog issue even when all three CLIs fail
       // each of several numbered variants. Keep exact paths in the JSON.
       let example = path.replace(/^contract\./, "")
@@ -78,8 +81,11 @@ function table(rows, title) {
           /^(basicCases\.\w+|nodes\..+\.(options|inputPorts|wireableFields|extraOutputPorts)|cli\.\w+\.(flags|commands)|player\.(dynamic-)?locked\.(settings|inputs)|player\.directory\.(direct|filters|links|slotFields))$/.test(example)) {
         example += " " + entry;
       }
-      examples.add(code(example));
-      if (examples.size === (group === "Node types" ? 24 : 4)) break;
+      if (group === "Model listings") example = change + " " + example;
+      const amounts = group === "Model rates" && Number.isFinite(before) && Number.isFinite(after)
+        ? " " + code(before) + " → " + code(after) : "";
+      examples.add(code(example) + amounts);
+      if (examples.size === (group === "Node types" || group === "Model listings" ? 24 : 4)) break;
     }
     lines.push("| " + [group, ...counts, [...examples].join(", ")].join(" | ") + " |");
   }
