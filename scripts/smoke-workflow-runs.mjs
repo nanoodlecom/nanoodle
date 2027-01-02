@@ -15,6 +15,7 @@ import { workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { checkReplayStep, localInputs, needsReplayInput, replayRunners, replayUploads } from './lib/replay-runners.mjs';
 import { toastFlip } from './fixtures/toast-flip.mjs';
 import { WALKER } from './fixtures/small-craft.mjs';
+import { examplesReply, gameReply, checkTrainedBrief } from './fixtures/trained-game.mjs';
 import { changeScarf, referencePictures } from './lib/replay-references.mjs';
 import { workshopWriter, checkWorkshopMotion } from './lib/replay-workshop-motion.mjs';
 
@@ -86,6 +87,29 @@ function decide(question) {
 function coder(graph, slug, calls) {
   const writer = workshopWriter(slug, graph);
   if (writer) return writer;
+  if (slug === 'workshop/tidal-glow') {
+    const training = graph.nodes.find(n => n.type === 'trainnet');
+    const game = graph.nodes.find(n => n.type === 'game');
+    assert.equal(training.fields.training, 'normal');
+    // Train Network writes its examples and reviews them once. Only then
+    // should Game get the guide to the network learned from those examples.
+    const turns = [[training, examplesReply], [training, 'DONE'], [game, gameReply]];
+    return (messages, model) => {
+      assert(turns.length, 'unexpected additional model turn');
+      const [node, reply] = turns.shift();
+      assert.equal(model, node.fields.model);
+      const text = messages.flatMap(m => m.content).map(p => typeof p === 'string' ? p : p.text).join('\n');
+      assert(text.includes(node.fields.prompt));
+      if (node === training) {
+        assert(text.includes('window.examples'));
+        if (reply === 'DONE') assert(text.includes('Camp fire'));
+      } else {
+        assert(text.includes('window.game'));
+        checkTrainedBrief(text);
+      }
+      return reply;
+    };
+  }
   if (slug === 'moon-scout') {
     const { drawing, game } = rehearsal('pirate');
     const script = [drawing, 'DONE', replies[2], game];
@@ -374,7 +398,9 @@ async function runGraph({ slug, graph }, candle) {
   });
   assert.deepEqual(workflow.warnings, []);
   const inputs = { ...mediaInputs(workflow, replayUploads(graph, media, pictures?.uploads)), ...edit.inputs };
-  const result = await workflow.run(inputs, { timeoutMs: slug === 'moon-scout' ? 360000 : 120000 });
+  // Normal training alone can take three minutes, before the Game playtest.
+  const lengthy = slug === 'moon-scout' || slug === 'workshop/tidal-glow';
+  const result = await workflow.run(inputs, { timeoutMs: lengthy ? 360000 : 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
   candle?.check(result);
@@ -434,6 +460,19 @@ async function runGraph({ slug, graph }, candle) {
     for (const id of ['film', 'pixels']) assert(result.nodes[id].out.video.startsWith('data:video/mp4;'));
   }
   checkWorkshopMotion(slug, calls, result);
+  if (slug === 'workshop/tidal-glow') {
+    assert.equal(calls.models.length, 3);
+    const { jellyfish, dive } = result.nodes;
+    assert.match(jellyfish.out.report, /^finished: every check holds/);
+    assert.match(dive.out.report, /^finished: every check holds/);
+    const { unpackGame } = await import(pathToFileURL(resolve(js, 'src/game-kit.mjs')));
+    const { readTrained } = await import(pathToFileURL(resolve(js, 'src/trainnet/network.mjs')));
+    const page = Buffer.from(dive.out.game.split(',')[1], 'base64').toString();
+    const { networks, html } = unpackGame(page);
+    assert(html.includes('kitNetwork.trained.make('));
+    assert.deepEqual(readTrained(networks.trained), readTrained(jellyfish.out.network));
+    assert(!Object.hasOwn(JSON.parse(networks.trained), 'source'));
+  }
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
   if (compare && !codes) {
