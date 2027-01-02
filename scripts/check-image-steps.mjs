@@ -69,16 +69,17 @@ function stub(lists) {
     if (late) steps.push({ id: "later", type: "join", fields: {}, wires: { a: "text:" + text } });
     const input = graphOf(steps);
     if (optional) input.nodes.find((n) => n.type === "text").fields.optional = true;
-    let error = "", price = null;
+    let error = "", price = null, chip = "";
     if (player) {
       try { await NoodleApp.runGraph(NoodleApp.materialize(input), { onStatus: (id, status, msg) => { if (status === "error") error = msg; } }); }
       catch (e) { error = e.message; }
     } else {
       applyGraphData(input); price = nodeUnitUsd(byId("use"));
+      chip = byId("use").el.querySelector("[data-mp]").textContent;
       await runGroup(["use"], undefined, true);
       error = byId("use").el.querySelector(".err")?.textContent || "";
     }
-    return { sent: posts.map((p) => p.prompt).join(), quality: posts.at(-1)?.quality ?? null, error, price };
+    return { sent: posts.map((p) => p.prompt).join(), quality: posts.at(-1)?.quality ?? null, error, price, chip };
   };
   // A photo put into a file box, and the width of every picture the requests since then carry.
   window.addPhoto = async (input, w = 3000, h = 2000) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
@@ -188,8 +189,10 @@ const CASES = [
     wires: { image: "wide", model: "text:gpt-image-2.6-flare", "modelOpts.quality": "text:high", modelOpts: 'text:{"quality":"low","output_format":"jpeg"}' },
     want: { model: "gpt-image-2.6-flare", quality: "high", output_format: "jpeg", background: undefined } },
   { id: "wired list", type: "inpaint", fields: { model: "blackforestlabs/flux-3/klein/edit-image", size: "1024x1024" },
-    wires: { image: "wide", mask: "shape", loras: 'text:[{"url":"https://huggingface.co/a/b/resolve/main/c.safetensors","strength":0.75}]' },
-    want: { lora_url_1: "https://huggingface.co/a/b/resolve/main/c.safetensors", lora_scale_1: 0.75 } },
+    wires: { image: "wide", mask: "shape", loras: 'text:[null,{"url":" "},{"url":"https://huggingface.co/a/b/resolve/main/c.safetensors","strength":0.75}]' },
+    want: { lora_url_1: "https://huggingface.co/a/b/resolve/main/c.safetensors", lora_scale_1: 0.75, lora_url_2: undefined } },
+  { id: "wired blank rows", type: "edit", fields: { model: "blackforestlabs/flux-3/klein/edit-image", size: "1024x1024" },
+    wires: { image: "wide", loras: 'text:[null,{},{"url":" "}]' }, want: { lora_url_1: undefined } },
   // Every picture of a run goes on through the second output, the picked one through the first.
   { id: "several", type: "image", fields: { model: "nano-banana-2", size: "1k", variations: "3" }, want: { n: 3 } },
   { id: "all of them", type: "edit", fields: { model: "nano-banana-3" }, wires: { image: "step:several:images", image2: "wide" }, want: { imageDataUrl: ["dot", "dot2", "dot3", "wide"] } },
@@ -311,6 +314,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   ok(await run("typeof plainPicture === 'function' && plainPicture(P.svg).then(pictureSize).then(String)") === "1024,683", "a vector drawing becomes a picture of a useful size");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}, undefined, true)`);
   ok(await run('nodeUnitUsd(byId("wired object"))') === 0.08, "editor: the wired settings double the price of Kontext");
+  ok(await run('workflowCost([byId("wired blank rows")]).exact && !workflowCost([byId("wired list")]).exact'), "editor: only a nonblank adapter makes the price an estimate");
   ok(await run(`byId("slow upscale").el.dataset.status`) === "done", "editor: the result of an upscale is shown although the size of its source never came");
   // A shape picked on a card whose model comes from a wire counts as well, though the typed model still says "auto".
   const wired = JSON.parse(await run(`(() => { const n = byId("auto, wired"), pick = (v) => { const x = n.el.querySelector('[data-df="size"]'); x.value = v; x.dispatchEvent(new Event("change")); refreshDims(n); return [n.el.querySelector('[data-df="size"]').selectedOptions[0].text, effectiveModelFields(n).size]; }; return JSON.stringify([pick("720*1280"), pick("match_source")[0]]); })()`));
@@ -338,12 +342,13 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
       { port: "modelOpts", text: "{", error: "modelOpts" }, { port: "modelOpts", text: "[]", error: "modelOpts" },
       { port: "loras", text: "{}", error: "loras" }, { port: "loras", text: "bad", late: true, error: "loras" },
       { port: "loras", text: '[{"url":"bad/url"}]', model: "blackforestlabs/flux-3/klein/edit-image", error: "HuggingFace" },
+      ...[false, 0, 42].map((url) => ({ port: "loras", text: JSON.stringify([{ url }]), model: "blackforestlabs/flux-3/klein/edit-image", error: "a direct https URL" })),
       { port: "loras", text: '[{"url":"bad/url"}]', quality: "low" },   // the saved model takes no adapters
       { port: "modelOpts", text: "", error: "Text" }, { port: "modelOpts", text: "", optional: true, quality: "low" },
       { port: "modelOpts", text: " ", quality: null }, { port: "modelOpts", text: '{"quality":"high"}', late: true, quality: "high" },
     ]) for (const lib of [false, true]) {
       const result = await run(`tryJsonInput(${player}, ${lib}, ${JSON.stringify(test)})`);
-      ok(test.error ? result.error.includes(test.error) && (test.late ? !result.sent.includes("use") : !result.sent && result.price === null) :
+      ok(test.error ? result.error.includes(test.error) && (test.late ? !result.sent.includes("use") : !result.sent && result.price === null && !result.chip) :
         !result.error && result.sent === "make,use" && result.quality === test.quality,
         `${player ? "player" : "editor"}: ${JSON.stringify(test)} (library ${lib}): ${JSON.stringify(result)}`);
     }
@@ -484,6 +489,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     await until(`/~\\$0\\.06/.test(${cost})`, 5000).catch(async () => ok(false, `player: without a picture the price of ${type} is about $0.06, not ` + await run(cost)));
     await run(`addPhoto(document.querySelector('#app-inputs input[type="file"]')).then(() => 0)`);
     await until(`/\\$0\\.12/.test(${cost}) && !/~/.test(${cost})`, 8000).then(() => passed++, async () => ok(false, `player: the price of ${type} follows the size of the picture, not ` + await run(cost)));
+  }
+  for (const [id, price] of [["wired blank rows", "$0.00900 /run"], ["wired list", "~$0.00900 /run"]]) {
+    await open("/play.html", "!!window.NoodleApp?.mount");
+    await run(`pictures(); document.body.innerHTML = ${JSON.stringify(APP)}; window.NOODLE_GRAPH = graphOf(${JSON.stringify(graph.filter((c) => c.id === id))}); NoodleApp.mount(), 0`);
+    await expectPhotoPrice(price);
   }
   // The CLI treats an Edit instruction as a setting. A prompt is not an
   // input to invent on a picture-only model, a saved instruction or a wire.

@@ -51742,6 +51742,23 @@ window.NoodleApp = (function () {
     const wired = plannedJsonSettings(n, links, find);
     return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
   }
+  // A fresh copy for the card's controls, cost preview and request. Keep legacy single-row graphs working.
+  function nodeLoras(n){
+    // Null rows and whitespace are blank. Zero and false still need URL validation.
+    const { loras, loraUrl, loraStrength } = n.fields;
+    if(Array.isArray(loras)) return loras.map(r=> ({ ...r, url:String(r?.url ?? "").trim() }));
+    const url = String(loraUrl ?? "").trim();
+    return url || loraStrength!=null && loraStrength!=="" ? [{ url, strength:loraStrength ?? "" }] : [];
+  }
+  function loraParams(n, row){
+    if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
+    const rows = nodeLoras(n).filter(r=> r.url);
+    if(!rows.length) return {};
+    const items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
+      return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
+    });
+    return loraBodyFor(n.fields.model, items);
+  }
   // The request builder checks only the adapters the chosen model actually sends.
   // A pending list has no rows yet. Never validate the saved list in its place.
   function wiredLoraProblem(n, fields, links, row){
@@ -53780,12 +53797,6 @@ window.NoodleApp = (function () {
       default: return 1;                                    // flux-lora, pimage — single slot
     }
   }
-  function nodeLoras(n){
-    if(Array.isArray(n.fields.loras)) return n.fields.loras;
-    if((n.fields.loraUrl||"").trim() || (n.fields.loraStrength||"")!=="")
-      return [{ url:n.fields.loraUrl||"", strength:n.fields.loraStrength||"" }];
-    return [];
-  }
   function loraBodyFor(model, items){
     var fam = loraFamily(model), sc = function(v){ return isNaN(v) ? 1 : v; };
     if(fam==="pimage") return { lora_weights:items[0].url, lora_scale:sc(items[0].scale) };
@@ -53794,15 +53805,6 @@ window.NoodleApp = (function () {
     }
     if(items.length===1) return { lora_url:items[0].url, lora_strength:sc(items[0].scale) };
     return { loras: items.map(function(it){ return { path:it.url, scale:sc(it.scale) }; }) };
-  }
-  function loraParams(n, row){
-    if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
-    var rows = nodeLoras(n).filter(function(r){ return r && (r.url||"").trim(); });
-    if(!rows.length) return {};
-    var items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
-      return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
-    });
-    return loraBodyFor(n.fields.model, items);
   }
   // per-call image params: LoRA + a fixed seed when set (only-when-nonempty). Mirrors index.html's
   // imgExtra so an exported/standalone run produces the same request as the editor.

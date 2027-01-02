@@ -4874,7 +4874,10 @@ function updateNodePrice(n){
   if(t.modelKind==="video") n = quoteVideoNode(n);
   if(typeof priceWaits==="function") el.title = priceWaits(n) ? priceWaitsNote() : "";
   const fields = effectiveModelFields(n);   // Choice→model wire: price the id that Run will bill
-  el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
+  const blocked = graph.links.some(l=> l.to.node===n.id && jsonSettingPort(n.type, l.to.port)) &&
+    (wiredJsonProblem(n, graph.links, byId) || wiredLoraProblem(n, fields, graph.links));
+  if(blocked) el.textContent = "";
+  else el.textContent = livePrice(t.modelKind, fields, t.modelFilter, n) || catItem(t.modelKind, fields.model)?.price || "";
   updateModelWarn(n);
   refreshPicturePort(n);
 }
@@ -5889,7 +5892,7 @@ function refreshLoraParams(n){
   if(!modelTakesLora(loraKind(n.type), n.fields.model)){ box.innerHTML=""; return; }
   // The first empty row is a placeholder. Opening an example must not write a
   // LoRA into its settings. Migrate the old single field on the first edit.
-  const rows = nodeLoras(n).map(r=>({...r}));
+  const rows = nodeLoras(n);
   if(!rows.length) rows.push({ url:"", strength:"" });
   const storeRows = ()=>{
     n.fields.loras = rows; delete n.fields.loraUrl; delete n.fields.loraStrength;
@@ -10287,6 +10290,23 @@ function plannedJsonFields(n, fields, links, find){
 function wiredJsonProblem(n, links, find){
   const wired = plannedJsonSettings(n, links, find);
   return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
+}
+// A fresh copy for the card's controls, cost preview and request. Keep legacy single-row graphs working.
+function nodeLoras(n){
+  // Null rows and whitespace are blank. Zero and false still need URL validation.
+  const { loras, loraUrl, loraStrength } = n.fields;
+  if(Array.isArray(loras)) return loras.map(r=> ({ ...r, url:String(r?.url ?? "").trim() }));
+  const url = String(loraUrl ?? "").trim();
+  return url || loraStrength!=null && loraStrength!=="" ? [{ url, strength:loraStrength ?? "" }] : [];
+}
+function loraParams(n, row){
+  if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
+  const rows = nodeLoras(n).filter(r=> r.url);
+  if(!rows.length) return {};
+  const items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
+    return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
+  });
+  return loraBodyFor(n.fields.model, items);
 }
 // The request builder checks only the adapters the chosen model actually sends.
 // A pending list has no rows yet. Never validate the saved list in its place.
@@ -25922,13 +25942,6 @@ function loraCap(model){
     default: return 1;                                      // flux-lora, pimage — single slot
   }
 }
-// a node's LoRA rows as [{url,strength}], migrating the original single-field shape
-function nodeLoras(n){
-  if(Array.isArray(n.fields.loras)) return n.fields.loras;
-  if((n.fields.loraUrl||"").trim() || (n.fields.loraStrength||"")!=="")
-    return [{ url:n.fields.loraUrl||"", strength:n.fields.loraStrength||"" }];
-  return [];
-}
 // map the normalized rows onto the param names the selected family expects
 function loraBodyFor(model, items){       // items: [{url,scale}], 1..cap, already normalized
   var fam = loraFamily(model), sc = function(v){ return isNaN(v) ? 1 : v; };
@@ -25939,7 +25952,6 @@ function loraBodyFor(model, items){       // items: [{url,scale}], 1..cap, alrea
   if(items.length===1) return { lora_url:items[0].url, lora_strength:sc(items[0].scale) };  // proven single shape
   return { loras: items.map(function(it){ return { path:it.url, scale:sc(it.scale) }; }) };  // fal stack (verified)
 }
-// request params for a node's LoRA(s) — {} when none; throws on a bad URL before any paid call
 // Per-call image params: any LoRA, plus a fixed seed when set. Rerun all
 // sends the chosen seed again, even to a model that may ignore it.
 // custom-civitai also requires customCivitaiAir (full AIR) — refuse before the paid call so we
@@ -25981,15 +25993,6 @@ function imgExtra(n){
   const kx = imageKnobExtra(n.fields, (catItem("image", n.fields.model)||{}).knobs);
   for(const k of Object.keys(kx)) if(!(k in e)) e[k] = kx[k];
   return e;
-}
-function loraParams(n, row){
-  if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
-  var rows = nodeLoras(n).filter(function(r){ return r && (r.url||"").trim(); });
-  if(!rows.length) return {};
-  var items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
-    return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
-  });
-  return loraBodyFor(n.fields.model, items);
 }
 // hand-curated, LEAD-VERIFIED examples per family (base-specific — a FLUX.1 lora won't load on
 // z-image/flux-2/ltx). "try an example" only renders for families present here; never machine-generated.

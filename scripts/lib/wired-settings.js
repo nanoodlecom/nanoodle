@@ -303,6 +303,23 @@ function wiredJsonProblem(n, links, find){
   const wired = plannedJsonSettings(n, links, find);
   return wired ? fillJsonFields(n.type, {}, wired) : t("Fill in the Text step or mark it optional.");
 }
+// A fresh copy for the card's controls, cost preview and request. Keep legacy single-row graphs working.
+function nodeLoras(n){
+  // Null rows and whitespace are blank. Zero and false still need URL validation.
+  const { loras, loraUrl, loraStrength } = n.fields;
+  if(Array.isArray(loras)) return loras.map(r=> ({ ...r, url:String(r?.url ?? "").trim() }));
+  const url = String(loraUrl ?? "").trim();
+  return url || loraStrength!=null && loraStrength!=="" ? [{ url, strength:loraStrength ?? "" }] : [];
+}
+function loraParams(n, row){
+  if(!modelTakesLora(loraKind(n.type), n.fields.model, row)) return {};
+  const rows = nodeLoras(n).filter(r=> r.url);
+  if(!rows.length) return {};
+  const items = rows.slice(0, loraCap(n.fields.model)).map(function(r){
+    return { url: normalizeLoraUrl(r.url), scale: (r.strength==null||r.strength==="") ? 1 : Number(r.strength) };
+  });
+  return loraBodyFor(n.fields.model, items);
+}
 // The request builder checks only the adapters the chosen model actually sends.
 // A pending list has no rows yet. Never validate the saved list in its place.
 function wiredLoraProblem(n, fields, links, row){
