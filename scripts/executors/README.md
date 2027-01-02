@@ -252,7 +252,7 @@ Scribe v3 bills at least ten seconds for each request.
 A separate [calculator](video-prices.mjs) applies the reviewed
 [public video terms](video-models.json) using integer rates and divisors.
 It preserves rates as fine as $0.00001 and divides only at the end.
-It checks **60,435 combinations per surface** on JavaScript, Python,
+It checks **60,463 combinations per surface** on JavaScript, Python,
 the editor and the player. Rust has no estimate API. Each price, including
 an expected refusal to quote, must match independently. Both SDKs must
 also distinguish a catalog calculation from a guess.
@@ -300,6 +300,9 @@ the order of two speakers, version-specific defaults and unsupported modes.
 For eight models the SDKs also measure silent WAVs supplied by Text and
 Choice. Both pages get the same duration in their local media cache.
 A Choice selects the second recording to expose first-item fallbacks.
+All 13 incompatible mode selections are tested in both directions. A wired
+options object must replace a saved choice even when it changes the price
+from unavailable to valid or back again.
 For example, Fabric 2.0 defaults to 720p and a 3.1-second voice costs
 $0.48. A 480p selection is incompatible. VibeMV requires 10 to 360 seconds
 before rounding. A model that publishes only a minimum yields a lower
