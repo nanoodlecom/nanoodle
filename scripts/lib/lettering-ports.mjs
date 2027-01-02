@@ -21,6 +21,7 @@ export const letteringPorts = [
   // The packed engine runs these, and check-lettering-wires.mjs leaves that out.
   { type: "game", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Read the word." }, pixels: true },
   { type: "draw2d", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "The word as a logo" }, pixels: true },
+  { type: "trainnet", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Flames like these letters" }, pixels: true },
   { type: "build3d", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "The word in stone" }, pixels: true },
   { type: "animated", port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "Bow toward the sign" }, also: { mesh: "model" }, pixels: true },
   ...["circuit", "case", "program"].map((type) => ({ type, port: "image", fields: { model: "google/gemini-3.8-flash", prompt: "A lamp with this word" }, ...(type !== "circuit" && { also: { circuit: "text" } }), pixels: true })),

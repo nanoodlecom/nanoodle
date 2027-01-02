@@ -1910,6 +1910,8 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result .craftstage img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
   .result .gamestage{ position:relative; aspect-ratio:16/9; background:#000; border-radius:.45rem; overflow:hidden }
   .result .gamestage iframe, .result .gamestage img{ position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; object-fit:contain }
+  .result .trainstage{ position:relative; height:calc(270px + 24px * var(--knobs,1)); border-radius:.45rem; overflow:hidden }   /* the picture, a row for each slider and the buttons */
+  .result .trainstage iframe, .result .trainstage img{ position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; object-fit:contain }
   .result .gamestage button{ position:absolute; inset:0; margin:auto; width:max-content; height:max-content; padding:.55rem 1.1rem; font-size:.95rem }
   .result .gamestate{ font-size:.78rem; margin:.35rem 0 }
   .result .gamestate[data-finished="false"]{ color:var(--warn) }
@@ -2675,6 +2677,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-case" data-kind="model3d" d="M12 3L21 7V16L12 21L3 16V7ZM3 7L12 11L21 7M12 11V21M15.5 15.5L18 14.2"/>
   <path id="step-drawing-program" data-kind="text" d="M4 4H20V20H4ZM8 9L11 12L8 15M13 15H16"/>
   <path id="step-drawing-facerig" data-kind="model3d" d="M4 8V4H8M16 4H20V8M4 16V20H8M16 20H20V16M8 9V11M16 9V11M8 14Q12 18 16 14"/>
+  <path id="step-drawing-trainnet" data-kind="network" d="M4 7A2 2 0 1 1 4 7.01M4 17A2 2 0 1 1 4 17.01M12 12A2 2 0 1 1 12 12.01M5.5 8L10.5 11M5.5 16L10.5 13M14 12H17M19 6L20 9.5L23 11L20 12.5L19 16L18 12.5L15.5 11L18 9.5Z"/>
   <path id="step-drawing-voicenet" data-kind="network" d="M3 10V14M7 6V18M11 3V21M15 7V17M19 9V15M23 11V13"/>
   <path id="step-drawing-lipsync3d" data-kind="model3d" d="M2 11Q6 7 9 9Q12 7 16 11Q10 20 2 11ZM2 11Q9 13 16 11M18 8Q21 11 18 14M21 5Q25 11 21 17"/>
   <path id="step-drawing-animated" data-kind="model3d" d="M14 3L22 7.5V16.5L14 21L6 16.5V7.5ZM6 7.5L14 12L22 7.5M14 12V21M1 9H3M2 12H4M1 15H3"/>
@@ -4252,6 +4255,7 @@ const RECOMMENDED_DEFAULTS = {
   draw2d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   skeleton:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   build3d:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
+  trainnet:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   facerig:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
   circuit:["google/gemini-4-helium"], case:["google/gemini-4-helium"], program:["google/gemini-4-helium"],   // the one model that was tried with a whole circuit
   animated:["google/gemini-4-helium", "moonshotai/kimi-k3.1-pro"],
@@ -4599,7 +4603,7 @@ function imgSpec(n, snapshot){
   // roles/min are curated (IMG_INPUT_ROLES), so read the map directly when the catalog hasn't landed —
   // a vto node must still draw BOTH ports on a cold cache, where cap stays permissive at 14.
   const roles = (m && m.roles) || IMG_INPUT_ROLES[n.fields.model] || null;
-  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated|circuit|case|program)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
+  return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:true, cap:(/^(game|draw2d|build3d|animated|trainnet|circuit|case|program)$/.test(n.type) ? 8 : m ? (m.maxIn||1) : 14),
            min:(roles ? roles.length : 1), roles };  // permissive when offline/unknown
 }
 function imageInputDefs(n){
@@ -6679,7 +6683,7 @@ function pickReasoningEffort(efforts, cur, start){
   return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
-  if(/^(game|draw2d|build3d|animated|facerig|circuit|case|program)$/.test(n.type)) return refreshGameOpts(n);
+  if(/^(game|draw2d|build3d|animated|facerig|trainnet|circuit|case|program)$/.test(n.type)) return refreshGameOpts(n);
   if(n.type!=="llm" || !n.el) return;
   const box = n.el.querySelector("[data-llmadv]"); if(!box) return;
   // catItem is null when the catalog is empty/offline OR the id isn't listed. Mirror
@@ -8264,7 +8268,7 @@ function givesFile(src, links, byId, made){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|animated|circuit|case|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|overlayvideo|transitionvideo|animate2d|particles|transitionimage|vlettering|vframes|resize|mask|composite|lettering|qr|skeleton|localskeleton|moveset|draw2d|build3d|trainnet|animated|circuit|case|facerig|lipsync3d|spellforge|livingworlds|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type) || !!made && made(src, links, byId);
 }
 // Keep the selector, text wires and both senders on the same catalog rules.
 function speechFormat(params){
@@ -8966,10 +8970,23 @@ function designLinkProblem(links, byId, ids, beforeRun=false){
   return null;
 }
 
+// Game takes up to four networks of Train Network: trained, trained2, trained3 and trained4.
+const TRAINED_PORT_RE = /^trained\d*$/;
+const networkMaker = role=> TRAINED_PORT_RE.test(role) ? "trainnet" : role+"net";   // the card that fills a Network slot of Game
+// The live preview of Train Network: our own page, in a frame that gets nothing of this one.
+function networkFrame(page){
+  const frame = Object.assign(document.createElement("iframe"), { title:t("Live preview of the network"), srcdoc:page });
+  frame.setAttribute("sandbox", "allow-scripts");
+  return frame;
+}
 // Only the matching Network card can provide each optional Game behavior.
 // Its JSON output remains text on every ordinary text wire.
 function gameNetworkWire(source, output, target, input){
+  const trained = source?.type==="trainnet" && output==="network", typed = source?.type==="text" && output==="text";   // a saved network can come from a Text card
+  if(target?.type==="trainnet") return input==="network" && !trained && !typed ? t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES.trainnet.title)) : "";
   if(target?.type!=="game") return "";
+  if(TRAINED_PORT_RE.test(input)) return trained || typed ? "" : t("Connect the network output of {node}.").replace("{node}", t(NODE_TYPES.trainnet.title));
+  if(source?.type==="trainnet" && (trained || output==="preview")) return t("Connect this network to Network on Game.");
   if(!/^(collision|effects|steering|voice)$/.test(input)){
     if(output==="network" && /^(collision|effects|steering|voice)net$/.test(source?.type) && /^(audio|game|(?:image|mesh|vid)\d*)$/.test(input))
       return t("Connect this network to Network on Game.");
@@ -9013,12 +9030,12 @@ function invalidWireMessage(links, byId, ids){
       const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
       return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
     }
-    if(target.type==="game"){
-      const issue = gameNetworkWire(source, from.port, target, to.port);
+    if(target.type==="game" || target.type==="trainnet"){
+      const issue = gameNetworkWire(source, from.port, target, to.port), maker = target.type==="trainnet" ? "trainnet" : networkMaker(to.port);
       if(issue){
-        if(!Object.hasOwn(NODE_TYPES,to.port+"net")) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
+        if(!Object.hasOwn(NODE_TYPES,maker)) return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+issue;
         const reason = t("{port} takes only the network output of {node}")
-          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[to.port+"net"].title));
+          .replace("{port}",to.port).replace("{node}",t(NODE_TYPES[maker].title));
         return "wire "+src+"."+from.port+" → "+dst+"."+to.port+": "+reason;
       }
     }
@@ -9191,7 +9208,7 @@ const WIRE_INPUT_FIELDS = {
   transitionvideo:"effect duration",
   animate2d:"plan layout clip effect",
   collisionnet:"style strength seed", effectsnet:"style strength seed", steeringnet:"style strength seed",
-  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
+  game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort", trainnet:"model prompt training rounds reasoningEffort",
   circuit:"model prompt rounds reasoningEffort", case:"model prompt rounds reasoningEffort", program:"model prompt rounds reasoningEffort",
   skeleton:"model prompt",
   localskeleton:"prompt",
@@ -11246,8 +11263,8 @@ function nodeUnitUsd(n){
   if(/^(circuit|case|program)$/.test(n.type)) return chatUnitUsd(it, ...hardwareTokens(n.type, fields||{}, graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).length, n.type==="circuit" && graph.links.some(l=> l.to.node===n.id && l.to.port==="circuit"), n.most));   // n.most: with every repair
   if(n.type==="skeleton") return chatUnitUsd(it, 1000+Math.round(String(fields?.prompt??"").length/4), 150);
   if(n.type==="facerig") return chatUnitUsd(it, EST.craftLookIn, EST.craftLookOut);
-  if(n.type==="draw2d" || n.type==="build3d" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
-    const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
+  if(n.type==="draw2d" || n.type==="build3d" || n.type==="trainnet" || n.type==="animated"){   // the code and one look at the result. More than a low effort writes about six times as much. Twin of the library's estimate.
+    const f = fields||{}, change = n.type==="animated" || graph.links.some(l=> l.to.node===n.id && l.to.port===(n.type==="draw2d"?"drawing":n.type==="trainnet"?"network":"mesh")), look = String(f.rounds ?? "").trim()!=="" && +f.rounds===0 && !change ? 0 : 1, more = (f.reasoningEffort || "low")==="low" ? 1 : 6;
     return chatUnitUsd(it, (change?0:EST.craftIn)+look*EST.craftLookIn, more*((change?0:EST.craftOut)+look*EST.craftLookOut)); }
   if(n.type==="motiondirector" || n.type==="artdirector") return chatUnitUsd(it, motionTokens(n, fields, wiredFieldValue), EST.llmOutTokens);
   if(kind==="chat"){
@@ -12327,7 +12344,7 @@ function renderPicker(){
   const byId = new Map(matches.map(m=> [m.id, m]));
   let recentRows = [], suggestedRows = [], mainRows = shown;
   if(!qNorm && pickerSort!=="limit"){
-    const sugIds = /^(game|draw2d|build3d|animated)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
+    const sugIds = /^(game|draw2d|build3d|animated|trainnet)$/.test(picker.nodeType) ? Object.keys(GAME_BUILDERS) : galleryTagged ? [...galleryTagged] : (pin ? [pin] : []);
     const seen = new Set();
     recentRows = pickerShortlistRows(modelRecent(picker.kind), byId, seen, 5);
     suggestedRows = pickerShortlistRows(sugIds, byId, seen, 5);
@@ -14044,14 +14061,14 @@ function refreshSpeechCard(n){
   if(stage && stage.dataset.network!==JSON.stringify(attachedVoice(n) || null)) showResult(n);
 }
 function refreshGameOpts(n){
-  if(!/^(game|draw2d|build3d|animated|facerig|circuit|case|program)$/.test(n.type) || !n.el) return;
-  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh", circuit:"circuit" }[n.type];
+  if(!/^(game|draw2d|build3d|animated|facerig|trainnet|circuit|case|program)$/.test(n.type) || !n.el) return;
+  const wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), first = { game:"game", draw2d:"drawing", build3d:"mesh", animated:"mesh", facerig:"mesh", trainnet:"network", circuit:"circuit" }[n.type];
   const hint = n.el.querySelector("[data-gamehint]"), known = buildsGames(n.fields.model), changing = wired(first);
   const move = n.el.querySelector("[data-animatedhint]");
   if(move) move.textContent = changing ? t("Moves joints or parts when available. Keeps existing clips.") : t("Connect a GLB from Build 3D or a 3D input.");
   if(hint) hint.textContent = !n.fields.model ? "" : known ? t("This model built, played and won our test games on its own.")
     : t("We have not seen this model finish a game. Look for “builds games” in the model list.");
-  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build", circuit:"what should it do?", case:"what should the case be like?", program:"what should it do?" }[n.type]);
+  const label = n.el.querySelector("[data-gamelabel]"); if(label) label.textContent = t(changing ? "what to change" : { game:"game idea", draw2d:"what to draw", build3d:"what to build", trainnet:"what it should learn", circuit:"what should it do?", case:"what should the case be like?", program:"what should it do?" }[n.type]);
   const untried = n.el.querySelector("[data-hwmodel]"); if(untried) untried.hidden = !n.fields.model || n.fields.model===RECOMMENDED_DEFAULTS[n.type][0];
   const box = n.el.querySelector("[data-gameeffort]"); if(!box) return;
   const it = catItem("chat", n.fields.model);
@@ -14816,12 +14833,33 @@ const NODE_TYPES = {
     mount(n){ mountVoiceNetwork(n); },
     run:(n,inp)=>runDesignNode(n,inp)
   },
+  trainnet: {
+    em:"🧠", title:"Train Network", desc:"Train a small network that draws new waves, flames or creatures while your game runs", group:"Game",
+    kw:"train training trainer neural network gan particlegan particle learn learned model ai generator generate endless variation game asset texture tile water sea ocean wave fire flame smoke floor terrain height creature patchling own custom weights offline",
+    modelKind:"chat",
+    inputs:[{name:"network",type:"text",socket:"network",label:"Network to change"}],
+    imageInputs:{multi:true},   // what it should look like: image, image2, …
+    outputs:[{name:"network",type:"text",socket:"network",label:"Network"},{name:"preview",type:"game",label:"demo page"},{name:"image",type:"image"},{name:"sheet",type:"image",label:"sample sheet"},{name:"guide",type:"text",label:"how to use it"},{name:"report",type:"text"}], preview:"trained",
+    body:(n)=>`
+      ${modelFieldHTML(n)}
+      <div class="fhint">The model writes a program that makes examples. Then a network learns from 512 of them on this device and can draw endless new ones in your game.</div>
+      <div><label data-gamelabel>what it should learn</label><textarea data-f="prompt" style="min-height:90px" placeholder="The sea from above as heights, from flat water to a storm. A wind setting makes the waves higher. It repeats as tiles.">${esc(n.fields.prompt||"")}</textarea></div>
+      <div><label>training</label><select data-f="training">${optsHTML([["quick","Quick · about 1 minute"],["normal","Normal · 1 to 3 minutes"],["long","Long · up to 8 minutes"]],n.fields.training||"normal")}</select></div>
+      <details><summary>Model options</summary><div class="two">
+        <div><label>improvements at most</label><select data-f="rounds">${optsHTML([0,1,2,3,4,5,6].map(v=>[String(v),String(v)]),String(n.fields.rounds ?? 2))}</select></div>
+        <div data-gameeffort></div></div>
+      <div class="fhint">The model looks at its examples and improves them before the training. Each improvement costs another model call. The training is free.</div></details>
+      <div class="fhint">Connect Network to Game. The game’s model is told what it shows and how to use it.</div>`,
+    mount(n){ refreshGameOpts(n); if(n.out?.network) showResult(n); },
+    run:runGameNode
+  },
   game: {
     em:"🎮", title:"Game", desc:"An idea → a browser game that a model builds, plays and repairs", group:"Game",
     kw:"game make build create play level map platformer adventure arcade puzzle character animation sprite html5 canvas playable patchling vibe code",
     modelKind:"chat",
     inputs:[{name:"game",type:"game",label:"game to change"},{name:"audio",type:"audio"},
-      {name:"collision",type:"text",socket:"network"},{name:"effects",type:"text",socket:"network"},{name:"steering",type:"text",socket:"network"},{name:"voice",type:"text",socket:"network"}],
+      {name:"collision",type:"text",socket:"network"},{name:"effects",type:"text",socket:"network"},{name:"steering",type:"text",socket:"network"},{name:"voice",type:"text",socket:"network"},
+      {name:"trained",type:"text",socket:"network"},{name:"trained2",type:"text",socket:"network"},{name:"trained3",type:"text",socket:"network"},{name:"trained4",type:"text",socket:"network"}],   // networks of Train Network
     meshInputs:true, videoInputs:true,   // grows mesh, mesh2, … for 3D models and vid1, vid2, … for videos (see clipPorts)
     imageInputs:{multi:true},   // pictures the game can use: image, image2, …
     outputs:[{name:"game",type:"game"},{name:"image",type:"image",label:"screenshot"},{name:"map",type:"image"},{name:"cast",type:"image",label:"characters"},{name:"report",type:"text"}], preview:"game",
@@ -15979,7 +16017,7 @@ function addNode(type, x, y, fields){
   if(type==="game" && !(n.w>0)) n.w = 460;   // room to play in the card
   // A card placed left of the origin must keep the width used to find its slot.
   if(/^(collision|effects|steering)net$/.test(type)) n.w = 300;
-  if(["draw2d","build3d","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds","circuit","case","program"].includes(type) && !(n.w>0)) n.w = 400;
+  if(["draw2d","build3d","trainnet","animated","skeleton","localskeleton","moveset","facerig","lipsync3d","spellforge","livingworlds","circuit","case","program"].includes(type) && !(n.w>0)) n.w = 400;
   if((type==="voicenet" || type==="animate2d" || type==="motiondirector" || type==="artdirector" || type==="particles" || type==="transitionimage" || type==="transitionvideo") && !(n.w>0)) n.w = 350;
   if(type==="model3d") ensureModel3dCatalog();
   if(type==="endpoint" && !String(n.fields.url||"").trim()) n.fields.url = ENDPOINT_DEF_URL;
@@ -16081,6 +16119,7 @@ function gameNetworkSlots(id){
   return { wired, free:roles.filter(role=>!wired.includes(role)) };
 }
 function gameNetworkChoices(input){
+  if(byId(input.node)?.type==="trainnet") return ["trained"];   // it changes one of its own networks
   return input.port==="network" ? gameNetworkSlots(input.node).free : [input.port];
 }
 function refreshNetworkInputs(n){
@@ -16094,11 +16133,11 @@ function refreshNetworkInputs(n){
   box.innerHTML = slots.map((name,i)=>portRowHTML(n.id, {
     name, type:"network", label:t("Network")+(slots.length>1 ? " "+(i+1) : "")
   }, "in")).join("");
-  const title = role=>t(NODE_TYPES[role+"net"].title);
+  const title = role=>t(NODE_TYPES[networkMaker(role)].title);
   box.querySelectorAll(".port").forEach((port,i)=>{
     const role = wired[i], row = port.parentElement;
-    row.title = role ? title(role) : free.map(title).join(" · ");
-    if(role) row.insertAdjacentHTML("beforeend",stepSymbol(role+"net"));
+    row.title = role ? title(role) : [...new Set(free.map(title))].join(" · ");
+    if(role) row.insertAdjacentHTML("beforeend",stepSymbol(networkMaker(role)));
     port.addEventListener("pointerdown", e=>startWire(port,e));
     if(!role) port.nextElementSibling.addEventListener("pointerdown", e=>startWire(port,e));
   });
@@ -16187,7 +16226,7 @@ function buildNodeEl(n){
   el.className = "node" + (isNote?" note":""); el.dataset.id = n.id; el.dataset.status = "idle";
   el.style.left = n.x+"px"; el.style.top = n.y+"px";
   if(n.w){ el.style.width = n.w+"px"; el.style.maxWidth = "none"; }   // restore a horizontally-stretched card
-  const inRows = t.inputs.filter(p=>p.socket!=="network").map(p=>portRowHTML(n.id, p, "in")).join("")
+  const inRows = t.inputs.filter(p=>n.type!=="game" || p.socket!=="network").map(p=>portRowHTML(n.id, p, "in")).join("")
     + (n.type==="game" ? '<div class="network-inputs"></div>' : "");
   const ports = outputsOf(n);
   const outRows = outRowsHTML(n, ports);
@@ -20515,6 +20554,28 @@ function showResult(n){
       if(n.type==="lipsync3d") stage.dataset.network=JSON.stringify(voiceNetwork || null);
       try{ is3d ? E.modelStage(stage, sample ? new Uint8Array(model) : model, { label:t("3D model"), words, audio:n.out?.audio, voiceNetwork }) : E.sheetStage(stage, n.out.sheet, JSON.parse(n.out.layout), { label:t("output"), words }); }catch(_){}   // the picture stays
     }).catch(()=>{});
+  } else if(preview==="trained"){
+    // The preview is a page of our own that runs the network, in a frame without this page's origin.
+    if(!n.out?.network){ r.classList.remove("show"); r.innerHTML=""; return; }
+    const report = n.out.report || "", finished = /^finished/.test(report), left = (report.match(/^FAIL/gm)||[]).length;
+    r.innerHTML = `<div class="trainstage"><img src="${esc(n.out.image||"")}" alt="${esc(t("output"))}"/></div>
+      <div class="fhint">${esc(t("Everything above is drawn by the network, live."))}</div>
+      ${finished ? "" : `<div class="gamestate" data-finished="false">${esc(t("Not finished. Checks that failed: {n}. Run again or raise the improvements.").replace("{n}", left))}</div>`}
+      <div class="acts"><button data-dl>⬇ ${esc(t("Save network"))}</button>${n.out.preview ? `<button data-demo>⬇ ${esc(t("Save demo"))}</button>` : ""}${n.out.sheet ? `<button data-sheet>⬇ ${esc(t("Save samples"))}</button>` : ""}</div>
+      <details class="gamemore" data-trainuse><summary>${esc(t("How to use it"))}</summary><pre data-no-i18n>${esc(n.out.guide||"")}</pre></details>
+      <details class="gamemore"><summary>${esc(t("Samples and report"))}</summary>${n.out.sheet ? `<img src="${esc(n.out.sheet)}" alt="${esc(t("sample sheet"))}"/>` : ""}<pre data-no-i18n>${esc(report)}</pre></details>`;
+    const stage = r.querySelector(".trainstage");
+    r.querySelector("[data-dl]").onclick = ()=> downloadUrl("data:application/json;charset=utf-8,"+encodeURIComponent(n.out.network), `noodle-${n.id}-network.json`);
+    const demo = r.querySelector("[data-demo]"), sheet = r.querySelector("[data-sheet]");
+    if(demo) demo.onclick = ()=> downloadUrl(n.out.preview, `noodle-${n.id}-demo.html`);
+    if(sheet) sheet.onclick = ()=> downloadUrl(n.out.sheet, `noodle-${n.id}-samples.${/^data:image\/jpeg/i.test(n.out.sheet) ? "jpg" : "png"}`);
+    loadNjsEngine().then(E=>{
+      if(!stage.isConnected) return;
+      const page = E?.networkPreview ? E.networkPreview(n.out.network, { another:t("Another one"), play:t("Play"), pause:t("pause"), scheme:getComputedStyle(document.documentElement).colorScheme }) : n.out.preview ? gameText(n.out.preview) : "";
+      if(!page) return;
+      stage.style.setProperty("--knobs", JSON.parse(n.out.network).traits?.length || 0);
+      stage.replaceChildren(networkFrame(page));
+    }).catch(()=>{});   // the picture stays
   } else if(preview==="hardware"){
     if(!n.out?.report){ delete n.el.dataset.verdict; r.classList.remove("show"); r.innerHTML=""; return; }
     n.el.dataset.verdict = hardwareVerdict(n.type, n.out.report).state;
@@ -21218,9 +21279,10 @@ function startWire(port, e){
       const [out, input] = adir==="out" ? [anchor.dataset,p] : [p,anchor.dataset];
       if(input.ptype!=="network") return true;
       const producer = byId(out.node)?.type;
-      return gameNetworkChoices(input).some(role=>role+"net"===producer);
+      return gameNetworkChoices(input).some(role=>networkMaker(role)===producer);
     });
   }
+  if(ptype==="game") targets = targets.filter(({dataset:p})=> !gameNetworkWire(byId(adir==="out" ? anode : p.node), (adir==="out" ? anchor.dataset : p).port, byId(adir==="out" ? p.node : anode), (adir==="out" ? p : anchor.dataset).port));   // a demo page is no game
   if(anchor.dataset.port==="images" && sendsSeveral(anode)) targets = targets.filter(p=> takesSeveral(byId(p.dataset.node), p.dataset.port));
   if(!answer && pickup?.to.port!=="runIf") targets = targets.filter(p=> p.dataset.port!=="runIf");   // an ordinary text says nothing about running
   if(answer) targets = targets.filter(p=> !switchSocket(p));
@@ -21303,6 +21365,10 @@ function startWire(port, e){
     if(!connected && !pickup && dir==="in" && ptype==="network" && port.dataset.port==="network"
         && Math.hypot(ev.clientX-sx, ev.clientY-sy) <= 6){
       openQuickAdd(ev.clientX,ev.clientY,port);
+      // The list may now lie under the finger. The click of this same tap must not choose from it.
+      const ownClick = e=>{ if(e.detail){ e.preventDefault(); e.stopPropagation(); done(); } };
+      const done = ()=>{ window.removeEventListener("click",ownClick,true); window.removeEventListener("pointerdown",done,true); };
+      window.addEventListener("click",ownClick,true); window.addEventListener("pointerdown",done,true);
       return;
     }
     // dropped a wire into empty canvas → offer to create a node that fits this port, right here
@@ -21388,9 +21454,9 @@ function connect(fromNode, fromPort, toNode, toPort){
   const into = byId(toNode);
   if(into?.type==="game" && toPort==="network"){
     const source = byId(fromNode);
-    const role = gameNetworkSlots(toNode).free.find(key=>key+"net"===source?.type);
+    const role = gameNetworkSlots(toNode).free.find(key=>networkMaker(key)===source?.type);
     if(!role || fromPort!=="network"){
-      toast(t("Game accepts one network of each kind."), "warn");
+      toast(t(source?.type==="trainnet" && fromPort==="network" ? "Game accepts four trained networks." : "Game accepts one network of each kind."), "warn");
       return false;
     }
     toPort = role;
@@ -21398,7 +21464,7 @@ function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   if(fromPort==="images" && sendsSeveral(fromNode) && !takesSeveral(byId(toNode), toPort)){ toast(t("That input takes one picture. Wire the “{port}” output instead.").replace("{port}", t("image")), "warn"); return false; }
   const fields = into && typeof isSettingPort==="function" && isSettingPort(into.type, toPort) && effectiveModelFields(into);
-  if(into?.type==="game"){
+  if(into?.type==="game" || into?.type==="trainnet"){
     const issue = gameNetworkWire(byId(fromNode), fromPort, into, toPort);
     if(issue){ toast(issue, "warn"); return false; }
   }
@@ -21501,7 +21567,7 @@ function quickAddCandidates(dir, type){
     type = "text";   // Game first, plus cards that can use the JSON recipe
   }
   const fits = dir==="out" ? (k)=> nodeAcceptsType(k, type) : (k)=> nodeProducesType(k, type);
-  return Object.entries(NODE_TYPES).filter(([k])=> fits(k));
+  return Object.entries(NODE_TYPES).filter(([k])=> fits(k) && !(type==="game" && k==="trainnet"));   // its demo page is no game to change
 }
 // Socket names a candidate type can use for this dragged port. The port prior
 // scores (srcType, srcPort) → (dstType, dstPort); unknown names simply score 0.
@@ -21563,7 +21629,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   let cands = quickAddCandidates(dir, type);
   if(gameSocket){
     const roles = gameNetworkChoices(originPort.dataset);
-    cands = cands.filter(([key])=>roles.some(role=>key===role+"net"));
+    cands = cands.filter(([key])=>roles.some(role=>key===networkMaker(role)));
   }
   // A yes or no also lets a step run that has no text input: Combine, Resize, Mask.
   if(dir==="out" && isAnswer({ from:originPort.dataset }, byId)) cands = Object.entries(NODE_TYPES).filter(([k])=> takesRunIf(k));
@@ -21611,7 +21677,7 @@ function openQuickAdd(clientX, clientY, originPort, computeNow){
   let html = `<div class="qhint">${type==="network" ? esc(t("Network")) : dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
   // A recipe can also go to any text field. Put the matching Game first.
   const map = gameSocket ? null : type==="network"
-    ? { order:["game"], byType:{ game:{ type:"game" } } }
+    ? byId(originPort.dataset.node)?.type==="trainnet" ? { order:["game","trainnet"], byType:{ game:{ type:"game" }, trainnet:{ type:"trainnet" } } } : { order:["game"], byType:{ game:{ type:"game" } } }
     : wireDropHintMap(originPort, cands) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
   const sugSet = new Set(sugIds);
@@ -21798,7 +21864,7 @@ function ensureModelForInput(n, type){
   }
 }
 function quickSpawn(typeKey, wx, wy, dir, type, originPort, preset, name){
-  if(type==="network" && dir==="out" && typeKey!=="game") type = "text";
+  if(type==="network" && dir==="out" && typeKey!=="game" && !(typeKey==="trainnet" && byId(originPort?.dataset?.node)?.type==="trainnet")) type = "text";
   // Picking one row creates one connected pair: Undo should remove that whole choice.
   try{ claimInitialCanvas(); }catch(_){}
   const wasMuted = undoMuted;
@@ -23758,7 +23824,7 @@ function refreshRerun(plan, price, demo){
    ===================================================================== */
 // every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
 // the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
-const NJS_TYPES = { skeleton:1, llm:1, game:1, artdirector:1, draw2d:1, build3d:1, circuit:1, case:1, program:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
+const NJS_TYPES = { skeleton:1, llm:1, game:1, artdirector:1, draw2d:1, build3d:1, trainnet:1, circuit:1, case:1, program:1, animated:1, facerig:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -23768,6 +23834,8 @@ function njsOn(){
   }catch(e){ return false; }
 }
 let njsLoading;
+// This page's policy allows no WebAssembly. A worker from a file follows its own, so Train Network learns in this one.
+window.nanoodleTrainWorker ??= "vendor/trainnet-worker.js";
 function loadNjsEngine(){
   if(window.NanoodleEngine) return Promise.resolve(window.NanoodleEngine);
   if(njsLoading) return njsLoading;
@@ -24218,7 +24286,7 @@ function typedFieldStays(n, l, src, out, mode){
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
-  return /^(skeleton|llm|game|draw2d|build3d|animated|circuit|case|program|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
+  return /^(skeleton|llm|game|draw2d|build3d|trainnet|animated|circuit|case|program|facerig|motiondirector|artdirector|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
 }
 function assertRunCredential(credential){
   if(credential===getKey()) return;
@@ -28637,7 +28705,7 @@ function spawnCenter(type, effect){
     // Stack Network cards to the left of a selected Game, or the only
     // Game in a workflow of Networks. Leave the actual wiring to the user.
     const layout = typeof geoOn==="function" && geoOn();
-    const network = /^(collision|effects|steering|voice)net$/;
+    const network = /^(collision|effects|steering|voice|train)net$/;
     let game = null;
     if(layout && network.test(type)){
       const other = graph.nodes.filter(n=>n.type!=="comment" && !network.test(n.type));
@@ -33266,6 +33334,7 @@ const EXAMPLE_STEP_TIPS = {
   "skeleton": "Check the fitted joints on both sides of the character.",
   "localskeleton": "Check the fitted joints on both sides of the character.",
   "moveset": "Preview the clips, then use their names in Game.",
+  "trainnet": "Try the sliders and ask for another one a few times. Then connect Network to Game.",
   "build3d": "Turn the model around and play every clip. Look for gaps between parts.",
   "circuit": "Read the first line of the report. Compare the schematic and the parts with what you asked for before you order anything.",
   "case": "Turn the case around. Look for the openings for the plug, the button and the light.",
@@ -37457,6 +37526,11 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"the object or character: shape, colors, parts that move, and its clips by name (idle, walk, attack …). With a mesh wired in, what to add or change",
       rounds:"0–6 improvements at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
     }, note:"Use Build 3D for Draw 3D requests or animated 3D characters. A chat model builds a low-poly GLB with named parts and animations. mesh takes a GLB to change: one from an earlier build3d step, or any other model, which keeps its own clips and gets new parts and animations. Use model3d for realistic scans from a photo. Optional: image, image2, … show what it should look like. Outputs: model (GLB), image (preview), sheet (all poses), report" },
+    trainnet:{ main:"prompt", fields:{
+      model:"chat model id (optional; default "+RECOMMENDED_DEFAULTS.trainnet[0]+")",
+      prompt:"what the network should learn to draw, and what can be chosen: the look, the range from one end to the other, whether it moves, repeats as tiles or is a height map. With a network wired in, what to change",
+      training:"quick|normal (default)|long: about 1, 1–3 and up to 8 minutes", rounds:"0–6 improvements of the examples at most (default 2)", reasoningEffort:"catalog reasoning_efforts; default low, which is cheap and good",
+    }, note:"Trains a small neural network for a game, on the user's device. A chat model writes a program that makes examples, the step checks them and the network learns from 512 of them. The training is free. Connect network to trained, trained2, trained3 or trained4 on game: the Game model is told what it shows and how to call it, and a game that never uses it is repaired. In the game's prompt say what it is for. Pictures are 32 × 32 and a little soft, so use it for water, fire, smoke, ground, height maps and simple creatures that should never look the same twice, not for sharp characters or text. network takes an earlier trainnet result to change. Optional: image, image2, … show what it should look like. Outputs: network (JSON), preview (a small demo page), image, sheet (samples), guide (how to use it) and report" },
     circuit:{ main:"prompt", fields:{
       model:"chat model id (optional, default "+RECOMMENDED_DEFAULTS.circuit[0]+", the only one that was tried)",
       prompt:"what the finished thing does: lights, buttons, sensors, motors, how it gets its power, how it is put together. With a circuit wired in, what to change",
@@ -37480,7 +37554,7 @@ $("signout").onclick = ()=> setKey(null);
       model:"chat model id (optional; only the marked ones are known to finish a game: "+Object.keys(GAME_BUILDERS).join(", ")+")",
       prompt:"the game: hero, goal, places, what is in the way, how to win and lose. With a game wired in, what to change",
       rounds:"0–8 repairs at most (default 3)", reasoningEffort:"catalog reasoning_efforts; default = the effort the model was tested with",
-    }, note:"One step makes a playable browser game. Wire the network output of collisionnet, effectsnet, steeringnet or voicenet to the matching role (collision, effects, steering or voice). Each is optional. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Use voicenet.network to game.voice to enable English speech, even for a narrator without a model. Ask for words and triggers. Other inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
+    }, note:"One step makes a playable browser game. Wire the network output of collisionnet, effectsnet, steeringnet or voicenet to the matching role (collision, effects, steering or voice). Each is optional. Wire the network output of trainnet to trained, trained2, trained3 or trained4 and say in the prompt what it is for. The model writes it, the step plays it and the model repairs it. It can draw its own map, characters and animations. Use voicenet.network to game.voice to enable English speech, even for a narrator without a model. Ask for words and triggers. Other inputs include image, image2, … for art and audio for sound. For animated sprites connect the sheet output of draw2d or spellforge to image and name the clips in the prompt. The sheet carries the layout. Use mesh, mesh2, … for 3D models with their animations and vid1, vid2, … for videos as cutscenes, backgrounds or screens in the world. Connect an earlier game to game to change it. Outputs are game (html), image (screenshot), map, cast (characters) and report." },
     vision:{ fields:{ model:"vision model id (optional)", q:"the question" } },
     decide:{ main:"question", fields:{
       model:"NanoGPT decision model id (optional; default perplexity/pplx-decider-v1.2, which sees images; liquid/d1 is text-only)",
@@ -37913,7 +37987,7 @@ $("signout").onclick = ()=> setKey(null);
         errs.push(`a wire ends at a port “${t}.${tp}” that a ${toN.type} node doesn't have`);
       else if(out && toN && NODE_TYPES[toN.type] && !inPortType(toN.type, tp).split(" or ").includes(out.type))
         errs.push(`a wire carries ${out.type} from “${l.from}” into “${l.to}”, which takes ${inPortType(toN.type, tp)}`);
-      else if(out && toN?.type==="game"){
+      else if(out && /^(game|trainnet)$/.test(toN?.type)){
         const problem = gameNetworkWire(fromN, fp, toN, tp);
         if(problem) errs.push(problem);
       }

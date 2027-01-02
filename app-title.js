@@ -36,7 +36,7 @@ function deriveTitle(graph){
     if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
   }
   if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
-  const assets = { collisionnet:"Collision Network", effectsnet:"Effects Network", steeringnet:"Steering Network",
+  const assets = { collisionnet:"Collision Network", effectsnet:"Effects Network", steeringnet:"Steering Network", trainnet:"Train Network",
     build3d:"Build 3D", spellforge:"Spell Forge", livingworlds:"Living Worlds" };
   const hardware = [...new Set(nodes.map(n=>({circuit:"Circuit",case:"Case",program:"Program"}[n.type])).filter(Boolean))];
   if(hardware.length) return hardware.length===1 ? hardware[0] : "Electronics project";

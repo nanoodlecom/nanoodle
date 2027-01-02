@@ -3,7 +3,7 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { caseDigest } from "./inventory.mjs";
 import { checkUploads, motionEdits } from "./probes.mjs";
-import { faceRequest } from "./surveys.mjs";
+import { faceRequest, trainRequest } from "./surveys.mjs";
 
 // These workflows only serialize settings. Never let the basic run turn a
 // Network recipe into a Game, even if a fixture gains a new node or wire.
@@ -86,7 +86,7 @@ export const samples = [
   "provider/video-sound#wired-words", "endpoint/requests#chat-with-system", "endpoint/requests#image",
   "endpoint/requests#video", "endpoint/requests#audio", "endpoint/requests#json",
   "media/game#ambiguous-part", "media/game#repeated-part", "media/game#repeated-file-section",
-  "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort",
+  "media/game#blind-model", "media/game#parts", "media/craft#draw2d-effort", trainRequest,
   "media/animated#build-and-bow", "media/humanoid#fit-below-the-collar",
   faceRequest, ...speechRefusals,
   "media/hardware#circuit-repair", "media/hardware#case", "media/hardware#program-repair",
@@ -217,6 +217,17 @@ export function basicCases(entries) {
           !Array.isArray(routes) || routes.length !== 1 || route?.status !== 400 || fixture.expect?.exit !== 1 ||
           Object.keys(route).some(k => !["method", "path", "times", "status", "json"].includes(k))) {
         throw new Error("Keep the Face Rig request refusal in basic mode and successful fits in the full suite.");
+      }
+      continue;
+    }
+    // A whole training takes about a minute in each executor. Keep the one
+    // request and its answer without a program.
+    if (id === trainRequest) {
+      const { graph, routes } = fixture, route = routes?.[0], said = route?.json?.choices?.[0]?.message?.content;
+      if (graph.nodes.length !== 1 || graph.nodes[0].type !== "trainnet" || !Array.isArray(routes) || routes.length !== 1 ||
+          typeof said !== "string" || /```|window/.test(said) || fixture.expect?.exit !== 1 ||
+          Object.keys(route).some(k => !["method", "path", "json"].includes(k))) {
+        throw new Error("Keep Train Network's answer without a program in basic mode and whole trainings in the full suite.");
       }
       continue;
     }
@@ -419,16 +430,19 @@ export function comparableTraces(previous, selected, traces) {
 }
 
 // The kit credits successful steps. For the basic request check only, count
-// Face Rig's deliberate HTTP failure after verifying that it reached the mock.
-// The full kit still requires a successful fit in each executor.
+// Face Rig's deliberate HTTP failure and Train Network's answer without a
+// program, after verifying that the request reached the mock. The full kit
+// still requires a successful fit and a whole training in each executor.
+const stopsAfterRequest = [[faceRequest, "facerig", "r", "http"], [trainRequest, "trainnet", "t", "empty-result"]];
 export function mockCoverage(result) {
-  const fit = result.cases.find(c => c.id === faceRequest);
   return Object.fromEntries(result.commands.map(({ name }) => {
     const table = Object.fromEntries(Object.entries(result.coverage[name]).filter(([, id]) => id));
-    const run = fit?.results[name], { requests, report } = run?.detail ?? {};
-    if (run?.status === "pass" && requests?.length === 1 && requests[0].method === "POST" &&
-        requests[0].path === "/api/v1/chat/completions" && report?.nodes?.r?.status === "error" &&
-        report.runError?.code === "http") table.facerig = faceRequest;
+    for (const [id, type, node, code] of stopsAfterRequest) {
+      const run = result.cases.find(c => c.id === id)?.results[name], { requests, report } = run?.detail ?? {};
+      if (run?.status === "pass" && requests?.length === 1 && requests[0].method === "POST" &&
+          requests[0].path === "/api/v1/chat/completions" && report?.nodes?.[node]?.status === "error" &&
+          report.runError?.code === code) table[type] = id;
+    }
     return [name, table];
   }));
 }

@@ -287,6 +287,7 @@
       "materialize": "function",
       "mediaArrayBuffer": "function",
       "modelStage": "function",
+      "networkPreview": "function",
       "parseNanoInvoice": "function",
       "planBranches": "function",
       "qrModules": "function",
@@ -303,6 +304,7 @@
       "soundFor": "function",
       "stageKit": "function",
       "topoSort": "function",
+      "trainerSource": "function",
       "tryTimedSoundtrack": "function",
       "voiceControls": "function",
       "voicePreview": "function",
@@ -369,6 +371,7 @@
       "sprite-stack-render",
       "steeringnet",
       "text",
+      "trainnet",
       "transcribe",
       "transitionimage",
       "transitionvideo",
@@ -442,6 +445,7 @@
       "sprite-stack-render",
       "steeringnet",
       "text",
+      "trainnet",
       "transcribe",
       "transitionimage",
       "transitionvideo",
@@ -1021,7 +1025,7 @@
       "aliases": [],
       "portAliases": {},
       "inputPorts": ["audio","collision","effects","game","steering","voice"],
-      "inputPortFamilies": ["^image\\d*$","^mesh\\d*$","^vid\\d*$"],
+      "inputPortFamilies": ["^image\\d*$","^mesh\\d*$","^trained\\d*$","^vid\\d*$"],
       "unsupportedInputPorts": [],
       "wireableFields": ["model","prompt","reasoningEffort","rounds","timeoutMs"],
       "runIf": true,
@@ -2048,6 +2052,36 @@
       "needs": [],
       "inputs": [{"field":"text","label":"Text","kind":"textarea"}],
       "settings": []
+    },
+    "trainnet": {
+      "title": "Train Network",
+      "runs": "network",
+      "aliases": [],
+      "portAliases": {},
+      "inputPorts": ["network"],
+      "inputPortFamilies": ["^image\\d*$"],
+      "unsupportedInputPorts": [],
+      "wireableFields": ["model","prompt","reasoningEffort","rounds","timeoutMs","training"],
+      "runIf": true,
+      "outputs": [
+        {"name":"network","type":"text"},
+        {"name":"preview","type":"game"},
+        {"name":"image","type":"image"},
+        {"name":"sheet","type":"image"},
+        {"name":"guide","type":"text"},
+        {"name":"report","type":"text"}
+      ],
+      "extraOutputPorts": [],
+      "outputPortFamilies": [],
+      "required": [],
+      "needs": ["chrome"],
+      "inputs": [{"field":"prompt","label":"What should it learn?","kind":"textarea"}],
+      "settings": [
+        {"field":"model","label":"Model","kind":"model"},
+        {"field":"rounds","label":"Improvements at most","kind":"number","default":"2"},
+        {"field":"reasoningEffort","label":"Reasoning effort","kind":"select","options":["default","low","medium","high"],"open":true,"default":"low"},
+        {"field":"training","label":"Training","kind":"select","options":["quick","normal","long"],"default":"normal"}
+      ]
     },
     "transcribe": {
       "title": "Transcribe",
@@ -3240,6 +3274,54 @@
       "widgets": {"testline":[{"type":"text","value":"Ready to play? Catch three stars!"}],"trycast":[{"type":"select-one","value":"","options":[""]}]},
       "saved": {}
     },
+    "trainnet": {
+      "title": "Train Network",
+      "modelKind": "chat",
+      "imageInputs": {"multi":true},
+      "inputs": [{"name":"network","type":"text"}],
+      "outputs": [
+        {"name":"network","type":"text"},
+        {"name":"preview","type":"game"},
+        {"name":"image","type":"image"},
+        {"name":"sheet","type":"image"},
+        {"name":"guide","type":"text"},
+        {"name":"report","type":"text"}
+      ],
+      "variants": {},
+      "accepts": [
+        "image",
+        "image0",
+        "image1",
+        "image10",
+        "image123",
+        "image2",
+        "image3",
+        "image48",
+        "image9",
+        "image99",
+        "model",
+        "network",
+        "prompt",
+        "reasoningEffort",
+        "rounds",
+        "runIf",
+        "training"
+      ],
+      "produces": ["guide","image","network","preview","report","sheet"],
+      "runnable": true,
+      "controls": {
+        "model": [{"type":"hidden","value":""}],
+        "prompt": [{"type":"textarea","value":""}],
+        "training": [{"type":"select-one","value":"normal","options":["quick","normal","long"]}],
+        "rounds": [{"type":"select-one","value":"2","options":["0","1","2","3","4","5","6"]}],
+        "reasoningEffort": [{"type":"select-one","value":"low","options":["default","low","medium","high"]}]
+      },
+      "sockets": {
+        "in": {"network":"network","image":"image","model":"text","prompt":"text"},
+        "out": {"network":"network","preview":"game","image":"image","sheet":"image","guide":"text","report":"text"}
+      },
+      "saved": {}
+    },
     "game": {
       "title": "Game",
       "modelKind": "chat",
@@ -3252,7 +3334,11 @@
         {"name":"collision","type":"text"},
         {"name":"effects","type":"text"},
         {"name":"steering","type":"text"},
-        {"name":"voice","type":"text"}
+        {"name":"voice","type":"text"},
+        {"name":"trained","type":"text"},
+        {"name":"trained2","type":"text"},
+        {"name":"trained3","type":"text"},
+        {"name":"trained4","type":"text"}
       ],
       "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
       "variants": {},
@@ -3287,6 +3373,10 @@
         "rounds",
         "runIf",
         "steering",
+        "trained",
+        "trained2",
+        "trained3",
+        "trained4",
         "vid",
         "vid0",
         "vid1",
@@ -5513,7 +5603,11 @@
           {"name":"collision","type":"text"},
           {"name":"effects","type":"text"},
           {"name":"steering","type":"text"},
-          {"name":"voice","type":"text"}
+          {"name":"voice","type":"text"},
+          {"name":"trained","type":"text"},
+          {"name":"trained2","type":"text"},
+          {"name":"trained3","type":"text"},
+          {"name":"trained4","type":"text"}
         ],
         "outputs": [{"name":"game","type":"game"},{"name":"image","type":"image"},{"name":"map","type":"image"},{"name":"cast","type":"image"},{"name":"report","type":"text"}],
         "variants": {},
@@ -5548,6 +5642,10 @@
           "rounds",
           "runIf",
           "steering",
+          "trained",
+          "trained2",
+          "trained3",
+          "trained4",
           "vid",
           "vid0",
           "vid1",
@@ -5563,6 +5661,42 @@
         "produces": ["cast","game","image","map","report"],
         "runnable": true,
         "primary": {"default":["game"]}
+      },
+      "trainnet": {
+        "title": "Train Network",
+        "imageInputs": {"multi":true,"re":{}},
+        "inputs": [{"name":"network","type":"text"}],
+        "outputs": [
+          {"name":"network","type":"text"},
+          {"name":"preview","type":"game"},
+          {"name":"image","type":"image"},
+          {"name":"sheet","type":"image"},
+          {"name":"guide","type":"text"},
+          {"name":"report","type":"text"}
+        ],
+        "variants": {},
+        "accepts": [
+          "image",
+          "image0",
+          "image1",
+          "image10",
+          "image123",
+          "image2",
+          "image3",
+          "image48",
+          "image9",
+          "image99",
+          "model",
+          "network",
+          "prompt",
+          "reasoningEffort",
+          "rounds",
+          "runIf",
+          "training"
+        ],
+        "produces": ["guide","image","network","preview","report","sheet"],
+        "runnable": true,
+        "primary": {"default":["network"]}
       },
       "draw2d": {
         "title": "Draw 2D",
@@ -6650,6 +6784,12 @@
         {"field":"take","kind":"select","def":"1","options":["1","2","3","4","5","6","7","8","0"]},
         {"field":"speed","kind":"number","min":0.25,"max":3,"step":"0.05","def":"1"}
       ],
+      "trainnet": [
+        {"field":"model","kind":"model"},
+        {"field":"training","kind":"select","def":"normal","options":["quick","normal","long"]},
+        {"field":"rounds","kind":"number","min":0,"max":6,"step":"1","def":"2"},
+        {"field":"reasoningEffort","kind":"select","def":"low","options":["default","low","medium","high"]}
+      ],
       "build3d": [
         {"field":"model","kind":"model"},
         {"field":"rounds","kind":"number","min":0,"max":6,"step":"1","def":"2"},
@@ -6992,6 +7132,7 @@
       "localskeleton": [{"field":"prompt","kind":"textarea","optional":true}],
       "skeleton": [{"field":"prompt","kind":"textarea","optional":true}],
       "build3d": [{"field":"prompt","kind":"textarea"}],
+      "trainnet": [{"field":"prompt","kind":"textarea"}],
       "facerig": [{"field":"prompt","kind":"textarea","optional":true}],
       "animated": [{"field":"prompt","kind":"textarea"}]
     },
@@ -8036,6 +8177,10 @@
         "steeringnet.style",
         "steeringnet.strength",
         "steeringnet.seed",
+        "trainnet.model",
+        "trainnet.training",
+        "trainnet.rounds",
+        "trainnet.reasoningEffort",
         "transcribe.model",
         "transcribe.language",
         "transcribe.output",
@@ -13034,6 +13179,49 @@
         "warnings": []
       }
     },
+    "media/craft#trainnet-no-code": {
+      "requests": [
+        {
+          "auth": true,
+          "body": {
+            "messages": [
+              {"content":{"length":4034,"sha256":"8ca0b3db5a6228710675caed654dd0f7fba48feecf34bd79cfeaad0c8dc8f7a4"},"role":"system"},
+              {"content":"BRIEF\nstone floors","role":"user"}
+            ],
+            "model": "m",
+            "reasoning_effort": "low",
+            "stream": true,
+            "stream_options": {"include_usage":true},
+            "temperature": 0.8
+          },
+          "headers": {"authorization":"Bearer","content-type":"application/json","x-api-key":true},
+          "method": "POST",
+          "path": "/api/v1/chat/completions"
+        }
+      ],
+      "exit": 1,
+      "report": {
+        "contract": 1,
+        "costExact": true,
+        "costUsd": 0.01,
+        "errors": [{"code":"empty-result","name":"Floor","nodeId":"t"}],
+        "gated": [],
+        "nodes": {
+          "t": {
+            "costUsd": 0.01,
+            "error": "the model answered without code for a set of examples for a small neural network. Try again, or choose a stronger model",
+            "runId": null,
+            "status": "error"
+          }
+        },
+        "outputs": {"Floor":null},
+        "payments": [],
+        "promptTrims": [],
+        "remainingBalance": null,
+        "runError": {"code":"empty-result"},
+        "warnings": []
+      }
+    },
     "media/face#fit-request": {
       "requests": [
         {
@@ -17665,7 +17853,7 @@
     "src/page-assets/lettering/fonts/rye-latin.woff2": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b",
     "src/page-assets/lettering/lettering.mjs": "4a97bcf61b814c68cb6e23fe4a1252879fcccfbcd080776b11303a9ce0361491",
     "src/page-assets/lettering/picker.mjs": "526d82361f1da09872b1461b0bc0254d9c2385c4372ce85fbd4eea1bf95bc967",
-    "src/page-assets/makers/page.html": "869a37900a3c1b4bdaa56c0fb812aad29324d29bda7da20d48ce7158c84a8d64",
+    "src/page-assets/makers/page.html": "96f116494c509151483d38fd5c016b853d04a9d605ad230f0df1d7112901f772",
     "src/page-assets/motion.mjs": "892c3354a16a53810ef599e2809bbe0d08519917a0ced48dfb8392f9df2269fe",
     "src/page-assets/motion/aurora.mjs": "4acb18d72f2c4029fb4412adc0771bf17d4a888255c68e47374a941b65d22a40",
     "src/page-assets/motion/butterfly.mjs": "20ef14c492c764c7eee9947b9a38f20668a1e6825bba7fc4a8b574ecc969d79b",
@@ -17794,7 +17982,7 @@
       "media/composite-layer": 8,
       "media/composite-positions": 6,
       "media/composite": 14,
-      "media/craft": 17,
+      "media/craft": 21,
       "media/depthshift": 11,
       "media/drawing": 10,
       "media/encoder": 3,
@@ -19256,6 +19444,10 @@
       "media/craft#draw2d-without-chrome": "mV7-ChtNTBPM2Ymc9fskjBdfoyN7UE18dCG7I4pxRGo",
       "media/craft#build3d-without-chrome": "eZgy3mtNASBJrq3IcEIW9uS-wzrmJwYUr8p01ANas54",
       "media/craft#json-format": "McyBGDzYnlmDATpMRJle1crbUCT2MtytYiT9oWP_9R0",
+      "media/craft#trainnet": "6Ipp_fRbv3MDfjPB9hJJsKbDAYcy0_D2U3s3O-20iZ4",
+      "media/craft#trainnet-no-code": "3oFbiQ3nsQYs85oiDhcgo0dk8UulcqkW2QrmrqdZ4o0",
+      "media/craft#trainnet-not-a-network": "MbGoIxCMvLO58U4vGYLvmnY01qzX9D04AQZEgb0RzFU",
+      "media/craft#trainnet-without-chrome": "FiiL9nC1wkyKj7HlsvdPvKbjpkQLSejWmhReBU3N4v0",
       "media/depthshift#defaults": "92B2GOpQrCOCPcr9TW6I3KB5dOo4TwyHQjMcj0AMU38",
       "media/depthshift#frames-and-fps": "WiETONQSMdc8RQelYIjEhAgQyqb6Ft4mnQrf6fvLdOo",
       "media/depthshift#odd-size": "K_zUobkowFFk7o4wSfMhn_fMn9K9t_9pcEigG3q_Cb4",
@@ -24677,6 +24869,8 @@
       "steeringnet-seed-not-a-number",
       "steeringnet-seed--1",
       "steeringnet-seed-10000",
+      "trainnet-rounds-not-a-number",
+      "trainnet-training-not-an-option",
       "transcribe-output-not-an-option",
       "transitionimage-effect-not-an-option",
       "transitionimage-mode-not-an-option",
@@ -24854,6 +25048,8 @@
       "wired-skeleton.prompt",
       "locked-text.text",
       "wired-text.text",
+      "locked-trainnet.prompt",
+      "wired-trainnet.prompt",
       "locked-tts.prompt",
       "wired-tts.prompt",
       "locked-tvideo.prompt",
@@ -25277,6 +25473,7 @@
       "media/composite-positions#removed-overlay",
       "media/composite-positions#whole-list",
       "media/craft#draw2d-effort",
+      "media/craft#trainnet-no-code",
       "media/face#fit-request",
       "media/face#speech-source-recording",
       "media/face#speech-source-game",
@@ -25434,6 +25631,7 @@
       "media/composite-positions#removed-overlay",
       "media/composite-positions#whole-list",
       "media/craft#draw2d-effort",
+      "media/craft#trainnet-no-code",
       "media/face#fit-request",
       "media/framing#left",
       "media/framing#bottom",

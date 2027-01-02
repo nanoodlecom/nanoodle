@@ -119,7 +119,7 @@ for (const mode of ["first", "upgrade", "offline", "many"]) {
   ctx.self.registration = { active: mode === "first" ? null : {} };
   const scripts = ["/articles.json", "/updates.json", "/vendor/next-action/schema.json",
     "/vendor/next-action/new-tool2.mjs", "/vendor/next-action/corpus/recipes.json", "/vendor/next-action/corpus/port-suggest.json",
-    "/i18n/es.js", "/i18n/ja.js", "/vendor/njs-engine.js", "/vendor/patchling-app.js",
+    "/i18n/es.js", "/i18n/ja.js", "/vendor/njs-engine.js", "/vendor/patchling-app.js", "/vendor/trainnet-worker.js",
     "/vendor/patchling/index.js", "/vendor/patchling/parity/prompts.js", "/vendor/motion/plan.mjs",
     "/vendor/holidays/new-year.mjs", "/vendor/holidays/stage.mjs",
     "/vendor/next-action/deoverlap.mjs", "/vendor/media-tools/media-tools.mjs", "/vendor/describe/graph-lines.mjs"];

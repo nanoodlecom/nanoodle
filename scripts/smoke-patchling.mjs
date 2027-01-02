@@ -206,9 +206,9 @@ await test("Describe: keep an unsupported card's fields private and preserve its
 await test("Describe (json): keep an unsupported card's fields private and preserve its wire", inJson(editAroundUnknownCard));
 await test("Describe: every port takes what its socket on the card takes, and every example passes", async () => {
   const bad = await e.page.evaluate(() => {
-    const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"] };
+    const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"], game:["game", "game"], network:["trainnet", "network"] };
     // The shared Network socket routes each producer to its own saved Game input.
-    const networks = { collision:"collisionnet", effects:"effectsnet", steering:"steeringnet", voice:"voicenet" };
+    const networks = { collision:"collisionnet", effects:"effectsnet", steering:"steeringnet", voice:"voicenet", trained:"trainnet" };
     for (const [type, model] of [...Object.keys(NODE_TYPES).map(k => [k]), ["model3d", "hyper3d/rigging"]]) {
       applyGraphData({ v:1, nodes:[{ id:"n1", type, x:0, y:0, fields:model ? { model } : {} }], links:[] });
       for (const { dataset:{ port, ptype } } of byId("n1").el.querySelectorAll('.port[data-dir="in"]')) {
@@ -218,7 +218,8 @@ await test("Describe: every port takes what its socket on the card takes, and ev
         });
         if (type === "game" && ptype === "network") {
           for (const [role, network] of Object.entries(networks)) {
-            if (!validate(...from.text, role).length) out.push(`game.${role} accepted plain text`);
+            // A trained network may come back from a saved text. The others have a card of their own.
+            if (!validate(...from.text, role).length !== (role === "trained")) out.push(`game.${role} misjudged plain text`);
             for (const source of Object.values(networks)) {
               const errors = validate(source, "network", role);
               if (source === network ? errors.length : !errors.length) out.push(`game.${role} misclassified ${source}`);

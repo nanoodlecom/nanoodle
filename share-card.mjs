@@ -9,7 +9,7 @@ const labels = {
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', trimvideo:'Trim video', overlayvideo:'Overlay video', soundtrack:'Soundtrack',
   animate2d:'Animate 2D', particles:'Particle backdrop', transitionimage:'Transition image', transitionvideo:'Transition video', motiondirector:'Motion director', vlettering:'Video lettering', lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
-  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', skeleton:'Skeleton', localskeleton:'Local Skeleton', moveset:'Moveset', build3d:'Build 3D', circuit:'Circuit', case:'Case', program:'Program', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D', voicenet:'Voice Network',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', splitsong:'Split song', videosound:'Sound for video', endpoint:'Custom endpoint', dupload:'Document input', game:'Game', draw2d:'Draw 2D', skeleton:'Skeleton', localskeleton:'Local Skeleton', moveset:'Moveset', build3d:'Build 3D', circuit:'Circuit', case:'Case', program:'Program', animated:'Animated', facerig:'Face Rig', lipsync3d:'Lip Sync 3D', voicenet:'Voice Network', trainnet:'Train Network',
 };
 // BEGIN PORT SYMBOLS
 const portSymbols = {
@@ -40,7 +40,7 @@ function terminal(type, inputs) {
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload','livingworlds'].includes(type)) return ['model3d'];
   if (type === 'game') return ['game'];
-  if (['collisionnet','effectsnet','steeringnet','voicenet'].includes(type)) return ['network'];
+  if (['collisionnet','effectsnet','steeringnet','voicenet','trainnet'].includes(type)) return ['network'];
   if (type === 'dupload') return ['document','text'];
   if (['build3d', 'case', 'animated', 'facerig', 'skeleton', 'localskeleton', 'moveset'].includes(type)) return ['model3d'];
   if (type === 'circuit') return ['image','model3d'];
