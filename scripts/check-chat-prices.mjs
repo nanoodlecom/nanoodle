@@ -47,6 +47,8 @@ check("chat/fastgpt#short", 0.015);
 check("chat/daily-co/phonellm-mini-alpha-2#standard", 0.000180005);
 check("chat/daily-co/phonellm-mini-alpha-2#short", 0.000016141005);
 check("chat/openai/gpt-oss-safeguard-20b#standard", 0.00017);
+check("chat/google/gemma-4-26b-a4b-it:thinking#standard", 0.000140625);
+check("chat/google/gemma-4-26b-a4b-it:thinking#short", 0.000014175);
 check("chat/qwen/qwen3.5-omni-plus#standard", null, null);
 check("chat/nano-gpt-help#standard", 0);
 check("chat/deepseek/deepseek-v4-flash-latest#standard", 0.000855);
