@@ -6325,13 +6325,16 @@ function cleanVoiceError(e){
   return e;
 }
 // the source's length from its metadata (no CORS needed); null when it can't be read in 10 s
-function cleanVoiceMediaSeconds(url, isVideo){
+function cleanVoiceMediaSeconds(url, isVideo, onSize){
   return new Promise(function(res){
     var el = null, done = false;
     function fin(v){ if(done) return; done = true; try{ el.removeAttribute("src"); el.load(); }catch(e){} res(v); }
     try{ el = document.createElement(isVideo ? "video" : "audio"); }catch(e){ res(null); return; }
     el.preload = "metadata"; el.muted = true;
-    el.onloadedmetadata = function(){ var d = el.duration; fin(isFinite(d) && d>0 ? d : null); };
+    el.onloadedmetadata = function(){
+      if(!done && onSize && el.videoWidth>0 && el.videoHeight>0) onSize({width:el.videoWidth, height:el.videoHeight});
+      var d = el.duration; fin(isFinite(d) && d>0 ? d : null);
+    };
     el.onerror = function(){ fin(null); };
     setTimeout(function(){ fin(null); }, 10000);
     el.src = url;
@@ -7673,6 +7676,7 @@ function videoSourceJob(p, fields){
   if(magixxPrice(p, fields)) return "magixx";
   if(p.billing==="source rate x source-video seconds (rounded up, billed for at least 2 s) + output rate x output seconds, never below the minimum rate x (source + output seconds)") return "source_output";
   if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
+  if(LANGUAGE_VIDEO_JOBS.has(fields?.model)) return fields.model;
   if(p.unit==="USD/input_video_second" && (p.per_second_by_resolution || p.minimum_billable_duration!=null)) return "measured";
   if(p.unit==="USD/driving_video_second") return "driving";
   if(p.unit==="USD/source_video_second") return "prorated";
@@ -7783,6 +7787,7 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
     if(!rate || !valid(lo, hi) || (!minimum && (seconds<lo || seconds>hi))) return null;
     return rate*(minimum ? lo : seconds);
   }
+  if(LANGUAGE_VIDEO_JOBS.has(key)) return languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive);
   if(key==="measured" || key==="driving" || key==="rounded"){
     const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
     const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
@@ -7853,6 +7858,48 @@ function videoSourceUsd(p, fields, key, dur, ctx, minimum=false){
   if(!Number.isInteger(dur) || dur<(low || 1) || (high!=null && dur>high)) return null;
   return rate*(dur + Math.max(Math.ceil(2*dur/3), Math.min(30, source)));
 }
+const LANGUAGE_VIDEO_JOBS = new Set(["veed/dubbing","veed/dubbing/pro","veed/reframe","veed/subtitles",
+  "ai-video-editor/video-translator","ai-video-editor/video-captioner"]);
+
+// Use the source, never the edit's output size. A portrait clip can be 1080p too.
+function above1080p(size, positive){
+  const w = positive(size?.width), h = positive(size?.height);
+  if(w && h) return Math.min(w, h)>1080;
+  const tier = typeof size?.resolution==="string" ? size.resolution.trim().toLowerCase() : "";
+  if(/^[1-9]\d*p$/.test(tier)) return parseInt(tier,10)>1080;
+  return /^(?:2|4|8)k$/.test(tier) ? true : null;
+}
+
+function languageVideoUsd(p, fields, key, seconds, ctx, minimum, positive){
+  const floor = p.minimum==null ? 0 : ["string","number"].includes(typeof p.minimum) ? _num(p.minimum) : null;
+  if(floor==null || floor<0) return null;
+  if(key!=="veed/subtitles"){
+    const minutes = key.startsWith("ai-video-editor/"), reframe = key==="veed/reframe";
+    const limit = positive(minutes ? p.maxMinutes : p.maxSeconds);
+    const rate = positive(minutes || reframe ? p.pricePerMinute : p.pricePerSecond);
+    if(!limit || !rate) return null;
+    if(seconds>limit*(minutes ? 60 : 1) && key!=="ai-video-editor/video-captioner") return null;
+    // Reframe rounds seconds before counting started minutes. Only Captioner truncates long clips.
+    const units = minutes ? Math.min(limit, Math.ceil(seconds/60))
+      : reframe ? Math.max(1, Math.ceil(Math.round(seconds)/60)) : Math.ceil(seconds);
+    return Math.max(floor, rate*units);
+  }
+  const low = positive(p.minimum_billable_seconds), high = positive(p.maximum_billable_seconds);
+  const base = positive(p.base_price_per_minute), large = positive(p.above_1080p_multiplier);
+  const animated = positive(p.dynamic_preset_multiplier), extra = positive(p.translation_surcharge_per_minute);
+  if(!low || high<low || seconds>high || !base || large<1 || animated<1 || !extra) return null;
+  const opts = fields.modelOpts || {}, param = ctx?.params?.preset;
+  const preset = opts.preset ?? ctx?.defaults?.preset ?? param?.default;
+  const label = Array.isArray(param?.options) && param.options.find(o=> o?.value===preset)?.label;
+  const dynamic = typeof label==="string" && label.trim() ? /\bdynamic\b/i.test(label) : null;
+  const above = above1080p(fields.inputVideoSize, positive);
+  const translation = opts.translation_language ?? ctx?.defaults?.translation_language ?? "";
+  if(typeof translation!=="string") return null;
+  // Unknown tiers use the lower rate for a picker floor and the higher one for a run estimate.
+  const rate = base*((above ?? !minimum) ? large : 1)*((dynamic ?? !minimum) ? animated : 1);
+  return Math.max(floor, Math.max(low, Math.ceil(seconds))*(rate+(translation.trim() ? extra : 0))/60);
+}
+
 function videoSourceFloor(p, fields, key, model){
   const sp = model?.supported_parameters, ctx = sp ? { params:sp.parameters || sp, defaults:sp.defaults } : model;
   const f = videoDefaultFields(fields, ctx);
@@ -7877,6 +7924,7 @@ function videoSourceAmount(usd){
 
 // Only inspect a link after the reader has opened it. Local uploads and
 // finished outputs can supply metadata as soon as the video is wired.
+const INPUT_VIDEO_SIZES = new Map();
 function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
   if(n && magixxPrice(pricing, fields)){
     const wired = {}, lengths = [];
@@ -7888,7 +7936,7 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
       wired[port] = true;
       if(port==="video" ? !magixxExtend(fields.modelOpts) : videoPortWord(port)==="refvideo"){
         const settings = sourceSettings?.get?.(l.from.node);
-        const seconds = videoLinkSeconds(l, g, settings);
+        const seconds = videoLinkFacts(l, g, settings).seconds;
         if(port==="video") inputVideoSeconds = seconds;
         else lengths.push(seconds);
       }
@@ -7908,9 +7956,10 @@ function inputVideoFieldsForNode(pricing, fields, n, g, sourceSettings){
   if(n && videoSourceJob(pricing, fields)==="with_video_reference" &&
       g?.links?.some(l=> l!==link && l.to.node===n.id && /^(video|refvideo\d*)$/.test(l.to.port)))
     return { ...fields, inputVideoSeconds:null, extraVideoInput:true };
-  return { ...fields, inputVideoSeconds:videoLinkSeconds(link, g, sourceSettings) };
+  const { seconds, size } = videoLinkFacts(link, g, sourceSettings);
+  return { ...fields, inputVideoSeconds:seconds, ...(fields?.model==="veed/subtitles" ? { inputVideoSize:size } : {}) };
 }
-function videoLinkSeconds(link, g, sourceSettings){
+function videoLinkFacts(link, g, sourceSettings){
   const source = link && g.nodes?.find(s=> s.id===link.from.node);
   // An editor can still show the previous result after a setting changed.
   // Its measured duration applies only when Run can reuse that result.
@@ -7921,14 +7970,16 @@ function videoLinkSeconds(link, g, sourceSettings){
   // was saved. Use the same fitted settings as the source's own quote.
   const hint = sourceSettings || (source && g.links.some(l=> l.to.node===source.id && l.to.port==="duration")
     && typeof effectiveModelFields==="function" ? effectiveModelFields(quoteVideoNode(source)) : source?.fields);
-  return videoPriceSeconds(hint?.duration, inputVideoMeasuredSecs(url));
+  return { seconds:videoPriceSeconds(hint?.duration, inputVideoMeasuredSecs(url)), size:INPUT_VIDEO_SIZES.get(url) || hint };
 }
 
 // Source-video billing is distinct from a requested output duration. Never use
 // maximum_seconds (an input limit) or the node's legacy five-second default as money.
 function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
   if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality && !videoSourceJob(pricing, fields))) return fields;
-  return { ...fields, inputVideoSeconds:videoPriceSeconds(source?.fields?.duration, measuredSeconds) };
+  const seconds = videoPriceSeconds(source?.fields?.duration, measuredSeconds);
+  if(fields?.model==="veed/subtitles") return { ...fields, inputVideoSeconds:seconds, inputVideoSize:source?.size || source?.fields };
+  return { ...fields, inputVideoSeconds:seconds };
 }
 function videoPriceSeconds(duration, measuredSeconds){
   const measured = _num(measuredSeconds), hint = typeof duration==="number" || typeof duration==="string" ? _num(duration) : null;
@@ -11528,7 +11579,7 @@ function inputVideoMeasuredSecs(url){
   if(!url || typeof url!=="string") return null;
   if(INPUT_VIDEO_SECS.has(url)) return INPUT_VIDEO_SECS.get(url);
   INPUT_VIDEO_SECS.set(url, null);
-  cleanVoiceMediaSeconds(url, true).then(function(seconds){
+  cleanVoiceMediaSeconds(url, true, size=> INPUT_VIDEO_SIZES.set(url, size)).then(function(seconds){
     if(!(seconds>0)) return;
     INPUT_VIDEO_SECS.set(url, seconds);
     graph.nodes.forEach(function(n){ if(NODE_TYPES[n.type]) updateNodePrice(n); }); refreshRunEstimate();
