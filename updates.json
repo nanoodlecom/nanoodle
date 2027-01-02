@@ -1,6 +1,10 @@
 [
   {
     "date": "2027-01-02",
+    "text": "New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate."
+  },
+  {
+    "date": "2027-01-02",
     "kind": "feature",
     "text": "Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network",
     "i18n": {
