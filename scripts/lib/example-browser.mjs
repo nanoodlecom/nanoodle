@@ -17,7 +17,7 @@ const lead = [
   'storyboard-penguin', 'lantern-night', 'idea-to-3d-model',
 ];
 const picks = [
-  'candle-light', 'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
+  'tidal-glow', 'candle-light', 'cast-set-prop', 'film-the-flip', 'day-to-night', 'product-spin-360',
   'foxglove', 'gingerbread-train', 'sketch-to-svg', 'clay-kitten', 'moon-scout', 'reframe-the-clip',
   'starport-radio', 'night-ferry-title', 'goblin-moves', 'link-in-hedges', 'glimmer-reef', 'sewn-name',
   'last-train-home', 'qr-in-your-colors',
@@ -111,6 +111,7 @@ const titles = {
 const terms = {
   'starport-radio': 'Starport Radio Voice Network cast character voices speech dialogue quiz ParticleGAN English local audio offline',
   'glimmer-reef': 'Glimmer Reef Game networks Collision Effects Steering physics particles enemy behavior ParticleGAN arcade',
+  'tidal-glow': 'Tidal Glow Train Network training neural network sprites generator enemies creatures underwater diving procedural ParticleGAN particle offline',
   'goblin-moves': 'Bracken Local Skeleton Moveset rig autorig animation clips humanoid GLB walk run jump ParticleGAN',
   'last-train-home': 'Particle backdrop weather rain city night music visualizer loop wallpaper ParticleGAN',
   'night-ferry-title': 'The Night Ferry Video lettering aurora opening titles caption text over video motion graphics',
@@ -165,7 +166,7 @@ const subjects = {
   design: 'candle-light night-ferry-title sewn-name link-in-hedges qr-in-your-colors pdf-to-particle-title crossing-cover particle-morph sketch-to-svg restore-the-photo one-photo-whole-campaign photo-to-editable-layers edit-with-references bilingual-tea-poster stitched-holiday-cards same-shot-three-looks one-prompt-looping-gif room-point grinder ink-transition character-sprites',
   motion: 'night-ferry-title last-train-home pdf-to-particle-title day-to-night blockout-to-shot one-prompt-looping-gif toast-flip film-the-flip pip-radio ink-transition particle-morph transition-video particle-backdrop moon-jelly thunder-loop animate-a-knight direct-a-sprite creator-ad storyboard-relay photo-to-video add-snow-to-a-clip tiny-world-film video-captioner vibemv-kid tin-robot lantern-score slice-3d score-three-scenes dub-the-clip foley-the-clip caption-the-clip repaint-the-clip',
   sound: 'starport-radio pip-radio echo-steps moon-scout radio-play video-captioner tiny-world-film clay-kitten porcelain-koi snowman-cookie rainy-window domino-material-sounds teacup-bakery score-three-scenes loop-a-soundtrack save-a-sound-bite caption-the-clip creator-ad',
-  game: 'starport-radio glimmer-reef goblin-moves pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
+  game: 'tidal-glow starport-radio glimmer-reef goblin-moves pip-radio echo-steps moon-scout foxglove foxglove-local thunder-loop animate-a-knight direct-a-sprite slice-3d idea-to-3d-model photo-to-game-ready-mesh mesh-diet character-sprites idea-to-playable-game build-a-3d-game product-shot-to-3d film-the-flip toast-flip fox-parts echo-check material-maps fox-view',
   writing: 'humanize-comment five-writers custom-endpoint caption-the-clip bar-chart-audit barcode-check say-it-back greeting choose-a-writer',
 };
 const groups = {
@@ -194,6 +195,7 @@ const films = {
   // These were announced with a clip. Show that same clip on the card.
   'starport-radio':'updates-media/starport-radio.mp4',
   'glimmer-reef':'updates-media/game-networks.mp4',
+  'tidal-glow':'updates-media/train-network.mp4',
   'goblin-moves':'updates-media/local-skeleton-moveset.mp4',
   'last-train-home':'updates-media/last-train-home.mp4',
   'night-ferry-title':'updates-media/words-in-lights.mp4',
@@ -299,6 +301,7 @@ export const handsOn = {
   'moon-scout':'examples/motion/moon-scout/',
   'starport-radio':'examples/face/starport-radio/',
   'glimmer-reef':'examples/game-networks/',
+  'tidal-glow':'examples/tidal-glow/',
   'character-sprites':'examples/iron-verdict/',
   'foxglove':'examples/atelier/foxglove/',
   'foxglove-local':'examples/atelier/#sakura',
@@ -319,7 +322,7 @@ const squares = {
 };
 
 export const workshop = Object.entries(json('workshop.json')).map(([slug, { file, ...copy }]) => {
-  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/|game-networks\/|humanoid\/|lettering\/|hardware\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
+  assert(/^(?:examples\/(?:motion\/(?:toast-flip\/)?|face\/|atelier\/|game-networks\/|humanoid\/|lettering\/|hardware\/|tidal-glow\/)[a-z0-9-]+(?:\.noodle-graph)?|guide\/crossing-cover)\.json$/.test(file));
   const graph = json('../' + file);
   assert(copy.edit && graph.nodes.some(n => n.id === copy.first && n.type !== 'comment'), slug);
   if (copy.demo) {

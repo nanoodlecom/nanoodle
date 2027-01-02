@@ -1,0 +1,46 @@
+:root { --pad: clamp(16px, 4vw, 60px); --side: clamp(300px, 26vw, 350px); --gap: clamp(24px, 4vw, 64px); }
+body { width: min(100% - 2 * var(--pad), 1340px); margin-inline: auto; }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  gap: var(--gap);
+  align-items: start;
+  margin: clamp(22px, 5vh, 60px) auto;
+}
+h1 { margin: 0 0 .65rem; font-size: clamp(2.3rem, 4.2vw, 4rem); }
+h2 { font-size: 1.4rem; font-weight: 800; margin: 0 0 .5rem; line-height: 1.3; }
+p { color: var(--muted); margin: 0 0 1.1rem; }
+strong { color: var(--ink); }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+[hidden] { display: none; }
+#stage { position: relative; aspect-ratio: 16 / 9; border: 1px solid #1d4257; border-radius: 16px; overflow: hidden; background: #061826; }
+#loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; }
+#loading[hidden] { display: none; }
+aside { padding-top: .8rem; }
+#net { height: 400px; padding: 8px; background: var(--panel); border-radius: 18px; border: 1px solid var(--line); color-scheme: dark; }
+.size { display: flex; justify-content: space-between; margin: 1rem 0 .7rem; align-items: baseline; }
+output { color: var(--ink); font-size: 1rem; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { background: var(--panel2); border-radius: 10px; border: 1px solid #454e66; min-height: 44px; font-weight: 720; line-height: 1.3; padding: .65rem .4rem; font-size: .95rem; }
+button:disabled { cursor: default; opacity: .6; }
+button:hover:enabled { border-color: var(--accent-ink); }
+#save { background: var(--accent); color: var(--bg); border-color: transparent; }
+#save:hover { background: var(--accent-ink); }
+.hint { margin: 14px 0 0; color: var(--dim); font-size: .89rem; }
+@media (max-width: 880px) {
+  main { display: block; }
+  aside { padding-top: 28px; }
+}
+@media (max-width: 540px) {
+  .page-links { gap: 8px; }
+  .page-links a:first-child { display: none; }
+  .page-links .page-tool { padding-inline: 10px; font-size: .85rem; }
+  main { margin-top: 18px; }
+  h1 { font-size: 2.15rem; }
+  p { margin-bottom: .8rem; font-size: .95rem; }
+  #stage { margin-inline: calc(-1 * var(--pad)); border-inline: 0; border-radius: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  main { display: block; }
+  #stage { aspect-ratio: auto; height: 98svh; }
+}

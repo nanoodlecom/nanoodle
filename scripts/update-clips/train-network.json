@@ -1,0 +1,63 @@
+{
+  "name": "train-network",
+  "entry": "Train a small network that draws for your game.",
+  "source": "train-network-raw.mp4",
+  "sourceNote": "The jellyfish example from Examples on nanoodle.com, opened and run in the editor. The two model answers are those of the real runs of 2027-01-02 behind examples/tidal-glow/, played back, so nothing was paid for the recording. The page trained the network again while it was filmed: 1500 steps, 32% closeness, every check holds. The wait is shortened. The Game step tested the recorded game with the network from this training, and the diver is steered with arrow keys.",
+  "width": 960,
+  "fps": 20,
+  "crf": 30,
+  "title": "Train Network",
+  "subtitle": "A small network learns to draw for your game",
+  "titleFrameAt": 22.75,
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "Sarah"
+  },
+  "cues": [
+    {
+      "at": 1.7,
+      "text": "Say what the network should learn, and press Run.",
+      "i18n": {
+        "es": "Di qué debe aprender la red y pulsa Ejecutar.",
+        "fr": "Dites ce que le réseau doit apprendre et appuyez sur Exécuter.",
+        "de": "Sag, was das Netz lernen soll, und klicke auf Ausführen.",
+        "pt": "Diga o que a rede deve aprender e clique em Executar.",
+        "ja": "ネットワークに学ばせたいものを書き、「実行」を押します。"
+      }
+    },
+    {
+      "at": 6.15,
+      "text": "It practices on your computer. Examples above, its own drawings below.",
+      "i18n": {
+        "es": "Practica en tu ordenador. Arriba los ejemplos, abajo sus propios dibujos.",
+        "fr": "Il s’exerce sur votre ordinateur. En haut les exemples, en bas ses propres dessins.",
+        "de": "Es übt auf deinem Computer. Oben die Beispiele, unten seine eigenen Zeichnungen.",
+        "pt": "Ela pratica no seu computador. Em cima os exemplos, embaixo os desenhos dela.",
+        "ja": "お使いのパソコン上で練習します。上が見本、下がネットワークの絵です。"
+      }
+    },
+    {
+      "at": 11.6,
+      "text": "Then change the tentacles and the color.",
+      "i18n": {
+        "es": "Después cambia los tentáculos y el color.",
+        "fr": "Changez ensuite les tentacules et la couleur.",
+        "de": "Ändere dann die Tentakel und die Farbe.",
+        "pt": "Depois mude os tentáculos e a cor.",
+        "ja": "次に、触手と色を変えてみましょう。"
+      }
+    },
+    {
+      "at": 17.85,
+      "text": "Game draws every jellyfish with it, and no two are the same.",
+      "i18n": {
+        "es": "Juego dibuja con ella cada medusa, y no hay dos iguales.",
+        "fr": "Jeu s’en sert pour dessiner chaque méduse, et aucune ne ressemble à une autre.",
+        "de": "„Spiel“ zeichnet damit jede Qualle, und keine gleicht der anderen.",
+        "pt": "Jogo desenha cada água-viva com ela, e não há duas iguais.",
+        "ja": "「ゲーム」はこれで1匹ずつクラゲを描きます。同じものはありません。"
+      }
+    }
+  ],
+  "extend": "freeze"
+}

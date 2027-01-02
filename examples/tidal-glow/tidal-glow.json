@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "jellyfish",
+      "type": "trainnet",
+      "name": "Jellyfish",
+      "x": 40,
+      "y": 60,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "prompt": "Round glowing jellyfish seen from the side on a see-through background, swimming in a loop. One setting for how long the tentacles are, one for the color from blue to pink.",
+        "training": "normal"
+      },
+      "w": 380
+    },
+    {
+      "id": "dive",
+      "type": "game",
+      "name": "Reef dive",
+      "x": 520,
+      "y": 60,
+      "fields": {
+        "model": "google/gemini-4-helium",
+        "rounds": 1,
+        "prompt": "A short underwater game. Steer a small diver with the arrow keys from the left to the treasure chest on the right, between drifting jellyfish. Every jellyfish comes from the trained network, each with its own color and tentacle length, and long tentacles are more dangerous. Three hits end the game."
+      },
+      "w": 420
+    }
+  ],
+  "links": [
+    {
+      "id": "w1",
+      "from": {
+        "node": "jellyfish",
+        "port": "network"
+      },
+      "to": {
+        "node": "dive",
+        "port": "trained"
+      }
+    }
+  ]
+}

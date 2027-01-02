@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -17,7 +19,7 @@ const playwright = await import(process.env.NANOODLE_PLAYWRIGHT ? pathToFileURL(
 const engine = process.env.NANOODLE_TEST_BROWSER || "chromium";
 assert.ok(["chromium", "firefox", "webkit"].includes(engine));
 // NANOODLE_TEST_BROWSER=firefox node scripts/smoke-game.mjs animated runs all four Animated journeys.
-const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires | trainEditor | trainApp | trainFile, humanoid | goblin, or all of them
+const only = process.argv[2]; // editor | humanoid | localSkeleton | goblin | app | networks | language | videos | file | craftEditor | craftApp | craftFile | animatedEditor | animatedFile | animatedExample | animatedWires | trainEditor | trainApp | trainFile | tidalGlow, humanoid | goblin, or all of them
 const shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "game");
 if (shots) mkdirSync(shots, { recursive:true });
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png" };
@@ -1070,6 +1072,11 @@ for(const dot of burst){x.fillStyle=dot.color; x.fillRect(dot.x+dot.vx*.1,dot.y+
     await craftInApp(page, page, e.asked);
     assert.deepEqual(e.errors, []); await e.close();
     return "a drawing, a 3D model and a 3D game in a downloaded app";
+  },
+  // The recorded game of the Train Network example has a page and a test of its own.
+  async tidalGlow() {
+    const { stdout } = await promisify(execFile)(process.execPath, [join(ROOT, "scripts/smoke-tidal-glow.mjs")], { timeout:120000 });
+    return stdout.trim();
   },
 };
 let failed = 0;

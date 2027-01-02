@@ -18,11 +18,11 @@
     <content type="text">New video model: MAGIXX — 4 to 30 second clips from 360p to 4K with dialogue, sound effects, ambience and music in one pass. Text-to-video, image-to-video with an optional last frame, reference-to-video, editing and extension in one model; generation runs $0.03 per second at 360p, $0.08 at 1080p and $0.15 at 4K, with editing at twice the rate.</content>
   </entry>
   <entry>
-    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-e99510309f9a</id>
-    <title type="text">Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network</title>
-    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-e99510309f9a"/>
+    <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-3f668bd5803d</id>
+    <title type="text">Train a small network that draws for your game. Open the jellyfish example, or choose Add node → Game → Train Network and say what to learn. A paid model writes examples, then the network learns on your computer for free. Play the finished game, where every jellyfish has its own color and tentacles. https://nanoodle.com/examples/tidal-glow/</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2027-01-02-3f668bd5803d"/>
     <updated>2027-01-02T00:00:00Z</updated>
-    <content type="text">Train a small network that draws for your game. Choose Add node → Game → Train Network and say what it should learn, like the sea from calm to storm. A paid model writes examples, then it learns on your computer for free. Connect it to Game for waves that never repeat. https://nanoodle.com/guide/run-headless#train-network</content>
+    <content type="html">Train a small network that draws for your game. Open the jellyfish example, or choose Add node → Game → Train Network and say what to learn. A paid model writes examples, then the network learns on your computer for free. Play the finished game, where every jellyfish has its own color and tentacles. https://nanoodle.com/examples/tidal-glow/ &lt;a class=&quot;workflow-link&quot; href=&quot;https://nanoodle.com/#example=tidal-glow&quot;&gt;Open workflow&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2027-01-02:changelog/2027-01-02-cb3b16ad54cd</id>
