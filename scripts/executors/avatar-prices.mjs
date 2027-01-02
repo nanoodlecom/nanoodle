@@ -116,6 +116,21 @@ function* heygen(model) {
   }
 }
 
+// A talking portrait can share a model with clip-only jobs. Check the
+// saved selection and both directions of a whole JSON settings override.
+function* modeChoice(model, key, clip, resolution, cost) {
+  if (!options(model, key).includes(clip)) throw new Error("Missing mode " + model.id + "/" + clip);
+  const fields = value => ({ resolution, modelOpts: { [key]: value } });
+  yield voice(model, 5, null, fields(clip), { tag: "needs-clip" });
+  for (const [saved, wired] of [[clip, "talking-avatar"], ["talking-avatar", clip]]) {
+    const row = voice(model, 5, wired === clip ? null : 5 * cost, fields(saved), { guess: true, tag: "wired-" + wired });
+    const text = JSON.stringify({ [key]: wired });
+    row.graph.nodes.unshift({ id: "opts", type: "text", fields: { text } });
+    row.graph.links.push({ id: "wire", from: { node: "opts", port: "text" }, to: { node: "v", port: "modelOpts" } });
+    yield row;
+  }
+}
+
 function* pruna(model) {
   for (const resolution of options(model, "resolution")) {
     const cost = rate(model.pricing.speed_per_second_by_resolution[resolution]);
@@ -124,7 +139,7 @@ function* pruna(model) {
       yield voice(model, seconds, amount, { resolution, modelOpts: { generation_mode: "talking-avatar" } },
         { guess: !Number.isInteger(seconds) });
     }
-    yield voice(model, 5, null, { resolution, modelOpts: { generation_mode: "lipsync" } }, { tag: "needs-clip" });
+    yield* modeChoice(model, "generation_mode", "lipsync", resolution, cost);
   }
 }
 
@@ -139,8 +154,10 @@ export function* sharedAvatar(model) {
       }
     }
   }
-  for (const mode of ["video-edit", "video-extend", "motion-control"]) {
-    yield voice(model, 5, null, { resolution: "720p", modelOpts: { mode } }, { tag: "needs-clip" });
+  const modes = p.talking_avatar ? ["video-edit", "video-extend"] : ["edit", "extend"];
+  const cost = rate((p.talking_avatar?.per_second_by_resolution ?? p.talking_avatar_per_second_by_resolution)["720p"]);
+  for (const mode of [...modes, "motion-control"]) {
+    yield* modeChoice(model, "mode", mode, "720p", cost);
   }
 }
 

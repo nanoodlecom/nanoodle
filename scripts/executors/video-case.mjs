@@ -15,7 +15,7 @@ export const options = (model, key) => model.supported_parameters.parameters[key
 export function example(model, fields, source, amount, {
   image = false, guess = false, divisor = 1, tag, dimensions, measure = false, type = "vedit",
 } = {}) {
-  const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
+  const id = [model.id, fields.modelOpts?.mode, fields.modelOpts?.generation_mode, fields.modelOpts?.task, fields.modelOpts?.variant, fields.resolution,
     fields.duration && "new-" + fields.duration, "source-" + source, fields.modelOpts?.reference_videos && "extra-reference", tag].filter(Boolean).join("/");
   const graph = {
     nodes: [
