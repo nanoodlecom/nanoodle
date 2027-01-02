@@ -1,5 +1,5 @@
-/* data-hash=90833f5a3ff1176b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-ddbb03a6fa8e (252 modules)
+/* data-hash=9f4bc241de55fd9c */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-55f70e477953 (253 modules)
 
 # Face animation model credits
 
@@ -257,7 +257,8 @@ const { NODE_TYPES, assertNodeRecord, displayName, isFieldWire, lockedNode, mate
 const { absoluteLink } = __req("content-url.mjs");
 const { canOmitOutput, COMPETING_INPUT_WIRES, conditionalNodes, linksBy } = __req("input-wires.mjs");
 const { deriveInputs, deriveOutputs, deriveSettings, inputLookup, mainPort, resolveInputKey, resolveSettingKey, settingLookup } = __req("io.mjs");
-const { MODEL_KINDS, modelOpts } = __req("catalog.mjs");
+const { catItem, MODEL_KINDS, modelOpts } = __req("catalog.mjs");
+const { fabricVersions } = __req("fabric.mjs");
 const { NanoClient } = __req("client.mjs");
 const { DEFAULT_MAX_CONCURRENCY, executeGraph, isMediaValue, noFile, TEXT_PORT, withWiredFrames } = __req("engine.mjs");
 const { inBrowserPage } = __req("browser-host.mjs");
@@ -284,7 +285,7 @@ const { takesList } = __req("picture-lists.mjs");
 const { checkPicturesPlanned, countsPictures, listAskedFor, pictureNumber, plannedList } = __req("picture-sets.mjs");
 const { plannedSpeech, speechOverride } = __req("speech-parts.mjs");
 const { checkRequirements, meshSource, REQUIRED_MEDIA_FIELD, soundTooLong } = __req("requirements.mjs");
-const { broughtTo, lacksList, plannedModel, plannedSettings, refuseAnswers, refuseUnread, sureText } = __req("planned-settings.mjs");
+const { broughtTo, lacksList, plannedModel, plannedSettings, refuseAnswers, refuseUnread, sureText, videoSelector } = __req("planned-settings.mjs");
 const { orPlain, ownSides } = __req("qr-code.mjs");
 const { knownPicture } = __req("known-picture.mjs");
 const { opensRunIf } = __req("run-only-if.mjs");
@@ -835,13 +836,14 @@ class Workflow {
       if (model !== undefined && !isWaiting) set = forNode(n.id, () => plannedSettings(n, stored, model, fieldWires(n), settingText, catalog));
       const later = new Set([...pending.get(n.id)].filter((port) => !Object.hasOwn(brought, port) && !set.known.has(port) && broughtTo(port, fieldWires(n), textOf) !== null));
       if (isWaiting) later.add("model"); // its list is asked for next, and then all this is checked again
-      // The provider wire wins over JSON model options. Its choice can be known even before a writer supplies the JSON.
-      let wiredProvider;
-      if (model === PIXVERSE_V7 && set.known.has("modelOpts.provider") && broughtTo("modelOpts.provider", fieldWires(n), settingText) != null) {
-        wiredProvider = set.fields.modelOpts?.provider;
+      // A selector wire wins over JSON model options, even before a writer supplies the JSON.
+      let wiredOptions;
+      const key = videoSelector(n.type, model, catalog), port = `modelOpts.${key}`;
+      if (key && set.known.has(port) && broughtTo(port, fieldWires(n), settingText) != null) {
+        wiredOptions = { [key]: set.fields.modelOpts?.[key] };
         brought.modelOpts = set.fields.modelOpts;
       }
-      settled.set(n.id, { node: { ...n, fields: { ...set.fields, ...brought } }, pending: later, wiredProvider });
+      settled.set(n.id, { node: { ...n, fields: { ...set.fields, ...brought } }, pending: later, wiredOptions });
     };
     // The settings of all steps first: what one step needs can depend on what another one makes. What is wrong with a
     // step that may never run is said at its turn.
@@ -853,12 +855,17 @@ class Workflow {
     const tools = [], films = [], sounds = [];
     const stillOf = (id) => (isStillRender(id, planned) ? byId.get(id).type : undefined);
     for (const n of certain) {
-      const { node, pending: later, wiredProvider } = settled.get(n.id), own = node.fields;
+      const { node, pending: later, wiredOptions } = settled.get(n.id), own = node.fields;
       const wires = inbound.get(n.id).filter((l) => !isField(n, l));
       const asFile = (l) => (TEXT_PORT.test(l.to.port) ? undefined : textOf(l)?.trim()); // a text where a file belongs
       const ports = new Map(wires.map((l) => [l.to.port, brings(l) && asFile(l) !== ""]));
       const heldBy = { split: textOf, compare: textOf, music: (l) => broughtTo(l.to.port, wires, textOf) }[n.type] ?? ((l) => heldMedia(l, byId, fields, pending));
       const media = new Map(wires.map((l) => [l.to.port, l.to.port === "circuit" ? textOf(l) : heldBy(l)]));
+      // An inline recording can arrive as text as well as from an upload.
+      if (n.type === "lipsync" && !media.get("audio") && fabricVersions(n.type, catItem(catalog, "video", own.model))) {
+        const audio = writtenTo("audio", wires)?.trim();
+        if (isDataUrl(audio)) media.set("audio", audio);
+      }
       const svg = new Map(wires.map((l) => [l.to.port, svgFrom(l, byId, fields, pending)]).filter(([, from]) => from));
       const lists = new Map();
       for (const { from, to } of wires) {
@@ -868,7 +875,7 @@ class Workflow {
       // The ports of a 3D step show the sides of the saved model.
       const sides = n.type === "model3d" && forNode(n.id, () => moveViews(Object.fromEntries(ports), fields.get(n.id).model, own.model, catalog));
       const knownLink = (port) => (own.model === MAGIXX ? magixxLink(media.get(port) ?? writtenTo(port, wires)) : undefined) ?? linkAt(n.id, port);
-      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink, wiredProvider,
+      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink, wiredOptions,
         hostPort: this._hostMedia ? () => {} : null, // check only, never host a file before its step runs
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
         spoken: spokenBy(n), promptCaps: this._promptCaps, taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
@@ -5000,6 +5007,7 @@ const { decideImageLimits, decideQuestionFor, decideMode } = __req("decide.mjs")
 const { checkDocument, checkKnownRequest } = __req("documents.mjs");
 const { endpointResolveTarget, endpointUrlOk } = __req("endpoint.mjs");
 const { NanoodleError } = __req("errors.mjs");
+const { fabricProblem, fabricVersion } = __req("fabric.mjs");
 const { EDIT_IMG_RE, CLIP_PORT_RE, IMG_PORT_RE, NODE_TYPES, SOUND_PORT_RE, VID_PORT_RE, optionalNode, portIdx } = __req("graph.mjs");
 const { checkFilmWords, checkFinish, checkWords } = __req("lettering.mjs");
 const { NO_CLIP, NO_SONG, NO_WISH } = __req("linked-sound.mjs");
@@ -5011,6 +5019,7 @@ const { checkInlineClip, isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
 const { checkJsonSettings, checkMeshes, checkPaintModel, placePictures, planPictures, settingsInUse } = __req("model3d-request.mjs");
 const { noEntry } = __req("model-lists.mjs");
 const { checkNeeds, checkPortCap } = __req("model-needs.mjs");
+const { videoSettings } = __req("model-settings.mjs");
 const { AUDIO_LYRICS_MODEL_RE, IMG_INPUT_ROLES, MESH_MODE_MODELS, PROMPT_OPTIONAL_RE, ruleFor } = __req("model-rules.mjs");
 const { checkMotion } = __req("motion.mjs");
 const { DESIGN_STEPS, checkDesignSources, designSettings } = __req("atelier/settings.mjs");
@@ -5203,7 +5212,7 @@ function checkCircuitInput(type, text) {
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
  * @param {object} node its `fields` as they will run
- * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, promptCaps?: Map<string, number>, pending?: Set<string>, wiredProvider?: string, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
+ * @param {{ ports: Map<string, boolean>, lists?: Map<string, number>, media?: Map<string, string>, link?: (port: string) => string|undefined, hostPort?: (port: string) => void, meshes?: (port: string) => string[], picture?: () => object, surePicture?: (port: string) => boolean, spoken?: string, promptCaps?: Map<string, number>, pending?: Set<string>, wiredOptions?: object, catalog?: object, textWired?: boolean, taken?: Set<string>, sources?: (port: string) => object[] }} given
  *   media: what a port will carry, where the graph already holds it.
  *   link: whether a port brings a "file", a "drawn" picture, an "http" or an "https" link or "words", where that is known (link-only.mjs).
  *   hostPort: note which wires the caller must give a public link before this step sends its request.
@@ -5217,7 +5226,7 @@ function checkCircuitInput(type, text) {
  *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
  *   about them is known yet.
  */
-function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, promptCaps, pending = new Set(), wiredProvider, catalog = null, textWired = false, taken, sources = () => [] }) {
+function checkRequirements(type, node, { ports, lists = new Map(), media = new Map(), link = () => undefined, hostPort, meshes = () => [], picture = () => ({}), surePicture, spoken, promptCaps, pending = new Set(), wiredOptions, catalog = null, textWired = false, taken, sources = () => [] }) {
   const f = node.fields || {};
   const known = (...fields) => fields.every((field) => !pending.has(field));
   const has = (port) => ports.get(port) === true;
@@ -5282,8 +5291,17 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   const entry = VIDEO_STEPS.has(type) && known("model") ? videoEntry(catalog, modelId(node)) : null, wired = entry ? [...ports.keys()].filter(has) : [];
   if (entry) checkFixedVideoInputs(type, entry, wired, {
     hasPrompt: hasPortOrField("prompt"), prompt: known("prompt") ? f.prompt : undefined,
-    opts: known("modelOpts", "modelOpts.provider") ? modelOpts(node) : { provider: wiredProvider },
+    opts: known("modelOpts", "modelOpts.provider") ? modelOpts(node) : wiredOptions ?? {},
   });
+  if (row && type === "lipsync") {
+    const opts = known("modelOpts", "modelOpts.version") ? modelOpts(node) : wiredOptions;
+    const version = opts ? fabricVersion(type, row, opts) : undefined;
+    if (version !== undefined) {
+      const resolution = known("resolution") ? videoSettings({ type, fields: f }, row, opts).send.resolution ?? opts.resolution : undefined;
+      const issue = fabricProblem(version, resolution);
+      if (issue) throw new NanoodleError(issue, { code: "invalid-setting" });
+    }
+  }
   if (entry && !known("modelOpts")) {
     checkEachJob(entry, (opts) => checkVideoPorts(type, entry, opts, wired));
     if (row) checkNeeds(type, row); // no setting can supply a port that the step lacks
@@ -5340,7 +5358,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
     if (known("model", "output")) transcriptFields(f.output, catItem(catalog, "audio", f.model), modelId(node));
     if (known("model", "language")) transcriptLanguage(modelId(node), f.language);
   }
-  checkHeldMedia(type, f, { media, ports, known, catalog });
+  checkHeldMedia(type, f, { media, ports, known, catalog, wiredOptions });
   if (type === "mask" && known("from")) checkMaskSource(picture(), f.from);
   if (type === "decide") checkDecide(f, { known, has, images: countPictures(count(IMG_PORT_RE), lists), limits: decideLimits(catalog, modelId({ type, fields: f })) });
   if (type === "model3d" && known("model")) checkModel3d(f, { known, has, ports, lists, count, hasPortOrField, catalog });
@@ -5389,7 +5407,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
  * The clips and pictures the graph itself holds that no request can carry. The steps refuse them too,
  * but by then an earlier step may have been paid for.
  */
-function checkHeldMedia(type, f, { media, ports, known, catalog }) {
+function checkHeldMedia(type, f, { media, ports, known, catalog, wiredOptions }) {
   const held = (port) => { const v = media.get(port); return typeof v === "string" && /^data:/i.test(v) ? v : ""; };
   const tooLarge = (message) => new NanoodleError(message, { code: "body-too-large" });
   // A sound can go out in a smaller copy.
@@ -5405,7 +5423,7 @@ function checkHeldMedia(type, f, { media, ports, known, catalog }) {
     if (known("duration")) videoOverlap(f.duration);
   }
   if (type === "overlayvideo" && known("start")) checkOverlayStart(f.start, held("video"));
-  if (known("model")) checkHeldLength({ type, fields: f }, media, catalog);
+  if (known("model")) checkHeldLength({ type, fields: f }, media, catalog, known("modelOpts", "modelOpts.version") || wiredOptions?.version !== undefined);
   if (type === "transcribe" && known("model")) checkHeldRecording(held("audio"), { model: modelId({ fields: f }), row: catItem(catalog, "audio", f.model) });
   // Other steps make a picture smaller. This one's has to keep the size of its mask.
   const source = ports.has("image") ? held("image") : known("image") && /^data:/i.test(f.image) ? f.image : "";
@@ -10128,6 +10146,34 @@ function linksBy(end, graph, nodes = graph.nodes) {
 
 __x.COMPETING_INPUT_WIRES = COMPETING_INPUT_WIRES; __x.competingInputIssues = competingInputIssues; __x.canOmitOutput = canOmitOutput; __x.isGate = isGate; __x.conditionalNodes = conditionalNodes; __x.linksBy = linksBy;
 });
+__def("fabric.mjs", function (__x, __req) {
+/** A Fabric row without version terms keeps the common video settings. */
+function fabricVersions(type, row) {
+  if (type !== "lipsync" || row?.id !== "veed-fabric-1.0") return;
+  const versions = row.pricing?.versions;
+  if (versions && typeof versions === "object" && !Array.isArray(versions) && Object.keys(versions).length) return versions;
+}
+
+/** Undefined for a common row, null for an unknown selection, otherwise the chosen version's price table. */
+function fabricVersion(type, row, opts) {
+  const versions = fabricVersions(type, row);
+  if (!versions) return;
+  const key = Object.hasOwn(opts ?? {}, "version") ? opts.version
+    : row.pricing.default_version ?? row.supported_parameters?.parameters?.version?.default ?? "1.0";
+  return typeof key === "string" && Object.hasOwn(versions, key) ? versions[key] : null;
+}
+
+function fabricProblem(version, resolution) {
+  if (!version) return "Choose a listed Fabric version.";
+  const rates = version.per_second_by_resolution;
+  if (resolution != null && rates && Object.keys(rates).length &&
+      (typeof resolution !== "string" || !Object.hasOwn(rates, resolution))) {
+    return "Choose a resolution supported by this Fabric version.";
+  }
+}
+
+__x.fabricVersions = fabricVersions; __x.fabricVersion = fabricVersion; __x.fabricProblem = fabricProblem;
+});
 __def("engine.mjs", function (__x, __req) {
 /**
  * Runs a prepared graph: each step starts when everything it depends on has settled, at most
@@ -13556,6 +13602,7 @@ __def("planned-settings.mjs", function (__x, __req) {
  */
 const { catItem, MODEL3D_IMAGE_DEFAULT, MODEL_KINDS } = __req("catalog.mjs");
 const { documentText } = __req("documents.mjs");
+const { fabricVersions } = __req("fabric.mjs");
 const { isFieldWire } = __req("graph.mjs");
 const { isMeshLink } = __req("model3d-request.mjs");
 const { PIXVERSE_V7 } = __req("pixverse.mjs");
@@ -13649,6 +13696,12 @@ function refuseAnswers(type, fields, model, wires, catalog) {
   if (kit) for (const { to } of into) checkSwitchWire(type, to.port, kit, own);
 }
 
+/** These video options affect which inputs can be sent as well as the price. */
+function videoSelector(type, model, catalog) {
+  if (model === PIXVERSE_V7 && MODEL_KINDS[type] === "video") return "provider";
+  if (type === "lipsync" && fabricVersions(type, catItem(catalog, "video", model))) return "version";
+}
+
 /** The steps of a graph for the estimate, with the model and the settings that such inputs give them. */
 function withKnownSettings({ nodes, links }, catalog, prepare = node => node) {
   const byId = new Map(nodes.map((n) => [n.id, n])), inbound = new Map(nodes.map((n) => [n.id, []]));
@@ -13661,15 +13714,15 @@ function withKnownSettings({ nodes, links }, catalog, prepare = node => node) {
     if (model === undefined) return node;
     // The run says what is wrong with a wire. The price is then the one of the saved settings.
     try {
-      // A PixVerse provider changes the rate. First replace the whole options object, then apply individual setting wires.
-      const json = model === PIXVERSE_V7 && MODEL_KINDS[node.type] === "video" ? broughtTo("modelOpts", wires, textOf) : null;
+      // First replace the whole options object, then apply individual setting wires.
+      const json = videoSelector(node.type, model, catalog) ? broughtTo("modelOpts", wires, textOf) : null;
       if (json != null) node = prepare({ ...node, fields: { ...fields, model, modelOpts: wiredFieldValue(node, "modelOpts", json) } });
       return { ...node, fields: plannedSettings(node, node.fields ?? {}, model, wires, textOf, catalog).fields };
     } catch { return node; }
   });
 }
 
-__x.sureText = sureText; __x.broughtTo = broughtTo; __x.refuseUnread = refuseUnread; __x.plannedModel = plannedModel; __x.storedSettings = storedSettings; __x.lacksList = lacksList; __x.plannedSettings = plannedSettings; __x.refuseAnswers = refuseAnswers; __x.withKnownSettings = withKnownSettings;
+__x.sureText = sureText; __x.broughtTo = broughtTo; __x.refuseUnread = refuseUnread; __x.plannedModel = plannedModel; __x.storedSettings = storedSettings; __x.lacksList = lacksList; __x.plannedSettings = plannedSettings; __x.refuseAnswers = refuseAnswers; __x.videoSelector = videoSelector; __x.withKnownSettings = withKnownSettings;
 });
 __def("qr-code.mjs", function (__x, __req) {
 /**
@@ -17317,6 +17370,7 @@ __def("model-settings.mjs", function (__x, __req) {
  */
 const { isAirModel } = __req("air.mjs");
 const { modelId, modelOpts } = __req("catalog.mjs");
+const { fabricVersion } = __req("fabric.mjs");
 const { ASPECT_RATIO_MODELS, EXTRA_IMAGE_SIZES, SAMPLE_COUNT_MODELS, TEMPERATURE_LOCKED_RE, ruleFor } = __req("model-rules.mjs");
 const { lostToMask, ownMask } = __req("own-mask.mjs");
 const { shapeOf, sidesOf, sourceShape } = __req("source-shape.mjs");
@@ -17554,6 +17608,7 @@ function sizeInShape(value, sizes, def) {
 function videoSettings(node, row, copies = modelOpts(node)) {
   const f = node.fields, sp = row?.supported_parameters, send = {}, notSent = [];
   const params = sp?.parameters ?? {};
+  const resolution = fabricVersion(node.type, row, copies)?.default_resolution;
   // Text→Video and Image→Video always have a length, and an aspect when no row says anything. Those go out unlisted too.
   const makesClip = node.type === "tvideo" || node.type === "ivideo";
   // One list of sizes can hold the shape, and the resolution too: "720*1280", "720p_9:16". It takes the place of an aspect.
@@ -17568,7 +17623,9 @@ function videoSettings(node, row, copies = modelOpts(node)) {
   } else if (!sp && !isUnset(f.size) && !("size" in copies)) notSent.push({ field: "size", value: f.size });
   for (const [field, keys] of VIDEO_KEYS) {
     const value = f[field], key = keys.find((k) => params[k]), always = field === "aspect" || field === "duration";
-    const choice = key && choiceOf(params[key], send.size ?? copies.size);
+    // Keep every listed tier so that a mismatched selection can be reported.
+    const param = key === "resolution" && resolution ? { ...params[key], default: resolution } : params[key];
+    const choice = key && choiceOf(param, send.size ?? copies.size);
     if (isUnset(value)) {
       const def = choice?.def;
       if (!isUnset(def) && (always || isUnset(copies[key]))) send[key] = def;
@@ -19286,6 +19343,7 @@ const { soundSeconds } = __req("audio-ops.mjs");
 const { catItem, modelId, modelOpts } = __req("catalog.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
+const { fabricVersion } = __req("fabric.mjs");
 const { soundPorts } = __req("fitted-sound.mjs");
 const { linkedSeconds } = __req("linked-sound.mjs");
 const { dataUrlBytes, isDataUrl } = __req("media.mjs");
@@ -19320,9 +19378,12 @@ function longestSound(row) {
  * The limit for this step, and the sounds that it holds for: the voices of an avatar and the sound of a video, but no
  * references. New lips for a clip end with the shorter of the two, so their sound can be longer.
  */
-function limited(n, inp, catalog) {
+function limited(n, inp, catalog, versionKnown = true) {
   const row = /^(?:tvideo|ivideo|vedit|lipsync)$/.test(n.type) ? catItem(catalog, "video", modelId(n)) : null;
-  const max = row && !(n.type === "vedit" && isSoundJob(modelOpts(n), { params: paramsOf(row) })) ? longestSound(row) : null;
+  // A writer can replace a saved 1.0 with 2.0, which takes a longer recording.
+  if (!row || (n.type === "vedit" && isSoundJob(modelOpts(n), { params: paramsOf(row) }))) return { sounds: [] };
+  const versionMax = versionKnown && fabricVersion(n.type, row, modelOpts(n))?.maximum_duration;
+  const max = Number.isFinite(versionMax) && versionMax > 0 ? versionMax : longestSound(row);
   if (!max) return { sounds: [] };
   const ports = new Set([...(n.type === "lipsync" ? ["audio"] : []), ...soundPorts(n, inp, catalog)]);
   return { max, sounds: [...ports].filter((port) => /^audio2?$/.test(port) && inp[port]).map((port) => inp[port]) };
@@ -19335,8 +19396,8 @@ function check(seconds, max) {
 }
 
 /** Before the run: the files that the graph holds, as long as their bytes say. */
-function checkHeldLength(n, media, catalog) {
-  const held = Object.fromEntries([...media].filter(([, url]) => isDataUrl(url))), { max, sounds } = limited(n, held, catalog);
+function checkHeldLength(n, media, catalog, versionKnown = true) {
+  const held = Object.fromEntries([...media].filter(([, url]) => isDataUrl(url))), { max, sounds } = limited(n, held, catalog, versionKnown);
   for (const url of sounds) check(statedSeconds(dataUrlBytes(url).bytes), max);
 }
 
@@ -45912,5 +45973,5 @@ __x.OPENING = OPENING;
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-ddbb03a6fa8e";
+  window.NanoodleEngine.version = "src-55f70e477953";
 })();
