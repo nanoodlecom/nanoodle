@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 import { clips, example, options, range, rate } from "./video-case.mjs";
 import { sourceJobs } from "./source-prices.mjs";
-import { avatarJobs, sharedAvatar } from "./avatar-prices.mjs";
+import { avatarJobs, sharedAvatar, voiceWires } from "./avatar-prices.mjs";
 
 // Test every offered output duration independently of the input. Every
 // third new second reduces the minimum source charge by one. Only 2.6
@@ -312,7 +312,10 @@ export function* videoPrices(models) {
   for (const [id, model] of Object.entries(models)) {
     const generate = generators.get(id);
     if (!generate || model.id !== id || model.pricing.currency !== "USD") throw new Error("Unreviewed price table for " + id);
-    yield* generate(model);
+    for (const row of generate(model)) {
+      yield row;
+      if (avatarJobs.has(id)) yield* voiceWires(row, silence);
+    }
     if (model.pricing.talking_avatar || model.pricing.talking_avatar_per_second_by_resolution) yield* sharedAvatar(model);
   }
   for (const id of generators.keys()) if (!Object.hasOwn(models, id)) throw new Error("Missing price table for " + id);

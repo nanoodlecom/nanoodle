@@ -144,6 +144,37 @@ export function* sharedAvatar(model) {
   }
 }
 
+// Static Text and Choice can supply WAV bytes directly. Reuse the
+// independently calculated price but force the SDKs to measure the media.
+// The selected Choice differs from its first item.
+const staticVoices = new Map([
+  ["pixverse/music-video/vibemv", [9.99, 10.01]],
+  ["lightricks/ltx-2.5/fast", [3, 5.1]],
+  ["lightricks/ltx-2.5/pro", [3, 5.1]],
+  ["davinci-magihuman", [3, 8]],
+  ["heygen/avatar-6", [8, 8.01]],
+  ["heygen/avatar-6/turbo", [8, 8.01]],
+  ["veed-fabric-1.0", [3.1, 120.01]],
+  ["pruna-ai/p-video-2-pro/text-to-video", [0.9, 2.1]],
+]);
+export function* voiceWires(row, silence) {
+  const { model, audioSeconds: seconds, graph } = row;
+  if (!staticVoices.get(model.id)?.includes(seconds)) return;
+  const f = graph.nodes.find(n => n.id === "v").fields;
+  if (model.id.startsWith("lightricks/") && Number(f.duration) !== 6) return;
+  if (model.id === "davinci-magihuman" && Number(f.duration) !== 5) return;
+  if (model.id === "veed-fabric-1.0" && (f.resolution !== "720p" || !["1.0", "2.0"].includes(f.modelOpts.version))) return;
+  const text = silence(seconds, 1000);
+  for (const type of ["text", "choice"]) {
+    const next = structuredClone(graph);
+    const voice = next.nodes.find(n => n.id === "voice");
+    voice.type = type;
+    voice.fields = type === "text" ? { text } : { options: silence(1, 1000) + "\n" + text, selected: text };
+    next.links.find(l => l.from.node === voice.id).from.port = "text";
+    yield { ...row, id: row.id + "/via-" + type, graph: next };
+  }
+}
+
 export const avatarJobs = new Map([
   ["bytedance-avatar-omni-human-1.5", perSecond],
   ["bytedance/omnihuman/v2", minimum],

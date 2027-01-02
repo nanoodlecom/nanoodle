@@ -183,7 +183,8 @@ export async function pagePrices(root, page, cases) {
         // Mark the label as inspected so the pages never load media.
         if (Object.hasOwn(row, "audioSeconds")) {
           for (const [id, seconds] of [["voice", row.audioSeconds], ["other", row.audio2Seconds]]) {
-            const url = graph.byId(id)?.fields.audio;
+            const fields = graph.byId(id)?.fields;
+            const url = fields?.audio ?? fields?.text ?? fields?.selected;
             if (!url) continue;
             if (seconds == null) audio?.delete(url);
             else audio?.set(url, seconds);

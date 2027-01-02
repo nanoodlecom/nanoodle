@@ -10,7 +10,7 @@ import { checkPrices, estimateCases, pagePrices } from "./executors/estimates.mj
 import { catalogUrl, checkProvider, legacyVideo, readVideoTerms, reviewedVideo } from "./executors/provider.mjs";
 import { markdown } from "./executors/summary.mjs";
 import { formatIndex, reviewInventory, videoInventory } from "./executors/video-inventory.mjs";
-import { priceInventory, videoPrices } from "./executors/video-prices.mjs";
+import { priceInventory, silence, videoPrices } from "./executors/video-prices.mjs";
 
 const tables = reviewedVideo(), standard = "bytedance/seedance-2.6", flash = standard + "-flash";
 const rows = Object.values(tables);
@@ -187,7 +187,7 @@ for (const id of Object.keys(legacy)) {
 const allPrices = current => videoPrices({ ...legacy, ...current });
 const cases = Array.from(allPrices(tables)), byId = new Map(cases.map(row => [row.id, row]));
 const inventory = priceInventory(cases);
-assert.equal(byId.size, 60359);
+assert.equal(byId.size, 60435);
 assert.deepEqual(Object.keys(inventory).sort(), [...Object.keys(tables), ...Object.keys(legacy)].sort());
 assert.throws(() => priceInventory([cases[0], cases[0]]), /Duplicate/);
 assert.notDeepEqual(priceInventory(cases.slice(1)), inventory);
@@ -336,6 +336,15 @@ quote("longcat-avatar-1.6/720p/source-null/voice-3.1/right-5.2/meanwhile", 0.48,
 quote("longcat-avatar-1.6/720p/source-null/voice-3.1/right-5.2/left_right", 0.80, "guess");
 quote("pruna-ai/p-video-2-pro/text-to-video/480p/source-null/voice-181", null);
 quote(standard + "/video-edit/720p/source-null/voice-5/needs-clip", null);
+const selectedVoice = quote(vibe + "/720p/new-5/source-null/voice-10.01/via-choice", 0.66);
+const choice = selectedVoice.graph.nodes.find(n => n.id === "voice");
+assert.equal(choice.type, "choice");
+assert.notEqual(choice.fields.options.split("\n")[0], choice.fields.selected);
+assert.equal(choice.fields.selected, silence(10.01, 1000));
+quote(fabric + "/720p/source-null/voice-120.01/1.0/via-text", null);
+quote(fabric + "/720p/source-null/voice-120.01/2.0/via-text", 14.52);
+quote(hey + "/1080p/source-null/voice-8/via-choice", 0.8, "guess");
+quote("lightricks/ltx-2.5/fast/720p/new-6/source-null/voice-5.1/via-text", 0.84, "guess");
 
 // Four implementations agreeing on exactly the same wrong quote must fail
 // independently, including the previous $1.90 result for this extension.
