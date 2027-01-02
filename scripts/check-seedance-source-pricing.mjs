@@ -317,6 +317,22 @@ for (const file of ['index.html','play.html']) {
   await check('video-extend',2,3,null,unavailable);
   for (const mode of ['video-edit','video-extend']) await check(mode,null,5,null);
 
+  // Aleph 2's five-second example is not a flat fee. It charges the exact
+  // source length and refuses clips outside the listed interval.
+  model = {id:'runwayml/aleph-2',params:{},supported_parameters:{parameters:{}},pricing:{
+    unit:'USD/source_video_second',price_per_second:0.37,price_per_5_seconds:1.85,
+    minimum_billable_duration:2,maximum_billable_duration:30,minimum:0.74,maximum:11.10
+  }};
+  if (!app) assert.equal(api.pickerRowPrice(model),'≥$0.74/clip');
+  await check(undefined,2,9,0.74);
+  await check(undefined,2.75,5,1.0175,{label:/1\.0175/});
+  await check(undefined,9,5,1.8685,{measured:5.05});
+  await check(undefined,30,5,11.1);
+  await check(undefined,undefined,5,null,{label:/0\.74.*Video duration needed/});
+  for(const length of [1.999,30.001]) await check(undefined,length,5,null,unavailable);
+  delete model.pricing.price_per_second;
+  await check(undefined,5,5,null,unavailable);
+
   // MAGIXX bills reference pictures separately from sound and first/last
   // frames. The first picture changes role in reference-to-video.
   const sp = magixx.supported_parameters;

@@ -48782,6 +48782,7 @@ window.NoodleApp = (function () {
     if(p.billing==="rate x (source-video seconds + output seconds), rounded up; standard bills the source for at least 2 s") return "variant";
     if(p.unit==="USD/input_video_second" && (p.per_second_by_resolution || p.minimum_billable_duration!=null)) return "measured";
     if(p.unit==="USD/driving_video_second") return "driving";
+    if(p.unit==="USD/source_video_second") return "prorated";
     const o = fields?.modelOpts || {}, mode = o.mode && o.mode!=="auto" ? o.mode : o.task || "";
     if(p.unit==="USD/rounded_source_second" && o.mode==="video-edit") return "rounded";
     if(p.unit==="USD/added_second" && o.mode==="video-extend") return "added";
@@ -48825,6 +48826,11 @@ window.NoodleApp = (function () {
     const at = rates=> typeof res==="string" ? positive(rates?.[res]) : null;
     const valid = (lo, hi)=> positive(lo) && positive(hi) && +lo<=+hi;
     const within = (n, lo, hi)=> Number.isInteger(n) && valid(lo, hi) && n>=lo && n<=hi;
+    if(key==="prorated"){
+      const rate = positive(p.price_per_second), lo = positive(p.minimum_billable_duration), hi = positive(p.maximum_billable_duration);
+      if(!rate || !valid(lo, hi) || (!minimum && (seconds<lo || seconds>hi))) return null;
+      return rate*(minimum ? lo : seconds);
+    }
     if(key==="measured" || key==="driving" || key==="rounded"){
       const lo = key==="rounded" ? p.min_seconds : p.minimum_billable_duration;
       const hi = key==="rounded" ? p.max_seconds : p.maximum_billable_duration;
@@ -48974,6 +48980,8 @@ window.NoodleApp = (function () {
   // wire. MAGIXX counts each input separately, including references saved in options.
   function videoRequestUsd(p, fields, audioOn, refCount, videoWired, nodeFilter, ctx){
     const f = videoDefaultFields(fields, ctx);
+    // Even a picker without a node or source must not quote the five-second example.
+    if(p.unit==="USD/source_video_second") return videoSourceUsd(p, f, "prorated", null, ctx);
     if(magixxPrice(p, f)) return magixxUsd(p, f, ctx, false, nodeFilter, videoWired, refCount);
     const mode = String(f.modelOpts?.mode || "");
     const refOn = refCount>0 || f.refVideos>0 || /reference/i.test(mode);
