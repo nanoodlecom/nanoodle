@@ -7,11 +7,13 @@ import { delimiter, dirname, join } from "node:path";
 import { packageFiles } from "./executors/package-files.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
 import { catalogKinds } from "./executors/model-inventory.mjs";
+import { catalogDifferences } from "./executors/contract.mjs";
+import { staleSchedule } from "./executors/scheduled-prices.mjs";
 import { gaps, lacks, ranOn } from "./executors/gaps.mjs";
 import { basicGroups } from "./executors/report.mjs";
 import { audioPrices } from "./executors/audio-prices.mjs";
 import { speechRequests } from "./executors/speech-requests.mjs";
-import { checkAudioCoverage, checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
+import { checkAudioCoverage, checkCatalogEvidence, checkSnapshot, expectedCommit, inspectionBatches, installCommands, installedFiles, installedPath,
   publicationFor } from "./ci-published-executors.mjs";
 
 const build = "0123456", commit = build + "7".repeat(33);
@@ -174,10 +176,14 @@ assert(Number.isSafeInteger(shared) && shared >= groups && groups > 0);
 const page = { pass: common, fail: 0 }, sdk = { pass: common + shared, fail: 0 };
 const surfaces = { editor: page, player: page, js: sdk, py: sdk };
 report.estimates = { shared, sourceVideo, chat, decision, audio, surfaces };
-report.videoCatalog = { models: Object.keys(provider).length, snapshot: provider, changes: [], duringRun: [] };
-const models = Object.fromEntries(catalogKinds.map(kind => [kind, 1]));
-const snapshot = Object.fromEntries(catalogKinds.map(kind => [kind, { sample: {} }]));
-report.modelCatalogs = { initial: models, models, snapshot, changes: [], duringRun: [], scheduled: [], staleSchedules: [] };
+const video = JSON.parse(readFileSync(new URL("./executors/video-index.json", import.meta.url)));
+report.videoCatalog = { models: Object.keys(video).length, initialSnapshot: video, snapshot: video, changes: [], duringRun: [] };
+const snapshot = JSON.parse(readFileSync(new URL("./executors/model-index.json", import.meta.url)));
+const models = Object.fromEntries(catalogKinds.map(kind => [kind, Object.keys(snapshot[kind]).length]));
+const at = Date.UTC(2027, 0, 1, 2);
+const staleSchedules = Object.keys(snapshot.chat).filter(id => staleSchedule(snapshot.chat[id], at));
+report.modelCatalogs = { initial: models, models, initialSnapshot: snapshot, snapshot, changes: [], duringRun: [],
+  initialChatObservedAt: at, chatObservedAt: at, scheduled: [], staleSchedules };
 checkedAtEnd.modelCatalogs = models;
 report.workflowFile = baseline.workflowFile;
 const { batches, inspections } = inspectionBatches(baseline);
@@ -212,6 +218,30 @@ for (const [group, field] of Object.entries(basicGroups)) {
   else assert.equal(report[group].js.pass, ids.length);
 }
 checkSnapshot(setup, report);
+
+// Numbers alone do not show a dropped field, a mid-run change or a wrong
+// discount annotation. Simulate these without accessing a live catalog.
+{
+  const changed = structuredClone(snapshot);
+  const id = "TEE/hy4.1-flash";
+  changed.chat[id].pricing.prompt *= 2;
+  const changes = catalogDifferences("modelCatalogs.chat", snapshot.chat, changed.chat);
+  const updated = { ...report.modelCatalogs, snapshot: changed, changes, duringRun: changes };
+  checkCatalogEvidence(report.videoCatalog, updated);
+  for (const patch of [{ changes: [] }, { duringRun: [] }, { initialSnapshot: undefined },
+    { changes: [{ ...changes[0], model: id + ".pricing" }] }, { chatObservedAt: at - 1 },
+    { scheduled: [changes[0].path] }, { staleSchedules: [...staleSchedules, id] }]) {
+    assert.throws(() => checkCatalogEvidence(report.videoCatalog, { ...updated, ...patch }),
+      /catalog|chat observation|scheduled price|stale pricing window/);
+  }
+  const first = { ...video, "returning.model": { defaults: { height: 768 } } };
+  const removed = JSON.parse(JSON.stringify(catalogDifferences("videoCatalog", first, video)));
+  const earlier = { ...report.videoCatalog, initialSnapshot: first, duringRun: removed };
+  checkCatalogEvidence(earlier, report.modelCatalogs);
+  for (const patch of [{ changes: removed }, { duringRun: [] }, { initialSnapshot: undefined }]) {
+    assert.throws(() => checkCatalogEvidence({ ...earlier, ...patch }, report.modelCatalogs), /video catalog/);
+  }
+}
 // The report and baseline could agree even if a speech batch was dropped
 // from both. Check the reviewed digests and catalog membership separately.
 const [batch] = speech;

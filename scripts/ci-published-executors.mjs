@@ -8,11 +8,12 @@ import { accessSync, constants, existsSync, globSync, lstatSync, mkdirSync, mkdt
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { differences } from "./executors/contract.mjs";
+import { catalogDifferences, differences } from "./executors/contract.mjs";
 import { packageFiles } from "./executors/package-files.mjs";
 import { deployment } from "./executors/deployment.mjs";
 import { reviewedVideo } from "./executors/provider.mjs";
-import { catalogKinds } from "./executors/model-inventory.mjs";
+import { catalogKinds, scheduledPaths } from "./executors/model-inventory.mjs";
+import { staleSchedule } from "./executors/scheduled-prices.mjs";
 import { deal, gapRounds, ranOn, tables } from "./executors/gaps.mjs";
 import { basicGroups } from "./executors/report.mjs";
 import { audioPrices } from "./executors/audio-prices.mjs";
@@ -166,6 +167,36 @@ export function checkAudioCoverage({ fixtures, basicCases }, counts) {
   }
 }
 
+// A dropped difference can leave every model count and test total intact.
+// Rebuild the changes from the two public reads and the checked-in indexes.
+// Missing values become absent keys when the command serializes the report.
+export function checkCatalogEvidence(video, others) {
+  const index = read(new URL("./executors/model-index.json", import.meta.url));
+  const changes = [], during = [];
+  const compare = (actual, expected, label) =>
+    assert.deepEqual(actual, JSON.parse(JSON.stringify(expected)), "Incomplete " + label);
+  assert(video.initialSnapshot && Object.keys(video.initialSnapshot).length, "Missing initial video catalog");
+  const videoIndex = read(new URL("./executors/video-index.json", import.meta.url));
+  compare(video.changes, catalogDifferences("videoCatalog", videoIndex, video.snapshot), "video catalog changes");
+  compare(video.duringRun, catalogDifferences("videoCatalog", video.initialSnapshot, video.snapshot), "video catalog changes during verification");
+  for (const kind of catalogKinds) {
+    const first = others.initialSnapshot?.[kind], path = "modelCatalogs." + kind;
+    assert(first && Object.keys(first).length === others.initial[kind], "Missing initial " + kind + " catalog");
+    catalogDifferences(path, index[kind], others.snapshot[kind], changes);
+    catalogDifferences(path, first, others.snapshot[kind], during);
+  }
+  compare(others.changes, changes, "model catalog changes");
+  compare(others.duringRun, during, "model catalog changes during verification");
+  const { initialChatObservedAt: start, chatObservedAt: end } = others;
+  assert(Number.isSafeInteger(start) && Number.isSafeInteger(end) && start > 0 && start <= end, "Missing chat observation times");
+  compare(others.scheduled, scheduledPaths(index.chat, others.snapshot.chat, end, changes), "scheduled price annotations");
+  const stale = new Set();
+  for (const [rows, at] of [[others.initialSnapshot.chat, start], [others.snapshot.chat, end]]) {
+    for (const [id, row] of Object.entries(rows)) if (staleSchedule(row, at)) stale.add(id);
+  }
+  compare(others.staleSchedules, [...stale], "stale pricing window annotations");
+}
+
 export function checkSnapshot(setup, report) {
   assert(report.ok === true && !report.progress && !report.error, "Expected a complete compatibility report");
   assert.equal(report.deployment.build, setup.build, "The deployment changed during installation");
@@ -246,6 +277,7 @@ export function checkSnapshot(setup, report) {
     const sample = changes.slice(0, 10).map(d => d.change + " " + d.path);
     throw new Error("Release files differ from source. " + sample.join(", "));
   }
+  checkCatalogEvidence(catalog, others);
 }
 
 async function verify(output) {

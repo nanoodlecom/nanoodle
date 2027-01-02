@@ -398,6 +398,11 @@ features, inputs and outputs, and route availability. The JSON keeps the
 exact `model` ID and relative `field` on each catalog change, including
 video. An empty field means a change to the whole listing. Read these two
 keys directly because model IDs and field names can both contain dots.
+The final report retains each catalog's first and last read in
+`initialSnapshot` and `snapshot`. The published release check recomputes
+both sets of differences. It also checks the chat pricing windows at the
+recorded observation times. Dropping a changed option or labeling a price
+increase as scheduled fails verification even if the totals still match.
 
 Keep unlisted chat models used by saved workflows in [chat-legacy.json](chat-legacy.json).
 This keeps their pricing and request tests while allowing a relisting to

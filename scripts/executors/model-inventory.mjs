@@ -56,13 +56,14 @@ async function inventory(kind, request) {
 
 // Annotate only exact price changes. A model ID or field can contain dots,
 // so leave ambiguous paths and all changes during verification for review.
-function scheduledPaths(baseline, current, observedAt, changes) {
+export function scheduledPaths(baseline, current, observedAt, changes) {
   const scheduled = [], paths = Map.groupBy(changes, change => change.path);
   for (const [id, row] of Object.entries(baseline ?? {})) {
     const transition = scheduledTransition(row, current[id], observedAt);
     if (!transition) continue;
     for (const { path } of differences("modelCatalogs.chat." + id, transition.before, transition.after)) {
-      if (paths.get(path)?.length === 1) scheduled.push(path);
+      const matches = paths.get(path);
+      if (matches?.length === 1 && matches[0].model === id) scheduled.push(path);
     }
   }
   return scheduled;
@@ -73,7 +74,7 @@ function scheduledPaths(baseline, current, observedAt, changes) {
 export async function checkCatalogs(check, previous, request, baseline = reviewed()) {
   const results = await Promise.allSettled(catalogKinds.map(kind => inventory(kind, request)));
   const models = {}, snapshot = {}, changes = [], duringRun = [], staleSchedules = [];
-  let scheduled = [];
+  let scheduled = [], chatObservedAt;
   for (const [index, kind] of catalogKinds.entries()) {
     const result = results[index];
     if (result.status === "rejected") {
@@ -87,11 +88,12 @@ export async function checkCatalogs(check, previous, request, baseline = reviewe
     catalogDifferences(path, baseline[kind], current, changes);
     if (previous?.[kind]) catalogDifferences(path, previous[kind], current, duringRun);
     if (kind === "chat") {
+      chatObservedAt = observedAt;
       scheduled = scheduledPaths(baseline.chat, current, observedAt, changes);
       for (const [id, row] of Object.entries(current)) if (staleSchedule(row, observedAt)) staleSchedules.push(id);
     }
   }
-  return { models, changes, duringRun, scheduled, staleSchedules, snapshot };
+  return { models, changes, duringRun, scheduled, staleSchedules, chatObservedAt, snapshot };
 }
 
 export function formatCatalogs(snapshot) {

@@ -43,7 +43,8 @@ export function reviewInventory(snapshot, previous, reviewed = JSON.parse(
   readFileSync(new URL("./video-index.json", import.meta.url)))) {
   const changes = catalogDifferences("videoCatalog", reviewed, snapshot);
   const duringRun = previous ? catalogDifferences("videoCatalog", previous.snapshot, snapshot) : [];
-  return { models: Object.keys(snapshot).length, changes, duringRun, snapshot };
+  return { models: Object.keys(snapshot).length, changes, duringRun, snapshot,
+    ...(previous && { initialSnapshot: previous.snapshot }) };
 }
 
 // Keep one model per line to make independent updates easy to review.

@@ -490,7 +490,8 @@ async function verify(options, temp) {
       const final = await checkCatalogs(compare("freshness.provider"), initialCatalogs);
       checkAudioTerms(final.snapshot.audio, compare("freshness.provider"));
       const staleSchedules = [...new Set([...state.modelCatalogs.staleSchedules, ...final.staleSchedules])];
-      state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models };
+      state.modelCatalogs = { ...final, staleSchedules, initial: state.modelCatalogs.models,
+        initialSnapshot: initialCatalogs, initialChatObservedAt: state.modelCatalogs.chatObservedAt };
       state.checkedAtEnd.modelCatalogs = final.models;
     }
     if (state.releases) {
