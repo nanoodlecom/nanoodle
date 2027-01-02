@@ -3547,7 +3547,7 @@ I18N.de = {
   "Design a candle light from a sketch":"Ein Kerzenlicht nach einer Skizze entwerfen",
   "Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.":"„Schaltung“ entwirft nach der Zeichnung eine Platine, „Gehäuse“ formt darum eine druckbare Kerze, und „Programm“ schreibt den Code, der sie flackern lässt.",
   "Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.":"Lies die erste Zeile jedes Berichts. Alle Prüfungen sind Simulationen. Noch keine Platine aus diesem Beispiel wurde gebaut, also lass sie vor dem Bestellen von jemandem ansehen.",
-  "Sketch you start from":"Skizze als Ausgangspunkt",
+  "Sketch you start from. No finished result has been recorded yet":"Skizze als Ausgangspunkt. Ein fertiges Ergebnis wurde noch nicht aufgezeichnet",
   "In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.":"Beschreibe in „What it should do“ dein eigenes kleines Gerät in zwei Sätzen. Ersetze „Sketch“ durch deine Zeichnung.",
   "circuit":"Schaltung",
   "schematic":"Schaltplan",

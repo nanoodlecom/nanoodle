@@ -240,7 +240,7 @@ function sourceTable(slug, nodes) {
 }
 const photos = {
   // The drawing that the example starts from. Nothing here comes from a run.
-  'candle-light': [['examples/previews/candle-light/sketch.webp', 'Sketch you start from']],
+  'candle-light': [['examples/previews/candle-light/sketch.webp', 'Sketch you start from. No finished result has been recorded yet']],
   ...libraryViews,
   'one-photo-whole-campaign': galleryPhotos('one-photo-whole-campaign', {
     'yuzu-tea.png':'Product photo', 'post.webp':'Square post', 'banner.webp':'Wide banner', 'poster.webp':'Portrait poster',

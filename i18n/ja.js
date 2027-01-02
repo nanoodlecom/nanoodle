@@ -3547,7 +3547,7 @@ I18N.ja = {
   "Design a candle light from a sketch":"スケッチからキャンドルライトを設計する",
   "Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.":"「回路」が図から基板を設計し、「ケース」が印刷できるキャンドルの形を作り、「プログラム」がゆらめきのコードを書きます。",
   "Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.":"各レポートの1行目を読んでください。確認はすべてシミュレーションです。この例の基板はまだ製作されていないため、注文の前に詳しい人に見てもらってください。",
-  "Sketch you start from":"もとになるスケッチ",
+  "Sketch you start from. No finished result has been recorded yet":"もとになるスケッチ。完成した結果はまだ記録されていません",
   "In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.":"What it should do に、作りたい小さな機器を2文で書きます。Sketch は自分の図に差し替えてください。",
   "circuit":"回路",
   "schematic":"回路図",

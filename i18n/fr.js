@@ -3547,7 +3547,7 @@ I18N.fr = {
   "Design a candle light from a sketch":"Concevoir une bougie lumineuse à partir d’un croquis",
   "Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.":"Circuit conçoit une carte d’après le dessin, Boîtier forme autour d’elle une bougie à imprimer et Programme écrit le code qui la fait vaciller.",
   "Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.":"Lisez la première ligne de chaque rapport. Toutes les vérifications sont des simulations. Aucune carte de cet exemple n’a été fabriquée : faites-la relire avant de commander.",
-  "Sketch you start from":"Croquis de départ",
+  "Sketch you start from. No finished result has been recorded yet":"Croquis de départ. Aucun résultat terminé n’a encore été enregistré",
   "In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.":"Dans What it should do, décrivez votre petit appareil en deux phrases. Remplacez Sketch par votre dessin.",
   "circuit":"circuit",
   "schematic":"schéma",

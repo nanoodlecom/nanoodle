@@ -3547,7 +3547,7 @@ I18N.pt = {
   "Design a candle light from a sketch":"Projete uma vela de luz a partir de um esboço",
   "Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.":"Circuito projeta uma placa a partir do desenho, Gabinete cria em volta dela uma vela para imprimir e Programa escreve o código que a faz tremular.",
   "Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.":"Leia a primeira linha de cada relatório. Todas as verificações são simulações. Nenhuma placa deste exemplo foi fabricada, então peça para alguém revisar antes de encomendar.",
-  "Sketch you start from":"Esboço de partida",
+  "Sketch you start from. No finished result has been recorded yet":"Esboço de partida. Ainda não foi registrado nenhum resultado concluído",
   "In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.":"Em What it should do, descreva seu próprio aparelho pequeno em duas frases. Troque Sketch pelo seu desenho.",
   "circuit":"circuito",
   "schematic":"esquema",
