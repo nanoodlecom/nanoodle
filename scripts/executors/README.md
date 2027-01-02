@@ -15,7 +15,8 @@ revisions and exits nonzero on a mismatch. Uncommitted site edits are included.
 Fetching sources and build dependencies needs a network connection. **The
 basic check needs no API key, GPU or inference.** The provider replies are
 fixtures served on loopback. The browser, image codecs and CLIs are real.
-Only `--full` runs the embedded models. Both modes work without a provider account.
+Only `--full` runs the embedded models and trains a network. Both modes
+work without a provider account.
 
 To compare the build **currently served by [nanoodle.com](https://nanoodle.com/)**
 with the latest executor sources, run
@@ -682,6 +683,14 @@ correct number of audio quotes on each surface.
   the mock returns HTTP 400 after receiving the four views. Each executor
   must report that one request, the error on Face Rig, no fitted output
   and zero charge. Only the full run checks a successful fit and its outputs.
+  Train Network accepts an existing network or creates a new one from
+  examples. The basic check rejects invalid saved data before a request.
+  For the new network, the mock chat reply contains no example code. Each
+  executor must send the expected request, report `empty-result` and stop
+  before training. A separate Game request describes the supplied networks
+  without sending their weights or source code. Its mock reply stops the
+  game before playback. These refusals cannot count as completed training
+  in `mockCoverage`. The full suite requires a successful local training run.
   Traces keep the request content type, authorization scheme and custom header
   names without recording credential values. For each multipart upload,
   the trace records the field name, filename, MIME type, byte length and
@@ -728,8 +737,8 @@ correct number of audio quotes on each surface.
   must stop before any provider request, including a paid predecessor.
   A coverage claim in the mock run or replay must identify a passing case
   in which that executor reports the named step as `done`.
-- Repeats successful examples, the Face Rig refusal and the mixed Motion
-  Director graph after removing saved inputs and settings and supplying
+- Repeats successful examples, the Face Rig, Train Network and Game
+  refusals and the mixed Motion Director graph after removing saved inputs and settings and supplying
   the same values through `--input` and `--set`. This catches a
   flag that passes validation but changes a request or an output. File inputs
   use actual fixture files. The second pass has to cover every provider and
