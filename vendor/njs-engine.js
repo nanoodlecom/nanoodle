@@ -1,5 +1,5 @@
-/* data-hash=e04e8670ae43f318 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-e500e653ec29 (250 modules)
+/* data-hash=1ccb14563b5846cc */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-a3a9d4d34d47 (251 modules)
 
 # Face animation model credits
 
@@ -267,6 +267,7 @@ const { DESIGN_STEPS } = __req("atelier/settings.mjs");
 const { hasTimes } = __req("lettering.mjs");
 const { isLocalLink } = __req("local-link.mjs");
 const { sureLinks } = __req("link-only.mjs");
+const { MAGIXX, magixxLink } = __req("magixx.mjs");
 const { isDataUrl, isSvgUrl, MediaRef, MEDIA_INLINE_MAX } = __req("media.mjs");
 const { checkHeld, heldTooLarge } = __req("fitted-sound.mjs");
 const { limitsMatter } = __req("long-recording.mjs");
@@ -857,7 +858,8 @@ class Workflow {
       }
       // The ports of a 3D step show the sides of the saved model.
       const sides = n.type === "model3d" && forNode(n.id, () => moveViews(Object.fromEntries(ports), fields.get(n.id).model, own.model, catalog));
-      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: (port) => linkAt(n.id, port),
+      const knownLink = (port) => (own.model === MAGIXX ? magixxLink(media.get(port) ?? writtenTo(port, wires)) : undefined) ?? linkAt(n.id, port);
+      const given = { ports: sides ? new Map(Object.entries(sides)) : ports, lists, media, svg, link: knownLink,
         hostPort: this._hostMedia ? () => {} : null, // check only, never host a file before its step runs
         meshes: (port) => wiredMeshes(wires.filter((l) => l.to.port === port && brings(l)), (id) => byId.get(id), (id) => (inbound.get(id).length ? null : fields.get(id))), picture: () => knownPicture(n.id, pictures), pending: later, catalog,
         spoken: spokenBy(n), promptCaps: this._promptCaps, taken: new Set(outbound.get(n.id).map((l) => l.from.port)), textWired: outbound.get(n.id).some((l) => l.from.port === "text"),
@@ -3277,6 +3279,7 @@ const { loraParams } = __req("lora.mjs");
 const { checkJsonSettings, glbSetting, meshFor, placePictures, planPictures, settingsInUse, unopenedMesh } = __req("model3d-request.mjs");
 const { withKinds } = __req("model3d-result.mjs");
 const { chatSettings, imageSettings, notSentMessage, videoSettings } = __req("model-settings.mjs");
+const { MAGIXX, magixxLink } = __req("magixx.mjs");
 const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, portIdx, soundPorts } = __req("graph.mjs");
 const { linkKind } = __req("link-only.mjs");
 const { checkedLink } = __req("public-link.mjs");
@@ -4245,7 +4248,8 @@ const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [t
   // A job that is only picked up was checked when it was sent, and a page that was opened again has no more than its id.
   if (type === "model3d" && ctx?.resume) return run(n, inp, ctx);
   const hosted = ctx?.hostMedia ? new Set() : null;
-  checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link: (port) => linkKind(inp[port]), meshes: ctx?.heldMeshes, catalog: ctx?.catalog, promptCaps: ctx?.promptCaps, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
+  const link = (port) => n.fields?.model === MAGIXX ? magixxLink(inp[port]) : linkKind(inp[port]);
+  checkRequirements(type, n, { ports: deliveredPorts(inp), hostPort: hosted && ((port) => hosted.add(port)), lists: deliveredLists(inp), link, meshes: ctx?.heldMeshes, catalog: ctx?.catalog, promptCaps: ctx?.promptCaps, textWired: ctx?.textWired, taken: ctx?.taken, sources: ctx?.sources });
   if (hosted?.size) {
     // Other consumers and the result keep the original media. A link may be valid for this one call only.
     inp = { ...inp };
@@ -11440,6 +11444,7 @@ const { NanoodleError } = __req("errors.mjs");
 const { decideMode } = __req("decide.mjs");
 const { IMG_PORT_RE, portIdx } = __req("graph.mjs");
 const { MOTION_FILMS } = __req("io-specs.mjs");
+const { MAGIXX, MAGIXX_MEDIA_LINK, MAGIXX_SOUND_LINK } = __req("magixx.mjs");
 const { CLIP_FILE, SONG_FILE } = __req("linked-sound.mjs");
 const { jsNumber } = __req("values.mjs");
 const { videoPortWithFile } = __req("video-reference.mjs");
@@ -11520,7 +11525,11 @@ function checkLinks(type, node, { has, known, link, catalog }) {
 }
 
 /** The same for the extra inputs of a video step with these options. `wired`: the ports that bring something. */
-function checkVideoLinks(type, it, opts, wired, link) {
+function checkVideoLinks(type, it, opts, wired, link, original = link) {
+  if (it.id === MAGIXX) for (const port of wired) {
+    if (/^refaudio\d*$/.test(port) && /^(?:http|file|drawn|words)$/.test(link(port))) throw refusal(MAGIXX_SOUND_LINK);
+    if (/^ref(?:video)?\d*$/.test(port) && /^(?:http|words)$/.test(original(port))) throw refusal(MAGIXX_MEDIA_LINK);
+  }
   if (type === "vedit" && wired.includes("background")) {
     if ((opts.output_format || "mp4") !== "mp4") throw refusal("Choose MP4 to use a background image.", "invalid-setting");
     if (/^(?:file|http|drawn)$/.test(link("background"))) throw refusal("Use the sample background or connect an image with a public HTTPS URL.");
@@ -11530,6 +11539,169 @@ function checkVideoLinks(type, it, opts, wired, link) {
 }
 
 __x.linkKind = linkKind; __x.textKind = textKind; __x.sureLinks = sureLinks; __x.checkLinks = checkLinks; __x.checkVideoLinks = checkVideoLinks;
+});
+__def("magixx.mjs", function (__x, __req) {
+/**
+ * MAGIXX uses one catalog row for five jobs. An edit needs an explicit source mode. A first frame wins
+ * over references in auto, so ask for reference-to-video when both are present. The provider then
+ * counts that picture as @image_1, although it still travels in the first-frame field.
+ */
+const { isLocalLink } = __req("local-link.mjs");
+const { _num } = __req("price-tables.mjs");
+
+const MAGIXX = "wavespeed-ai/magixx";
+const MAGIXX_BAD_JOB = "Choose a mode and task that match this step.";
+const MAGIXX_SOUND_LINK = "Use a public HTTPS link for each reference sound.";
+const MAGIXX_MEDIA_LINK = "Use public HTTPS links or uploaded files for reference images and videos.";
+
+const has = (value) => value != null && value !== "";
+const refs = [
+  ["reference_images", /^ref\d*$/], ["reference_videos", /^refvideo\d*$/], ["reference_audios", /^refaudio\d*$/],
+];
+
+/** The same link check for saved references, known text and files delivered by a run. */
+function magixxLink(value) {
+  if (Array.isArray(value)) return value.some((item) => magixxLink(item) === "words") ? "words" : "file";
+  if (typeof value !== "string" || !value) return undefined;
+  if (/^data:/i.test(value)) return "file";
+  if (!/^https:\/\//i.test(value) || !URL.canParse(value) || isLocalLink(value)) return "words";
+  const { username, password } = new URL(value);
+  return username || password ? "words" : "https";
+}
+
+function magixxMode(type, opts, references) {
+  if (has(opts?.mode) && opts.mode !== "auto") return opts.mode;
+  if (type === "vedit") return opts?.task === "extend" ? "video-extend" : "video-edit";
+  return references ? "reference-to-video" : "auto";
+}
+
+/** Collapse aliases in modelOpts. A wire replaces all spellings of its input. */
+function magixxOptions(type, it, opts, wired) {
+  const out = { ...opts };
+  delete out.model; // keep the request on the model whose options and prices were checked
+  delete out.prompt; // the step's required prompt has already been fitted to the catalog limit
+  for (const key of ["mode", "task", "seed", "generate_audio"]) {
+    const value = out[key], text = typeof value === "string" ? value.trim() : value;
+    if (!has(text)) delete out[key];
+    else if (key === "seed" && typeof text === "string" && /^[+-]?\d+$/.test(text)) out.seed = Number(text);
+    else if (key === "generate_audio" && ["string", "number"].includes(typeof text)) {
+      if (/^(true|yes|on|1)$/i.test(text)) out.generate_audio = true;
+      if (/^(false|no|off|0)$/i.test(text)) out.generate_audio = false;
+    }
+  }
+  for (const key of ["imageUrl", "lastImageUrl", "videoUrl", ...refs.map(([name]) => name)]) {
+    const names = [key, ...(it.params[key]?.aliases || [])];
+    const value = names.map((name) => out[name]).find(has);
+    for (const name of names) delete out[name];
+    if (!has(value)) continue;
+    const list = refs.find(([name]) => name === key);
+    if (list) {
+      if (wired.some((wire) => list[1].test(wire))) continue;
+      let entries = value;
+      if (typeof value === "string") {
+        try { entries = JSON.parse(value); } catch { /* the check below rejects malformed lists */ }
+      }
+      if (!Array.isArray(entries)) out[key] = value;
+      else if (entries.length) out[key] = entries;
+    } else if (!(key === "imageUrl" && type === "ivideo") && !(key === "videoUrl" && type === "vedit") &&
+        !(key === "lastImageUrl" && wired.includes("endframe"))) out[key] = value;
+  }
+  const references = refs.some(([key, test]) => has(out[key]) || wired.some((wire) => test.test(wire)));
+  const mode = magixxMode(type, out, references);
+  if (mode !== "auto") out.mode = mode;
+  if (type === "vedit") {
+    delete out.aspect;
+    delete out.aspect_ratio;
+    if (mode === "video-edit") {
+      delete out.duration;
+      delete out.seconds;
+    }
+  }
+  return out;
+}
+
+/** Refuse inconsistent choices before paying. The forecast can use the same test without throwing. */
+function magixxProblem(type, it, opts, wired) {
+  const mode = magixxMode(type, opts), source = type === "vedit", image = type === "ivideo";
+  const extend = mode === "video-extend", reference = mode === "reference-to-video";
+  const fits = source ? extend || mode === "video-edit" : (image || type === "tvideo")
+    && (mode === "auto" || reference || mode === (image ? "image-to-video" : "text-to-video"));
+  if (!fits || (has(opts.task) && opts.task !== (source ? extend ? "extend" : "edit" : "generate"))) {
+    return [MAGIXX_BAD_JOB, "invalid-setting"];
+  }
+  const { min = -1, max = 2147483647 } = it.params.seed || {};
+  if (has(opts.seed) && !(Number.isInteger(opts.seed) && opts.seed >= min && opts.seed <= max)) {
+    return [`Choose a seed from ${min} to ${max}.`, "invalid-setting"];
+  }
+  if (has(opts.generate_audio) && typeof opts.generate_audio !== "boolean") return ["Turn Generate sound on or off.", "invalid-setting"];
+  if (has(opts.imageUrl) || has(opts.videoUrl) || (!image && has(opts.lastImageUrl))) {
+    return ["Use a matching step for the source video or first frame.", "unsupported-model-input"];
+  }
+  let any = false;
+  for (const [key, test] of refs) {
+    const list = opts[key] ?? [], audio = key === "reference_audios";
+    const cap = (it.params[key]?.max_items ?? (key === "reference_images" ? 10 : 3)) - (image && key === "reference_images" ? 1 : 0);
+    if (!Array.isArray(list) || list.length > cap || list.some((file) => typeof file !== "string" || !file.trim())) {
+      return [`Use up to ${cap} entries in ${key}.`, "invalid-setting"];
+    }
+    const count = list.length + wired.filter((wire) => test.test(wire)).length;
+    if (!count) continue;
+    any = true;
+    if (count > cap || (source && (key === "reference_videos" || (audio && !extend)))) {
+      return ["This mode does not take those references.", "unsupported-model-input"];
+    }
+    if (list.some((file) => audio ? magixxLink(file) !== "https" : magixxLink(file) === "words")) {
+      return [audio ? MAGIXX_SOUND_LINK : MAGIXX_MEDIA_LINK, "invalid-input"];
+    }
+  }
+  if (reference && !image && !any) return ["Reference-to-video needs a reference image, video or sound.", "missing-input"];
+  if (!source && !reference && any) return ["This mode does not take references. Pick reference-to-video or remove the references.", "unsupported-model-input"];
+  if (reference && (wired.includes("endframe") || has(opts.lastImageUrl))) {
+    return ["This model takes an end frame or references, not both. Remove one of them.", "unsupported-model-input"];
+  }
+  return null;
+}
+
+/** Bill only the selected job. Clip lengths are measured before rounding. An extension never reads
+ * the source length for pricing, and the first and last frames of a plain image job are free. */
+function magixxUsd(pricing, type, opts, wired, secondsOf) {
+  if (pricing?.unit !== "USD/billed_second" || (type === "vedit" && !wired.includes("video"))) return null;
+  const mode = magixxMode(type, opts), edit = mode === "video-edit";
+  const { per_second_by_resolution: normal, video_edit_per_second_by_resolution: edits } = pricing;
+  const table = edit ? edits : normal, tier = opts.resolution ?? pricing.default_resolution;
+  const rate = typeof tier === "string" && _num(table?.[tier]);
+  const min = _num(pricing.minimum_duration), max = _num(pricing.maximum_duration);
+  if (!(rate > 0 && min > 0 && max >= min)) return null;
+  let billed;
+  if (edit) {
+    const seconds = secondsOf("video");
+    if (!seconds) return null;
+    billed = Math.min(max, Math.max(min, Math.ceil(seconds)));
+  } else {
+    billed = _num(opts.duration ?? pricing.default_duration);
+    if (!Number.isInteger(billed) || billed < min || billed > max) return null;
+    if (mode === "video-extend") {
+      const read = _num(pricing.video_extend_read_surcharge_seconds);
+      if (!(read >= 0 && Number.isInteger(read))) return null;
+      billed += read;
+    } else if (mode === "reference-to-video") {
+      const clips = wired.filter((port) => /^refvideo\d*$/.test(port)).map((port) => secondsOf(port));
+      for (const file of opts.reference_videos ?? []) clips.push(secondsOf(null, file));
+      // The minimum of each unknown clip can already bring the rounded total to the cap.
+      const total = Math.ceil(clips.reduce((sum, seconds) => sum + Math.max(2, seconds ?? 0), 0));
+      if (total < 30 && clips.includes(null)) return null;
+      billed += Math.min(30, total);
+    }
+  }
+  const pictures = (opts.reference_images?.length ?? 0) + wired.filter((port) => /^ref\d*$/.test(port)).length
+    + (type === "ivideo" && mode === "reference-to-video" ? 1 : 0);
+  const sounds = (opts.reference_audios?.length ?? 0) + wired.filter((port) => /^refaudio\d*$/.test(port)).length;
+  const picture = _num(pricing.reference_image_usd), sound = _num(pricing.reference_audio_usd);
+  if ((pictures && (picture == null || picture < 0)) || (sounds && (sound == null || sound < 0))) return null;
+  return rate * billed + pictures * (picture ?? 0) + sounds * (sound ?? 0);
+}
+
+__x.MAGIXX = MAGIXX; __x.MAGIXX_BAD_JOB = MAGIXX_BAD_JOB; __x.MAGIXX_SOUND_LINK = MAGIXX_SOUND_LINK; __x.MAGIXX_MEDIA_LINK = MAGIXX_MEDIA_LINK; __x.magixxLink = magixxLink; __x.magixxMode = magixxMode; __x.magixxOptions = magixxOptions; __x.magixxProblem = magixxProblem; __x.magixxUsd = magixxUsd;
 });
 __def("fitted-sound.mjs", function (__x, __req) {
 /**
@@ -12330,8 +12502,8 @@ __def("prompt-caps.mjs", function (__x, __req) {
  * node's system prompt goes to the model exactly as its author wrote it — injecting a "keep it
  * under N characters" directive on their behalf would silently change what their workflow produces.
  *
- * The image/video catalogs advertise no prompt limit at all (checked live 2026-07-26), hence the
- * probed table below. Audio's caps ARE catalog metadata (max_chars or an explicit UTF-8 byte limit) and are
+ * Older image/video catalogs advertised no prompt limit, hence the probed table below. MAGIXX lists
+ * its UTF-16 limit. Audio's caps are catalog metadata (max_chars or an explicit UTF-8 byte limit) and are
  * read from the opt-in catalog instead — never listed here. Absent id = no cap found, or never
  * probed: unknown stays unconstrained, matching this library's permissive-gate rule everywhere else.
  *
@@ -12339,6 +12511,7 @@ __def("prompt-caps.mjs", function (__x, __req) {
  * nanoodle's index.html / play.html.
  */
 const { catItem, modelId } = __req("catalog.mjs");
+const { MAGIXX } = __req("magixx.mjs");
 const { ruleFor } = __req("model-rules.mjs");
 const { jsNumber } = __req("values.mjs");
 
@@ -12428,6 +12601,11 @@ function promptCap(node, { catalog, learned } = {}) {
   if (!kind || !id || kind === "chat") return null;
   const hit = learned && learned.get(kind + ":" + id);
   if (hit) return hit;
+  if (kind === "video" && id === MAGIXX) {
+    const sp = catItem(catalog, kind, id)?.supported_parameters, cap = sp?.max_prompt_characters;
+    const length = sp?.prompt_length;
+    if (length?.unit === "utf16_code_units" && (length.status ?? "known") === "known" && Number.isSafeInteger(cap) && cap > 0) return cap;
+  }
   if (kind === "audio") {
     const m = catItem(catalog, "audio", id);
     if (speaksInParts(node) && utf8Speech(m)) return jsNumber(m.supported_parameters.max_input_bytes);
@@ -12466,7 +12644,10 @@ function withFittedPrompt(node, fields, opts = {}) {
   const cap = promptCap({ ...node, fields }, opts);
   const p = fields && fields.prompt;
   if (!cap || typeof p !== "string" || p.length <= cap || speaksInParts({ ...node, fields })) return { fields, trimmed: null };
-  const prompt = fitPromptText(p, cap);
+  const trim = modelId({ fields }) === MAGIXX && catItem(opts.catalog, "video", MAGIXX)?.supported_parameters?.prompt_length?.trim_whitespace === true;
+  const counted = trim ? p.trim() : p;
+  if (counted.length <= cap) return { fields, trimmed: null };
+  const prompt = fitPromptText(counted, cap);
   return { fields: { ...fields, prompt }, trimmed: { from: p.length, to: prompt.length, cap } };
 }
 
@@ -12793,7 +12974,7 @@ const { animationSettings } = __req("animation-settings.mjs");
 const { airParams } = __req("air.mjs");
 const { LONGEST_MIX, MIX_TOO_LONG, NO_SOUND, startOf } = __req("audio-mix.mjs");
 const { checkSpeechInstructions, extraParams, remixTrack } = __req("audio-params.mjs");
-const { readCircuit } = __req("circuit-text.mjs");
+const { readCircuit, refuseFailedBoard } = __req("circuit-text.mjs");
 const { catItem, chatModelCan, model3dInputMods, modelId, modelOpts, MODEL3D_IMAGE_DEFAULT, takesNoPrompt } = __req("catalog.mjs");
 const { cleanVoiceSource } = __req("cleanvoice.mjs");
 const { checkCompareValue, compareText } = __req("compare.mjs");
@@ -12841,7 +13022,7 @@ const { depthShiftPlan, frameRequest } = __req("video-ops.mjs");
 const { needsVideoList } = __req("video-jobs.mjs");
 const { videoTransitionEffect, videoOverlap } = __req("video-transition-options.mjs");
 const { checkOverlayStart, NO_LOWER, NO_UPPER } = __req("video-overlay.mjs");
-const { JSON_PORTS, checkQuote, checkVideoPorts, checkVideoWires, shotsForPrompt, videoEntry } = __req("video-reference.mjs");
+const { JSON_PORTS, checkFixedVideoInputs, checkQuote, checkVideoPorts, checkVideoWires, shotsForPrompt, videoEntry } = __req("video-reference.mjs");
 const { checkVoiceSample, sampleKey } = __req("voice-sample.mjs");
 
 const IMAGE = "no image input", VIDEO = "no video input", AUDIO = "no audio input";
@@ -12988,6 +13169,18 @@ function deliveredLists(inp) {
   return new Map(Object.entries(inp || {}).filter(([, value]) => Array.isArray(value) && value.length > 1).map(([port, value]) => [port, value.length]));
 }
 
+/** Check a known circuit before any step can spend money. A Circuit can still repair a failed board. */
+function checkCircuitInput(type, text) {
+  if (typeof text !== "string" || !filled(text)) return;
+  if (type === "program") {
+    refuseFailedBoard(boardOf(text).circuit, "Its wires can change with the repair");
+  } else if (type === "circuit" || type === "case") {
+    const circuit = readCircuit(text);
+    if (!circuit) throw new NanoodleError("the text on the circuit port is not a circuit. Wire the circuit output of a Circuit step there", { code: "invalid-input" });
+    if (type === "case") refuseFailedBoard(circuit, "A case around it would not fit the next one");
+  }
+}
+
 /**
  * Throw when a step cannot work with what it has.
  * @param {string} type node type
@@ -13059,10 +13252,7 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   if (type === "game" && known("game") && !has("game") && filled(f.game) && !/^\s*(?:<|data:|https?:)/i.test(f.game)) {
     throw new NanoodleError("the saved game is neither a page nor a link to one — choose the .html file again", { code: "invalid-input" });
   }
-  if (["circuit", "case"].includes(type) && typeof media.get("circuit") === "string" && filled(media.get("circuit")) && !readCircuit(media.get("circuit"))) {
-    throw new NanoodleError("the text on the circuit port is not a circuit. Wire the circuit output of a Circuit step there", { code: "invalid-input" });
-  }
-  if (type === "program" && typeof media.get("circuit") === "string" && filled(media.get("circuit"))) boardOf(media.get("circuit"));
+  checkCircuitInput(type, media.get("circuit"));
   if (type === "draw2d" && isDataUrl(media.get("drawing"))) savedDrawing(media.get("drawing"));
 
   if (type === "lipsync" && known("model") && avatarNeedsPortrait(catalog, f.model) && !has("image")) throw missing(IMAGE);
@@ -13072,7 +13262,11 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
   for (const [port, message] of Object.entries(REQUIRED_PORTS[type] || {})) if (!has(port)) throw missing(message);
   let shots = type === "tvideo" && has("multi_prompt"); // some models take them in place of the prompt
   const entry = VIDEO_STEPS.has(type) && known("model") ? videoEntry(catalog, modelId(node)) : null, wired = entry ? [...ports.keys()].filter(has) : [];
-  if (entry && !known("modelOpts")) checkEachJob(entry, (opts) => checkVideoPorts(type, entry, opts, wired));
+  if (entry) checkFixedVideoInputs(type, entry, hasPortOrField("prompt"));
+  if (entry && !known("modelOpts")) {
+    checkEachJob(entry, (opts) => checkVideoPorts(type, entry, opts, wired));
+    if (row) checkNeeds(type, row); // no setting can supply a port that the step lacks
+  }
   if (entry && known("modelOpts")) {
     shots &&= shotsForPrompt(type, entry, modelOpts(node), wired);
     checkEachOption(node, pending, catalog, (opts) => {
@@ -13080,8 +13274,8 @@ function checkRequirements(type, node, { ports, lists = new Map(), media = new M
       checkVideoPorts(type, entry, opts, wired);
       if (row) checkNeeds(type, row);
       checkQuote(entry, opts);
-      checkVideoWires(type, entry, opts, wired, { values: media, fields: f, hasPrompt: hasPortOrField("prompt") });
-      checkVideoLinks(type, entry, opts, wired, requiredLink);
+      checkVideoWires(type, entry, opts, wired, { values: media, lists, fields: f, hasPrompt: hasPortOrField("prompt") });
+      checkVideoLinks(type, entry, opts, wired, requiredLink, link);
     });
   }
   checkLinks(type, node, { has, known, link: requiredLink, catalog });
@@ -13286,7 +13480,7 @@ function checkModel3d(f, { known, has, ports, lists, count, hasPortOrField, cata
   }
 }
 
-__x.REQUIRED_MEDIA_FIELD = REQUIRED_MEDIA_FIELD; __x.meshSource = meshSource; __x.avatarNeedsPortrait = avatarNeedsPortrait; __x.soundTooLong = soundTooLong; __x.decideLimits = decideLimits; __x.deliveredPorts = deliveredPorts; __x.deliveredLists = deliveredLists; __x.checkRequirements = checkRequirements;
+__x.REQUIRED_MEDIA_FIELD = REQUIRED_MEDIA_FIELD; __x.meshSource = meshSource; __x.avatarNeedsPortrait = avatarNeedsPortrait; __x.soundTooLong = soundTooLong; __x.decideLimits = decideLimits; __x.deliveredPorts = deliveredPorts; __x.deliveredLists = deliveredLists; __x.checkCircuitInput = checkCircuitInput; __x.checkRequirements = checkRequirements;
 });
 __def("planned-settings.mjs", function (__x, __req) {
 /**
@@ -14256,6 +14450,8 @@ __def("video-jobs.mjs", function (__x, __req) {
  *
  * Twin of the website's scripts/lib/video-reference.js, as video-reference.mjs is: the functions keep its names.
  */
+const { MAGIXX, magixxMode } = __req("magixx.mjs");
+
 const isSet = (value) => value != null && value !== "";
 /** Is `name` another name for this parameter? */
 const isAlias = (it, key, name) => key === name || !!(it.params[key]?.aliases || []).includes(name);
@@ -14314,7 +14510,7 @@ const NAMED_JOB_MODELS = /^(?:kling-4\.0|vidu-q4)$/;
 
 /** Can only the entry of the model tell how to ask for what this step wants? `model`: undefined as long as a wire still has to name it. */
 const needsVideoList = (type, model, opts) => /^(?:tvideo|ivideo|vedit|lipsync)$/.test(type)
-  && (isSoundJob(opts) || isLayoutJob(opts) || (type === "lipsync" && (model === undefined || TALK_MODELS.test(model))));
+  && (model === MAGIXX || isSoundJob(opts) || isLayoutJob(opts) || (type === "lipsync" && (model === undefined || TALK_MODELS.test(model))));
 
 /* ---- the entry for one job ---- */
 
@@ -14352,6 +14548,11 @@ function modePricing(it, all, opts) {
  */
 function videoJobRow(type, row, opts) {
   const all = row?.pricing || {}, it = { params: paramsOf(row), defaults: row?.supported_parameters?.defaults || {} };
+  if (type === "vedit" && row?.id === MAGIXX) {
+    const { aspect_ratio, ...params } = it.params;
+    if (magixxMode(type, opts) !== "video-extend") delete params.duration;
+    return { ...row, supported_parameters: { ...row.supported_parameters, parameters: params } };
+  }
   const talks = type === "lipsync" ? talkKey(it) : undefined, dubs = type === "vedit" && isSoundJob(opts, it);
   if (!talks && type !== "vedit") return row;
   const pricing = talks ? talkPricing(all) : (dubs ? all.lipsync : modePricing(it, all, opts)) || all;
@@ -14402,6 +14603,7 @@ const { catItem, inputMods, pricingAdvertisesRefs } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { KEYFRAME_PORT_RE, MIDDLE_PORT_RE, REF_AUDIO_PORT_RE, REF_PORT_RE, REF_VIDEO_PORT_RE, NODE_TYPES, isInputPort, portIdx } = __req("graph.mjs");
 const { keyframeSetting } = __req("io-specs.mjs");
+const { MAGIXX, MAGIXX_BAD_JOB, magixxMode, magixxOptions, magixxProblem } = __req("magixx.mjs");
 const { isDataUrl, MEDIA_INLINE_MAX, requestTooLarge } = __req("media.mjs");
 const { checkPortCap } = __req("model-needs.mjs");
 const { checkShots, insteadOfPrompt, jsonList, makesClip, shotsSecs } = __req("shot-list.mjs");
@@ -14478,6 +14680,7 @@ const listKey = (it, word) => REF_KEYS[word].find((key) => key in it.params) || 
 /** Can this step feed this value of a setting that picks the job (mode, generation_mode, task) or the number of people? */
 function videoModeOK(type, it, key, value) {
   const v = String(value), edit = type === "vedit";
+  if (it.id === MAGIXX && key === "task") return edit ? /^(edit|extend)$/.test(v) : v === "generate";
   if (type === "lipsync" && key === talkKey(it)) return v === "talking-avatar";
   if (key === "task") return edit || !/^(edit|extend)$/.test(v);
   if (!/^(mode|generation_mode|people)$/.test(key)) return true;
@@ -14521,6 +14724,7 @@ function videoLostMode(type, it, opts) {
  */
 function videoMode(type, it, opts, refs) {
   if (!it?.params) return null;
+  if (it.id === MAGIXX) return { key: "mode", value: magixxMode(type, opts, refs), def: "auto" };
   const key = type === "lipsync" ? talkKey(it) : ["generation_mode", "mode"].find((k) => optionValues(it.params[k]).some((v) => /-to-video$|^(reference|edit|extend)$/.test(v)));
   if (!key) return null;
   const kept = optionValues(it.params[key]).filter((v) => videoModeOK(type, it, key, v));
@@ -14541,6 +14745,7 @@ function videoMode(type, it, opts, refs) {
  * picture then, or where no other step lists the model.
  */
 function videoTakesRefs(type, it) {
+  if (it.id === MAGIXX) return type === "ivideo" || type === "tvideo" || type === "vedit";
   const keys = Object.keys(REF_KEYS).map((word) => listKey(it, word)).filter(Boolean);
   // A mode called "reference" hints at pictures too, but an entry that names its media would list them.
   const hinted = hasReferenceMode(it) && !Object.keys(it.params).some((k) => /^(image|video|audio)_?(data)?_?url$/i.test(k));
@@ -14597,6 +14802,7 @@ function videoPorts(type, it, opts) {
   if (ends && (!last || (shown(last) && fits(last)))) out.endframe = { key: lastKey || "last_image" };
 
   if (videoTakesRefs(type, it)) for (const word of Object.keys(REF_KEYS)) {
+    if (it.id === MAGIXX && edit && (word === "refvideo" || (word === "refaudio" && job.value !== "video-extend"))) continue;
     const key = listKey(it, word) || (word === "ref" && (pricingAdvertisesRefs(it.pricing) || hasReferenceMode(it)) ? "reference_images" : null);
     if (!key || !shown(key) || !fits(key)) continue;
     // Video edit sends its clip as videoUrl. Where that is another name for the list, a second clip would replace the first.
@@ -14605,7 +14811,7 @@ function videoPorts(type, it, opts) {
     if (word === "ref" && type === "ivideo") { // the start picture can be one of them, and so can the end frame
       const text = Object.keys(p).filter((k) => isAlias(it, k, key)).map((k) => says(it, k)).join(" ");
       if (/images and [^.]*(start|end)[^.]*\bshare\b/i.test(text)) cap -= out.endframe ? 2 : 1;
-      else if (/\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(says(it, key))) cap--;
+      else if (it.id === MAGIXX || /\binclud[^.]*\b(first|start)|\bstart[^.]*\bcount/i.test(says(it, key))) cap--;
     }
     if (word === "refvideo" && edit && /alongside source/i.test(says(it, key))) cap--;
     out[word] = { key, cap: Math.max(0, cap), ...(p[key]?.required ? { required: true } : {}) };
@@ -14675,6 +14881,7 @@ function videoPortCap(type, it, opts, port) {
  */
 function videoJobOpts(type, it, opts, wired) {
   opts = withNamedSwitch(it, opts);
+  if (it.id === MAGIXX && it.params) return magixxOptions(type, it, opts, wired);
   if (it.params && opts?.task && !videoModeOK(type, it, "task", opts.task)) {
     const { task, ...rest } = opts;
     opts = rest;
@@ -14777,16 +14984,32 @@ const PROBLEMS = {
   both: () => ["This model takes an end frame or references, not both. Remove one of them.", "unsupported-model-input"],
 };
 
+/** No choice of model options can turn MAGIXX into an Avatar job or supply its prompt. */
+function checkFixedVideoInputs(type, it, hasPrompt) {
+  if (it.id !== MAGIXX || !it.params) return;
+  if (type === "lipsync") throw new NanoodleError(MAGIXX_BAD_JOB, { code: "invalid-setting" });
+  if (!hasPrompt) {
+    const [message, code] = PROBLEMS.prompt();
+    throw new NanoodleError(message, { code });
+  }
+}
+
 /**
  * Throw when the step cannot run with these wires: the saved mode is not for this step, an input the model cannot do
  * without is missing, two rule each other out, or a value that is known already cannot be sent. Asked before anything
  * is paid for.
  * @param {object} opts the saved options
  * @param {string[]} wired the ports that bring something
- * @param {{ values: Map<string, string>, fields: object, hasPrompt: boolean }} own values: what the wires bring, where that
- *   is known. fields and hasPrompt as in videoWireProblem
+ * @param {{ values: Map<string, string>, lists?: Map<string, number>, fields: object, hasPrompt: boolean }} own
+ *   values: known files. lists: how many pictures arrive on a list wire. fields and hasPrompt as in videoWireProblem.
  */
-function checkVideoWires(type, it, opts, wired, { values, ...own }) {
+function checkVideoWires(type, it, opts, wired, { values, lists, ...own }) {
+  const jobOpts = videoJobOpts(type, it, opts, wired);
+  if (it.id === MAGIXX && it.params) {
+    const files = wired.flatMap((port) => Array(lists?.get(port) || 1).fill(port));
+    const issue = magixxProblem(type, it, jobOpts, files);
+    if (issue) throw new NanoodleError(issue[0], { code: issue[1] });
+  }
   const problem = videoWireProblem(type, it, opts, wired, own);
   if (problem) {
     const [message, code] = PROBLEMS[problem.why](problem);
@@ -14794,7 +15017,6 @@ function checkVideoWires(type, it, opts, wired, { values, ...own }) {
   }
   // A file that is not known yet takes its place in a list, as a link. A text that is not known yet is read later.
   const inp = Object.fromEntries(wired.map((port) => [port, isSet(values.get(port)) ? values.get(port) : videoPortType(port) === "text" ? "" : "https:"]));
-  const jobOpts = videoJobOpts(type, it, opts, wired);
   checkVideoPorts(type, it, jobOpts, wired); // references can ask for a job that lacks another input
   const files = videoWires(type, it, jobOpts, inp).filter(({ kind }) => kind !== "image");
   if (type === "vedit") files.push({ kind: "video", value: inp.video });
@@ -14814,6 +15036,8 @@ const LEFT_VOICE = { key: "left_audio" };
 
 /** The provider opens some sounds, clips and 3D files itself. Their entry asks for a public link, and mentions no data in the request. */
 function isLinkOnly(it, key) {
+  if (it.id === MAGIXX && key === "reference_audios") return true;
+  if (it.id === MAGIXX && (key === "reference_videos" || key === "reference_images")) return false;
   const { label, description } = it.params?.[key] || {}, text = `${label || ""} ${description || ""}`;
   return /\b(https|public)\b/i.test(text) && !/data[ -]ur[il]/i.test(text);
 }
@@ -14896,7 +15120,7 @@ function withVideoWires(it, opts, wires) {
   return soundJobOpts(it, out);
 }
 
-__x.REF_KEYS = REF_KEYS; __x.JSON_PORTS = JSON_PORTS; __x.portName = portName; __x.videoEntry = videoEntry; __x.videoModeOK = videoModeOK; __x.videoLostMode = videoLostMode; __x.videoMode = videoMode; __x.videoTakesRefs = videoTakesRefs; __x.videoListMax = videoListMax; __x.videoPorts = videoPorts; __x.videoFilled = videoFilled; __x.videoJobOpts = videoJobOpts; __x.videoSentKeys = videoSentKeys; __x.videoRefCounts = videoRefCounts; __x.checkVideoPorts = checkVideoPorts; __x.checkQuote = checkQuote; __x.checkVideoWires = checkVideoWires; __x.soundKey = soundKey; __x.isLinkOnly = isLinkOnly; __x.videoPortWithFile = videoPortWithFile; __x.shotsForPrompt = shotsForPrompt; __x.withShotSecs = withShotSecs; __x.videoWires = videoWires; __x.withVideoWires = withVideoWires;
+__x.REF_KEYS = REF_KEYS; __x.JSON_PORTS = JSON_PORTS; __x.portName = portName; __x.videoEntry = videoEntry; __x.videoModeOK = videoModeOK; __x.videoLostMode = videoLostMode; __x.videoMode = videoMode; __x.videoTakesRefs = videoTakesRefs; __x.videoListMax = videoListMax; __x.videoPorts = videoPorts; __x.videoFilled = videoFilled; __x.videoJobOpts = videoJobOpts; __x.videoSentKeys = videoSentKeys; __x.videoRefCounts = videoRefCounts; __x.checkVideoPorts = checkVideoPorts; __x.checkQuote = checkQuote; __x.checkFixedVideoInputs = checkFixedVideoInputs; __x.checkVideoWires = checkVideoWires; __x.soundKey = soundKey; __x.isLinkOnly = isLinkOnly; __x.videoPortWithFile = videoPortWithFile; __x.shotsForPrompt = shotsForPrompt; __x.withShotSecs = withShotSecs; __x.videoWires = videoWires; __x.withVideoWires = withVideoWires;
 });
 __def("data-url.mjs", function (__x, __req) {
 /** Files as text: base64 and data: URLs. Runs in Node and in a page, and needs neither. */
@@ -16175,7 +16399,7 @@ __x.isUnset = isUnset;
 });
 __def("version.mjs", function (__x, __req) {
 /** This package's version, for the user agent. A test keeps it equal to package.json. */
-const VERSION = "0.42.0";
+const VERSION = "0.42.1";
 
 __x.VERSION = VERSION;
 });
@@ -20460,8 +20684,12 @@ const START = { image: "data:image/png;base64,", model3d: "data:model/gltf-binar
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 /** An answer to `circuit` or `case` with the outputs of that step and nothing else. → null when it is of another shape */
 function design(type, { checks, report, outputs, ...more }) {
-  if (!isRecord(checks) || !Object.values(checks).every(isRecord) || typeof report !== "string" || !isRecord(outputs)) return null;
-  const known = NODE_TYPES[type].outputs.filter(({ name }) => name !== "report" && outputs[name] != null);
+  if (!isRecord(checks) || typeof report !== "string" || !isRecord(outputs)) return null;
+  const list = Object.values(checks);
+  if (!list.every((check) => isRecord(check) && [true, false, null].includes(check.ok))) return null;
+  // Keep the preview, but never offer a factory or print archive for a known fault.
+  const failed = list.some((check) => check.ok === false);
+  const known = NODE_TYPES[type].outputs.filter(({ name }) => name !== "report" && !(failed && name === "files") && outputs[name] != null);
   return known.every(({ name, type: kind }) => typeof outputs[name] === "string" && outputs[name].startsWith(START[kind]))
     ? { ...more, checks, report, outputs: Object.fromEntries(known.map(({ name }) => [name, outputs[name]])) } : null;
 }
@@ -20532,7 +20760,12 @@ const PASTED = "came as a text and not straight from a Circuit step. What that t
 function readCircuit(text) {
   let circuit = null;
   try { circuit = JSON.parse(text); } catch { /* something else */ }
-  return circuit?.format === FORMAT && typeof circuit.code === "string" && circuit.board ? circuit : null;
+  if (circuit?.format !== FORMAT || typeof circuit.code !== "string" || !circuit.board) return null;
+  // As in the kit's unpackCircuit, a saved "passed" cannot override a named failure or an open check.
+  const named = (list) => Array.isArray(list) && list.some((name) => typeof name === "string");
+  if (named(circuit.failed)) circuit.status = "failed";
+  else if (circuit.status !== "failed" && (named(circuit.notChecked) || circuit.status !== "passed")) circuit.status = "not fully checked";
+  return circuit;
 }
 
 /** A board with a failed check is made anew. What goes around it or runs on it would be paid for twice, so a Case and a Program stop before their first request. */
@@ -30502,6 +30735,85 @@ function checkFitFields(fields, known = () => true) {
 
 __x.TAKES = TAKES; __x.MOVE_LIST = MOVE_LIST; __x.MOVE_PACKS = MOVE_PACKS; __x.clipSpec = clipSpec; __x.moveOptions = moveOptions; __x.checkFitFields = checkFitFields;
 });
+__def("price-tables.mjs", function (__x, __req) {
+/**
+ * Reading the price tables of a catalog, and the notes on where that took a guess.
+ */
+
+/** A finite number, or null. Neither yes/no nor a list is one. */
+const _num = (x) => (["number", "string"].includes(typeof x) && isFinite(+x)) ? +x : null;
+
+// Why the node being priced is a guess. probed starts a list for each node;
+// the helpers below add a reason whenever they have to fall back.
+// Pricing is synchronous, so one list at a time is enough.
+let guesses = null;
+function guess(why) { if (guesses && !guesses.includes(why)) guesses.push(why); }
+
+/** Run fn without recording guesses (a probe price, not the node's price). */
+function quietly(fn) {
+  const saved = guesses;
+  guesses = null;
+  try { return fn(); } finally { guesses = saved; }
+}
+/** Run fn and return its value with the guesses it made: { v, why }. */
+function probed(fn) {
+  const saved = guesses;
+  guesses = [];
+  try { return { v: fn(), why: guesses }; } finally { guesses = saved; }
+}
+
+/** The entry of a tier map for `tier`: the exact key, else the same key in another case. */
+function tierEntry(map, tier) {
+  if (tier == null || tier === "") return undefined;
+  if (Object.hasOwn(map, tier)) return map[tier];
+  const lower = String(tier).toLowerCase();
+  const key = Object.keys(map).find((k) => k.toLowerCase() === lower);
+  return key === undefined ? undefined : map[key];
+}
+
+// The price for the tier the run requests (reqRes; defRes only when the run
+// requests none). A tier the map does not list is not priced from another
+// tier: the dearest entry is used and the node becomes a guess. A map with one
+// price for every tier needs no tier.
+function pickByRes(map, reqRes, defRes) {
+  if (!map || typeof map !== "object") return null;
+  const want = reqRes != null && reqRes !== "" ? reqRes : defRes;
+  const hit = _num(tierEntry(map, want));
+  if (hit != null) return hit;
+  const vals = Object.values(map).map(_num).filter((v) => v != null);
+  if (!vals.length) return null;
+  const top = Math.max(...vals);
+  if (vals.some((v) => v !== top)) {
+    guess(want != null && want !== "" ? `the catalog lists no price for "${want}"` : "the catalog price depends on a tier the run does not choose");
+  }
+  return top;
+}
+function pickObjByRes(map, reqRes, defRes) {
+  if (!map || typeof map !== "object") return null;
+  const want = reqRes != null && reqRes !== "" ? reqRes : defRes;
+  const hit = tierEntry(map, want);
+  if (hit && typeof hit === "object") return hit;
+  const objs = Object.values(map).filter((v) => v && typeof v === "object");
+  if (!objs.length) return null;
+  if (objs.length > 1) {
+    guess(want != null && want !== "" ? `the catalog lists no price for "${want}"` : "the catalog price depends on a tier the run does not choose");
+  }
+  // The table with the dearest entry stands in for the one the catalog does not name.
+  const dearest = (o) => Math.max(-Infinity, ...Object.values(o).map(_num).filter((v) => v != null));
+  return objs.reduce((a, b) => (dearest(b) > dearest(a) ? b : a));
+}
+
+// A LoRA row counts only once it carries a URL. loraParams sends nothing for a
+// blank row, so a blank row must not flip the estimate onto the LoRA tier.
+// pricedNode has taken the rows away where the model takes none.
+function videoLoraOn(fields) {
+  const f = fields || {};
+  const rows = Array.isArray(f.loras) ? f.loras : (String(f.loraUrl || "").trim() ? [{ url: f.loraUrl }] : []);
+  return rows.some((r) => r && String(r.url || "").trim() !== "");
+}
+
+__x._num = _num; __x.guess = guess; __x.quietly = quietly; __x.probed = probed; __x.tierEntry = tierEntry; __x.pickByRes = pickByRes; __x.pickObjByRes = pickObjByRes; __x.videoLoraOn = videoLoraOn;
+});
 __def("sound-files.mjs", function (__x, __req) {
 /**
  * Sound files as they are on disk: the samples of a WAV and the frames of an MP3, and several files as one, without
@@ -30817,7 +31129,17 @@ function trackSeconds(dv, trak, movie, video) {
   return (Math.min(all, end) - start) / scale;
 }
 
-function mp4Seconds(u8, onlySound) {
+// The last two 16.16 fields of a complete track header are the display size.
+function trackSize(dv, trak) {
+  const head = boxIn(dv, trak, "tkhd");
+  if (!head || head.body >= head.end) return null;
+  const version = dv.getUint8(head.body);
+  if (version > 1 || head.end - head.body !== (version ? 96 : 84)) return null;
+  const width = dv.getUint32(head.end - 8) / 65536, height = dv.getUint32(head.end - 4) / 65536;
+  return width && height && Number.isInteger(width) && Number.isInteger(height) ? { width, height } : null;
+}
+
+function mp4Seconds(u8, onlySound, videoInfo) {
   const dv = viewOf(u8);
   let movie = null, longest = 0;
   for (const box of boxes(dv, { body: 0, end: u8.length })) {
@@ -30825,13 +31147,19 @@ function mp4Seconds(u8, onlySound) {
     if (box.type === name("moov")) movie ??= box;
   }
   const clock = boxIn(dv, movie, "mvhd");
+  let picture, pictures = 0;
   for (const trak of boxes(dv, movie)) {
     if (trak.type !== name("trak")) continue;
     const handler = boxIn(dv, trak, "mdia", "hdlr"), kind = handler && dv.getUint32(handler.body + 8);
     if (!handler || (onlySound && kind !== name("soun"))) continue;
+    if (videoInfo && kind === name("vide")) {
+      pictures++;
+      picture = trak;
+    }
     longest = Math.max(longest, trackSeconds(dv, trak, clock, kind === name("vide")));
     if (onlySound) break;
   }
+  if (pictures === 1 && longest > 0) videoInfo.size = trackSize(dv, picture);
   return longest || null;
 }
 
@@ -30856,15 +31184,15 @@ function flacSeconds(u8) {
  * How long a WAV, an MP3, an MP4, a FLAC, an OGG or a bare AAC plays, as its own bytes say. null when they do not, and for
  * any other file. An MP4 plays as long as its longest track; `onlySound`: its first sound, however long the picture is.
  */
-function statedSeconds(u8, { onlySound = false } = {}) {
-  const seconds = countedSeconds(u8, onlySound);
+function statedSeconds(u8, { onlySound = false, videoInfo } = {}) {
+  const seconds = countedSeconds(u8, onlySound, videoInfo);
   return Number.isFinite(seconds) ? seconds : null; // a broken file can name a rate of 0
 }
 
-function countedSeconds(u8, onlySound) {
+function countedSeconds(u8, onlySound, videoInfo) {
   const kind = sniffMime(u8);
   try {
-    if (MP4CAT.isMp4(u8)) return mp4Seconds(u8, onlySound);
+    if (MP4CAT.isMp4(u8)) return mp4Seconds(u8, onlySound, videoInfo);
     if (kind === "audio/flac") return flacSeconds(u8);
     if (kind === "audio/ogg") return oggSeconds(u8);
     if (kind === "audio/mpeg" || kind === "application/octet-stream") return mp3Seconds(u8) ?? aacSeconds(u8); // a few other bytes can come first
@@ -31121,7 +31449,7 @@ __def("model-needs.mjs", function (__x, __req) {
  * this goes by the tags, the input types and the words of the row. A run that lacks such an input would be refused by the
  * provider, or paid for a result that nobody asked for. Twin of imageNeeds and videoNeeds of the website.
  */
-const { inputMods } = __req("catalog.mjs");
+const { inputMods, pricingAdvertisesRefs } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { NODE_TYPES, portIdx } = __req("graph.mjs");
 
@@ -31160,7 +31488,33 @@ function videoNeeds({ id, tags, about, mods, can, params }) {
 }
 
 /** What each step has no port for. Video edit has one for the sound of a lip-sync to a clip. */
-const NO_PORT = { tvideo: ["audio", "video", "picture"], ivideo: ["audio", "video"], vedit: ["audio"] };
+const NO_PORT = { tvideo: ["audio", "video", "picture"], ivideo: ["audio", "video"], vedit: ["audio"], lipsync: ["video"] };
+
+/** These steps always send a first frame, a voice or a clip. Require an explicit exclusion.
+ * A listed input or alternate job takes precedence over a contradictory text-only declaration. */
+function textOnly(type, row, { can, mods, params, tags }) {
+  const avatar = type === "lipsync", edit = type === "vedit";
+  if (type !== "ivideo" && !avatar && !edit) return false;
+  if ((avatar && can.audio_input !== false) || (edit && can.video_to_video !== false)) return false;
+  if (can.text_to_video !== true || can.image_to_video !== false || row.i2v === true || mods.length !== 1 || mods[0] !== "text") return false;
+  const listed = row.architecture?.input_modalities;
+  if (Array.isArray(listed) && listed.some((kind) => kind !== "text")) return false;
+  const picture = (name) => typeof name === "string" && /image|photo|reference/i.test(name);
+  const job = (name) => picture(name) || (typeof name === "string" && ((avatar && /avatar|lip[-_]?sync/i.test(name)) || (edit && /edit|extend|motion-control/i.test(name))));
+  if (job(row.id) || tags.some(job) || pricingAdvertisesRefs(row.pricing)) return false;
+  if (edit && Array.isArray(row.supported_tasks) && row.supported_tasks.some(job)) return false;
+  const input = (key) => picture(key) || (typeof key === "string" && (
+    (avatar && /^(?:(?:input|source|left|right)_?)?(audio|voice)(?:_?data)?(?:_?url)?$/i.test(key))
+    || (edit && /^(?:(?:input|source)_?)?video(?:_?data)?(?:_?url)?$/i.test(key))));
+  return !Object.entries(params).some(([key, d]) => input(key) || (Array.isArray(d?.aliases) && d.aliases.some(input))
+    || (/^(mode|generation_mode|task)$/.test(key) && Array.isArray(d?.options) && d.options.some((o) => job(o?.value ?? o))));
+}
+
+/** A missing wire may get a value later. A step without a port for the model's required input cannot run. */
+function incompatibleVideoInput(type, row) {
+  const video = videoRow(row);
+  return !!videoLack(type, videoNeeds(video)) || textOnly(type, row, video);
+}
 
 function videoLack(type, needs) {
   if (needs.has("photo")) return "photo";
@@ -31203,6 +31557,7 @@ function checkNeeds(type, row) {
   } else {
     const video = videoRow(row), needs = videoNeeds(video);
     need = videoLack(type, needs);
+    if (!need && textOnly(type, row, video)) throw refusal(`This model takes text only. Use it on the ${NODE_TYPES.tvideo.title} step.`);
     if (need && need !== "photo") step = stepFor(video, needs, row.category);
   }
   if (!need) return;
@@ -31224,7 +31579,7 @@ function checkPortCap(wired, { cap, model, nameOf, kind }) {
     : `${model} takes up to ${cap} of these. Remove the wire to “${name}” or pick another model.`);
 }
 
-__x.checkNeeds = checkNeeds; __x.checkPortCap = checkPortCap;
+__x.incompatibleVideoInput = incompatibleVideoInput; __x.checkNeeds = checkNeeds; __x.checkPortCap = checkPortCap;
 });
 __def("motion.mjs", function (__x, __req) {
 /**
@@ -37180,85 +37535,6 @@ const weights =
   "//AaPWIZBj1ysLc84WdQu8L79bwUIuY7547JO2DuTbwrmdy8HInru2xzhrtXzae8";
 
 __x.count = count; __x.widths = widths; __x.weights = weights;
-});
-__def("price-tables.mjs", function (__x, __req) {
-/**
- * Reading the price tables of a catalog, and the notes on where that took a guess.
- */
-
-/** A finite number, or null. Neither yes/no nor a list is one. */
-const _num = (x) => (["number", "string"].includes(typeof x) && isFinite(+x)) ? +x : null;
-
-// Why the node being priced is a guess. probed starts a list for each node;
-// the helpers below add a reason whenever they have to fall back.
-// Pricing is synchronous, so one list at a time is enough.
-let guesses = null;
-function guess(why) { if (guesses && !guesses.includes(why)) guesses.push(why); }
-
-/** Run fn without recording guesses (a probe price, not the node's price). */
-function quietly(fn) {
-  const saved = guesses;
-  guesses = null;
-  try { return fn(); } finally { guesses = saved; }
-}
-/** Run fn and return its value with the guesses it made: { v, why }. */
-function probed(fn) {
-  const saved = guesses;
-  guesses = [];
-  try { return { v: fn(), why: guesses }; } finally { guesses = saved; }
-}
-
-/** The entry of a tier map for `tier`: the exact key, else the same key in another case. */
-function tierEntry(map, tier) {
-  if (tier == null || tier === "") return undefined;
-  if (Object.hasOwn(map, tier)) return map[tier];
-  const lower = String(tier).toLowerCase();
-  const key = Object.keys(map).find((k) => k.toLowerCase() === lower);
-  return key === undefined ? undefined : map[key];
-}
-
-// The price for the tier the run requests (reqRes; defRes only when the run
-// requests none). A tier the map does not list is not priced from another
-// tier: the dearest entry is used and the node becomes a guess. A map with one
-// price for every tier needs no tier.
-function pickByRes(map, reqRes, defRes) {
-  if (!map || typeof map !== "object") return null;
-  const want = reqRes != null && reqRes !== "" ? reqRes : defRes;
-  const hit = _num(tierEntry(map, want));
-  if (hit != null) return hit;
-  const vals = Object.values(map).map(_num).filter((v) => v != null);
-  if (!vals.length) return null;
-  const top = Math.max(...vals);
-  if (vals.some((v) => v !== top)) {
-    guess(want != null && want !== "" ? `the catalog lists no price for "${want}"` : "the catalog price depends on a tier the run does not choose");
-  }
-  return top;
-}
-function pickObjByRes(map, reqRes, defRes) {
-  if (!map || typeof map !== "object") return null;
-  const want = reqRes != null && reqRes !== "" ? reqRes : defRes;
-  const hit = tierEntry(map, want);
-  if (hit && typeof hit === "object") return hit;
-  const objs = Object.values(map).filter((v) => v && typeof v === "object");
-  if (!objs.length) return null;
-  if (objs.length > 1) {
-    guess(want != null && want !== "" ? `the catalog lists no price for "${want}"` : "the catalog price depends on a tier the run does not choose");
-  }
-  // The table with the dearest entry stands in for the one the catalog does not name.
-  const dearest = (o) => Math.max(-Infinity, ...Object.values(o).map(_num).filter((v) => v != null));
-  return objs.reduce((a, b) => (dearest(b) > dearest(a) ? b : a));
-}
-
-// A LoRA row counts only once it carries a URL. loraParams sends nothing for a
-// blank row, so a blank row must not flip the estimate onto the LoRA tier.
-// pricedNode has taken the rows away where the model takes none.
-function videoLoraOn(fields) {
-  const f = fields || {};
-  const rows = Array.isArray(f.loras) ? f.loras : (String(f.loraUrl || "").trim() ? [{ url: f.loraUrl }] : []);
-  return rows.some((r) => r && String(r.url || "").trim() !== "");
-}
-
-__x._num = _num; __x.guess = guess; __x.quietly = quietly; __x.probed = probed; __x.tierEntry = tierEntry; __x.pickByRes = pickByRes; __x.pickObjByRes = pickObjByRes; __x.videoLoraOn = videoLoraOn;
 });
 __def("page-assets/motion/card.mjs", function (__x, __req) {
 // The motion steps share this preflight in the editor, player and saved app.
@@ -45556,6 +45832,7 @@ __x.OPENING = OPENING;
   }
   window.NanoodleEngine = __req("browser.mjs");
   window.NanoodleEngine.editMedia = __req("edit-source.mjs");
+  window.NanoodleEngine.checkCircuitInput = __req("requirements.mjs").checkCircuitInput;
   window.NanoodleEngine.replyEdits = (({ placeEdits, inFence }) => ({ placeEdits, inFence }))(__req("game.mjs"));
-  window.NanoodleEngine.version = "src-e500e653ec29";
+  window.NanoodleEngine.version = "src-a3a9d4d34d47";
 })();
