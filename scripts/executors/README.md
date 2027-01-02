@@ -468,9 +468,9 @@ from source compatibility. You can also run the workflow manually on main
 with the production URL and an optional commit. Other target URLs skip the
 production package job.
 
-The job shares 24 waits of 30 seconds between registry listings and release
-files. This covers npm publications where the new listing takes over nine
-minutes to appear and the tarball still returns HTTP 404 for a short time.
+Registry listings and release files share a 32-minute wait budget of 64
+intervals of 30 seconds. If npm takes 30 minutes to list a new version,
+the job can wait two more minutes for the tarball.
 If any registries are ahead, the job reports all outdated guide entries
 immediately. Once all versions match, it checks each validated archive URL
 and retries only HTTP 404. Redirects, changed digests and other errors
