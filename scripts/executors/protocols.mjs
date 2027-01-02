@@ -48,8 +48,13 @@ const audioRefusals = new Map([
 const magixx = "jobs/video-magixx#";
 const compatibility = "jobs/video-compatibility#";
 const pixverse = "jobs/pixverse-provider#";
-const videoCase = id => [magixx, compatibility, pixverse].some(prefix => id.startsWith(prefix));
+const fabric = "jobs/video-fabric#";
+const fabricDefaults = fabric + "version-defaults";
+const videoCase = id => [magixx, compatibility, pixverse, fabric].some(prefix => id.startsWith(prefix));
 const videoRefusals = new Map([
+  [fabric + "version-audio-ceiling", ["unsupported-model-input", "LLM", "Avatar / lipsync"]],
+  ...["resolution-not-in-v1", "resolution-not-in-v2", "unknown-version"]
+    .map(name => [fabric + name, ["invalid-setting", "LLM", "Avatar / lipsync"]]),
   ...["conflicting-task-and-mode", "generate-with-source"].map(name => [magixx + name, ["invalid-setting", "Video edit"]]),
   [magixx + "edit-needs-prompt", ["missing-input", "LLM", "Video edit"]],
   [magixx + "empty-reference-job", ["missing-input", "Text→Video"]],
@@ -80,6 +85,7 @@ const videoRefusals = new Map([
   [pixverse + "fal-image-job-needs-words", ["missing-input", "LLM", "Image→Video"]],
 ]);
 const videoSubmissions = new Map([
+  [fabricDefaults, 5],
   [compatibility + "compatible-jobs-and-wired-replacements", 4],
   [magixx + "text-and-frame-requests", 3], [magixx + "mixed-reference-request", 2],
   [magixx + "first-frame-plus-nine-references", 1], [magixx + "source-edit-and-extension", 3],
@@ -253,13 +259,17 @@ export function basicCases(entries) {
       }
     }
     if (videoSubmissions.has(id)) {
-      const { exit = 0, requests, requestCount = requests?.length } = fixture.expect ?? {};
+      const { exit = 0, requests, requestCount } = fixture.expect ?? {};
       const jobs = fixture.graph.nodes.filter(n => ["ivideo", "tvideo", "lipsync", "vedit"].includes(n.type));
+      const count = videoSubmissions.get(id), poll = id === fabricDefaults;
+      const last = Array.isArray(requests) && requests.at(-1);
       if ((fixture.command ?? "run") !== "run" || exit !== 0 || !Array.isArray(requests) ||
-          fixture.expect.ordered || jobs.length !== videoSubmissions.get(id) ||
+          fixture.expect.ordered || jobs.length !== count ||
           fixture.graph.links?.some(l => jobs.some(n => n.id === l.from.node)) ||
-          requests.length !== videoSubmissions.get(id) || requestCount !== requests.length ||
-          requests.some(r => r.method !== "POST" || r.path !== "/api/generate-video" || !r.bodyExact?.model)) {
+          requests.length !== count + Number(poll) || (requestCount !== undefined && requestCount !== count * (poll ? 2 : 1)) ||
+          (poll && (last?.method !== "GET" || last.path !== "/api/video/status?requestId=run-1" || last.auth !== true || last.times !== count)) ||
+          requests.slice(0, count).some(r => r?.method !== "POST" || r.path !== "/api/generate-video" ||
+            (r.times ?? 1) !== 1 || !r.bodyExact?.model || (poll && (r.bodyExact.model !== "veed-fabric-1.0" || r.auth !== true)))) {
         throw new Error("Keep every exact video request in " + id + ".");
       }
     }

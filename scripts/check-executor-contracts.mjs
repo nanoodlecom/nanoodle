@@ -889,6 +889,16 @@ assert.deepEqual(basicCases([{ ...newStep, id: "full/manual" }]), []);
   for (const changes of [[], [request, request], [{ ...request, bodyExact: null }], [{ ...request, path: "/other" }]]) {
     assert.throws(() => submit(changes), /exact video request/);
   }
+  const polls = { path: "/api/video/status?requestId=run-1", method: "GET", times: 5, auth: true };
+  const fabric = { ...request, auth: true, bodyExact: { model: "veed-fabric-1.0" } };
+  const posts = Array(5).fill(fabric);
+  const testVersions = requests => basicCases([{ id: "jobs/video-fabric#version-defaults",
+    case: { graph: { nodes: posts.map((_, i) => ({ id: "av" + i, type: "lipsync" })), links: [] }, expect: { requests } } }]);
+  assert.equal(testVersions([...posts, polls]).length, 1);
+  for (const changes of [posts, [polls, ...posts], [...posts, { ...polls, times: 1 }], [...posts, { ...polls, auth: false }],
+    [...posts, { ...polls, path: "/api/video/status" }], [{ ...fabric, times: 2 }, ...posts.slice(1), polls]]) {
+    assert.throws(() => testVersions(changes), /exact video request/);
+  }
 }
 const destination = "http://127.0.0.1:8787/v1/chat/completions";
 const endpoint = (fields, extra = {}, links = []) => ({ id: "endpoint/requests#chat-with-system-next",
