@@ -1221,6 +1221,27 @@ const exampleCase = results => ({
   const reverse = requests => requests.reverse();
   assert.deepEqual(await compare(reverse), []);
   assert.ok((await compare(reverse, "media/game#parts")).length);
+  for (const name of ["provider/speech-bytes#saved", "provider/speech-options#fetch-format"]) {
+    assert.ok((await compare(reverse, name)).length, name);
+  }
+  for (const name of ["provider/speech-limits#numeric-speed", "provider/speech-options#format-defaults",
+    "provider/speech-options#wav-only", "provider/speech-options#saved-speed",
+    "provider/speech-options#effective-instructions", "provider/speech-options#prompt-key"]) {
+    const nodes = ["a", "b"].map(id => ({ id, type: "tts", fields: { model: id } }));
+    const requests = nodes.map(({ id }) => ({ method: "POST", path: "/api/v1/audio/speech", auth: true, bodyExact: { model: id } }));
+    const fixture = { graph: { nodes, links: [] }, expect: { requests } };
+    const select = c => basicCases([{ id: name, case: c }]);
+    assert.equal(select(fixture).length, 1);
+    for (const change of [c => c.graph.links.push({}), c => c.expect.ordered = true, c => c.expect.requests.pop(),
+      c => c.expect.requests[0].path = "/different", c => c.expect.requests[0].bodyExact.model = "b"]) {
+      const changed = structuredClone(fixture);
+      change(changed);
+      assert.throws(() => select(changed), /independent Speech/);
+    }
+    assert.deepEqual(await compare(reverse, name), []);
+    assert.ok((await compare(r => r.push(r[0]), name)).length);
+    assert.ok((await compare(r => r[0].body.extra = true, name)).length);
+  }
   for (const edit of [r => r.pop(), r => r.push(r[0]), r => { r[1] = r[0]; },
     r => { r[0].body.temperature = 1; }, r => { r[0].body.messages[0].content += "!"; }]) {
     assert.ok((await compare(edit)).some(path => path.startsWith("py." + id + ".requests[")));

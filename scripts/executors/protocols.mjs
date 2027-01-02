@@ -45,6 +45,13 @@ const audioRefusals = new Map([
     .map(name => ["provider/speech-options#" + name, ["invalid-setting", "Title", "Speech"]]),
   ...["too-wide", "too-many"].map(name => ["provider/speech-bytes#" + name, ["unsupported-model-input", "Title", "Voice"]]),
 ]);
+// Parallel, disconnected nodes can reach the mock in any order. Keep
+// split utterances, catalog lookups and every dependent request ordered.
+const parallelSpeech = new Set([
+  "provider/speech-limits#numeric-speed",
+  ...["format-defaults", "wav-only", "saved-speed", "effective-instructions", "prompt-key"]
+    .map(name => "provider/speech-options#" + name),
+]);
 const speechRefusals = new Set([
   "speech-source-game", "speech-source-recording", "mode-array", "take-array", "strength-array",
   "expression-array", "blink-array", "cues-array", "dialogue-array",
@@ -151,6 +158,18 @@ export function basicCases(entries) {
         throw new Error("Keep the refusal before any provider request for " + id + ".");
       }
     }
+    if (parallelSpeech.has(id)) {
+      const { graph, expect } = fixture;
+      const requests = expect?.requests;
+      const models = graph.nodes.map(n => n.fields?.model).sort();
+      if ((fixture.command ?? "run") !== "run" || graph.nodes.length < 2 || graph.links?.length ||
+          graph.nodes.some(n => n.type !== "tts") || expect?.ordered || !Array.isArray(requests) ||
+          requests.length !== graph.nodes.length || requests.some(r => r.method !== "POST" || !r.auth ||
+            r.path !== "/api/v1/audio/speech" || !r.bodyExact?.model) ||
+          requests.map(r => r.bodyExact.model).sort().some((model, i) => model !== models[i])) {
+        throw new Error("Keep one exact request per independent Speech step in " + id + ".");
+      }
+    }
     // Only independent edits can arrive in any order. Every node sends one
     // request, including those whose reply cannot be applied to the plan.
     if (id === motionEdits) {
@@ -254,7 +273,7 @@ export function restoreCaseIds(result) {
 }
 
 const independent = new Set([
-  motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
+  ...parallelSpeech, motionEdits, "media/craft#draw2d-effort", "run/setting-wires#speech", "run/setting-wires#shape-under-another-name",
   "provider/llm-temperature#defaults", "provider/llm-temperature#incomplete", "provider/llm-temperature#locked",
 ]);
 const refusedOutputs = new Map([
