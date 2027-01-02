@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // A link from Updates must resolve to its original titled result. Retired
 // results and variations move to their own guides at the same fragment.
+// Whatever Updates offers to open must also have a card in Examples.
 import { archivedGallery, briefs } from './lib/workflow-catalog.mjs';
+import { workshop } from './lib/example-browser.mjs';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = f => readFileSync(join(ROOT, f), 'utf8');
@@ -145,5 +148,38 @@ if (!gallery.includes('<script src="gallery.js" defer></script>') ||
   errs.push('examples/gallery/: missing the hash opener for alternate runs');
 }
 
+// A reader who meets an example in Updates looks for it in Examples as well. Match each
+// link to a card: by name, by the page the card opens, or by the steps of a shared graph.
+// Only a gallery example that was archived on purpose may be missing.
+const browser = JSON.parse(editor.match(/const EXAMPLE_BROWSER = (\[[\s\S]*?\n\]);/)[1]);
+const shelf = new Set(browser.map(card => card.slug));
+const pages = browser.flatMap(card => [card.demo, card.interactive]).filter(Boolean).map(page => page.split('#')[0]);
+const steps = graph => JSON.stringify(graph.nodes.filter(n => n.type !== 'comment').map(n => [n.type, n.fields]));
+const graphs = new Map(workshop.map(row => [steps(row.graph), row.slug]));
+// One shared workflow that became two cards.
+const split = new Map([['Two new video steps turn one picture into another.', ['particle-morph', 'ink-transition']]]);
+const onShelf = id => shelf.has(id.split('--')[0]) || targets.get(id)?.kind === 'archive';
+function inExamples(link) {
+  const url = new URL(link), [kind, value] = url.hash.slice(1).split(/=(.*)/s), path = url.pathname.slice(1);
+  if (kind === 'g') return shelf.has(graphs.get(steps(JSON.parse(gunzipSync(Buffer.from(value, 'base64url'))))));
+  if (['example', 'library', 'field'].includes(kind)) return onShelf(value);
+  if (path.startsWith('guide/examples/')) return onShelf(path.split('/')[2]);
+  return path === 'examples/gallery/' || pages.some(page => path.startsWith(page));
+}
+const offers = /^https:\/\/nanoodle\.com\/(?:(?:guide\/)?examples\/|#(?:g|example|library|field)=)/;
+assert(editor.includes('const UPD_TRY_RE = ' + offers + ';'), 'the editor and this check disagree on what opens an example');
+let offered = 0;
+updates.forEach((e, i) => {
+  const where = `updates.json #${i} (${e.date} "${e.text.slice(0, 50)}…")`;
+  for (const x of e.examples || []) if (!onShelf(x.id)) errs.push(`${where}: ${x.id} has no card in Examples`);
+  const apart = [...split].find(([text]) => e.text.startsWith(text))?.[1];
+  for (const link of [e.workflow, ...(e.text.match(/https:\/\/\S+/g) || [])].filter(u => offers.test(u))) {
+    offered++;
+    if (apart ? !apart.every(slug => shelf.has(slug)) : !inExamples(link.replace(/[.,)。]+$/, '')))
+      errs.push(`${where}: ${link.slice(0, 80)} has no card in Examples. Add it to examples/workshop.json and run node scripts/sync-examples.mjs`);
+  }
+});
+assert(offered >= 18, 'lost the links from Updates to examples');
+
 if (errs.length) { console.error('✗ Updates example links:\n  ' + errs.join('\n  ')); process.exit(1); }
-console.log(`✓ Updates example links: ${links} links across ${updates.filter(e => e.examples).length} entries resolve to saved results`);
+console.log(`✓ Updates example links: ${links} links across ${updates.filter(e => e.examples).length} entries resolve to saved results, ${offered} more links have a card in Examples`);

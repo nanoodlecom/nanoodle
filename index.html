@@ -34597,6 +34597,8 @@ function exampleStepTip(g, n, index){
       }
     }
   }
+  // A single step is both the one to edit and the one to check.
+  if(g.ids.length===1) return [g.copy.edit || g.copy.task, g.copy.check].filter(Boolean).map(s=>t(s)).join(" ");
   if(index===0 || g.copy.also?.includes(n.id)) return t(g.copy.edit || g.copy.task);
   if(index===g.ids.length-1) return t(g.copy.check);
   const role = n.type==="decide" ? decideMode(n.fields) : n.type;
@@ -34847,7 +34849,7 @@ function refreshExampleOutline(){
   if(!lesson.hidden){
     const replay=copy.slug==="moon-scout" && copy.demo;
     const url=replay ? "/"+copy.demo+"workflow/" : copy.demo ? "/"+copy.demo : diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
-    const label=(replay ? t("Build for free") : copy.slug==="echo-steps" ? t("Play the game") : diagram ? t("Try the diagram") : t("See the sample result"))+" ↗";
+    const label=(replay ? t("Build for free") : ["echo-steps","starport-radio","glimmer-reef"].includes(copy.slug) ? t("Play the game") : diagram ? t("Try the diagram") : t("See the sample result"))+" ↗";
     if(lesson.getAttribute("href")!==url) lesson.setAttribute("href",url);
     if(lesson.textContent!==label) lesson.textContent=label;
   }else lesson.removeAttribute("href");
@@ -35081,6 +35083,7 @@ $("connecthintx").onclick = dismissConnectHint;
    Groups in a fixed order: nanoodle itself (no heading: the panel's title says it),
    Subnano articles, models, examples. Each is newest first and shows its first few;
    Show more adds older ones in place. Its text, links and clip mount when it opens.
+   News that opens an example is in both its own group and Examples to try.
 
    A field note (articles.json) and the entry that announces it are one tile with
    one date: the day it was announced here.
@@ -35099,7 +35102,7 @@ const updGroups = ()=> [
   {id:"nanoodle", title:t("New in nanoodle"), bare:true, kinds:["feature"], shown:3},
   {id:"articles", title:t("Subnano articles"), kinds:["article"], shown:updNarrow() ? 8 : 12, all:true},
   {id:"models", title:t("Models"), kinds:["model","price","retired"], shown:5},
-  {id:"examples", title:t("Examples to try"), kinds:["example"], shown:3},
+  {id:"examples", title:t("Examples to try"), kinds:["example"], shown:5},
 ];
 let updatesCache = null, articlesCache = null;
 // "no-cache" asks the server every time, and an unchanged file answers 304 with nothing to download.
@@ -35189,6 +35192,24 @@ function updRows(list, articles){
   });
   for(const note of articles) if(!paired.has(note)) rows.push({note, kind:"article", date:note.date});
   return rows.sort((a,b)=> String(b.date).localeCompare(String(a.date)));   // stable: file order within a day
+}
+// News that opens an example is listed twice: with the news, and under Examples to try.
+// Two notes about the same example give one line there, the newest.
+const UPD_TRY_RE = /^https:\/\/nanoodle\.com\/(?:(?:guide\/)?examples\/|#(?:g|example|library|field)=)/;
+function updTryLink(e){
+  const named = updExampleLinks(e);
+  if(named.length) return named.map(a=> a.dataset.example).join(" ");
+  const links = String(e && e.text || "").match(/https:\/\/\S+/g) || [];
+  return [e && e.workflow, ...links].find(u=> typeof u==="string" && UPD_TRY_RE.test(u)) || null;
+}
+function updTryRows(rows){
+  const listed = new Set();
+  return rows.filter(r=>{
+    const link = updTryLink(r.entry);
+    if(r.kind!=="example" && (!link || listed.has(link))) return false;
+    listed.add(link);
+    return true;
+  }).map(r=> r.kind==="example" ? r : {entry:r.entry, kind:"example", date:r.date});
 }
 // How many entries sit above the most recently seen one (everything if never opened).
 // keyFn defaults to the updates key so existing callers stay on date|text.
@@ -35421,7 +35442,7 @@ function renderUpdates(body, list, articles, unseen, clip){
   const isNew = (r, first)=> !!unseen && unseen.returning
     && (r.entry ? unseen.entries.includes(r.entry) : first && seenNotes.size>0 && !seenNotes.has(artKey(r.note)));
   for(const group of updGroups()){
-    const mine = rows.filter(r=> group.kinds.includes(r.kind));
+    const mine = group.id==="examples" ? updTryRows(rows) : rows.filter(r=> group.kinds.includes(r.kind));
     if(!mine.length) continue;
     const box = document.createElement("section"); box.className = "update-group"; box.dataset.group = group.id;
     if(group.bare) box.setAttribute("aria-label", group.title);   // the panel's title is heading enough
@@ -35444,6 +35465,7 @@ function renderUpdates(body, list, articles, unseen, clip){
     const visible = paint(Math.max(group.shown, target+1));
     rendered.push(...visible.notes);
     if(target>=0){
+      clip = null;   // one line opens, even if Examples to try lists it again
       const details = visible.items[target].querySelector("details");
       if(details){
         details.open = true;
@@ -36375,6 +36397,14 @@ const EXAMPLE_LINKS = {
   "eaa2ae1d75ffa454af67a8d93c39aa6f0c8d4c95ab204578d93fc5b0ab97859d":{"title":"Loop a backdrop for a stage screen","task":"Try fireflies at dusk or rain over a city. Add your own photo to keep the setting and change just the atmosphere.","first":"scene","edit":"Pick Neon rain and run. Leave Your picture empty for the entire scene or add a photo for the drops and splashes.","check":"Play the loop twice. Watch for a jump in the rain where the film starts again.","thumb":"examples/previews/particle-backdrop.webp","slug":"particle-backdrop","exampleFile":"examples/motion/particle-backdrop.noodle-graph.json"},
   "f44ab91930c36705c0bcb72bf9977e26680fb4c696f42894b6407d7d06511a87":{"title":"Make a looping portal effect","task":"Blend lightning into a portal, then send its frames and layout straight into a two-second animation.","first":"portal","edit":"Increase the lightning mix on Thunder Gate and keep the same seed.","check":"Check the opening stays clear and the lightning flows across the loop seam.","thumb":"examples/atelier/samples/thunder-gate.webp","demo":"examples/atelier/","slug":"thunder-loop","exampleFile":"examples/atelier/thunder-loop-local.json"},
   "0a78e836e7619237d7ffc602e27e54bfa38524ab3e6143f281b1c76145308981":{"title":"Choreograph a sprite from a written cue","task":"Draw a paper moth, give it a figure-eight flight path through fireflies and render the wingbeats as a short film.","first":"director","edit":"Ask for a slow orbit instead of a figure eight. Keep the same paper moth.","check":"Look for clipped wings during the turn and a jump between the last and first frames.","slug":"direct-a-sprite","exampleFile":"examples/motion/direct-a-sprite.noodle-graph.json"},
+  "ff5ccb5b9fb913bdc8b66ed3fe94358c7acbfa41e0c260246b578f425d145d32":{"title":"Give four characters their own voices","task":"Type a line and hear Pip, Sol, Lux and Moss say it. One Voice Network holds all four voices and works offline.","first":"voice","edit":"Open Cast in Crew voices and give Pip a deep voice. Press Try voice for free. Running Game uses credits to build the game.","check":"Tap two portraits at once, then close your eyes and replay them. Can you tell who is speaking?","thumb":"updates-media/starport-radio.webp","demo":"examples/face/starport-radio/","slug":"starport-radio","exampleFile":"examples/face/starport-radio.json"},
+  "6fdf68c5ac3adec9aa6d9dc0666bf89a248f84864a2cc72f9ac773706fb52eb9":{"title":"Tune how a game bounces, bursts and chases","task":"Guide a pufferfish to five pearls. Three small networks control the anemone’s bounce, the pearl’s burst and the jellyfish’s chase.","first":"jelly","edit":"In Jellyfish, switch Style from Seek to Evade and preview it for free. Running Game uses credits to build the game.","check":"Swim toward the jellyfish. With Evade it should back away. With Seek it should turn and follow.","thumb":"examples/previews/glimmer-reef.webp","demo":"examples/game-networks/","slug":"glimmer-reef","exampleFile":"examples/game-networks/noodle-graph.json"},
+  "0aaf62449f0739b7930319c09da77d7783d14ea81ed2695e308a3d12c8d8f558":{"title":"Give a standing character 24 moves","task":"Fit a skeleton to a 3D goblin and watch it jump, punch and wave. Save the animated model or connect it to Game.","first":"moves","edit":"Run once and pick Jump in the Moveset preview. Then set Take to All 8 takes and run again for 192 clips.","check":"Watch the boots and the hands. The feet should stay planted and the hands should clear the waist.","thumb":"examples/humanoid/bracken.webp","slug":"goblin-moves","exampleFile":"examples/humanoid/goblin-moves.noodle-graph.json"},
+  "0318d795c14f023891ac7c27be78444ea6aaa9a87d3616c6530c09c7661121ea":{"title":"Make neon rain fall on your street","task":"Send the last train across a rainy skyline in a silent six-second loop. Add a photo of your street to see the rain fall there.","first":"photo","edit":"Add a photo of your street to Image input and run. Clear it to bring back the skyline and the train.","check":"Play the loop twice. The rain should carry on without a jump where the film starts again.","thumb":"updates-media/last-train-home.webp","slug":"last-train-home","exampleFile":"examples/motion/last-train-home.noodle-graph.json"},
+  "9575faa6ec30447b101a0691968bd6a5af7ef2700cbe1d0315bc282dcbc2c7d6":{"title":"Write a title in northern lights","task":"Light up The Night Ferry above a misty lake. Use your own clip and words, then try neon, fire or candy cane.","first":"title","edit":"Type your own words in Title and choose another Finish, such as Neon. Then pick your own video in Your clip.","check":"Pause on the brightest frame and read the title. If it covers a face, change Place and run again.","thumb":"updates-media/words-in-lights.webp","slug":"night-ferry-title","exampleFile":"examples/lettering/night-ferry-title.noodle-graph.json"},
+  "59b16f0f43466a5e247f610d464c8dd9afb42272867ed9bab8bb12d4d8a15436":{"title":"Sew a name in cloth","task":"Cut a name from one fabric and stitch it onto another. Choose the font and both cloths.","first":"name","edit":"Replace Maya with your own name and run. Press Texture on Letter cloth to choose another fabric.","check":"Look at the picture at phone size. If the name fades into the background, choose a lighter or darker cloth.","thumb":"updates-media/lettering-name.webp","slug":"sewn-name","exampleFile":"examples/lettering/sewn-name.noodle-graph.json"},
+  "76feec883c995a2d10a7d570c2533846a8394d8f81c3ef377ded8b81200f468b":{"title":"Grow your link into a QR code made of hedges","task":"Plant a web address as green hedges in the snow. Try marble, wood or velvet, or place the code on a picture.","first":"code","edit":"Replace the address in Your link and run. Under Look, choose Marble inlay or Velvet on linen.","check":"Scan the finished code with your phone. It should open your page before you print it.","thumb":"updates-media/link-in-hedges.webp","slug":"link-in-hedges","exampleFile":"examples/lettering/link-in-hedges.noodle-graph.json"},
+  "9f4578998aacd0815ffe6ff4b60164754aafc42a09b8c793c21a39e538feaa3f":{"title":"Make a QR code in your brand’s colors","task":"Weave a link in pink wool, lay it in gold brick or use a photo of your own for the code or the background.","first":"code","edit":"Replace nanoodle.com with your link. Choose a texture and a color for the code and for the background, then run.","check":"Scan the finished code with your phone. Keep the code clearly darker than its background.","thumb":"updates-media/codes-in-your-colors.webp","slug":"qr-in-your-colors","exampleFile":"examples/lettering/qr-in-your-colors.noodle-graph.json"},
   "18e4367fed31b7e9217af7b51d7f9070d963ceaeb3e4ab3f979c7c041e0d0a3f":{"title":"Design a candle light from a sketch","task":"Circuit designs a board from the drawing, Case shapes a printable candle around it, and Program writes the code that makes it flicker.","first":"request","edit":"In What it should do, describe your own small device in two sentences. Replace Sketch with your own drawing.","check":"Read the first line of every report. All checks are simulations. No board from this example has been built, so have someone review it before you order.","thumb":"examples/previews/candle-light/sketch.webp","slug":"candle-light","exampleFile":"examples/hardware/candle-light.json"},
   "1fd57cc0d804c1de80c4560a41256e7b4d49044f1321d355875a0272cc4179d8":{"slug":"idea-to-3d-model"},
   "fd778e76798aab9e70d80f15827254426b645b870fc93a680d462c4c32a2f1cb":{"slug":"day-to-night","em":"🌗","title":"Move from daylight to night","task":"Draw two views of the same place and animate the change in light.","first":"p-day","also":["p-night","p-move"],"edit":"Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.","check":"Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.","thumb":"examples/gallery/day-to-night/preview.webp"},
@@ -36684,6 +36714,14 @@ const EXAMPLE_BROWSER = [
   {"slug":"clay-kitten","kind":"field","topics":["sound","motion"],"title":"Direct a scene with sound alone","task":"Give the film six thumps and a setting. Watch which actions the model invents to explain each sound.","thumb":"articles-media/clay-kitten.webp","types":["text","tvideo"],"search":"How many of these six thumps can a clay kitten explain? Story and motion Choose the setting Turn the six thumps into a scene alibaba/happy-wan/prime Make a scene from six thumps","movie":"updates-media/clay-kitten.mp4","captions":["en","es","fr","de","pt","ja"]},
   {"slug":"moon-scout","kind":"example","topics":["sound","game"],"interactive":"examples/motion/moon-scout/","search":"Portrait · Space pirate meta/muse-image-2 Build instructions Build 3D · Pip google/gemini-4-helium Fit Pip’s face Radio line Radio call gemini-3.1-flash-tts-preview Mood Lip Sync 3D Moon finder","demo":"examples/motion/moon-scout/"},
   {"slug":"reframe-the-clip","kind":"library","topics":["motion"],"title":"Plan a vertical crop","task":"Follow a cable car with a phone-sized frame. Move the crop at five points and compare it with a fixed center cut.","thumb":"examples/previews/reframe-the-clip.webp","interactive":"examples/library/play/reframe-the-clip/","types":["vupload","text","vframes","llm","resize"],"terms":"vertical video Instagram reels YouTube shorts TikTok social video crop framing","search":"Local video editing Wide clip Subject priority Five wide frames Vertical crop plan z-ai/glm-5.3-flash Center crop at 0s Center crop at 1s Center crop at 2s Center crop at 3s Center crop at 4s"},
+  {"slug":"starport-radio","kind":"workshop","topics":["sound","game"],"title":"Give four characters their own voices","task":"Type a line and hear Pip, Sol, Lux and Moss say it. One Voice Network holds all four voices and works offline.","thumb":"updates-media/starport-radio.webp","interactive":"examples/face/starport-radio/","types":["voicenet","game"],"terms":"Starport Radio Voice Network cast character voices speech dialogue quiz ParticleGAN English local audio offline","search":"Crew voices Starport Radio google/gemini-4-helium","movie":"updates-media/starport-radio.mp4","captions":["en","es","fr","de","pt","ja"],"burned":"en","demo":"examples/face/starport-radio/"},
+  {"slug":"night-ferry-title","kind":"workshop","topics":["design","motion"],"title":"Write a title in northern lights","task":"Light up The Night Ferry above a misty lake. Use your own clip and words, then try neon, fire or candy cane.","thumb":"updates-media/words-in-lights.webp","types":["vupload","vlettering"],"terms":"The Night Ferry Video lettering aurora opening titles caption text over video motion graphics","search":"Your clip Title","movie":"updates-media/words-in-lights.mp4"},
+  {"slug":"goblin-moves","kind":"workshop","topics":["game"],"title":"Give a standing character 24 moves","task":"Fit a skeleton to a 3D goblin and watch it jump, punch and wave. Save the animated model or connect it to Game.","thumb":"examples/humanoid/bracken.webp","types":["mupload","localskeleton","moveset"],"terms":"Bracken Local Skeleton Moveset rig autorig animation clips humanoid GLB walk run jump ParticleGAN","search":"","movie":"updates-media/local-skeleton-moveset.mp4","captions":["en","es","fr","de","pt","ja"],"burned":"en"},
+  {"slug":"link-in-hedges","kind":"workshop","topics":["design"],"title":"Grow your link into a QR code made of hedges","task":"Plant a web address as green hedges in the snow. Try marble, wood or velvet, or place the code on a picture.","thumb":"updates-media/link-in-hedges.webp","types":["qr"],"terms":"QR code maker generator scan URL garden topiary flyer poster menu","search":"Your link","movie":"updates-media/link-in-hedges.mp4"},
+  {"slug":"glimmer-reef","kind":"workshop","topics":["game"],"title":"Tune how a game bounces, bursts and chases","task":"Guide a pufferfish to five pearls. Three small networks control the anemone’s bounce, the pearl’s burst and the jellyfish’s chase.","thumb":"examples/previews/glimmer-reef.webp","interactive":"examples/game-networks/","types":["collisionnet","effectsnet","steeringnet","voicenet","game"],"terms":"Glimmer Reef Game networks Collision Effects Steering physics particles enemy behavior ParticleGAN arcade","search":"Anemone bounce Pearl bursts Jellyfish Reef guide Glimmer Reef google/gemini-4-helium","movie":"updates-media/game-networks.mp4","captions":["en","es","fr","de","pt","ja"],"burned":"en","demo":"examples/game-networks/"},
+  {"slug":"sewn-name","kind":"workshop","topics":["design"],"title":"Sew a name in cloth","task":"Cut a name from one fabric and stitch it onto another. Choose the font and both cloths.","thumb":"updates-media/lettering-name.webp","types":["text","upload","lettering"],"terms":"Lettering Texture maker embroidery patch fabric stitched name tag gift label","search":"Type a name here Letter cloth Background cloth Sewn name","movie":"updates-media/lettering-name.mp4"},
+  {"slug":"last-train-home","kind":"workshop","topics":["motion"],"title":"Make neon rain fall on your street","task":"Send the last train across a rainy skyline in a silent six-second loop. Add a photo of your street to see the rain fall there.","thumb":"updates-media/last-train-home.webp","types":["upload","particles"],"terms":"Particle backdrop weather rain city night music visualizer loop wallpaper ParticleGAN","search":"","movie":"updates-media/last-train-home.mp4"},
+  {"slug":"qr-in-your-colors","kind":"workshop","topics":["design"],"title":"Make a QR code in your brand’s colors","task":"Weave a link in pink wool, lay it in gold brick or use a photo of your own for the code or the background.","thumb":"updates-media/codes-in-your-colors.webp","types":["qr"],"terms":"QR code maker generator scan URL brand color texture flyer poster menu packaging","search":"","movie":"updates-media/codes-in-your-colors.mp4"},
   {"slug":"crossing-cover","kind":"workshop","topics":["design"],"title":"Cut a festival cover and a press still","task":"Frame a ferry print for two placements. Move the square crop to save the sun without disturbing the wider press shot.","thumb":"demo-sample.jpg","types":["upload","resize"],"terms":"album cover art crop press kit last crossing","search":"Travel print Square cover Press still","demo":"guide/last-crossing#cover"},
   {"slug":"focus-check","kind":"library","topics":["design"],"title":"Pull focus between two characters","task":"Start with the brass key on a windup crab in focus. Shift attention to the octopus behind it and compare the two frames.","thumb":"examples/previews/library/focus-check/tide-near.webp","types":["text","join","image","edit","composite"],"search":"Composition and illustration Scene Camera direction Frame the scene Original scene meta/muse-image-2 Soften the right side Soften the left side Near focus Far focus Focus pair","photoset":[["examples/previews/library/focus-check/tide-near.webp","Focus on the crab"],["examples/previews/library/focus-check/tide-far.webp","Focus on the octopus"]]},
   {"slug":"room-point","kind":"field","topics":["product","design"],"title":"Furnish a room from a marked-up photo","task":"Mark up an empty room and supply a furniture sheet. Check how the lamp, chair, plant and print fit the space.","thumb":"articles-media/room-point.webp","types":["upload","edit"],"terms":"interior design real estate virtual staging","search":"Seven boxes put a lamp, chair, plant and print in my living room Images and design Image 1 · the empty room Image 2 · the objects Krea 3 · labeled regions (put it where I point) krea/v3/lora Place furniture using two references","movie":"updates-media/room-point.mp4","captions":["en","es","fr","de","pt","ja"]},
@@ -37093,7 +37131,7 @@ function openExamples(){
       :ex.slug==="character-sprites"?"examples/iron-verdict/":"examples/gallery/#"+encodeURIComponent(ex.slug);
     const thumb=ex.slug==="character-sprites"?"examples/iron-verdict/screenshot.png":ex.thumb;
     const resultLabel=ex.kind==="field"?"Field notes":["library","starter","tutorial"].includes(ex.kind)?"Guide":ex.slug==="pip-radio"?"Watch film"
-      :["character-sprites","moon-scout","echo-steps","idea-to-playable-game","build-a-3d-game"].includes(ex.slug)?"Play the game"
+      :["character-sprites","moon-scout","echo-steps","starport-radio","glimmer-reef","idea-to-playable-game","build-a-3d-game"].includes(ex.slug)?"Play the game"
       :ex.interactive && ex.movie?"Try sample":ex.brief?"See reference":"See result";
     const task=ex.task||ex.desc;
     const title=t(ex.title);

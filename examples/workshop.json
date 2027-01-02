@@ -121,6 +121,80 @@
     "edit": "Ask for a slow orbit instead of a figure eight. Keep the same paper moth.",
     "check": "Look for clipped wings during the turn and a jump between the last and first frames."
   },
+  "starport-radio": {
+    "file": "examples/face/starport-radio.json",
+    "title": "Give four characters their own voices",
+    "task": "Type a line and hear Pip, Sol, Lux and Moss say it. One Voice Network holds all four voices and works offline.",
+    "first": "voice",
+    "edit": "Open Cast in Crew voices and give Pip a deep voice. Press Try voice for free. Running Game uses credits to build the game.",
+    "check": "Tap two portraits at once, then close your eyes and replay them. Can you tell who is speaking?",
+    "thumb": "updates-media/starport-radio.webp",
+    "demo": "examples/face/starport-radio/"
+  },
+  "glimmer-reef": {
+    "file": "examples/game-networks/noodle-graph.json",
+    "title": "Tune how a game bounces, bursts and chases",
+    "task": "Guide a pufferfish to five pearls. Three small networks control the anemone’s bounce, the pearl’s burst and the jellyfish’s chase.",
+    "first": "jelly",
+    "edit": "In Jellyfish, switch Style from Seek to Evade and preview it for free. Running Game uses credits to build the game.",
+    "check": "Swim toward the jellyfish. With Evade it should back away. With Seek it should turn and follow.",
+    "thumb": "examples/previews/glimmer-reef.webp",
+    "demo": "examples/game-networks/"
+  },
+  "goblin-moves": {
+    "file": "examples/humanoid/goblin-moves.noodle-graph.json",
+    "title": "Give a standing character 24 moves",
+    "task": "Fit a skeleton to a 3D goblin and watch it jump, punch and wave. Save the animated model or connect it to Game.",
+    "first": "moves",
+    "edit": "Run once and pick Jump in the Moveset preview. Then set Take to All 8 takes and run again for 192 clips.",
+    "check": "Watch the boots and the hands. The feet should stay planted and the hands should clear the waist.",
+    "thumb": "examples/humanoid/bracken.webp"
+  },
+  "last-train-home": {
+    "file": "examples/motion/last-train-home.noodle-graph.json",
+    "title": "Make neon rain fall on your street",
+    "task": "Send the last train across a rainy skyline in a silent six-second loop. Add a photo of your street to see the rain fall there.",
+    "first": "photo",
+    "edit": "Add a photo of your street to Image input and run. Clear it to bring back the skyline and the train.",
+    "check": "Play the loop twice. The rain should carry on without a jump where the film starts again.",
+    "thumb": "updates-media/last-train-home.webp"
+  },
+  "night-ferry-title": {
+    "file": "examples/lettering/night-ferry-title.noodle-graph.json",
+    "title": "Write a title in northern lights",
+    "task": "Light up The Night Ferry above a misty lake. Use your own clip and words, then try neon, fire or candy cane.",
+    "first": "title",
+    "edit": "Type your own words in Title and choose another Finish, such as Neon. Then pick your own video in Your clip.",
+    "check": "Pause on the brightest frame and read the title. If it covers a face, change Place and run again.",
+    "thumb": "updates-media/words-in-lights.webp"
+  },
+  "sewn-name": {
+    "file": "examples/lettering/sewn-name.noodle-graph.json",
+    "title": "Sew a name in cloth",
+    "task": "Cut a name from one fabric and stitch it onto another. Choose the font and both cloths.",
+    "first": "name",
+    "edit": "Replace Maya with your own name and run. Press Texture on Letter cloth to choose another fabric.",
+    "check": "Look at the picture at phone size. If the name fades into the background, choose a lighter or darker cloth.",
+    "thumb": "updates-media/lettering-name.webp"
+  },
+  "link-in-hedges": {
+    "file": "examples/lettering/link-in-hedges.noodle-graph.json",
+    "title": "Grow your link into a QR code made of hedges",
+    "task": "Plant a web address as green hedges in the snow. Try marble, wood or velvet, or place the code on a picture.",
+    "first": "code",
+    "edit": "Replace the address in Your link and run. Under Look, choose Marble inlay or Velvet on linen.",
+    "check": "Scan the finished code with your phone. It should open your page before you print it.",
+    "thumb": "updates-media/link-in-hedges.webp"
+  },
+  "qr-in-your-colors": {
+    "file": "examples/lettering/qr-in-your-colors.noodle-graph.json",
+    "title": "Make a QR code in your brand’s colors",
+    "task": "Weave a link in pink wool, lay it in gold brick or use a photo of your own for the code or the background.",
+    "first": "code",
+    "edit": "Replace nanoodle.com with your link. Choose a texture and a color for the code and for the background, then run.",
+    "check": "Scan the finished code with your phone. Keep the code clearly darker than its background.",
+    "thumb": "updates-media/codes-in-your-colors.webp"
+  },
   "candle-light": {
     "file": "examples/hardware/candle-light.json",
     "title": "Design a candle light from a sketch",

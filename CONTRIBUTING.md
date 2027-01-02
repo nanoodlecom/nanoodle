@@ -956,6 +956,13 @@ The panel works out the group from the English text. When that is wrong, set
 `retired` or `example`. One entry is one kind; write two entries for a new
 node and the example that shows it off.
 
+An entry that opens an example, through `workflow`, `examples` or a link in its
+text, is also listed under **Examples to try**. Give that example a card in
+[Examples](https://nanoodle.com/#examples) as well: add the workflow file to
+`examples/workshop.json`, translate its four texts in `i18n/` and run
+`node scripts/sync-examples.mjs`. `scripts/check-updates-example-links.mjs`
+fails for an example that is announced but has no card.
+
 ```sh
 node scripts/add-update.mjs --kind feature "2026-12-23" "New in Image input: the Texture maker. Press Texture to …"
 ```

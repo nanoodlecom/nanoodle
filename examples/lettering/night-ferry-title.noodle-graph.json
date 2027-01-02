@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "clip",
+      "type": "vupload",
+      "name": "Your clip",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "video": "examples/gallery/add-snow-to-a-clip/plain.mp4"
+      }
+    },
+    {
+      "id": "title",
+      "type": "vlettering",
+      "name": "Title",
+      "x": 440,
+      "y": 40,
+      "w": 400,
+      "fields": {
+        "text": "The Night Ferry",
+        "finish": "aurora",
+        "place": "top"
+      }
+    },
+    {
+      "id": "next",
+      "type": "comment",
+      "name": "Then try",
+      "x": 40,
+      "y": 440,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Pick your own clip, type your title, then press Run.\nTry another Finish, such as Neon, Fire or Candy cane.\nStart a row with [0:03] to show it at that moment."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "clip",
+        "port": "video"
+      },
+      "to": {
+        "node": "title",
+        "port": "video"
+      }
+    }
+  ]
+}

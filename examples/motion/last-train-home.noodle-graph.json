@@ -1,0 +1,43 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "photo",
+      "type": "upload",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "optional": true
+      }
+    },
+    {
+      "id": "film",
+      "type": "particles",
+      "x": 460,
+      "y": 40,
+      "w": 380,
+      "fields": {
+        "duration": "6",
+        "aspect": "16:9",
+        "density": "medium",
+        "seed": "1",
+        "cycles": "1",
+        "effect": "rain"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "base",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "background"
+      }
+    }
+  ]
+}
